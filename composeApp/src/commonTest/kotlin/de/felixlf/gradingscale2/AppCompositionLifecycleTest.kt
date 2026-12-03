@@ -9,6 +9,7 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
 import app.cash.turbine.test
 import de.felixlf.gradingscale2.di.mainModule
+import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.rememberAppNavController
@@ -20,6 +21,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -79,6 +81,39 @@ class AppCompositionLifecycleTest {
                 backStack2.toList(),
             )
             assertEquals(listOf<NavKey>(Destinations.GradeScaleList), backStack1.toList())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun rubricsDestinationUpdatesBackStackAndResolvesScreenEntryFromMainModule() = runTest {
+        val koinApp = koinApplication {
+            modules(mainModule)
+        }
+        try {
+            assertNotNull(
+                koinApp.koin.getOrNull<RubricListScreenEntry>(),
+                "RubricListScreenEntry should be registered in mainModule",
+            )
+        } finally {
+            koinApp.close()
+        }
+
+        val backStack = NavBackStack<NavKey>(Destinations.GradeScaleList)
+        val controllers = backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+            rememberAppNavController(backStack = backStack)
+        }
+
+        controllers.test {
+            val controller = awaitItem()
+            controller.navigateTopLevel(Destinations.Rubrics)
+
+            assertEquals(Destinations.Rubrics, controller.current)
+            assertEquals(
+                listOf<NavKey>(Destinations.GradeScaleList, Destinations.Rubrics),
+                backStack.toList(),
+            )
 
             cancelAndIgnoreRemainingEvents()
         }
