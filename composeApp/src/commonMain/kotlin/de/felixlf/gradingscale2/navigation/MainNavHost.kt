@@ -12,6 +12,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import kotlinx.serialization.modules.SerializersModule
@@ -64,6 +65,11 @@ fun MainNavHost(
                     Destinations.GradeImporter -> {
                         val importerEntry = koinInject<ImporterScreenEntry>()
                         PersistentScaffold { importerEntry(Modifier.padding(it)) }
+                    }
+
+                    Destinations.Rubrics -> {
+                        val rubricListEntry = koinInject<RubricListScreenEntry>()
+                        PersistentScaffold { rubricListEntry(Modifier.padding(it)) }
                     }
                 }
             }

@@ -9,6 +9,7 @@
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
     <string name="destinations_menu_grade_importerr">Grade Importer</string>
+    <string name="destinations_menu_rubrics">Rubrics</string>
     <string name="calculator_screen_no_grade_selected">No grade selected</string>
     <string name="calculator_screen_total_points_input">Total points</string>
     <string name="calculator_screen_points_input">Points</string>

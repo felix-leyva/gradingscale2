@@ -144,6 +144,8 @@ kotlin {
             implementation(projects.feature.weightedcalculator.impl)
             implementation(projects.feature.gradescales.api)
             implementation(projects.feature.gradescales.impl)
+            implementation(projects.feature.rubric.api)
+            implementation(projects.feature.rubric.impl)
             implementation(projects.data.authFirebase)
             implementation(projects.data.network)
             implementation(projects.data.persistance.db)
