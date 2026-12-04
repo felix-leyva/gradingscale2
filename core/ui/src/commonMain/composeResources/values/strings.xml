@@ -94,4 +94,30 @@
     <string name="gradescale_export_success_text_copied">Text copied to clipboard.</string>
     <string name="gradescale_export_error_copying">Failed to copy to clipboard.</string>
     <string name="gradescale_export_preview_title">Preview</string>
+
+    <!-- Rubric Colour Roles & Preview -->
+    <string name="rubric_color_hue_blue">Blue</string>
+    <string name="rubric_color_hue_orange">Orange</string>
+    <string name="rubric_color_hue_aqua">Aqua</string>
+    <string name="rubric_color_hue_yellow">Yellow</string>
+    <string name="rubric_color_hue_magenta">Magenta</string>
+    <string name="rubric_color_hue_green">Green</string>
+    <string name="rubric_color_hue_violet">Violet</string>
+    <string name="rubric_color_hue_red">Red</string>
+    <string name="rubric_color_hue_indexed">%1$d · %2$s</string>
+    <string name="rubric_colors_preview_title_light">Rubric Colour Roles · Light</string>
+    <string name="rubric_colors_preview_title_dark">Rubric Colour Roles · Dark</string>
+    <string name="rubric_colors_section_surface_roles">Surface, Card &amp; Semantic Roles</string>
+    <string name="rubric_colors_role_surface_container_low">surfaceContainerLow (sheet / group row)</string>
+    <string name="rubric_colors_role_surface_container">surfaceContainer (main criterion container)</string>
+    <string name="rubric_colors_role_raised_card">raisedCard (tappable card — lighter than container)</string>
+    <string name="rubric_colors_role_warning_text">warning text role (incomplete / splits grade)</string>
+    <string name="rubric_colors_role_primary_container">primaryContainer (selected)</string>
+    <string name="rubric_colors_role_warning_container">warningContainer (attention)</string>
+    <string name="rubric_colors_role_error">error</string>
+    <string name="rubric_colors_role_inverse_surface">inverseSurface + inversePrimary</string>
+    <string name="rubric_colors_section_criterion_palette">Criterion Palette (8 Siblings)</string>
+    <string name="rubric_colors_section_sub_criterion_tints">Sub-Criterion Tints (1 sub = 30%, 4 subs = 12% → 62%)</string>
+    <string name="rubric_colors_section_level_ramp">Custom Level Ramp (Levels 1–6)</string>
+    <string name="rubric_colors_level_badge">Level %1$d</string>
 </resources>
