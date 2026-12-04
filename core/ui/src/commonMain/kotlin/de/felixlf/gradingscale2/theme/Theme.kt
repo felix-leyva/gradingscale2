@@ -7,7 +7,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -262,10 +264,16 @@ val unspecified_scheme = ColorFamily(
 
 val LocalHazeState = compositionLocalOf { HazeState() }
 val LocalGradeScaleColors = staticCompositionLocalOf { lightGradeColors }
+val LocalRubricColors = staticCompositionLocalOf { lightRubricColors }
 
 val MaterialTheme.gradeColors: GradeScaleColors
     @Composable
     get() = LocalGradeScaleColors.current
+
+val MaterialTheme.rubricColors: RubricColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalRubricColors.current
 
 @Composable
 fun AppTheme(
@@ -288,10 +296,20 @@ fun AppTheme(
     }
 
     val gradeColors = if (darkTheme) darkGradeColors else lightGradeColors
+    val baseRubricColors = if (darkTheme) darkRubricColors else lightRubricColors
+    val raisedCard = if (darkTheme) colorScheme.surfaceBright else colorScheme.surfaceContainerLowest
+    val rubricColors = remember(baseRubricColors, raisedCard) {
+        if (baseRubricColors.raisedCard == raisedCard) {
+            baseRubricColors
+        } else {
+            baseRubricColors.copy(raisedCard = raisedCard)
+        }
+    }
     val hazeState = rememberHazeState()
     CompositionLocalProvider(
         LocalHazeState provides hazeState,
         LocalGradeScaleColors provides gradeColors,
+        LocalRubricColors provides rubricColors,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
