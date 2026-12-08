@@ -120,4 +120,13 @@
     <string name="rubric_colors_section_sub_criterion_tints">Sub-Criterion Tints (1 sub = 30%, 4 subs = 12% → 62%)</string>
     <string name="rubric_colors_section_level_ramp">Custom Level Ramp (Levels 1–6)</string>
     <string name="rubric_colors_level_badge">Level %1$d</string>
+
+    <!-- Rubric Custom Level Presets -->
+    <string name="rubric_level_preset_excellent">Excellent</string>
+    <string name="rubric_level_preset_very_good">Very good</string>
+    <string name="rubric_level_preset_good">Good</string>
+    <string name="rubric_level_preset_satisfactory">Satisfactory</string>
+    <string name="rubric_level_preset_sufficient">Sufficient</string>
+    <string name="rubric_level_preset_basic">Basic</string>
+    <string name="rubric_level_preset_not_yet">Not yet</string>
 </resources>
