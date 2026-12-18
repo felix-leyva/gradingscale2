@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.entities.rubric
 
+import kotlinx.collections.immutable.ImmutableList
+
 /**
  * Pure floating-point math functions for keeping sibling criterion weights in `0.0..1.0`
  * summing to [TOTAL] (`1.0`, within [EPSILON]).
@@ -65,4 +67,17 @@ object WeightMath {
      */
     fun canChange(locks: List<Boolean>, index: Int): Boolean =
         WeightRebalancer.canChange(locks, index)
+
+    /**
+     * Converts fractional [weights] (`0.0..1.0`) into integer percentages summing to [total]
+     * using the largest-remainder (Hamilton) method.
+     *
+     * @throws IllegalArgumentException if [total] is negative, any weight is negative or non-finite,
+     * or the scaled weights exceed integer capacity.
+     */
+    @Throws(IllegalArgumentException::class)
+    fun toIntegerPercentages(
+        weights: List<Double>,
+        total: Int = 100,
+    ): ImmutableList<Int> = WeightScaling.toIntegerPercentages(weights, total)
 }
