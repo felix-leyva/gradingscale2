@@ -132,7 +132,7 @@ class SqlDaosReliabilityTest {
                 },
                 parameters = 0,
             ).await()
-            assertEquals(3L, Database.Schema.version)
+            assertEquals(4L, Database.Schema.version)
             assertEquals(Database.Schema.version, migratedVersion)
 
             val db = Database(driver)
@@ -252,7 +252,10 @@ class SqlDaosReliabilityTest {
 
             // 3. Raw delete on grade_scale must ON DELETE CASCADE child grades automatically
             db.gradeScaleQueries.deleteGradeScaleById("scale-fk")
-            assertTrue(gradesDao.getAllGradesFromGradeScale("scale-fk").first().isEmpty(), "A3-06: Deleting grade_scale must cascade-delete child grades")
+            assertTrue(
+                gradesDao.getAllGradesFromGradeScale("scale-fk").first().isEmpty(),
+                "A3-06: Deleting grade_scale must cascade-delete child grades",
+            )
         }
     }
 

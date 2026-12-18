@@ -5,11 +5,22 @@ package de.felixlf.gradingscale2
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import de.felixlf.gradingscale2.db.DriverFactory
+import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
+import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
+import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
+import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
@@ -65,6 +76,8 @@ private fun provideGradeScaleQueries(database: Database): GradeScaleQueries = da
 
 private fun provideWeightedGradeQueries(database: Database): WeightedGradeQueries = database.weightedGradeQueries
 
+private fun provideRubricQueries(database: Database): RubricQueries = database.rubricQueries
+
 /**
  * The default implementation of the SQL DAOs.
  * In JS we cannot use SQLDelight's, so our DAOs are implemented using KStore.
@@ -80,6 +93,16 @@ internal val sqlDaoModule = module {
     single { create(::provideWeightedGradeQueries) }
     single<WeightedGradeDaoImpl>() bind WeightedGradeDao::class
     single<DbToWeightedGradeMapperImpl>() bind DbToWeightedGradeMapper::class
+
+    single { create(::provideRubricQueries) }
+    single<RubricDbMapper>()
+    single<EvaluationDbMapper>()
+    single<RubricSqlReferenceValidator>()
+    single<RubricCriteriaSync>()
+    single<RubricSyncExecutor>()
+    single<RubricDaoImpl>() bind RubricDao::class
+    single<EvaluationDaoImpl>() bind EvaluationDao::class
+    single<CriterionGradeDaoImpl>() bind CriterionGradeDao::class
 }
 
 val dbModule = module {

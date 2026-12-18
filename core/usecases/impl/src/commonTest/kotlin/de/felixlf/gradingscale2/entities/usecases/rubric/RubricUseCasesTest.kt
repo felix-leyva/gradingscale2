@@ -1,0 +1,364 @@
+package de.felixlf.gradingscale2.entities.usecases.rubric
+
+import app.cash.turbine.test
+import arrow.core.None
+import arrow.core.Option
+import arrow.core.Some
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.EvaluationRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
+import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
+import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
+import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
+import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
+import de.felixlf.gradingscale2.entities.repositories.RubricRepository
+import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class RubricUseCasesTest {
+
+    private class TestHarness(scope: TestScope) {
+        val state = FakeRubricStateHolder()
+        val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
+        val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
+
+        private var seq = 0
+        val idGenerator = RubricIdGenerator { "gen-${++seq}" }
+
+        val getRubrics = GetRubricsUseCaseImpl(rubricRepo)
+        val getRubric = GetRubricUseCaseImpl(rubricRepo)
+        val upsertRubric = UpsertRubricUseCaseImpl(rubricRepo, idGenerator)
+        val deleteRubric = DeleteRubricUseCaseImpl(rubricRepo)
+        val duplicateRubric = DuplicateRubricUseCaseImpl(rubricRepo, idGenerator)
+        val getRubricUsage = GetRubricUsageUseCaseImpl(evalRepo, gradeRepo)
+        val getCriteriaGradeCount = GetCriteriaGradeCountUseCaseImpl(gradeRepo)
+        val getCriterionGradeCount = GetCriterionGradeCountUseCaseImpl(rubricRepo, getCriteriaGradeCount)
+        val setCriterionGrade = SetCriterionGradeUseCaseImpl(gradeRepo)
+        val clearCriterionGrade = ClearCriterionGradeUseCaseImpl(gradeRepo)
+        val getEvaluationsForRubric = GetEvaluationsForRubricUseCaseImpl(evalRepo)
+        val getEvaluation = GetEvaluationUseCaseImpl(evalRepo)
+        val upsertEvaluation = UpsertEvaluationUseCaseImpl(evalRepo, idGenerator)
+        val deleteEvaluation = DeleteEvaluationUseCaseImpl(evalRepo)
+    }
+
+    @Test
+    fun upsertRubric_generates_id_for_blank_and_whitespace_persists_draft_flag_and_normalizes_descriptors() = runTest {
+        val harness = TestHarness(this)
+        val distractor = Rubric("r-dist", "Distractor", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-d", "D", 100)))
+        assertEquals(Some("r-dist"), harness.upsertRubric(distractor))
+
+        val draftRubric = Rubric(
+            id = "   ",
+            name = "Draft rubric",
+            gradeScaleId = "de",
+            criteria = persistentListOf(Criterion("c-1", "Content", 100)),
+            descriptors = persistentListOf(Descriptor("stale-id", "c-1", "de-1", "Great")),
+            isDraft = false,
+        )
+
+        val savedId = harness.upsertRubric(draftRubric, isDraft = true).getOrNull()
+        assertEquals("gen-1", savedId)
+
+        val loaded = harness.getRubric("gen-1").first()
+        assertNotNull(loaded)
+        assertTrue(loaded.isDraft)
+        assertEquals("gen-1", loaded.descriptors.single().rubricId)
+        assertEquals(2, harness.getRubrics().first().size)
+
+        // Overload without explicit isDraft preserves rubric.isDraft and normalizes stale descriptor rubricId
+        val nonBlankWithStaleDesc = loaded.copy(
+            isDraft = false,
+            descriptors = persistentListOf(Descriptor("wrong", "c-1", "de-1", "Updated")),
+        )
+        assertEquals(Some("gen-1"), harness.upsertRubric(nonBlankWithStaleDesc))
+        val published = assertNotNull(harness.getRubric("gen-1").first())
+        assertFalse(published.isDraft)
+        assertEquals("gen-1", published.descriptors.single().rubricId)
+
+        assertTrue(harness.deleteRubric("gen-1").isSome())
+        assertNull(harness.getRubric("gen-1").first())
+        assertTrue(harness.deleteRubric("missing").isNone())
+    }
+
+    @Test
+    fun duplicateRubric_copies_all_fields_custom_levels_and_descriptors_and_drops_orphans() = runTest {
+        val harness = TestHarness(this)
+        val distractor = Rubric("r-0", "Distractor", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-0", "D", 100)))
+        assertTrue(harness.upsertRubric(distractor).isSome())
+
+        val customSource = Rubric(
+            id = "src-custom",
+            name = "Project Rubric",
+            subject = "Physics",
+            gradeScaleId = "points-15",
+            levelMode = LevelMode.Custom(
+                persistentListOf(
+                    CustomLevel("cl-1", "Excellent", 80),
+                    CustomLevel("cl-2", "Not yet", 0),
+                ),
+            ),
+            criteria = persistentListOf(
+                Criterion(
+                    id = "m-1",
+                    name = "Research",
+                    weight = 60,
+                    subCriteria = persistentListOf(
+                        Criterion("s-1", "Sources", 50),
+                        Criterion("s-2", "Method", 50),
+                    ),
+                ),
+                Criterion("m-2", "Presentation", 40),
+            ),
+            descriptors = persistentListOf(
+                Descriptor("src-custom", "m-2", "cl-2", "Unclear"),
+                Descriptor("src-custom", "s-1", "cl-2", "Limited sources"),
+                Descriptor("src-custom", "s-1", "cl-1", "Thorough sources"),
+            ),
+            isDraft = true,
+        )
+        assertTrue(harness.upsertRubric(customSource).isSome())
+
+        val duplicated = harness.duplicateRubric("src-custom", newName = "Project Rubric Copy").getOrNull()
+        assertNotNull(duplicated)
+        assertNotEquals(customSource.id, duplicated.id)
+        assertEquals("Project Rubric Copy", duplicated.name)
+        assertEquals("Physics", duplicated.subject)
+        assertEquals("points-15", duplicated.gradeScaleId)
+        assertTrue(duplicated.isDraft)
+
+        val dupMainIds = duplicated.criteria.map { it.id }
+        val dupSubIds = duplicated.criteria.flatMap { it.subCriteria }.map { it.id }
+        assertEquals(2, dupMainIds.distinct().size)
+        assertTrue(dupMainIds.none { it in setOf("m-1", "m-2") })
+        assertTrue(dupSubIds.none { it in setOf("s-1", "s-2") })
+        assertEquals(listOf("Research", "Presentation"), duplicated.criteria.map { it.name })
+        assertEquals(listOf(60, 40), duplicated.criteria.map { it.weight })
+        assertEquals(listOf("Sources", "Method"), duplicated.criteria[0].subCriteria.map { it.name })
+        assertEquals(listOf(50, 50), duplicated.criteria[0].subCriteria.map { it.weight })
+
+        val dupLevels = (duplicated.levelMode as LevelMode.Custom).levels
+        assertTrue(dupLevels.map { it.id }.none { it in setOf("cl-1", "cl-2") })
+        assertEquals(listOf("Excellent", "Not yet"), dupLevels.map { it.name })
+        assertEquals(listOf(80, 0), dupLevels.map { it.startPercent })
+
+        val newS1Id = duplicated.criteria[0].subCriteria[0].id
+        val newM2Id = duplicated.criteria[1].id
+        val expectedSortedDescriptors = listOf(
+            Descriptor(duplicated.id, newS1Id, dupLevels[0].id, "Thorough sources"),
+            Descriptor(duplicated.id, newS1Id, dupLevels[1].id, "Limited sources"),
+            Descriptor(duplicated.id, newM2Id, dupLevels[1].id, "Unclear"),
+        )
+        assertEquals(expectedSortedDescriptors, duplicated.descriptors)
+        assertEquals(duplicated, harness.getRubric(duplicated.id).first())
+        // Source remains unmodified
+        assertEquals(
+            customSource.copy(
+                descriptors = customSource.descriptors.sortedWith(
+                    compareBy(Descriptor::criterionId, Descriptor::levelKey),
+                ).let { persistentListOf(it[0], it[1], it[2]) },
+            ),
+            harness.getRubric("src-custom").first(),
+        )
+
+        // OnePerGrade preserves grade UUID keys & default name overload
+        val onePerGradeSource = customSource.copy(
+            id = "src-one",
+            levelMode = LevelMode.OnePerGrade,
+            criteria = persistentListOf(
+                Criterion(
+                    id = "one-m-1",
+                    name = "Research",
+                    weight = 60,
+                    subCriteria = persistentListOf(
+                        Criterion("one-s-1", "Sources", 50),
+                        Criterion("one-s-2", "Method", 50),
+                    ),
+                ),
+                Criterion("one-m-2", "Presentation", 40),
+            ),
+            descriptors = persistentListOf(Descriptor("src-one", "one-m-2", "grade-uuid-1", "Top")),
+            isDraft = false,
+        )
+        assertTrue(harness.upsertRubric(onePerGradeSource).isSome())
+        val dupOne = harness.duplicateRubric("src-one").getOrNull()
+        assertNotNull(dupOne)
+        assertEquals("Project Rubric", dupOne.name)
+        assertFalse(dupOne.isDraft)
+        assertEquals("grade-uuid-1", dupOne.descriptors.single().levelKey)
+
+        // Empty custom levels round-trip
+        val emptyCustom =
+            Rubric(
+                "src-empty",
+                "Empty",
+                gradeScaleId = "de",
+                levelMode = LevelMode.Custom(persistentListOf()),
+                criteria = persistentListOf(),
+            )
+        assertTrue(harness.upsertRubric(emptyCustom).isSome())
+        val dupEmpty = harness.duplicateRubric("src-empty").getOrNull()
+        assertNotNull(dupEmpty)
+        assertEquals(LevelMode.Custom(persistentListOf()), dupEmpty.levelMode)
+
+        // Missing source -> None
+        assertTrue(harness.duplicateRubric("does-not-exist").isNone())
+
+        // Orphan descriptor is filtered out & upsert failure propagates None
+        val orphanSource = onePerGradeSource.copy(
+            id = "src-orphan",
+            descriptors = persistentListOf(
+                Descriptor("src-orphan", "non-existent-criterion", "grade-uuid-1", "Orphan"),
+                Descriptor("src-orphan", "one-m-2", "grade-uuid-1", "Kept"),
+            ),
+        )
+        val stubRepo = object : RubricRepository {
+            override val rubrics: SharedFlow<ImmutableList<Rubric>> = MutableSharedFlow()
+            override fun getRubricById(id: String): Flow<Rubric?> = flowOf(orphanSource)
+            override suspend fun upsertRubric(rubric: Rubric): Option<String> = Some(rubric.id)
+            override suspend fun deleteRubric(rubricId: String): Option<Unit> = None
+            override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> = flowOf(persistentListOf())
+            override suspend fun upsertDescriptor(descriptor: Descriptor): Option<Unit> = None
+            override suspend fun upsertDescriptors(descriptors: List<Descriptor>): Option<Unit> = None
+            override suspend fun deleteDescriptorsForCriterion(rubricId: String, criterionId: String): Option<Unit> = None
+        }
+        val dupWithOrphan = DuplicateRubricUseCaseImpl(stubRepo, RubricIdGenerator { "dup-id" })("src-orphan").getOrNull()
+        assertNotNull(dupWithOrphan)
+        assertEquals(1, dupWithOrphan.descriptors.size)
+        assertEquals("Kept", dupWithOrphan.descriptors.single().text)
+
+        harness.state.shouldFail = true
+        assertTrue(harness.duplicateRubric("src-custom").isNone())
+    }
+
+    @Test
+    fun getRubricUsage_and_criterionGradeCount_track_multi_eval_students_distractors_and_turbine_updates() = runTest {
+        val harness = TestHarness(this)
+        val distractor = Rubric(
+            id = "r-dist",
+            name = "Distractor",
+            gradeScaleId = "de",
+            criteria = persistentListOf(Criterion("dist-c", "Dist", 100)),
+        )
+        val rubric = Rubric(
+            id = "r-1",
+            name = "Oral",
+            gradeScaleId = "de",
+            criteria = persistentListOf(
+                Criterion(
+                    id = "c-grammar",
+                    name = "Grammar",
+                    weight = 50,
+                    subCriteria = persistentListOf(
+                        Criterion("c-accents", "Accents", 50),
+                        Criterion("c-conj", "Conjugation", 50),
+                    ),
+                ),
+                Criterion("c-exec", "Execution", 50),
+            ),
+        )
+        assertTrue(harness.upsertRubric(distractor).isSome())
+        assertTrue(harness.upsertRubric(rubric).isSome())
+
+        val distEvalId = harness.upsertEvaluation(
+            Evaluation("ev-dist", "r-dist", "Dist", students = persistentListOf(Student("s1", "Anna"))),
+        ).getOrNull()!!
+        assertTrue(harness.setCriterionGrade(CriterionGrade(distEvalId, "s1", "dist-c", "de-1")).isSome())
+
+        assertEquals(
+            RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = 0),
+            harness.getRubricUsage("r-1").first(),
+        )
+
+        val eval1Id = harness.upsertEvaluation(
+            Evaluation("   ", "r-1", "Class 9a", "9a", persistentListOf(Student("s1", "Anna"), Student("s2", "Ben"))),
+        ).getOrNull()!!
+        val eval2Id = harness.upsertEvaluation(
+            Evaluation("ev-2", "r-1", "Class 9b", "9b", persistentListOf(Student("s1", "Anna"))),
+        ).getOrNull()!!
+        assertEquals(2, harness.getEvaluationsForRubric("r-1").first().size)
+        assertTrue(harness.getEvaluationsForRubric("unknown").first().isEmpty())
+        assertNotNull(harness.getEvaluation(eval1Id).first())
+        assertNull(harness.getEvaluation("unknown").first())
+
+        harness.getRubricUsage("r-1").test {
+            val ungraded = awaitItem()
+            assertEquals(RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = 2), ungraded)
+            assertFalse(ungraded.isInUse)
+
+            // Same studentId "s1" graded in ev1 only -> 1 of 2 evals graded
+            assertTrue(harness.setCriterionGrade(CriterionGrade(eval1Id, "s1", "c-accents", "de-1")).isSome())
+            val oneEvalGraded = awaitItem()
+            assertEquals(RubricUsage(gradedEvaluationCount = 1, gradedStudentCount = 1, totalEvaluationCount = 2), oneEvalGraded)
+            assertTrue(oneEvalGraded.isInUse)
+
+            // Same studentId "s1" also graded in ev2 -> gradedStudentCount = 2 (distinct (evalId, studentId)), evalCount = 2
+            assertTrue(harness.setCriterionGrade(CriterionGrade(eval2Id, "s1", "c-conj", "de-2")).isSome())
+            assertEquals(RubricUsage(gradedEvaluationCount = 2, gradedStudentCount = 2, totalEvaluationCount = 2), awaitItem())
+
+            // Grading another criterion for same (eval1Id, s1) doesn't change usage counts -> distinctUntilChanged suppresses
+            assertTrue(harness.setCriterionGrade(CriterionGrade(eval1Id, "s1", "c-exec", "de-1")).isSome())
+            expectNoEvents()
+
+            // Grading s2 in eval1
+            assertTrue(harness.setCriterionGrade(CriterionGrade(eval1Id, "s2", "c-exec", "de-2")).isSome())
+            assertEquals(RubricUsage(gradedEvaluationCount = 2, gradedStudentCount = 3, totalEvaluationCount = 2), awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        // Verify criterion grade counts (distractors precede target main c-exec and target sub c-conj)
+        assertEquals(
+            CriterionGradeCount(gradeCount = 2, studentCount = 2, evaluationCount = 2),
+            harness.getCriterionGradeCount("r-1", "c-grammar").first(),
+        )
+        assertEquals(
+            CriterionGradeCount(gradeCount = 1, studentCount = 1, evaluationCount = 1),
+            harness.getCriterionGradeCount("r-1", "c-conj").first(),
+        )
+        assertEquals(
+            CriterionGradeCount(gradeCount = 2, studentCount = 2, evaluationCount = 1),
+            harness.getCriterionGradeCount("r-1", "c-exec").first(),
+        )
+        assertEquals(CriterionGradeCount(0, 0, 0), harness.getCriterionGradeCount("missing", "c-exec").first())
+        assertEquals(CriterionGradeCount(0, 0, 0), harness.getCriterionGradeCount("r-1", "unknown").first())
+        assertEquals(CriterionGradeCount(0, 0, 0), harness.getCriterionGradeCount("r-1", "dist-c").first())
+        assertEquals(CriterionGradeCount(0, 0, 0), harness.getCriteriaGradeCount(persistentListOf()).first())
+
+        // Same studentId in 2 evals for same criterion
+        assertTrue(harness.setCriterionGrade(CriterionGrade(eval2Id, "s1", "c-exec", "de-1")).isSome())
+        harness.getCriterionGradeCount("r-1", "c-exec").test {
+            assertEquals(CriterionGradeCount(gradeCount = 3, studentCount = 3, evaluationCount = 2), awaitItem())
+            assertTrue(harness.clearCriterionGrade(eval1Id, "s2", "c-exec").isSome())
+            assertEquals(CriterionGradeCount(gradeCount = 2, studentCount = 2, evaluationCount = 2), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        assertTrue(harness.deleteEvaluation(eval2Id).isSome())
+        assertTrue(harness.deleteEvaluation("missing").isNone())
+        assertTrue(harness.setCriterionGrade(CriterionGrade("missing-ev", "s1", "c-exec", "de-1")).isNone())
+    }
+}

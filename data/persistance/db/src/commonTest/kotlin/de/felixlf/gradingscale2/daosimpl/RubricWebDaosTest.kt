@@ -1,0 +1,399 @@
+package de.felixlf.gradingscale2.daosimpl
+
+import app.cash.turbine.test
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.store.RubricStoreData
+import de.felixlf.gradingscale2.store.RubricStoreProvider
+import io.github.xxfast.kstore.Codec
+import io.github.xxfast.kstore.storeOf
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class RubricWebDaosTest {
+
+    private val testDispatchers = object : DispatcherProvider {
+        override val main: CoroutineDispatcher = Dispatchers.Unconfined
+        override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
+        override val io: CoroutineDispatcher = Dispatchers.Unconfined
+    }
+
+    private class CountingInMemoryCodec<T : Any>(
+        var current: T? = null,
+        var failEncode: Boolean = false,
+    ) : Codec<T> {
+        var encodeCalls = 0
+
+        override suspend fun encode(value: T?) {
+            if (failEncode) throw RuntimeException("QuotaExceededError")
+            encodeCalls++
+            current = value
+        }
+
+        override suspend fun decode(): T? = current
+    }
+
+    private class WebHarness(
+        val codec: CountingInMemoryCodec<RubricStoreData>,
+        val rubricDao: RubricDaoStoreImpl,
+        val evaluationDao: EvaluationDaoStoreImpl,
+        val gradeDao: CriterionGradeDaoStoreImpl,
+    )
+
+    private fun createHarness(
+        initial: RubricStoreData? = RubricStoreData(),
+        failEncode: Boolean = false,
+    ): WebHarness {
+        val codec = CountingInMemoryCodec(current = initial, failEncode = failEncode)
+        val store = storeOf(default = RubricStoreData(), codec = codec)
+        val provider = RubricStoreProvider(store, testDispatchers)
+        return WebHarness(
+            codec = codec,
+            rubricDao = RubricDaoStoreImpl(provider),
+            evaluationDao = EvaluationDaoStoreImpl(provider),
+            gradeDao = CriterionGradeDaoStoreImpl(provider),
+        )
+    }
+
+    @Test
+    fun round_trip_rubric_with_subs_custom_levels_descriptors_evaluations_and_grades() = runTest {
+        val h = createHarness()
+        val rubric = sampleRubric("r-1")
+        val emptyCustomRubric = rubric.copy(
+            id = "r-empty-custom",
+            levelMode = LevelMode.Custom(persistentListOf()),
+            criteria = persistentListOf(),
+            descriptors = persistentListOf(),
+            isDraft = true,
+        )
+        assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
+        assertTrue(h.rubricDao.upsertRubric(emptyCustomRubric).isSome())
+
+        assertEquals(rubric, h.rubricDao.getRubricById(rubric.id).first())
+        assertEquals(emptyCustomRubric, h.rubricDao.getRubricById(emptyCustomRubric.id).first())
+        assertEquals(listOf(rubric, emptyCustomRubric), h.rubricDao.getRubrics().first())
+        assertEquals(rubric.descriptors, h.rubricDao.getDescriptorsForRubric(rubric.id).first())
+
+        val evaluation = Evaluation(
+            id = "ev-1",
+            rubricId = rubric.id,
+            name = "Oral exam",
+            groupName = "9b",
+            students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
+        )
+        val distractorEval = Evaluation(
+            id = "ev-2",
+            rubricId = emptyCustomRubric.id,
+            name = "Draft eval",
+            groupName = "9c",
+            students = persistentListOf(Student("st-1", "Lena")),
+        )
+        assertTrue(h.evaluationDao.upsertEvaluation(distractorEval).isSome())
+        assertTrue(h.evaluationDao.upsertEvaluation(evaluation).isSome())
+        assertEquals(evaluation, h.evaluationDao.getEvaluationById("ev-1").first())
+        assertEquals(listOf(evaluation), h.evaluationDao.getEvaluationsByRubricId(rubric.id).first())
+
+        val grade1 = CriterionGrade("ev-1", "st-1", "c-range", "cl-1", null)
+        val grade2 = CriterionGrade("ev-1", "st-2", "c-exec", "cl-2", 0.725)
+        assertTrue(h.gradeDao.upsertCriterionGrade(grade1).isSome())
+        assertTrue(h.gradeDao.upsertCriterionGrade(grade2).isSome())
+        assertEquals(listOf(grade1, grade2), h.gradeDao.getGradesForEvaluation("ev-1").first())
+        assertEquals(listOf(grade1), h.gradeDao.getGradesForStudent("ev-1", "st-1").first())
+        assertEquals(listOf(grade2), h.gradeDao.getGradesForCriteria(listOf("c-exec")).first())
+        assertEquals(listOf(grade1, grade2), h.gradeDao.getGradesForEvaluations(listOf("ev-1")).first())
+    }
+
+    @Test
+    fun canonicalizes_descriptors_with_last_wins_and_sorted_order() = runTest {
+        val h = createHarness()
+        val rubric = sampleRubric("r-1").copy(
+            descriptors = persistentListOf(
+                Descriptor("wrong-id", "c-range", "cl-1", "Old range"),
+                Descriptor("r-1", "c-exec", "cl-1", "Exec text"),
+                Descriptor("r-1", "c-range", "cl-1", "Newest range"),
+            ),
+        )
+        assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
+        val loaded = h.rubricDao.getRubricById("r-1").first()
+        assertEquals(
+            persistentListOf(
+                Descriptor("r-1", "c-exec", "cl-1", "Exec text"),
+                Descriptor("r-1", "c-range", "cl-1", "Newest range"),
+            ),
+            loaded?.descriptors,
+        )
+    }
+
+    @Test
+    fun storage_json_round_trip_preserves_rubric_store_data() {
+        val json = Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+            isLenient = true
+            prettyPrint = false
+        }
+        val data = RubricStoreData(
+            rubrics = persistentListOf(sampleRubric("r-1")),
+            evaluations = persistentListOf(
+                Evaluation("ev-1", "r-1", "Exam", "9b", persistentListOf(Student("st-1", "Lena"))),
+            ),
+            criterionGrades = persistentListOf(
+                CriterionGrade("ev-1", "st-1", "c-range", "cl-1", 0.9),
+            ),
+        )
+        val encoded = json.encodeToString(RubricStoreData.serializer(), data)
+        val decoded = json.decodeFromString(RubricStoreData.serializer(), encoded)
+        assertEquals(data, decoded)
+    }
+
+    @Test
+    fun cascades_and_descriptor_grade_operations_preserve_distractors() = runTest {
+        val h = createHarness()
+        val distractor = sampleRubric("r-dist", prefix = "dist-")
+        val rubric = sampleRubric("r-1")
+        assertTrue(h.rubricDao.upsertRubric(distractor).isSome())
+        assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
+
+        val distEval = Evaluation("ev-dist", distractor.id, "Dist", students = persistentListOf(Student("st-2", "Jonas")))
+        val eval1 = Evaluation(
+            id = "ev-1",
+            rubricId = rubric.id,
+            name = "Exam",
+            groupName = "9b",
+            students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
+        )
+        assertTrue(h.evaluationDao.upsertEvaluation(distEval).isSome())
+        assertTrue(h.evaluationDao.upsertEvaluation(eval1).isSome())
+
+        val gDist = CriterionGrade("ev-dist", "st-2", "dist-c-exec", "cl-1", 0.8)
+        val gRange = CriterionGrade("ev-1", "st-1", "c-range", "cl-1", null)
+        val gChoice = CriterionGrade("ev-1", "st-1", "c-choice", "cl-2", null)
+        val gExecJonas = CriterionGrade("ev-1", "st-2", "c-exec", "cl-1", 0.95)
+        assertTrue(h.gradeDao.upsertCriterionGrade(gDist).isSome())
+        assertTrue(h.gradeDao.upsertCriterionGrade(gRange).isSome())
+        assertTrue(h.gradeDao.upsertCriterionGrade(gChoice).isSome())
+        assertTrue(h.gradeDao.upsertCriterionGrade(gExecJonas).isSome())
+
+        // Overwrite existing grade when distractor precedes it
+        val gExecJonasUpdated = gExecJonas.copy(exactPercent = 0.88)
+        assertTrue(h.gradeDao.upsertCriterionGrade(gExecJonasUpdated).isSome())
+        assertEquals(listOf(gExecJonasUpdated), h.gradeDao.getGradesForStudent("ev-1", "st-2").first())
+
+        // Removing c-choice and giving c-exec a sub-criterion deletes c-choice & c-exec grades while keeping gRange
+        val updatedRubric = rubric.copy(
+            criteria = persistentListOf(
+                Criterion(
+                    id = "c-vocab",
+                    name = "Vocabulary",
+                    weight = 50,
+                    subCriteria = persistentListOf(Criterion(id = "c-range", name = "Range", weight = 100)),
+                ),
+                Criterion(
+                    id = "c-exec",
+                    name = "Execution",
+                    weight = 50,
+                    subCriteria = persistentListOf(Criterion(id = "c-fluency", name = "Fluency", weight = 100)),
+                ),
+            ),
+        )
+        assertTrue(h.rubricDao.upsertRubric(updatedRubric).isSome())
+        assertEquals(listOf(gRange), h.gradeDao.getGradesForEvaluation("ev-1").first())
+        assertTrue(h.rubricDao.getDescriptorsForRubric(rubric.id).first().none { it.criterionId == "c-choice" })
+
+        // Batch upsertDescriptors + overwrite + deleteDescriptorsForCriterion
+        val dFluency = Descriptor(rubric.id, "c-fluency", "cl-1", "Smooth")
+        val dRangeUpdated = Descriptor(rubric.id, "c-range", "cl-1", "Very wide range")
+        assertTrue(h.rubricDao.upsertDescriptors(listOf(dFluency, dRangeUpdated)).isSome())
+        assertTrue(h.rubricDao.getDescriptorsForRubric(rubric.id).first().contains(dRangeUpdated))
+        assertTrue(h.rubricDao.deleteDescriptorsForCriterion(rubric.id, "c-fluency").isSome())
+        assertTrue(h.rubricDao.getDescriptorsForRubric(rubric.id).first().none { it.criterionId == "c-fluency" })
+
+        // Removing st-2 from ev-1 keeps gDist in ev-dist
+        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-2", "c-fluency", "cl-1")).isSome())
+        assertTrue(h.evaluationDao.upsertEvaluation(eval1.copy(students = persistentListOf(Student("st-1", "Lena")))).isSome())
+        assertEquals(listOf(gRange), h.gradeDao.getGradesForEvaluation("ev-1").first())
+        assertEquals(listOf(gDist), h.gradeDao.getGradesForEvaluation("ev-dist").first())
+
+        // Changing ev-1 rubricId -> distractor wipes ev-1 grades
+        assertTrue(h.evaluationDao.upsertEvaluation(eval1.copy(rubricId = distractor.id)).isSome())
+        assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
+        assertEquals(listOf(gDist), h.gradeDao.getGradesForEvaluation("ev-dist").first())
+
+        // Delete existing evaluation & criterion grades
+        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-1", "dist-c-exec", "cl-1")).isSome())
+        assertTrue(h.gradeDao.deleteCriterionGrade("ev-1", "st-1", "dist-c-exec").isSome())
+        assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
+        assertTrue(h.evaluationDao.deleteEvaluation("ev-1").isSome())
+        assertNull(h.evaluationDao.getEvaluationById("ev-1").first())
+
+        // Delete target rubric leaves distractor & its grades intact
+        assertTrue(h.rubricDao.deleteRubric(rubric.id).isSome())
+        assertNull(h.rubricDao.getRubricById(rubric.id).first())
+        assertEquals(listOf(gDist), h.gradeDao.getGradesForEvaluation("ev-dist").first())
+    }
+
+    @Test
+    fun reactive_distinctUntilChanged_and_delete_grade_variants() = runTest {
+        val h = createHarness()
+        val r1 = sampleRubric("r-1")
+        val r2 = sampleRubric("r-2", prefix = "r2-")
+        assertTrue(h.rubricDao.upsertRubric(r1).isSome())
+        assertTrue(h.rubricDao.upsertRubric(r2).isSome())
+
+        h.rubricDao.getRubricById(r1.id).test {
+            assertEquals(r1, awaitItem())
+            // Updating r2 does not re-emit r1
+            assertTrue(h.rubricDao.upsertRubric(r2.copy(name = "Renamed r2")).isSome())
+            expectNoEvents()
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        val ev = Evaluation("ev-1", r1.id, "Exam", students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Ben")))
+        assertTrue(h.evaluationDao.upsertEvaluation(ev).isSome())
+        val g1 = CriterionGrade("ev-1", "st-1", "c-range", "cl-1")
+        val g2 = CriterionGrade("ev-1", "st-2", "c-exec", "cl-2")
+        assertTrue(h.gradeDao.upsertCriterionGrade(g1).isSome())
+        assertTrue(h.gradeDao.upsertCriterionGrade(g2).isSome())
+
+        assertTrue(h.gradeDao.deleteGradesForCriteria(listOf("c-range")).isSome())
+        assertEquals(listOf(g2), h.gradeDao.getGradesForEvaluation("ev-1").first())
+        assertTrue(h.gradeDao.deleteGradesForStudent("ev-1", "st-2").isSome())
+        assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
+
+        assertTrue(h.gradeDao.upsertCriterionGrade(g1).isSome())
+        assertTrue(h.gradeDao.deleteGradesForEvaluation("ev-1").isSome())
+        assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
+    }
+
+    @Test
+    fun reliability_parity_null_recovery_fk_guards_encode_errors_and_noop_skip_writes() = runTest {
+        val h = createHarness(initial = null)
+        val rubric = sampleRubric("r-1")
+        assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
+        assertEquals(rubric, h.rubricDao.getRubricById(rubric.id).first())
+        assertTrue(
+            h.evaluationDao.upsertEvaluation(
+                Evaluation("ev-1", "r-1", "Exam", students = persistentListOf(Student("st-1", "Lena"))),
+            ).isSome(),
+        )
+
+        val writesBefore = h.codec.encodeCalls
+        assertTrue(
+            h.rubricDao.upsertRubric(
+                Rubric("r-thief", "Thief", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-exec", "Stolen", 100))),
+            ).isNone(),
+        )
+        assertTrue(h.rubricDao.deleteRubric("missing").isNone())
+        assertTrue(h.evaluationDao.deleteEvaluation("missing").isNone())
+        assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-x", "missing-rubric", "Bad")).isNone())
+        assertTrue(h.rubricDao.upsertDescriptor(Descriptor("missing-rubric", "c-range", "cl-1", "X")).isNone())
+        assertTrue(h.rubricDao.upsertDescriptor(Descriptor("r-1", "c-vocab", "cl-1", "Parent")).isNone())
+        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("missing-ev", "st-1", "c-range", "cl-1")).isNone())
+        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "missing-st", "c-range", "cl-1")).isNone())
+        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-1", "c-vocab", "cl-1")).isNone())
+        assertTrue(h.gradeDao.deleteCriterionGrade("missing-ev", "st-1", "c-range").isSome())
+        assertTrue(h.gradeDao.deleteGradesForCriteria(emptyList()).isSome())
+        assertTrue(h.rubricDao.deleteDescriptorsForCriterion(rubric.id, "non-existent").isSome())
+        assertEquals(writesBefore, h.codec.encodeCalls)
+        assertTrue(h.rubricDao.upsertDescriptors(emptyList()).isSome())
+
+        val failHarness = createHarness(
+            initial = RubricStoreData(
+                rubrics = persistentListOf(rubric),
+                evaluations = persistentListOf(
+                    Evaluation("ev-1", rubric.id, "Exam", "9b", persistentListOf(Student("st-1", "Lena"))),
+                ),
+            ),
+            failEncode = true,
+        )
+        assertTrue(failHarness.rubricDao.upsertRubric(rubric.copy(name = "Fail")).isNone())
+        assertTrue(failHarness.rubricDao.deleteRubric(rubric.id).isNone())
+        assertTrue(failHarness.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Fail")).isNone())
+        assertTrue(failHarness.evaluationDao.deleteEvaluation("ev-1").isNone())
+        assertTrue(failHarness.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-1", "c-range", "cl-1")).isNone())
+    }
+
+    @Test
+    fun grade_reads_are_ordered_by_evaluation_student_criterion_regardless_of_insert_order() = runTest {
+        createHarness().let { h ->
+            val rubric = sampleRubric("r-1")
+            assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
+            val students = persistentListOf(Student("st-b", "Ben"), Student("st-a", "Ana"))
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Later", students = students)).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", rubric.id, "Earlier", students = students)).isSome())
+            val insertedInReverseKeyOrder = GRADE_ORDER_FIXTURE.reversed()
+            insertedInReverseKeyOrder.forEach { assertTrue(h.gradeDao.upsertCriterionGrade(it).isSome()) }
+
+            assertEquals(GRADE_ORDER_FIXTURE.filter { it.evaluationId == "ev-1" }, h.gradeDao.getGradesForEvaluation("ev-1").first())
+            assertEquals(GRADE_ORDER_FIXTURE, h.gradeDao.getGradesForEvaluations(listOf("ev-2", "ev-1")).first())
+            assertEquals(
+                GRADE_ORDER_FIXTURE.filter { it.evaluationId == "ev-2" && it.studentId == "st-b" },
+                h.gradeDao.getGradesForStudent("ev-2", "st-b").first(),
+            )
+            assertEquals(
+                GRADE_ORDER_FIXTURE.filter { it.criterionId != "c-choice" },
+                h.gradeDao.getGradesForCriteria(listOf("c-range", "c-exec")).first(),
+            )
+        }
+    }
+
+    private fun sampleRubric(
+        id: String,
+        prefix: String = "",
+    ): Rubric = Rubric(
+        id = id,
+        name = "Oral exam",
+        subject = "Spanish",
+        gradeScaleId = "de-1-6",
+        levelMode = LevelMode.Custom(
+            persistentListOf(
+                CustomLevel("${prefix}cl-1", "Excellent", 80),
+                CustomLevel("${prefix}cl-2", "Not yet", 0),
+            ),
+        ),
+        criteria = persistentListOf(
+            Criterion(
+                id = "${prefix}c-vocab",
+                name = "Vocabulary",
+                weight = 60,
+                subCriteria = persistentListOf(
+                    Criterion(id = "${prefix}c-range", name = "Range", weight = 50),
+                    Criterion(id = "${prefix}c-choice", name = "Word choice", weight = 50),
+                ),
+            ),
+            Criterion(id = "${prefix}c-exec", name = "Execution", weight = 40),
+        ),
+        descriptors = persistentListOf(
+            Descriptor(id, "${prefix}c-choice", "${prefix}cl-2", "Limited"),
+            Descriptor(id, "${prefix}c-range", "${prefix}cl-1", "Wide range"),
+        ),
+        isDraft = false,
+    )
+
+    private companion object {
+        /** Grades in (evaluation, student, criterion) order, shared with the other backend's test for parity. */
+        val GRADE_ORDER_FIXTURE = listOf(
+            CriterionGrade("ev-1", "st-a", "c-choice", "g1"),
+            CriterionGrade("ev-1", "st-a", "c-exec", "g2"),
+            CriterionGrade("ev-1", "st-b", "c-range", "g3"),
+            CriterionGrade("ev-2", "st-a", "c-exec", "g4"),
+            CriterionGrade("ev-2", "st-b", "c-choice", "g5"),
+            CriterionGrade("ev-2", "st-b", "c-range", "g6"),
+        )
+    }
+}

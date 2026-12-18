@@ -70,4 +70,10 @@ class WasmJsStorageCodecTest {
         assertNull(codec.decode())
         assertEquals(false, backing.containsKey("test_key"))
     }
+
+    @Test
+    fun storageKeysIncludeRubrics() {
+        assertEquals("grading_scale_rubrics", StorageUtils.Keys.RUBRICS)
+        assertEquals(true, StorageUtils.Keys.all.contains(StorageUtils.Keys.RUBRICS))
+    }
 }
