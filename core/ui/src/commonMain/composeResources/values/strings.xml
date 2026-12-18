@@ -129,4 +129,43 @@
     <string name="rubric_level_preset_sufficient">Sufficient</string>
     <string name="rubric_level_preset_basic">Basic</string>
     <string name="rubric_level_preset_not_yet">Not yet</string>
+
+    <!-- Rubric Criteria Tree -->
+    <string name="rubric_criteria_header">Criteria</string>
+    <string name="rubric_criteria_expand_all">Expand all</string>
+    <string name="rubric_criteria_collapse_all">Collapse all</string>
+    <string name="rubric_criteria_hint_phone">Tap a weight to adjust all weights on the same level. They always add up to 100%.</string>
+    <string name="rubric_criteria_hint_desktop">Click a weight to adjust all weights on the same level. They always add up to 100%.</string>
+    <string name="rubric_criteria_name_missing">Name missing</string>
+    <string name="rubric_criteria_default_main_name">New criterion</string>
+    <string name="rubric_criteria_default_sub_name">New sub-criterion</string>
+    <string name="rubric_criteria_main_name_label">Name of main criterion</string>
+    <string name="rubric_criteria_sub_name_label">Name of sub-criterion</string>
+    <string name="rubric_criteria_weight_percent">%1$d%</string>
+    <string name="rubric_criteria_weight_cd">Weight of %1$s: %2$d%. Adjust weights</string>
+    <string name="rubric_criteria_delete_cd">Delete %1$s</string>
+    <string name="rubric_criteria_reorder_cd">Reorder %1$s. Drag, or use the up and down arrow keys</string>
+    <string name="rubric_criteria_move_up">Move up</string>
+    <string name="rubric_criteria_move_down">Move down</string>
+    <string name="rubric_criteria_show_subs_cd">Show sub-criteria of %1$s</string>
+    <string name="rubric_criteria_hide_subs_cd">Hide sub-criteria of %1$s</string>
+    <string name="rubric_criteria_expanded">Expanded</string>
+    <string name="rubric_criteria_collapsed">Collapsed</string>
+    <plurals name="rubric_criteria_sub_count">
+        <item quantity="one">%1$d sub-criterion</item>
+        <item quantity="other">%1$d sub-criteria</item>
+    </plurals>
+    <string name="rubric_criteria_add_sub">Add sub-criterion</string>
+    <string name="rubric_criteria_add_sub_to">Add sub-criterion to %1$s</string>
+    <string name="rubric_criteria_graded_directly">Graded directly</string>
+    <string name="rubric_criteria_add_main_phone">Add criterion</string>
+    <string name="rubric_criteria_add_main_desktop">Add main criterion</string>
+    <string name="rubric_criteria_total_percent">Total %1$d%</string>
+    <string name="rubric_criteria_share_pie_cd">See the share of the final grade</string>
+    <string name="rubric_criteria_deleted_snackbar">“%1$s” deleted</string>
+    <plurals name="rubric_criteria_deleted_with_subs_snackbar">
+        <item quantity="one">“%1$s” deleted with %2$d sub-criterion</item>
+        <item quantity="other">“%1$s” deleted with %2$d sub-criteria</item>
+    </plurals>
+    <string name="rubric_criteria_undo">Undo</string>
 </resources>

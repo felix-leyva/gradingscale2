@@ -14,6 +14,7 @@ kotlin {
             implementation(projects.core.usecases.api)
             implementation(projects.core.presentation)
             implementation(projects.core.ui)
+            implementation(libs2.material3.adaptive)
         }
     }
 }
