@@ -168,4 +168,15 @@
         <item quantity="other">“%1$s” deleted with %2$d sub-criteria</item>
     </plurals>
     <string name="rubric_criteria_undo">Undo</string>
+    <string name="rubric_share_title">Share of the final grade</string>
+    <string name="rubric_share_percent">%1$s\u00A0%</string>
+    <string name="rubric_share_of_parent">%1$d\u00A0% of %2$s</string>
+    <string name="rubric_share_center_final_grade">Final grade</string>
+    <plurals name="rubric_share_main_count">
+        <item quantity="one">%1$d main criterion</item>
+        <item quantity="other">%1$d main criteria</item>
+    </plurals>
+    <string name="rubric_share_a11y_summary">Share of the final grade: %1$s</string>
+    <string name="rubric_share_a11y_item">%1$s %2$s, %3$s</string>
+    <string name="rubric_share_close">Close</string>
 </resources>
