@@ -1,0 +1,156 @@
+package de.felixlf.gradingscale2.entities.rubric
+
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.PointedGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+
+/**
+ * Pure calculation rules for rubric leaf values, main-criterion subtotals, and final grades (spec §6).
+ */
+object RubricCalculator {
+    // Compensates for IEEE-754 underflow (e.g. 0.4799999999999999 instead of 0.48) when comparing
+    // weighted averages against exact GradeScale thresholds.
+    private const val THRESHOLD_EPSILON: Double = 1e-9
+
+    /**
+     * Effective weight of a sub-criterion as a share of the final grade (`main × sub / 100`).
+     */
+    fun effectiveWeight(mainWeight: Int, subWeight: Int): Double {
+        require(mainWeight in 0..100) { "mainWeight must be in 0..100, was $mainWeight" }
+        require(subWeight in 0..100) { "subWeight must be in 0..100, was $subWeight" }
+        return mainWeight * subWeight / 100.0
+    }
+
+    /**
+     * Value of a graded leaf criterion as a `0.0..1.0` fraction: uses [CriterionGrade.exactPercent]
+     * when present so exact overrides take precedence over the chosen level's midpoint.
+     */
+    fun leafValue(
+        grade: CriterionGrade,
+        levels: ImmutableList<RubricLevel>,
+    ): Double? = grade.exactPercent ?: levels.firstOrNull { it.key == grade.levelKey }?.midpoint
+
+    /**
+     * Computes leaf values, main-criterion subtotals, and the provisional/final result for a single
+     * student's [grades].
+     */
+    fun calculate(
+        rubric: Rubric,
+        gradeScale: GradeScale,
+        grades: ImmutableList<CriterionGrade>,
+    ): RubricResult {
+        if (grades.isNotEmpty()) {
+            val first = grades.first()
+            require(grades.all { it.evaluationId == first.evaluationId && it.studentId == first.studentId }) {
+                "All CriterionGrade entries must belong to a single evaluation and student"
+            }
+            require(grades.map { it.criterionId }.toSet().size == grades.size) {
+                "Duplicate CriterionGrade entries for the same criterionId are not allowed"
+            }
+        }
+
+        val levels = Levels.forRubric(rubric, gradeScale)
+        val levelsByKey = levels.distinctBy { it.key }.associateBy { it.key }
+        val gradesByCriterionId = grades.associateBy { it.criterionId }
+
+        val mainResults = rubric.criteria.map { main ->
+            calculateMainCriterion(main, gradeScale, levelsByKey, gradesByCriterionId)
+        }.toImmutableList()
+
+        val allLeaves = mainResults.flatMap { it.leaves }
+        val gradedLeaves = allLeaves.filter { it.isGraded }
+        val gradedWeightSum = gradedLeaves.sumOf { it.effectiveWeight }
+
+        // Guard against 0.0 / 0.0 when only zero-weight criteria have been graded.
+        val finalPercentage = if (gradedWeightSum > 0.0) {
+            val weightedSum = gradedLeaves.sumOf { it.effectiveWeight * it.value!! }
+            (weightedSum / gradedWeightSum).coerceIn(0.0, 1.0)
+        } else {
+            null
+        }
+        val finalGrade = finalPercentage?.let { resolveGrade(gradeScale, it) }
+
+        return RubricResult(
+            mainCriteria = mainResults,
+            gradedLeafCount = gradedLeaves.size,
+            totalLeafCount = allLeaves.size,
+            finalPercentage = finalPercentage,
+            finalGrade = finalGrade,
+        )
+    }
+
+    private fun calculateMainCriterion(
+        main: Criterion,
+        gradeScale: GradeScale,
+        levelsByKey: Map<String, RubricLevel>,
+        gradesByCriterionId: Map<String, CriterionGrade>,
+    ): MainCriterionResult {
+        if (main.isLeaf) {
+            val grade = gradesByCriterionId[main.id]
+            val value = resolveLeafValue(grade, levelsByKey)
+            val leaf = LeafCriterionResult(
+                criterionId = main.id,
+                effectiveWeight = main.weight.toDouble(),
+                value = value,
+                isExact = grade?.exactPercent != null,
+            )
+            return MainCriterionResult(
+                criterionId = main.id,
+                weight = main.weight,
+                gradedCount = if (value != null) 1 else 0,
+                totalCount = 1,
+                subtotalPercentage = value,
+                subtotalGrade = value?.let { resolveGrade(gradeScale, it) },
+                weightedContribution = value?.let { it * main.weight },
+                leaves = persistentListOf(leaf),
+            )
+        }
+
+        val leaves = main.subCriteria.map { sub ->
+            val grade = gradesByCriterionId[sub.id]
+            LeafCriterionResult(
+                criterionId = sub.id,
+                effectiveWeight = effectiveWeight(main.weight, sub.weight),
+                value = resolveLeafValue(grade, levelsByKey),
+                isExact = grade?.exactPercent != null,
+            )
+        }.toImmutableList()
+
+        val totalCount = main.subCriteria.size
+        val gradedCount = leaves.count { it.isGraded }
+        val subtotalPercentage = if (gradedCount == totalCount) {
+            val weighted = main.subCriteria.indices.sumOf { index ->
+                main.subCriteria[index].weight * leaves[index].value!!
+            }
+            (weighted / 100.0).coerceIn(0.0, 1.0)
+        } else {
+            null
+        }
+
+        return MainCriterionResult(
+            criterionId = main.id,
+            weight = main.weight,
+            gradedCount = gradedCount,
+            totalCount = totalCount,
+            subtotalPercentage = subtotalPercentage,
+            subtotalGrade = subtotalPercentage?.let { resolveGrade(gradeScale, it) },
+            weightedContribution = subtotalPercentage?.let { it * main.weight },
+            leaves = leaves,
+        )
+    }
+
+    private fun resolveLeafValue(
+        grade: CriterionGrade?,
+        levelsByKey: Map<String, RubricLevel>,
+    ): Double? = grade?.let { it.exactPercent ?: levelsByKey[it.levelKey]?.midpoint }
+
+    private fun resolveGrade(
+        gradeScale: GradeScale,
+        percentage: Double,
+    ): PointedGrade? = gradeScale.gradeByPercentageOrNull((percentage + THRESHOLD_EPSILON).coerceAtMost(1.0))
+}
