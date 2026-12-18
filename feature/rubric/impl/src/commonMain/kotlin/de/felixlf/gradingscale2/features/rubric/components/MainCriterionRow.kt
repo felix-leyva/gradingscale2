@@ -192,8 +192,8 @@ private fun MainCriterionRowExpandedLightPreview() = AppTheme(darkTheme = false)
         criterion = Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
-            subCriteria = persistentListOf(Criterion(id = "range", name = "Range", weight = 100)),
+            weight = 0.3,
+            subCriteria = persistentListOf(Criterion(id = "range", name = "Range", weight = 1.0)),
         ),
         mainIndex = 0,
         totalMainCount = 3,
@@ -211,10 +211,10 @@ private fun MainCriterionRowCollapsedDarkPreview() = AppTheme(darkTheme = true) 
         criterion = Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "a", name = "Accents", weight = 50),
-                Criterion(id = "b", name = "Conjugation", weight = 50),
+                Criterion(id = "a", name = "Accents", weight = 0.5),
+                Criterion(id = "b", name = "Conjugation", weight = 0.5),
             ),
         ),
         mainIndex = 1,

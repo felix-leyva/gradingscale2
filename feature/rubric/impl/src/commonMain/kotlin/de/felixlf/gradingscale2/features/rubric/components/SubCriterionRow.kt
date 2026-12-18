@@ -88,7 +88,7 @@ private val previewSubCallbacks = SubCriterionRowCallbacks(
 @Composable
 private fun SubCriterionRowLightPreview() = AppTheme(darkTheme = false) {
     SubCriterionRow(
-        criterion = Criterion(id = "range", name = "Range", weight = 60),
+        criterion = Criterion(id = "range", name = "Range", weight = 0.6),
         subIndex = 0,
         totalSubCount = 2,
         metrics = CriteriaTreeMetrics.forLayout(CriteriaTreeLayout.Phone),
@@ -101,7 +101,7 @@ private fun SubCriterionRowLightPreview() = AppTheme(darkTheme = false) {
 @Composable
 private fun SubCriterionRowBlankDarkPreview() = AppTheme(darkTheme = true) {
     SubCriterionRow(
-        criterion = Criterion(id = "word-choice", name = "", weight = 40),
+        criterion = Criterion(id = "word-choice", name = "", weight = 0.4),
         subIndex = 1,
         totalSubCount = 2,
         metrics = CriteriaTreeMetrics.forLayout(CriteriaTreeLayout.Phone),

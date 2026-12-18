@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.components
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.rubric.WeightMath
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -153,8 +154,8 @@ class CriteriaTreeDragDropTest {
             Criterion(
                 id = "m1",
                 name = "M1",
-                weight = 100,
-                subCriteria = persistentListOf(Criterion(id = "only", name = "Only", weight = 100)),
+                weight = 1.0,
+                subCriteria = persistentListOf(Criterion(id = "only", name = "Only", weight = 1.0)),
             ),
         )
         val singleRows = buildVisibleCriteriaRows(singleSubCriteria, persistentSetOf())
@@ -267,7 +268,7 @@ class CriteriaTreeDragDropTest {
             listOf("range", "accents", "conjugation"),
             subDropIntoCollapsed.updatedCriteria[1].subCriteria.map { it.id },
         )
-        assertEquals(100, subDropIntoCollapsed.updatedCriteria[1].subCriteria.sumOf { it.weight })
+        assertTrue(WeightMath.sumsToTotal(subDropIntoCollapsed.updatedCriteria[1].subCriteria.map { it.weight }))
         assertEquals(persistentSetOf(), subDropIntoCollapsed.updatedCollapsedIds)
 
         // Missing criterionId or mismatched drag/target returns null safely
@@ -293,25 +294,25 @@ class CriteriaTreeDragDropTest {
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 60),
-                Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                Criterion(id = "range", name = "Range", weight = 0.6),
+                Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
             ),
         ),
         Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "accents", name = "Accents", weight = 50),
-                Criterion(id = "conjugation", name = "Conjugation", weight = 50),
+                Criterion(id = "accents", name = "Accents", weight = 0.5),
+                Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
             ),
         ),
         Criterion(
             id = "exec",
             name = "Execution",
-            weight = 30,
+            weight = 0.3,
         ),
     )
 }

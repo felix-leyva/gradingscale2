@@ -11,11 +11,13 @@ import kotlinx.collections.immutable.ImmutableList
  */
 data class MainCriterionResult(
     val criterionId: String,
-    val weight: Int,
+    /** Main criterion's `0.0..1.0` share of the final grade. */
+    val weight: Double,
     val gradedCount: Int,
     val totalCount: Int,
     val subtotalPercentage: Double?,
     val subtotalGrade: PointedGrade?,
+    /** `subtotal × weight`: a `0.0..1.0` contribution to the final percentage. */
     val weightedContribution: Double?,
     val leaves: ImmutableList<LeafCriterionResult>,
 ) {

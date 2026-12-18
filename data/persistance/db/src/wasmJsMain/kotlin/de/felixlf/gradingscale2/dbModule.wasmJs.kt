@@ -2,17 +2,26 @@
 
 package de.felixlf.gradingscale2
 
+import de.felixlf.gradingscale2.daosimpl.CriterionGradeDaoStoreImpl
+import de.felixlf.gradingscale2.daosimpl.EvaluationDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.GradeScaleDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.GradesDaoStoreImpl
+import de.felixlf.gradingscale2.daosimpl.RubricDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.WeightedGradeDaoStoreImpl
+import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
+import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.GradesDao
+import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.storage.PersistentStoreFactory
 import de.felixlf.gradingscale2.storage.StorageUtils
 import de.felixlf.gradingscale2.store.GradeScaleStoreProvider
 import de.felixlf.gradingscale2.store.GradeScalesStoreData
+import de.felixlf.gradingscale2.store.RubricStore
+import de.felixlf.gradingscale2.store.RubricStoreData
+import de.felixlf.gradingscale2.store.RubricStoreProvider
 import de.felixlf.gradingscale2.store.WeightedGradesStore
 import de.felixlf.gradingscale2.store.WeightedGradesStoreData
 import de.felixlf.gradingscale2.store.WeightedGradesStoreProvider
@@ -47,13 +56,29 @@ private fun provideWeightedGradesStore(dispatcherProvider: DispatcherProvider): 
     )
 }
 
+private fun provideRubricStore(dispatcherProvider: DispatcherProvider): RubricStore {
+    val rubricStore = PersistentStoreFactory.create(
+        default = RubricStoreData(),
+        serializer = RubricStoreData.serializer(),
+        storageKey = StorageUtils.Keys.RUBRICS,
+    )
+    return RubricStoreProvider(
+        store = rubricStore,
+        dispatcherProvider = dispatcherProvider,
+    )
+}
+
 internal actual fun getDbPlatformModule(): Module =
     module {
         single { create(::provideGradeScaleStoreProvider) }
         single { create(::provideWeightedGradesStore) }
+        single { create(::provideRubricStore) }
 
         // DAO implementations
         single<GradeScaleDaoStoreImpl>() bind GradeScaleDao::class
         single<GradesDaoStoreImpl>() bind GradesDao::class
         single<WeightedGradeDaoStoreImpl>() bind WeightedGradeDao::class
+        single<RubricDaoStoreImpl>() bind RubricDao::class
+        single<EvaluationDaoStoreImpl>() bind EvaluationDao::class
+        single<CriterionGradeDaoStoreImpl>() bind CriterionGradeDao::class
     }

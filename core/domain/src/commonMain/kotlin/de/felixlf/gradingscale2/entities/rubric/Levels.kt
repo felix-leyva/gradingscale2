@@ -17,6 +17,10 @@ import kotlin.math.roundToInt
 object Levels {
     const val AUTO_CUSTOM_GRADE_THRESHOLD: Int = 7
     const val MIN_CUSTOM_LEVELS: Int = 2
+
+    /** One percentage point: the inclusive gap between adjacent levels required by spec §6. */
+    const val LEVEL_STEP: Double = 0.01
+    private const val HUNDREDTHS: Int = 100
     val DEFAULT_PRESET: LevelPreset = LevelPreset.FOUR
 
     /**
@@ -28,29 +32,32 @@ object Levels {
 
     /**
      * Resolves best-first [RubricLevel]s for [LevelMode.OnePerGrade] from [gradeScale].
+     *
+     * Thresholds are quantized to whole percents (spec §6) and computed in integer hundredths before dividing, so
+     * starts, ends and midpoints are bit-identical to the former integer-percent levels.
      */
     fun forGradeScale(gradeScale: GradeScale): ImmutableList<RubricLevel> {
         val sortedGrades = gradeScale.sortedGrades
         if (sortedGrades.isEmpty()) return persistentListOf()
 
-        // Precompute starts so each upper bound can clamp to at least its own startPercent even
+        // Precompute starts so each upper bound can clamp to at least its own start even
         // when continuous thresholds round to the same integer percent.
-        val startPercents = sortedGrades.mapIndexed { index, grade ->
+        val startHundredths = sortedGrades.mapIndexed { index, grade ->
             if (index == sortedGrades.lastIndex) {
                 0
             } else {
-                (grade.percentage * 100.0).roundToInt().coerceIn(0, 100)
+                (grade.percentage * HUNDREDTHS).roundToInt().coerceIn(0, HUNDREDTHS)
             }
         }
 
         return sortedGrades.mapIndexed { index, grade ->
-            val startPercent = startPercents[index]
-            val endPercent = if (index == 0) {
-                100
+            val startHundredth = startHundredths[index]
+            val endHundredth = if (index == 0) {
+                HUNDREDTHS
             } else {
-                (startPercents[index - 1] - 1).coerceIn(startPercent, 100)
+                (startHundredths[index - 1] - 1).coerceIn(startHundredth, HUNDREDTHS)
             }
-            val rawMidpoint = (startPercent + endPercent) / 200.0
+            val rawMidpoint = (startHundredth + endHundredth) / (2.0 * HUNDREDTHS)
             // Keep non-lowest midpoints at or above the grade's exact threshold so narrow
             // fractional-threshold bands still round-trip to themselves via GradeScale.
             val midpoint = if (index == sortedGrades.lastIndex) {
@@ -61,8 +68,8 @@ object Levels {
             RubricLevel(
                 key = grade.uuid,
                 name = grade.namedGrade,
-                startPercent = startPercent,
-                endPercent = endPercent,
+                startPercent = startHundredth / HUNDREDTHS.toDouble(),
+                endPercent = endHundredth / HUNDREDTHS.toDouble(),
                 grade = grade,
                 midpoint = midpoint,
             )
@@ -70,25 +77,39 @@ object Levels {
     }
 
     /**
-     * Resolves best-first [RubricLevel]s from [levels].
+     * Resolves best-first [RubricLevel]s from [levels]. Starts are clamped to `0.0..1.0` so out-of-range user input
+     * still resolves; [validateCustomLevels] reports it.
      */
     fun forCustomLevels(levels: ImmutableList<CustomLevel>): ImmutableList<RubricLevel> {
-        val clampedStarts = levels.map { it.startPercent.coerceIn(0, 100) }
+        val clampedStarts = levels.map { it.startPercent.coerceIn(0.0, 1.0) }
         return levels.mapIndexed { index, level ->
             val startPercent = clampedStarts[index]
-            val endPercent = if (index == 0) {
-                100
-            } else {
-                (clampedStarts[index - 1] - 1).coerceIn(startPercent, 100)
-            }
             RubricLevel(
                 key = level.id,
                 name = level.name,
                 startPercent = startPercent,
-                endPercent = endPercent,
+                endPercent = customLevelEnd(startPercent, if (index == 0) null else clampedStarts[index - 1]),
                 grade = null,
             )
         }.toImmutableList()
+    }
+
+    /**
+     * Inclusive upper bound of a custom level: `1.0` for the top level, else `(aboveStart − LEVEL_STEP)` coerced into
+     * `start..1.0`. Shared by [forCustomLevels] and [CustomLevelValidator] so validation never sees a range that
+     * resolution would not produce.
+     *
+     * The coercion matters because `h/100 − 0.01 < (h−1)/100` for h ∈ {3, 6, 15, 18, 21, 24, 29, 35, 41, 47, 57, 69,
+     * 82, 94} (e.g. `0.29 − 0.01 = 0.27999999999999997`): without it, `[0.8, 0.29, 0.28, 0.0]` would give index 2
+     * `end < start`. It never raises an end, so `0.35 − 0.01 = 0.33999999999999997` stays as is (coverage checks
+     * absorb that ulp with [WeightMath.EPSILON]).
+     *
+     * Callers must pass [start] (and [aboveStart]) already clamped to `0.0..1.0`: an unclamped start above `1.0`
+     * would make the coercion range empty, so it is rejected as a programmer error.
+     */
+    internal fun customLevelEnd(start: Double, aboveStart: Double?): Double {
+        require(start in 0.0..1.0) { "start must be clamped to 0.0..1.0 before resolving its end, was $start" }
+        return if (aboveStart == null) 1.0 else (aboveStart - LEVEL_STEP).coerceIn(start, 1.0)
     }
 
     /**
@@ -119,8 +140,8 @@ object Levels {
         gradeScale: GradeScale,
     ): CustomLevelsValidationResult {
         val gradeLevels = forGradeScale(gradeScale)
-        val items = levels.mapIndexed { index, level ->
-            validateCustomLevelItem(levels, index, level, gradeLevels)
+        val items = levels.indices.map { index ->
+            CustomLevelValidator.validateItem(levels, index, gradeLevels)
         }.toImmutableList()
         return CustomLevelsValidationResult(
             items = items,
@@ -156,63 +177,5 @@ object Levels {
                 startPercent = distinctStarts[groupLastIndex],
             )
         }.toPersistentList()
-    }
-
-    private fun validateCustomLevelItem(
-        levels: ImmutableList<CustomLevel>,
-        index: Int,
-        level: CustomLevel,
-        gradeLevels: ImmutableList<RubricLevel>,
-    ): CustomLevelValidationItem {
-        val startPercent = level.startPercent
-        val endPercent = if (index == 0) 100 else levels[index - 1].startPercent.coerceIn(0, 100) - 1
-        val error = validateLevelError(levels, index, startPercent)
-
-        val (fullyCovered, split) = if (error == null && startPercent in 0..endPercent) {
-            val full = gradeLevels.filter {
-                it.startPercent >= startPercent && it.endPercent <= endPercent
-            }.toImmutableList()
-            val partial = gradeLevels.filter {
-                it.startPercent <= endPercent &&
-                    it.endPercent >= startPercent &&
-                    !(it.startPercent >= startPercent && it.endPercent <= endPercent)
-            }.toImmutableList()
-            full to partial
-        } else {
-            persistentListOf<RubricLevel>() to persistentListOf()
-        }
-
-        return CustomLevelValidationItem(
-            index = index,
-            level = level,
-            startPercent = startPercent,
-            endPercent = endPercent,
-            error = error,
-            fullyCoveredGrades = fullyCovered,
-            splitGrades = split,
-        )
-    }
-
-    private fun validateLevelError(
-        levels: ImmutableList<CustomLevel>,
-        index: Int,
-        startPercent: Int,
-    ): CustomLevelError? {
-        if (index == levels.lastIndex) {
-            return if (startPercent != 0) {
-                CustomLevelError.LastLevelMustStartAtZero(startPercent)
-            } else {
-                null
-            }
-        }
-        val belowStart = if (index + 1 == levels.lastIndex) 0 else maxOf(0, levels[index + 1].startPercent)
-        return when {
-            startPercent > 100 -> CustomLevelError.ExceedsMaximum(100)
-            index > 0 && startPercent >= levels[index - 1].startPercent ->
-                CustomLevelError.MustStartBelowAbove(levels[index - 1].startPercent)
-            belowStart < 100 && startPercent <= belowStart ->
-                CustomLevelError.MustStartAboveBelow(belowStart)
-            else -> null
-        }
     }
 }

@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class WeightMathWorkflowTest {
@@ -59,9 +60,27 @@ class WeightMathWorkflowTest {
 
                 assertEquals(weights.size, locks.size)
                 assertClose(WeightMath.TOTAL, weights.sum())
+                // Every rebalanced split must also satisfy the domain's sum invariant (Criterion/Rubric init).
+                assertTrue(WeightMath.sumsToTotal(weights))
                 assertTrue(weights.all { it.isFinite() && it >= 0.0 })
             }
         }
+    }
+
+    @Test
+    fun sumsToTotalAcceptsThirdsAndRejectsBeyondEpsilon() {
+        val third = 1.0 / 3.0
+        assertTrue(WeightMath.sumsToTotal(listOf(third, third, third)))
+        assertTrue(WeightMath.sumsToTotal(listOf(0.5, 0.5)))
+        assertTrue(WeightMath.sumsToTotal(listOf(1.0)))
+        assertTrue(WeightMath.sumsToTotal(listOf(0.0, 1.0)))
+        assertTrue(WeightMath.sumsToTotal(listOf(1.0 + 0.5e-9)))
+        assertFalse(WeightMath.sumsToTotal(listOf(1.0 + 2e-9)))
+        assertTrue(WeightMath.sumsToTotal(listOf(1.0 - 0.5e-9)))
+        assertFalse(WeightMath.sumsToTotal(listOf(1.0 - 2e-9)))
+        assertFalse(WeightMath.sumsToTotal(listOf(0.3, 0.3, 0.3)))
+        // An empty split sums to 0.0, so it is not a complete split.
+        assertFalse(WeightMath.sumsToTotal(emptyList()))
     }
 
     private fun assertWeightsClose(expected: List<Double>, actual: List<Double>) {

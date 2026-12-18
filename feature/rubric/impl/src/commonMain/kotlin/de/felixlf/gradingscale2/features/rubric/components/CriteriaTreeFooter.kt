@@ -35,14 +35,16 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_add_main_deskt
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_add_main_phone
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_share_pie_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_total_percent
+import de.felixlf.gradingscale2.entities.rubric.WeightMath
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CriteriaTreeFooter(
     layout: CriteriaTreeLayout,
-    totalWeight: Int,
+    totalWeight: Double,
     hasCriteria: Boolean,
     onAddMainClick: () -> Unit = {},
     onPieClick: (() -> Unit)? = null,
@@ -114,14 +116,15 @@ private fun FooterAddMainButton(
 }
 
 @Composable
-private fun FooterTotalIndicator(totalWeight: Int) {
+private fun FooterTotalIndicator(totalWeight: Double) {
     val colorScheme = MaterialTheme.colorScheme
-    val totalColor = if (totalWeight == 100) colorScheme.primary else colorScheme.error
+    val isComplete = WeightMath.sumsToTotal(listOf(totalWeight))
+    val totalColor = if (isComplete) colorScheme.primary else colorScheme.error
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (totalWeight == 100) {
+        if (isComplete) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
@@ -130,7 +133,7 @@ private fun FooterTotalIndicator(totalWeight: Int) {
             )
         }
         Text(
-            text = stringResource(Res.string.rubric_criteria_total_percent, totalWeight),
+            text = stringResource(Res.string.rubric_criteria_total_percent, totalWeight.fractionToPercentText()),
             style = MaterialTheme.typography.labelLarge,
             color = totalColor,
         )
@@ -175,7 +178,7 @@ private fun FooterPieButton(
 private fun CriteriaTreeFooterPhoneLightPreview() = AppTheme(darkTheme = false) {
     CriteriaTreeFooter(
         layout = CriteriaTreeLayout.Phone,
-        totalWeight = 100,
+        totalWeight = 1.0,
         hasCriteria = true,
         onAddMainClick = {},
         onPieClick = {},
@@ -187,7 +190,7 @@ private fun CriteriaTreeFooterPhoneLightPreview() = AppTheme(darkTheme = false) 
 private fun CriteriaTreeFooterDesktopDarkPreview() = AppTheme(darkTheme = true) {
     CriteriaTreeFooter(
         layout = CriteriaTreeLayout.Desktop,
-        totalWeight = 100,
+        totalWeight = 1.0,
         hasCriteria = true,
         onAddMainClick = {},
         onPieClick = null,
