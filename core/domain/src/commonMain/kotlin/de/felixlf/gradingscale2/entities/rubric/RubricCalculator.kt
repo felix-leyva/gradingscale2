@@ -18,12 +18,14 @@ object RubricCalculator {
     private const val THRESHOLD_EPSILON: Double = 1e-9
 
     /**
-     * Effective weight of a sub-criterion as a share of the final grade (`main × sub / 100`).
+     * Share of the final grade carried by a sub-criterion (`main × sub`, both `0.0..1.0`). Weights are fractions, so
+     * leaf effective weights sum to `1.0` across the rubric without any percent rescaling.
      */
-    fun effectiveWeight(mainWeight: Int, subWeight: Int): Double {
-        require(mainWeight in 0..100) { "mainWeight must be in 0..100, was $mainWeight" }
-        require(subWeight in 0..100) { "subWeight must be in 0..100, was $subWeight" }
-        return mainWeight * subWeight / 100.0
+    fun effectiveWeight(mainWeight: Double, subWeight: Double): Double {
+        // Range checks alone also reject NaN and ±∞.
+        require(mainWeight in 0.0..1.0) { "mainWeight must be in 0.0..1.0, was $mainWeight" }
+        require(subWeight in 0.0..1.0) { "subWeight must be in 0.0..1.0, was $subWeight" }
+        return mainWeight * subWeight
     }
 
     /**
@@ -95,7 +97,7 @@ object RubricCalculator {
             val value = resolveLeafValue(grade, levelsByKey)
             val leaf = LeafCriterionResult(
                 criterionId = main.id,
-                effectiveWeight = main.weight.toDouble(),
+                effectiveWeight = main.weight,
                 value = value,
                 isExact = grade?.exactPercent != null,
             )
@@ -127,7 +129,7 @@ object RubricCalculator {
             val weighted = main.subCriteria.indices.sumOf { index ->
                 main.subCriteria[index].weight * leaves[index].value!!
             }
-            (weighted / 100.0).coerceIn(0.0, 1.0)
+            weighted.coerceIn(0.0, 1.0)
         } else {
             null
         }

@@ -43,26 +43,26 @@ class RubricCalculatorTest {
             Criterion(
                 id = "vocab",
                 name = "Vocabulary",
-                weight = 30,
+                weight = 0.3,
                 subCriteria = persistentListOf(
-                    Criterion(id = "range", name = "Range", weight = 60),
-                    Criterion(id = "word_choice", name = "Word choice", weight = 40),
+                    Criterion(id = "range", name = "Range", weight = 0.6),
+                    Criterion(id = "word_choice", name = "Word choice", weight = 0.4),
                 ),
             ),
             Criterion(
                 id = "grammar",
                 name = "Grammar",
-                weight = 40,
+                weight = 0.4,
                 subCriteria = persistentListOf(
-                    Criterion(id = "accents", name = "Accents", weight = 25),
-                    Criterion(id = "conj", name = "Conjugation", weight = 50),
-                    Criterion(id = "structure", name = "Sentence structure", weight = 25),
+                    Criterion(id = "accents", name = "Accents", weight = 0.25),
+                    Criterion(id = "conj", name = "Conjugation", weight = 0.5),
+                    Criterion(id = "structure", name = "Sentence structure", weight = 0.25),
                 ),
             ),
             Criterion(
                 id = "exec",
                 name = "Execution",
-                weight = 30,
+                weight = 0.3,
             ),
         ),
     )
@@ -99,18 +99,18 @@ class RubricCalculatorTest {
 
         val vocab = result.mainCriteria[0]
         assertEquals("vocab", vocab.criterionId)
-        assertEquals(30, vocab.weight)
+        assertEquals(0.3, vocab.weight)
         assertTrue(vocab.isComplete)
         assertEquals("range", vocab.leaves[0].criterionId)
         assertEquals(2, vocab.gradedCount)
         assertEquals(2, vocab.totalCount)
         assertClose(0.92, assertNotNull(vocab.subtotalPercentage))
         assertEquals("1", assertNotNull(vocab.subtotalGrade).namedGrade)
-        assertClose(27.6, assertNotNull(vocab.weightedContribution))
-        assertClose(18.0, vocab.leaves[0].effectiveWeight)
+        assertClose(0.276, assertNotNull(vocab.weightedContribution))
+        assertClose(0.18, vocab.leaves[0].effectiveWeight)
         assertClose(0.96, assertNotNull(vocab.leaves[0].value))
         assertFalse(vocab.leaves[0].isExact)
-        assertClose(12.0, vocab.leaves[1].effectiveWeight)
+        assertClose(0.12, vocab.leaves[1].effectiveWeight)
         assertClose(0.86, assertNotNull(vocab.leaves[1].value))
         assertFalse(vocab.leaves[1].isExact)
 
@@ -120,14 +120,14 @@ class RubricCalculatorTest {
         assertEquals(3, grammar.totalCount)
         assertClose(0.69125, assertNotNull(grammar.subtotalPercentage))
         assertEquals("3", assertNotNull(grammar.subtotalGrade).namedGrade)
-        assertClose(27.65, assertNotNull(grammar.weightedContribution))
-        assertClose(10.0, grammar.leaves[0].effectiveWeight)
+        assertClose(0.2765, assertNotNull(grammar.weightedContribution))
+        assertClose(0.1, grammar.leaves[0].effectiveWeight)
         assertClose(0.88, assertNotNull(grammar.leaves[0].value))
         assertTrue(grammar.leaves[0].isExact)
-        assertClose(20.0, grammar.leaves[1].effectiveWeight)
+        assertClose(0.2, grammar.leaves[1].effectiveWeight)
         assertClose(0.58, assertNotNull(grammar.leaves[1].value))
         assertFalse(grammar.leaves[1].isExact)
-        assertClose(10.0, grammar.leaves[2].effectiveWeight)
+        assertClose(0.1, grammar.leaves[2].effectiveWeight)
         assertClose(0.725, assertNotNull(grammar.leaves[2].value))
         assertTrue(grammar.leaves[2].isExact)
 
@@ -137,8 +137,11 @@ class RubricCalculatorTest {
         assertEquals(1, exec.totalCount)
         assertClose(0.96, assertNotNull(exec.subtotalPercentage))
         assertEquals("1", assertNotNull(exec.subtotalGrade).namedGrade)
-        assertClose(28.8, assertNotNull(exec.weightedContribution))
-        assertClose(30.0, exec.leaves[0].effectiveWeight)
+        assertClose(0.288, assertNotNull(exec.weightedContribution))
+        assertClose(0.3, exec.leaves[0].effectiveWeight)
+        assertEquals(0.3, exec.weight)
+        // Leaf effective weights are fractions of the whole rubric.
+        assertClose(1.0, result.mainCriteria.flatMap { it.leaves }.sumOf { it.effectiveWeight })
     }
 
     @Test
@@ -182,8 +185,8 @@ class RubricCalculatorTest {
         assertNull(grammar.weightedContribution)
 
         // Expected provisional weighted average over graded leaves:
-        // (18*0.96 + 12*0.86 + 10*0.735 + 30*0.86) / (18 + 12 + 10 + 30) = 60.75 / 70
-        val expectedPct = (18.0 * 0.96 + 12.0 * 0.86 + 10.0 * 0.735 + 30.0 * 0.86) / 70.0
+        // (0.18*0.96 + 0.12*0.86 + 0.10*0.735 + 0.30*0.86) / (0.18 + 0.12 + 0.10 + 0.30)
+        val expectedPct = (0.18 * 0.96 + 0.12 * 0.86 + 0.10 * 0.735 + 0.30 * 0.86) / 0.70
         assertClose(expectedPct, assertNotNull(partial.finalPercentage))
         assertEquals("2", assertNotNull(partial.finalGrade).namedGrade)
     }
@@ -193,9 +196,9 @@ class RubricCalculatorTest {
         val scale = germanScale()
         val customLevels = LevelMode.Custom(
             persistentListOf(
-                CustomLevel(id = "L1", name = "Excellent", startPercent = 80),
-                CustomLevel(id = "L2", name = "Good", startPercent = 60),
-                CustomLevel(id = "L3", name = "Not yet", startPercent = 0),
+                CustomLevel(id = "L1", name = "Excellent", startPercent = 0.8),
+                CustomLevel(id = "L2", name = "Good", startPercent = 0.6),
+                CustomLevel(id = "L3", name = "Not yet", startPercent = 0.0),
             ),
         )
         val flatRubric = Rubric(
@@ -204,12 +207,12 @@ class RubricCalculatorTest {
             gradeScaleId = "de",
             levelMode = customLevels,
             criteria = persistentListOf(
-                Criterion(id = "vocab", name = "Vocabulary", weight = 30),
-                Criterion(id = "grammar", name = "Grammar", weight = 40),
-                Criterion(id = "exec", name = "Execution", weight = 30),
+                Criterion(id = "vocab", name = "Vocabulary", weight = 0.3),
+                Criterion(id = "grammar", name = "Grammar", weight = 0.4),
+                Criterion(id = "exec", name = "Execution", weight = 0.3),
             ),
         )
-        // L1 midpoint = (80+100)/200 = 0.90; L2 midpoint = (60+79)/200 = 0.695; exact = 0.95
+        // L1 midpoint = (0.80 + 1.0)/2 = 0.90; L2 midpoint = (0.60 + 0.79)/2 = 0.695; exact = 0.95
         val grades = persistentListOf(
             CriterionGrade("e1", "s1", "vocab", "L1"),
             CriterionGrade("e1", "s1", "grammar", "L2"),
@@ -227,8 +230,8 @@ class RubricCalculatorTest {
 
     @Test
     fun avoidsIeee754UnderflowOnExactThresholdHitsAndFractionalTightScales() {
-        // Hamburg STS7-STS10 style 1%-wide band at 0.48 with 30/40/30 weights:
-        // (30*0.48 + 40*0.48 + 30*0.48)/100 = 0.4799999999999999 in IEEE-754.
+        // Hamburg STS7-STS10 style 1%-wide band at 0.48 with 0.3/0.4/0.3 weights: the weighted average can land
+        // one ulp below 0.48 in IEEE-754.
         val hamburgScale = GradeScale(
             id = "hh",
             gradeScaleName = "Hamburg",
@@ -244,9 +247,9 @@ class RubricCalculatorTest {
             name = "HH",
             gradeScaleId = "hh",
             criteria = persistentListOf(
-                Criterion("c1", "C1", 30),
-                Criterion("c2", "C2", 40),
-                Criterion("c3", "C3", 30),
+                Criterion("c1", "C1", 0.3),
+                Criterion("c2", "C2", 0.4),
+                Criterion("c3", "C3", 0.3),
             ),
         )
         val hhResult = RubricCalculator.calculate(
@@ -301,8 +304,8 @@ class RubricCalculatorTest {
             name = "KMK",
             gradeScaleId = "kmk",
             criteria = persistentListOf(
-                Criterion("c1", "C1", 80),
-                Criterion("c2", "C2", 20),
+                Criterion("c1", "C1", 0.8),
+                Criterion("c2", "C2", 0.2),
             ),
         )
         val kmkResult = RubricCalculator.calculate(
@@ -315,17 +318,17 @@ class RubricCalculatorTest {
         )
         assertEquals("7", assertNotNull(kmkResult.finalGrade).namedGrade)
 
-        // Provisional underflow: (10*0.30 + 10*0.30 + 10*0.30)/30 = 0.29999999999999993 < 0.30
+        // Provisional underflow: (0.1*0.30 + 0.1*0.30 + 0.1*0.30)/0.3 can land just below 0.30
         val provisionalScale = germanScale()
         val threeOfFourRubric = Rubric(
             id = "r-prov",
             name = "Prov",
             gradeScaleId = "de",
             criteria = persistentListOf(
-                Criterion("c1", "C1", 10),
-                Criterion("c2", "C2", 10),
-                Criterion("c3", "C3", 10),
-                Criterion("c4", "C4", 70),
+                Criterion("c1", "C1", 0.1),
+                Criterion("c2", "C2", 0.1),
+                Criterion("c3", "C3", 0.1),
+                Criterion("c4", "C4", 0.7),
             ),
         )
         val provResult = RubricCalculator.calculate(
@@ -354,7 +357,7 @@ class RubricCalculatorTest {
             id = "r-tight",
             name = "Tight",
             gradeScaleId = "tight",
-            criteria = persistentListOf(Criterion("c1", "All", 100)),
+            criteria = persistentListOf(Criterion("c1", "All", 1.0)),
         )
         val tightResult = RubricCalculator.calculate(
             tightRubric,
@@ -363,6 +366,128 @@ class RubricCalculatorTest {
         )
         assertEquals("A", assertNotNull(tightResult.finalGrade).namedGrade)
         assertEquals("A", assertNotNull(tightResult.mainCriteria[0].subtotalGrade).namedGrade)
+    }
+
+    @Test
+    fun thirdsAtGradeThresholdResolveToThresholdGrade() {
+        val scale = germanScale()
+        // Distractor: an ungraded zero-weight main listed first must not change the result.
+        val thirdsRubric = Rubric(
+            id = "r-thirds",
+            name = "Thirds",
+            gradeScaleId = "de",
+            criteria = persistentListOf(
+                Criterion("zero", "Zero", 0.0),
+                Criterion("a", "A", 1.0 / 3.0),
+                Criterion("b", "B", 1.0 / 3.0),
+                Criterion("c", "C", 1.0 / 3.0),
+            ),
+        )
+
+        fun allExact(value: Double) = persistentListOf(
+            CriterionGrade("e1", "s1", "a", "any", exactPercent = value),
+            CriterionGrade("e1", "s1", "b", "any", exactPercent = value),
+            CriterionGrade("e1", "s1", "c", "any", exactPercent = value),
+        )
+
+        // 3 × (1/3 × 0.67) = 0.6699999999999999: still grade "3" thanks to THRESHOLD_EPSILON.
+        val at67 = RubricCalculator.calculate(thirdsRubric, scale, allExact(0.67))
+        val final67 = assertNotNull(at67.finalPercentage)
+        assertClose(0.67, final67)
+        assertTrue(final67 < 0.67)
+        assertEquals("3", assertNotNull(at67.finalGrade).namedGrade)
+        assertTrue(at67.isProvisional)
+
+        val at92 = RubricCalculator.calculate(thirdsRubric, scale, allExact(0.92))
+        val final92 = assertNotNull(at92.finalPercentage)
+        assertClose(0.92, final92)
+        assertTrue(final92 < 0.92)
+        assertEquals("1", assertNotNull(at92.finalGrade).namedGrade)
+        assertEquals("1", assertNotNull(at92.mainCriteria[1].subtotalGrade).namedGrade)
+
+        // Main 0.5 with sub thirds (0.9, 0.6, 0.3) + leaf main 0.5 (0.6) -> subtotal 0.6, final 0.6 -> grade "4".
+        val nested = Rubric(
+            id = "r-nested-thirds",
+            name = "Nested thirds",
+            gradeScaleId = "de",
+            criteria = persistentListOf(
+                Criterion(
+                    id = "m1",
+                    name = "M1",
+                    weight = 0.5,
+                    subCriteria = persistentListOf(
+                        Criterion("s1", "S1", 1.0 / 3.0),
+                        Criterion("s2", "S2", 1.0 / 3.0),
+                        Criterion("s3", "S3", 1.0 / 3.0),
+                    ),
+                ),
+                Criterion("m2", "M2", 0.5),
+            ),
+        )
+        val nestedResult = RubricCalculator.calculate(
+            nested,
+            scale,
+            persistentListOf(
+                CriterionGrade("e1", "s1", "s1", "any", exactPercent = 0.9),
+                CriterionGrade("e1", "s1", "s2", "any", exactPercent = 0.6),
+                CriterionGrade("e1", "s1", "s3", "any", exactPercent = 0.3),
+                CriterionGrade("e1", "s1", "m2", "any", exactPercent = 0.6),
+            ),
+        )
+        assertTrue(nestedResult.isFinal)
+        assertClose(0.6, assertNotNull(nestedResult.mainCriteria[0].subtotalPercentage))
+        assertClose(0.3, assertNotNull(nestedResult.mainCriteria[0].weightedContribution))
+        assertClose(1.0 / 6.0, nestedResult.mainCriteria[0].leaves[0].effectiveWeight)
+        assertClose(0.6, assertNotNull(nestedResult.finalPercentage))
+        assertEquals("4", assertNotNull(nestedResult.finalGrade).namedGrade)
+    }
+
+    @Test
+    fun partialGradingWithThirdsIsProvisional() {
+        val rubric = Rubric(
+            id = "r-thirds",
+            name = "Thirds",
+            gradeScaleId = "de",
+            criteria = persistentListOf(
+                Criterion("a", "A", 1.0 / 3.0),
+                Criterion(
+                    id = "b",
+                    name = "B",
+                    weight = 1.0 / 3.0,
+                    subCriteria = persistentListOf(Criterion("b1", "B1", 0.5), Criterion("b2", "B2", 0.5)),
+                ),
+                Criterion("c", "C", 1.0 / 3.0),
+            ),
+        )
+        val result = RubricCalculator.calculate(
+            rubric,
+            germanScale(),
+            persistentListOf(
+                CriterionGrade("e1", "s1", "a", "any", exactPercent = 0.9),
+                CriterionGrade("e1", "s1", "b1", "any", exactPercent = 0.3),
+                CriterionGrade("e1", "s1", "c", "any", exactPercent = 0.6),
+            ),
+        )
+        assertTrue(result.isProvisional)
+        assertNull(result.mainCriteria[1].subtotalPercentage)
+        assertNull(result.mainCriteria[1].weightedContribution)
+        // Graded weight = 1/3 + 1/6 + 1/3 = 5/6.
+        assertClose((0.9 / 3.0 + 0.3 / 6.0 + 0.6 / 3.0) / (5.0 / 6.0), assertNotNull(result.finalPercentage))
+        assertClose(0.66, assertNotNull(result.finalPercentage))
+
+        // 2 of 3 thirds graded (Σw = 2/3) -> mean of the graded values.
+        val twoOfThree = RubricCalculator.calculate(
+            rubric,
+            germanScale(),
+            persistentListOf(
+                CriterionGrade("e1", "s1", "a", "any", exactPercent = 0.9),
+                CriterionGrade("e1", "s1", "c", "any", exactPercent = 0.6),
+            ),
+        )
+        assertTrue(twoOfThree.isProvisional)
+        assertEquals(2, twoOfThree.gradedLeafCount)
+        assertClose(0.75, assertNotNull(twoOfThree.finalPercentage))
+        assertEquals("3", assertNotNull(twoOfThree.finalGrade).namedGrade)
     }
 
     @Test
@@ -408,11 +533,11 @@ class RubricCalculatorTest {
             gradeScaleId = "de",
             levelMode = LevelMode.Custom(
                 persistentListOf(
-                    CustomLevel("L1", "High", 80),
-                    CustomLevel("L1", "Low", 0),
+                    CustomLevel("L1", "High", 0.8),
+                    CustomLevel("L1", "Low", 0.0),
                 ),
             ),
-            criteria = persistentListOf(Criterion("c1", "All", 100)),
+            criteria = persistentListOf(Criterion("c1", "All", 1.0)),
         )
         val dupGrade = CriterionGrade("e1", "s1", "c1", "L1")
         val dupLevels = Levels.forRubric(dupRubric, scale)
@@ -423,14 +548,18 @@ class RubricCalculatorTest {
         assertClose(0.90, leafVal)
         assertClose(leafVal, calcVal)
 
-        // RubricLevel invariants
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", -1, 50) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 101, 101) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 60, 50) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0, 101) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0, 50, midpoint = Double.NaN) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0, 50, midpoint = 1.1) }
-        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0, 50, midpoint = -0.1) }
+        // RubricLevel invariants (boundaries 0.0..1.0 and start == end are valid)
+        assertEquals(0.5, RubricLevel("k", "n", 0.0, 1.0).midpoint)
+        assertEquals(0.28, RubricLevel("k", "n", 0.28, 0.28).midpoint)
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", -0.01, 0.5) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", Double.NaN, 0.5) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.0, Double.POSITIVE_INFINITY) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 1.01, 1.01) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.6, 0.5) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.0, 1.01) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.0, 0.5, midpoint = Double.NaN) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.0, 0.5, midpoint = 1.1) }
+        assertFailsWith<IllegalArgumentException> { RubricLevel("k", "n", 0.0, 0.5, midpoint = -0.1) }
     }
 
     @Test
@@ -438,14 +567,16 @@ class RubricCalculatorTest {
         val scale = germanScale()
 
         // Effective weight checks
-        assertClose(20.0, RubricCalculator.effectiveWeight(40, 50))
-        assertClose(0.0, RubricCalculator.effectiveWeight(0, 100))
-        assertClose(0.0, RubricCalculator.effectiveWeight(100, 0))
-        assertClose(100.0, RubricCalculator.effectiveWeight(100, 100))
-        assertFailsWith<IllegalArgumentException> { RubricCalculator.effectiveWeight(-1, 50) }
-        assertFailsWith<IllegalArgumentException> { RubricCalculator.effectiveWeight(101, 50) }
-        assertFailsWith<IllegalArgumentException> { RubricCalculator.effectiveWeight(50, -1) }
-        assertFailsWith<IllegalArgumentException> { RubricCalculator.effectiveWeight(50, 101) }
+        assertClose(0.18, RubricCalculator.effectiveWeight(0.3, 0.6))
+        assertClose(0.2, RubricCalculator.effectiveWeight(0.4, 0.5))
+        assertClose(1.0 / 9.0, RubricCalculator.effectiveWeight(1.0 / 3.0, 1.0 / 3.0))
+        assertEquals(0.0, RubricCalculator.effectiveWeight(0.0, 1.0))
+        assertEquals(0.0, RubricCalculator.effectiveWeight(1.0, 0.0))
+        assertEquals(1.0, RubricCalculator.effectiveWeight(1.0, 1.0))
+        listOf(-0.1, 1.1, Double.NaN, Double.POSITIVE_INFINITY).forEach { invalid ->
+            assertFailsWith<IllegalArgumentException>("main $invalid") { RubricCalculator.effectiveWeight(invalid, 0.5) }
+            assertFailsWith<IllegalArgumentException>("sub $invalid") { RubricCalculator.effectiveWeight(0.5, invalid) }
+        }
 
         // Only a 0-weight leaf graded -> gradedLeafCount = 1, finalPercentage = null (no NaN)
         val zeroWeightRubric = Rubric(
@@ -453,8 +584,8 @@ class RubricCalculatorTest {
             name = "Zero weight",
             gradeScaleId = "de",
             criteria = persistentListOf(
-                Criterion(id = "c1", name = "Main", weight = 100),
-                Criterion(id = "c2", name = "Bonus", weight = 0),
+                Criterion(id = "c1", name = "Main", weight = 1.0),
+                Criterion(id = "c2", name = "Bonus", weight = 0.0),
             ),
         )
         val onlyZeroGraded = RubricCalculator.calculate(

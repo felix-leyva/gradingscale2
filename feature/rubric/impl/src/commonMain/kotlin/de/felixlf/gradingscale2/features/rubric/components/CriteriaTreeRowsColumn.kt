@@ -131,13 +131,13 @@ private fun samplePreviewRows(): ImmutableList<CriteriaTreeRow> = buildVisibleCr
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 50,
+            weight = 0.5,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 60),
-                Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                Criterion(id = "range", name = "Range", weight = 0.6),
+                Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
             ),
         ),
-        Criterion(id = "exec", name = "Execution", weight = 50),
+        Criterion(id = "exec", name = "Execution", weight = 0.5),
     ),
     collapsedIds = persistentSetOf(),
 )

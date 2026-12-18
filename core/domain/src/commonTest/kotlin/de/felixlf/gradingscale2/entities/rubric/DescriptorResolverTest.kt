@@ -12,9 +12,9 @@ class DescriptorResolverTest {
 
     private val levels = Levels.forCustomLevels(
         persistentListOf(
-            CustomLevel(id = "L1", name = "Very good", startPercent = 85),
-            CustomLevel(id = "L2", name = "Good", startPercent = 65),
-            CustomLevel(id = "L3", name = "Poor", startPercent = 0),
+            CustomLevel(id = "L1", name = "Very good", startPercent = 0.85),
+            CustomLevel(id = "L2", name = "Good", startPercent = 0.65),
+            CustomLevel(id = "L3", name = "Poor", startPercent = 0.0),
         ),
     )
 

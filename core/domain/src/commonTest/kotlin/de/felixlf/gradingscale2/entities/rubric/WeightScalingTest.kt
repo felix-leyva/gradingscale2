@@ -182,57 +182,6 @@ class WeightScalingTest {
         }
     }
 
-    @Test
-    fun toIntegerPercentagesHandlesExactRemaindersWrapAroundAndPreconditions() {
-        assertEquals(emptyList(), WeightMath.toIntegerPercentages(emptyList()))
-        assertEquals(emptyList(), WeightMath.toIntegerPercentages(emptyList(), total = 0))
-        assertEquals(listOf(100), WeightMath.toIntegerPercentages(listOf(1.0)))
-        assertEquals(listOf(40, 60), WeightMath.toIntegerPercentages(listOf(0.4, 0.6)))
-        assertEquals(listOf(0, 0), WeightMath.toIntegerPercentages(listOf(0.5, 0.5), total = 0))
-        assertEquals(listOf(34, 33, 33), WeightMath.toIntegerPercentages(listOf(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0)))
-        assertEquals(listOf(33, 34, 33), WeightMath.toIntegerPercentages(listOf(0.334, 0.336, 0.330)))
-        assertEquals(listOf(23, 30, 22, 25), WeightMath.toIntegerPercentages(listOf(0.225, 0.3, 0.225, 0.25)))
-        assertEquals(listOf(26, 26, 24, 24), WeightMath.toIntegerPercentages(listOf(0.255, 0.255, 0.245, 0.245)))
-
-        // Multi-pass positive remainder wrap-around (full rounds + unsorted fractional extra)
-        assertEquals(listOf(50, 50), WeightMath.toIntegerPercentages(listOf(0.0, 0.0)))
-        assertEquals(listOf(50, 50), WeightMath.toIntegerPercentages(listOf(0.1, 0.1)))
-        assertEquals(listOf(33, 34, 33), WeightMath.toIntegerPercentages(listOf(0.251, 0.259, 0.250)))
-
-        // Negative remainder (sum > 1.0) removes from smallest fractional parts first, skipping zeros
-        assertEquals(listOf(50, 50), WeightMath.toIntegerPercentages(listOf(0.511, 0.509)))
-        assertEquals(listOf(51, 49), WeightMath.toIntegerPercentages(listOf(0.519, 0.501)))
-        assertEquals(listOf(0, 100), WeightMath.toIntegerPercentages(listOf(0.0, 1.02)))
-        assertEquals(listOf(0, 100), WeightMath.toIntegerPercentages(listOf(0.02, 1.08)))
-        assertEquals(listOf(0, 51, 49), WeightMath.toIntegerPercentages(listOf(0.01, 0.529, 0.511)))
-        assertEquals(listOf(50, 50), WeightMath.toIntegerPercentages(listOf(0.6, 0.6)))
-
-        // Exact capacity boundary accepted; overflow / multi-element capacity boundary rejected
-        assertEquals(listOf(1), WeightMath.toIntegerPercentages(listOf(Int.MAX_VALUE.toDouble()), total = 1))
-
-        // Preconditions
-        assertFailsWith<IllegalArgumentException> { WeightMath.toIntegerPercentages(emptyList(), total = -1) }
-        assertFailsWith<IllegalArgumentException> { WeightMath.toIntegerPercentages(listOf(0.5, 0.5), total = -1) }
-        assertFailsWith<IllegalArgumentException> { WeightMath.toIntegerPercentages(listOf(1e308, 0.0), total = 100) }
-        assertFailsWith<IllegalArgumentException> { WeightMath.toIntegerPercentages(listOf(1.5e7, 0.0), total = 100) }
-        for (bad in listOf(-0.01, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 1e20)) {
-            assertFailsWith<IllegalArgumentException> { WeightMath.toIntegerPercentages(listOf(bad, 0.5)) }
-        }
-
-        // Randomized invariant check
-        val random = Random(14_001)
-        repeat(500) {
-            val count = random.nextInt(1, 12)
-            val raw = List(count) { random.nextDouble(0.0, 100.0) }
-            val sum = raw.sum().takeIf { it > 0.0 } ?: 1.0
-            val normalized = raw.map { it / sum }
-            val ints = WeightMath.toIntegerPercentages(normalized)
-            assertEquals(count, ints.size)
-            assertEquals(100, ints.sum())
-            assertTrue(ints.all { it in 0..100 })
-        }
-    }
-
     private fun assertWeightsClose(expected: List<Double>, actual: List<Double>) {
         assertEquals(expected.size, actual.size)
         for (i in expected.indices) {

@@ -7,6 +7,11 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
+/**
+ * Pure criteria-tree edits. Weights stay exact `0.0..1.0` fractions straight from [WeightMath] (no
+ * integer rounding), so an even split such as thirds keeps sibling sums within [WeightMath.EPSILON]
+ * of `1.0` and passes the `Criterion`/`Rubric` invariants; percent text is formatted only in the UI.
+ */
 internal object CriteriaTreeOperations {
 
     fun addMainCriterion(
@@ -14,9 +19,7 @@ internal object CriteriaTreeOperations {
         newId: String,
         defaultName: String,
     ): PersistentList<Criterion> {
-        val updatedWeights = WeightMath.toIntegerPercentages(
-            WeightMath.makeRoom(criteria.map { it.weight / 100.0 }),
-        )
+        val updatedWeights = WeightMath.makeRoom(criteria.map { it.weight })
         val existingUpdated = criteria.mapIndexed { index, criterion ->
             criterion.copy(weight = updatedWeights[index])
         }
@@ -36,9 +39,7 @@ internal object CriteriaTreeOperations {
     ): PersistentList<Criterion> {
         if (mainIndex !in criteria.indices) return criteria
         val parent = criteria[mainIndex]
-        val updatedWeights = WeightMath.toIntegerPercentages(
-            WeightMath.makeRoom(parent.subCriteria.map { it.weight / 100.0 }),
-        )
+        val updatedWeights = WeightMath.makeRoom(parent.subCriteria.map { it.weight })
         val existingUpdated = parent.subCriteria.mapIndexed { index, sub ->
             sub.copy(weight = updatedWeights[index])
         }
@@ -191,9 +192,7 @@ internal object CriteriaTreeOperations {
     }
 
     private fun rescaleSiblings(siblings: ImmutableList<Criterion>): PersistentList<Criterion> {
-        val rescaledWeights = WeightMath.toIntegerPercentages(
-            WeightMath.fill(siblings.map { it.weight / 100.0 }),
-        )
+        val rescaledWeights = WeightMath.fill(siblings.map { it.weight })
         return siblings.mapIndexed { index, criterion ->
             criterion.copy(weight = rescaledWeights[index])
         }.toPersistentList()

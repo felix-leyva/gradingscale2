@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.models.rubric
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,72 +13,78 @@ class RubricModelsTest {
 
     @Test
     fun criterionAllowsValidWeightsAndBlankNames() {
-        val zeroWeight = Criterion(id = "c1", name = "", weight = 0)
-        val halfWeight = Criterion(id = "c2", name = "   ", weight = 50)
-        val fullWeight = Criterion(id = "c3", name = "Grammar", weight = 100)
+        val zeroWeight = Criterion(id = "c1", name = "", weight = 0.0)
+        val halfWeight = Criterion(id = "c2", name = "   ", weight = 0.5)
+        val fullWeight = Criterion(id = "c3", name = "Grammar", weight = 1.0)
 
-        assertEquals(0, zeroWeight.weight)
-        assertEquals(50, halfWeight.weight)
-        assertEquals(100, fullWeight.weight)
+        assertEquals(0.0, zeroWeight.weight)
+        assertEquals(0.5, halfWeight.weight)
+        assertEquals(1.0, fullWeight.weight)
         assertTrue(zeroWeight.isLeaf)
         assertTrue(halfWeight.isLeaf)
         assertTrue(fullWeight.isLeaf)
     }
 
     @Test
-    fun criterionRejectsWeightsOutsideZeroToHundred() {
-        assertFailsWith<IllegalArgumentException> {
-            Criterion(id = "c1", name = "Negative", weight = -1)
-        }
-        assertFailsWith<IllegalArgumentException> {
-            Criterion(id = "c2", name = "Over", weight = 101)
+    fun criterionRejectsWeightsOutsideZeroToOneOrNonFinite() {
+        listOf(-0.0001, 1.0001, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach { weight ->
+            assertFailsWith<IllegalArgumentException>("weight $weight") {
+                Criterion(id = "c1", name = "Out of range", weight = weight)
+            }
         }
     }
 
     @Test
-    fun criterionAllowsValidSubCriteriaSummingToHundred() {
+    fun criterionAllowsValidSubCriteriaSummingToOne() {
         val singleSub = Criterion(
             id = "m1",
             name = "Vocabulary",
-            weight = 100,
+            weight = 1.0,
             subCriteria = persistentListOf(
-                Criterion(id = "s1", name = "Range", weight = 100),
+                Criterion(id = "s1", name = "Range", weight = 1.0),
             ),
         )
         val twoSubs = Criterion(
             id = "m2",
             name = "Vocabulary",
-            weight = 60,
+            weight = 0.6,
             subCriteria = persistentListOf(
-                Criterion(id = "s1", name = "Range", weight = 60),
-                Criterion(id = "s2", name = "Word choice", weight = 40),
+                Criterion(id = "s1", name = "Range", weight = 0.6),
+                Criterion(id = "s2", name = "Word choice", weight = 0.4),
             ),
         )
         val withZeroSub = Criterion(
             id = "m3",
             name = "Execution",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "s3", name = "Fluency", weight = 100),
-                Criterion(id = "s4", name = "Pronunciation", weight = 0),
+                Criterion(id = "s3", name = "Fluency", weight = 1.0),
+                Criterion(id = "s4", name = "Pronunciation", weight = 0.0),
             ),
+        )
+        val thirdsSubs = Criterion(
+            id = "m4",
+            name = "Thirds",
+            weight = 1.0,
+            subCriteria = thirds("t"),
         )
 
         assertFalse(singleSub.isLeaf)
         assertFalse(twoSubs.isLeaf)
         assertFalse(withZeroSub.isLeaf)
+        assertEquals(3, thirdsSubs.subCriteria.size)
     }
 
     @Test
-    fun criterionRejectsSubCriteriaNotSummingToHundred() {
+    fun criterionRejectsSubCriteriaNotSummingToOne() {
         assertFailsWith<IllegalArgumentException> {
             Criterion(
                 id = "m1",
                 name = "Grammar",
-                weight = 50,
+                weight = 0.5,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "Accents", weight = 60),
-                    Criterion(id = "s2", name = "Conjugation", weight = 30),
+                    Criterion(id = "s1", name = "Accents", weight = 0.6),
+                    Criterion(id = "s2", name = "Conjugation", weight = 0.3),
                 ),
             )
         }
@@ -85,10 +92,10 @@ class RubricModelsTest {
             Criterion(
                 id = "m2",
                 name = "Grammar",
-                weight = 50,
+                weight = 0.5,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "Accents", weight = 60),
-                    Criterion(id = "s2", name = "Conjugation", weight = 50),
+                    Criterion(id = "s1", name = "Accents", weight = 0.6),
+                    Criterion(id = "s2", name = "Conjugation", weight = 0.5),
                 ),
             )
         }
@@ -96,11 +103,22 @@ class RubricModelsTest {
             Criterion(
                 id = "m3",
                 name = "Grammar",
-                weight = 50,
+                weight = 0.5,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "Accents", weight = 0),
+                    Criterion(id = "s1", name = "Accents", weight = 0.0),
                 ),
             )
+        }
+        // 0.99 and 1.0 + 1e-8 are off by more than WeightMath.EPSILON.
+        listOf(listOf(0.34, 0.33, 0.32), listOf(0.5, 0.5 + 1e-8)).forEach { weights ->
+            assertFailsWith<IllegalArgumentException>("subs $weights") {
+                Criterion(
+                    id = "m4",
+                    name = "Grammar",
+                    weight = 0.5,
+                    subCriteria = weights.mapIndexed { index, weight -> Criterion("s$index", "Sub", weight) }.toPersistentList(),
+                )
+            }
         }
     }
 
@@ -109,9 +127,9 @@ class RubricModelsTest {
         val subWithChild = Criterion(
             id = "sub",
             name = "Sub",
-            weight = 100,
+            weight = 1.0,
             subCriteria = persistentListOf(
-                Criterion(id = "subsub", name = "Sub-sub", weight = 100),
+                Criterion(id = "subsub", name = "Sub-sub", weight = 1.0),
             ),
         )
 
@@ -119,7 +137,7 @@ class RubricModelsTest {
             Criterion(
                 id = "main",
                 name = "Main",
-                weight = 100,
+                weight = 1.0,
                 subCriteria = persistentListOf(subWithChild),
             )
         }
@@ -139,7 +157,7 @@ class RubricModelsTest {
             name = "   ",
             gradeScaleId = "gs1",
             criteria = persistentListOf(
-                Criterion(id = "c1", name = "", weight = 100),
+                Criterion(id = "c1", name = "", weight = 1.0),
             ),
         )
         val multipleMains = Rubric(
@@ -147,9 +165,9 @@ class RubricModelsTest {
             name = "Oral exam",
             gradeScaleId = "gs1",
             criteria = persistentListOf(
-                Criterion(id = "c1", name = "Vocabulary", weight = 30),
-                Criterion(id = "c2", name = "Grammar", weight = 40),
-                Criterion(id = "c3", name = "Execution", weight = 30),
+                Criterion(id = "c1", name = "Vocabulary", weight = 0.3),
+                Criterion(id = "c2", name = "Grammar", weight = 0.4),
+                Criterion(id = "c3", name = "Execution", weight = 0.3),
             ),
         )
         val withZeroMain = Rubric(
@@ -157,27 +175,35 @@ class RubricModelsTest {
             name = "Zero sibling",
             gradeScaleId = "gs1",
             criteria = persistentListOf(
-                Criterion(id = "c1", name = "A", weight = 100),
-                Criterion(id = "c2", name = "B", weight = 0),
+                Criterion(id = "c1", name = "A", weight = 1.0),
+                Criterion(id = "c2", name = "B", weight = 0.0),
             ),
+        )
+
+        val thirdsMains = Rubric(
+            id = "r5",
+            name = "Thirds",
+            gradeScaleId = "gs1",
+            criteria = (persistentListOf(Criterion(id = "z", name = "Zero", weight = 0.0)) + thirds("m")).toPersistentList(),
         )
 
         assertTrue(emptyDraft.isDraft)
         assertEquals("", singleMain.criteria.first().name)
         assertEquals(3, multipleMains.criteria.size)
         assertEquals(2, withZeroMain.criteria.size)
+        assertEquals(4, thirdsMains.criteria.size)
     }
 
     @Test
-    fun rubricRejectsMainCriteriaNotSummingToHundred() {
+    fun rubricRejectsMainCriteriaNotSummingToOne() {
         assertFailsWith<IllegalArgumentException> {
             Rubric(
                 id = "r1",
                 name = "Invalid sum low",
                 gradeScaleId = "gs1",
                 criteria = persistentListOf(
-                    Criterion(id = "c1", name = "A", weight = 30),
-                    Criterion(id = "c2", name = "B", weight = 40),
+                    Criterion(id = "c1", name = "A", weight = 0.3),
+                    Criterion(id = "c2", name = "B", weight = 0.4),
                 ),
             )
         }
@@ -187,8 +213,8 @@ class RubricModelsTest {
                 name = "Invalid sum high",
                 gradeScaleId = "gs1",
                 criteria = persistentListOf(
-                    Criterion(id = "c1", name = "A", weight = 60),
-                    Criterion(id = "c2", name = "B", weight = 50),
+                    Criterion(id = "c1", name = "A", weight = 0.6),
+                    Criterion(id = "c2", name = "B", weight = 0.5),
                 ),
             )
         }
@@ -198,7 +224,19 @@ class RubricModelsTest {
                 name = "Invalid sum zero",
                 gradeScaleId = "gs1",
                 criteria = persistentListOf(
-                    Criterion(id = "c1", name = "A", weight = 0),
+                    Criterion(id = "c1", name = "A", weight = 0.0),
+                ),
+            )
+        }
+        assertFailsWith<IllegalArgumentException> {
+            Rubric(
+                id = "r4",
+                name = "Off by 0.01, zero-weight main counted",
+                gradeScaleId = "gs1",
+                criteria = persistentListOf(
+                    Criterion(id = "c0", name = "Zero", weight = 0.0),
+                    Criterion(id = "c1", name = "A", weight = 0.5),
+                    Criterion(id = "c2", name = "B", weight = 0.49),
                 ),
             )
         }
@@ -248,7 +286,7 @@ class RubricModelsTest {
     @Test
     fun customLevelsDescriptorsStudentsAndEvaluationsAllowBlankOrUnvalidatedStates() {
         val emptyCustom = LevelMode.Custom(levels = persistentListOf())
-        val unvalidatedLevel = CustomLevel(id = "l1", name = "", startPercent = 120)
+        val unvalidatedLevel = CustomLevel(id = "l1", name = "", startPercent = 1.2)
         val blankDescriptor = Descriptor(rubricId = "r1", criterionId = "c1", levelKey = "l1", text = "")
         val blankStudent = Student(id = "s1", name = "")
         val evaluation = Evaluation(
@@ -277,14 +315,14 @@ class RubricModelsTest {
                 Criterion(
                     id = "c1",
                     name = "Vocabulary",
-                    weight = 30,
+                    weight = 0.3,
                     subCriteria = persistentListOf(
-                        Criterion(id = "c1a", name = "Range", weight = 60),
-                        Criterion(id = "c1b", name = "Word choice", weight = 40),
+                        Criterion(id = "c1a", name = "Range", weight = 0.6),
+                        Criterion(id = "c1b", name = "Word choice", weight = 0.4),
                     ),
                 ),
-                Criterion(id = "c2", name = "Grammar", weight = 40),
-                Criterion(id = "c3", name = "Execution", weight = 30),
+                Criterion(id = "c2", name = "Grammar", weight = 0.4),
+                Criterion(id = "c3", name = "Execution", weight = 0.3),
             ),
             descriptors = persistentListOf(
                 Descriptor(rubricId = "r1", criterionId = "c1a", levelKey = "g1", text = "Rich and precise"),
@@ -295,8 +333,8 @@ class RubricModelsTest {
             id = "r2",
             levelMode = LevelMode.Custom(
                 levels = persistentListOf(
-                    CustomLevel(id = "cl1", name = "Excellent", startPercent = 80),
-                    CustomLevel(id = "cl2", name = "Not yet", startPercent = 0),
+                    CustomLevel(id = "cl1", name = "Excellent", startPercent = 0.8),
+                    CustomLevel(id = "cl2", name = "Not yet", startPercent = 0.0),
                 ),
             ),
             isDraft = true,
@@ -337,5 +375,24 @@ class RubricModelsTest {
 
         val encodedGradeExact = Json.encodeToString(gradeWithExact)
         assertEquals(gradeWithExact, Json.decodeFromString<CriterionGrade>(encodedGradeExact))
+
+        val rubricThirds = rubricCustom.copy(
+            id = "r3",
+            criteria = persistentListOf(Criterion(id = "m", name = "Main", weight = 1.0, subCriteria = thirds("t"))),
+            levelMode = LevelMode.Custom(
+                persistentListOf(
+                    CustomLevel(id = "a", name = "A", startPercent = 2.0 / 3.0),
+                    CustomLevel(id = "b", name = "B", startPercent = 1.0 / 3.0),
+                    CustomLevel(id = "c", name = "C", startPercent = 0.0),
+                ),
+            ),
+        )
+        assertEquals(rubricThirds, Json.decodeFromString<Rubric>(Json.encodeToString(rubricThirds)))
     }
+
+    private fun thirds(prefix: String) = persistentListOf(
+        Criterion(id = "${prefix}1", name = "One", weight = 1.0 / 3.0),
+        Criterion(id = "${prefix}2", name = "Two", weight = 1.0 / 3.0),
+        Criterion(id = "${prefix}3", name = "Three", weight = 1.0 / 3.0),
+    )
 }

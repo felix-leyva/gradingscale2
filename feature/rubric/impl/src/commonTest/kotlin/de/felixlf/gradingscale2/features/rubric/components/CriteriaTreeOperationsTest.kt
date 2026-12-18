@@ -2,9 +2,12 @@ package de.felixlf.gradingscale2.features.rubric.components
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.WeightMath
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,28 +26,28 @@ class CriteriaTreeOperationsTest {
             defaultName = "Vocabulary",
         )
         assertEquals(1, emptyAdded.size)
-        assertEquals(100, emptyAdded.single().weight)
+        assertEquals(1.0, emptyAdded.single().weight)
 
         val twoAdded = CriteriaTreeOperations.addMainCriterion(
             criteria = emptyAdded,
             newId = "m2",
             defaultName = "Grammar",
         )
-        assertEquals(listOf(50, 50), twoAdded.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), twoAdded.map { it.weight })
 
         val threeEqual = CriteriaTreeOperations.addMainCriterion(
             criteria = twoAdded,
             newId = "m3",
             defaultName = "Execution",
         )
-        assertEquals(listOf(34, 33, 33), threeEqual.map { it.weight })
+        assertExactThirds(threeEqual)
 
         val sampleAdded = CriteriaTreeOperations.addMainCriterion(
             criteria = sampleCriteria(),
             newId = "m4",
             defaultName = "Pronunciation",
         )
-        assertEquals(listOf(23, 30, 22, 25), sampleAdded.map { it.weight })
+        assertWeightsClose(listOf(0.225, 0.3, 0.225, 0.25), sampleAdded)
         assertEquals("m4", sampleAdded.last().id)
         assertEquals("Pronunciation", sampleAdded.last().name)
         assertTrue(sampleAdded.last().subCriteria.isEmpty())
@@ -52,20 +55,21 @@ class CriteriaTreeOperationsTest {
 
         val zeroMainAdded = CriteriaTreeOperations.addMainCriterion(
             criteria = persistentListOf(
-                Criterion(id = "z1", name = "One", weight = 100),
-                Criterion(id = "z2", name = "Two", weight = 0),
+                Criterion(id = "z1", name = "One", weight = 1.0),
+                Criterion(id = "z2", name = "Two", weight = 0.0),
             ),
             newId = "z3",
             defaultName = "Three",
         )
-        assertEquals(listOf(67, 0, 33), zeroMainAdded.map { it.weight })
+        assertWeightsClose(listOf(2.0 / 3.0, 0.0, 1.0 / 3.0), zeroMainAdded)
+        assertEquals(0.0, zeroMainAdded[1].weight)
     }
 
     @Test
     fun addSubCriterionProducesExactWeightsAndValidatesBounds() {
         val initial = persistentListOf(
-            Criterion(id = "m1", name = "Grammar", weight = 40),
-            Criterion(id = "m2", name = "Execution", weight = 60),
+            Criterion(id = "m1", name = "Grammar", weight = 0.4),
+            Criterion(id = "m2", name = "Execution", weight = 0.6),
         )
         assertSame(initial, CriteriaTreeOperations.addSubCriterion(initial, -1, "s", "Sub"))
         assertSame(initial, CriteriaTreeOperations.addSubCriterion(initial, 2, "s", "Sub"))
@@ -77,8 +81,8 @@ class CriteriaTreeOperationsTest {
             newId = "s1",
             defaultName = "Accents",
         )
-        assertEquals(listOf(40, 60), firstSub.map { it.weight })
-        assertEquals(listOf(100), firstSub[0].subCriteria.map { it.weight })
+        assertEquals(listOf(0.4, 0.6), firstSub.map { it.weight })
+        assertEquals(listOf(1.0), firstSub[0].subCriteria.map { it.weight })
 
         val secondSub = CriteriaTreeOperations.addSubCriterion(
             criteria = firstSub,
@@ -86,7 +90,7 @@ class CriteriaTreeOperationsTest {
             newId = "s2",
             defaultName = "Conjugation",
         )
-        assertEquals(listOf(50, 50), secondSub[0].subCriteria.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), secondSub[0].subCriteria.map { it.weight })
 
         val thirdSub = CriteriaTreeOperations.addSubCriterion(
             criteria = secondSub,
@@ -94,7 +98,8 @@ class CriteriaTreeOperationsTest {
             newId = "s3",
             defaultName = "Sentence structure",
         )
-        assertEquals(listOf(34, 33, 33), thirdSub[0].subCriteria.map { it.weight })
+        assertExactThirds(thirdSub[0].subCriteria)
+        assertEquals(listOf(0.4, 0.6), thirdSub.map { it.weight })
 
         val fromSixtyForty = CriteriaTreeOperations.addSubCriterion(
             criteria = sampleCriteria(),
@@ -102,21 +107,21 @@ class CriteriaTreeOperationsTest {
             newId = "s3",
             defaultName = "Fluency",
         )
-        assertEquals(listOf(40, 27, 33), fromSixtyForty[0].subCriteria.map { it.weight })
+        assertWeightsClose(listOf(0.4, 4.0 / 15.0, 1.0 / 3.0), fromSixtyForty[0].subCriteria)
 
         val zeroSubParent = persistentListOf(
             Criterion(
                 id = "m1",
                 name = "M1",
-                weight = 100,
+                weight = 1.0,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "S1", weight = 100),
-                    Criterion(id = "s2", name = "S2", weight = 0),
+                    Criterion(id = "s1", name = "S1", weight = 1.0),
+                    Criterion(id = "s2", name = "S2", weight = 0.0),
                 ),
             ),
         )
         val zeroSubAdded = CriteriaTreeOperations.addSubCriterion(zeroSubParent, 0, "s3", "S3")
-        assertEquals(listOf(67, 0, 33), zeroSubAdded[0].subCriteria.map { it.weight })
+        assertWeightsClose(listOf(2.0 / 3.0, 0.0, 1.0 / 3.0), zeroSubAdded[0].subCriteria)
     }
 
     @Test
@@ -153,45 +158,45 @@ class CriteriaTreeOperationsTest {
 
         val afterDeleteGrammar = CriteriaTreeOperations.deleteMainCriterion(initial, mainIndex = 1)
         assertEquals(listOf("vocab", "exec"), afterDeleteGrammar.map { it.id })
-        assertEquals(listOf(50, 50), afterDeleteGrammar.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), afterDeleteGrammar.map { it.weight })
 
         val afterDeleteVocab = CriteriaTreeOperations.deleteMainCriterion(initial, mainIndex = 0)
         assertEquals(listOf("grammar", "exec"), afterDeleteVocab.map { it.id })
-        assertEquals(listOf(57, 43), afterDeleteVocab.map { it.weight })
+        assertWeightsClose(listOf(4.0 / 7.0, 3.0 / 7.0), afterDeleteVocab)
 
         val allZerosRemaining = persistentListOf(
-            Criterion(id = "m1", name = "Full", weight = 100),
-            Criterion(id = "m2", name = "ZeroA", weight = 0),
-            Criterion(id = "m3", name = "ZeroB", weight = 0),
+            Criterion(id = "m1", name = "Full", weight = 1.0),
+            Criterion(id = "m2", name = "ZeroA", weight = 0.0),
+            Criterion(id = "m3", name = "ZeroB", weight = 0.0),
         )
         val afterDeleteFullMain = CriteriaTreeOperations.deleteMainCriterion(allZerosRemaining, mainIndex = 0)
-        assertEquals(listOf(50, 50), afterDeleteFullMain.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), afterDeleteFullMain.map { it.weight })
 
         val afterDeleteLastMain = CriteriaTreeOperations.deleteMainCriterion(
-            persistentListOf(Criterion(id = "only", name = "Only", weight = 100)),
+            persistentListOf(Criterion(id = "only", name = "Only", weight = 1.0)),
             mainIndex = 0,
         )
         assertTrue(afterDeleteLastMain.isEmpty())
 
         val afterDeleteGrammarAccents = CriteriaTreeOperations.deleteSubCriterion(initial, mainIndex = 1, subIndex = 0)
         assertEquals(listOf("conjugation", "structure"), afterDeleteGrammarAccents[1].subCriteria.map { it.id })
-        assertEquals(listOf(67, 33), afterDeleteGrammarAccents[1].subCriteria.map { it.weight })
-        assertEquals(40, afterDeleteGrammarAccents[1].weight)
+        assertWeightsClose(listOf(2.0 / 3.0, 1.0 / 3.0), afterDeleteGrammarAccents[1].subCriteria)
+        assertEquals(0.4, afterDeleteGrammarAccents[1].weight)
 
         val zeroSubsParent = persistentListOf(
             Criterion(
                 id = "m1",
                 name = "Parent",
-                weight = 100,
+                weight = 1.0,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "Full", weight = 100),
-                    Criterion(id = "s2", name = "Z1", weight = 0),
-                    Criterion(id = "s3", name = "Z2", weight = 0),
+                    Criterion(id = "s1", name = "Full", weight = 1.0),
+                    Criterion(id = "s2", name = "Z1", weight = 0.0),
+                    Criterion(id = "s3", name = "Z2", weight = 0.0),
                 ),
             ),
         )
         val afterDeleteFullSub = CriteriaTreeOperations.deleteSubCriterion(zeroSubsParent, 0, 0)
-        assertEquals(listOf(50, 50), afterDeleteFullSub[0].subCriteria.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), afterDeleteFullSub[0].subCriteria.map { it.weight })
 
         val afterDeleteLastSub = CriteriaTreeOperations.deleteSubCriterion(
             CriteriaTreeOperations.deleteSubCriterion(initial, 0, 0),
@@ -233,7 +238,7 @@ class CriteriaTreeOperationsTest {
 
         // findSubLocation with distractor leaf + parent mains and distractor subs before target
         val leafFirst = persistentListOf(
-            Criterion(id = "leaf", name = "Leaf", weight = 20),
+            Criterion(id = "leaf", name = "Leaf", weight = 0.2),
             initial[0],
             initial[1],
         )
@@ -244,7 +249,7 @@ class CriteriaTreeOperationsTest {
         assertNull(CriteriaTreeLookup.findSubLocation(leafFirst, "missing-sub"))
 
         // Missing main
-        val missingMain = CriterionDeleteTarget(criterion = Criterion(id = "missing", name = "Missing", weight = 0))
+        val missingMain = CriterionDeleteTarget(criterion = Criterion(id = "missing", name = "Missing", weight = 0.0))
         assertNull(CriteriaTreeLookup.findTargetById(reordered, missingMain))
         assertNull(CriteriaTreeOperations.deleteByTarget(reordered, missingMain))
 
@@ -258,7 +263,7 @@ class CriteriaTreeOperationsTest {
 
         // Existing parent, missing sub ID
         val missingSub = CriterionDeleteTarget(
-            criterion = Criterion(id = "missing-sub", name = "Missing", weight = 0),
+            criterion = Criterion(id = "missing-sub", name = "Missing", weight = 0.0),
             parentCriterionId = "grammar",
         )
         assertNull(CriteriaTreeLookup.findTargetById(reordered, missingSub))
@@ -299,7 +304,7 @@ class CriteriaTreeOperationsTest {
         val subClampBottom = CriteriaTreeOperations.moveSubCriterion(initial, 1, 0, 1, 99)
         assertEquals(listOf("conjugation", "structure", "accents"), subClampBottom[1].subCriteria.map { it.id })
 
-        // Cross-main into non-empty target (exact weights: [25, 50, 25] + 40 -> [18, 36, 18, 28])
+        // Cross-main into non-empty target: [0.25, 0.5, 0.25] + 0.4 rescaled by 1.4 -> [5/28, 2/7, 5/14, 5/28]
         val crossMainMiddle = CriteriaTreeOperations.moveSubCriterion(
             criteria = initial,
             fromMainIndex = 0,
@@ -308,37 +313,37 @@ class CriteriaTreeOperationsTest {
             toSubIndex = 1,
         )
         assertEquals(listOf("range"), crossMainMiddle[0].subCriteria.map { it.id })
-        assertEquals(listOf(100), crossMainMiddle[0].subCriteria.map { it.weight })
+        assertEquals(listOf(1.0), crossMainMiddle[0].subCriteria.map { it.weight })
         assertEquals(
             listOf("accents", "word-choice", "conjugation", "structure"),
             crossMainMiddle[1].subCriteria.map { it.id },
         )
-        assertEquals(listOf(18, 28, 36, 18), crossMainMiddle[1].subCriteria.map { it.weight })
+        assertWeightsClose(listOf(5.0 / 28.0, 2.0 / 7.0, 5.0 / 14.0, 5.0 / 28.0), crossMainMiddle[1].subCriteria)
 
         // Cross-main into leaf target + clamping
         val crossMainToLeaf = CriteriaTreeOperations.moveSubCriterion(initial, 0, 0, 2, 99)
-        assertEquals(listOf(100), crossMainToLeaf[0].subCriteria.map { it.weight })
+        assertEquals(listOf(1.0), crossMainToLeaf[0].subCriteria.map { it.weight })
         assertEquals(listOf("range"), crossMainToLeaf[2].subCriteria.map { it.id })
-        assertEquals(listOf(100), crossMainToLeaf[2].subCriteria.map { it.weight })
+        assertEquals(listOf(1.0), crossMainToLeaf[2].subCriteria.map { it.weight })
 
-        // Cross-main moving 100%-weight sub out of [100, 0, 0] rescales source to [50, 50]
+        // Cross-main moving the 1.0-weight sub out of [1.0, 0.0, 0.0] rescales source to [0.5, 0.5]
         val zeroSource = persistentListOf(
             Criterion(
                 id = "m1",
                 name = "Source",
-                weight = 50,
+                weight = 0.5,
                 subCriteria = persistentListOf(
-                    Criterion(id = "s1", name = "Full", weight = 100),
-                    Criterion(id = "s2", name = "Z1", weight = 0),
-                    Criterion(id = "s3", name = "Z2", weight = 0),
+                    Criterion(id = "s1", name = "Full", weight = 1.0),
+                    Criterion(id = "s2", name = "Z1", weight = 0.0),
+                    Criterion(id = "s3", name = "Z2", weight = 0.0),
                 ),
             ),
-            Criterion(id = "m2", name = "Target", weight = 50),
+            Criterion(id = "m2", name = "Target", weight = 0.5),
         )
         val movedFullOut = CriteriaTreeOperations.moveSubCriterion(zeroSource, 0, 0, 1, -5)
-        assertEquals(listOf(50, 50), movedFullOut[0].subCriteria.map { it.weight })
+        assertEquals(listOf(0.5, 0.5), movedFullOut[0].subCriteria.map { it.weight })
         assertEquals(listOf("s1"), movedFullOut[1].subCriteria.map { it.id })
-        assertEquals(listOf(100), movedFullOut[1].subCriteria.map { it.weight })
+        assertEquals(listOf(1.0), movedFullOut[1].subCriteria.map { it.weight })
     }
 
     @Test
@@ -347,7 +352,7 @@ class CriteriaTreeOperationsTest {
         assertEquals(
             persistentSetOf(),
             CriteriaTreeLookup.collapseAllIds(
-                persistentListOf(Criterion(id = "only", name = "Only", weight = 100)),
+                persistentListOf(Criterion(id = "only", name = "Only", weight = 1.0)),
             ),
         )
 
@@ -380,12 +385,12 @@ class CriteriaTreeOperationsTest {
         repeat(200) { seedIndex ->
             var criteria: PersistentList<Criterion> = if (seedIndex % 4 == 0) {
                 persistentListOf(
-                    Criterion(id = "init-${nextId++}", name = "Full", weight = 100),
-                    Criterion(id = "init-${nextId++}", name = "Zero", weight = 0),
+                    Criterion(id = "init-${nextId++}", name = "Full", weight = 1.0),
+                    Criterion(id = "init-${nextId++}", name = "Zero", weight = 0.0),
                 )
             } else {
                 persistentListOf(
-                    Criterion(id = "init-${nextId++}", name = "Initial", weight = 100),
+                    Criterion(id = "init-${nextId++}", name = "Initial", weight = 1.0),
                 )
             }
             var collapsed = persistentSetOf<String>()
@@ -473,11 +478,11 @@ class CriteriaTreeOperationsTest {
                     criteria = criteria,
                 )
                 if (rubric.criteria.isNotEmpty()) {
-                    assertEquals(100, rubric.criteria.sumOf { it.weight })
+                    assertTrue(WeightMath.sumsToTotal(rubric.criteria.map { it.weight }))
                 }
                 rubric.criteria.forEach { main ->
                     if (main.subCriteria.isNotEmpty()) {
-                        assertEquals(100, main.subCriteria.sumOf { it.weight })
+                        assertTrue(WeightMath.sumsToTotal(main.subCriteria.map { it.weight }))
                     }
                 }
                 collapsed = CriteriaTreeLookup.pruneCollapsedIds(collapsed, criteria)
@@ -486,30 +491,54 @@ class CriteriaTreeOperationsTest {
         }
     }
 
+    /**
+     * The third sibling of an even split must store exact thirds (no 34/33/33 integer rounding):
+     * equal existing shares, a sum accepted by [WeightMath.sumsToTotal], and a `33.33%` badge each.
+     */
+    private fun assertExactThirds(siblings: List<Criterion>) {
+        val weights = siblings.map { it.weight }
+        assertWeightsClose(listOf(1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0), siblings)
+        assertEquals(weights[0], weights[1])
+        assertEquals(1.0 / 3.0, weights[2])
+        assertTrue(WeightMath.sumsToTotal(weights), "thirds must sum to 1.0 within epsilon: $weights")
+        assertEquals(listOf("33.33", "33.33", "33.33"), weights.map { it.fractionToPercentText() })
+    }
+
+    private fun assertWeightsClose(expected: List<Double>, actual: List<Criterion>) {
+        assertEquals(expected.size, actual.size)
+        expected.zip(actual).forEach { (expectedWeight, criterion) ->
+            assertTrue(
+                abs(expectedWeight - criterion.weight) <= WeightMath.EPSILON,
+                "Expected ${criterion.id} weight $expectedWeight ± ${WeightMath.EPSILON}, got ${criterion.weight}",
+            )
+        }
+        assertTrue(WeightMath.sumsToTotal(actual.map { it.weight }), "siblings must sum to 1.0: $actual")
+    }
+
     private fun sampleCriteria(): PersistentList<Criterion> = persistentListOf(
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 60),
-                Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                Criterion(id = "range", name = "Range", weight = 0.6),
+                Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
             ),
         ),
         Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "accents", name = "Accents", weight = 25),
-                Criterion(id = "conjugation", name = "Conjugation", weight = 50),
-                Criterion(id = "structure", name = "Sentence structure", weight = 25),
+                Criterion(id = "accents", name = "Accents", weight = 0.25),
+                Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
+                Criterion(id = "structure", name = "Sentence structure", weight = 0.25),
             ),
         ),
         Criterion(
             id = "exec",
             name = "Execution",
-            weight = 30,
+            weight = 0.3,
         ),
     )
 }

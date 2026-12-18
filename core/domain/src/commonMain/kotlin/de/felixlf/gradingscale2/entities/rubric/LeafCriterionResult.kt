@@ -5,6 +5,7 @@ package de.felixlf.gradingscale2.entities.rubric
  */
 data class LeafCriterionResult(
     val criterionId: String,
+    /** `0.0..1.0` share of the final grade (`main × sub` for a sub-criterion, `main` for a directly graded main). */
     val effectiveWeight: Double,
     val value: Double?,
     val isExact: Boolean,

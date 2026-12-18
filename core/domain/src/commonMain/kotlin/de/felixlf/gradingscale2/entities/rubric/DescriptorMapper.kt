@@ -14,8 +14,10 @@ object DescriptorMapper {
     /**
      * Finds the source level covering [targetLevel]'s midpoint.
      *
-     * Compares `midpointPercent >= startPercent` descending instead of checking integer bounds so
-     * half-percent midpoints (such as `29.5 %`) cannot fall into the gap between `29` and `30`.
+     * Compares `midpoint >= startPercent` descending instead of checking inclusive bounds so midpoints that fall
+     * into the [Levels.LEVEL_STEP] gap between levels (such as `0.295`) still map. The comparison allows
+     * [WeightMath.EPSILON] so a midpoint whose arithmetic lands one ulp below a source start (for example
+     * `0.06999999999999999` vs `0.07`) maps to that higher source level.
      */
     fun findSourceLevel(
         targetLevel: RubricLevel,
@@ -102,7 +104,7 @@ object DescriptorMapper {
         targetLevel: RubricLevel,
         sortedSourceLevels: List<RubricLevel>,
     ): RubricLevel {
-        val midpoint = targetLevel.midpointPercent
+        val midpoint = targetLevel.midpoint + WeightMath.EPSILON
         return sortedSourceLevels.firstOrNull { midpoint >= it.startPercent } ?: sortedSourceLevels.last()
     }
 

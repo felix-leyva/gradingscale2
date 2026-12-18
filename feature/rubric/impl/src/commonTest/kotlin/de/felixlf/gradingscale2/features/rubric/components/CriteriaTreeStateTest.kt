@@ -132,25 +132,25 @@ class CriteriaTreeStateTest {
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 60),
-                Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                Criterion(id = "range", name = "Range", weight = 0.6),
+                Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
             ),
         ),
         Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "accents", name = "Accents", weight = 50),
-                Criterion(id = "conjugation", name = "Conjugation", weight = 50),
+                Criterion(id = "accents", name = "Accents", weight = 0.5),
+                Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
             ),
         ),
         Criterion(
             id = "exec",
             name = "Execution",
-            weight = 30,
+            weight = 0.3,
         ),
     )
 }

@@ -141,8 +141,8 @@
     <string name="rubric_criteria_default_sub_name">New sub-criterion</string>
     <string name="rubric_criteria_main_name_label">Name of main criterion</string>
     <string name="rubric_criteria_sub_name_label">Name of sub-criterion</string>
-    <string name="rubric_criteria_weight_percent">%1$d%</string>
-    <string name="rubric_criteria_weight_cd">Weight of %1$s: %2$d%. Adjust weights</string>
+    <string name="rubric_criteria_weight_percent">%1$s%</string>
+    <string name="rubric_criteria_weight_cd">Weight of %1$s: %2$s%. Adjust weights</string>
     <string name="rubric_criteria_delete_cd">Delete %1$s</string>
     <string name="rubric_criteria_reorder_cd">Reorder %1$s. Drag, or use the up and down arrow keys</string>
     <string name="rubric_criteria_move_up">Move up</string>
@@ -160,7 +160,7 @@
     <string name="rubric_criteria_graded_directly">Graded directly</string>
     <string name="rubric_criteria_add_main_phone">Add criterion</string>
     <string name="rubric_criteria_add_main_desktop">Add main criterion</string>
-    <string name="rubric_criteria_total_percent">Total %1$d%</string>
+    <string name="rubric_criteria_total_percent">Total %1$s%</string>
     <string name="rubric_criteria_share_pie_cd">See the share of the final grade</string>
     <string name="rubric_criteria_deleted_snackbar">“%1$s” deleted</string>
     <plurals name="rubric_criteria_deleted_with_subs_snackbar">

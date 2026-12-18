@@ -8,6 +8,11 @@ import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableMarkdown
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableMarkdownFormatterImpl
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatter
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatterImpl
+import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepository
+import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.DefaultRepositoryScopeFactory
+import de.felixlf.gradingscale2.entities.repositories.EvaluationRepository
+import de.felixlf.gradingscale2.entities.repositories.EvaluationRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.GradesRepository
@@ -16,6 +21,9 @@ import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.RemoteSyncRepository
 import de.felixlf.gradingscale2.entities.repositories.RemoteSyncRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
+import de.felixlf.gradingscale2.entities.repositories.RubricRepository
+import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepository
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepositoryImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
@@ -54,6 +62,38 @@ import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriterionGradeCountUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriterionGradeCountUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricIdGenerator
+import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.UuidRubricIdGenerator
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -65,6 +105,10 @@ val usecasesModule = module {
     single<RemoteSyncRepositoryImpl>() bind RemoteSyncRepository::class
     single<WeightedGradesRepositoryImpl>() bind WeightedGradesRepository::class
     single<PreferencesRepositoryImpl>() bind PreferencesRepository::class
+    single<DefaultRepositoryScopeFactory>() bind RepositoryScopeFactory::class
+    single<RubricRepositoryImpl>() bind RubricRepository::class
+    single<EvaluationRepositoryImpl>() bind EvaluationRepository::class
+    single<CriterionGradeRepositoryImpl>() bind CriterionGradeRepository::class
 
     // Use cases
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
@@ -85,6 +129,24 @@ val usecasesModule = module {
     single<GetLastSelectedGradeScaleIdUseCaseImpl>() bind GetLastSelectedGradeScaleIdUseCase::class
     single<SetLastSelectedGradeScaleIdUseCaseImpl>() bind SetLastSelectedGradeScaleIdUseCase::class
     single<TrackErrorUseCaseImpl>() bind TrackErrorUseCase::class
+
+    // Rubric use cases
+    single<UuidRubricIdGenerator>() bind RubricIdGenerator::class
+    single<GetRubricsUseCaseImpl>() bind GetRubricsUseCase::class
+    single<GetRubricUseCaseImpl>() bind GetRubricUseCase::class
+    single<UpsertRubricUseCaseImpl>() bind UpsertRubricUseCase::class
+    single<DeleteRubricUseCaseImpl>() bind DeleteRubricUseCase::class
+    single<DuplicateRubricUseCaseImpl>() bind DuplicateRubricUseCase::class
+    single<GetRubricUsageUseCaseImpl>() bind GetRubricUsageUseCase::class
+    single<GetCriteriaGradeCountUseCaseImpl>() bind GetCriteriaGradeCountUseCase::class
+    single<GetCriterionGradeCountUseCaseImpl>() bind GetCriterionGradeCountUseCase::class
+    single<SetCriterionGradeUseCaseImpl>() bind SetCriterionGradeUseCase::class
+    single<ClearCriterionGradeUseCaseImpl>() bind ClearCriterionGradeUseCase::class
+    single<GetEvaluationsForRubricUseCaseImpl>() bind GetEvaluationsForRubricUseCase::class
+    single<GetEvaluationUseCaseImpl>() bind GetEvaluationUseCase::class
+    single<UpsertEvaluationUseCaseImpl>() bind UpsertEvaluationUseCase::class
+    single<DeleteEvaluationUseCaseImpl>() bind DeleteEvaluationUseCase::class
+    single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class

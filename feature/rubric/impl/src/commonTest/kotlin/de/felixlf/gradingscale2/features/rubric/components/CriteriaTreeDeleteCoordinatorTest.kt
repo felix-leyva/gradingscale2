@@ -1,9 +1,11 @@
 package de.felixlf.gradingscale2.features.rubric.components
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.rubric.WeightMath
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,7 +35,11 @@ class CriteriaTreeDeleteCoordinatorTest {
 
         val captured = assertNotNull(deleteResult)
         assertEquals(listOf("grammar", "exec"), currentCriteria.map { it.id })
-        assertEquals(listOf(57, 43), currentCriteria.map { it.weight })
+        val rescaled = currentCriteria.map { it.weight }
+        listOf(4.0 / 7.0, 3.0 / 7.0).zip(rescaled).forEach { (expected, actual) ->
+            assertTrue(abs(expected - actual) <= WeightMath.EPSILON, "Expected $expected, got $actual")
+        }
+        assertTrue(WeightMath.sumsToTotal(rescaled))
         assertEquals(persistentSetOf("grammar"), currentCollapsedIds)
 
         currentCriteria = captured.snapshot.previousCriteria
@@ -102,7 +108,7 @@ class CriteriaTreeDeleteCoordinatorTest {
         assertEquals("Accents Renamed", captured.snapshot.target.criterion.name)
         assertEquals(persistentSetOf("vocab"), captured.snapshot.previousCollapsedIds)
         assertEquals(listOf("conjugation"), currentCriteria[0].subCriteria.map { it.id })
-        assertEquals(listOf(100), currentCriteria[0].subCriteria.map { it.weight })
+        assertEquals(listOf(1.0), currentCriteria[0].subCriteria.map { it.weight })
 
         // Deleting sole sub of collapsed main prunes that main ID from updatedCollapsedIds while retaining it in snapshot
         val vocabSubTarget = CriterionDeleteTarget(
@@ -154,7 +160,7 @@ class CriteriaTreeDeleteCoordinatorTest {
         assertEquals(0, subTarget.subCriteriaCount)
 
         // Deleting sole remaining main yields empty criteria and empty collapsedIds
-        val singleMain = persistentListOf(Criterion(id = "only", name = "Only", weight = 100))
+        val singleMain = persistentListOf(Criterion(id = "only", name = "Only", weight = 1.0))
         val soleResult = assertNotNull(
             executeCriteriaDelete(singleMain, persistentSetOf(), CriterionDeleteTarget(singleMain.single())),
         )
@@ -167,7 +173,7 @@ class CriteriaTreeDeleteCoordinatorTest {
             executeCriteriaDelete(
                 criteria,
                 persistentSetOf(),
-                CriterionDeleteTarget(Criterion(id = "missing", name = "Missing", weight = 0)),
+                CriterionDeleteTarget(Criterion(id = "missing", name = "Missing", weight = 0.0)),
             ),
         )
         assertNull(
@@ -182,7 +188,7 @@ class CriteriaTreeDeleteCoordinatorTest {
                 criteria,
                 persistentSetOf(),
                 CriterionDeleteTarget(
-                    Criterion(id = "missing-sub", name = "Missing", weight = 0),
+                    Criterion(id = "missing-sub", name = "Missing", weight = 0.0),
                     parentCriterionId = "grammar",
                 ),
             ),
@@ -193,24 +199,24 @@ class CriteriaTreeDeleteCoordinatorTest {
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 100),
+                Criterion(id = "range", name = "Range", weight = 1.0),
             ),
         ),
         Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "accents", name = "Accents", weight = 50),
-                Criterion(id = "conjugation", name = "Conjugation", weight = 50),
+                Criterion(id = "accents", name = "Accents", weight = 0.5),
+                Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
             ),
         ),
         Criterion(
             id = "exec",
             name = "Execution",
-            weight = 30,
+            weight = 0.3,
         ),
     )
 }

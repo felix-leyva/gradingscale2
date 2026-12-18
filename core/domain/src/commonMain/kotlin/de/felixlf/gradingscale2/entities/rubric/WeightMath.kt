@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.entities.rubric
 
-import kotlinx.collections.immutable.ImmutableList
+import kotlin.math.abs
 
 /**
  * Pure floating-point math functions for keeping sibling criterion weights in `0.0..1.0`
@@ -9,6 +9,13 @@ import kotlinx.collections.immutable.ImmutableList
 object WeightMath {
     const val TOTAL: Double = 1.0
     const val EPSILON: Double = 1e-9
+
+    /**
+     * Whether [weights] sum to [TOTAL] within [EPSILON]. This is the single tolerance rule for every
+     * weight-sum invariant, so 1/3 + 1/3 + 1/3 (and any rebalanced split) passes, while a genuinely
+     * incomplete split such as 0.3 + 0.3 + 0.3 does not. An empty list sums to `0.0` and is rejected.
+     */
+    fun sumsToTotal(weights: Iterable<Double>): Boolean = abs(weights.sum() - TOTAL) <= EPSILON
 
     /**
      * Scales [weights] proportionally so they sum to [target].
@@ -67,17 +74,4 @@ object WeightMath {
      */
     fun canChange(locks: List<Boolean>, index: Int): Boolean =
         WeightRebalancer.canChange(locks, index)
-
-    /**
-     * Converts fractional [weights] (`0.0..1.0`) into integer percentages summing to [total]
-     * using the largest-remainder (Hamilton) method.
-     *
-     * @throws IllegalArgumentException if [total] is negative, any weight is negative or non-finite,
-     * or the scaled weights exceed integer capacity.
-     */
-    @Throws(IllegalArgumentException::class)
-    fun toIntegerPercentages(
-        weights: List<Double>,
-        total: Int = 100,
-    ): ImmutableList<Int> = WeightScaling.toIntegerPercentages(weights, total)
 }

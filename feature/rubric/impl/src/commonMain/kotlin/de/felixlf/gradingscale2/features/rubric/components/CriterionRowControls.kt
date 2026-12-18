@@ -15,7 +15,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 @Composable
 internal fun CriterionRowControls(
     criterionName: String,
-    weight: Int,
+    weight: Double,
     metrics: CriteriaTreeMetrics,
     onWeightClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
@@ -46,7 +46,7 @@ private fun CriterionRowControlsLightPreview() = AppTheme(darkTheme = false) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CriterionRowControls(
             criterionName = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             metrics = CriteriaTreeMetrics.forLayout(CriteriaTreeLayout.Phone),
             onWeightClick = {},
             onDeleteClick = {},
@@ -61,7 +61,7 @@ private fun CriterionRowControlsDarkPreview() = AppTheme(darkTheme = true) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CriterionRowControls(
             criterionName = "Grammar",
-            weight = 40,
+            weight = 1.0 / 3.0,
             metrics = CriteriaTreeMetrics.forLayout(CriteriaTreeLayout.Desktop),
             onWeightClick = {},
             onDeleteClick = {},

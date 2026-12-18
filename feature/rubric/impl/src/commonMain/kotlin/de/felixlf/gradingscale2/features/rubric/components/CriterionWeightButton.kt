@@ -31,12 +31,13 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_percent
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CriterionWeightButton(
     criterionName: String,
-    weight: Int,
+    weight: Double,
     baseMinWidth: Dp,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -45,7 +46,8 @@ internal fun CriterionWeightButton(
     val rubricColors = MaterialTheme.rubricColors
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val scaledMinWidth = baseMinWidth * fontScale
-    val weightDescription = stringResource(Res.string.rubric_criteria_weight_cd, criterionName, weight)
+    val weightPercentText = weight.fractionToPercentText()
+    val weightDescription = stringResource(Res.string.rubric_criteria_weight_cd, criterionName, weightPercentText)
 
     Surface(
         onClick = onClick,
@@ -63,7 +65,7 @@ internal fun CriterionWeightButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(Res.string.rubric_criteria_weight_percent, weight),
+                text = stringResource(Res.string.rubric_criteria_weight_percent, weightPercentText),
                 style = MaterialTheme.typography.bodyLarge,
                 color = colorScheme.onSurface,
                 maxLines = 1,
@@ -86,8 +88,8 @@ private fun CriterionWeightButtonLightPreview() = AppTheme(darkTheme = false) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CriterionWeightButton(
             criterionName = "Vocabulary",
-            weight = 30,
-            baseMinWidth = 80.dp,
+            weight = 0.3,
+            baseMinWidth = 96.dp,
             onClick = {},
             modifier = Modifier.padding(8.dp),
         )
@@ -100,8 +102,8 @@ private fun CriterionWeightButtonDarkPreview() = AppTheme(darkTheme = true) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         CriterionWeightButton(
             criterionName = "Grammar",
-            weight = 40,
-            baseMinWidth = 92.dp,
+            weight = 1.0 / 3.0,
+            baseMinWidth = 104.dp,
             onClick = {},
             modifier = Modifier.padding(8.dp),
         )

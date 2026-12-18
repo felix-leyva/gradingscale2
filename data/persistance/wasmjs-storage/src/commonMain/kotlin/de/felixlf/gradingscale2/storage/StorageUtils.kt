@@ -12,8 +12,9 @@ object StorageUtils {
         const val GRADE_SCALES = "grading_scale_grade_scales"
         const val WEIGHTED_GRADES = "grading_scale_weighted_grades"
         const val PREFERENCES = "grading_scale_preferences"
+        const val RUBRICS = "grading_scale_rubrics"
 
-        val all = listOf(GRADE_SCALES, WEIGHTED_GRADES, PREFERENCES)
+        val all = listOf(GRADE_SCALES, WEIGHTED_GRADES, PREFERENCES, RUBRICS)
     }
 
     /**

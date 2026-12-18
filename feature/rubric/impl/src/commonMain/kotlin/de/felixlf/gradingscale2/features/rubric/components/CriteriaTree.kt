@@ -44,8 +44,8 @@ import kotlin.uuid.Uuid
 
 /**
  * Stateful shared hierarchical criteria editor used by both the Create Rubric wizard and Edit Rubric screen.
- * Keeps sibling weights summing to 100% via [WeightMath], coordinates drag/keyboard reordering,
- * and shows an Undo snackbar on deletion.
+ * Keeps sibling weights (`0.0..1.0` fractions) summing to `1.0` via [WeightMath], coordinates
+ * drag/keyboard reordering, and shows an Undo snackbar on deletion.
  */
 @Composable
 internal fun CriteriaTree(
@@ -150,7 +150,7 @@ internal fun CriteriaTreeContent(
     visibleRows: ImmutableList<CriteriaTreeRow>,
     hasAnySubCriteria: Boolean,
     hasCriteria: Boolean,
-    totalWeight: Int,
+    totalWeight: Double,
     layout: CriteriaTreeLayout,
     metrics: CriteriaTreeMetrics,
     activeDrag: ActiveCriteriaDrag? = null,
@@ -225,34 +225,34 @@ private fun sampleOralExamCriteria(
     Criterion(
         id = "vocab",
         name = if (longNames) "Lexical variety and idiomatic expression" else "Vocabulary",
-        weight = 30,
+        weight = 0.3,
         subCriteria = persistentListOf(
-            Criterion(id = "range", name = "Range", weight = 60),
+            Criterion(id = "range", name = "Range", weight = 0.6),
             Criterion(
                 id = "word-choice",
                 name = if (blankWordChoice) "" else "Word choice",
-                weight = 40,
+                weight = 0.4,
             ),
         ),
     ),
     Criterion(
         id = "grammar",
         name = "Grammar",
-        weight = 40,
+        weight = 0.4,
         subCriteria = persistentListOf(
-            Criterion(id = "accents", name = "Accents", weight = 25),
-            Criterion(id = "conjugation", name = "Conjugation", weight = 50),
+            Criterion(id = "accents", name = "Accents", weight = 1.0 / 3.0),
+            Criterion(id = "conjugation", name = "Conjugation", weight = 1.0 / 3.0),
             Criterion(
                 id = "structure",
                 name = if (longNames) "Complex subordinate clause word order" else "Sentence structure",
-                weight = 25,
+                weight = 1.0 / 3.0,
             ),
         ),
     ),
     Criterion(
         id = "execution",
         name = "Execution",
-        weight = 30,
+        weight = 0.3,
     ),
 )
 

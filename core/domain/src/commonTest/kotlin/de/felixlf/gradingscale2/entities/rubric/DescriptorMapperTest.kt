@@ -114,9 +114,9 @@ class DescriptorMapperTest {
         val deLevels = Levels.forGradeScale(de)
         val customLevels = Levels.forCustomLevels(
             persistentListOf(
-                CustomLevel("L1", "Excellent", 85),
-                CustomLevel("L2", "Good", 60),
-                CustomLevel("L3", "Not yet", 0),
+                CustomLevel("L1", "Excellent", 0.85),
+                CustomLevel("L2", "Good", 0.6),
+                CustomLevel("L3", "Not yet", 0.0),
             ),
         )
         val partialDe = persistentListOf(
@@ -139,18 +139,18 @@ class DescriptorMapperTest {
         assertEquals(mappedCustom, mappedFromReversed)
 
         val tiedSources = persistentListOf(
-            RubricLevel("a", "A", 95, 95),
-            RubricLevel("a-plus", "A+", 95, 100),
-            RubricLevel("f", "F", 0, 94),
+            RubricLevel("a", "A", 0.95, 0.95),
+            RubricLevel("a-plus", "A+", 0.95, 1.0),
+            RubricLevel("f", "F", 0.0, 0.94),
         )
-        val highTarget = RubricLevel("t-high", "Top", 96, 100)
+        val highTarget = RubricLevel("t-high", "Top", 0.96, 1.0)
         assertEquals("a-plus", DescriptorMapper.findSourceLevel(highTarget, tiedSources)?.key)
 
         val truncatedSources = persistentListOf(
-            RubricLevel("s1", "High", 60, 100),
-            RubricLevel("s2", "Mid", 20, 59),
+            RubricLevel("s1", "High", 0.6, 1.0),
+            RubricLevel("s2", "Mid", 0.2, 0.59),
         )
-        val lowTarget = RubricLevel("t-low", "Low", 0, 19)
+        val lowTarget = RubricLevel("t-low", "Low", 0.0, 0.19)
         assertEquals("s2", DescriptorMapper.findSourceLevel(lowTarget, truncatedSources)?.key)
 
         // Duplicate blank after non-blank does not drop written text; multiple rubrics stay isolated
@@ -173,6 +173,43 @@ class DescriptorMapperTest {
         assertTrue(DescriptorMapper.mapDescriptors(persistentListOf(), deLevels, customLevels).isEmpty())
         assertTrue(DescriptorMapper.mapDescriptors(partialDe, persistentListOf(), customLevels).isEmpty())
         assertTrue(DescriptorMapper.mapDescriptors(partialDe, deLevels, persistentListOf()).isEmpty())
+    }
+
+    @Test
+    fun findSourceLevelToleratesUlpBelowSourceStartAndMapsFractionalThirds() {
+        // Target [0.15, 0.0]: the last midpoint is (0.0 + 0.13999999999999999) / 2, one ulp below 0.07.
+        val targets = Levels.forCustomLevels(persistentListOf(CustomLevel("T1", "High", 0.15), CustomLevel("T2", "Low", 0.0)))
+        assertEquals(0.06999999999999999, targets[1].midpoint)
+        val sources = Levels.forCustomLevels(persistentListOf(CustomLevel("S1", "High", 0.07), CustomLevel("S2", "Low", 0.0)))
+        // Unsorted sources with a tied start: the wider level wins the tie.
+        val unsortedSources = persistentListOf(sources[1], RubricLevel("tie", "Tie", 0.07, 0.07), sources[0])
+        assertEquals("S1", DescriptorMapper.findSourceLevel(targets[1], unsortedSources)?.key)
+        assertEquals("S1", DescriptorMapper.findSourceLevel(targets[0], unsortedSources)?.key)
+        // A midpoint exactly EPSILON below a source start still maps to it (inclusive tolerance).
+        val edgeTarget = RubricLevel("edge", "Edge", 0.0, 1.0, midpoint = 0.5 - 1e-9)
+        val halves = persistentListOf(RubricLevel("lo", "Lo", 0.0, 0.49), RubricLevel("hi", "Hi", 0.5, 1.0))
+        assertEquals("hi", DescriptorMapper.findSourceLevel(edgeTarget, halves)?.key)
+
+        // Custom thirds source -> German one-per-grade target.
+        val thirds = Levels.forCustomLevels(
+            persistentListOf(
+                CustomLevel("A", "Top", 2.0 / 3.0),
+                CustomLevel("B", "Mid", 1.0 / 3.0),
+                CustomLevel("C", "Low", 0.0),
+            ),
+        )
+        val deLevels = Levels.forGradeScale(germanScale())
+        assertEquals(
+            listOf("A", "A", "A", "B", "B", "C"),
+            deLevels.map { DescriptorMapper.findSourceLevel(it, thirds.reversed().toImmutableList())?.key },
+        )
+        val mapped = DescriptorMapper.mapDescriptors(
+            persistentListOf(Descriptor("r1", "c1", "B", "Middle"), Descriptor("r1", "c1", "A", "Top")),
+            thirds,
+            deLevels,
+        )
+        assertEquals(listOf("Top", "Top", "Top", "Middle", "Middle"), mapped.map { it.text })
+        assertEquals(listOf("de-1", "de-2", "de-3", "de-4", "de-5"), mapped.map { it.levelKey })
     }
 
     @Test
@@ -228,9 +265,9 @@ class DescriptorMapperTest {
         )
         val customLevels = Levels.forCustomLevels(
             persistentListOf(
-                CustomLevel("L1", "High", 80),
-                CustomLevel("L2", "Mid", 30),
-                CustomLevel("L3", "Low", 0),
+                CustomLevel("L1", "High", 0.8),
+                CustomLevel("L2", "Mid", 0.3),
+                CustomLevel("L3", "Low", 0.0),
             ),
         )
         val toCustom = DescriptorMapper.mergeMappedDescriptors(sentenceStructure, deLevels, customLevels)
