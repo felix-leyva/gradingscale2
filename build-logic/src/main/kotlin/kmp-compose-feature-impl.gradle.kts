@@ -28,5 +28,10 @@ kotlin {
             implementation(libs.libraries.hazeMaterials)
             implementation(libs.libraries.napier)
         }
+
+        jvmTest.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation(project(":tools:preview-renderer"))
+        }
     }
 }

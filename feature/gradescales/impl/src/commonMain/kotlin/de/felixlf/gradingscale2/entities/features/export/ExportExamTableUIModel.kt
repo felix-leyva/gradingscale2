@@ -3,17 +3,17 @@ package de.felixlf.gradingscale2.entities.features.export
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import de.felixlf.gradingscale2.entities.models.ExamTableRow
-import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.entities.models.TableExportOptions
-import de.felixlf.gradingscale2.entities.models.TableHeaders
-import de.felixlf.gradingscale2.entities.uimodel.StateProducer
-import de.felixlf.gradingscale2.entities.uimodel.UIModel
-import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_error_copying
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_table_copied
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_text_copied
+import de.felixlf.gradingscale2.entities.models.ExamTableRow
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.TableExportOptions
+import de.felixlf.gradingscale2.entities.models.TableHeaders
+import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
+import de.felixlf.gradingscale2.entities.uimodel.StateProducer
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
@@ -30,7 +30,7 @@ internal class ExportExamTableUIModel(
     private val tsvFormatter: GradeScaleTableTsvFormatter,
     private val tableClipboardExporter: TableClipboardExporter,
     private val showSnackbarUseCase: ShowSnackbarUseCase,
-) : UIModel<ExportExamTableUIState, ExportExamTableUIEvent> {
+) : MoleculeUIModel<ExportExamTableUIState, ExportExamTableUIEvent> {
 
     private var gradeScale by mutableStateOf<GradeScale?>(null)
     private var totalPoints by mutableStateOf(10.0)
