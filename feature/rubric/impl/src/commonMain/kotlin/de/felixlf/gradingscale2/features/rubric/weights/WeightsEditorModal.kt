@@ -43,7 +43,7 @@ import org.koin.compose.koinInject
  *
  * Lifecycle contract:
  * - Resolves a fresh `factory`-scoped [WeightsEditorUIModel] (cancelling `uiModel.scope` in
- *   `DisposableEffect(uiModel)` on `onDispose` so Molecule recomposition never leaks).
+ *   `DisposableEffect(uiModel)` on `onDispose` so debounce timers and `stateIn` collection never leak).
  * - Dispatches [WeightsEditorCommand.Open] inside `LaunchedEffect(criteria, request, inUseWarning)`
  *   and suppresses rendering until `uiState.isInitialized` is `true` (avoiding a 1-frame empty flash).
  * - Collects `uiModel.eventFlow()` via [ObserveAsEvents] to invoke [onApply] or [onDismiss].

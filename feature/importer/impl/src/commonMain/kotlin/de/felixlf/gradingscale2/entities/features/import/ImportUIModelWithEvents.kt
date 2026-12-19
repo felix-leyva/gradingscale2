@@ -4,20 +4,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_open_import_dialog_error
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_save_success_message
 import de.felixlf.gradingscale2.entities.models.remote.Country
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
+import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
-import de.felixlf.gradingscale2.entities.uimodel.UIModelWithEvents
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_open_import_dialog_error
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_save_success_message
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.channels.Channel
@@ -32,7 +32,7 @@ internal class ImportUIModelWithEvents(
     private val importRemoteGradeScaleIntoDbUseCase: ImportRemoteGradeScaleIntoDbUseCase,
     private val showSnackbarUseCase: ShowSnackbarUseCase,
     private val trackErrorUseCase: TrackErrorUseCase,
-) : UIModelWithEvents<ImportUIState, ImportCommand, ImportUIEvent> {
+) : MoleculeUIModelWithEvents<ImportUIState, ImportCommand, ImportUIEvent> {
 
     override val events: Channel<ImportUIEvent> = Channel()
     internal var countriesAndGrades: ImmutableList<CountryGradingScales> by mutableStateOf(persistentListOf())

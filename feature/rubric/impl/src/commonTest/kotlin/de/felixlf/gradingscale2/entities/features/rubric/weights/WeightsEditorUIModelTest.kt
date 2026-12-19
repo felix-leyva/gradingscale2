@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.entities.features.rubric.weights
 
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
-import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
@@ -24,7 +23,7 @@ import kotlin.test.assertTrue
 class WeightsEditorUIModelTest {
 
     private fun TestScope.createSUT(): WeightsEditorUIModelImpl =
-        WeightsEditorUIModelImpl(stateProducer = TestStateProducer(backgroundScope))
+        WeightsEditorUIModelImpl(scope = backgroundScope)
 
     @Test
     fun openInitializesMainAndSubCriteriaWithDistractorsAndGuardsPreOpenFrame() = runTest {
