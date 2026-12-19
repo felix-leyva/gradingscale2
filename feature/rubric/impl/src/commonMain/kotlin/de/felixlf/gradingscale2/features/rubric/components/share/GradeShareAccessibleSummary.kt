@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_a11y_item
+import de.felixlf.gradingscale2.core.ui.resources.rubric_share_a11y_separator
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_a11y_summary
 import de.felixlf.gradingscale2.entities.rubric.GradeShareBreakdown
 import org.jetbrains.compose.resources.stringResource
@@ -17,7 +18,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun gradeShareAccessibleSummary(breakdown: GradeShareBreakdown): String {
     val items = remember(breakdown) { gradeShareSummaryItems(breakdown) }
     val itemTexts = items.map { item -> summaryItemText(item) }
-    return stringResource(Res.string.rubric_share_a11y_summary, itemTexts.joinToString(separator = ITEM_SEPARATOR))
+    val separator = stringResource(Res.string.rubric_share_a11y_separator)
+    return stringResource(Res.string.rubric_share_a11y_summary, itemTexts.joinToString(separator = separator))
 }
 
 @Composable
@@ -27,5 +29,3 @@ private fun summaryItemText(item: GradeShareSummaryItem): String = stringResourc
     gradeSharePercentText(item.shareOfTotal),
     gradeShareNoteText(item.note),
 )
-
-private const val ITEM_SEPARATOR = "; "

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -24,9 +23,6 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 
 private val GAP_WIDTH = 2.dp
-
-// Keeps the centre text slightly inside the hole so long names never touch the inner ring.
-private const val CENTER_LABEL_WIDTH_FRACTION = 0.85f
 
 /**
  * Two-ring share pie: mains inside, sub-criteria outside tinted from their parent (spec §5.3).
@@ -73,7 +69,7 @@ internal fun GradeSharePieChart(
         GradeShareCenterLabel(
             breakdown = breakdown,
             selection = selection,
-            modifier = Modifier.widthIn(max = chartSize * GradeShareRings.HOLE_FRACTION * CENTER_LABEL_WIDTH_FRACTION),
+            holeDiameter = chartSize * GradeShareRings.HOLE_FRACTION,
         )
     }
 }
@@ -83,6 +79,7 @@ private fun GradeSharePieChartPreview(
     darkTheme: Boolean,
     breakdown: GradeShareBreakdown = GradeSharePreviewData.oralExam,
     selectedId: String? = null,
+    chartSize: Dp = 200.dp,
 ) = AppTheme(darkTheme = darkTheme) {
     val background = MaterialTheme.colorScheme.surfaceContainerLow
     Surface(color = background) {
@@ -90,6 +87,7 @@ private fun GradeSharePieChartPreview(
             breakdown = breakdown,
             selection = GradeShareSelection.resolve(breakdown, selectedId),
             gapColor = background,
+            chartSize = chartSize,
         )
     }
 }
@@ -118,3 +116,12 @@ private fun GradeSharePieChartGradedDirectlyPreview() =
 @Preview(name = "Pie All Zero Weights")
 @Composable
 private fun GradeSharePieChartAllZeroPreview() = GradeSharePieChartPreview(darkTheme = false, breakdown = GradeSharePreviewData.allZero)
+
+@Preview(name = "Pie Inline 160 dp Light")
+@Composable
+private fun GradeSharePieChartInlineLightPreview() = GradeSharePieChartPreview(darkTheme = false, chartSize = 160.dp)
+
+@Preview(name = "Pie Inline 160 dp Selected Sub Dark")
+@Composable
+private fun GradeSharePieChartInlineSelectedDarkPreview() =
+    GradeSharePieChartPreview(darkTheme = true, selectedId = "structure", chartSize = 160.dp)

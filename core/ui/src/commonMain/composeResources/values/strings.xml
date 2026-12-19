@@ -178,5 +178,6 @@
     </plurals>
     <string name="rubric_share_a11y_summary">Share of the final grade: %1$s</string>
     <string name="rubric_share_a11y_item">%1$s %2$s, %3$s</string>
+    <string name="rubric_share_a11y_separator">;\u0020</string>
     <string name="rubric_share_close">Close</string>
 </resources>
