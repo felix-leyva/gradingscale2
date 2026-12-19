@@ -204,4 +204,25 @@
     <string name="rubric_descriptors_fallback">from the grade scale</string>
     <string name="rubric_descriptors_cell_cd">%1$s, %2$s</string>
     <string name="rubric_descriptors_cell_empty_cd">%1$s, %2$s, empty</string>
+    <string name="rubric_weights_title_main">Weights of the main criteria</string>
+    <string name="rubric_weights_title_sub">Weights inside %1$s</string>
+    <string name="rubric_weights_subtitle_phone">Always 100%. A change is shared among the unlocked ones.</string>
+    <string name="rubric_weights_subtitle_desktop">Always adds up to 100%. Changing one weight shares the difference among the others. Lock a weight to keep it fixed.</string>
+    <string name="rubric_weights_total_100">Total 100%</string>
+    <string name="rubric_weights_percent">%1$d\u00A0%</string>
+    <string name="rubric_weights_error_max_locked">Max. %1$d\u00A0% · %2$d\u00A0% is locked</string>
+    <string name="rubric_weights_error_max_100">Max. 100\u00A0%</string>
+    <string name="rubric_weights_error_whole_number">Only whole numbers from 0 to %1$d</string>
+    <string name="rubric_weights_revert_notice">Back to %1$d\u00A0%. %2$s.</string>
+    <string name="rubric_weights_only_unlocked">Only unlocked weight. Unlock another one to change it.</string>
+    <string name="rubric_weights_split_evenly">Split evenly</string>
+    <string name="rubric_weights_cancel">Cancel</string>
+    <string name="rubric_weights_apply">Apply</string>
+    <string name="rubric_weights_close">Close</string>
+    <string name="rubric_weights_lock_cd">Lock %1$s</string>
+    <string name="rubric_weights_unlock_cd">Unlock %1$s</string>
+    <string name="rubric_weights_slider_cd">Weight of %1$s</string>
+    <string name="rubric_weights_field_cd">Weight of %1$s in percent</string>
+    <string name="rubric_weights_donut_cd">Weight distribution: %1$s</string>
+    <string name="rubric_weights_donut_item">%1$s %2$d\u00A0%</string>
 </resources>
