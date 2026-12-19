@@ -15,7 +15,7 @@ object GradeShareCalculator {
 
     fun breakdown(criteria: ImmutableList<Criterion>): GradeShareBreakdown {
         val mainWeightTotal = criteria.sumOf { it.weight }
-        val mainShares = criteria.map { main -> shareOf(main.weight.toDouble(), mainWeightTotal) }
+        val mainShares = criteria.map { main -> shareOf(main.weight, mainWeightTotal) }
         val mainOffsets = cumulativeOffsets(start = 0.0, shares = mainShares)
 
         val mains = criteria.mapIndexed { mainIndex, main ->
@@ -39,7 +39,7 @@ object GradeShareCalculator {
         main: Criterion,
         mainIndex: Int,
         parentOffset: Double,
-        mainWeightTotal: Int,
+        mainWeightTotal: Double,
     ): List<CriterionShare.Sub> {
         val shares = main.subCriteria.map { sub ->
             shareOf(RubricCalculator.effectiveWeight(main.weight, sub.weight), mainWeightTotal)
@@ -61,7 +61,7 @@ object GradeShareCalculator {
         }
     }
 
-    private fun shareOf(weight: Double, mainWeightTotal: Int): Double = if (mainWeightTotal > 0) weight / mainWeightTotal else 0.0
+    private fun shareOf(weight: Double, mainWeightTotal: Double): Double = if (mainWeightTotal > 0.0) weight / mainWeightTotal else 0.0
 
     private fun cumulativeOffsets(start: Double, shares: List<Double>): List<Double> =
         shares.runningFold(start) { offset, share -> offset + share }

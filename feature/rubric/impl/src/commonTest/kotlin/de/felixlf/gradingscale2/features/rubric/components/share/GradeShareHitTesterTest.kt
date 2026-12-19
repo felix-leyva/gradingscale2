@@ -71,13 +71,13 @@ class GradeShareHitTesterTest {
                 Criterion(
                     id = "zero",
                     name = "Zero",
-                    weight = 0,
+                    weight = 0.0,
                     subCriteria = persistentListOf(
-                        Criterion(id = "zero-sub", name = "Zero sub", weight = 100),
+                        Criterion(id = "zero-sub", name = "Zero sub", weight = 1.0),
                     ),
                 ),
-                Criterion(id = "a", name = "A", weight = 40),
-                Criterion(id = "b", name = "B", weight = 60),
+                Criterion(id = "a", name = "A", weight = 0.4),
+                Criterion(id = "b", name = "B", weight = 0.6),
             ),
         )
 

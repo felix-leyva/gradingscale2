@@ -12,38 +12,38 @@ internal object GradeSharePreviewData {
         Criterion(
             id = "vocab",
             name = "Vocabulary",
-            weight = 30,
+            weight = 0.3,
             subCriteria = persistentListOf(
-                Criterion(id = "range", name = "Range", weight = 60),
-                Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                Criterion(id = "range", name = "Range", weight = 0.6),
+                Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
             ),
         ),
         Criterion(
             id = "grammar",
             name = "Grammar",
-            weight = 40,
+            weight = 0.4,
             subCriteria = persistentListOf(
-                Criterion(id = "accents", name = "Accents", weight = 25),
-                Criterion(id = "conjugation", name = "Conjugation", weight = 50),
-                Criterion(id = "structure", name = "Sentence structure", weight = 25),
+                Criterion(id = "accents", name = "Accents", weight = 0.25),
+                Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
+                Criterion(id = "structure", name = "Sentence structure", weight = 0.25),
             ),
         ),
-        Criterion(id = "execution", name = "Execution", weight = 30),
+        Criterion(id = "execution", name = "Execution", weight = 0.3),
     )
 
     val singleGradedDirectlyCriteria: PersistentList<Criterion> = persistentListOf(
-        Criterion(id = "presentation", name = "Presentation", weight = 100),
+        Criterion(id = "presentation", name = "Presentation", weight = 1.0),
     )
 
     val allZeroCriteria: PersistentList<Criterion> = persistentListOf(
-        Criterion(id = "content", name = "Content", weight = 0),
+        Criterion(id = "content", name = "Content", weight = 0.0),
         Criterion(
             id = "form",
             name = "",
-            weight = 0,
+            weight = 0.0,
             subCriteria = persistentListOf(
-                Criterion(id = "layout", name = "Layout", weight = 60),
-                Criterion(id = "spelling", name = "Spelling", weight = 40),
+                Criterion(id = "layout", name = "Layout", weight = 0.6),
+                Criterion(id = "spelling", name = "Spelling", weight = 0.4),
             ),
         ),
     )

@@ -170,7 +170,7 @@
     <string name="rubric_criteria_undo">Undo</string>
     <string name="rubric_share_title">Share of the final grade</string>
     <string name="rubric_share_percent">%1$s\u00A0%</string>
-    <string name="rubric_share_of_parent">%1$d\u00A0% of %2$s</string>
+    <string name="rubric_share_of_parent">%1$s\u00A0% of %2$s</string>
     <string name="rubric_share_center_final_grade">Final grade</string>
     <plurals name="rubric_share_main_count">
         <item quantity="one">%1$d main criterion</item>

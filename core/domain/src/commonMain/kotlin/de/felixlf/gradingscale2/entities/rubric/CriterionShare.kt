@@ -13,8 +13,8 @@ sealed interface CriterionShare {
     /** Position of the owning main criterion; drives the categorical colour. */
     val mainIndex: Int
 
-    /** Weight among siblings as stored on the criterion (0..100); shown as "60 % of Vocabulary". */
-    val localWeight: Int
+    /** Weight within its parent as a 0.0..1.0 fraction (same unit as Criterion.weight); percent text is UI-only. */
+    val localWeight: Double
     val shareOfTotal: Double
     val offsetOfTotal: Double
     val endOfTotal: Double
@@ -23,7 +23,7 @@ sealed interface CriterionShare {
         override val id: String,
         override val name: String,
         override val mainIndex: Int,
-        override val localWeight: Int,
+        override val localWeight: Double,
         override val shareOfTotal: Double,
         override val offsetOfTotal: Double,
         val subCount: Int,
@@ -39,7 +39,7 @@ sealed interface CriterionShare {
         override val id: String,
         override val name: String,
         override val mainIndex: Int,
-        override val localWeight: Int,
+        override val localWeight: Double,
         override val shareOfTotal: Double,
         override val offsetOfTotal: Double,
         val subIndex: Int,

@@ -21,7 +21,7 @@ class GradeShareSummaryItemsTest {
         )
         assertEquals(oralExam.orderedShares.map { it.shareOfTotal }, items.map { it.shareOfTotal })
         assertEquals(oralExam.orderedShares.map { GradeShareNote.from(it) }, items.map { it.note })
-        assertEquals(GradeShareNote.OfParent(localWeight = 60, parentName = "Vocabulary"), items[1].note)
+        assertEquals(GradeShareNote.OfParent(localWeight = 0.6, parentName = "Vocabulary"), items[1].note)
         assertTrue(items.none { it.isNameMissing })
     }
 
@@ -32,13 +32,13 @@ class GradeShareSummaryItemsTest {
                 Criterion(
                     id = "named",
                     name = "Named",
-                    weight = 50,
+                    weight = 0.5,
                     subCriteria = persistentListOf(
-                        Criterion(id = "named-sub", name = "Named sub", weight = 50),
-                        Criterion(id = "blank-sub", name = "", weight = 50),
+                        Criterion(id = "named-sub", name = "Named sub", weight = 0.5),
+                        Criterion(id = "blank-sub", name = "", weight = 0.5),
                     ),
                 ),
-                Criterion(id = "whitespace", name = "   ", weight = 50),
+                Criterion(id = "whitespace", name = "   ", weight = 0.5),
             ),
         )
 

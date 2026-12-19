@@ -29,7 +29,7 @@ class GradeShareColorTest {
     @Test
     fun ninthMainWrapsToFirstHue() {
         val nineMains = GradeShareCalculator.breakdown(
-            (0 until 9).map { index -> Criterion(id = "m$index", name = "M$index", weight = if (index == 0) 20 else 10) }
+            (0 until 9).map { index -> Criterion(id = "m$index", name = "M$index", weight = if (index == 0) 0.2 else 0.1) }
                 .toPersistentList(),
         )
 

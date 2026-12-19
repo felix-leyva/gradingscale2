@@ -8,7 +8,7 @@ internal sealed interface GradeShareNote {
 
     data object GradedDirectly : GradeShareNote
 
-    data class OfParent(val localWeight: Int, val parentName: String) : GradeShareNote
+    data class OfParent(val localWeight: Double, val parentName: String) : GradeShareNote
 
     companion object {
         fun from(share: CriterionShare): GradeShareNote = when (share) {
