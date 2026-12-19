@@ -10,8 +10,8 @@ import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.Weight
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightedCalculatorCommand.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightedCalculatorCommand.UpdateGrade
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
+import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
-import de.felixlf.gradingscale2.entities.uimodel.UIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.asState
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -35,7 +35,7 @@ internal class WeightCalculatorUIModelWithEvents(
     private val deleteWeightedGradeUseCase: DeleteWeightedGradeUseCase,
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
-) : UIModelWithEvents<WeightCalculatorUIState, WeightedCalculatorCommand, WeightedCalculatorEvent> {
+) : MoleculeUIModelWithEvents<WeightCalculatorUIState, WeightedCalculatorCommand, WeightedCalculatorEvent> {
     override val events: Channel<WeightedCalculatorEvent> = Channel()
 
     private var selectedGradeScaleId by mutableStateOf<String?>(null)

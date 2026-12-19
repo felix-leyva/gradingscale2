@@ -7,8 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SetTotalPoints
+import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
-import de.felixlf.gradingscale2.entities.uimodel.UIModel
 import de.felixlf.gradingscale2.entities.uimodel.asState
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -30,7 +30,7 @@ internal class GradeListUIModel(
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
     private val deleteGradeScaleUseCase: DeleteGradeScaleUseCase? = null,
-) : UIModel<GradeScaleListUIState, GradeScaleListUIEvent> {
+) : MoleculeUIModel<GradeScaleListUIState, GradeScaleListUIEvent> {
 
     private var gradeScaleId by mutableStateOf<String?>(null)
     private var totalPoints by mutableStateOf(10.0)
