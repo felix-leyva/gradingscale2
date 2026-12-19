@@ -1,40 +1,28 @@
 package de.felixlf.gradingscale2.features.rubric.components.descriptors
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.theme.LevelRampColor
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.LevelBadge
+import de.felixlf.gradingscale2.uicomponents.rubric.LevelBadgeStyle
 
 /** Sheet badges are 36 dp; the table header uses 28 dp with smaller type and corners (design). */
 private val LARGE_BADGE_SIZE = 36.dp
 
 /**
  * 36 dp (sheet) / 28 dp (table header) badge; grade mode = serif circle, custom = ramp-coloured rounded square.
- * Decorative: the level name next to it carries the meaning.
+ * Shape, weight and colours come from the shared [LevelBadge]; only the font table below is descriptor-specific.
  */
 @Composable
 internal fun DescriptorLevelBadge(
@@ -42,35 +30,22 @@ internal fun DescriptorLevelBadge(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val isLarge = size >= LARGE_BADGE_SIZE
     val rampIndex = column.rampIndex
-    val colors = if (rampIndex == null) {
-        LevelRampColor(container = MaterialTheme.colorScheme.primaryContainer, onContainer = MaterialTheme.colorScheme.onPrimaryContainer)
-    } else {
-        MaterialTheme.rubricColors.levelRampColor(rampIndex)
-    }
-    val shape: Shape = if (rampIndex == null) CircleShape else RoundedCornerShape(if (isLarge) 10.dp else 8.dp)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(colors.container)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = column.badge,
-            color = colors.onContainer,
-            fontFamily = if (rampIndex == null) FontFamily.Serif else FontFamily.Default,
-            fontWeight = if (rampIndex == null || isLarge) FontWeight.Normal else FontWeight.Medium,
-            fontSize = badgeFontSize(isGrade = rampIndex == null, isLarge = isLarge, isLong = column.badge.length > 1),
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
-        )
-    }
+    LevelBadge(
+        text = column.badge,
+        style = if (rampIndex == null) LevelBadgeStyle.Grade else LevelBadgeStyle.Ramp(rampIndex),
+        size = size,
+        fontSize = descriptorBadgeFontSize(
+            isGrade = rampIndex == null,
+            isLarge = size >= LARGE_BADGE_SIZE,
+            isLong = column.badge.length > 1,
+        ),
+        modifier = modifier,
+    )
 }
 
-private fun badgeFontSize(isGrade: Boolean, isLarge: Boolean, isLong: Boolean): TextUnit = when {
+/** #17's design table: sheet (large) badges 20/17 sp serif or 16 sp ramp, header badges 16/14 sp serif or 13 sp ramp. */
+internal fun descriptorBadgeFontSize(isGrade: Boolean, isLarge: Boolean, isLong: Boolean): TextUnit = when {
     isGrade && isLarge -> if (isLong) 17.sp else 20.sp
     isGrade -> if (isLong) 14.sp else 16.sp
     isLarge -> 16.sp
