@@ -1,14 +1,15 @@
 package de.felixlf.gradingscale2.entities.features.rubric.weights
 
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import de.felixlf.gradingscale2.entities.uimodel.StateProducer
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -18,17 +19,20 @@ import kotlinx.coroutines.launch
  * timers, and buffered one-off [WeightsEditorUIEvent] impulses.
  */
 internal class WeightsEditorUIModelImpl(
-    override val stateProducer: StateProducer,
+    override val scope: CoroutineScope,
 ) : WeightsEditorUIModel {
     override val events: Channel<WeightsEditorUIEvent> = Channel(Channel.BUFFERED)
 
     private val draftFlow = MutableStateFlow(WeightsEditorDraftState.Empty)
     private val debounceJobs = mutableMapOf<String, Job>()
 
-    override val uiState: StateFlow<WeightsEditorUIState> by stateProducer {
-        val draft by draftFlow.collectAsState()
-        WeightsEditorReducer.toUIState(draft)
-    }
+    override val uiState: StateFlow<WeightsEditorUIState> = draftFlow
+        .map(WeightsEditorReducer::toUIState)
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = WeightsEditorReducer.toUIState(WeightsEditorDraftState.Empty),
+        )
 
     override fun sendCommand(command: WeightsEditorCommand) {
         when (command) {
@@ -152,5 +156,6 @@ internal class WeightsEditorUIModelImpl(
 
     private companion object {
         const val FIELD_DEBOUNCE_MILLIS = 1_500L
+        const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

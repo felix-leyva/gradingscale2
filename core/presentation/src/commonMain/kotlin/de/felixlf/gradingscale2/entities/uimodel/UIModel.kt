@@ -8,38 +8,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * A Factory that produces a UI State of type [UIState] using a [androidx.compose.runtime.Composable] function and reacting to the [UICommand]s.
+ * Molecule-free UI model contract that exposes a pure [StateFlow] of [UIState], owns a lifecycle [scope],
+ * and processes [UICommand]s. Legacy screens still backed by CashApp Molecule should implement [MoleculeUIModel].
  *
  * The dependencies required to produce the UI State should be provided in the constructor of the implementing class.
  */
-interface UIModel<UIState, UICommand> {
+interface UIModel<out UIState, in UICommand> {
     /**
-     * The [StateProducer] which will be used to produce a [StateFlow] in the UI Model.
-     * This also holds the [CoroutineScope] used to launch coroutines and manage the lifecycle of the UI Model.
+     * The [CoroutineScope] that owns the lifecycle of this UI model.
+     * When instantiating a ViewModel, pass this scope into the ViewModel constructor to link their lifecycles.
      */
-    val stateProducer: StateProducer
+    val scope: CoroutineScope
 
     /**
-     * The UI [kotlinx.coroutines.flow.StateFlow] which represents the UI State and is consumed by the UI.
-     * Use the [stateProducer] function to create the StateFlow.
-     * ```
-     * override val uiState by stateProducer {
-     *    // Your logic here
-     * }
-     * ```
+     * The UI [StateFlow] representing continuous screen state consumed by the UI.
      */
     val uiState: StateFlow<UIState>
 
     /**
-     * The [CoroutineScope] delegated from the [StateProducer].
-     * When instantiating a ViewModel, insert the scope in the viewModel constructor, to link the lifecycle of the ViewModel with the lifecycle of the
-     * UI Model.
-     */
-    val scope: CoroutineScope
-        get() = stateProducer.scope
-
-    /**
-     * Sends an command of type [UICommand] to the Factory.
+     * Sends a command of type [UICommand] to the UI model.
      */
     fun sendCommand(command: UICommand)
 }

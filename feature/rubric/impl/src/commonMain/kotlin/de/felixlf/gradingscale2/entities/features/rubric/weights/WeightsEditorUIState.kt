@@ -6,7 +6,7 @@ import kotlinx.collections.immutable.ImmutableList
 /**
  * Immutable snapshot of the Weights Editor modal. All derived flags and donut geometry
  * (including [focusedItem]) are stored once at construction rather than recomputed in getters;
- * [isInitialized] guards the initial Molecule frame before [WeightsEditorCommand.Open] settles.
+ * [isInitialized] guards the initial `StateFlow` emission before [WeightsEditorCommand.Open] settles.
  */
 @Immutable
 internal data class WeightsEditorUIState(

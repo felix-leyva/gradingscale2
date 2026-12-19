@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
-import de.felixlf.gradingscale2.entities.uimodel.UIModel
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
@@ -28,7 +28,7 @@ internal class UpsertGradeUIFactory(
     private val upsertGradeUseCase: UpsertGradeUseCase,
     private val getGradeScaleByIdUseCase: GetGradeScaleByIdUseCase,
     override val stateProducer: StateProducer,
-) : UIModel<UpsertGradeUIState, UpsertGradeUIEvent> {
+) : MoleculeUIModel<UpsertGradeUIState, UpsertGradeUIEvent> {
 
     private var gradeScaleId by mutableStateOf<String?>(null)
     private var currentGradeScale by mutableStateOf<GradeScale?>(null)
