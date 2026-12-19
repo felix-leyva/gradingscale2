@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_sub_count
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_of_parent
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_percent
+import de.felixlf.gradingscale2.utils.fractionToPercentText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -26,7 +27,7 @@ internal fun gradeShareNoteText(note: GradeShareNote): String = when (note) {
     GradeShareNote.GradedDirectly -> stringResource(Res.string.rubric_criteria_graded_directly)
     is GradeShareNote.OfParent -> stringResource(
         Res.string.rubric_share_of_parent,
-        note.localWeight,
+        note.localWeight.fractionToPercentText(),
         gradeShareDisplayName(note.parentName),
     )
 }

@@ -1,0 +1,217 @@
+package de.felixlf.gradingscale2.features.rubric.components.descriptors
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_close
+import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_done
+import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_next_criterion
+import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_title
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.theme.rubricColors
+import kotlinx.collections.immutable.ImmutableList
+import org.jetbrains.compose.resources.stringResource
+
+private val CARD_SHAPE = RoundedCornerShape(12.dp)
+private val SHEET_BADGE_SIZE = 36.dp
+
+/**
+ * Stateless sheet body: path, title, one multi-line field per level, "Next criterion" and "Done". Fields are wrapped
+ * in key(row.criterionId, column.levelKey) so "Next criterion" never shows the previous criterion's text. The ×
+ * button closes like "Done".
+ */
+@Composable
+internal fun DescriptorSheetContent(
+    row: DescriptorLeafRow,
+    columns: ImmutableList<DescriptorLevelColumn>,
+    isGradeMode: Boolean,
+    onTextChange: (levelKey: String, text: String) -> Unit = { _, _ -> },
+    onNextCriterion: () -> Unit = {},
+    onDone: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxHeight()) {
+        SheetHeader(row = row, isGradeMode = isGradeMode, onClose = onDone)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LevelFieldsCard(row = row, columns = columns, onTextChange = onTextChange)
+            Text(
+                text = descriptorSheetWrittenText(row),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        SheetFooter(onNextCriterion = onNextCriterion, onDone = onDone)
+    }
+}
+
+@Composable
+private fun SheetHeader(row: DescriptorLeafRow, isGradeMode: Boolean, onClose: () -> Unit) {
+    val colorScheme = MaterialTheme.colorScheme
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 8.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(text = row.path, style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurfaceVariant)
+            Text(
+                text = stringResource(Res.string.rubric_descriptors_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = descriptorSheetMetaText(row, isGradeMode),
+                style = MaterialTheme.typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+            Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(Res.string.rubric_descriptors_close))
+        }
+    }
+}
+
+@Composable
+private fun LevelFieldsCard(
+    row: DescriptorLeafRow,
+    columns: ImmutableList<DescriptorLevelColumn>,
+    onTextChange: (levelKey: String, text: String) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CARD_SHAPE)
+            .background(MaterialTheme.rubricColors.raisedCard)
+            .border(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant, shape = CARD_SHAPE),
+    ) {
+        columns.forEachIndexed { index, column ->
+            key(row.criterionId, column.levelKey) {
+                LevelFieldRow(
+                    column = column,
+                    text = row.texts.getOrElse(index) { "" },
+                    onTextChange = { text -> onTextChange(column.levelKey, text) },
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    }
+}
+
+@Composable
+private fun LevelFieldRow(column: DescriptorLevelColumn, text: String, onTextChange: (String) -> Unit) {
+    val label = descriptorLevelLabelText(column)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        DescriptorLevelBadge(column = column, size = SHEET_BADGE_SIZE, modifier = Modifier.padding(top = 6.dp))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            DescriptorTextArea(
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = descriptorPlaceholderText(column),
+                style = DescriptorTextAreaStyle.Sheet,
+                contentDescription = label,
+            )
+        }
+    }
+}
+
+@Composable
+private fun SheetFooter(onNextCriterion: () -> Unit, onDone: () -> Unit) {
+    val rubricColors = MaterialTheme.rubricColors
+    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(
+            onClick = onNextCriterion,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = rubricColors.warningContainer,
+                contentColor = rubricColors.onWarningContainer,
+            ),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        ) {
+            Text(text = stringResource(Res.string.rubric_descriptors_next_criterion), style = MaterialTheme.typography.labelLarge)
+        }
+        Button(onClick = onDone, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+            Text(text = stringResource(Res.string.rubric_descriptors_done), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun DescriptorSheetContentPreview(darkTheme: Boolean, model: DescriptorEditorModel) = AppTheme(darkTheme = darkTheme) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        DescriptorSheetContent(
+            row = requireNotNull(model.leafById(DescriptorPreviewData.ACCENTS_ID)),
+            columns = model.columns,
+            isGradeMode = model.isGradeMode,
+        )
+    }
+}
+
+@Preview(widthDp = 390, heightDp = 804)
+@Composable
+private fun DescriptorSheetContentGermanLightPreview() = DescriptorSheetContentPreview(
+    darkTheme = false,
+    model = DescriptorPreviewData.germanModel,
+)
+
+@Preview(widthDp = 390, heightDp = 804)
+@Composable
+private fun DescriptorSheetContentGermanDarkPreview() = DescriptorSheetContentPreview(
+    darkTheme = true,
+    model = DescriptorPreviewData.germanModel,
+)
+
+@Preview(widthDp = 390, heightDp = 804)
+@Composable
+private fun DescriptorSheetContentCustomLightPreview() = DescriptorSheetContentPreview(
+    darkTheme = false,
+    model = DescriptorPreviewData.customModel,
+)
+
+@Preview(widthDp = 390, heightDp = 804)
+@Composable
+private fun DescriptorSheetContentCustomDarkPreview() = DescriptorSheetContentPreview(
+    darkTheme = true,
+    model = DescriptorPreviewData.customModel,
+)

@@ -14,14 +14,14 @@ class GradeShareCalculatorTest {
         val breakdown = GradeShareCalculator.breakdown(oralExamCriteria())
 
         assertEquals(3, breakdown.mains.size)
-        assertMain(breakdown.mains[0], id = "vocab", name = "Vocabulary", index = 0, weight = 30, share = 0.30, offset = 0.0, subCount = 2)
-        assertMain(breakdown.mains[1], id = "grammar", name = "Grammar", index = 1, weight = 40, share = 0.40, offset = 0.30, subCount = 3)
+        assertMain(breakdown.mains[0], id = "vocab", name = "Vocabulary", index = 0, weight = 0.3, share = 0.30, offset = 0.0, subCount = 2)
+        assertMain(breakdown.mains[1], id = "grammar", name = "Grammar", index = 1, weight = 0.4, share = 0.40, offset = 0.30, subCount = 3)
         assertMain(
             breakdown.mains[2],
             id = "execution",
             name = "Execution",
             index = 2,
-            weight = 30,
+            weight = 0.3,
             share = 0.30,
             offset = 0.70,
             subCount = 0,
@@ -32,19 +32,27 @@ class GradeShareCalculatorTest {
         assertEquals(1.0, breakdown.mains[2].endOfTotal, TOLERANCE)
 
         assertEquals(5, breakdown.subs.size)
-        assertSub(breakdown.subs[0], id = "range", name = "Range", weight = 60, share = 0.18, offset = 0.0, subIndex = 0)
+        assertSub(breakdown.subs[0], id = "range", name = "Range", weight = 0.6, share = 0.18, offset = 0.0, subIndex = 0)
         assertParent(breakdown.subs[0], mainIndex = 0, subCount = 2, parentId = "vocab", parentName = "Vocabulary")
-        assertSub(breakdown.subs[1], id = "word-choice", name = "Word choice", weight = 40, share = 0.12, offset = 0.18, subIndex = 1)
+        assertSub(breakdown.subs[1], id = "word-choice", name = "Word choice", weight = 0.4, share = 0.12, offset = 0.18, subIndex = 1)
         assertParent(breakdown.subs[1], mainIndex = 0, subCount = 2, parentId = "vocab", parentName = "Vocabulary")
-        assertSub(breakdown.subs[2], id = "accents", name = "Accents", weight = 25, share = 0.10, offset = 0.30, subIndex = 0)
+        assertSub(breakdown.subs[2], id = "accents", name = "Accents", weight = 0.25, share = 0.10, offset = 0.30, subIndex = 0)
         assertParent(breakdown.subs[2], mainIndex = 1, subCount = 3, parentId = "grammar", parentName = "Grammar")
-        assertSub(breakdown.subs[3], id = "conjugation", name = "Conjugation", weight = 50, share = 0.20, offset = 0.40, subIndex = 1)
+        assertSub(breakdown.subs[3], id = "conjugation", name = "Conjugation", weight = 0.5, share = 0.20, offset = 0.40, subIndex = 1)
         assertParent(breakdown.subs[3], mainIndex = 1, subCount = 3, parentId = "grammar", parentName = "Grammar")
-        assertSub(breakdown.subs[4], id = "structure", name = "Sentence structure", weight = 25, share = 0.10, offset = 0.60, subIndex = 2)
+        assertSub(
+            breakdown.subs[4],
+            id = "structure",
+            name = "Sentence structure",
+            weight = 0.25,
+            share = 0.10,
+            offset = 0.60,
+            subIndex = 2,
+        )
         assertParent(breakdown.subs[4], mainIndex = 1, subCount = 3, parentId = "grammar", parentName = "Grammar")
 
-        assertEquals(RubricCalculator.effectiveWeight(30, 60) / 100.0, breakdown.subs[0].shareOfTotal, TOLERANCE)
-        assertEquals(RubricCalculator.effectiveWeight(40, 50) / 100.0, breakdown.subs[3].shareOfTotal, TOLERANCE)
+        assertEquals(RubricCalculator.effectiveWeight(0.3, 0.6), breakdown.subs[0].shareOfTotal, TOLERANCE)
+        assertEquals(RubricCalculator.effectiveWeight(0.4, 0.5), breakdown.subs[3].shareOfTotal, TOLERANCE)
     }
 
     @Test
@@ -56,14 +64,14 @@ class GradeShareCalculatorTest {
     fun allZeroMainWeightsListEveryRowAtZero() {
         val breakdown = GradeShareCalculator.breakdown(
             persistentListOf(
-                Criterion(id = "a", name = "A", weight = 0),
+                Criterion(id = "a", name = "A", weight = 0.0),
                 Criterion(
                     id = "b",
                     name = "B",
-                    weight = 0,
+                    weight = 0.0,
                     subCriteria = persistentListOf(
-                        Criterion(id = "b1", name = "B1", weight = 60),
-                        Criterion(id = "b2", name = "B2", weight = 40),
+                        Criterion(id = "b1", name = "B1", weight = 0.6),
+                        Criterion(id = "b2", name = "B2", weight = 0.4),
                     ),
                 ),
             ),
@@ -75,16 +83,16 @@ class GradeShareCalculatorTest {
             assertEquals(0.0, share.offsetOfTotal, "offset of ${share.id}")
             assertEquals(0.0, share.endOfTotal, "end of ${share.id}")
         }
-        assertEquals(listOf(60, 40), breakdown.subs.map { it.localWeight })
+        assertEquals(listOf(0.6, 0.4), breakdown.subs.map { it.localWeight })
     }
 
     @Test
     fun mainWeightTotalOfOneGivesThatMainTheWholeCircle() {
         val breakdown = GradeShareCalculator.breakdown(
             persistentListOf(
-                Criterion(id = "zero-first", name = "Zero first", weight = 0),
-                Criterion(id = "one", name = "One", weight = 1),
-                Criterion(id = "zero-last", name = "Zero last", weight = 0),
+                Criterion(id = "zero-first", name = "Zero first", weight = 0.0),
+                Criterion(id = "one", name = "One", weight = 1.0),
+                Criterion(id = "zero-last", name = "Zero last", weight = 0.0),
             ),
         )
 
@@ -97,14 +105,14 @@ class GradeShareCalculatorTest {
     fun unbalancedMainsAreNormalisedByActualTotal() {
         val under = GradeShareCalculator.breakdown(
             persistentListOf(
-                Criterion(id = "a", name = "A", weight = 50),
+                Criterion(id = "a", name = "A", weight = 0.5),
                 Criterion(
                     id = "b",
                     name = "B",
-                    weight = 30,
+                    weight = 0.3,
                     subCriteria = persistentListOf(
-                        Criterion(id = "b1", name = "B1", weight = 50),
-                        Criterion(id = "b2", name = "B2", weight = 50),
+                        Criterion(id = "b1", name = "B1", weight = 0.5),
+                        Criterion(id = "b2", name = "B2", weight = 0.5),
                     ),
                 ),
             ),
@@ -119,8 +127,8 @@ class GradeShareCalculatorTest {
 
         val over = GradeShareCalculator.breakdown(
             persistentListOf(
-                Criterion(id = "a", name = "A", weight = 70),
-                Criterion(id = "b", name = "B", weight = 50),
+                Criterion(id = "a", name = "A", weight = 0.7),
+                Criterion(id = "b", name = "B", weight = 0.5),
             ),
         )
         assertEquals(70.0 / 120.0, over.mains[0].shareOfTotal, TOLERANCE)
@@ -133,17 +141,17 @@ class GradeShareCalculatorTest {
     fun zeroWeightMainInMiddleKeepsOffsetsContiguous() {
         val breakdown = GradeShareCalculator.breakdown(
             persistentListOf(
-                Criterion(id = "a", name = "A", weight = 40),
+                Criterion(id = "a", name = "A", weight = 0.4),
                 Criterion(
                     id = "zero",
                     name = "Zero",
-                    weight = 0,
+                    weight = 0.0,
                     subCriteria = persistentListOf(
-                        Criterion(id = "z1", name = "Z1", weight = 70),
-                        Criterion(id = "z2", name = "Z2", weight = 30),
+                        Criterion(id = "z1", name = "Z1", weight = 0.7),
+                        Criterion(id = "z2", name = "Z2", weight = 0.3),
                     ),
                 ),
-                Criterion(id = "c", name = "C", weight = 60),
+                Criterion(id = "c", name = "C", weight = 0.6),
             ),
         )
 
@@ -177,7 +185,7 @@ class GradeShareCalculatorTest {
         id: String,
         name: String,
         index: Int,
-        weight: Int,
+        weight: Double,
         share: Double,
         offset: Double,
         subCount: Int,
@@ -196,7 +204,7 @@ class GradeShareCalculatorTest {
         sub: CriterionShare.Sub,
         id: String,
         name: String,
-        weight: Int,
+        weight: Double,
         share: Double,
         offset: Double,
         subIndex: Int,
@@ -230,23 +238,23 @@ class GradeShareCalculatorTest {
             Criterion(
                 id = "vocab",
                 name = "Vocabulary",
-                weight = 30,
+                weight = 0.3,
                 subCriteria = persistentListOf(
-                    Criterion(id = "range", name = "Range", weight = 60),
-                    Criterion(id = "word-choice", name = "Word choice", weight = 40),
+                    Criterion(id = "range", name = "Range", weight = 0.6),
+                    Criterion(id = "word-choice", name = "Word choice", weight = 0.4),
                 ),
             ),
             Criterion(
                 id = "grammar",
                 name = "Grammar",
-                weight = 40,
+                weight = 0.4,
                 subCriteria = persistentListOf(
-                    Criterion(id = "accents", name = "Accents", weight = 25),
-                    Criterion(id = "conjugation", name = "Conjugation", weight = 50),
-                    Criterion(id = "structure", name = "Sentence structure", weight = 25),
+                    Criterion(id = "accents", name = "Accents", weight = 0.25),
+                    Criterion(id = "conjugation", name = "Conjugation", weight = 0.5),
+                    Criterion(id = "structure", name = "Sentence structure", weight = 0.25),
                 ),
             ),
-            Criterion(id = "execution", name = "Execution", weight = 30),
+            Criterion(id = "execution", name = "Execution", weight = 0.3),
         )
     }
 }

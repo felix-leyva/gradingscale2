@@ -21,6 +21,8 @@ import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
+import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import de.felixlf.gradingscale2.entities.rubric.DescriptorEdits
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
@@ -360,5 +362,61 @@ class RubricUseCasesTest {
         assertTrue(harness.deleteEvaluation(eval2Id).isSome())
         assertTrue(harness.deleteEvaluation("missing").isNone())
         assertTrue(harness.setCriterionGrade(CriterionGrade("missing-ev", "s1", "c-exec", "de-1")).isNone())
+    }
+
+    @Test
+    fun upsertRubric_persistsDescriptorEdits_includingBlank() = runTest {
+        val harness = TestHarness(this)
+        val distractorDescriptors = persistentListOf(
+            Descriptor("r-dist", "c-d", "de-1", "Distractor best"),
+            Descriptor("r-dist", "c-d", "de-2", ""),
+        )
+        val distractor = Rubric(
+            id = "r-dist",
+            name = "Distractor",
+            gradeScaleId = "de",
+            criteria = persistentListOf(Criterion("c-d", "D", 1.0)),
+            descriptors = distractorDescriptors,
+        )
+        assertEquals(Some("r-dist"), harness.upsertRubric(distractor))
+        val otherCell = Descriptor("r-desc", "c-conj", "de-1", "Conjugates fluently")
+        val rubric = Rubric(
+            id = "r-desc",
+            name = "Oral exam",
+            gradeScaleId = "de",
+            criteria = persistentListOf(
+                Criterion(
+                    "c-grammar",
+                    "Grammar",
+                    0.7,
+                    persistentListOf(Criterion("c-accents", "Accents", 0.5), Criterion("c-conj", "Conjugation", 0.5)),
+                ),
+                Criterion("c-exec", "Execution", 0.3),
+            ),
+            descriptors = persistentListOf(otherCell),
+        )
+        assertEquals(Some("r-desc"), harness.upsertRubric(rubric))
+
+        suspend fun editAndReload(text: String): Rubric {
+            val current = assertNotNull(harness.getRubric("r-desc").first())
+            val edited = DescriptorEdits.applyTo(current, DescriptorEdit(criterionId = "c-accents", levelKey = "de-1", text = text))
+            assertEquals(Some("r-desc"), harness.upsertRubric(edited))
+            return assertNotNull(harness.getRubric("r-desc").first())
+        }
+
+        // Storage order is the backend's (sorted by cell), so compare as sets; the size check rules out duplicates.
+        val written = editAndReload("Places every accent")
+        assertEquals(setOf(otherCell, Descriptor("r-desc", "c-accents", "de-1", "Places every accent")), written.descriptors.toSet())
+        assertEquals(2, written.descriptors.size)
+
+        val overwritten = editAndReload("Places most accents")
+        assertEquals(setOf(otherCell, Descriptor("r-desc", "c-accents", "de-1", "Places most accents")), overwritten.descriptors.toSet())
+        assertEquals(2, overwritten.descriptors.size)
+
+        val cleared = editAndReload("")
+        assertEquals(setOf(otherCell, Descriptor("r-desc", "c-accents", "de-1", "")), cleared.descriptors.toSet())
+        assertEquals(2, cleared.descriptors.size)
+
+        assertEquals(distractorDescriptors, assertNotNull(harness.getRubric("r-dist").first()).descriptors)
     }
 }

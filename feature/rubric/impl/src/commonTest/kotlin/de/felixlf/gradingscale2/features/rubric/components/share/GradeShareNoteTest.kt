@@ -14,8 +14,8 @@ class GradeShareNoteTest {
         assertEquals(GradeShareNote.SubCriteriaCount(2), GradeShareNote.from(oralExam.mains[0]))
         assertEquals(GradeShareNote.SubCriteriaCount(3), GradeShareNote.from(oralExam.mains[1]))
         assertEquals(GradeShareNote.GradedDirectly, GradeShareNote.from(oralExam.mains[2]))
-        assertEquals(GradeShareNote.OfParent(localWeight = 60, parentName = "Vocabulary"), GradeShareNote.from(oralExam.subs[0]))
-        assertEquals(GradeShareNote.OfParent(localWeight = 50, parentName = "Grammar"), GradeShareNote.from(oralExam.subs[3]))
+        assertEquals(GradeShareNote.OfParent(localWeight = 0.6, parentName = "Vocabulary"), GradeShareNote.from(oralExam.subs[0]))
+        assertEquals(GradeShareNote.OfParent(localWeight = 0.5, parentName = "Grammar"), GradeShareNote.from(oralExam.subs[3]))
     }
 
     @Test
@@ -25,8 +25,8 @@ class GradeShareNoteTest {
                 Criterion(
                     id = "solo",
                     name = "Solo",
-                    weight = 100,
-                    subCriteria = persistentListOf(Criterion(id = "only", name = "Only", weight = 100)),
+                    weight = 1.0,
+                    subCriteria = persistentListOf(Criterion(id = "only", name = "Only", weight = 1.0)),
                 ),
             ),
         )
