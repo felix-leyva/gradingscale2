@@ -275,4 +275,108 @@
     <string name="rubric_weights_error_exceeds_max_hundred">Max. 100 %</string>
     <string name="rubric_weights_error_whole_number_range">Only whole numbers from 0 to %1$d</string>
     <string name="rubric_weights_reverted_notice">Back to %1$d %. %2$s.</string>
+    <!-- Create rubric wizard (#18) -->
+    <string name="rubric_wizard_title">New rubric</string>
+    <string name="rubric_wizard_step_line">Step %1$d of %2$d · %3$s</string>
+    <string name="rubric_wizard_step_basics">Basics</string>
+    <string name="rubric_wizard_step_criteria">Criteria</string>
+    <string name="rubric_wizard_step_levels">Levels</string>
+    <string name="rubric_wizard_step_descriptors">Descriptors</string>
+    <string name="rubric_wizard_step_review">Review</string>
+    <string name="rubric_wizard_step_done">Done</string>
+    <string name="rubric_wizard_step_current">Current step</string>
+    <string name="rubric_wizard_back">Back</string>
+    <string name="rubric_wizard_next">Next</string>
+    <string name="rubric_wizard_next_to">Next: %1$s</string>
+    <string name="rubric_wizard_save">Save rubric</string>
+    <string name="rubric_wizard_save_draft">Save as draft</string>
+    <string name="rubric_wizard_cancel_cd">Cancel</string>
+    <string name="rubric_wizard_list_separator"> · </string>
+    <string name="rubric_wizard_basics_title">Basics</string>
+    <string name="rubric_wizard_name_label">Rubric name</string>
+    <string name="rubric_wizard_subject_label">Subject (optional)</string>
+    <string name="rubric_wizard_scale_label">Grading scale</string>
+    <string name="rubric_wizard_scale_sheet_subtitle">You set the levels of the rubric in a later step</string>
+    <string name="rubric_wizard_scale_close_cd">Close</string>
+    <string name="rubric_wizard_scale_none">No grading scale</string>
+    <plurals name="rubric_wizard_scale_help">
+        <item quantity="one">%1$d grade: %2$s (%3$d–%4$d%). You set the levels of the rubric in a later step.</item>
+        <item quantity="other">%1$d grades, from %2$s (%3$d–%4$d%) to %5$s (%6$d–%7$d%). You set the levels of the rubric in a later step.</item>
+    </plurals>
+    <string name="rubric_wizard_scale_help_many">%1$d grades, from %2$s down to %3$s. In the Levels step you can group them into fewer levels.</string>
+    <plurals name="rubric_wizard_scale_option_summary">
+        <item quantity="one">%1$d grade · %2$s = %3$d–%4$d%</item>
+        <item quantity="other">%1$d grades · %2$s = %3$d–%4$d% … %5$s = %6$d–%7$d%</item>
+    </plurals>
+    <string name="rubric_wizard_scale_option_summary_many">%1$d grades · %2$s is the best</string>
+    <string name="rubric_wizard_scale_empty">This grading scale has no grades yet.</string>
+    <string name="rubric_wizard_no_scale">Add a grading scale first. You can create one under Grade scales.</string>
+    <string name="rubric_wizard_criteria_title">Criteria and weights</string>
+    <string name="rubric_wizard_criteria_help">What do you assess? Add main criteria and, where needed, split them into sub-criteria.</string>
+    <string name="rubric_wizard_descriptors_help_phone_grade">Tap a criterion to write what each grade means for it. Empty ones are fine: grading then shows the scale’s name.</string>
+    <string name="rubric_wizard_descriptors_help_phone_level">Tap a criterion to write what each level means for it. Empty ones are fine: grading then shows the level’s name.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_grade">One row per criterion, one column per grade. Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the scale’s name.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_level">One row per criterion, one column per level. Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the level’s name.</string>
+    <string name="rubric_wizard_review_title">Review</string>
+    <string name="rubric_wizard_review_subject_line">%1$s · %2$s</string>
+    <string name="rubric_wizard_review_structure">%1$s · %2$s</string>
+    <plurals name="rubric_wizard_review_main_count">
+        <item quantity="one">%1$d main criterion</item>
+        <item quantity="other">%1$d main criteria</item>
+    </plurals>
+    <plurals name="rubric_wizard_review_leaf_count">
+        <item quantity="one">%1$d criterion to grade</item>
+        <item quantity="other">%1$d criteria to grade</item>
+    </plurals>
+    <plurals name="rubric_wizard_review_levels_grade">
+        <item quantity="one">One level per grade · %1$d level</item>
+        <item quantity="other">One level per grade · %1$d levels</item>
+    </plurals>
+    <plurals name="rubric_wizard_review_levels_custom">
+        <item quantity="one">%1$d custom level: %2$s</item>
+        <item quantity="other">%1$d custom levels: %2$s</item>
+    </plurals>
+    <string name="rubric_wizard_review_levels_none">No levels yet</string>
+    <string name="rubric_wizard_review_level_range">%1$s %2$d–%3$d%</string>
+    <plurals name="rubric_wizard_review_missing_title">
+        <item quantity="one">%1$d descriptor is still empty</item>
+        <item quantity="other">%1$d descriptors are still empty</item>
+    </plurals>
+    <string name="rubric_wizard_review_missing_entry">%1$s: %2$s</string>
+    <plurals name="rubric_wizard_review_missing_count">
+        <item quantity="one">%1$d empty</item>
+        <item quantity="other">%1$d empty</item>
+    </plurals>
+    <plurals name="rubric_wizard_review_missing_more">
+        <item quantity="one">and %1$d more criterion</item>
+        <item quantity="other">and %1$d more criteria</item>
+    </plurals>
+    <string name="rubric_wizard_review_missing_detail">%1$s. You can save now and fill them in later.</string>
+    <string name="rubric_wizard_review_fill_in">Fill in</string>
+    <plurals name="rubric_wizard_review_all_written">
+        <item quantity="one">The %1$d descriptor is written.</item>
+        <item quantity="other">All %1$d descriptors written.</item>
+    </plurals>
+    <string name="rubric_wizard_review_share_title">SHARE OF THE FINAL GRADE</string>
+    <string name="rubric_wizard_review_share_caption">Inner ring: main criteria · Outer ring: their sub-criteria</string>
+    <string name="rubric_wizard_review_table_criterion">CRITERION</string>
+    <string name="rubric_wizard_review_table_weight">WEIGHT</string>
+    <string name="rubric_wizard_review_table_of_grade">OF GRADE</string>
+    <string name="rubric_wizard_review_total">Total</string>
+    <string name="rubric_wizard_preview_share_title">PREVIEW · SHARE OF THE FINAL GRADE</string>
+    <string name="rubric_wizard_preview_share_footnote">Updates as you change criteria and weights. Point at a slice or a row to highlight it. Percentages are shares of the final grade.</string>
+    <string name="rubric_wizard_leave_title">Leave without saving?</string>
+    <string name="rubric_wizard_leave_body">The criteria, weights and descriptors of “%1$s” are not saved yet.</string>
+    <string name="rubric_wizard_leave_discard">Discard</string>
+    <string name="rubric_wizard_leave_keep_editing">Keep editing</string>
+    <string name="rubric_wizard_saved_snackbar">Rubric saved. You can now use it for an evaluation.</string>
+    <string name="rubric_wizard_draft_saved_snackbar">Draft saved. Find it under Rubrics › Drafts.</string>
+    <string name="rubric_wizard_save_failed_snackbar">Couldn't save the rubric. Try again.</string>
+    <string name="rubric_list_new">New rubric</string>
+    <string name="rubric_list_drafts">Drafts</string>
+    <string name="rubric_list_rubrics">Rubrics</string>
+    <string name="rubric_list_empty">No rubrics yet</string>
+    <string name="rubric_list_empty_body">Create your first rubric with “New rubric”.</string>
+    <string name="rubric_overview_back_cd">Back</string>
+    <string name="rubric_overview_not_found">This rubric no longer exists.</string>
 </resources>

@@ -24,6 +24,12 @@ data class LevelsDraft(
     val customLevels: PersistentList<CustomLevel>? = null,
     val suggestedForScaleId: String? = null,
 ) {
+    /**
+     * No explicit mode pick and no edited list: null or the untouched suggestion. The wizard's "nothing entered yet"
+     * check (#18) needs it because scales with more than 7 grades materialise the suggestion without user input.
+     */
+    val isUntouched: Boolean = modeChoice == null && (customLevels == null || suggestedForScaleId != null)
+
     fun resolvedMode(gradeScale: GradeScale): LevelModeChoice = modeChoice
         ?: if (Levels.defaultModeIsCustom(gradeScale)) LevelModeChoice.Custom else LevelModeChoice.OnePerGrade
 

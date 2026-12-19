@@ -20,7 +20,10 @@ import de.felixlf.gradingscale2.entities.rubric.GradeShareBreakdown
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 
-/** Stateless body shared by every container: pie stacked above the legend (OQ-9). */
+/**
+ * Stateless body shared by every container: pie stacked above the legend (OQ-9). [caption] (wizard review and preview
+ * aside) sits between them, as on the boards.
+ */
 @Composable
 internal fun GradeShareContent(
     breakdown: GradeShareBreakdown,
@@ -29,6 +32,7 @@ internal fun GradeShareContent(
     modifier: Modifier = Modifier,
     chartSize: Dp = 200.dp,
     onSelect: (String?) -> Unit = {},
+    caption: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -42,6 +46,7 @@ internal fun GradeShareContent(
             chartSize = chartSize,
             onSliceClick = { sliceId -> onSelect(selection.toggle(sliceId)) },
         )
+        caption?.invoke()
         GradeShareLegend(
             breakdown = breakdown,
             selection = selection,

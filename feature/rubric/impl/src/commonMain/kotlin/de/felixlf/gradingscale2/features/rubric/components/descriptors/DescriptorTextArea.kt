@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -19,12 +21,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -53,7 +58,8 @@ private const val DASH_GAP_PX = 6f
  * Multi-line input owning TextFieldState sync (CriterionNameField pattern): external value changes are pushed in,
  * and user edits go out via snapshotFlow + distinctUntilChanged + drop(1), so the initial value is never echoed back
  * as an edit. Empty = dashed border (the design's "not written yet" cue), filled = solid. Newlines are allowed: a
- * descriptor is free text, unlike a criterion name.
+ * descriptor is free text, unlike a criterion name. [focusRequested] focuses the field once and scrolls it into view
+ * in every scrolling parent (wizard "Fill in"), then reports [onFocusRequested] so the host can clear its request.
  */
 @Composable
 internal fun DescriptorTextArea(
@@ -63,9 +69,22 @@ internal fun DescriptorTextArea(
     style: DescriptorTextAreaStyle,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
+    focusRequested: Boolean = false,
+    onFocusRequested: () -> Unit = {},
 ) {
     val textFieldState = rememberTextFieldState(initialText = value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val focusRequester = remember { FocusRequester() }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val latestOnFocusRequested by rememberUpdatedState(onFocusRequested)
+
+    LaunchedEffect(focusRequested) {
+        if (focusRequested) {
+            focusRequester.requestFocus()
+            bringIntoViewRequester.bringIntoView()
+            latestOnFocusRequested()
+        }
+    }
 
     LaunchedEffect(value) {
         if (textFieldState.text.toString() != value) {
@@ -89,6 +108,8 @@ internal fun DescriptorTextArea(
         state = textFieldState,
         modifier = modifier
             .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .focusRequester(focusRequester)
             .semantics { contentDescription?.let { this.contentDescription = it } },
         textStyle = textStyle,
         lineLimits = TextFieldLineLimits.MultiLine(),

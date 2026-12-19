@@ -28,6 +28,8 @@ internal fun DescriptorSheet(
     onNextCriterion: (nextCriterionId: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    focusLevelKey: String? = null,
+    onFocusRequested: () -> Unit = {},
 ) {
     val row = model.leafById(criterionId) ?: return
     ModalBottomSheet(
@@ -45,6 +47,8 @@ internal fun DescriptorSheet(
             onNextCriterion = { model.nextLeafId(row.criterionId)?.let(onNextCriterion) },
             onDone = onDismiss,
             modifier = Modifier.imePadding(),
+            focusLevelKey = focusLevelKey,
+            onFocusRequested = onFocusRequested,
         )
     }
 }

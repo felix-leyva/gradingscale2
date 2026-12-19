@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_editing_banner
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_footnote
+import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
@@ -44,7 +45,7 @@ private val TABLE_GROUP_HEADER_PADDING = PaddingValues(horizontal = 12.dp, verti
  * the layout phase (Modifier.offset { IntOffset(...) }) with zIndex + opaque background, so each row stays one Row
  * and row heights line up while text areas grow. Rows sit in a plain Column (bounded leaf count) and DescriptorTable
  * applies verticalScroll(rememberScrollState()) itself; the host only bounds its height and must not wrap it in
- * another verticalScroll.
+ * another verticalScroll. [focusCell] (wizard "Fill in") is focused once and scrolled into view in both directions.
  */
 @Composable
 internal fun DescriptorTable(
@@ -57,6 +58,8 @@ internal fun DescriptorTable(
     onRowFocusChange: (criterionId: String, hasFocus: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     widths: DescriptorTableWidths = DescriptorTableWidths.Editor,
+    focusCell: DescriptorCell? = null,
+    onFocusRequested: () -> Unit = {},
 ) {
     val isEditorMode = mode == DescriptorTableMode.EditorToggle
     val cellsEditable = !isEditorMode || isEditing
@@ -73,6 +76,8 @@ internal fun DescriptorTable(
             onTextChange = onTextChange,
             onRowFocusChange = onRowFocusChange,
             modifier = Modifier.weight(1f, fill = false),
+            focusCell = focusCell,
+            onFocusRequested = onFocusRequested,
         )
         if (isEditorMode) {
             Text(
@@ -108,6 +113,8 @@ private fun TableFrame(
     onTextChange: (DescriptorEdit) -> Unit,
     onRowFocusChange: (criterionId: String, hasFocus: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    focusCell: DescriptorCell? = null,
+    onFocusRequested: () -> Unit = {},
 ) {
     val horizontalScrollState = rememberScrollState()
     val fixedCells = model.scrollsHorizontally
@@ -148,6 +155,8 @@ private fun TableFrame(
                             stickyOffsetPx = stickyOffsetPx,
                             onTextChange = { levelKey, text -> onTextChange(DescriptorEdit(row.criterionId, levelKey, text)) },
                             onFocusChange = { hasFocus -> onRowFocusChange(row.criterionId, hasFocus) },
+                            focusLevelKey = focusCell?.takeIf { it.criterionId == row.criterionId }?.levelKey,
+                            onFocusRequested = onFocusRequested,
                         )
                     }
                     HorizontalDivider(thickness = 1.dp, color = dividerColor)

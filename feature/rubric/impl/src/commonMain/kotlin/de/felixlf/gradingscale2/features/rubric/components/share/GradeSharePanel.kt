@@ -22,6 +22,7 @@ internal fun GradeSharePanel(
     gapColor: Color,
     modifier: Modifier = Modifier,
     chartSize: Dp = 160.dp,
+    caption: (@Composable () -> Unit)? = null,
 ) {
     val breakdown = remember(criteria) { GradeShareCalculator.breakdown(criteria) }
     var selectedId by rememberGradeShareSelectionState(criteria)
@@ -33,5 +34,6 @@ internal fun GradeSharePanel(
         modifier = modifier,
         chartSize = chartSize,
         onSelect = { selectedId = it },
+        caption = caption,
     )
 }

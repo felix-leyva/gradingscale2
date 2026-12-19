@@ -396,6 +396,51 @@ class RubricWebDaosTest {
         }
     }
 
+    @Test
+    fun wizardShapedRubric_roundTrips() = runTest {
+        val h = createHarness()
+        val first = wizardShapedRubric("r-wiz-1")
+        val second = wizardShapedRubric("r-wiz-2")
+        assertTrue(h.rubricDao.upsertRubric(first).isSome())
+        assertTrue(h.rubricDao.upsertRubric(second).isSome())
+        assertEquals(first, h.rubricDao.getRubricById("r-wiz-1").first())
+        assertEquals(second, h.rubricDao.getRubricById("r-wiz-2").first())
+    }
+
+    /** What the #18 wizard stores for an unnamed draft with preset levels (ids L1…L4) and a blank descriptor. */
+    private fun wizardShapedRubric(id: String): Rubric = Rubric(
+        id = id,
+        name = "",
+        subject = null,
+        gradeScaleId = "kmk",
+        levelMode = LevelMode.Custom(
+            levels = persistentListOf(
+                CustomLevel(id = "L1", name = "Excellent", startPercent = 0.85),
+                CustomLevel(id = "L2", name = "Good", startPercent = 0.6),
+                CustomLevel(id = "L3", name = "Basic", startPercent = 0.4),
+                CustomLevel(id = "L4", name = "Not yet", startPercent = 0.0),
+            ),
+        ),
+        criteria = persistentListOf(
+            Criterion(
+                id = "$id-vocab",
+                name = "Vocabulary",
+                weight = 0.5,
+                subCriteria = persistentListOf(
+                    Criterion(id = "$id-range", name = "Range", weight = 0.6),
+                    Criterion(id = "$id-choice", name = "", weight = 0.4),
+                ),
+            ),
+            Criterion(id = "$id-exec", name = "Execution", weight = 0.5),
+        ),
+        descriptors = persistentListOf(
+            Descriptor(id, "$id-choice", "L1", ""),
+            Descriptor(id, "$id-exec", "L2", "Clear delivery"),
+            Descriptor(id, "$id-range", "L1", "Rich vocabulary"),
+        ),
+        isDraft = true,
+    )
+
     private fun sampleRubric(
         id: String,
         prefix: String = "",

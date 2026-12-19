@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 
-/** Real shapes from grade_in_scale.json ("Germany · Grundschule" and the 16-grade KMK Oberstufe scale). */
+/** Real shapes from grade_in_scale.json ("Germany · Grundschule", Niedersachsen and the 16-grade KMK Oberstufe scale). */
 internal object ShippedScaleFixtures {
     val grundschule: GradeScale = scaleOf(
         id = "grundschule",
@@ -16,6 +16,17 @@ internal object ShippedScaleFixtures {
         "4" to 0.5,
         "5" to 0.23,
         "6" to 0.01,
+    )
+
+    /** "Niedersachsen Französisch und Spanisch": fractional thresholds 0.875 / 0.625 round half-up to 88 / 63. */
+    val nds: GradeScale = scaleOf(
+        id = "nds",
+        "1" to 0.875,
+        "2" to 0.75,
+        "3" to 0.625,
+        "4" to 0.5,
+        "5" to 0.25,
+        "6" to 0.0,
     )
 
     val kmk: GradeScale = scaleOf(

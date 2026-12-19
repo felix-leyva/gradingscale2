@@ -38,6 +38,8 @@ internal fun DescriptorTableCell(
     isEditing: Boolean,
     onTextChange: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    focusRequested: Boolean = false,
+    onFocusRequested: () -> Unit = {},
 ) {
     val contentDescription = descriptorCellContentDescription(criterionName, column, isEmpty = text.isBlank())
     if (isEditing) {
@@ -48,6 +50,8 @@ internal fun DescriptorTableCell(
             style = DescriptorTextAreaStyle.Cell,
             contentDescription = contentDescription,
             modifier = modifier.padding(6.dp).onPreviewTab(),
+            focusRequested = focusRequested,
+            onFocusRequested = onFocusRequested,
         )
     } else {
         ViewCell(

@@ -1,8 +1,14 @@
 package de.felixlf.gradingscale2.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -12,6 +18,10 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
@@ -28,6 +38,8 @@ internal val navSavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Destinations::class)
+            subclass(CreateRubricRoute::class)
+            subclass(EditRubricRoute::class)
         }
     }
 }
@@ -40,6 +52,11 @@ fun MainNavHost(
     NavDisplay(
         backStack = appNavController.backStack,
         modifier = modifier,
+        onBack = appNavController::pop,
+        // No animations (AGENTS.md: desktop drag-resize freeze); this ticket adds the first push / pop / replace.
+        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+        predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -69,9 +86,33 @@ fun MainNavHost(
 
                     Destinations.Rubrics -> {
                         val rubricListEntry = koinInject<RubricListScreenEntry>()
-                        PersistentScaffold { rubricListEntry(Modifier.padding(it)) }
+                        val onCreateRubric = dropUnlessResumed { appNavController.push(CreateRubricRoute) }
+                        val lifecycleOwner = LocalLifecycleOwner.current
+                        val onOpenRubric: (String) -> Unit = { rubricId ->
+                            // Same guard as dropUnlessResumed, which only wraps parameterless callbacks.
+                            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                appNavController.push(EditRubricRoute(rubricId))
+                            }
+                        }
+                        PersistentScaffold {
+                            rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric)
+                        }
                     }
                 }
+            }
+            entry<CreateRubricRoute> {
+                val createRubricEntry = koinInject<CreateRubricScreenEntry>()
+                PersistentScaffold {
+                    createRubricEntry(
+                        Modifier.padding(it),
+                        appNavController::pop,
+                        { rubricId -> appNavController.replaceTop(EditRubricRoute(rubricId)) },
+                    )
+                }
+            }
+            entry<EditRubricRoute> { route ->
+                val editRubricEntry = koinInject<EditRubricScreenEntry>()
+                PersistentScaffold { editRubricEntry(route.rubricId, Modifier.padding(it), appNavController::pop) }
             }
         },
     )

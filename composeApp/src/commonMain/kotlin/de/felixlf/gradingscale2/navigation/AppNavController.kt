@@ -20,6 +20,18 @@ interface AppNavController {
      * back from any tab returns to it and a second back press leaves the app.
      */
     fun navigateTopLevel(destination: Destinations)
+
+    /** Pushes a non-top-level destination (wizard, editor) above the current tab. */
+    fun push(destination: NavKey)
+
+    /** Pops one key but never empties the stack: NavDisplay crashes on an empty back stack. */
+    fun pop()
+
+    /**
+     * Replaces the top key in one Snapshot.withMutableSnapshot so NavDisplay never observes the intermediate stack
+     * (wizard → editor after saving).
+     */
+    fun replaceTop(destination: NavKey)
 }
 
 @Composable
@@ -42,6 +54,24 @@ internal class AppNavControllerImpl(
             }
             if (destination != Destinations.GradeScaleList) {
                 backStack.add(destination)
+            }
+        }
+    }
+
+    override fun push(destination: NavKey) {
+        backStack.add(destination)
+    }
+
+    override fun pop() {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+
+    override fun replaceTop(destination: NavKey) {
+        Snapshot.withMutableSnapshot {
+            if (backStack.isEmpty()) {
+                backStack.add(destination)
+            } else {
+                backStack[backStack.lastIndex] = destination
             }
         }
     }

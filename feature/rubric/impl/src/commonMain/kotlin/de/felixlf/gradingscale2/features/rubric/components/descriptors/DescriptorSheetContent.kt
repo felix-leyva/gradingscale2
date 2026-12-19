@@ -48,7 +48,7 @@ private val SHEET_BADGE_SIZE = 36.dp
 /**
  * Stateless sheet body: path, title, one multi-line field per level, "Next criterion" and "Done". Fields are wrapped
  * in key(row.criterionId, column.levelKey) so "Next criterion" never shows the previous criterion's text. The ×
- * button closes like "Done".
+ * button closes like "Done". [focusLevelKey] is the field the host wants focused once (wizard "Fill in").
  */
 @Composable
 internal fun DescriptorSheetContent(
@@ -59,6 +59,8 @@ internal fun DescriptorSheetContent(
     onNextCriterion: () -> Unit = {},
     onDone: () -> Unit = {},
     modifier: Modifier = Modifier,
+    focusLevelKey: String? = null,
+    onFocusRequested: () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxHeight()) {
         SheetHeader(row = row, isGradeMode = isGradeMode, onClose = onDone)
@@ -69,7 +71,13 @@ internal fun DescriptorSheetContent(
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LevelFieldsCard(row = row, columns = columns, onTextChange = onTextChange)
+            LevelFieldsCard(
+                row = row,
+                columns = columns,
+                onTextChange = onTextChange,
+                focusLevelKey = focusLevelKey,
+                onFocusRequested = onFocusRequested,
+            )
             Text(
                 text = descriptorSheetWrittenText(row),
                 style = MaterialTheme.typography.bodySmall,
@@ -110,6 +118,8 @@ private fun LevelFieldsCard(
     row: DescriptorLeafRow,
     columns: ImmutableList<DescriptorLevelColumn>,
     onTextChange: (levelKey: String, text: String) -> Unit,
+    focusLevelKey: String?,
+    onFocusRequested: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -124,6 +134,8 @@ private fun LevelFieldsCard(
                     column = column,
                     text = row.texts.getOrElse(index) { "" },
                     onTextChange = { text -> onTextChange(column.levelKey, text) },
+                    focusRequested = column.levelKey == focusLevelKey,
+                    onFocusRequested = onFocusRequested,
                 )
             }
             HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
@@ -132,7 +144,13 @@ private fun LevelFieldsCard(
 }
 
 @Composable
-private fun LevelFieldRow(column: DescriptorLevelColumn, text: String, onTextChange: (String) -> Unit) {
+private fun LevelFieldRow(
+    column: DescriptorLevelColumn,
+    text: String,
+    onTextChange: (String) -> Unit,
+    focusRequested: Boolean,
+    onFocusRequested: () -> Unit,
+) {
     val label = descriptorLevelLabelText(column)
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 12.dp),
@@ -148,6 +166,8 @@ private fun LevelFieldRow(column: DescriptorLevelColumn, text: String, onTextCha
                 placeholder = descriptorPlaceholderText(column),
                 style = DescriptorTextAreaStyle.Sheet,
                 contentDescription = label,
+                focusRequested = focusRequested,
+                onFocusRequested = onFocusRequested,
             )
         }
     }
