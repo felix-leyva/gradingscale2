@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.components.descriptors
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTestFixtures.descriptor
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTestFixtures.germanLevels
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTestFixtures.modelWithColumns
@@ -45,6 +46,15 @@ class DescriptorEditorModelTest {
         assertEquals("Execution", model.leafById("execution")?.name)
         assertNull(model.leafById("grammar"))
         assertNull(model.leafById("unknown"))
+    }
+
+    @Test
+    fun focusRequest_containsCellOnlyForShownLeafAndColumn() {
+        assertTrue(model.containsCell(DescriptorCell("structure", "de-5")))
+        assertTrue(model.containsCell(DescriptorCell("range", "de-1")))
+        assertFalse(model.containsCell(DescriptorCell("grammar", "de-1")))
+        assertFalse(model.containsCell(DescriptorCell("unknown", "de-1")))
+        assertFalse(model.containsCell(DescriptorCell("range", "stale-key")))
     }
 
     @Test

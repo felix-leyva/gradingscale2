@@ -1,0 +1,112 @@
+package de.felixlf.gradingscale2.features.rubric.wizard
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.utils.onPreviewTab
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Single-line wizard input owning its TextFieldState (CriterionNameField pattern): external values are pushed in,
+ * edits go out via snapshotFlow + drop(1), so a late UIState echo can never move the cursor while typing.
+ */
+@Composable
+internal fun WizardTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    missingPlaceholder: String? = null,
+) {
+    val textFieldState = rememberTextFieldState(initialText = value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value) {
+        if (textFieldState.text.toString() != value) textFieldState.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect { latestOnValueChange(it) }
+    }
+    WizardTextFieldContent(state = textFieldState, label = label, missingPlaceholder = missingPlaceholder, modifier = modifier)
+}
+
+/** Label above an outlined field, as on the boards; [missingPlaceholder] marks a blank value in error colours. */
+@Composable
+internal fun WizardTextFieldContent(
+    state: TextFieldState,
+    label: String,
+    modifier: Modifier = Modifier,
+    missingPlaceholder: String? = null,
+) {
+    val isMissing = missingPlaceholder != null && state.text.isBlank()
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            state = state,
+            modifier = Modifier
+                .fillMaxWidth()
+                .onPreviewTab()
+                .semantics { missingPlaceholder?.takeIf { isMissing }?.let { error(it) } },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            isError = isMissing,
+            placeholder = missingPlaceholder?.let { placeholder ->
+                {
+                    Text(text = placeholder, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                errorBorderColor = MaterialTheme.colorScheme.error,
+                errorCursorColor = MaterialTheme.colorScheme.primary,
+            ),
+            textStyle = MaterialTheme.typography.bodyLarge,
+        )
+    }
+}
+
+@Composable
+private fun WizardTextFieldPreview(darkTheme: Boolean, text: String) = AppTheme(darkTheme = darkTheme) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        WizardTextFieldContent(
+            state = rememberTextFieldState(text),
+            label = stringResource(Res.string.rubric_wizard_name_label),
+            missingPlaceholder = stringResource(Res.string.rubric_criteria_name_missing),
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun WizardTextFieldFilledLightPreview() = WizardTextFieldPreview(darkTheme = false, text = "Oral exam, year 9")
+
+@Preview(widthDp = 390)
+@Composable
+private fun WizardTextFieldMissingDarkPreview() = WizardTextFieldPreview(darkTheme = true, text = "")

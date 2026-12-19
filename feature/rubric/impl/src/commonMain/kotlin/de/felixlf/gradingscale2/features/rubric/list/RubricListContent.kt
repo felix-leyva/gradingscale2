@@ -1,0 +1,125 @@
+package de.felixlf.gradingscale2.features.rubric.list
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_list_drafts
+import de.felixlf.gradingscale2.core.ui.resources.rubric_list_empty
+import de.felixlf.gradingscale2.core.ui.resources.rubric_list_empty_body
+import de.felixlf.gradingscale2.core.ui.resources.rubric_list_new
+import de.felixlf.gradingscale2.core.ui.resources.rubric_list_rubrics
+import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
+import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.theme.LocalHazeState
+import dev.chrisbanes.haze.hazeSource
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Minimal list (OQ-1): Drafts / Rubrics sections, empty state and the "New rubric" FAB. */
+@Composable
+internal fun RubricListContent(
+    uiState: RubricListUIState,
+    onCreateRubric: () -> Unit,
+    onOpenRubric: (rubricId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
+        when {
+            uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            uiState.isEmpty -> EmptyState(modifier = Modifier.align(Alignment.Center))
+            else -> LazyColumn(
+                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                section(Res.string.rubric_list_drafts, uiState.drafts, onOpenRubric)
+                section(Res.string.rubric_list_rubrics, uiState.rubrics, onOpenRubric)
+            }
+        }
+        ExtendedFloatingActionButton(
+            onClick = onCreateRubric,
+            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            text = { Text(stringResource(Res.string.rubric_list_new)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
+    }
+}
+
+private fun LazyListScope.section(
+    title: StringResource,
+    items: List<RubricListItem>,
+    onOpenRubric: (String) -> Unit,
+) {
+    if (items.isEmpty()) return
+    item(key = title.key) {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+        )
+    }
+    items(items, key = { it.id }) { item -> RubricListRow(item = item, onClick = { onOpenRubric(item.id) }) }
+}
+
+@Composable
+private fun EmptyState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(stringResource(Res.string.rubric_list_empty), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            stringResource(Res.string.rubric_list_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+private val previewState = RubricListUIState(
+    isLoading = false,
+    drafts = persistentListOf(RubricListItem(id = "d1", name = "", subject = null)),
+    rubrics = persistentListOf(
+        RubricListItem(id = "r1", name = "Oral exam, year 9", subject = "Spanish"),
+        RubricListItem(id = "r2", name = "Essay", subject = null),
+    ),
+)
+
+@Preview(widthDp = 390, heightDp = 600)
+@Composable
+private fun RubricListContentLightPreview() = AppTheme(darkTheme = false) {
+    RubricListContent(uiState = previewState, onCreateRubric = {}, onOpenRubric = {})
+}
+
+@Preview(widthDp = 390, heightDp = 600)
+@Composable
+private fun RubricListContentEmptyDarkPreview() = AppTheme(darkTheme = true) {
+    RubricListContent(uiState = previewState.copy(drafts = persistentListOf(), rubrics = persistentListOf()), onCreateRubric = {
+    }, onOpenRubric = {})
+}

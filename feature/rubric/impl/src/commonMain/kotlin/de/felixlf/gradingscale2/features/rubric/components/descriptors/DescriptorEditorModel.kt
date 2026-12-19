@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.components.descriptors
 
+import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -23,6 +24,10 @@ internal data class DescriptorEditorModel(
     val usesCompactBars: Boolean = columns.size > MAX_WIDE_BAR_LEVELS
 
     fun leafById(criterionId: String): DescriptorLeafRow? = leaves.firstOrNull { it.criterionId == criterionId }
+
+    /** A host focus request ("Fill in") is only honoured for a cell that is still shown; otherwise it is dropped. */
+    fun containsCell(cell: DescriptorCell): Boolean =
+        leafById(cell.criterionId) != null && columns.any { it.levelKey == cell.levelKey }
 
     /** "Next criterion" wraps to the first leaf after the last (design: (i + 1) % n); null for an unknown id. */
     fun nextLeafId(criterionId: String): String? {

@@ -27,7 +27,7 @@ private val GRADED_DIRECTLY_INDENT = 12.dp
 /**
  * One leaf row: sticky name cell + one cell per level, all stretched to the tallest cell so borders and the sticky
  * background line up while text areas grow. Reports focus via onFocusChanged { hasFocus } on the whole row so the
- * sticky name cell can be highlighted.
+ * sticky name cell can be highlighted. [focusLevelKey] is the cell of this row the host wants focused once.
  */
 @Composable
 internal fun DescriptorTableRow(
@@ -41,6 +41,8 @@ internal fun DescriptorTableRow(
     onTextChange: (levelKey: String, text: String) -> Unit = { _, _ -> },
     onFocusChange: (hasFocus: Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    focusLevelKey: String? = null,
+    onFocusRequested: () -> Unit = {},
 ) {
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     Row(
@@ -69,6 +71,8 @@ internal fun DescriptorTableRow(
                 isEditing = isEditing,
                 onTextChange = { text -> onTextChange(column.levelKey, text) },
                 modifier = cellWidth.fillMaxHeight().descriptorCellEndBorder(borderColor),
+                focusRequested = column.levelKey == focusLevelKey,
+                onFocusRequested = onFocusRequested,
             )
         }
     }

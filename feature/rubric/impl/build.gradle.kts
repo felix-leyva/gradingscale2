@@ -15,6 +15,7 @@ kotlin {
             implementation(projects.core.presentation)
             implementation(projects.core.ui)
             implementation(libs2.material3.adaptive)
+            implementation(libs2.navigationevent.compose)
         }
     }
 }

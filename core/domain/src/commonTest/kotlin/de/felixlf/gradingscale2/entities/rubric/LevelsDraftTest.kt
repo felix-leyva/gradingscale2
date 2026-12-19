@@ -98,4 +98,17 @@ class LevelsDraftTest {
         val splitsOnly = custom.copy(customLevels = levels(70, 50, 23, 0))
         assertTrue(splitsOnly.canProceed(grundschule))
     }
+
+    @Test
+    fun isUntouched_onlyWithoutModePickAndWithoutEditedList() {
+        assertTrue(LevelsDraft().isUntouched)
+        assertTrue(LevelsDraft().withSuggestion(kmk, labelName).isUntouched)
+
+        assertFalse(LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade).isUntouched)
+        assertFalse(LevelsDraft(modeChoice = LevelModeChoice.Custom).isUntouched)
+        assertFalse(LevelsDraft().withSuggestion(kmk, labelName).copy(modeChoice = LevelModeChoice.Custom).isUntouched)
+        assertFalse(LevelsDraft(customLevels = levels(70, 0)).isUntouched)
+        assertFalse(LevelsDraft(customLevels = persistentListOf()).isUntouched)
+        assertFalse(LevelsDraft.StartEmpty.isUntouched)
+    }
 }
