@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.rubric
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
@@ -11,8 +12,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * The wizard's whole working copy, kept pure so a pure-Kotlin UIModel can edit and save it and PITest can verify the
- * rules. [rubric] carries name, subject, scale id, criteria and descriptors (its id stays blank until the use case
+ * The wizard's and the editor's whole working copy, kept pure so a pure-Kotlin UIModel can edit and save it and PITest
+ * can verify the rules. [rubric] carries name, subject, scale id, criteria and descriptors (its id stays blank until the use case
  * generates one); [levels] stays separate because Rubric.levelMode cannot hold custom levels while one-per-grade is
  * selected (#19). Descriptors are kept for every level set seen in this session, so switching back restores them
  * (DescriptorMapper's "switching back" rule), and are pruned only when saving.
@@ -61,6 +62,18 @@ data class RubricDraft(
             targetLevels = activeLevels(gradeScale),
         )
     }
+
+    /**
+     * [withGradeScale] plus what happened to the descriptors, so the editor can word its Undo snackbar ("copied" vs
+     * "are back"). The draft in the result equals withGradeScale(gradeScale, previousScale) exactly. [previousScale] is
+     * null when the stored scale was deleted: nothing can be remapped (its ranges are unknown), so descriptors on keys
+     * the new scale does not have are dropped at the next save, and the outcome only says whether texts for the new
+     * keys exist.
+     */
+    fun withGradeScaleChange(gradeScale: GradeScale, previousScale: GradeScale?): ScaleChange = ScaleChange(
+        draft = withGradeScale(gradeScale, previousScale),
+        outcome = ScaleChangeClassifier.classify(this, gradeScale, previousScale),
+    )
 
     /**
      * Stores [newLevels] and maps descriptors only when the active level keys change (mode switch, preset, add or
@@ -124,6 +137,19 @@ data class RubricDraft(
         /** Blank id/name, no criteria, scale chosen later: the wizard's start state. */
         val Empty: RubricDraft = RubricDraft(
             rubric = Rubric(id = "", name = "", gradeScaleId = "", criteria = persistentListOf()),
+        )
+
+        /**
+         * Editor working copy of a stored rubric. The levels mirror the stored LevelMode with an explicit mode choice
+         * (never a suggestion), so activeLevels needs no localised names and toRubricForSave writes the same levels
+         * back (round trip).
+         */
+        fun fromRubric(rubric: Rubric): RubricDraft = RubricDraft(
+            rubric = rubric,
+            levels = when (val levelMode = rubric.levelMode) {
+                LevelMode.OnePerGrade -> LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade)
+                is LevelMode.Custom -> LevelsDraft(modeChoice = LevelModeChoice.Custom, customLevels = levelMode.levels)
+            },
         )
     }
 }

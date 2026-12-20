@@ -1,28 +1,31 @@
 package de.felixlf.gradingscale2.feature.rubric.di
 
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModel
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIModelImpl
-import de.felixlf.gradingscale2.entities.features.rubric.overview.RubricOverviewUIModel
-import de.felixlf.gradingscale2.entities.features.rubric.overview.RubricOverviewUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIModelImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
-import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.features.rubric.editor.EditRubricScreen
+import de.felixlf.gradingscale2.features.rubric.editor.EditRubricViewModel
 import de.felixlf.gradingscale2.features.rubric.list.RubricListScreen
 import de.felixlf.gradingscale2.features.rubric.list.RubricListViewModel
-import de.felixlf.gradingscale2.features.rubric.overview.RubricOverviewScreen
-import de.felixlf.gradingscale2.features.rubric.overview.RubricOverviewViewModel
 import de.felixlf.gradingscale2.features.rubric.wizard.CreateRubricScreen
 import de.felixlf.gradingscale2.features.rubric.wizard.CreateRubricViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -36,10 +39,10 @@ val rubricFeatureModule = module {
     factory { create(::provideWeightsEditorUIModel) } bind WeightsEditorUIModel::class
     factory { create(::provideCreateRubricUIModel) } bind CreateRubricUIModel::class
     factory { create(::provideRubricListUIModel) } bind RubricListUIModel::class
-    factory { create(::provideRubricOverviewUIModel) } bind RubricOverviewUIModel::class
+    factory { create(::provideEditRubricUIModel) } bind EditRubricUIModel::class
     viewModel<CreateRubricViewModel>()
     viewModel<RubricListViewModel>()
-    viewModel<RubricOverviewViewModel>()
+    viewModel<EditRubricViewModel>()
     single<RubricListScreenEntry> {
         RubricListScreenEntry { modifier, onCreateRubric, onOpenRubric ->
             RubricListScreen(onCreateRubric = onCreateRubric, onOpenRubric = onOpenRubric, modifier = modifier)
@@ -51,8 +54,14 @@ val rubricFeatureModule = module {
         }
     }
     single<EditRubricScreenEntry> {
-        EditRubricScreenEntry { rubricId, modifier, onBack ->
-            RubricOverviewScreen(rubricId = rubricId, onBack = onBack, modifier = modifier)
+        EditRubricScreenEntry { rubricId, modifier, onBack, onOpenRubric, onUseForEvaluation ->
+            EditRubricScreen(
+                rubricId = rubricId,
+                onBack = onBack,
+                onOpenRubric = onOpenRubric,
+                onUseForEvaluation = onUseForEvaluation,
+                modifier = modifier,
+            )
         }
     }
 }
@@ -88,12 +97,22 @@ private fun provideRubricListUIModel(
     getRubrics = getRubrics,
 )
 
-private fun provideRubricOverviewUIModel(
+private fun provideEditRubricUIModel(
     dispatcherProvider: DispatcherProvider,
     getRubric: GetRubricUseCase,
-    getGradeScaleById: GetGradeScaleByIdUseCase,
-): RubricOverviewUIModelImpl = RubricOverviewUIModelImpl(
+    getAllGradeScales: GetAllGradeScalesUseCase,
+    getRubricUsage: GetRubricUsageUseCase,
+    getCriteriaGradeCount: GetCriteriaGradeCountUseCase,
+    saveEditedRubric: SaveEditedRubricUseCase,
+    duplicateRubric: DuplicateRubricUseCase,
+    showSnackbar: ShowSnackbarUseCase,
+): EditRubricUIModelImpl = EditRubricUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
-    getGradeScaleById = getGradeScaleById,
+    getAllGradeScales = getAllGradeScales,
+    getRubricUsage = getRubricUsage,
+    getCriteriaGradeCount = getCriteriaGradeCount,
+    saveEditedRubric = saveEditedRubric,
+    duplicateRubric = duplicateRubric,
+    showSnackbar = showSnackbar,
 )

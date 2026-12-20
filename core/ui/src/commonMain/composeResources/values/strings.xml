@@ -377,6 +377,42 @@
     <string name="rubric_list_rubrics">Rubrics</string>
     <string name="rubric_list_empty">No rubrics yet</string>
     <string name="rubric_list_empty_body">Create your first rubric with “New rubric”.</string>
-    <string name="rubric_overview_back_cd">Back</string>
-    <string name="rubric_overview_not_found">This rubric no longer exists.</string>
+    <string name="rubric_editor_title">Edit rubric</string>
+    <string name="rubric_editor_back_cd">Back to rubrics</string>
+    <string name="rubric_editor_saved">Saved</string>
+    <string name="rubric_editor_saving">Saving…</string>
+    <string name="rubric_editor_not_saved">Not saved</string>
+    <string name="rubric_editor_save_failed_snackbar">Couldn't save your changes. Try again.</string>
+    <string name="rubric_editor_in_use_title">In use: %1$s · %2$s graded</string>
+    <plurals name="rubric_editor_in_use_evaluations">
+        <item quantity="one">%1$d evaluation</item>
+        <item quantity="other">%1$d evaluations</item>
+    </plurals>
+    <plurals name="rubric_editor_in_use_students">
+        <item quantity="one">%1$d student</item>
+        <item quantity="other">%1$d students</item>
+    </plurals>
+    <string name="rubric_editor_in_use_body">Changing weights or deleting criteria recalculates their grades. You are asked before anything changes.</string>
+    <string name="rubric_editor_weights_in_use">In use: applying recalculates the final grades of %1$s in %2$s.</string>
+    <string name="rubric_editor_scale_locked">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</string>
+    <string name="rubric_editor_scale_changed">Scale is now %1$s.</string>
+    <string name="rubric_editor_scale_changed_copied">Scale is now %1$s. Each descriptor was copied to the grades it covers. Check them.</string>
+    <string name="rubric_editor_scale_changed_restored">Scale is now %1$s. Your descriptors for it are back.</string>
+    <string name="rubric_editor_delete_title">Delete “%1$s”?</string>
+    <plurals name="rubric_editor_delete_body_main">
+        <item quantity="one">Its %1$d sub-criterion and the grades already given for it are deleted for %2$s in %3$s. Their final grades are recalculated.</item>
+        <item quantity="other">Its %1$d sub-criteria and the grades already given for them are deleted for %2$s in %3$s. Their final grades are recalculated.</item>
+    </plurals>
+    <string name="rubric_editor_delete_body_leaf">The grades already given for it are deleted for %1$s in %2$s. Their final grades are recalculated.</string>
+    <string name="rubric_editor_delete_cancel">Cancel</string>
+    <string name="rubric_editor_delete_confirm">Delete and recalculate</string>
+    <string name="rubric_editor_back_to_criteria">Back to criteria and weights</string>
+    <string name="rubric_editor_descriptors_header">Descriptors</string>
+    <string name="rubric_editor_duplicate">Duplicate</string>
+    <string name="rubric_editor_use_for_evaluation">Use for evaluation</string>
+    <string name="rubric_editor_use_for_an_evaluation">Use for an evaluation</string>
+    <string name="rubric_editor_copy_name">%1$s (copy)</string>
+    <string name="rubric_editor_duplicated_snackbar">You are now editing the copy.</string>
+    <string name="rubric_editor_duplicate_failed_snackbar">Couldn't duplicate the rubric. Try again.</string>
+    <string name="rubric_editor_not_found">This rubric no longer exists.</string>
 </resources>

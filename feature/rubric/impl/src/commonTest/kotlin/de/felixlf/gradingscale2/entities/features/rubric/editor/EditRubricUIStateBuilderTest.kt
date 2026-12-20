@@ -1,0 +1,136 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.RUBRIC_ID
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.count
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.customLevels
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.grundschule
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.inUse
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.notInUse
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.session
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.Levels
+import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentMapOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class EditRubricUIStateBuilderTest {
+    private fun build(
+        rubric: Rubric = storedRubric(),
+        usage: RubricUsage? = notInUse,
+        impacts: ImmutableMap<String, CriterionGradeCount> = persistentMapOf(),
+        isBusy: Boolean = false,
+        status: SaveStatus = SaveStatus.Saved,
+    ): EditRubricUIState = EditRubricUIStateBuilder.build(
+        load = EditorLoad.Loaded(RUBRIC_ID, session(rubric).copy(isBusy = isBusy)),
+        scales = scales,
+        usageInputs = UsageInputs(usage, impacts),
+        saveStatus = status,
+    )
+
+    @Test
+    fun builder_loadingAndMissing() {
+        assertTrue(
+            EditRubricUIStateBuilder.build(
+                EditorLoad.Loading,
+                scales,
+                UsageInputs(notInUse, persistentMapOf()),
+                SaveStatus.Saved,
+            ).isLoading,
+        )
+        val noScales = EditRubricUIStateBuilder.build(EditorLoad.Loaded(RUBRIC_ID, session()), null, UsageInputs.Unknown, SaveStatus.Saved)
+        assertTrue(noScales.isLoading)
+        val missing = EditRubricUIStateBuilder.build(EditorLoad.Missing(RUBRIC_ID), scales, UsageInputs.Unknown, SaveStatus.Saved)
+        assertTrue(missing.isMissing)
+        assertFalse(missing.isLoading)
+        assertEquals(RUBRIC_ID, missing.rubricId)
+    }
+
+    /** MINOR 1: until usage is known the tree is not shown, so a graded criterion cannot be deleted unconfirmed. */
+    @Test
+    fun builder_loadedWithScalesButUsageUnknown_staysLoading() {
+        val state = EditRubricUIStateBuilder.build(EditorLoad.Loaded(RUBRIC_ID, session()), scales, UsageInputs.Unknown, SaveStatus.Saved)
+        assertTrue(state.isLoading)
+        assertFalse(state.isMissing)
+        assertTrue(state.criteria.isEmpty())
+        assertFalse(state.canChangeScale)
+    }
+
+    @Test
+    fun builder_resolvesScaleByExactId_neverFallsBack() {
+        // kmk sits after the first scale (grundschule) in the list: the exact id wins over position.
+        val onKmk = build(storedRubric(gradeScaleId = kmk.id))
+        assertEquals(kmk, onKmk.gradeScale)
+        assertEquals(16, onKmk.levels.size)
+        val deleted = build(storedRubric(gradeScaleId = "deleted"))
+        assertNull(deleted.gradeScale)
+        assertTrue(deleted.levels.isEmpty())
+    }
+
+    @Test
+    fun builder_lockMatrix() {
+        val custom = storedRubric(levelMode = LevelMode.Custom(customLevels))
+        assertFalse(build(usage = inUse).canChangeScale)
+        assertTrue(build(usage = inUse).isScaleLocked)
+        assertFalse(build(custom, usage = inUse).isScaleLocked)
+        assertTrue(build(custom, usage = inUse).canChangeScale)
+        assertFalse(build(usage = notInUse).isScaleLocked)
+        assertTrue(build(usage = notInUse).canChangeScale)
+        assertFalse(build(usage = notInUse, isBusy = true).canChangeScale)
+
+        val deletedInUse = build(storedRubric(gradeScaleId = "deleted"), usage = inUse)
+        assertTrue(deletedInUse.isScaleLocked)
+        val deletedFree = build(storedRubric(gradeScaleId = "deleted"), usage = notInUse)
+        assertFalse(deletedFree.isScaleLocked)
+        assertTrue(deletedFree.canChangeScale)
+        assertTrue(deletedFree.levels.isEmpty())
+        val deletedCustom = build(storedRubric(gradeScaleId = "deleted", levelMode = LevelMode.Custom(customLevels)))
+        assertEquals(Levels.forCustomLevels(customLevels), deletedCustom.levels)
+    }
+
+    @Test
+    fun builder_inUseBoundaryNameMissingAndGradeMode() {
+        assertFalse(build(usage = RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = 3)).isInUse)
+        assertTrue(build(usage = RubricUsage(gradedEvaluationCount = 1, gradedStudentCount = 1, totalEvaluationCount = 1)).isInUse)
+        assertTrue(build(storedRubric(name = "")).isNameMissing)
+        assertTrue(build(storedRubric(name = "  ")).isNameMissing)
+        assertFalse(build(storedRubric(name = "Oral")).isNameMissing)
+        assertTrue(build().isGradeMode)
+        assertFalse(build(storedRubric(levelMode = LevelMode.Custom(customLevels))).isGradeMode)
+    }
+
+    @Test
+    fun builder_copiesSessionAndStatus() {
+        val state = build(status = SaveStatus.Failed, isBusy = true)
+        assertEquals(SaveStatus.Failed, state.saveStatus)
+        assertTrue(state.isBusy)
+        assertEquals(grundschule, state.gradeScale)
+        assertEquals("Oral exam", state.name)
+        assertEquals(storedRubric().criteria, state.criteria)
+        assertEquals(storedRubric().descriptors, state.descriptors)
+        assertEquals(scales, state.gradeScales)
+    }
+
+    @Test
+    fun uiState_deleteImpactFor() {
+        val impacts = persistentMapOf(
+            "vocab" to count(grades = 9),
+            "grammar" to count(grades = 0),
+            "accents" to count(grades = 34, students = 34, evaluations = 2),
+        )
+        val state = build(usage = inUse, impacts = impacts)
+        assertNull(state.deleteImpactFor("exec"))
+        assertNull(state.deleteImpactFor("grammar"))
+        assertEquals(count(grades = 34, students = 34, evaluations = 2), state.deleteImpactFor("accents"))
+        assertEquals(count(grades = 9), state.deleteImpactFor("vocab"))
+    }
+}

@@ -33,11 +33,15 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-/** Stateless body of the phone scale sheet: title, subtitle, one card per scale ("Create a new scale" is OQ-9). */
+/**
+ * Stateless body of the phone scale sheet: title, optional [subtitle], one card per scale ("Create a new scale" is
+ * #18 OQ-9). The wizard explains that levels come later; the editor (#20) shows no subtitle, as on its board.
+ */
 @Composable
 internal fun GradeScaleSheetContent(
     gradeScales: ImmutableList<GradeScale>,
     selectedId: String?,
+    subtitle: String?,
     onSelect: (gradeScaleId: String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -54,11 +58,9 @@ internal fun GradeScaleSheetContent(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(
-                    text = stringResource(Res.string.rubric_wizard_scale_sheet_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                subtitle?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
                 Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(Res.string.rubric_wizard_scale_close_cd))
@@ -84,9 +86,15 @@ internal fun GradeScaleSheetContent(
 }
 
 @Composable
-private fun GradeScaleSheetContentPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun GradeScaleSheetContentPreview(darkTheme: Boolean, withSubtitle: Boolean = true) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        GradeScaleSheetContent(gradeScales = scales, selectedId = scales.first().id, onSelect = {}, onClose = {})
+        GradeScaleSheetContent(
+            gradeScales = scales,
+            selectedId = scales.first().id,
+            subtitle = stringResource(Res.string.rubric_wizard_scale_sheet_subtitle).takeIf { withSubtitle },
+            onSelect = {},
+            onClose = {},
+        )
     }
 }
 
@@ -101,3 +109,7 @@ private fun GradeScaleSheetContentDarkPreview() = GradeScaleSheetContentPreview(
 @Preview(widthDp = 320, fontScale = 1.3f)
 @Composable
 private fun GradeScaleSheetContentLargeFontPreview() = GradeScaleSheetContentPreview(darkTheme = false)
+
+@Preview(widthDp = 390)
+@Composable
+private fun GradeScaleSheetContentEditorNoSubtitleDarkPreview() = GradeScaleSheetContentPreview(darkTheme = true, withSubtitle = false)

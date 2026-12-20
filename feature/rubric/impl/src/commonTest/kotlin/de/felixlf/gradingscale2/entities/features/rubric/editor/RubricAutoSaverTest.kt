@@ -1,0 +1,138 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RubricAutoSaverTest {
+    private val a = storedRubric(name = "A")
+    private val b = storedRubric(name = "B")
+    private val c = storedRubric(name = "C")
+
+    private val writes = mutableListOf<Rubric>()
+    private val results = ArrayDeque<Boolean>()
+    private val gates = ArrayDeque<CompletableDeferred<Unit>>()
+    private var running = 0
+    private var maxRunning = 0
+
+    private fun TestScope.createSut(): RubricAutoSaver = RubricAutoSaver(backgroundScope, debounceMillis = 500) { rubric ->
+        running++
+        maxRunning = maxOf(maxRunning, running)
+        gates.removeFirstOrNull()?.await()
+        writes += rubric
+        running--
+        results.removeFirstOrNull() ?: true
+    }
+
+    @Test
+    fun saver_debounces_latestWins() = runTest {
+        val sut = createSut()
+        val statuses = mutableListOf<SaveStatus>()
+        backgroundScope.launch { sut.status.collect { statuses += it } }
+        runCurrent()
+        sut.submit(a)
+        advanceTimeBy(200)
+        sut.submit(b)
+        advanceTimeBy(200)
+        sut.submit(c)
+        advanceTimeBy(499)
+        runCurrent()
+        assertTrue(writes.isEmpty())
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(c), writes)
+        assertEquals(listOf(SaveStatus.Saved, SaveStatus.Pending, SaveStatus.Saved), statuses)
+    }
+
+    @Test
+    fun saver_neverOverlaps() = runTest {
+        val gate = CompletableDeferred<Unit>().also(gates::addLast)
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(1, running)
+        sut.submit(b)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(1, running)
+        assertEquals(SaveStatus.Pending, sut.status.value)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(a, b), writes)
+        assertEquals(1, maxRunning)
+        assertEquals(SaveStatus.Saved, sut.status.value)
+    }
+
+    @Test
+    fun saver_flushWritesAtOnce_andNothingDirtyIsTrue() = runTest {
+        val sut = createSut()
+        assertTrue(sut.flush())
+        assertTrue(writes.isEmpty())
+        sut.submit(a)
+        assertTrue(sut.flush())
+        assertEquals(listOf(a), writes)
+        assertEquals(SaveStatus.Saved, sut.status.value)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf(a), writes)
+    }
+
+    @Test
+    fun saver_flushDuringInFlightWrite_awaitsThenWritesNewerCopy() = runTest {
+        val gate = CompletableDeferred<Unit>().also(gates::addLast)
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(501)
+        runCurrent()
+        sut.submit(b)
+        val flushed = async { sut.flush() }
+        runCurrent()
+        assertFalse(flushed.isCompleted)
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(flushed.await())
+        assertEquals(listOf(a, b), writes)
+    }
+
+    @Test
+    fun saver_failedCopyStaysDirty_flushRewritesItOncePerCall() = runTest {
+        val sut = createSut()
+        results.addAll(listOf(false, false, true))
+        sut.submit(a)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(SaveStatus.Failed, sut.status.value)
+        assertFalse(sut.flush())
+        assertEquals(SaveStatus.Failed, sut.status.value)
+        assertTrue(sut.flush())
+        assertEquals(SaveStatus.Saved, sut.status.value)
+        assertEquals(listOf(a, a, a), writes)
+    }
+
+    @Test
+    fun saver_failedWriteThenNewerSubmit_writesTheNewerCopy() = runTest {
+        val sut = createSut()
+        results.addLast(false)
+        sut.submit(a)
+        advanceTimeBy(501)
+        runCurrent()
+        sut.submit(b)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(listOf(a, b), writes)
+        assertEquals(SaveStatus.Saved, sut.status.value)
+    }
+}

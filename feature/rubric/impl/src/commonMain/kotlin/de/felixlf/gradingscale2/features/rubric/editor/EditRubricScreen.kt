@@ -1,0 +1,125 @@
+package de.felixlf.gradingscale2.features.rubric.editor
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.rememberCriteriaTreeState
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * Thin stateful route: ViewModel, uiState and the view-only state (open overlay; descriptor mode and the open
+ * descriptor survive rotation; the tree state is hoisted so collapsed groups survive the mode toggle), then
+ * EditRubricEffects + EditRubricContent + EditRubricOverlays. The snackbar host is the app's single one (AC-1).
+ */
+@Composable
+internal fun EditRubricScreen(
+    rubricId: String,
+    onBack: () -> Unit,
+    onOpenRubric: (rubricId: String) -> Unit,
+    onUseForEvaluation: ((rubricId: String) -> Unit)?,
+    modifier: Modifier = Modifier,
+    viewModel: EditRubricViewModel = koinViewModel(key = rubricId),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val layout = currentCriteriaTreeLayout()
+    var overlay by remember { mutableStateOf<EditorOverlay?>(null) }
+    var isDescriptorMode by rememberSaveable { mutableStateOf(false) }
+    var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
+    val treeState = rememberCriteriaTreeState()
+    val snackbarHostState = koinInject<SnackbarHostState>()
+    val scaleSnackbar = rememberScaleUndoSnackbar(snackbarHostState)
+    LaunchedEffect(rubricId) { viewModel.sendCommand(EditRubricCommand.Load(rubricId)) }
+    // The phone descriptor sheet does not exist on desktop: a resize closes it, so it never holds back or Esc there.
+    LaunchedEffect(layout) { if (layout == CriteriaTreeLayout.Desktop) openCriterionId = null }
+
+    // Every tree change (also the weights modal's Apply) ends the scale snackbar, as on the board.
+    val onCommand: (EditRubricCommand) -> Unit = { command ->
+        if (command is EditRubricCommand.UpdateCriteria) scaleSnackbar.clear()
+        viewModel.sendCommand(command)
+    }
+    val resolveBack = { EditorBackResolver.resolve(overlay != null || openCriterionId != null, isDescriptorMode, layout) }
+    val onBackAction: (EditorBackAction) -> Unit = { action ->
+        when (action) {
+            EditorBackAction.CloseOverlay -> {
+                overlay = null
+                openCriterionId = null
+            }
+            EditorBackAction.LeaveDescriptorMode -> isDescriptorMode = false
+            EditorBackAction.SendBack -> viewModel.sendCommand(EditRubricCommand.Back)
+        }
+    }
+    val openCriterion: (String?) -> Unit = { criterionId ->
+        if (criterionId != null) scaleSnackbar.clear()
+        openCriterionId = criterionId
+    }
+    // One Flow per ViewModel, so ObserveAsEvents does not restart on every recomposition (WeightsEditorModal pattern).
+    val events = remember(viewModel) { viewModel.eventFlow() }
+    EditRubricEffects(
+        events,
+        scaleSnackbar,
+        viewModel::sendCommand,
+        onBackAction,
+        resolveBack,
+        onBack,
+        onOpenRubric,
+        onUseForEvaluation,
+    )
+
+    val copyName = copyNameOf(uiState.name)
+    val callbacks = EditRubricCallbacks(
+        onCommand = onCommand,
+        // Labelled "Back to rubrics": leaves the editor also from descriptor mode (the toggle returns to criteria).
+        onBack = dropUnlessResumed { viewModel.sendCommand(EditRubricCommand.Back) },
+        onScalePickerChange = { open ->
+            if (open) scaleSnackbar.clear()
+            overlay = EditorOverlay.ScalePicker.takeIf { open }
+        },
+        onWeightClick = { overlay = EditorOverlay.Weights(it) },
+        onPieClick = { overlay = EditorOverlay.SharePie },
+        confirmDelete = { target, proceed ->
+            uiState.deleteImpactFor(target.criterion.id)?.let { overlay = EditorOverlay.ConfirmDelete(target, it, proceed) } ?: proceed()
+        },
+        onToggleDescriptorMode = { isDescriptorMode = !isDescriptorMode },
+        onOpenDescriptors = openCriterion,
+        onDuplicate = { viewModel.sendCommand(EditRubricCommand.Duplicate(copyName)) },
+        onUseForEvaluation = { viewModel.sendCommand(EditRubricCommand.UseForEvaluation) },
+    )
+    val rootFocus = remember { FocusRequester() }
+    var hasFocusWithin by remember { mutableStateOf(false) }
+    EditorRootFocus(focusRequester = rootFocus, key = uiState.isLoading, hasFocusWithin = { hasFocusWithin })
+
+    EditRubricContent(
+        uiState = uiState,
+        layout = layout,
+        isDescriptorMode = isDescriptorMode,
+        openCriterionId = openCriterionId,
+        isScalePickerOpen = overlay == EditorOverlay.ScalePicker,
+        canUseForEvaluation = onUseForEvaluation != null,
+        callbacks = callbacks,
+        snackbarHostState = snackbarHostState,
+        treeState = treeState,
+        modifier = modifier.editorEscapeKey(rootFocus, onFocusWithinChange = { hasFocusWithin = it }) { onBackAction(resolveBack()) },
+    )
+    EditRubricOverlays(
+        overlay = overlay,
+        openCriterionId = openCriterionId,
+        uiState = uiState,
+        layout = layout,
+        onCommand = onCommand,
+        onDismissOverlay = { overlay = null },
+        onOpenCriterion = openCriterion,
+    )
+}

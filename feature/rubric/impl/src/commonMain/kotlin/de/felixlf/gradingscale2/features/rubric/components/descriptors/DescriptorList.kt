@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -30,9 +30,8 @@ private val CARD_SHAPE = RoundedCornerShape(12.dp)
 /**
  * Stateless phone list; LazyColumn items with key + contentType (group header / leaf). Needs a bounded-height slot.
  * [framed] = true (wizard design): own raisedCard frame, "x of y descriptors written" footer, open row highlighted in
- * warningContainer. [framed] = false (editor, RubricTree "Descriptions" view): rows only — no frame, no footer, no
- * open-row highlight — so #20 can place them inside the tree's card. #20 may instead reuse DescriptorGroupHeader and
- * DescriptorLeafCard directly inside the tree's own list.
+ * warningContainer. [framed] = false (RubricTree "Descriptions" view): rows only — no frame, no footer, no open-row
+ * highlight. Hosts that own the LazyColumn (the editor, #20) emit the rows with [descriptorListItems] instead.
  */
 @Composable
 internal fun DescriptorList(
@@ -73,33 +72,66 @@ private fun DescriptorRows(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth(), state = rememberLazyListState()) {
-        model.groups.forEach { group -> descriptorGroupItems(group, model, openCriterionId, onLeafClick) }
+        descriptorListItems(model = model, openCriterionId = openCriterionId, onLeafClick = onLeafClick)
     }
 }
 
+/**
+ * The list's rows as lazy items, for hosts that own the LazyColumn (#20). [rowModifier] decorates each item
+ * (index-aware: isFirst / isLast over all emitted items, e.g. levelsCardSegment slices); [dividerAfterLastRow] false
+ * stops the last row's divider from doubling a slice border. The defaults reproduce the plain list pixel for pixel.
+ */
+internal fun LazyListScope.descriptorListItems(
+    model: DescriptorEditorModel,
+    openCriterionId: String?,
+    onLeafClick: (criterionId: String) -> Unit,
+    rowModifier: (isFirst: Boolean, isLast: Boolean) -> Modifier = { _, _ -> Modifier },
+    dividerAfterLastRow: Boolean = true,
+) {
+    val groupStarts = model.groups.runningFold(0) { start, group -> start + group.itemCount() }
+    val rows = DescriptorRowDecoration(
+        lastIndex = groupStarts.last() - 1,
+        rowModifier = rowModifier,
+        dividerAfterLastRow = dividerAfterLastRow,
+    )
+    model.groups.forEachIndexed { groupIndex, group ->
+        descriptorGroupItems(group, groupStarts[groupIndex], rows, model, openCriterionId, onLeafClick)
+    }
+}
+
+private fun DescriptorCriterionGroup.itemCount(): Int = leaves.size + if (hasHeader) 1 else 0
+
 private fun LazyListScope.descriptorGroupItems(
     group: DescriptorCriterionGroup,
+    firstIndex: Int,
+    rows: DescriptorRowDecoration,
     model: DescriptorEditorModel,
     openCriterionId: String?,
     onLeafClick: (criterionId: String) -> Unit,
 ) {
     if (group.hasHeader) {
         item(key = "group-${group.mainCriterionId}", contentType = GROUP_CONTENT_TYPE) {
-            Column {
+            Column(modifier = rows.modifierAt(firstIndex)) {
                 DescriptorGroupHeader(group = group, modifier = Modifier.fillMaxWidth())
-                RowDivider()
+                if (rows.hasDividerAt(firstIndex)) RowDivider()
             }
         }
     }
-    items(items = group.leaves, key = { "leaf-${it.criterionId}" }, contentType = { LEAF_CONTENT_TYPE }) { row ->
-        Column {
+    val firstLeafIndex = firstIndex + if (group.hasHeader) 1 else 0
+    itemsIndexed(
+        items = group.leaves,
+        key = { _, row -> "leaf-${row.criterionId}" },
+        contentType = { _, _ -> LEAF_CONTENT_TYPE },
+    ) { leafIndex, row ->
+        val index = firstLeafIndex + leafIndex
+        Column(modifier = rows.modifierAt(index)) {
             DescriptorLeafCard(
                 row = row,
                 isOpen = row.criterionId == openCriterionId,
                 compactBars = model.usesCompactBars,
                 onClick = { onLeafClick(row.criterionId) },
             )
-            RowDivider()
+            if (rows.hasDividerAt(index)) RowDivider()
         }
     }
 }

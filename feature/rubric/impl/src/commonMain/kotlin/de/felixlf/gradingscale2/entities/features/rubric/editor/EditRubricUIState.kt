@@ -1,0 +1,51 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.rubric.RubricLevel
+import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+
+/**
+ * Continuous editor state; every derived value is a stored val, tested synchronously in EditRubricUIStateBuilderTest.
+ * [usage] null = not loaded yet. [deleteImpacts] holds stored criteria only and stays empty while the rubric is not in
+ * use. [levelsComeFromScale] comes from the stored mode choice, not from the scale, so an in-use one-per-grade rubric
+ * stays locked even when its scale was deleted: its grade keys belong to that scale.
+ */
+internal data class EditRubricUIState(
+    val isLoading: Boolean,
+    val isMissing: Boolean,
+    val rubricId: String,
+    val name: String = "",
+    val gradeScales: ImmutableList<GradeScale> = persistentListOf(),
+    val gradeScale: GradeScale? = null,
+    val levelsComeFromScale: Boolean = false,
+    val criteria: PersistentList<Criterion> = persistentListOf(),
+    val levels: ImmutableList<RubricLevel> = persistentListOf(),
+    val descriptors: ImmutableList<Descriptor> = persistentListOf(),
+    val usage: RubricUsage? = null,
+    val deleteImpacts: ImmutableMap<String, CriterionGradeCount> = persistentMapOf(),
+    val saveStatus: SaveStatus = SaveStatus.Saved,
+    val isBusy: Boolean = false,
+) {
+    /** Marked only (red outline + "Name missing"), never blocking (design note "Missing things"). */
+    val isNameMissing: Boolean = name.isBlank()
+    val isInUse: Boolean = usage?.isInUse == true
+
+    /** Lock icon + note: the levels come from the scale and grades already use them. */
+    val isScaleLocked: Boolean = ScaleLockRule.isLocked(usage, levelsComeFromScale)
+    val canChangeScale: Boolean = ScaleLockRule.canChange(usage, levelsComeFromScale) && !isBusy
+    val isGradeMode: Boolean = levels.isNotEmpty() && levels.all { it.grade != null }
+
+    /**
+     * The impact to confirm before deleting [criterionId], or null to delete at once (new or ungraded criteria, or the
+     * rubric is not in use). Pure, so the confirmation rule is unit-tested instead of living in a composable.
+     */
+    fun deleteImpactFor(criterionId: String): CriterionGradeCount? = deleteImpacts[criterionId]?.takeIf { it.hasGrades }
+}

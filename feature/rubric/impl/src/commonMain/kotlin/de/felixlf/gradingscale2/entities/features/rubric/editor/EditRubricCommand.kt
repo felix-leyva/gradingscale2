@@ -1,0 +1,32 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import kotlinx.collections.immutable.PersistentList
+
+/** User intents of the editor; ids instead of labels so the UIModel never searches its UIState. */
+internal sealed interface EditRubricCommand {
+    /** The route argument arrives as a command (overview pattern), so the Koin constructor stays default-free. */
+    data class Load(val rubricId: String) : EditRubricCommand
+
+    data class SetName(val name: String) : EditRubricCommand
+
+    data class SelectGradeScale(val gradeScaleId: String) : EditRubricCommand
+
+    /** Snackbar Undo: switches back without announcing again (board behaviour). */
+    data class UndoScaleChange(val previousGradeScaleId: String) : EditRubricCommand
+
+    /** Every tree change, including the tree's own Undo, which re-sends the previous criteria with the same ids. */
+    data class UpdateCriteria(val criteria: PersistentList<Criterion>) : EditRubricCommand
+
+    data class EditDescriptor(val edit: DescriptorEdit) : EditRubricCommand
+
+    /** [copyName] is resolved in composition ("Oral exam (copy)") so the UIModel needs no string resource. */
+    data class Duplicate(val copyName: String) : EditRubricCommand
+
+    /** Wired now so #21 only passes the entry callback; the button stays disabled until then. */
+    data object UseForEvaluation : EditRubricCommand
+
+    /** Header arrow, Esc and system back once EditorBackResolver says so. */
+    data object Back : EditRubricCommand
+}
