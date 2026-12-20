@@ -22,6 +22,9 @@ import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
+import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
@@ -40,6 +43,9 @@ internal val navSavedStateConfiguration = SavedStateConfiguration {
             subclass(Destinations::class)
             subclass(CreateRubricRoute::class)
             subclass(EditRubricRoute::class)
+            subclass(EvaluationListRoute::class)
+            subclass(EvaluationRoute::class)
+            subclass(GradeStudentRoute::class)
         }
     }
 }
@@ -113,18 +119,21 @@ fun MainNavHost(
             entry<EditRubricRoute> { route ->
                 val editRubricEntry = koinInject<EditRubricScreenEntry>()
                 // The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this
-                // entry shows none. onOpenRubric answers an async UIModel event (Duplicate finished), not a tap: no
-                // resumed guard, like onRubricSaved above. Evaluations (#21) will pass onUseForEvaluation.
+                // entry shows none. onOpenRubric and onUseForEvaluation answer async UIModel events (Duplicate finished,
+                // flush before opening the evaluations), not taps: no resumed guard, like onRubricSaved above.
                 PersistentScaffold(snackbarHost = {}) {
                     editRubricEntry(
                         route.rubricId,
                         Modifier.padding(it),
                         appNavController::pop,
                         { rubricId -> appNavController.replaceTop(EditRubricRoute(rubricId)) },
-                        null,
+                        { rubricId -> appNavController.push(EvaluationListRoute(rubricId)) },
                     )
                 }
             }
+            entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
+            entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
+            entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
         },
     )
 }

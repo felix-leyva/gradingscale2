@@ -25,6 +25,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_label
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_placeholder
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.utils.onPreviewTab
@@ -43,6 +45,7 @@ internal fun WizardTextField(
     label: String,
     modifier: Modifier = Modifier,
     missingPlaceholder: String? = null,
+    placeholder: String? = null,
 ) {
     val textFieldState = rememberTextFieldState(initialText = value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
@@ -55,16 +58,27 @@ internal fun WizardTextField(
             .drop(1)
             .collect { latestOnValueChange(it) }
     }
-    WizardTextFieldContent(state = textFieldState, label = label, missingPlaceholder = missingPlaceholder, modifier = modifier)
+    WizardTextFieldContent(
+        state = textFieldState,
+        label = label,
+        missingPlaceholder = missingPlaceholder,
+        placeholder = placeholder,
+        modifier = modifier,
+    )
 }
 
-/** Label above an outlined field, as on the boards; [missingPlaceholder] marks a blank value in error colours. */
+/**
+ * Label above an outlined field, as on the boards; [missingPlaceholder] marks a blank value in error colours.
+ * [placeholder] is a neutral hint (onSurfaceVariant) for an empty field, e.g. "e.g. 9b"; [missingPlaceholder] wins when
+ * both are set, because a missing value matters more than a hint.
+ */
 @Composable
 internal fun WizardTextFieldContent(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
     missingPlaceholder: String? = null,
+    placeholder: String? = null,
 ) {
     val isMissing = missingPlaceholder != null && state.text.isBlank()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -77,11 +91,7 @@ internal fun WizardTextFieldContent(
                 .semantics { missingPlaceholder?.takeIf { isMissing }?.let { error(it) } },
             lineLimits = TextFieldLineLimits.SingleLine,
             isError = isMissing,
-            placeholder = missingPlaceholder?.let { placeholder ->
-                {
-                    Text(text = placeholder, color = MaterialTheme.colorScheme.error)
-                }
-            },
+            placeholder = fieldPlaceholder(missingPlaceholder, placeholder),
             colors = OutlinedTextFieldDefaults.colors(
                 errorBorderColor = MaterialTheme.colorScheme.error,
                 errorCursorColor = MaterialTheme.colorScheme.primary,
@@ -89,6 +99,16 @@ internal fun WizardTextFieldContent(
             textStyle = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+private fun fieldPlaceholder(missingPlaceholder: String?, placeholder: String?): (@Composable () -> Unit)? = when {
+    missingPlaceholder != null -> {
+        { Text(text = missingPlaceholder, color = MaterialTheme.colorScheme.error) }
+    }
+    placeholder != null -> {
+        { Text(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+    else -> null
 }
 
 @Composable
@@ -110,3 +130,29 @@ private fun WizardTextFieldFilledLightPreview() = WizardTextFieldPreview(darkThe
 @Preview(widthDp = 390)
 @Composable
 private fun WizardTextFieldMissingDarkPreview() = WizardTextFieldPreview(darkTheme = true, text = "")
+
+@Preview(widthDp = 390)
+@Composable
+private fun WizardTextFieldNeutralPlaceholderLightPreview() = AppTheme(darkTheme = false) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        WizardTextFieldContent(
+            state = rememberTextFieldState(""),
+            label = stringResource(Res.string.rubric_evaluation_group_label),
+            placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun WizardTextFieldNeutralPlaceholderDarkPreview() = AppTheme(darkTheme = true) {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        WizardTextFieldContent(
+            state = rememberTextFieldState(""),
+            label = stringResource(Res.string.rubric_evaluation_group_label),
+            placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}

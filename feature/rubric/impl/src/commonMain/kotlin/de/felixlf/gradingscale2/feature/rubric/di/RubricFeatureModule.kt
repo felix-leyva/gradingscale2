@@ -36,6 +36,7 @@ import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.viewModel
 
 val rubricFeatureModule = module {
+    includes(evaluationFeatureModule)
     factory { create(::provideWeightsEditorUIModel) } bind WeightsEditorUIModel::class
     factory { create(::provideCreateRubricUIModel) } bind CreateRubricUIModel::class
     factory { create(::provideRubricListUIModel) } bind RubricListUIModel::class
@@ -66,7 +67,8 @@ val rubricFeatureModule = module {
     }
 }
 
-private fun uiModelScope(dispatcherProvider: DispatcherProvider): CoroutineScope =
+/** One scope per UIModel instance, owned by its ViewModel (immediate dispatcher, as the editor needs). */
+internal fun uiModelScope(dispatcherProvider: DispatcherProvider): CoroutineScope =
     CoroutineScope(dispatcherProvider.immediate + SupervisorJob())
 
 private fun provideWeightsEditorUIModel(

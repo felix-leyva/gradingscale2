@@ -1,0 +1,101 @@
+package de.felixlf.gradingscale2.feature.rubric.di
+
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModel
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModel
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModelImpl
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
+import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListScreen
+import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListViewModel
+import de.felixlf.gradingscale2.features.rubric.grading.GradeStudentScreen
+import de.felixlf.gradingscale2.features.rubric.grading.GradeStudentViewModel
+import de.felixlf.gradingscale2.features.rubric.students.EvaluationScreen
+import de.felixlf.gradingscale2.features.rubric.students.EvaluationViewModel
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.create
+import org.koin.plugin.module.dsl.viewModel
+
+/** Evaluations (#21): list, evaluation with its students, grading destination. Own file: RubricFeatureModule is full. */
+internal val evaluationFeatureModule = module {
+    factory { create(::provideEvaluationListUIModel) } bind EvaluationListUIModel::class
+    factory { create(::provideEvaluationUIModel) } bind EvaluationUIModel::class
+    factory { create(::provideGradeStudentUIModel) } bind GradeStudentUIModel::class
+    viewModel<EvaluationListViewModel>()
+    viewModel<EvaluationViewModel>()
+    viewModel<GradeStudentViewModel>()
+    single<EvaluationListScreenEntry> {
+        EvaluationListScreenEntry { rubricId, modifier, onBack, onOpenEvaluation, onStartGrading ->
+            EvaluationListScreen(
+                rubricId = rubricId,
+                onBack = onBack,
+                onOpenEvaluation = onOpenEvaluation,
+                onStartGrading = onStartGrading,
+                modifier = modifier,
+            )
+        }
+    }
+    single<EvaluationScreenEntry> {
+        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading ->
+            EvaluationScreen(evaluationId = evaluationId, onBack = onBack, onStartGrading = onStartGrading, modifier = modifier)
+        }
+    }
+    single<GradeStudentScreenEntry> {
+        GradeStudentScreenEntry { evaluationId, studentId, modifier, onBack ->
+            GradeStudentScreen(evaluationId = evaluationId, studentId = studentId, onBack = onBack, modifier = modifier)
+        }
+    }
+}
+
+private fun provideEvaluationListUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getRubric: GetRubricUseCase,
+    getEvaluationsForRubric: GetEvaluationsForRubricUseCase,
+    getEvaluationResults: GetEvaluationResultsUseCase,
+    upsertEvaluation: UpsertEvaluationUseCase,
+    showSnackbar: ShowSnackbarUseCase,
+): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getRubric = getRubric,
+    getEvaluationsForRubric = getEvaluationsForRubric,
+    getEvaluationResults = getEvaluationResults,
+    upsertEvaluation = upsertEvaluation,
+    showSnackbar = showSnackbar,
+)
+
+private fun provideEvaluationUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getEvaluation: GetEvaluationUseCase,
+    getEvaluationResults: GetEvaluationResultsUseCase,
+    editEvaluation: EditEvaluationUseCase,
+    deleteEvaluation: DeleteEvaluationUseCase,
+    showSnackbar: ShowSnackbarUseCase,
+): EvaluationUIModelImpl = EvaluationUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getEvaluation = getEvaluation,
+    getEvaluationResults = getEvaluationResults,
+    editEvaluation = editEvaluation,
+    deleteEvaluation = deleteEvaluation,
+    showSnackbar = showSnackbar,
+)
+
+private fun provideGradeStudentUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getEvaluation: GetEvaluationUseCase,
+): GradeStudentUIModelImpl = GradeStudentUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getEvaluation = getEvaluation,
+)
