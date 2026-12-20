@@ -467,4 +467,56 @@
     <string name="rubric_grading_placeholder">Grading this student comes with the next update.</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
+    <string name="rubric_grading_previous_cd">Previous student</string>
+    <string name="rubric_grading_next_cd">Next student</string>
+    <string name="rubric_grading_choose_student_cd">Choose a student</string>
+    <string name="rubric_grading_position">%1$d of %2$d</string>
+    <string name="rubric_grading_graded_directly">Graded directly</string>
+    <string name="rubric_grading_choose_grade">Choose a grade</string>
+    <string name="rubric_grading_not_graded">Not graded yet</string>
+    <string name="rubric_grading_share">%1$s% of final grade</string>
+    <string name="rubric_grading_grade_line">Grade %1$s</string>
+    <string name="rubric_grading_subtotal">Grade %1$s · %2$s%</string>
+    <string name="rubric_grading_exact_suffix">%1$s · %2$s%</string>
+    <string name="rubric_grading_leaf_cd">Grade %1$s: %2$s</string>
+    <string name="rubric_grading_leaf_cd_grade">grade %1$s</string>
+    <string name="rubric_grading_leaf_cd_not_graded">not graded yet</string>
+    <string name="rubric_grading_option_grade">Grade %1$s · %2$d–%3$d%</string>
+    <string name="rubric_grading_option_fallback">From the grade scale · %1$d–%2$d%</string>
+    <string name="rubric_grading_option_level">%1$s · %2$d–%3$d%</string>
+    <string name="rubric_grading_option_range">%1$d–%2$d%</string>
+    <string name="rubric_grading_option_entered">%1$s · entered %2$s%</string>
+    <string name="rubric_grading_exact_label">Or enter an exact percentage</string>
+    <string name="rubric_grading_exact_placeholder">e.g. 87</string>
+    <string name="rubric_grading_exact_set">Set</string>
+    <string name="rubric_grading_exact_hint">Counts exactly instead of the middle of a grade</string>
+    <string name="rubric_grading_exact_invalid">Enter a number from 0 to 100</string>
+    <string name="rubric_grading_exact_preview_grade">= grade %1$s</string>
+    <string name="rubric_grading_exact_preview_level">= %1$s</string>
+    <string name="rubric_grading_exact_cd">Exact percentage</string>
+    <string name="rubric_grading_auto_advance">Go to the next criterion after choosing</string>
+    <string name="rubric_grading_clear">Clear grade</string>
+    <string name="rubric_grading_close_cd">Close</string>
+    <string name="rubric_grading_provisional">PROVISIONAL</string>
+    <string name="rubric_grading_final">FINAL RESULT</string>
+    <string name="rubric_grading_progress">%1$s · %2$s</string>
+    <string name="rubric_grading_saved">saved</string>
+    <string name="rubric_grading_saving">saving…</string>
+    <string name="rubric_grading_not_saved">not saved</string>
+    <string name="rubric_grading_see_calculation">See calculation</string>
+    <string name="rubric_grading_no_value">–</string>
+    <string name="rubric_grading_calculation_title">Calculation</string>
+    <string name="rubric_grading_calculation_final">%1$s · final</string>
+    <string name="rubric_grading_calculation_provisional">%1$s · provisional</string>
+    <string name="rubric_grading_column_criterion">CRITERION</string>
+    <string name="rubric_grading_column_weight">WEIGHT</string>
+    <string name="rubric_grading_column_points">POINTS</string>
+    <string name="rubric_grading_weight_times">× %1$s%</string>
+    <string name="rubric_grading_points">= %1$s</string>
+    <string name="rubric_grading_grade_label">Grade</string>
+    <string name="rubric_grading_grade_label_named">Grade · %1$s</string>
+    <string name="rubric_grading_provisional_note">Provisional: calculated from the criteria graded so far. Points appear once a whole category is graded.</string>
+    <string name="rubric_grading_save_failed">Couldn't save the grade. Try again.</string>
+    <string name="rubric_grading_unavailable">The rubric or grading scale of this evaluation is no longer available.</string>
+    <string name="rubric_grading_no_criteria">This rubric has no criteria to grade yet.</string>
 </resources>

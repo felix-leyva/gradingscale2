@@ -1,0 +1,143 @@
+package de.felixlf.gradingscale2.features.rubric.grading
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_choose_grade
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.theme.rubricColors
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * White tappable card of one leaf (board lines 53–80): name + summary ("Some slight errors · 88%" or "20% of final
+ * grade"), the grade badge and a chevron. A directly graded main shows "Choose a grade" / "Not graded yet" or its
+ * descriptor / "Grade 1" instead, because its name is already the grey card's title.
+ */
+@Composable
+internal fun GradingLeafCard(
+    leaf: GradingLeafItem,
+    isGradedDirectly: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val description = leafContentDescription(leaf)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.rubricColors.raisedCard,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = 60.dp).padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (isGradedDirectly) DirectTexts(leaf) else SubTexts(leaf)
+            }
+            LeafGradeBadge(choice = leaf.choice)
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.offset(x = (-4).dp).size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SubTexts(leaf: GradingLeafItem) {
+    PrimaryText(text = nameOrMissing(leaf.name), color = MaterialTheme.colorScheme.onSurface, isEmphasised = false)
+    SecondaryText(leafSummaryText(leaf))
+}
+
+@Composable
+private fun DirectTexts(leaf: GradingLeafItem) {
+    val choice = leaf.choice
+    if (choice == null) {
+        PrimaryText(
+            text = stringResource(Res.string.rubric_grading_choose_grade),
+            color = MaterialTheme.colorScheme.primary,
+            isEmphasised = true,
+        )
+    } else {
+        PrimaryText(text = choiceText(choice), color = MaterialTheme.colorScheme.onSurface, isEmphasised = false)
+    }
+    SecondaryText(directGradeLine(choice))
+}
+
+@Composable
+private fun PrimaryText(text: String, color: Color, isEmphasised: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge.merge(TextStyle(fontSize = 16.sp, lineHeight = 24.sp)),
+        color = color,
+        fontWeight = if (isEmphasised) FontWeight.Medium else FontWeight.Normal,
+    )
+}
+
+@Composable
+private fun SecondaryText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall.merge(TextStyle(fontSize = 12.sp, lineHeight = 16.sp)),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun GradingLeafCardsPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GradingPreviewData.lena.criteria.forEach { criterion ->
+                criterion.leaves.forEach { GradingLeafCard(leaf = it, isGradedDirectly = criterion.isGradedDirectly, onClick = {}) }
+            }
+            GradingLeafCard(leaf = GradingPreviewData.anna.criteria.last().leaves.first(), isGradedDirectly = true, onClick = {})
+            GradingLeafCard(leaf = GradingPreviewData.customLevels.criteria.last().leaves.first(), isGradedDirectly = true, onClick = {})
+        }
+    }
+}
+
+@Preview(widthDp = 366)
+@Composable
+private fun GradingLeafCardLightPreview() = GradingLeafCardsPreview(darkTheme = false)
+
+@Preview(widthDp = 366)
+@Composable
+private fun GradingLeafCardDarkPreview() = GradingLeafCardsPreview(darkTheme = true)
+
+@Preview(widthDp = 336, fontScale = 1.3f)
+@Composable
+private fun GradingLeafCardLargeFontPreview() = GradingLeafCardsPreview(darkTheme = false)
+
+@Preview(widthDp = 336, fontScale = 2f)
+@Composable
+private fun GradingLeafCardHugeFontPreview() = GradingLeafCardsPreview(darkTheme = false)

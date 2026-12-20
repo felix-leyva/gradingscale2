@@ -23,10 +23,22 @@ class PreferencesRepositoryImplTest {
 
         override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> {
             lastSavedId = gradeScaleId
-            return if (shouldFail) None else {
+            return if (shouldFail) {
+                None
+            } else {
                 lastSelectedIdFlow.value = gradeScaleId
                 Some(Unit)
             }
+        }
+
+        val autoAdvanceFlow = MutableStateFlow(true)
+        var lastSavedAutoAdvance: Boolean? = null
+
+        override fun getGradingAutoAdvance(): Flow<Boolean> = autoAdvanceFlow
+
+        override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> {
+            lastSavedAutoAdvance = enabled
+            return if (shouldFail) None else Some(Unit).also { autoAdvanceFlow.value = enabled }
         }
     }
 
@@ -57,5 +69,23 @@ class PreferencesRepositoryImplTest {
 
         assertTrue(result.isNone())
         assertEquals("scale-789", dao.lastSavedId)
+    }
+
+    @Test
+    fun gradingAutoAdvance_delegatesBothMethodsToDao() = runTest {
+        dao.autoAdvanceFlow.value = false
+        assertEquals(false, repository.getGradingAutoAdvance().first())
+
+        assertEquals(Some(Unit), repository.setGradingAutoAdvance(true))
+        assertEquals(true, dao.lastSavedAutoAdvance)
+        assertEquals(true, repository.getGradingAutoAdvance().first())
+    }
+
+    @Test
+    fun gradingAutoAdvance_failure_isReturnedUnchanged() = runTest {
+        dao.shouldFail = true
+        assertTrue(repository.setGradingAutoAdvance(false).isNone())
+        assertEquals(false, dao.lastSavedAutoAdvance)
+        assertEquals(true, repository.getGradingAutoAdvance().first())
     }
 }

@@ -1,16 +1,30 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
-import app.cash.turbine.test
-import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
+import arrow.core.None
+import arrow.core.Some
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.ANNA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.EMRE
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.EVALUATION_ID
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -19,72 +33,368 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GradeStudentUIModelTest {
+    private var store = FakeGradingStore()
     private val stored = MutableStateFlow<Evaluation?>(evaluation)
-    private var subscriptions = 0
-
-    private fun TestScope.createSut() = GradeStudentUIModelImpl(
-        scope = backgroundScope,
-        getEvaluation = { id ->
-            subscriptions++
-            if (id == evaluation.id) stored else flowOf(null)
-        },
-    )
-
-    @Test
-    fun grading_showsEvaluationAndTheRequestedStudent() = runTest {
-        val sut = createSut()
-        sut.uiState.test {
-            assertEquals(GradeStudentUIState.Loading, awaitItem())
-            // Anna, Jonas are distractors before Lena.
-            sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "s3"))
-            val loaded = awaitItem()
-            assertEquals(GradeStudentUIState(isLoading = false, evaluationName = "Spanish oral exam", studentName = "Lena Hoffmann"), loaded)
-            assertFalse(loaded.isEvaluationNameMissing)
-
-            stored.value = evaluation.copy(name = " ")
-            assertTrue(awaitItem().isEvaluationNameMissing)
-            cancelAndIgnoreRemainingEvents()
+    private val autoAdvancePreference = MutableStateFlow(true)
+    private var resultsFlow: (String) -> Flow<EvaluationResults?> = { id ->
+        when (id) {
+            EVALUATION_ID -> store.results
+            OTHER.id -> flowOf(GradingTestFixtures.results(emptyList(), evaluation = OTHER))
+            else -> flowOf(null)
         }
     }
+    private var subscriptions = 0
+    private val autoAdvanceWrites = mutableListOf<Boolean>()
+    private val snackbars = mutableListOf<StringResource>()
+
+    private lateinit var sut: GradeStudentUIModelImpl
+    private val state get() = sut.uiState.value
+
+    private fun TestScope.start(studentId: String = LENA) {
+        sut = GradeStudentUIModelImpl(
+            scope = backgroundScope,
+            getEvaluation = { id ->
+                subscriptions++
+                when (id) {
+                    EVALUATION_ID -> stored
+                    OTHER.id -> flowOf(OTHER)
+                    else -> flowOf(null)
+                }
+            },
+            getEvaluationResults = { id -> resultsFlow(id) },
+            setCriterionGrade = store.set,
+            clearCriterionGrade = store.clear,
+            getGradingAutoAdvance = { autoAdvancePreference },
+            setGradingAutoAdvance = { enabled ->
+                autoAdvanceWrites += enabled
+                Some(Unit)
+            },
+            showSnackbar = { message, _, _ ->
+                snackbars += message
+                ShowSnackbarUseCase.SnackbarResult.Dismissed
+            },
+        )
+        backgroundScope.launch { sut.uiState.collect {} }
+        send(GradeStudentCommand.Load(EVALUATION_ID, studentId))
+    }
+
+    private fun TestScope.send(command: GradeStudentCommand) {
+        sut.sendCommand(command)
+        runCurrent()
+    }
+
+    private fun GradeStudentUIState.choiceOf(criterionId: String) =
+        criteria.flatMap { it.leaves }.first { it.criterionId == criterionId }.choice
 
     @Test
-    fun grading_unknownStudent_orNoStudents_hasNoStudentName() = runTest {
-        val sut = createSut()
-        backgroundScope.launch { sut.uiState.collect {} }
-        sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "gone"))
-        runCurrent()
-        assertNull(sut.uiState.value.studentName)
-        assertFalse(sut.uiState.value.isMissing)
-
-        sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "s1"))
-        runCurrent()
-        assertEquals("Anna Becker", sut.uiState.value.studentName)
-        stored.value = evaluation.copy(students = persistentListOf())
-        runCurrent()
-        assertNull(sut.uiState.value.studentName)
+    fun uiModel_load_showsLena() = runTest {
+        start()
+        assertEquals("Lena Hoffmann", state.studentName)
+        assertEquals(3, state.position)
+        assertEquals(3, state.result?.gradedCount)
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertNull(state.sheet)
     }
 
     @Test
-    fun grading_deletedEvaluation_isMissing() = runTest {
-        val sut = createSut()
-        backgroundScope.launch { sut.uiState.collect {} }
-        sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "s1"))
+    fun uiModel_chooseLevel_writesOnceAndAdvances() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        assertEquals(GradingSheet.Level("conj", ""), state.sheet)
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(listOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-3", null)), store.setCalls)
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+        assertEquals("de-3", state.choiceOf("conj")?.levelKey)
+        assertEquals(4, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_chooseLevel_withAutoAdvanceOff_closesTheSheet() = runTest {
+        autoAdvancePreference.value = false
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertNull(state.sheet)
+        assertFalse(state.autoAdvance)
+    }
+
+    @Test
+    fun uiModel_lastUngradedLeaf_closesTheSheet() = runTest {
+        store = FakeGradingStore(GradingTestFixtures.boardGrades + grade(LENA, "conj", "de-3") + grade(LENA, "structure", "de-2"))
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("exec"))
+        send(GradeStudentCommand.ChooseLevel("exec", "de-1"))
+        assertNull(state.sheet)
+        assertTrue(state.result!!.isFinal)
+    }
+
+    @Test
+    fun uiModel_fastSecondChoice_goesForward() = runTest {
+        start()
+        val first = store.gate()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+        send(GradeStudentCommand.ChooseLevel("structure", "de-2"))
+        assertEquals(GradingSheet.Level("exec", ""), state.sheet)
+        assertEquals(GradingSaveStatus.Saving, state.saveStatus)
+        first.complete(Some(Unit))
         runCurrent()
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertEquals(5, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_writtenBeforeResults_isSavingWithTheOldCount() = runTest {
+        start()
+        store.reflectWrites = false
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        send(GradeStudentCommand.ChooseLevel("structure", "de-2"))
+        assertEquals(GradingSheet.Level("exec", ""), state.sheet)
+        assertEquals(GradingSaveStatus.Saving, state.saveStatus)
+        assertEquals(3, state.result?.gradedCount)
+        store.emit()
+        runCurrent()
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertEquals(5, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_writeCarriesTheStudentOfTheTap() = runTest {
+        start()
+        store.gate()
+        sut.sendCommand(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        sut.sendCommand(GradeStudentCommand.SelectStudent(ANNA))
+        runCurrent()
+        assertEquals(LENA, store.setCalls.single().studentId)
+        assertEquals("Anna Becker", state.studentName)
+    }
+
+    @Test
+    fun uiModel_autoAdvanceToggle_appliesToTheNextChoiceAtOnce() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        sut.sendCommand(GradeStudentCommand.SetAutoAdvance(false))
+        sut.sendCommand(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        runCurrent()
+        assertNull(state.sheet)
+        assertEquals(listOf(false), autoAdvanceWrites)
+        assertFalse(state.autoAdvance)
+    }
+
+    @Test
+    fun uiModel_anotherStudentsWrite_doesNotChangeTheAdvance() = runTest {
+        start(ANNA)
+        store.gate()
+        send(GradeStudentCommand.ClearGrade("range"))
+        send(GradeStudentCommand.SelectStudent(LENA))
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+    }
+
+    @Test
+    fun uiModel_repeatedLoad_keepsTheSelectedStudent() = runTest {
+        start()
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        send(GradeStudentCommand.Load(EVALUATION_ID, LENA))
+        assertEquals("Anna Becker", state.studentName)
+        assertEquals(1, subscriptions)
+    }
+
+    @Test
+    fun uiModel_resultsNotYetEmitted_isLoading_nullIsUnavailable() = runTest {
+        resultsFlow = { emptyFlow() }
+        start()
+        assertTrue(state.isLoading)
+        assertFalse(state.isUnavailable)
+        resultsFlow = { flowOf(null) }
+        start()
+        assertTrue(state.isUnavailable)
+        assertFalse(state.isLoading)
+        send(GradeStudentCommand.OpenStudentSheet)
+        send(GradeStudentCommand.NextStudent)
+        assertNull(state.sheet)
+        assertEquals("Lena Hoffmann", state.studentName)
+    }
+
+    @Test
+    fun uiModel_failedWrite_isPerStudent_andShowsTheSnackbar() = runTest {
+        start()
+        store.outcome = None
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(GradingSaveStatus.Failed, state.saveStatus)
+        assertEquals(listOf(Res.string.rubric_grading_save_failed), snackbars)
+        assertNull(state.choiceOf("conj"))
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        send(GradeStudentCommand.SelectStudent(LENA))
+        assertEquals(GradingSaveStatus.Failed, state.saveStatus)
+    }
+
+    @Test
+    fun uiModel_noOpChoice_isSavedWithoutAnEmission() = runTest {
+        start()
+        store.reflectWrites = false
+        send(GradeStudentCommand.ChooseLevel("range", "de-1"))
+        assertEquals(1, store.setCalls.size)
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+    }
+
+    @Test
+    fun uiModel_twoChoicesOnOneLeaf_showTheLaterOne() = runTest {
+        start()
+        val first = store.gate()
+        val second = store.gate()
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-4"))
+        first.complete(Some(Unit))
+        runCurrent()
+        assertEquals(GradingSaveStatus.Saving, state.saveStatus)
+        second.complete(Some(Unit))
+        runCurrent()
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertEquals("de-4", state.choiceOf("conj")?.levelKey)
+    }
+
+    @Test
+    fun uiModel_suspendedWrite_switchingAwayAndBack() = runTest {
+        start()
+        val gate = store.gate()
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        gate.complete(Some(Unit))
+        runCurrent()
+        send(GradeStudentCommand.SelectStudent(LENA))
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertEquals("de-3", state.choiceOf("conj")?.levelKey)
+    }
+
+    @Test
+    fun uiModel_loadOfAnotherEvaluation_dropsTheOldWrites() = runTest {
+        start()
+        val gate = store.gate()
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        send(GradeStudentCommand.Load(OTHER.id, LENA))
+        assertEquals("Second exam", state.evaluationName)
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        gate.complete(None)
+        runCurrent()
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun uiModel_exactPercent_isStoredUnderItsLevel() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.SetExactPercentText("72,5"))
+        assertEquals(GradingSheet.Level("conj", "72,5"), state.sheet)
+        assertEquals("de-3", state.levelSheet?.previewOption?.levelKey)
+        send(GradeStudentCommand.ApplyExactPercent)
+        assertEquals(listOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-3", 0.725)), store.setCalls)
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+    }
+
+    @Test
+    fun uiModel_applyWithoutAValidPercentOrSheet_writesNothing() = runTest {
+        start()
+        send(GradeStudentCommand.ApplyExactPercent)
+        send(GradeStudentCommand.SetExactPercentText("50"))
+        assertNull(state.sheet)
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.SetExactPercentText("abc"))
+        send(GradeStudentCommand.ApplyExactPercent)
+        assertTrue(store.setCalls.isEmpty())
+        assertEquals(GradingSheet.Level("conj", "abc"), state.sheet)
+    }
+
+    @Test
+    fun uiModel_openLevelSheet_prefillsTheExactValue() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("accents"))
+        assertEquals(GradingSheet.Level("accents", "88"), state.sheet)
+        assertEquals("88", state.levelSheet?.percentText)
+    }
+
+    @Test
+    fun uiModel_clearGrade_clearsOnceAndClosesTheSheet() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("accents"))
+        send(GradeStudentCommand.ClearGrade("accents"))
+        assertEquals(listOf(GradeTarget(LENA, "accents")), store.clearCalls)
+        assertNull(state.sheet)
+        assertNull(state.choiceOf("accents"))
+    }
+
+    @Test
+    fun uiModel_nonLeafOrUnknownLevel_writesNothing() = runTest {
+        start()
+        send(GradeStudentCommand.ChooseLevel("vocab", "de-1"))
+        send(GradeStudentCommand.ChooseLevel("conj", "nope"))
+        send(GradeStudentCommand.OpenLevelSheet("vocab"))
+        send(GradeStudentCommand.ClearGrade("vocab"))
+        assertTrue(store.setCalls.isEmpty())
+        assertTrue(store.clearCalls.isEmpty())
+        assertNull(state.sheet)
+    }
+
+    @Test
+    fun uiModel_selectStudent_closesTheSheet() = runTest {
+        start()
+        send(GradeStudentCommand.OpenStudentSheet)
+        assertEquals(GradingSheet.Students, state.sheet)
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        assertNull(state.sheet)
+        assertEquals("Anna Becker", state.studentName)
+        send(GradeStudentCommand.SelectStudent("gone"))
+        assertEquals("Anna Becker", state.studentName)
+        send(GradeStudentCommand.OpenCalculationSheet)
+        assertEquals(GradingSheet.Calculation, state.sheet)
+        send(GradeStudentCommand.CloseSheet)
+        assertNull(state.sheet)
+    }
+
+    @Test
+    fun uiModel_previousAndNext_wrap() = runTest {
+        start(EMRE)
+        send(GradeStudentCommand.NextStudent)
+        assertEquals("Anna Becker", state.studentName)
+        send(GradeStudentCommand.PreviousStudent)
+        assertEquals("Emre Yilmaz", state.studentName)
+    }
+
+    @Test
+    fun uiModel_nextWithOneStudent_staysPut() = runTest {
+        val alone = evaluation.copy(students = persistentListOf(evaluation.students[2]))
+        stored.value = alone
+        store.results.value = GradingTestFixtures.results(GradingTestFixtures.lenaGrades, evaluation = alone)
+        start()
+        send(GradeStudentCommand.NextStudent)
+        assertEquals("Lena Hoffmann", state.studentName)
+        assertEquals(1, state.position)
+    }
+
+    @Test
+    fun uiModel_deletedEvaluation_isMissing() = runTest {
+        start()
         stored.value = null
         runCurrent()
-        assertTrue(sut.uiState.value.isMissing)
-        assertFalse(sut.uiState.value.isLoading)
-        assertNull(sut.uiState.value.studentName)
+        assertTrue(state.isMissing)
+        assertFalse(state.isLoading)
+        assertNull(state.studentName)
     }
 
     @Test
-    fun grading_repeatedLoadWithSameIds_doesNotResubscribe() = runTest {
-        val sut = createSut()
-        backgroundScope.launch { sut.uiState.collect {} }
-        sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "s1"))
-        runCurrent()
-        sut.sendCommand(GradeStudentCommand.Load(evaluation.id, "s1"))
-        runCurrent()
-        assertEquals(1, subscriptions)
+    fun uiModel_unknownStudent_hasNoStudentName() = runTest {
+        start("gone")
+        assertNull(state.studentName)
+        assertFalse(state.isMissing)
+    }
+
+    private companion object {
+        val OTHER = evaluation.copy(id = "e2", name = "Second exam")
     }
 }

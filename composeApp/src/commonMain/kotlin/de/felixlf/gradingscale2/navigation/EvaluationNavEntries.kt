@@ -15,8 +15,8 @@ import org.koin.compose.koinInject
 /*
  * The evaluation entries (#21), out of MainNavHost to keep it near the ~140-line target. The callbacks are plain push
  * calls: onOpenEvaluation also answers the async Created event, which a resumed guard could drop, so the screens guard
- * their taps themselves. List and evaluation render the app's single snackbar host in their own Scaffold (above the FAB
- * and the phone footer), so their entries show none; the grading placeholder has neither and keeps the default host.
+ * their taps themselves. All three screens render the app's single snackbar host in their own Scaffold (above the FAB,
+ * the phone footer and the grading result bar), so their entries show none.
  */
 
 @Composable
@@ -49,7 +49,7 @@ internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNav
 @Composable
 internal fun GradeStudentNavEntry(route: GradeStudentRoute, appNavController: AppNavController) {
     val entry = koinInject<GradeStudentScreenEntry>()
-    PersistentScaffold {
+    PersistentScaffold(snackbarHost = {}) {
         entry(route.evaluationId, route.studentId, Modifier.padding(it), appNavController::pop)
     }
 }

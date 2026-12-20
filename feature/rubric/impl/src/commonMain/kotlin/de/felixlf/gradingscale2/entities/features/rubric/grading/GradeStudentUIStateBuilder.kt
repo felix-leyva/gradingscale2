@@ -1,0 +1,107 @@
+package de.felixlf.gradingscale2.entities.features.rubric.grading
+
+import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.entities.rubric.ExactPercentParser
+import de.felixlf.gradingscale2.entities.rubric.GradingLevelLookup
+import de.felixlf.gradingscale2.entities.rubric.MainCriterionResult
+import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import de.felixlf.gradingscale2.utils.fractionToPercentText
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+
+/**
+ * Pure (stored evaluation, results, selection, sheet, pending writes) → UIState, split from the UIModel so every text
+ * and number is unit-tested synchronously. Precedence: Missing > Loading > Unavailable > Loaded.
+ */
+internal object GradeStudentUIStateBuilder {
+    fun build(input: GradingStateInput): GradeStudentUIState {
+        val stored = input.stored
+        return when {
+            stored is StoredEvaluation.Missing -> GradeStudentUIState(isLoading = false, isMissing = true)
+            stored !is StoredEvaluation.Found || input.results is GradingResults.Loading -> GradeStudentUIState.Loading
+            else -> evaluationState(stored.evaluation, input)
+        }
+    }
+
+    private fun evaluationState(evaluation: Evaluation, input: GradingStateInput): GradeStudentUIState {
+        val results = (input.results as? GradingResults.Loaded)?.results
+        val index = evaluation.students.indexOfFirst { it.id == input.studentId }
+        val student = evaluation.students.getOrNull(index)
+        val header = GradeStudentUIState(
+            isLoading = false,
+            isUnavailable = results == null,
+            evaluationName = evaluation.name,
+            groupName = evaluation.groupName,
+            studentId = input.studentId,
+            studentName = student?.name,
+            position = index + 1,
+            students = StudentStatusItems.of(evaluation, results),
+            sheet = input.sheet,
+            autoAdvance = input.autoAdvance,
+        )
+        return if (results == null || student == null) header else gradingState(header, results, student.id, input)
+    }
+
+    private fun gradingState(
+        header: GradeStudentUIState,
+        results: EvaluationResults,
+        studentId: String,
+        input: GradingStateInput,
+    ): GradeStudentUIState {
+        val studentResult = results.resultForStudent(studentId)
+        // A student added a moment ago is missing from results that lag behind; with no grades the calculator agrees.
+        val grades = studentResult?.grades ?: persistentListOf()
+        val result = studentResult?.result ?: RubricCalculator.calculate(results.rubric, results.gradeScale, grades)
+        val leafBuilder = GradingLeafItemBuilder(results.rubric, results.gradeScale, grades)
+        val criteria = results.rubric.criteria
+            .zip(result.mainCriteria) { main, mainResult -> criterionItem(main, mainResult, leafBuilder) }
+            .toImmutableList()
+        return header.copy(
+            criteria = criteria,
+            result = GradingResultSummaryBuilder.build(results.rubric, result),
+            levelSheet = levelSheet(input.sheet, criteria, leafBuilder, results),
+            saveStatus = PendingGrades.statusFor(studentId, results, input.pending),
+        )
+    }
+
+    private fun criterionItem(main: Criterion, mainResult: MainCriterionResult, leafBuilder: GradingLeafItemBuilder): GradingCriterionItem {
+        val leafCriteria = if (main.isLeaf) listOf(main) else main.subCriteria
+        val showsSubtotal = !main.isLeaf
+        return GradingCriterionItem(
+            criterionId = main.id,
+            name = main.name,
+            weightText = main.weight.fractionToPercentText(),
+            isGradedDirectly = main.isLeaf,
+            isComplete = mainResult.isComplete,
+            subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.gradedPercentText(),
+            subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
+            leaves = leafCriteria.zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
+        )
+    }
+
+    /** null when no level sheet is open or its criterion is no longer a leaf (deleted while the sheet was open). */
+    private fun levelSheet(
+        sheet: GradingSheet?,
+        criteria: ImmutableList<GradingCriterionItem>,
+        leafBuilder: GradingLeafItemBuilder,
+        results: EvaluationResults,
+    ): GradingLevelSheet? {
+        val level = sheet as? GradingSheet.Level ?: return null
+        val leaf = criteria.flatMap { it.leaves }.firstOrNull { it.criterionId == level.criterionId } ?: return null
+        val input = ExactPercentParser.parse(level.percentText)
+        val previewKey = (input as? ExactPercentInput.Valid)
+            ?.let { GradingLevelLookup.levelFor(it.fraction, leafBuilder.levels, results.gradeScale) }
+            ?.key
+        return GradingLevelSheet(
+            leaf = leaf,
+            percentText = level.percentText,
+            percentInput = input,
+            previewOption = leaf.options.firstOrNull { it.levelKey == previewKey },
+        )
+    }
+}

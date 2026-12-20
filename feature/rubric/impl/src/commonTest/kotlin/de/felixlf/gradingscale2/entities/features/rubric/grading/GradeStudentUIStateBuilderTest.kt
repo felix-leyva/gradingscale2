@@ -1,0 +1,320 @@
+package de.felixlf.gradingscale2.entities.features.rubric.grading
+
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.ANNA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.EVALUATION_ID
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.JONAS
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class GradeStudentUIStateBuilderTest {
+    private fun build(
+        studentId: String? = LENA,
+        results: GradingResults = GradingResults.Loaded(GradingTestFixtures.results()),
+        stored: StoredEvaluation = StoredEvaluation.Found(evaluation),
+        sheet: GradingSheet? = null,
+        autoAdvance: Boolean = true,
+        pending: List<PendingGrade> = emptyList(),
+    ) = GradeStudentUIStateBuilder.build(GradingStateInput(stored, results, studentId, sheet, autoAdvance, pending.toImmutableList()))
+
+    private fun loaded(grades: List<CriterionGrade>, results: EvaluationResults = GradingTestFixtures.results(grades)) =
+        GradingResults.Loaded(results)
+
+    private fun GradeStudentUIState.leaf(criterionId: String) = criteria.flatMap { it.leaves }.first { it.criterionId == criterionId }
+
+    @Test
+    fun build_lena_headerAndPosition() {
+        val lena = build(autoAdvance = false)
+        assertFalse(lena.isLoading)
+        assertEquals("Spanish oral exam", lena.evaluationName)
+        assertEquals("9b", lena.groupName)
+        assertEquals(LENA, lena.studentId)
+        assertEquals("Lena Hoffmann", lena.studentName)
+        // Anna and Jonas come before her.
+        assertEquals(3, lena.position)
+        assertEquals(6, lena.studentCount)
+        assertEquals(2, lena.doneCount)
+        assertTrue(lena.canSwitchStudent)
+        assertTrue(lena.canOpenStudentSheet)
+        assertTrue(lena.showsGrading)
+        assertFalse(lena.hasNoCriteria)
+        assertFalse(lena.autoAdvance)
+        assertEquals(GradingSaveStatus.Saved, lena.saveStatus)
+        assertEquals(StudentGradingStatus.InProgress(3, 6), lena.students[2].status)
+    }
+
+    @Test
+    fun build_lena_criterionCards() {
+        val criteria = build().criteria
+        assertEquals(listOf("vocab", "grammar", "exec"), criteria.map { it.criterionId })
+        assertEquals(listOf("Vocabulary", "Grammar", "Execution"), criteria.map { it.name })
+        assertEquals(listOf("30", "40", "30"), criteria.map { it.weightText })
+        assertEquals(listOf(false, false, true), criteria.map { it.isGradedDirectly })
+        assertEquals(listOf(true, false, false), criteria.map { it.isComplete })
+        assertEquals(listOf("92", null, null), criteria.map { it.subtotalPercentText })
+        assertEquals(listOf("1", null, null), criteria.map { it.subtotalGradeName })
+        assertEquals(listOf(true, false, false), criteria.map { it.showsSubtotal })
+        assertEquals(
+            listOf(listOf("range", "wordchoice"), listOf("accents", "conj", "structure"), listOf("exec")),
+            criteria.map { criterion -> criterion.leaves.map { it.criterionId } },
+        )
+        assertEquals(listOf("18", "12", "10", "20", "10", "30"), criteria.flatMap { c -> c.leaves.map { it.shareText } })
+    }
+
+    @Test
+    fun build_directMain_neverShowsASubtotal() {
+        val exec = build(ANNA).criteria.last()
+        assertTrue(exec.isComplete)
+        assertNull(exec.subtotalPercentText)
+        assertNull(exec.subtotalGradeName)
+        assertEquals("Execution", exec.leaves.single().name)
+    }
+
+    @Test
+    fun build_exactLeaf_showsItsDescriptorAndValue() {
+        val accents = build().leaf("accents")
+        assertEquals(
+            GradingLeafChoice(
+                levelKey = "de-2",
+                badgeText = "2",
+                rampIndex = null,
+                text = "Some slight errors",
+                isFallback = false,
+                levelName = "2",
+                isGradeLevel = true,
+                exactPercentText = "88",
+            ),
+            accents.choice,
+        )
+        assertEquals(listOf(false, true, false, false, false, false), accents.options.map { it.isSelected })
+        assertEquals(listOf(null, "88", null, null, null, null), accents.options.map { it.enteredPercentText })
+    }
+
+    @Test
+    fun build_options_followTheLevelsWithFallbacks() {
+        val structure = build().leaf("structure")
+        assertNull(structure.choice)
+        assertEquals(listOf("1", "2", "3", "4", "5", "6"), structure.options.map { it.badgeText })
+        assertEquals(listOf("de-1", "de-2", "de-3", "de-4", "de-5", "de-6"), structure.options.map { it.levelKey })
+        assertEquals(listOf(false, false, true, true, true, true), structure.options.map { it.isFallback })
+        assertEquals("Complex sentences, correct word order", structure.options[0].text)
+        assertEquals(listOf("3", "4", "5", "6"), structure.options.drop(2).map { it.text })
+        assertEquals(listOf(92, 81, 67, 50, 30, 0), structure.options.map { it.startPercent })
+        assertEquals(listOf(100, 91, 80, 66, 49, 29), structure.options.map { it.endPercent })
+        assertTrue(structure.options.all { it.isGradeLevel && it.rampIndex == null && !it.isSelected && it.enteredPercentText == null })
+        assertEquals(listOf("1", "2", "3", "4", "5", "6"), structure.options.map { it.levelName })
+    }
+
+    @Test
+    fun build_ungradedLeaf_hasNoChoice() {
+        val conj = build().leaf("conj")
+        assertNull(conj.choice)
+        assertEquals("Conjugation", conj.name)
+        assertEquals("20", conj.shareText)
+    }
+
+    @Test
+    fun build_unknownLevelWithoutExact_countsAsUngraded() {
+        val state = build(results = loaded(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "deleted-level")))
+        assertNull(state.leaf("conj").choice)
+        assertTrue(state.leaf("conj").options.none { it.isSelected })
+        assertEquals(3, state.result?.gradedCount)
+    }
+
+    @Test
+    fun build_unknownLevelWithExact_isGradedUnderItsLookedUpLevel() {
+        val state = build(results = loaded(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "deleted-level", exact = 0.725)))
+        val conj = state.leaf("conj")
+        assertEquals("de-3", conj.choice?.levelKey)
+        assertEquals("72.5", conj.choice?.exactPercentText)
+        assertEquals("72.5", conj.options[2].enteredPercentText)
+        assertEquals(4, state.result?.gradedCount)
+    }
+
+    @Test
+    fun build_numbersEqualTheCalculator() {
+        val results = GradingTestFixtures.results()
+        listOf(ANNA, JONAS, LENA).forEach { studentId ->
+            val grades = results.resultForStudent(studentId)!!.grades
+            val calculated = RubricCalculator.calculate(GradingTestFixtures.rubric, GradingTestFixtures.german, grades)
+            val state = build(studentId, GradingResults.Loaded(results))
+            assertEquals(calculated.finalPercentage?.gradedPercentText(), state.result?.percentText)
+            assertEquals(calculated.finalGrade?.namedGrade, state.result?.gradeName)
+            assertEquals(calculated.mainCriteria.map { it.weightedContribution?.pointsText() }, state.result?.rows?.map { it.pointsText })
+            assertEquals(calculated.gradedLeafCount, state.result?.gradedCount)
+        }
+        assertEquals("87.7", build(ANNA).result?.percentText)
+        assertEquals("74.15", build(JONAS).result?.percentText)
+    }
+
+    @Test
+    fun build_customLevels_useTheRampAndLevelNumbers() {
+        val grades = listOf(grade(LENA, "exec", "L1"), grade(LENA, "range", "L3"))
+        val state = build(results = loaded(grades, GradingTestFixtures.results(grades, GradingTestFixtures.customRubric)))
+        val exec = state.leaf("exec")
+        assertEquals(listOf("1", "2", "3", "4"), exec.options.map { it.badgeText })
+        assertEquals(listOf(0, 1, 2, 3), exec.options.map { it.rampIndex })
+        assertEquals(listOf("Fluent, natural, task fully covered", "Good", "Satisfactory", "Needs work"), exec.options.map { it.text })
+        assertEquals(listOf(false, true, true, true), exec.options.map { it.isFallback })
+        assertTrue(exec.options.none { it.isGradeLevel })
+        assertEquals(listOf(81, 50, 30, 0), exec.options.map { it.startPercent })
+        assertEquals(listOf(100, 80, 49, 29), exec.options.map { it.endPercent })
+        assertEquals("1", exec.choice?.badgeText)
+        assertEquals(0, exec.choice?.rampIndex)
+        assertEquals("Excellent", exec.choice?.levelName)
+        assertFalse(exec.choice?.isGradeLevel ?: true)
+        assertEquals("3", state.leaf("range").choice?.badgeText)
+        // L1's midpoint 0.905 is still a German 2: the calculation row shows the scale grade, not the level number.
+        val execRow = state.result!!.rows.last()
+        assertEquals("2", execRow.subtotalGradeName)
+        assertEquals("90.5", execRow.subtotalPercentText)
+    }
+
+    @Test
+    fun build_kmk_badgeAndFullName() {
+        val kmkRubric = GradingTestFixtures.rubric.copy(gradeScaleId = "kmk")
+        val grades = GradingTestFixtures.annaGrades.map { it.copy(levelKey = "kmk-15 (1+)") }
+        val state = build(ANNA, loaded(grades, GradingTestFixtures.results(grades, kmkRubric, GradingTestFixtures.kmk)))
+        assertEquals("15", state.result?.gradeBadgeText)
+        assertEquals("15 (1+)", state.result?.gradeName)
+        assertEquals("15", state.leaf("range").choice?.badgeText)
+        assertEquals("15 (1+)", state.leaf("range").choice?.levelName)
+    }
+
+    @Test
+    fun build_levelSheet_validPercentPreviewsItsLevel() {
+        val sheet = build(sheet = GradingSheet.Level("conj", "72,5")).levelSheet!!
+        assertEquals("conj", sheet.leaf.criterionId)
+        assertEquals("72,5", sheet.percentText)
+        assertEquals(ExactPercentInput.Valid(0.725), sheet.percentInput)
+        assertEquals("de-3", sheet.previewOption?.levelKey)
+        assertEquals("de-3", sheet.dashedLevelKey)
+        assertTrue(sheet.canApply)
+        assertFalse(sheet.isInvalid)
+        assertFalse(sheet.canClear)
+    }
+
+    @Test
+    fun build_levelSheet_previewOfTheSelectedLevel_isNotDashed() {
+        val sheet = build(sheet = GradingSheet.Level("accents", "88")).levelSheet!!
+        assertEquals("de-2", sheet.previewOption?.levelKey)
+        assertNull(sheet.dashedLevelKey)
+        assertTrue(sheet.canClear)
+    }
+
+    @Test
+    fun build_levelSheet_invalidOrEmpty_hasNoPreview() {
+        val invalid = build(sheet = GradingSheet.Level("conj", "101")).levelSheet!!
+        assertEquals(ExactPercentInput.Invalid, invalid.percentInput)
+        assertNull(invalid.previewOption)
+        assertFalse(invalid.canApply)
+        assertTrue(invalid.isInvalid)
+        val empty = build(sheet = GradingSheet.Level("conj", "")).levelSheet!!
+        assertEquals(ExactPercentInput.Empty, empty.percentInput)
+        assertNull(empty.previewOption)
+        assertFalse(empty.isInvalid)
+    }
+
+    @Test
+    fun build_levelSheet_onlyForAnOpenLevelSheetOfALeaf() {
+        assertNull(build(sheet = GradingSheet.Students).levelSheet)
+        assertEquals(GradingSheet.Students, build(sheet = GradingSheet.Students).sheet)
+        assertNull(build(sheet = GradingSheet.Level("vocab", "")).levelSheet)
+        assertNull(build(sheet = null).levelSheet)
+    }
+
+    @Test
+    fun build_saveStatus_isTheCurrentStudents() {
+        val annaFailed = PendingGrade(EVALUATION_ID, GradeTarget(ANNA, "range"), grade(ANNA, "range", "de-1"), PendingGradePhase.Failed, 1)
+        val lenaSaving = PendingGrade(EVALUATION_ID, GradeTarget(LENA, "conj"), grade(LENA, "conj", "de-3"), PendingGradePhase.InFlight, 2)
+        assertEquals(GradingSaveStatus.Saving, build(pending = listOf(annaFailed, lenaSaving)).saveStatus)
+        assertEquals(GradingSaveStatus.Failed, build(ANNA, pending = listOf(annaFailed, lenaSaving)).saveStatus)
+    }
+
+    @Test
+    fun build_storedMissing_isMissingEvenWhileResultsLoad() {
+        val missing = build(stored = StoredEvaluation.Missing, results = GradingResults.Loading)
+        assertEquals(GradeStudentUIState(isLoading = false, isMissing = true), missing)
+        assertFalse(missing.canOpenStudentSheet)
+        assertFalse(missing.showsGrading)
+    }
+
+    @Test
+    fun build_anythingStillLoading_isLoading() {
+        assertEquals(GradeStudentUIState.Loading, build(stored = StoredEvaluation.Loading))
+        assertEquals(GradeStudentUIState.Loading, build(results = GradingResults.Loading))
+        assertFalse(GradeStudentUIState.Loading.showsGrading)
+        assertFalse(GradeStudentUIState.Loading.hasNoCriteria)
+    }
+
+    @Test
+    fun build_resultsUnavailable_keepsTheHeaderWithoutStatuses() {
+        val state = build(results = GradingResults.Unavailable)
+        assertTrue(state.isUnavailable)
+        assertEquals("Lena Hoffmann", state.studentName)
+        assertEquals(3, state.position)
+        assertTrue(state.students.all { it.status == null })
+        assertNull(state.doneCount)
+        assertTrue(state.criteria.isEmpty())
+        assertNull(state.result)
+        assertFalse(state.hasNoCriteria)
+        assertFalse(state.canSwitchStudent)
+        assertFalse(state.canOpenStudentSheet)
+        assertFalse(state.showsGrading)
+    }
+
+    @Test
+    fun build_unknownStudent_hasNoNameNorCards() {
+        val state = build(studentId = "gone")
+        assertNull(state.studentName)
+        assertEquals(0, state.position)
+        assertTrue(state.criteria.isEmpty())
+        assertNull(state.result)
+        assertFalse(state.hasNoCriteria)
+        assertFalse(state.showsGrading)
+        assertTrue(state.canOpenStudentSheet)
+    }
+
+    @Test
+    fun build_studentMissingFromLaggingResults_isNotStarted() {
+        val added = evaluation.copy(students = evaluation.students.adding(Student("s9", "New")))
+        val state = build(studentId = "s9", stored = StoredEvaluation.Found(added))
+        assertEquals("New", state.studentName)
+        assertEquals(7, state.position)
+        assertEquals(0, state.result?.gradedCount)
+        assertEquals(6, state.result?.totalCount)
+        assertTrue(state.criteria.flatMap { it.leaves }.all { it.choice == null })
+    }
+
+    @Test
+    fun build_rubricWithoutCriteria_hasNoCriteria() {
+        val empty = GradingTestFixtures.rubric.copy(criteria = persistentListOf(), descriptors = persistentListOf())
+        val state = build(results = loaded(emptyList(), GradingTestFixtures.results(emptyList(), empty)))
+        assertTrue(state.hasNoCriteria)
+        assertFalse(state.showsGrading)
+        assertEquals(0, state.result?.totalCount)
+    }
+
+    @Test
+    fun build_singleStudent_cannotSwitch() {
+        val alone = evaluation.copy(students = persistentListOf(evaluation.students[2]))
+        val aloneResults = GradingTestFixtures.results(GradingTestFixtures.lenaGrades, evaluation = alone)
+        val state = build(stored = StoredEvaluation.Found(alone), results = loaded(GradingTestFixtures.lenaGrades, aloneResults))
+        assertEquals(1, state.position)
+        assertFalse(state.canSwitchStudent)
+        assertTrue(state.canOpenStudentSheet)
+    }
+}
