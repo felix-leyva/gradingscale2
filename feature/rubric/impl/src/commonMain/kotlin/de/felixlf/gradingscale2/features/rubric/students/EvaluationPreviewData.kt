@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.rubric.students
 
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListItem
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
-import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -57,6 +56,4 @@ internal object EvaluationPreviewData {
         EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9", items = items)
 
     val listMissing = EvaluationListUIState(isLoading = false, isMissing = true)
-
-    val grading = GradeStudentUIState(isLoading = false, evaluationName = "Spanish oral exam", studentName = "Anna Becker")
 }

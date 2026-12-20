@@ -7,7 +7,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIM
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModelImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
@@ -104,6 +106,8 @@ private fun provideGradeStudentUIModel(
     clearCriterionGrade: ClearCriterionGradeUseCase,
     getGradingAutoAdvance: GetGradingAutoAdvanceUseCase,
     setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
+    getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
+    setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ): GradeStudentUIModelImpl = GradeStudentUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
@@ -113,5 +117,7 @@ private fun provideGradeStudentUIModel(
     clearCriterionGrade = clearCriterionGrade,
     getGradingAutoAdvance = getGradingAutoAdvance,
     setGradingAutoAdvance = setGradingAutoAdvance,
+    getGradingAxesSwapped = getGradingAxesSwapped,
+    setGradingAxesSwapped = setGradingAxesSwapped,
     showSnackbar = showSnackbar,
 )

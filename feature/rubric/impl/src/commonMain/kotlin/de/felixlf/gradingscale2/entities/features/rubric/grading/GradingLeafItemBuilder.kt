@@ -39,6 +39,7 @@ internal class GradingLeafItemBuilder(
             criterionId = criterion.id,
             name = criterion.name,
             shareText = leaf.effectiveWeight.fractionToPercentText(),
+            weightText = criterion.weight.fractionToPercentText(),
             choice = options.firstOrNull { it.isSelected }?.toChoice(exactPercentText),
             options = options,
         )

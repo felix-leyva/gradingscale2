@@ -172,4 +172,68 @@ class PreferencesDaoImplTest {
             tempDir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun gradingAxesSwapped_defaultStore_isFalse() = runTest {
+        assertEquals(false, inMemoryDao().getGradingAxesSwapped().first())
+    }
+
+    @Test
+    fun gradingAxesSwapped_persistsTrue_andKeepsTheOtherPreferences() = runTest {
+        val sut = inMemoryDao()
+        assertTrue(sut.setLastSelectedGradeScaleId("scale-1").isSome())
+        assertTrue(sut.setGradingAutoAdvance(false).isSome())
+
+        assertTrue(sut.setGradingAxesSwapped(true).isSome())
+
+        assertEquals(true, sut.getGradingAxesSwapped().first())
+        assertEquals(false, sut.getGradingAutoAdvance().first())
+        assertEquals("scale-1", sut.getLastSelectedGradeScaleId().first())
+
+        assertTrue(sut.setGradingAutoAdvance(true).isSome())
+        assertEquals(true, sut.getGradingAxesSwapped().first())
+    }
+
+    @Test
+    fun gradingAxesSwapped_storeWithoutValue_readsFalse() = runTest {
+        val emptyCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) = Unit
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(codec = emptyCodec))
+        assertEquals(false, sut.getGradingAxesSwapped().first())
+    }
+
+    @Test
+    fun gradingAxesSwapped_returnsNone_whenStoreEncodeThrows() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                throw IllegalStateException("Disk full")
+            }
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
+        assertTrue(sut.setGradingAxesSwapped(true).isNone())
+    }
+
+    @Test
+    fun gradingAxesSwapped_fileWrittenBeforeTheKeyExisted_decodesToFalse() = runTest {
+        val tempDir = Files.createTempDirectory("prefs-axes-swapped")
+        try {
+            tempDir.resolve("preferences.json").toFile().writeText("""{"lastSelectedGradeScaleId":"s","gradingAutoAdvance":false}""")
+            val dao = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertEquals(false, dao.getGradingAxesSwapped().first())
+            assertEquals(false, dao.getGradingAutoAdvance().first())
+
+            assertTrue(dao.setGradingAxesSwapped(true).isSome())
+            val reopened = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertEquals(true, reopened.getGradingAxesSwapped().first())
+            assertEquals(false, reopened.getGradingAutoAdvance().first())
+            assertEquals("s", reopened.getLastSelectedGradeScaleId().first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
 }

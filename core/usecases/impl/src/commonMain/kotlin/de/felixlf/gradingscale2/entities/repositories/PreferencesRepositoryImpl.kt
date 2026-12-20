@@ -21,4 +21,8 @@ internal class PreferencesRepositoryImpl(private val preferencesDao: Preferences
     override fun getGradingAutoAdvance(): Flow<Boolean> = preferencesDao.getGradingAutoAdvance()
 
     override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> = preferencesDao.setGradingAutoAdvance(enabled)
+
+    override fun getGradingAxesSwapped(): Flow<Boolean> = preferencesDao.getGradingAxesSwapped()
+
+    override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> = preferencesDao.setGradingAxesSwapped(swapped)
 }

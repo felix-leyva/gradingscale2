@@ -37,12 +37,15 @@ internal object GradeStudentUIStateBuilder {
             isUnavailable = results == null,
             evaluationName = evaluation.name,
             groupName = evaluation.groupName,
+            rubricName = results?.rubric?.name.orEmpty(),
+            gradeScaleName = results?.gradeScale?.gradeScaleName.orEmpty(),
             studentId = input.studentId,
             studentName = student?.name,
             position = index + 1,
             students = StudentStatusItems.of(evaluation, results),
             sheet = input.sheet,
             autoAdvance = input.autoAdvance,
+            axesSwapped = input.axesSwapped,
         )
         return if (results == null || student == null) header else gradingState(header, results, student.id, input)
     }
@@ -63,6 +66,7 @@ internal object GradeStudentUIStateBuilder {
             .toImmutableList()
         return header.copy(
             criteria = criteria,
+            grid = GradingGridBuilder.build(criteria, input.axesSwapped),
             result = GradingResultSummaryBuilder.build(results.rubric, result),
             levelSheet = levelSheet(input.sheet, criteria, leafBuilder, results),
             saveStatus = PendingGrades.statusFor(studentId, results, input.pending),
@@ -78,6 +82,8 @@ internal object GradeStudentUIStateBuilder {
             weightText = main.weight.fractionToPercentText(),
             isGradedDirectly = main.isLeaf,
             isComplete = mainResult.isComplete,
+            gradedCount = mainResult.gradedCount,
+            totalCount = mainResult.totalCount,
             subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.gradedPercentText(),
             subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
             leaves = leafCriteria.zip(mainResult.leaves, leafBuilder::build).toImmutableList(),

@@ -13,24 +13,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_missing
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_criteria
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_student_missing
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_unavailable
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateless phone grading screen (boards 3 and 32): header, one grey card per main criterion, the result bar, and the
@@ -63,7 +54,7 @@ internal fun GradeStudentPhoneContent(
             when {
                 uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 uiState.showsGrading -> CriteriaList(uiState, onCommand)
-                else -> CentredMessage(messageFor(uiState), Modifier.align(Alignment.Center))
+                else -> GradingStateMessage(uiState, Modifier.align(Alignment.Center))
             }
         }
     }
@@ -80,24 +71,6 @@ private fun CriteriaList(uiState: GradeStudentUIState, onCommand: (GradeStudentC
             GradingCriterionCard(item = item, onOpenLeaf = { onCommand(GradeStudentCommand.OpenLevelSheet(it)) })
         }
     }
-}
-
-@Composable
-private fun CentredMessage(message: StringResource, modifier: Modifier) {
-    Text(
-        text = stringResource(message),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = modifier.padding(32.dp),
-    )
-}
-
-private fun messageFor(uiState: GradeStudentUIState): StringResource = when {
-    uiState.isMissing -> Res.string.rubric_grading_missing
-    uiState.isUnavailable -> Res.string.rubric_grading_unavailable
-    uiState.studentName == null -> Res.string.rubric_grading_student_missing
-    else -> Res.string.rubric_grading_no_criteria
 }
 
 @Composable

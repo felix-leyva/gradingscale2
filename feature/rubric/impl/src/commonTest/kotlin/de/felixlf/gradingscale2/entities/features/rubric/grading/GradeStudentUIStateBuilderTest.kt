@@ -28,7 +28,10 @@ class GradeStudentUIStateBuilderTest {
         sheet: GradingSheet? = null,
         autoAdvance: Boolean = true,
         pending: List<PendingGrade> = emptyList(),
-    ) = GradeStudentUIStateBuilder.build(GradingStateInput(stored, results, studentId, sheet, autoAdvance, pending.toImmutableList()))
+        axesSwapped: Boolean = false,
+    ) = GradeStudentUIStateBuilder.build(
+        GradingStateInput(stored, results, studentId, sheet, autoAdvance, pending.toImmutableList(), axesSwapped = axesSwapped),
+    )
 
     private fun loaded(grades: List<CriterionGrade>, results: EvaluationResults = GradingTestFixtures.results(grades)) =
         GradingResults.Loaded(results)
@@ -316,5 +319,41 @@ class GradeStudentUIStateBuilderTest {
         assertEquals(1, state.position)
         assertFalse(state.canSwitchStudent)
         assertTrue(state.canOpenStudentSheet)
+    }
+
+    @Test
+    fun builder_desktopFields() {
+        val lena = build()
+        assertEquals("Oral exam", lena.rubricName)
+        assertEquals("German grades 1–6", lena.gradeScaleName)
+        assertFalse(lena.axesSwapped)
+        assertEquals(false, lena.grid?.axesSwapped)
+        val swapped = build(axesSwapped = true)
+        assertTrue(swapped.axesSwapped)
+        assertEquals(true, swapped.grid?.axesSwapped)
+        assertEquals(listOf(2 to 2, 1 to 3, 0 to 1), lena.criteria.map { it.gradedCount to it.totalCount })
+        assertEquals(listOf("60", "40", "25", "50", "25", "30"), lena.criteria.flatMap { c -> c.leaves.map { it.weightText } })
+        // The unknown student still has the subtitle parts: only the grid needs a student.
+        assertEquals("Oral exam", build(studentId = "gone").rubricName)
+    }
+
+    @Test
+    fun builder_gridOnlyWhileGrading() {
+        val empty = GradingTestFixtures.rubric.copy(criteria = persistentListOf(), descriptors = persistentListOf())
+        assertNull(build(stored = StoredEvaluation.Loading).grid)
+        assertNull(build(stored = StoredEvaluation.Missing).grid)
+        assertNull(build(results = GradingResults.Unavailable).grid)
+        assertEquals("", build(results = GradingResults.Unavailable).rubricName)
+        assertNull(build(studentId = "gone").grid)
+        assertNull(build(results = loaded(emptyList(), GradingTestFixtures.results(emptyList(), empty))).grid)
+        assertEquals(8, build().grid?.rows?.size)
+    }
+
+    @Test
+    fun uiState_hasPhoneOnlySheet() {
+        assertTrue(build(sheet = GradingSheet.Level("conj", "")).hasPhoneOnlySheet)
+        assertTrue(build(sheet = GradingSheet.Calculation).hasPhoneOnlySheet)
+        assertFalse(build(sheet = GradingSheet.Students).hasPhoneOnlySheet)
+        assertFalse(build(sheet = null).hasPhoneOnlySheet)
     }
 }

@@ -21,6 +21,7 @@ internal object GradingResultSummaryBuilder {
             gradeName = gradeName,
             gradeBadgeText = gradeName?.let(::gradeBadgeText),
             rows = rubric.criteria.zip(result.mainCriteria, ::row).toImmutableList(),
+            totalWeightText = rubric.criteria.sumOf { it.weight }.fractionToPercentText(),
         )
     }
 
