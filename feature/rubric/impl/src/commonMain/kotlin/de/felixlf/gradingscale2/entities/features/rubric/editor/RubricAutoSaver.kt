@@ -1,0 +1,76 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * Serialises the editor's writes so the database always ends at the latest working copy:
+ * - edits within [debounceMillis] collapse into one write, because each write re-syncs the whole aggregate;
+ * - writes never overlap (Mutex), and a started write is never cancelled (NonCancellable), so a slow write cannot land
+ *   after a newer one and a new edit cannot abort a write half-way;
+ * - a copy whose write failed stays dirty; the next submit or [flush] writes it again;
+ * - [flush] lets Back / Duplicate / Use for evaluation wait for the last write before the entry's scope is cancelled.
+ * Coroutines start only from [submit] / [flush], never in init. Confined to the UIModel's single-threaded dispatcher.
+ */
+internal class RubricAutoSaver(
+    private val scope: CoroutineScope,
+    private val debounceMillis: Long,
+    private val write: suspend (Rubric) -> Boolean,
+) {
+    private val mutableStatus = MutableStateFlow(SaveStatus.Saved)
+    val status: StateFlow<SaveStatus> = mutableStatus.asStateFlow()
+
+    private val writeLock = Mutex()
+    private var dirty: Rubric? = null
+    private var debounceJob: Job? = null
+
+    /** Latest-wins: marks [rubric] as the dirty copy and restarts the debounce. */
+    fun submit(rubric: Rubric) {
+        dirty = rubric
+        mutableStatus.value = SaveStatus.Pending
+        debounceJob?.cancel()
+        debounceJob = scope.launch {
+            delay(debounceMillis)
+            withContext(NonCancellable) { writeDirty(untilClean = false) }
+        }
+    }
+
+    /**
+     * Cancels the debounce and writes the dirty copy now (including one whose earlier write failed), after any write in
+     * flight; repeats while a newer copy arrived during the write. True only when the last write succeeded and nothing
+     * is dirty; false after the first failed write (one attempt per call, no retry loop).
+     */
+    suspend fun flush(): Boolean {
+        debounceJob?.cancel()
+        return writeDirty(untilClean = true)
+    }
+
+    private suspend fun writeDirty(untilClean: Boolean): Boolean = writeLock.withLock { writeNext(untilClean) }
+
+    private tailrec suspend fun writeNext(untilClean: Boolean): Boolean {
+        val copy = dirty ?: return finish(succeeded = true, attempted = null)
+        val succeeded = write(copy)
+        if (succeeded && dirty === copy) dirty = null
+        return if (succeeded && untilClean && dirty != null) writeNext(untilClean) else finish(succeeded, copy)
+    }
+
+    /** A newer submit that arrived during the write keeps its own pending debounce, so it reads as Pending. */
+    private fun finish(succeeded: Boolean, attempted: Rubric?): Boolean {
+        mutableStatus.value = when {
+            dirty == null -> SaveStatus.Saved
+            !succeeded && dirty === attempted -> SaveStatus.Failed
+            else -> SaveStatus.Pending
+        }
+        return succeeded
+    }
+}

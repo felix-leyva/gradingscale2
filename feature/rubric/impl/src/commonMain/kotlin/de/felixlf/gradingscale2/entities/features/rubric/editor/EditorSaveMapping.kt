@@ -1,0 +1,18 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricDraft
+import kotlinx.collections.immutable.ImmutableList
+
+/** What the editor writes for its working copy. isDraft is kept as stored: editing never publishes a draft (OQ-12). */
+internal object EditorSaveMapping {
+    /**
+     * With a known scale, descriptors are pruned to leaf × active levels (toRubricForSave). Without one (the stored scale
+     * was deleted) the stored levels and descriptors are written back unchanged until the teacher picks a scale.
+     */
+    fun rubricForSave(draft: RubricDraft, scales: ImmutableList<GradeScale>?): Rubric =
+        scales?.firstOrNull { it.id == draft.rubric.gradeScaleId }
+            ?.let { draft.toRubricForSave(it, isDraft = draft.rubric.isDraft) }
+            ?: draft.rubric
+}

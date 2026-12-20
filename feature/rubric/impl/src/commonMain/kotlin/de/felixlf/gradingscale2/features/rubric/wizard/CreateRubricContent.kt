@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_scale_sheet_subtitle
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
@@ -13,6 +15,7 @@ import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLa
 import de.felixlf.gradingscale2.features.rubric.components.share.GradeShareOverlay
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateless wizard: phone or desktop scaffold plus the leave sheet / dialog, the phone scale sheet and the pie
@@ -76,6 +79,7 @@ private fun WizardDialogs(
             GradeScaleSheet(
                 gradeScales = uiState.gradeScales,
                 selectedId = uiState.gradeScale?.id,
+                subtitle = stringResource(Res.string.rubric_wizard_scale_sheet_subtitle),
                 onSelect = { onCommand(CreateRubricCommand.SelectGradeScale(it)) },
                 onDismiss = { onOverlayChange(null) },
             )

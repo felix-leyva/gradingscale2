@@ -87,6 +87,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricIdGenerator
+import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
@@ -135,6 +137,7 @@ val usecasesModule = module {
     single<GetRubricsUseCaseImpl>() bind GetRubricsUseCase::class
     single<GetRubricUseCaseImpl>() bind GetRubricUseCase::class
     single<UpsertRubricUseCaseImpl>() bind UpsertRubricUseCase::class
+    single<SaveEditedRubricUseCaseImpl>() bind SaveEditedRubricUseCase::class
     single<DeleteRubricUseCaseImpl>() bind DeleteRubricUseCase::class
     single<DuplicateRubricUseCaseImpl>() bind DuplicateRubricUseCase::class
     single<GetRubricUsageUseCaseImpl>() bind GetRubricUsageUseCase::class

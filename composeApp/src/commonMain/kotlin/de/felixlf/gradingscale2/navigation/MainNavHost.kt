@@ -112,7 +112,18 @@ fun MainNavHost(
             }
             entry<EditRubricRoute> { route ->
                 val editRubricEntry = koinInject<EditRubricScreenEntry>()
-                PersistentScaffold { editRubricEntry(route.rubricId, Modifier.padding(it), appNavController::pop) }
+                // The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this
+                // entry shows none. onOpenRubric answers an async UIModel event (Duplicate finished), not a tap: no
+                // resumed guard, like onRubricSaved above. Evaluations (#21) will pass onUseForEvaluation.
+                PersistentScaffold(snackbarHost = {}) {
+                    editRubricEntry(
+                        route.rubricId,
+                        Modifier.padding(it),
+                        appNavController::pop,
+                        { rubricId -> appNavController.replaceTop(EditRubricRoute(rubricId)) },
+                        null,
+                    )
+                }
             }
         },
     )

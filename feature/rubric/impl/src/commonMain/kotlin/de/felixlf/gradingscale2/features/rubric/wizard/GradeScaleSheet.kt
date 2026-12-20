@@ -10,12 +10,13 @@ import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableList
 
-/** Phone scale picker; a pick closes the sheet in the same gesture (board behaviour). */
+/** Phone scale picker of the wizard and the editor; a pick closes the sheet in the same gesture (board behaviour). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun GradeScaleSheet(
     gradeScales: ImmutableList<GradeScale>,
     selectedId: String?,
+    subtitle: String?,
     onSelect: (gradeScaleId: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -30,6 +31,7 @@ internal fun GradeScaleSheet(
         GradeScaleSheetContent(
             gradeScales = gradeScales,
             selectedId = selectedId,
+            subtitle = subtitle,
             onSelect = { id ->
                 onSelect(id)
                 onDismiss()
