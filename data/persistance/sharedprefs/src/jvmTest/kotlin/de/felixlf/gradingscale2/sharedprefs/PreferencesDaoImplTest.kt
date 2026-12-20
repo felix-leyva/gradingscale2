@@ -90,9 +90,86 @@ class PreferencesDaoImplTest {
 
             val store = createJvmPreferenceStore(resolvedDir)
             val dao = PreferencesDaoImpl(store)
-            assertEquals("legacy-scale-id", dao.getLastSelectedGradeScaleId().first(), "A3-16: Must migrate existing preferences.json from versioned folder")
+            assertEquals(
+                "legacy-scale-id",
+                dao.getLastSelectedGradeScaleId().first(),
+                "A3-16: Must migrate existing preferences.json from versioned folder",
+            )
         } finally {
             tempRoot.toFile().deleteRecursively()
+        }
+    }
+
+    private fun inMemoryDao(initial: AppPreferences? = null): PreferencesDaoImpl {
+        var stored: AppPreferences? = initial
+        val codec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                stored = value
+            }
+
+            override suspend fun decode(): AppPreferences? = stored
+        }
+        return PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = codec))
+    }
+
+    @Test
+    fun gradingAutoAdvance_defaultStore_isTrue() = runTest {
+        assertEquals(true, inMemoryDao().getGradingAutoAdvance().first())
+    }
+
+    @Test
+    fun gradingAutoAdvance_persistsFalse_andKeepsTheSelectedScale() = runTest {
+        val sut = inMemoryDao()
+        assertTrue(sut.setLastSelectedGradeScaleId("scale-1").isSome())
+
+        assertTrue(sut.setGradingAutoAdvance(false).isSome())
+
+        assertEquals(false, sut.getGradingAutoAdvance().first())
+        assertEquals("scale-1", sut.getLastSelectedGradeScaleId().first())
+
+        assertTrue(sut.setLastSelectedGradeScaleId("scale-2").isSome())
+        assertEquals(false, sut.getGradingAutoAdvance().first())
+    }
+
+    @Test
+    fun gradingAutoAdvance_storeWithoutValue_readsTrue() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) = Unit
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(codec = failingCodec))
+        assertEquals(true, sut.getGradingAutoAdvance().first())
+    }
+
+    @Test
+    fun gradingAutoAdvance_returnsNone_whenStoreEncodeThrows() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                throw IllegalStateException("Disk full")
+            }
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
+        assertTrue(sut.setGradingAutoAdvance(false).isNone())
+    }
+
+    @Test
+    fun gradingAutoAdvance_fileWrittenBeforeTheKeyExisted_decodesToTrue() = runTest {
+        val tempDir = Files.createTempDirectory("prefs-auto-advance")
+        try {
+            tempDir.resolve("preferences.json").toFile().writeText("""{"lastSelectedGradeScaleId":"s"}""")
+            val dao = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertEquals(true, dao.getGradingAutoAdvance().first())
+            assertEquals("s", dao.getLastSelectedGradeScaleId().first())
+
+            assertTrue(dao.setGradingAutoAdvance(false).isSome())
+            val reopened = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertEquals(false, reopened.getGradingAutoAdvance().first())
+            assertEquals("s", reopened.getLastSelectedGradeScaleId().first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
         }
     }
 }

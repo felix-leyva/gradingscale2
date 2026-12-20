@@ -40,6 +40,8 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
@@ -52,6 +54,8 @@ import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
@@ -132,6 +136,8 @@ val usecasesModule = module {
     single<UpsertWeightedGradeUseCaseImpl>() bind UpsertWeightedGradeUseCase::class
     single<GetLastSelectedGradeScaleIdUseCaseImpl>() bind GetLastSelectedGradeScaleIdUseCase::class
     single<SetLastSelectedGradeScaleIdUseCaseImpl>() bind SetLastSelectedGradeScaleIdUseCase::class
+    single<GetGradingAutoAdvanceUseCaseImpl>() bind GetGradingAutoAdvanceUseCase::class
+    single<SetGradingAutoAdvanceUseCaseImpl>() bind SetGradingAutoAdvanceUseCase::class
     single<TrackErrorUseCaseImpl>() bind TrackErrorUseCase::class
 
     // Rubric use cases

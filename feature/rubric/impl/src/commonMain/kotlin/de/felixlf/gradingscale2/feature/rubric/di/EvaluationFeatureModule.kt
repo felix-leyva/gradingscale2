@@ -6,13 +6,17 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIM
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModelImpl
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
@@ -29,7 +33,7 @@ import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.viewModel
 
-/** Evaluations (#21): list, evaluation with its students, grading destination. Own file: RubricFeatureModule is full. */
+/** Evaluations (#21): list, evaluation with its students, grading (#22). Own file: RubricFeatureModule is full. */
 internal val evaluationFeatureModule = module {
     factory { create(::provideEvaluationListUIModel) } bind EvaluationListUIModel::class
     factory { create(::provideEvaluationUIModel) } bind EvaluationUIModel::class
@@ -95,7 +99,19 @@ private fun provideEvaluationUIModel(
 private fun provideGradeStudentUIModel(
     dispatcherProvider: DispatcherProvider,
     getEvaluation: GetEvaluationUseCase,
+    getEvaluationResults: GetEvaluationResultsUseCase,
+    setCriterionGrade: SetCriterionGradeUseCase,
+    clearCriterionGrade: ClearCriterionGradeUseCase,
+    getGradingAutoAdvance: GetGradingAutoAdvanceUseCase,
+    setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
+    showSnackbar: ShowSnackbarUseCase,
 ): GradeStudentUIModelImpl = GradeStudentUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getEvaluation = getEvaluation,
+    getEvaluationResults = getEvaluationResults,
+    setCriterionGrade = setCriterionGrade,
+    clearCriterionGrade = clearCriterionGrade,
+    getGradingAutoAdvance = getGradingAutoAdvance,
+    setGradingAutoAdvance = setGradingAutoAdvance,
+    showSnackbar = showSnackbar,
 )

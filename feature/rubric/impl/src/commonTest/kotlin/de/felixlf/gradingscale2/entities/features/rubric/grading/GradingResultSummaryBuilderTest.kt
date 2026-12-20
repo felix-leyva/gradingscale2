@@ -1,0 +1,90 @@
+package de.felixlf.gradingscale2.entities.features.rubric.grading
+
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.ANNA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.JONAS
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.PAUL
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.rubric
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class GradingResultSummaryBuilderTest {
+    private val results = GradingTestFixtures.results()
+
+    private fun summary(studentId: String, results: EvaluationResults = this.results, rubric: Rubric = GradingTestFixtures.rubric) =
+        GradingResultSummaryBuilder.build(rubric, results.resultForStudent(studentId)!!.result)
+
+    private fun GradingCalculationRow.texts() = listOf(subtotalGradeName, subtotalPercentText, pointsText)
+
+    @Test
+    fun summary_lena_isProvisionalWithPointsForCompleteMainsOnly() {
+        val lena = summary(LENA)
+        assertFalse(lena.isFinal)
+        assertEquals(3, lena.gradedCount)
+        assertEquals(6, lena.totalCount)
+        assertEquals("91", lena.percentText)
+        assertEquals("2", lena.gradeName)
+        assertEquals("2", lena.gradeBadgeText)
+        assertFalse(lena.showsFullGradeName)
+        assertEquals(listOf("vocab", "grammar", "exec"), lena.rows.map { it.criterionId })
+        assertEquals(listOf("Vocabulary", "Grammar", "Execution"), lena.rows.map { it.name })
+        assertEquals(listOf("30", "40", "30"), lena.rows.map { it.weightText })
+        // Vocabulary 0.9199999999999999 is grade 1 only thanks to THRESHOLD_EPSILON.
+        assertEquals(listOf("1", "92", "27.6"), lena.rows[0].texts())
+        assertEquals(listOf(null, null, null), lena.rows[1].texts())
+        assertEquals(1 to 3, lena.rows[1].gradedCount to lena.rows[1].totalCount)
+        assertEquals(listOf(null, null, null), lena.rows[2].texts())
+        assertEquals(0 to 1, lena.rows[2].gradedCount to lena.rows[2].totalCount)
+        assertEquals(listOf(true, false, false), lena.rows.map { it.isComplete })
+    }
+
+    @Test
+    fun summary_anna_isFinalAndThePointsAddUpToTheResult() {
+        val anna = summary(ANNA)
+        assertTrue(anna.isFinal)
+        assertEquals(6, anna.gradedCount)
+        assertEquals("87.7", anna.percentText)
+        assertEquals("2", anna.gradeBadgeText)
+        assertEquals(listOf("2", "90", "27"), anna.rows[0].texts())
+        assertEquals(listOf("3", "79.75", "31.9"), anna.rows[1].texts())
+        assertEquals(listOf("1", "96", "28.8"), anna.rows[2].texts())
+    }
+
+    @Test
+    fun summary_jonas() {
+        val jonas = summary(JONAS)
+        assertEquals("74.15", jonas.percentText)
+        assertEquals("3", jonas.gradeBadgeText)
+        assertEquals(listOf("3", "73.5", "22.05"), jonas.rows[0].texts())
+        assertEquals(listOf("4", "65.75", "26.3"), jonas.rows[1].texts())
+        assertEquals(listOf("2", "86", "25.8"), jonas.rows[2].texts())
+    }
+
+    @Test
+    fun summary_nothingGraded_hasNoNumbers() {
+        val paul = summary(PAUL)
+        assertFalse(paul.isFinal)
+        assertEquals(0, paul.gradedCount)
+        assertNull(paul.percentText)
+        assertNull(paul.gradeName)
+        assertNull(paul.gradeBadgeText)
+        assertFalse(paul.showsFullGradeName)
+        assertTrue(paul.rows.all { it.pointsText == null && it.subtotalPercentText == null && it.gradedCount == 0 })
+    }
+
+    @Test
+    fun summary_kmk_badgeIsTheFirstWordOfTheGradeName() {
+        val kmkRubric = rubric.copy(gradeScaleId = "kmk")
+        val grades = GradingTestFixtures.annaGrades.map { it.copy(levelKey = "kmk-15 (1+)") }
+        val kmk = summary(ANNA, GradingTestFixtures.results(grades, kmkRubric, GradingTestFixtures.kmk), kmkRubric)
+        assertEquals("15 (1+)", kmk.gradeName)
+        assertEquals("15", kmk.gradeBadgeText)
+        assertTrue(kmk.showsFullGradeName)
+        assertEquals("97.5", kmk.percentText)
+    }
+}

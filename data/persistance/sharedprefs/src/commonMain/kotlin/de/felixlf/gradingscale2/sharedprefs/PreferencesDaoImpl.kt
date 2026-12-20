@@ -15,4 +15,10 @@ class PreferencesDaoImpl(
     override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(lastSelectedGradeScaleId = gradeScaleId) }
     }
+
+    override fun getGradingAutoAdvance(): Flow<Boolean> = preferencesStore.updates.map { it?.gradingAutoAdvance ?: true }
+
+    override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> = Option.catch {
+        preferencesStore.update { (it ?: AppPreferences.default).copy(gradingAutoAdvance = enabled) }
+    }
 }

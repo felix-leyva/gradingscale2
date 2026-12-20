@@ -1,45 +1,169 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationSnackbars
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-/** One flow from the stored evaluation; the requested ids live in a StateFlow, so an equal Load never re-subscribes. */
+/**
+ * Thin flow + command router of the grading screen: the store is the only source of truth for grades (every choice is
+ * written at once through [GradeWriter]); rules live in GradingSheetTransitions, PendingGrades, StudentCycle and
+ * GradeStudentUIStateBuilder. Stored evaluation and results are stateIn flows shared with uiState, so sendCommand reads
+ * them synchronously (#21 pattern). Switching students happens in place (OQ-7): the route's student is only the start.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class GradeStudentUIModelImpl(
     override val scope: CoroutineScope,
-    private val getEvaluation: GetEvaluationUseCase,
+    getEvaluation: GetEvaluationUseCase,
+    getEvaluationResults: GetEvaluationResultsUseCase,
+    setCriterionGrade: SetCriterionGradeUseCase,
+    clearCriterionGrade: ClearCriterionGradeUseCase,
+    getGradingAutoAdvance: GetGradingAutoAdvanceUseCase,
+    private val setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
+    showSnackbar: ShowSnackbarUseCase,
 ) : GradeStudentUIModel {
     private val request = MutableStateFlow<GradeStudentCommand.Load?>(null)
+    private val selectedStudentId = MutableStateFlow<String?>(null)
+    private val sheet = MutableStateFlow<GradingSheet?>(null)
 
-    override val uiState: StateFlow<GradeStudentUIState> = request
-        .filterNotNull()
-        .flatMapLatest { load -> getEvaluation(load.evaluationId).map { stateOf(it, load.studentId) } }
+    /** null = untouched on this screen: the remembered preference applies (default-until-edited). */
+    private val autoAdvanceOverride = MutableStateFlow<Boolean?>(null)
+    private val snackbars = EvaluationSnackbars(scope, showSnackbar)
+    private val writer = GradeWriter(setCriterionGrade, clearCriterionGrade, ::loadedResults) {
+        snackbars.show(Res.string.rubric_grading_save_failed)
+    }
+    private val writeCommands = GradingWriteCommands(scope, writer, sheet) { autoAdvanceOverride.value ?: autoAdvancePreference.value }
+    private val evaluationId: Flow<String> = request.filterNotNull().map { it.evaluationId }.distinctUntilChanged()
+
+    private val stored: StateFlow<StoredEvaluation> = evaluationId
+        .flatMapLatest { id -> getEvaluation(id) }
+        .map { evaluation -> evaluation?.let(StoredEvaluation::Found) ?: StoredEvaluation.Missing }
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), StoredEvaluation.Loading)
+
+    private val results: StateFlow<GradingResults> = evaluationId
+        .flatMapLatest { id -> getEvaluationResults(id) }
+        .map { results -> results?.let(GradingResults::Loaded) ?: GradingResults.Unavailable }
+        // Before stateIn publishes the value, so a completion reading results.value never misses a prune.
+        .onEach { (it as? GradingResults.Loaded)?.let { loaded -> writer.prune(loaded.results) } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GradingResults.Loading)
+
+    private val autoAdvancePreference: StateFlow<Boolean> = getGradingAutoAdvance()
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), true)
+
+    private val inputs: Flow<GradingStateInput> = combine(
+        stored,
+        results,
+        combine(selectedStudentId, sheet, ::Selection),
+        combine(autoAdvanceOverride, autoAdvancePreference) { override, preference -> override ?: preference },
+        writer.pending,
+    ) { stored, results, selection, autoAdvance, pending ->
+        GradingStateInput(stored, results, selection.studentId, selection.sheet, autoAdvance, pending.values)
+    }
+
+    override val uiState: StateFlow<GradeStudentUIState> = inputs
+        .map(GradeStudentUIStateBuilder::build)
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GradeStudentUIState.Loading)
 
     override fun sendCommand(command: GradeStudentCommand) {
         when (command) {
-            is GradeStudentCommand.Load -> request.value = command
+            is GradeStudentCommand.Load -> load(command)
+            is GradeStudentCommand.SelectStudent -> selectStudent(command.studentId)
+            GradeStudentCommand.PreviousStudent -> stepStudent(step = -1)
+            GradeStudentCommand.NextStudent -> stepStudent(step = 1)
+            is GradeStudentCommand.OpenLevelSheet -> openLevelSheet(command.criterionId)
+            GradeStudentCommand.OpenStudentSheet -> openSheet(GradingSheet.Students)
+            GradeStudentCommand.OpenCalculationSheet -> openSheet(GradingSheet.Calculation)
+            GradeStudentCommand.CloseSheet -> sheet.value = null
+            is GradeStudentCommand.ChooseLevel -> chooseLevel(command)
+            is GradeStudentCommand.SetExactPercentText -> setExactPercentText(command.text)
+            GradeStudentCommand.ApplyExactPercent -> applyExactPercent()
+            is GradeStudentCommand.ClearGrade -> currentTarget(command.criterionId)?.let(writeCommands::clear)
+            is GradeStudentCommand.SetAutoAdvance -> setAutoAdvance(command.enabled)
         }
     }
 
-    private fun stateOf(evaluation: Evaluation?, studentId: String): GradeStudentUIState = if (evaluation == null) {
-        GradeStudentUIState(isLoading = false, isMissing = true)
-    } else {
-        GradeStudentUIState(
-            isLoading = false,
-            evaluationName = evaluation.name,
-            studentName = evaluation.students.firstOrNull { it.id == studentId }?.name,
-        )
+    /** Seeds the student only when the request changes: a recreated screen re-sends the route's Load. */
+    private fun load(command: GradeStudentCommand.Load) {
+        val previous = request.value
+        if (previous == command) return
+        if (previous != null && previous.evaluationId != command.evaluationId) writer.reset()
+        selectedStudentId.value = command.studentId
+        sheet.value = null
+        request.value = command
     }
+
+    private fun selectStudent(studentId: String) {
+        val results = loadedResults() ?: return
+        if (results.evaluation.students.none { it.id == studentId }) return
+        selectedStudentId.value = studentId
+        sheet.value = null
+    }
+
+    private fun stepStudent(step: Int) {
+        val studentIds = loadedResults()?.evaluation?.students?.map { it.id }?.toImmutableList() ?: return
+        if (studentIds.size < 2) return
+        selectedStudentId.value = StudentCycle.neighbour(studentIds, selectedStudentId.value.orEmpty(), step)
+        sheet.value = null
+    }
+
+    private fun openSheet(target: GradingSheet) {
+        if (loadedResults() != null) sheet.value = target
+    }
+
+    private fun openLevelSheet(criterionId: String) {
+        val target = currentTarget(criterionId) ?: return
+        sheet.value = GradingSheet.Level(criterionId, GradingSheetTransitions.prefill(target.storedGrade))
+    }
+
+    private fun chooseLevel(command: GradeStudentCommand.ChooseLevel) {
+        currentTarget(command.criterionId)?.let { writeCommands.chooseLevel(it, command.levelKey) }
+    }
+
+    private fun setExactPercentText(text: String) {
+        sheet.update { (it as? GradingSheet.Level)?.copy(percentText = text) ?: it }
+    }
+
+    private fun applyExactPercent() {
+        val open = sheet.value as? GradingSheet.Level ?: return
+        currentTarget(open.criterionId)?.let { writeCommands.applyExactPercent(it, open.percentText) }
+    }
+
+    private fun setAutoAdvance(enabled: Boolean) {
+        autoAdvanceOverride.value = enabled
+        scope.launch { setGradingAutoAdvance(enabled) }
+    }
+
+    /** Loaded results of the requested evaluation, else null (loading, unavailable, or the previous evaluation's). */
+    private fun loadedResults(): EvaluationResults? = (results.value as? GradingResults.Loaded)?.results
+        ?.takeIf { it.evaluation.id == request.value?.evaluationId }
+
+    private fun currentTarget(criterionId: String): GradingCommandTarget? =
+        loadedResults()?.let { GradingCommandTarget.of(it, selectedStudentId.value, criterionId) }
+
+    private data class Selection(val studentId: String?, val sheet: GradingSheet?)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

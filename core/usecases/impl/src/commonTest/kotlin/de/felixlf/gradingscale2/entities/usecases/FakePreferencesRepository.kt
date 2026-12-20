@@ -1,0 +1,37 @@
+package de.felixlf.gradingscale2.entities.usecases
+
+import arrow.core.None
+import arrow.core.Option
+import arrow.core.Some
+import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** In-memory PreferencesRepository shared by the preference use case tests; [shouldFail] makes every setter return None. */
+internal class FakePreferencesRepository : PreferencesRepository {
+    val flow = MutableStateFlow<String?>(null)
+    val autoAdvance = MutableStateFlow(true)
+    var shouldFail = false
+    var savedId: String? = null
+
+    override fun getLastSelectedGradeScaleId(): Flow<String?> = flow
+
+    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> {
+        savedId = gradeScaleId
+        return if (shouldFail) {
+            None
+        } else {
+            flow.value = gradeScaleId
+            Some(Unit)
+        }
+    }
+
+    override fun getGradingAutoAdvance(): Flow<Boolean> = autoAdvance
+
+    override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> = if (shouldFail) {
+        None
+    } else {
+        autoAdvance.value = enabled
+        Some(Unit)
+    }
+}

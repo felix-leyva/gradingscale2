@@ -1,0 +1,122 @@
+package de.felixlf.gradingscale2.features.rubric.grading
+
+import androidx.compose.runtime.Composable
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_hint
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_invalid
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_preview_grade
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_preview_level
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_suffix
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_grade_line
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_grade
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_not_graded
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_graded
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_saved
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_option_entered
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_option_fallback
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_option_grade
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_option_level
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_option_range
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_position
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_progress
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_saved
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_saving
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_subtotal
+import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafChoice
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOption
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
+import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import org.jetbrains.compose.resources.stringResource
+
+private const val SEPARATOR = " · "
+
+/** Header subtitle "Spanish oral exam · 9b · 3 of 6" (board): blank name or group parts are dropped. */
+@Composable
+internal fun gradingSubtitle(uiState: GradeStudentUIState): String {
+    val position = uiState.position.takeIf { it > 0 }?.let { stringResource(Res.string.rubric_grading_position, it, uiState.studentCount) }
+    return listOfNotNull(uiState.evaluationName.ifBlank { null }, uiState.groupName.ifBlank { null }, position).joinToString(SEPARATOR)
+}
+
+/** A blank student or evaluation name reads "Name missing" (OQ-12 of #21). */
+@Composable
+internal fun nameOrMissing(name: String): String = name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }
+
+/** "3 of 6 graded · saved" in the result bar. */
+@Composable
+internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: GradingSaveStatus): String {
+    val saveText = when (saveStatus) {
+        GradingSaveStatus.Saved -> stringResource(Res.string.rubric_grading_saved)
+        GradingSaveStatus.Saving -> stringResource(Res.string.rubric_grading_saving)
+        GradingSaveStatus.Failed -> stringResource(Res.string.rubric_grading_not_saved)
+    }
+    val graded = stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount)
+    return stringResource(Res.string.rubric_grading_progress, graded, saveText)
+}
+
+/** "Grade 1 · 92%"; the grade part is "–" when the scale has no band for the subtotal. */
+@Composable
+internal fun gradingSubtotalText(gradeName: String?, percentText: String): String =
+    stringResource(Res.string.rubric_grading_subtotal, gradeName ?: stringResource(Res.string.rubric_grading_no_value), percentText)
+
+/** Descriptor of the choice, with " · 88%" when graded with an exact value. */
+@Composable
+internal fun choiceText(choice: GradingLeafChoice): String =
+    choice.exactPercentText?.let { stringResource(Res.string.rubric_grading_exact_suffix, choice.text, it) } ?: choice.text
+
+/** Second line of a sub-criterion card: the choice, or "20% of final grade" while ungraded. */
+@Composable
+internal fun leafSummaryText(leaf: GradingLeafItem): String =
+    leaf.choice?.let { choiceText(it) } ?: stringResource(Res.string.rubric_grading_share, leaf.shareText)
+
+/** Second line of a directly graded main: "Grade 1" (custom levels: the level name) or "Not graded yet". */
+@Composable
+internal fun directGradeLine(choice: GradingLeafChoice?): String = when {
+    choice == null -> stringResource(Res.string.rubric_grading_not_graded)
+    choice.isGradeLevel -> stringResource(Res.string.rubric_grading_grade_line, choice.levelName)
+    else -> choice.levelName
+}
+
+/** Board aria-label "Grade Conjugation: not graded yet" / "…: grade 2". */
+@Composable
+internal fun leafContentDescription(leaf: GradingLeafItem): String {
+    val state = leaf.choice?.let { stringResource(Res.string.rubric_grading_leaf_cd_grade, it.badgeText) }
+        ?: stringResource(Res.string.rubric_grading_leaf_cd_not_graded)
+    return stringResource(Res.string.rubric_grading_leaf_cd, nameOrMissing(leaf.name), state)
+}
+
+/**
+ * Option line: "Grade 1 · 92–100%", "From the grade scale · 30–49%" (blank descriptor), custom "Excellent · 80–100%"
+ * or only the range when the custom level name is already the text; " · entered 88%" when chosen with an exact value.
+ */
+@Composable
+internal fun optionLineText(option: GradingLevelOption): String {
+    val line = when {
+        option.isGradeLevel && option.isFallback ->
+            stringResource(Res.string.rubric_grading_option_fallback, option.startPercent, option.endPercent)
+        option.isGradeLevel ->
+            stringResource(Res.string.rubric_grading_option_grade, option.levelName, option.startPercent, option.endPercent)
+        option.isFallback -> stringResource(Res.string.rubric_grading_option_range, option.startPercent, option.endPercent)
+        else -> stringResource(Res.string.rubric_grading_option_level, option.levelName, option.startPercent, option.endPercent)
+    }
+    return option.enteredPercentText?.let { stringResource(Res.string.rubric_grading_option_entered, line, it) } ?: line
+}
+
+/** Hint under the exact field: explanation, the red range error, or the level the value maps to ("= grade 3"). */
+@Composable
+internal fun exactHintText(levelSheet: GradingLevelSheet): String {
+    val preview = levelSheet.previewOption
+    return when {
+        levelSheet.percentInput is ExactPercentInput.Invalid -> stringResource(Res.string.rubric_grading_exact_invalid)
+        preview == null -> stringResource(Res.string.rubric_grading_exact_hint)
+        preview.isGradeLevel -> stringResource(Res.string.rubric_grading_exact_preview_grade, preview.levelName)
+        else -> stringResource(Res.string.rubric_grading_exact_preview_level, preview.levelName)
+    }
+}

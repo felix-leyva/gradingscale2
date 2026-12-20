@@ -17,4 +17,8 @@ internal class PreferencesRepositoryImpl(private val preferencesDao: Preferences
      */
     override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> =
         preferencesDao.setLastSelectedGradeScaleId(gradeScaleId)
+
+    override fun getGradingAutoAdvance(): Flow<Boolean> = preferencesDao.getGradingAutoAdvance()
+
+    override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> = preferencesDao.setGradingAutoAdvance(enabled)
 }
