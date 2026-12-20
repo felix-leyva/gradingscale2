@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakePreferencesRepository : PreferencesRepository {
     val flow = MutableStateFlow<String?>(null)
     val autoAdvance = MutableStateFlow(true)
+    val axesSwapped = MutableStateFlow(false)
     var shouldFail = false
     var savedId: String? = null
 
@@ -32,6 +33,15 @@ internal class FakePreferencesRepository : PreferencesRepository {
         None
     } else {
         autoAdvance.value = enabled
+        Some(Unit)
+    }
+
+    override fun getGradingAxesSwapped(): Flow<Boolean> = axesSwapped
+
+    override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> = if (shouldFail) {
+        None
+    } else {
+        axesSwapped.value = swapped
         Some(Unit)
     }
 }

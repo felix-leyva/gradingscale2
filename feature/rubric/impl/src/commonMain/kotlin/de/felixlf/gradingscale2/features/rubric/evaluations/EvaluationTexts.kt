@@ -31,13 +31,15 @@ internal fun studentsDoneText(doneCount: Int, totalCount: Int): String =
  * count only ("Class 9b · 6 students"), no students "Class 9b · No students yet".
  */
 @Composable
-internal fun evaluationSubtitle(groupName: String, studentCount: Int, doneCount: Int?): String {
-    val progress = when {
-        studentCount == 0 -> stringResource(Res.string.rubric_evaluation_no_students)
-        doneCount == null -> studentsText(studentCount)
-        else -> studentsDoneText(doneCount, studentCount)
-    }
-    return listOfNotNull(groupText(groupName), progress).joinToString(SEPARATOR)
+internal fun evaluationSubtitle(groupName: String, studentCount: Int, doneCount: Int?): String =
+    listOfNotNull(groupText(groupName), evaluationProgressText(studentCount, doneCount)).joinToString(SEPARATOR)
+
+/** "2 of 6 students done"; "6 students" while any result is unknown (doneCount null), "No students yet" without any. */
+@Composable
+internal fun evaluationProgressText(studentCount: Int, doneCount: Int?): String = when {
+    studentCount == 0 -> stringResource(Res.string.rubric_evaluation_no_students)
+    doneCount == null -> studentsText(studentCount)
+    else -> studentsDoneText(doneCount, studentCount)
 }
 
 /** The status line of boards 03 / 06: "87.7%", "3 of 6 graded" or "Not started"; null when results are unknown. */

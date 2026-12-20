@@ -21,4 +21,10 @@ internal interface PreferencesRepository {
 
     /** None when the preference could not be written; the old value then stays. */
     suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit>
+
+    /** The desktop grading grid's "Swap axes"; false when never set. */
+    fun getGradingAxesSwapped(): Flow<Boolean>
+
+    /** None when the preference could not be written; the old value then stays. */
+    suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit>
 }

@@ -464,7 +464,6 @@
     <string name="rubric_student_status_not_started">Not started</string>
     <string name="rubric_student_status_graded">%1$d of %2$d graded</string>
     <string name="rubric_grading_back_cd">Back to evaluations</string>
-    <string name="rubric_grading_placeholder">Grading this student comes with the next update.</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
     <string name="rubric_grading_previous_cd">Previous student</string>
@@ -519,4 +518,36 @@
     <string name="rubric_grading_save_failed">Couldn't save the grade. Try again.</string>
     <string name="rubric_grading_unavailable">The rubric or grading scale of this evaluation is no longer available.</string>
     <string name="rubric_grading_no_criteria">This rubric has no criteria to grade yet.</string>
+    <string name="rubric_grading_desktop_rubric">Rubric “%1$s”</string>
+    <string name="rubric_grading_desktop_scale">Scale %1$s</string>
+    <string name="rubric_grading_desktop_student_position">Student · %1$d of %2$d</string>
+    <string name="rubric_grading_desktop_previous">Previous</string>
+    <string name="rubric_grading_desktop_next">Next student</string>
+    <string name="rubric_grading_desktop_saved">Saved</string>
+    <string name="rubric_grading_desktop_saving">Saving…</string>
+    <string name="rubric_grading_desktop_not_saved">Not saved</string>
+    <string name="rubric_grading_desktop_chip_final_cd">Final result %1$s%, grade %2$s</string>
+    <string name="rubric_grading_desktop_chip_provisional_cd">Provisional: %1$d of %2$d criteria graded</string>
+    <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
+    <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
+    <string name="rubric_grading_desktop_export">Export</string>
+    <string name="rubric_grading_desktop_export_unavailable">Export isn't available yet</string>
+    <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
+    <string name="rubric_grading_desktop_corner_levels_rows">LEVEL / CRITERION</string>
+    <string name="rubric_grading_desktop_many_levels">%1$d levels · scroll sideways to see them all. The criterion column stays in place.</string>
+    <string name="rubric_grading_desktop_many_criteria">%1$d criteria · scroll sideways to see them all. The level column stays in place.</string>
+    <string name="rubric_grading_desktop_share_of_parent">%1$s% of %2$s</string>
+    <string name="rubric_grading_desktop_top_level">Top level</string>
+    <string name="rubric_grading_desktop_subtotal">Subtotal</string>
+    <string name="rubric_grading_desktop_clear">Clear</string>
+    <string name="rubric_grading_desktop_clear_cd">Clear the grade of %1$s</string>
+    <string name="rubric_grading_desktop_cell_fallback">from the grade scale</string>
+    <string name="rubric_grading_desktop_cell_entered">entered %1$s%</string>
+    <string name="rubric_grading_desktop_cell_cd">%1$s: %2$s</string>
+    <string name="rubric_grading_desktop_calculation">CALCULATION</string>
+    <string name="rubric_grading_desktop_result">RESULT</string>
+    <string name="rubric_grading_desktop_total">Total</string>
+    <string name="rubric_grading_desktop_total_points">= %1$s%</string>
+    <string name="rubric_grading_desktop_criteria_graded">%1$d of %2$d criteria graded</string>
+    <string name="rubric_grading_desktop_weighted_result">Weighted result</string>
 </resources>

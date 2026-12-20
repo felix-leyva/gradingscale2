@@ -15,6 +15,8 @@ internal data class GradingResultSummary(
     /** The big serif text, e.g. "15" (OQ-2). */
     val gradeBadgeText: String?,
     val rows: ImmutableList<GradingCalculationRow>,
+    /** Sum of the main weights for the desktop "Total" row ("100" for a valid rubric); half up like every weight. */
+    val totalWeightText: String,
 ) {
     /** "Grade · 15 (1+)" only when the badge does not already say it all. */
     val showsFullGradeName: Boolean = gradeName != null && gradeName != gradeBadgeText

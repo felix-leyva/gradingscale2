@@ -21,4 +21,10 @@ class PreferencesDaoImpl(
     override suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(gradingAutoAdvance = enabled) }
     }
+
+    override fun getGradingAxesSwapped(): Flow<Boolean> = preferencesStore.updates.map { it?.gradingAxesSwapped ?: false }
+
+    override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> = Option.catch {
+        preferencesStore.update { (it ?: AppPreferences.default).copy(gradingAxesSwapped = swapped) }
+    }
 }

@@ -45,6 +45,22 @@ internal object GradingTestFixtures {
             .toPersistentList(),
     )
 
+    /** The shipped 16-grade KMK scale (grade_in_scale.json), with "0 (6)" at 0.01: board 08's "Points 0–15". */
+    val kmk16Names = listOf(
+        "15 (1+)", "14 (1)", "13 (1-)", "12 (2+)", "11 (2)", "10 (2-)", "9 (3+)", "8 (3)",
+        "7 (3-)", "6 (4+)", "5 (4)", "4 (4-)", "3 (5+)", "2 (5)", "1 (5-)", "0 (6)",
+    )
+    val kmk16 = GradeScale(
+        id = "kmk16",
+        gradeScaleName = "KMK-Standard Oberstufe und Abiturprüfungen",
+        totalPoints = 15.0,
+        grades = kmk16Names.zip(listOf(0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.33, 0.27, 0.2, 0.01))
+            .map { (name, start) ->
+                Grade(namedGrade = name, percentage = start, idOfGradeScale = "kmk16", nameOfScale = "kmk16", uuid = "kmk16-$name")
+            }
+            .toPersistentList(),
+    )
+
     val leafIds = listOf("range", "wordchoice", "accents", "conj", "structure", "exec")
 
     private val descriptorTexts: Map<String, List<String>> = mapOf(

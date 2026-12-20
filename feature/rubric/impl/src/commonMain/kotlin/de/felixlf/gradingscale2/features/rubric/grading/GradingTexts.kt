@@ -66,6 +66,17 @@ internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: 
 internal fun gradingSubtotalText(gradeName: String?, percentText: String): String =
     stringResource(Res.string.rubric_grading_subtotal, gradeName ?: stringResource(Res.string.rubric_grading_no_value), percentText)
 
+/**
+ * A main criterion's result, shared by the phone calculation sheet and the desktop group rows / calculation table:
+ * "Grade 2 · 90%" when complete, else "1 of 3 graded" or "Not graded yet".
+ */
+@Composable
+internal fun gradingMainResultText(gradedCount: Int, totalCount: Int, gradeName: String?, percentText: String?): String = when {
+    percentText != null -> gradingSubtotalText(gradeName, percentText)
+    gradedCount > 0 -> stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount)
+    else -> stringResource(Res.string.rubric_grading_not_graded)
+}
+
 /** Descriptor of the choice, with " · 88%" when graded with an exact value. */
 @Composable
 internal fun choiceText(choice: GradingLeafChoice): String =

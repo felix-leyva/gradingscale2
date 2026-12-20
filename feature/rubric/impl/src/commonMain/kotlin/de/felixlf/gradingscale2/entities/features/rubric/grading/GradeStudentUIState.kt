@@ -17,6 +17,9 @@ internal data class GradeStudentUIState(
     val isUnavailable: Boolean = false,
     val evaluationName: String = "",
     val groupName: String = "",
+    /** Desktop subtitle parts ("Rubric “Oral exam” · Scale German grades 1–6"); blank until the results are loaded. */
+    val rubricName: String = "",
+    val gradeScaleName: String = "",
     val studentId: String? = null,
     /** null = the student is not (or no longer) in the evaluation, incl. an evaluation without students. */
     val studentName: String? = null,
@@ -30,6 +33,10 @@ internal data class GradeStudentUIState(
     val levelSheet: GradingLevelSheet? = null,
     val autoAdvance: Boolean = true,
     val saveStatus: GradingSaveStatus = GradingSaveStatus.Saved,
+    /** Effective "Swap axes" (#23): levels in rows instead of criteria. */
+    val axesSwapped: Boolean = false,
+    /** The desktop grid; null in every state that shows no grading, and for a rubric without leaves. */
+    val grid: GradingGrid? = null,
 ) {
     val isEvaluationNameMissing: Boolean = evaluationName.isBlank()
     val studentCount: Int = students.size
@@ -47,6 +54,12 @@ internal data class GradeStudentUIState(
 
     /** Criteria and result bar are shown; every other state is one centred message under the header. */
     val showsGrading: Boolean = hasResults && studentName != null && criteria.isNotEmpty()
+
+    /**
+     * A sheet the desktop layout never shows (OQ-5): the screen closes it when the window widens, else a grid click would
+     * silently move the hidden level sheet by auto-advance. The student sheet stays: it is the desktop dropdown.
+     */
+    val hasPhoneOnlySheet: Boolean = sheet is GradingSheet.Level || sheet is GradingSheet.Calculation
 
     companion object {
         val Loading = GradeStudentUIState(isLoading = true)

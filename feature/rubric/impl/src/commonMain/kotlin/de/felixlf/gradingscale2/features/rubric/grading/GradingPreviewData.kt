@@ -49,7 +49,8 @@ internal object GradingPreviewData {
             .toPersistentList(),
     )
 
-    private val descriptorTexts: Map<String, List<String>> = mapOf(
+    /** The board's descriptors per leaf, best first; GradingDesktopPreviewData maps them onto the 16 KMK levels. */
+    val descriptorTexts: Map<String, List<String>> = mapOf(
         "range" to listOf(
             "Wide, precise, topic-specific vocabulary",
             "Broad vocabulary, few gaps",
@@ -100,7 +101,7 @@ internal object GradingPreviewData {
         ),
     )
 
-    private val rubric = Rubric(
+    val rubric = Rubric(
         id = "r1",
         name = "Oral exam",
         gradeScaleId = "de",
@@ -138,7 +139,7 @@ internal object GradingPreviewData {
             .toPersistentList(),
     )
 
-    private val leafIds = listOf("range", "wordchoice", "accents", "conj", "structure", "exec")
+    val leafIds = listOf("range", "wordchoice", "accents", "conj", "structure", "exec")
 
     /** Board grades per student as German grade numbers in leaf order; null = not graded. */
     private val boardGrades: Map<String, List<Int?>> = mapOf(
@@ -147,7 +148,7 @@ internal object GradingPreviewData {
         "s3" to listOf(1, 2, 2, null, null, null),
     )
 
-    private fun grades(): List<CriterionGrade> = boardGrades.flatMap { (studentId, numbers) ->
+    fun grades(): List<CriterionGrade> = boardGrades.flatMap { (studentId, numbers) ->
         leafIds.zip(numbers).mapNotNull { (criterionId, number) ->
             number?.let {
                 val exact = 0.88.takeIf { studentId == "s3" && criterionId == "accents" }
@@ -156,7 +157,7 @@ internal object GradingPreviewData {
         }
     }
 
-    private fun results(
+    fun results(
         rubric: Rubric = this.rubric,
         scale: GradeScale = german,
         grades: List<CriterionGrade> = grades(),
@@ -170,13 +171,15 @@ internal object GradingPreviewData {
         }.toImmutableList(),
     )
 
-    private fun state(
+    /** Shared with GradingDesktopPreviewData, so the desktop states go through the same builder. */
+    fun state(
         studentId: String,
         sheet: GradingSheet? = null,
         results: GradingResults = GradingResults.Loaded(results()),
         stored: StoredEvaluation = StoredEvaluation.Found(evaluation),
+        axesSwapped: Boolean = false,
     ): GradeStudentUIState = GradeStudentUIStateBuilder.build(
-        GradingStateInput(stored, results, studentId, sheet, autoAdvance = true, pending = persistentListOf()),
+        GradingStateInput(stored, results, studentId, sheet, autoAdvance = true, pending = persistentListOf(), axesSwapped = axesSwapped),
     )
 
     val lena: GradeStudentUIState = state("s3")

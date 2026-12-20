@@ -40,6 +40,16 @@ class PreferencesRepositoryImplTest {
             lastSavedAutoAdvance = enabled
             return if (shouldFail) None else Some(Unit).also { autoAdvanceFlow.value = enabled }
         }
+
+        val axesSwappedFlow = MutableStateFlow(false)
+        var lastSavedAxesSwapped: Boolean? = null
+
+        override fun getGradingAxesSwapped(): Flow<Boolean> = axesSwappedFlow
+
+        override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> {
+            lastSavedAxesSwapped = swapped
+            return if (shouldFail) None else Some(Unit).also { axesSwappedFlow.value = swapped }
+        }
     }
 
     private val dao = FakePreferencesDao()
@@ -87,5 +97,24 @@ class PreferencesRepositoryImplTest {
         assertTrue(repository.setGradingAutoAdvance(false).isNone())
         assertEquals(false, dao.lastSavedAutoAdvance)
         assertEquals(true, repository.getGradingAutoAdvance().first())
+    }
+
+    @Test
+    fun gradingAxesSwapped_delegatesBothMethodsToDao() = runTest {
+        dao.axesSwappedFlow.value = true
+        assertEquals(true, repository.getGradingAxesSwapped().first())
+
+        assertEquals(Some(Unit), repository.setGradingAxesSwapped(false))
+        assertEquals(false, dao.lastSavedAxesSwapped)
+        assertEquals(false, repository.getGradingAxesSwapped().first())
+        assertEquals(true, dao.autoAdvanceFlow.value)
+    }
+
+    @Test
+    fun gradingAxesSwapped_failure_isReturnedUnchanged() = runTest {
+        dao.shouldFail = true
+        assertTrue(repository.setGradingAxesSwapped(true).isNone())
+        assertEquals(true, dao.lastSavedAxesSwapped)
+        assertEquals(false, repository.getGradingAxesSwapped().first())
     }
 }

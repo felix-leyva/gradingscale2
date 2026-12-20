@@ -35,11 +35,9 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_column_weight
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_grade_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_grade_label_named
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_points
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_provisional_note
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_weight_times
-import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCalculationRow
@@ -120,7 +118,11 @@ private fun CalculationRow(row: GradingCalculationRow) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(nameOrMissing(row.name), style = bodyStyle(), color = MaterialTheme.colorScheme.onSurface)
-            Text(rowResultText(row), style = smallStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = gradingMainResultText(row.gradedCount, row.totalCount, row.subtotalGradeName, row.subtotalPercentText),
+                style = smallStyle(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         ValueText(
             text = stringResource(Res.string.rubric_grading_weight_times, row.weightText),
@@ -165,17 +167,6 @@ private fun FinalBox(result: GradingResultSummary) {
                 maxLines = 1,
             )
         }
-    }
-}
-
-/** "Grade 2 · 90%", "1 of 3 graded" or "Not graded yet". */
-@Composable
-private fun rowResultText(row: GradingCalculationRow): String {
-    val subtotal = row.subtotalPercentText
-    return when {
-        subtotal != null -> gradingSubtotalText(row.subtotalGradeName, subtotal)
-        row.gradedCount > 0 -> stringResource(Res.string.rubric_student_status_graded, row.gradedCount, row.totalCount)
-        else -> stringResource(Res.string.rubric_grading_not_graded)
     }
 }
 

@@ -11,4 +11,6 @@ internal data class GradingStateInput(
     /** Effective value: the screen's own toggle, else the remembered preference. */
     val autoAdvance: Boolean,
     val pending: ImmutableCollection<PendingGrade>,
+    /** Effective "Swap axes" of the desktop grid; last and defaulted so the phone-only call sites stay unchanged. */
+    val axesSwapped: Boolean = false,
 )

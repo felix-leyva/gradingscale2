@@ -32,4 +32,7 @@ internal sealed interface GradeStudentCommand {
     data class ClearGrade(val criterionId: String) : GradeStudentCommand
 
     data class SetAutoAdvance(val enabled: Boolean) : GradeStudentCommand
+
+    /** "Swap axes" on desktop: an idempotent value (not a toggle) so a double click or a resent command cannot flip it back. */
+    data class SetAxesSwapped(val swapped: Boolean) : GradeStudentCommand
 }

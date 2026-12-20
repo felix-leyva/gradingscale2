@@ -16,4 +16,8 @@ interface PreferencesDao {
     /** The grading screen's "Go to the next criterion after choosing" checkbox; true when never set (remembered, #22). */
     fun getGradingAutoAdvance(): Flow<Boolean>
     suspend fun setGradingAutoAdvance(enabled: Boolean): Option<Unit>
+
+    /** The desktop grading grid's "Swap axes" (levels as rows); false when never set (remembered, #23). */
+    fun getGradingAxesSwapped(): Flow<Boolean>
+    suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit>
 }

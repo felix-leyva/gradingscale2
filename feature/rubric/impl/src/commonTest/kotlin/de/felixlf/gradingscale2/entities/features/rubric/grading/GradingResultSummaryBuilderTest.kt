@@ -6,7 +6,11 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.PAUL
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,5 +90,26 @@ class GradingResultSummaryBuilderTest {
         assertEquals("15", kmk.gradeBadgeText)
         assertTrue(kmk.showsFullGradeName)
         assertEquals("97.5", kmk.percentText)
+    }
+
+    @Test
+    fun summary_totalWeight() {
+        val anna = summary(ANNA)
+        assertEquals("100", anna.totalWeightText)
+        assertEquals("87.7", anna.percentText)
+        assertTrue(anna.isFinal)
+        assertFalse(summary(LENA).isFinal)
+        assertEquals("100", summary(LENA).totalWeightText)
+
+        // Rubric requires the main weights to sum to 1, so a "90" total cannot exist: check a float sum below 1 instead
+        // (0.3 + 0.6 + 0.1 = 0.9999999999999999 reads "100", half up like every weight) and the empty rubric ("0").
+        val weights = listOf(0.3, 0.6, 0.1)
+        val uneven = rubric.copy(criteria = rubric.criteria.zip(weights) { main, weight -> main.copy(weight = weight) }.toPersistentList())
+        val result = RubricCalculator.calculate(uneven, GradingTestFixtures.german, GradingTestFixtures.annaGrades.toImmutableList())
+        assertEquals(0.9999999999999999, weights.sum())
+        assertEquals("100", GradingResultSummaryBuilder.build(uneven, result).totalWeightText)
+        val empty = rubric.copy(criteria = persistentListOf(), descriptors = persistentListOf())
+        val emptyResult = RubricCalculator.calculate(empty, GradingTestFixtures.german, persistentListOf())
+        assertEquals("0", GradingResultSummaryBuilder.build(empty, emptyResult).totalWeightText)
     }
 }

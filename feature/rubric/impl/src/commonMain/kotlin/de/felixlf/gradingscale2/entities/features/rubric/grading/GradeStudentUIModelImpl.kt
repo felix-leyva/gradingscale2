@@ -4,7 +4,9 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationSnackbars
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
@@ -26,13 +28,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /**
  * Thin flow + command router of the grading screen: the store is the only source of truth for grades (every choice is
  * written at once through [GradeWriter]); rules live in GradingSheetTransitions, PendingGrades, StudentCycle and
  * GradeStudentUIStateBuilder. Stored evaluation and results are stateIn flows shared with uiState, so sendCommand reads
  * them synchronously (#21 pattern). Switching students happens in place (OQ-7): the route's student is only the start.
+ * Auto-advance and "Swap axes" are RememberedToggles. The size (~165 lines) is accepted as in #22: what remains is
+ * command routing over the three MutableStateFlows that the write and student commands share.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class GradeStudentUIModelImpl(
@@ -42,20 +45,21 @@ internal class GradeStudentUIModelImpl(
     setCriterionGrade: SetCriterionGradeUseCase,
     clearCriterionGrade: ClearCriterionGradeUseCase,
     getGradingAutoAdvance: GetGradingAutoAdvanceUseCase,
-    private val setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
+    setGradingAutoAdvance: SetGradingAutoAdvanceUseCase,
+    getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
+    setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ) : GradeStudentUIModel {
     private val request = MutableStateFlow<GradeStudentCommand.Load?>(null)
     private val selectedStudentId = MutableStateFlow<String?>(null)
     private val sheet = MutableStateFlow<GradingSheet?>(null)
-
-    /** null = untouched on this screen: the remembered preference applies (default-until-edited). */
-    private val autoAdvanceOverride = MutableStateFlow<Boolean?>(null)
+    private val autoAdvance = RememberedToggle(scope, getGradingAutoAdvance(), default = true, remember = setGradingAutoAdvance::invoke)
+    private val axes = RememberedToggle(scope, getGradingAxesSwapped(), default = false, remember = setGradingAxesSwapped::invoke)
     private val snackbars = EvaluationSnackbars(scope, showSnackbar)
     private val writer = GradeWriter(setCriterionGrade, clearCriterionGrade, ::loadedResults) {
         snackbars.show(Res.string.rubric_grading_save_failed)
     }
-    private val writeCommands = GradingWriteCommands(scope, writer, sheet) { autoAdvanceOverride.value ?: autoAdvancePreference.value }
+    private val writeCommands = GradingWriteCommands(scope, writer, sheet, autoAdvance::current)
     private val evaluationId: Flow<String> = request.filterNotNull().map { it.evaluationId }.distinctUntilChanged()
 
     private val stored: StateFlow<StoredEvaluation> = evaluationId
@@ -70,17 +74,14 @@ internal class GradeStudentUIModelImpl(
         .onEach { (it as? GradingResults.Loaded)?.let { loaded -> writer.prune(loaded.results) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GradingResults.Loading)
 
-    private val autoAdvancePreference: StateFlow<Boolean> = getGradingAutoAdvance()
-        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), true)
-
     private val inputs: Flow<GradingStateInput> = combine(
         stored,
         results,
         combine(selectedStudentId, sheet, ::Selection),
-        combine(autoAdvanceOverride, autoAdvancePreference) { override, preference -> override ?: preference },
+        combine(autoAdvance.value, axes.value, ::GradingToggles),
         writer.pending,
-    ) { stored, results, selection, autoAdvance, pending ->
-        GradingStateInput(stored, results, selection.studentId, selection.sheet, autoAdvance, pending.values)
+    ) { stored, results, selection, toggles, pending ->
+        GradingStateInput(stored, results, selection.studentId, selection.sheet, toggles.autoAdvance, pending.values, toggles.axesSwapped)
     }
 
     override val uiState: StateFlow<GradeStudentUIState> = inputs
@@ -101,7 +102,8 @@ internal class GradeStudentUIModelImpl(
             is GradeStudentCommand.SetExactPercentText -> setExactPercentText(command.text)
             GradeStudentCommand.ApplyExactPercent -> applyExactPercent()
             is GradeStudentCommand.ClearGrade -> currentTarget(command.criterionId)?.let(writeCommands::clear)
-            is GradeStudentCommand.SetAutoAdvance -> setAutoAdvance(command.enabled)
+            is GradeStudentCommand.SetAutoAdvance -> autoAdvance.set(command.enabled)
+            is GradeStudentCommand.SetAxesSwapped -> axes.set(command.swapped)
         }
     }
 
@@ -151,11 +153,6 @@ internal class GradeStudentUIModelImpl(
         currentTarget(open.criterionId)?.let { writeCommands.applyExactPercent(it, open.percentText) }
     }
 
-    private fun setAutoAdvance(enabled: Boolean) {
-        autoAdvanceOverride.value = enabled
-        scope.launch { setGradingAutoAdvance(enabled) }
-    }
-
     /** Loaded results of the requested evaluation, else null (loading, unavailable, or the previous evaluation's). */
     private fun loadedResults(): EvaluationResults? = (results.value as? GradingResults.Loaded)?.results
         ?.takeIf { it.evaluation.id == request.value?.evaluationId }
@@ -164,6 +161,8 @@ internal class GradeStudentUIModelImpl(
         loadedResults()?.let { GradingCommandTarget.of(it, selectedStudentId.value, criterionId) }
 
     private data class Selection(val studentId: String?, val sheet: GradingSheet?)
+
+    private data class GradingToggles(val autoAdvance: Boolean, val axesSwapped: Boolean)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L

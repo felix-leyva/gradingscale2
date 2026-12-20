@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
 import arrow.core.None
+import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
@@ -36,6 +37,7 @@ class GradeStudentUIModelTest {
     private var store = FakeGradingStore()
     private val stored = MutableStateFlow<Evaluation?>(evaluation)
     private val autoAdvancePreference = MutableStateFlow(true)
+    private val axesPreference = MutableStateFlow(false)
     private var resultsFlow: (String) -> Flow<EvaluationResults?> = { id ->
         when (id) {
             EVALUATION_ID -> store.results
@@ -45,6 +47,8 @@ class GradeStudentUIModelTest {
     }
     private var subscriptions = 0
     private val autoAdvanceWrites = mutableListOf<Boolean>()
+    private val axesWrites = mutableListOf<Boolean>()
+    private var axesWriteOutcome: Option<Unit> = Some(Unit)
     private val snackbars = mutableListOf<StringResource>()
 
     private lateinit var sut: GradeStudentUIModelImpl
@@ -68,6 +72,11 @@ class GradeStudentUIModelTest {
             setGradingAutoAdvance = { enabled ->
                 autoAdvanceWrites += enabled
                 Some(Unit)
+            },
+            getGradingAxesSwapped = { axesPreference },
+            setGradingAxesSwapped = { swapped ->
+                axesWrites += swapped
+                axesWriteOutcome
             },
             showSnackbar = { message, _, _ ->
                 snackbars += message
@@ -392,6 +401,113 @@ class GradeStudentUIModelTest {
         start("gone")
         assertNull(state.studentName)
         assertFalse(state.isMissing)
+    }
+
+    private fun GradeStudentUIState.gridCell(criterionId: String, levelKey: String) = grid!!.rows
+        .filterIsInstance<GradingGridRow.Cells>()
+        .flatMap { it.cells }
+        .first { it.criterionId == criterionId && it.levelKey == levelKey }
+
+    @Test
+    fun uiModel_setAxesSwapped_rebuildsAndRemembers() = runTest {
+        start(ANNA)
+        assertFalse(state.axesSwapped)
+        assertEquals(false, state.grid?.axesSwapped)
+        send(GradeStudentCommand.SetAxesSwapped(true))
+        assertTrue(state.axesSwapped)
+        assertEquals(true, state.grid?.axesSwapped)
+        assertEquals(GradingTestFixtures.leafIds, state.grid?.columns?.map { it.key })
+        assertEquals(listOf(true), axesWrites)
+        // A value, not a toggle: a resent command cannot flip it back.
+        send(GradeStudentCommand.SetAxesSwapped(true))
+        assertTrue(state.axesSwapped)
+        assertEquals(listOf(true, true), axesWrites)
+        assertTrue(autoAdvanceWrites.isEmpty())
+        assertTrue(state.autoAdvance)
+    }
+
+    @Test
+    fun uiModel_rememberedAxes_applyAtStart_untilTheScreenSwapsBack() = runTest {
+        axesPreference.value = true
+        start(ANNA)
+        assertTrue(state.axesSwapped)
+        assertEquals(true, state.grid?.axesSwapped)
+        send(GradeStudentCommand.SetAxesSwapped(false))
+        assertFalse(state.axesSwapped)
+        axesPreference.value = true
+        runCurrent()
+        assertFalse(state.axesSwapped)
+        assertEquals(listOf(false), axesWrites)
+    }
+
+    @Test
+    fun uiModel_failedAxesWrite_keepsTheSwapForThisScreen() = runTest {
+        axesWriteOutcome = None
+        start(ANNA)
+        send(GradeStudentCommand.SetAxesSwapped(true))
+        assertTrue(state.axesSwapped)
+        assertEquals(listOf(true), axesWrites)
+        assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun uiModel_gridChoice_withoutSheet() = runTest {
+        start()
+        val gate = store.gate()
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertNull(state.sheet)
+        assertEquals(GradingSaveStatus.Saving, state.saveStatus)
+        gate.complete(Some(Unit))
+        runCurrent()
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+        assertEquals(listOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-3", null)), store.setCalls)
+        assertTrue(state.gridCell("conj", "de-3").isSelected)
+        assertNull(state.gridCell("conj", "de-3").chooseCommand)
+        assertNull(state.sheet)
+
+        send(GradeStudentCommand.ClearGrade("accents"))
+        assertEquals(listOf(GradeTarget(LENA, "accents")), store.clearCalls)
+        assertNull(state.sheet)
+        assertTrue(state.grid!!.rows.filterIsInstance<GradingGridRow.Cells>().first { it.key == "accents" }.cells.none { it.isSelected })
+    }
+
+    @Test
+    fun uiModel_studentMenu_opensClosesAndSelects() = runTest {
+        start()
+        send(GradeStudentCommand.OpenStudentSheet)
+        assertEquals(GradingSheet.Students, state.sheet)
+        assertFalse(state.hasPhoneOnlySheet)
+        send(GradeStudentCommand.CloseSheet)
+        assertNull(state.sheet)
+        send(GradeStudentCommand.OpenStudentSheet)
+        send(GradeStudentCommand.SelectStudent(ANNA))
+        assertNull(state.sheet)
+        assertEquals("Anna Becker", state.studentName)
+        assertEquals("Anna Becker", state.students.first { it.studentId == state.studentId }.name)
+    }
+
+    @Test
+    fun uiModel_phoneSheetClosedOnWidening_desktopChoiceDoesNotMoveIt() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        assertTrue(state.hasPhoneOnlySheet)
+        // What the Stateful screen sends when the window widens to the desktop layout (OQ-5).
+        send(GradeStudentCommand.CloseSheet)
+        assertFalse(state.hasPhoneOnlySheet)
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(listOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-3", null)), store.setCalls)
+        assertNull(state.sheet)
+        send(GradeStudentCommand.OpenCalculationSheet)
+        assertTrue(state.hasPhoneOnlySheet)
+    }
+
+    @Test
+    fun uiModel_hiddenLevelSheet_wouldBeMovedByADesktopChoice() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        // Without the close, auto-advance moves the hidden sheet: narrowing again would show Sentence structure.
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
     }
 
     private companion object {
