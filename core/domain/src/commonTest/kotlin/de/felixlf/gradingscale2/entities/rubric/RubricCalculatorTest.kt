@@ -68,6 +68,17 @@ class RubricCalculatorTest {
     )
 
     @Test
+    fun gradedPercentage_addsTheThresholdEpsilon_cappedAtOne() {
+        assertEquals(0.8 + RubricCalculator.THRESHOLD_EPSILON, RubricCalculator.gradedPercentage(0.8))
+        assertTrue(0.25 * 0.27 + 0.75 * 0.99 < 0.81)
+        assertTrue(RubricCalculator.gradedPercentage(0.25 * 0.27 + 0.75 * 0.99) >= 0.81)
+        assertEquals(1.0, RubricCalculator.gradedPercentage(1.0))
+        assertEquals(1.0, RubricCalculator.gradedPercentage(1.0 - RubricCalculator.THRESHOLD_EPSILON / 2))
+        assertEquals(RubricCalculator.THRESHOLD_EPSILON, RubricCalculator.gradedPercentage(0.0))
+        assertTrue(RubricCalculator.gradedPercentage(Double.NaN).isNaN())
+    }
+
+    @Test
     fun workedExampleLenaHoffmannSpecSection6() {
         val scale = germanScale()
         val rubric = nestedRubric()

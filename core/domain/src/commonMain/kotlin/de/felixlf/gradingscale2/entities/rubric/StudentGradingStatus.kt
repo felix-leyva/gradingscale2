@@ -1,0 +1,33 @@
+package de.felixlf.gradingscale2.entities.rubric
+
+import de.felixlf.gradingscale2.entities.models.PointedGrade
+
+/**
+ * What a student picker shows for one student (boards 03 / 06). Derived from RubricResult so pickers, lists and the
+ * grading screens (#22/#23) never re-implement the rule. Labels stay out of the domain: the UI maps the variants.
+ */
+sealed interface StudentGradingStatus {
+    /** No leaf graded yet ("Not started"); also a rubric without leaves, which cannot be graded. */
+    data object NotStarted : StudentGradingStatus
+
+    /** Some leaves graded ("3 of 6 graded"); no grade is shown because the result is provisional. */
+    data class InProgress(val gradedCount: Int, val totalCount: Int) : StudentGradingStatus
+
+    /** Every leaf graded: final [percentage] (0.0..1.0) and its grade; [grade] null when the scale has no band for it. */
+    data class Complete(val percentage: Double, val grade: PointedGrade?) : StudentGradingStatus
+
+    companion object {
+        /**
+         * isFinal with a percentage → Complete; any graded leaf → InProgress (also the theoretical isFinal-without-
+         * percentage case, so a final grade is never shown without a number); else NotStarted.
+         */
+        fun of(result: RubricResult): StudentGradingStatus {
+            val percentage = result.finalPercentage
+            return when {
+                result.isFinal && percentage != null -> Complete(percentage, result.finalGrade)
+                result.gradedLeafCount > 0 -> InProgress(result.gradedLeafCount, result.totalLeafCount)
+                else -> NotStarted
+            }
+        }
+    }
+}

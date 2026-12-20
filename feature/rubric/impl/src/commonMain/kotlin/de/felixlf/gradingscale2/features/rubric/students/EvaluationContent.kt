@@ -1,0 +1,116 @@
+package de.felixlf.gradingscale2.features.rubric.students
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_missing
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
+
+private val MAX_CONTENT_WIDTH = 840.dp
+
+/**
+ * Stateless evaluation screen (no board; header, footer and fields follow the editor, rows follow boards 03 / 06).
+ * Its own Scaffold puts the app's single snackbar host above the phone "Start grading" footer; on desktop the button
+ * moves into the header, like "Use for an evaluation" on board 07.
+ */
+@Composable
+internal fun EvaluationContent(
+    uiState: EvaluationUIState,
+    layout: CriteriaTreeLayout,
+    openMenuStudentId: String?,
+    callbacks: EvaluationCallbacks,
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+) {
+    val showsBody = !uiState.isLoading && !uiState.isMissing
+    val isDesktop = layout == CriteriaTreeLayout.Desktop
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = { EvaluationHeader(uiState, layout, showsBody, callbacks) },
+        bottomBar = { if (showsBody && !isDesktop) EvaluationFooter(uiState.canStartGrading, callbacks.onStartGrading) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            when {
+                uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                uiState.isMissing -> Text(
+                    text = stringResource(Res.string.rubric_grading_missing),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp),
+                )
+                else -> LazyColumn(
+                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = MAX_CONTENT_WIDTH),
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp),
+                ) {
+                    studentRows(uiState, openMenuStudentId, callbacks)
+                    addRows(callbacks)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EvaluationContentPreview(darkTheme: Boolean, uiState: EvaluationUIState, layout: CriteriaTreeLayout) =
+    AppTheme(darkTheme = darkTheme) {
+        EvaluationContent(
+            uiState = uiState,
+            layout = layout,
+            openMenuStudentId = null,
+            callbacks = EvaluationCallbacks(),
+            snackbarHostState = remember { SnackbarHostState() },
+        )
+    }
+
+@FormFactorPreviews
+@Composable
+private fun EvaluationContentStudentsPreview() =
+    EvaluationContentPreview(darkTheme = false, uiState = EvaluationPreviewData.evaluation(), layout = CriteriaTreeLayout.Phone)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun EvaluationContentStudentsDarkPreview() =
+    EvaluationContentPreview(darkTheme = true, uiState = EvaluationPreviewData.evaluation(), layout = CriteriaTreeLayout.Phone)
+
+@Preview(widthDp = 1440, heightDp = 900)
+@Composable
+private fun EvaluationContentDesktopPreview() =
+    EvaluationContentPreview(darkTheme = false, uiState = EvaluationPreviewData.evaluation(), layout = CriteriaTreeLayout.Desktop)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun EvaluationContentEmptyNameMissingPreview() = EvaluationContentPreview(
+    darkTheme = false,
+    uiState = EvaluationPreviewData.evaluation(name = "", students = persistentListOf()),
+    layout = CriteriaTreeLayout.Phone,
+)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun EvaluationContentMissingDarkPreview() =
+    EvaluationContentPreview(darkTheme = true, uiState = EvaluationPreviewData.evaluationMissing, layout = CriteriaTreeLayout.Phone)
