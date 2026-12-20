@@ -30,7 +30,12 @@ class SqlDaosReliabilityTest {
     private val testDispatchers = object : DispatcherProvider {
         override val main: CoroutineDispatcher = Dispatchers.Unconfined
         override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
-        override val io: CoroutineDispatcher = Dispatchers.IO
+
+        /**
+         * One thread at a time: the in-memory JdbcSqliteDriver shares one connection and one transaction slot across
+         * threads, so concurrent IO work could nest transactions and lose notifications (see RubricSqlDaosTest).
+         */
+        override val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
     }
 
     @Test
@@ -279,7 +284,7 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val countingIo = CountingDispatcher(Dispatchers.IO)
+            val countingIo = CountingDispatcher(testDispatchers.io)
             val provider = object : DispatcherProvider {
                 override val main: CoroutineDispatcher = Dispatchers.Unconfined
                 override val immediate: CoroutineDispatcher = Dispatchers.Unconfined

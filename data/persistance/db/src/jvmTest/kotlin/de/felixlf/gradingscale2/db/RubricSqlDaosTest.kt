@@ -41,7 +41,15 @@ class RubricSqlDaosTest {
     private val testDispatchers = object : DispatcherProvider {
         override val main: CoroutineDispatcher = Dispatchers.Unconfined
         override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
-        override val io: CoroutineDispatcher = Dispatchers.IO
+
+        /**
+         * One thread at a time: the in-memory JdbcSqliteDriver keeps ONE connection and ONE transaction slot for all
+         * threads (StaticConnectionManager). On the multi-threaded Dispatchers.IO a flow's re-query transaction and a
+         * write could overlap; the write then ran nested in the read's transaction and its table notification could be
+         * lost (the flow never re-emitted → Turbine "No value produced in 3s"). File databases, as in production, use
+         * a connection and transaction per thread.
+         */
+        override val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
     }
 
     private class SqlHarness(
@@ -469,7 +477,7 @@ class RubricSqlDaosTest {
             assertTrue(h.gradeDao.deleteGradesForEvaluation("e1").isNone())
         }
 
-        val countingIo = CountingDispatcher(Dispatchers.IO)
+        val countingIo = CountingDispatcher(testDispatchers.io)
         val provider = object : DispatcherProvider {
             override val main: CoroutineDispatcher = Dispatchers.Unconfined
             override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
