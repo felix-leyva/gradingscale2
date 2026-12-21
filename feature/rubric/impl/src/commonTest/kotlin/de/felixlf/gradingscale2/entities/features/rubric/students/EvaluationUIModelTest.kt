@@ -18,10 +18,10 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTest
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.lena
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.paul
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rosterOf
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.EvaluationEdit
-import de.felixlf.gradingscale2.entities.rubric.EvaluationEditor
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
@@ -86,7 +86,7 @@ class EvaluationUIModelTest {
                 edits += edit
                 log += "edit:${edit::class.simpleName}"
                 val result = editResults.removeFirstOrNull() ?: Some(Unit)
-                if (result.isSome()) db.value?.let { stored -> db.value = EvaluationEditor.apply(stored, edit) { "gen-${++generated}" } }
+                if (result.isSome()) db.value?.let { stored -> db.value = FakeEvaluationEdits.apply(stored, edit) { "gen-${++generated}" } }
                 result
             },
             deleteEvaluation = { _ ->
@@ -148,7 +148,10 @@ class EvaluationUIModelTest {
         sut.sendCommand(EvaluationCommand.UpdateDetails(" Spanish oral exam ", "9b"))
         sut.sendCommand(EvaluationCommand.RenameStudent("s2", "Jonas"))
         runCurrent()
-        assertEquals(listOf<EvaluationEdit>(EvaluationEdit.Rename(" Spanish oral exam ", "9b"), EvaluationEdit.RenameStudent("s2", "Jonas")), edits)
+        assertEquals(
+            listOf<EvaluationEdit>(EvaluationEdit.Rename(" Spanish oral exam ", "9b"), EvaluationEdit.RenameStudent("s2", "Jonas")),
+            edits,
+        )
         assertTrue(snackbars.isEmpty())
 
         editResults += None
@@ -184,7 +187,7 @@ class EvaluationUIModelTest {
             listOf(EvaluationEdit.AddStudents(persistentListOf("Ben")), EvaluationEdit.AddStudents(persistentListOf("Carla"))),
             edits.drop(1),
         )
-        assertEquals(listOf("Mia Koch", "Emre Yilmaz", "Ben", "Carla"), db.value?.students?.drop(4)?.map { it.name })
+        assertEquals(listOf("Mia Koch", "Emre Yilmaz", "Ben", "Carla"), db.value?.students?.drop(4)?.map { it.student.name })
     }
 
     @Test
@@ -196,7 +199,21 @@ class EvaluationUIModelTest {
         assertEquals(listOf<EvaluationEdit>(EvaluationEdit.RemoveStudent("s4"), EvaluationEdit.RestoreStudent(paul, 3)), edits)
         assertEquals(listOf(Res.string.rubric_students_removed_snackbar), snackbars)
         assertEquals(listOf<StringResource?>(Res.string.rubric_criteria_undo), snackbarActions)
-        assertEquals<List<Student>?>(evaluation.students, db.value?.students)
+        assertEquals<List<Student>?>(evaluation.students.map { it.student }, db.value?.students?.map { it.student })
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun no_undo_after_removing_a_leaver() = runTest {
+        snackbarResult = ShowSnackbarUseCase.SnackbarResult.ActionPerformed
+        val leaverRoster = evaluation.students.set(3, evaluation.students[3].copy(leftClass = true))
+        freshRead = { results(evaluation = evaluation.copy(students = leaverRoster)) }
+        val sut = createSut()
+        sut.sendCommand(EvaluationCommand.RemoveStudent("s4", confirmed = false))
+        runCurrent()
+        assertEquals(listOf<EvaluationEdit>(EvaluationEdit.RemoveStudent("s4")), edits)
+        assertTrue(snackbarActions.none { it == Res.string.rubric_criteria_undo }, "Undo would re-add the leaver to the class")
+        assertEquals<List<Student>?>(listOf(anna, jonas, lena), db.value?.students?.map { it.student })
         assertTrue(events.isEmpty())
     }
 
@@ -206,7 +223,7 @@ class EvaluationUIModelTest {
         sut.sendCommand(EvaluationCommand.RemoveStudent("s4", confirmed = false))
         runCurrent()
         assertEquals(listOf<EvaluationEdit>(EvaluationEdit.RemoveStudent("s4")), edits)
-        assertEquals<List<Student>?>(listOf(anna, jonas, lena), db.value?.students)
+        assertEquals<List<Student>?>(listOf(anna, jonas, lena), db.value?.students?.map { it.student })
     }
 
     @Test
@@ -269,7 +286,7 @@ class EvaluationUIModelTest {
     @Test
     fun removeStudent_alreadyGoneInFreshRead_writesNothing() = runTest {
         val sut = createSut()
-        freshRead = { results(evaluation = evaluation.copy(students = persistentListOf(anna, jonas, lena))) }
+        freshRead = { results(evaluation = evaluation.copy(students = rosterOf(anna, jonas, lena))) }
         sut.sendCommand(EvaluationCommand.RemoveStudent("s4", confirmed = false))
         runCurrent()
         assertTrue(edits.isEmpty())
@@ -283,7 +300,7 @@ class EvaluationUIModelTest {
         val sut = createSut()
         val renamedPaul = Student(paul.id, "Paul Schneider-Weber")
         // The UI copy still shows "Paul Schneider" at index 3; the stored evaluation moved and renamed him meanwhile.
-        val fresh = evaluation.copy(students = persistentListOf(anna, renamedPaul, jonas, lena))
+        val fresh = evaluation.copy(students = rosterOf(anna, renamedPaul, jonas, lena))
         freshRead = { results(evaluation = fresh) }
         assertEquals(paul, sut.uiState.value.students.last().let { Student(it.studentId, it.name) })
         sut.sendCommand(EvaluationCommand.RemoveStudent("s4", confirmed = false))

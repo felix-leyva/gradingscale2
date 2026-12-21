@@ -8,7 +8,7 @@ import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Pure criterion-grade transforms for the KStore backend, enforcing the same references the SQL backend
- * checks: an existing evaluation, a student enrolled in it, and a *leaf* criterion of its rubric.
+ * checks: an existing evaluation, a student on its roster (leavers included), and a *leaf* criterion of its rubric.
  */
 internal object CriterionGradeStoreMutations {
     /** Inserts or replaces the grade keyed by (evaluation, student, criterion); `None` on a dangling reference. */
@@ -41,7 +41,7 @@ internal object CriterionGradeStoreMutations {
     ): Boolean {
         val evaluation = current.evaluations.firstOrNull { it.id == grade.evaluationId } ?: return false
         val rubric = current.rubrics.firstOrNull { it.id == evaluation.rubricId } ?: return false
-        return evaluation.students.any { it.id == grade.studentId } && grade.criterionId in rubric.leafCriterionIds
+        return evaluation.roster.any { it.studentId == grade.studentId } && grade.criterionId in rubric.leafCriterionIds
     }
 
     private fun CriterionGrade.hasSameKeyAs(other: CriterionGrade): Boolean =

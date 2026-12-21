@@ -24,7 +24,7 @@ internal data class GradingCommandTarget(
 
     companion object {
         fun of(results: EvaluationResults, studentId: String?, criterionId: String): GradingCommandTarget? {
-            val isListed = results.evaluation.students.any { it.id == studentId }
+            val isListed = results.evaluation.students.any { it.student.id == studentId }
             if (studentId == null || !isListed || criterionId !in results.rubric.leafCriterionIds) return null
             return GradingCommandTarget(results, studentId, criterionId)
         }

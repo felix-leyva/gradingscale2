@@ -2,10 +2,11 @@ package de.felixlf.gradingscale2.daosimpl
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
-import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.store.RubricStoreData
+import de.felixlf.gradingscale2.store.StoredEvaluation
+import de.felixlf.gradingscale2.store.StoredRosterEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,8 +31,14 @@ class CriterionGradeStoreMutationsTest {
             ),
         ),
         evaluations = persistentListOf(
-            Evaluation("ev-dist", "r-dist", "Dist", students = persistentListOf(Student("st-1", "Lena"))),
-            Evaluation("ev-1", "r-1", "Exam", students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Ben"))),
+            StoredEvaluation("ev-dist", "r-dist", "Dist", classId = "class-1", roster = persistentListOf(StoredRosterEntry("st-1"))),
+            StoredEvaluation(
+                "ev-1",
+                "r-1",
+                "Exam",
+                classId = "class-1",
+                roster = persistentListOf(StoredRosterEntry("st-1"), StoredRosterEntry("st-2")),
+            ),
         ),
         criterionGrades = persistentListOf(
             CriterionGrade("ev-1", "st-1", "c-leaf", "2"),
@@ -71,9 +78,31 @@ class CriterionGradeStoreMutationsTest {
     }
 
     @Test
+    fun grades_accepted_for_leavers_rejected_for_non_roster() {
+        val withLeaver = seeded.copy(
+            evaluations = persistentListOf(
+                StoredEvaluation(
+                    id = "ev-1",
+                    rubricId = "r-1",
+                    name = "Exam",
+                    classId = "class-1",
+                    roster = persistentListOf(StoredRosterEntry("st-1"), StoredRosterEntry("st-left", leftClass = true)),
+                ),
+            ),
+            classes = persistentListOf(SchoolClass("class-1", "9b", studentIds = persistentListOf("st-1", "st-new"))),
+        )
+
+        assertTrue(CriterionGradeStoreMutations.upsertGrade(withLeaver, CriterionGrade("ev-1", "st-left", "c-leaf", "1")).isSome())
+        // A class member who is not on the roster (impossible through the DAOs, set up directly) is not gradable.
+        assertTrue(CriterionGradeStoreMutations.upsertGrade(withLeaver, CriterionGrade("ev-1", "st-new", "c-leaf", "1")).isNone())
+    }
+
+    @Test
     fun upsert_rejects_evaluation_whose_rubric_is_missing() {
         val orphanEvaluation = seeded.copy(
-            evaluations = persistentListOf(Evaluation("ev-x", "gone", "Orphan", students = persistentListOf(Student("st-1", "Lena")))),
+            evaluations = persistentListOf(
+                StoredEvaluation("ev-x", "gone", "Orphan", classId = "class-1", roster = persistentListOf(StoredRosterEntry("st-1"))),
+            ),
         )
         assertTrue(CriterionGradeStoreMutations.upsertGrade(orphanEvaluation, CriterionGrade("ev-x", "st-1", "c-leaf", "1")).isNone())
     }

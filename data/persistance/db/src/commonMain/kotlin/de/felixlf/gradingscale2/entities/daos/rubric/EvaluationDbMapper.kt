@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.SelectAllEvaluationsWithStudents
 import de.felixlf.gradingscale2.SelectEvaluationByIdWithStudents
 import de.felixlf.gradingscale2.SelectEvaluationsByRubricIdWithStudents
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -17,10 +18,12 @@ internal class EvaluationDbMapper {
                 evaluationId = row.evaluation_id,
                 rubricId = row.rubric_id,
                 evaluationName = row.evaluation_name,
-                groupName = row.group_name,
+                classId = row.class_id,
+                className = row.class_name,
                 studentId = row.student_id,
                 studentName = row.student_name,
                 studentPosition = row.student_position,
+                leftClass = row.left_class,
             )
         }
 
@@ -30,10 +33,12 @@ internal class EvaluationDbMapper {
                 evaluationId = row.evaluation_id,
                 rubricId = row.rubric_id,
                 evaluationName = row.evaluation_name,
-                groupName = row.group_name,
+                classId = row.class_id,
+                className = row.class_name,
                 studentId = row.student_id,
                 studentName = row.student_name,
                 studentPosition = row.student_position,
+                leftClass = row.left_class,
             )
         }
 
@@ -43,10 +48,12 @@ internal class EvaluationDbMapper {
                 evaluationId = row.evaluation_id,
                 rubricId = row.rubric_id,
                 evaluationName = row.evaluation_name,
-                groupName = row.group_name,
+                classId = row.class_id,
+                className = row.class_name,
                 studentId = row.student_id,
                 studentName = row.student_name,
                 studentPosition = row.student_position,
+                leftClass = row.left_class,
             )
         }.firstOrNull()
 
@@ -67,7 +74,10 @@ internal class EvaluationDbMapper {
                         val studentId = row.studentId
                         val studentName = row.studentName
                         if (studentId != null && studentName != null) {
-                            Student(id = studentId, name = studentName)
+                            RosterStudent(
+                                student = Student(id = studentId, name = studentName),
+                                leftClass = row.leftClass == LEFT_CLASS,
+                            )
                         } else {
                             null
                         }
@@ -77,10 +87,15 @@ internal class EvaluationDbMapper {
                     id = first.evaluationId,
                     rubricId = first.rubricId,
                     name = first.evaluationName,
-                    groupName = first.groupName,
+                    classId = first.classId,
+                    className = first.className,
                     students = students,
                 )
             }
             .toImmutableList()
+    }
+
+    private companion object {
+        const val LEFT_CLASS = 1L
     }
 }

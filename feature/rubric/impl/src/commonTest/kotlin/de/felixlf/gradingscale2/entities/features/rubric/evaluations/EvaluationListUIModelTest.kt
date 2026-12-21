@@ -33,7 +33,7 @@ class EvaluationListUIModelTest {
     private val storedRubric = MutableStateFlow<Rubric?>(rubric)
     private val storedEvaluations = MutableStateFlow<ImmutableList<Evaluation>>(persistentListOf(evaluation))
     private var rubricSubscriptions = 0
-    private val upserts = mutableListOf<Evaluation>()
+    private val creations = mutableListOf<Triple<String, String, String>>()
     private var upsertResult: Option<String> = Some("gen-1")
     private var upsertGate: CompletableDeferred<Unit>? = null
     private val snackbars = mutableListOf<StringResource>()
@@ -48,9 +48,9 @@ class EvaluationListUIModelTest {
             },
             getEvaluationsForRubric = { storedEvaluations },
             getEvaluationResults = { id -> flowOf(if (id == evaluation.id) results() else null) },
-            upsertEvaluation = { draft ->
+            createEvaluationForGroup = { rubricId, name, groupName ->
                 upsertGate?.await()
-                upserts += draft
+                creations += Triple(rubricId, name, groupName)
                 upsertResult
             },
             showSnackbar = { message, _, _ ->
@@ -118,7 +118,7 @@ class EvaluationListUIModelTest {
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf(Evaluation(id = "", rubricId = "r1", name = "Spanish oral exam", groupName = "9b")), upserts)
+        assertEquals(listOf(Triple("r1", "Spanish oral exam", "9b")), creations)
         assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1")), events)
         assertFalse(sut.uiState.value.isCreating)
         assertTrue(snackbars.isEmpty())
@@ -150,7 +150,7 @@ class EvaluationListUIModelTest {
         sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
         sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
         runCurrent()
-        assertEquals(1, upserts.size)
+        assertEquals(1, creations.size)
         assertEquals(1, events.size)
     }
 
@@ -159,7 +159,7 @@ class EvaluationListUIModelTest {
         val sut = createSut()
         sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
         runCurrent()
-        assertTrue(upserts.isEmpty())
+        assertTrue(creations.isEmpty())
         assertFalse(sut.uiState.value.isCreating)
     }
 }

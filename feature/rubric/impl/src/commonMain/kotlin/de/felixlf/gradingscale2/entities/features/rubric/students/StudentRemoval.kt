@@ -22,7 +22,8 @@ internal class StudentRemoval(
     /**
      * The row status may come from a cached uiState (e.g. right after grading), so grades are re-checked on a fresh
      * read. The removed student and its Undo position come from that same read, not from the UI copy, so Undo
-     * re-inserts exactly what was removed.
+     * re-inserts exactly what was removed. A leaver (no longer in the class) gets no Undo: RestoreStudent would re-add
+     * them to the class and so to every sibling evaluation.
      */
     private suspend fun removeIfUngraded(studentId: String) {
         var undo: EvaluationEdit.RestoreStudent? = null
@@ -33,6 +34,7 @@ internal class StudentRemoval(
                     false
                 }
                 Check.AlreadyGone -> false
+                Check.UngradedLeaver -> true
                 is Check.Ungraded -> {
                     undo = check.restore
                     true
@@ -47,12 +49,13 @@ internal class StudentRemoval(
     private fun checkOf(results: EvaluationResults?, studentId: String): Check {
         if (results == null) return Check.NeedsConfirmation
         val students = results.evaluation.students
-        val index = students.indexOfFirst { it.id == studentId }
+        val index = students.indexOfFirst { it.student.id == studentId }
         val hasGrades = results.resultForStudent(studentId)?.grades?.isNotEmpty() == true
         return when {
             index < 0 -> Check.AlreadyGone
             hasGrades -> Check.NeedsConfirmation
-            else -> Check.Ungraded(EvaluationEdit.RestoreStudent(students[index], index))
+            students[index].leftClass -> Check.UngradedLeaver
+            else -> Check.Ungraded(EvaluationEdit.RestoreStudent(students[index].student, index))
         }
     }
 
@@ -60,6 +63,8 @@ internal class StudentRemoval(
         data object NeedsConfirmation : Check
 
         data object AlreadyGone : Check
+
+        data object UngradedLeaver : Check
 
         data class Ungraded(val restore: EvaluationEdit.RestoreStudent) : Check
     }

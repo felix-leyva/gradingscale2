@@ -3,12 +3,9 @@ package de.felixlf.gradingscale2.entities.daos.rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 
 /**
- * Student identity checks shared by the SQL and KStore backends: student IDs key grades per evaluation,
- * so blank or duplicated IDs would make grades ambiguous.
+ * Identity checks shared by the SQL and KStore backends. The roster is derived from the class, so only the evaluation
+ * id and its class link are checked here (student ids are checked by SchoolClassStructureValidator).
  */
 internal object EvaluationStructureValidator {
-    fun isValid(evaluation: Evaluation): Boolean {
-        val studentIds = evaluation.students.map { it.id }
-        return studentIds.none { it.isBlank() } && studentIds.toSet().size == studentIds.size
-    }
+    fun isValid(evaluation: Evaluation): Boolean = evaluation.id.isNotBlank() && evaluation.classId.isNotBlank()
 }

@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTest
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
@@ -63,7 +64,7 @@ class StudentStatusItemsTest {
     @Test
     fun items_studentMissingFromResults_isNotStarted() {
         val newcomer = Student("s9", "Mia Koch")
-        val grown = evaluation.copy(students = (evaluation.students + newcomer).toPersistentList())
+        val grown = evaluation.copy(students = (evaluation.students + RosterStudent(newcomer)).toPersistentList())
         val items = StudentStatusItems.of(grown, results())
         assertEquals(StudentGradingStatus.NotStarted, items.last().status)
         assertEquals("s9", items.last().studentId)
@@ -72,7 +73,10 @@ class StudentStatusItemsTest {
 
     @Test
     fun item_blankName_isMarkedMissing() {
-        val items = StudentStatusItems.of(evaluation.copy(students = evaluation.students.set(0, anna.copy(name = " "))), results())
+        val items = StudentStatusItems.of(
+            evaluation.copy(students = evaluation.students.set(0, RosterStudent(anna.copy(name = " ")))),
+            results(),
+        )
         assertTrue(items[0].isNameMissing)
         assertFalse(items[1].isNameMissing)
     }

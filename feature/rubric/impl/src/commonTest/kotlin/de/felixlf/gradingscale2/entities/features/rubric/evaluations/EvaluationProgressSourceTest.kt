@@ -29,8 +29,8 @@ class EvaluationProgressSourceTest {
 
     @Test
     fun progress_combinesResultsPerEvaluation_inRepositoryOrder() = runTest {
-        val unknown = evaluation.copy(id = "e0", name = "Scale deleted", groupName = "10a")
-        val empty = Evaluation(id = "e2", rubricId = "r1", name = "", groupName = "")
+        val unknown = evaluation.copy(id = "e0", name = "Scale deleted", classId = "class-10a", className = "10a")
+        val empty = Evaluation(id = "e2", rubricId = "r1", name = "", classId = "class-empty")
         val items = observe(
             persistentListOf(unknown, evaluation, empty),
             mapOf("e0" to null, evaluation.id to results(), "e2" to results(evaluation = empty)),

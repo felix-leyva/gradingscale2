@@ -1,0 +1,160 @@
+CREATE TABLE school_class (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE student (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL
+);
+
+CREATE TABLE class_student (
+    class_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (class_id, student_id),
+    FOREIGN KEY (class_id) REFERENCES school_class(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES student(id) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_class_student_student_id ON class_student(student_id);
+
+-- Student queries. Never INSERT OR REPLACE: REPLACE deletes first, and the cascade would wipe rosters and grades.
+selectAllStudents:
+SELECT * FROM student ORDER BY rowid ASC;
+
+selectStudentById:
+SELECT * FROM student WHERE id = ?;
+
+selectExistingStudentIds:
+SELECT id FROM student WHERE id IN ?;
+
+updateStudent:
+UPDATE student SET name = ? WHERE id = ?;
+
+insertStudent:
+INSERT INTO student (id, name) VALUES (?, ?);
+
+deleteStudentById:
+DELETE FROM student WHERE id = ?;
+
+-- Class queries
+selectAllClassesWithMembers:
+SELECT
+    school_class.id AS class_id,
+    school_class.name AS class_name,
+    school_class.archived,
+    class_student.student_id,
+    class_student.position AS member_position
+FROM school_class
+LEFT JOIN class_student ON class_student.class_id = school_class.id
+ORDER BY school_class.rowid ASC, class_student.position ASC;
+
+selectClassByIdWithMembers:
+SELECT
+    school_class.id AS class_id,
+    school_class.name AS class_name,
+    school_class.archived,
+    class_student.student_id,
+    class_student.position AS member_position
+FROM school_class
+LEFT JOIN class_student ON class_student.class_id = school_class.id
+WHERE school_class.id = ?
+ORDER BY class_student.position ASC;
+
+selectClassById:
+SELECT * FROM school_class WHERE id = ?;
+
+updateClass:
+UPDATE school_class SET name = ?, archived = ? WHERE id = ?;
+
+updateClassName:
+UPDATE school_class SET name = ? WHERE id = ?;
+
+insertClass:
+INSERT INTO school_class (id, name, archived) VALUES (?, ?, ?);
+
+deleteClassById:
+DELETE FROM school_class WHERE id = ?;
+
+countEvaluationsForClass:
+SELECT COUNT(*) FROM evaluation WHERE class_id = ?;
+
+-- Membership queries
+selectClassMemberIds:
+SELECT student_id FROM class_student WHERE class_id = ? ORDER BY position ASC;
+
+isClassMember:
+SELECT student_id FROM class_student WHERE class_id = ? AND student_id = ?;
+
+insertClassStudent:
+INSERT INTO class_student (class_id, student_id, position) VALUES (?, ?, ?);
+
+updateClassStudentPosition:
+UPDATE class_student SET position = ? WHERE class_id = ? AND student_id = ?;
+
+deleteClassStudent:
+DELETE FROM class_student WHERE class_id = ? AND student_id = ?;
+
+deleteClassStudentsByClassId:
+DELETE FROM class_student WHERE class_id = ?;
+
+deleteClassStudentsByStudentId:
+DELETE FROM class_student WHERE student_id = ?;
+
+-- Roster sync (AC-4): every evaluation of a class follows its membership. SQLite 3.18-safe (no UPSERT).
+rejoinClassEvaluations:
+UPDATE evaluation_student SET left_class = 0
+WHERE student_id = :studentId
+  AND evaluation_id IN (SELECT id FROM evaluation WHERE class_id = :classId);
+
+appendToClassEvaluations:
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class)
+SELECT
+    evaluation.id,
+    student.id,
+    (SELECT COALESCE(MAX(existing.position), -1) + 1 FROM evaluation_student AS existing WHERE existing.evaluation_id = evaluation.id),
+    0
+FROM evaluation, student
+WHERE evaluation.class_id = :classId
+  AND student.id = :studentId
+  AND NOT EXISTS (
+      SELECT 1 FROM evaluation_student AS roster
+      WHERE roster.evaluation_id = evaluation.id AND roster.student_id = student.id
+  );
+
+markLeftInClassEvaluations:
+UPDATE evaluation_student SET left_class = 1
+WHERE student_id = :studentId
+  AND evaluation_id IN (SELECT id FROM evaluation WHERE class_id = :classId)
+  AND EXISTS (
+      SELECT 1 FROM criterion_grade
+      WHERE criterion_grade.evaluation_id = evaluation_student.evaluation_id
+        AND criterion_grade.student_id = evaluation_student.student_id
+  );
+
+deleteUngradedFromClassEvaluations:
+DELETE FROM evaluation_student
+WHERE student_id = :studentId
+  AND evaluation_id IN (SELECT id FROM evaluation WHERE class_id = :classId)
+  AND NOT EXISTS (
+      SELECT 1 FROM criterion_grade
+      WHERE criterion_grade.evaluation_id = evaluation_student.evaluation_id
+        AND criterion_grade.student_id = evaluation_student.student_id
+  );
+
+insertRosterFromClass:
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class)
+SELECT :evaluationId, class_student.student_id, class_student.position, 0
+FROM class_student
+WHERE class_student.class_id = :classId;
+
+deleteRosterRowsForStudent:
+DELETE FROM evaluation_student WHERE student_id = ?;
+
+deleteRosterRow:
+DELETE FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
+
+deleteGradesForStudentEverywhere:
+DELETE FROM criterion_grade WHERE student_id = ?;

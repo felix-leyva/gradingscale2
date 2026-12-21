@@ -24,6 +24,10 @@ import de.felixlf.gradingscale2.entities.repositories.RemoteSyncRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepository
+import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.StudentRepository
+import de.felixlf.gradingscale2.entities.repositories.StudentRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepository
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepositoryImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
@@ -72,6 +76,8 @@ import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
@@ -121,6 +127,8 @@ val usecasesModule = module {
     single<RubricRepositoryImpl>() bind RubricRepository::class
     single<EvaluationRepositoryImpl>() bind EvaluationRepository::class
     single<CriterionGradeRepositoryImpl>() bind CriterionGradeRepository::class
+    single<StudentRepositoryImpl>() bind StudentRepository::class
+    single<SchoolClassRepositoryImpl>() bind SchoolClassRepository::class
 
     // Use cases
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
@@ -164,6 +172,7 @@ val usecasesModule = module {
     single<UpsertEvaluationUseCaseImpl>() bind UpsertEvaluationUseCase::class
     single<DeleteEvaluationUseCaseImpl>() bind DeleteEvaluationUseCase::class
     single<EditEvaluationUseCaseImpl>() bind EditEvaluationUseCase::class
+    single<CreateEvaluationForGroupUseCaseImpl>() bind CreateEvaluationForGroupUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
 
     // Export services

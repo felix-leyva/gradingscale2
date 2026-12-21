@@ -3,13 +3,14 @@ package de.felixlf.gradingscale2.daosimpl
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationStructureValidator
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.store.RubricStore
 import de.felixlf.gradingscale2.store.RubricStoreData
+import de.felixlf.gradingscale2.store.StoredEvaluation
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -20,23 +21,27 @@ internal class EvaluationDaoStoreImpl(
 ) : EvaluationDao {
     override fun getAllEvaluations(): Flow<ImmutableList<Evaluation>> =
         rubricStore.data
-            .map { it.evaluations }
+            .map { data -> EvaluationStoreReader.evaluations(data) { true } }
             .distinctUntilChanged()
 
     override fun getEvaluationsByRubricId(rubricId: String): Flow<ImmutableList<Evaluation>> =
         rubricStore.data
-            .map { data -> data.evaluations.filter { it.rubricId == rubricId }.toImmutableList() }
+            .map { data -> EvaluationStoreReader.evaluations(data) { it.rubricId == rubricId } }
             .distinctUntilChanged()
 
     override fun getEvaluationById(id: String): Flow<Evaluation?> =
         rubricStore.data
-            .map { data -> data.evaluations.firstOrNull { it.id == id } }
+            .map { data -> EvaluationStoreReader.evaluations(data) { it.id == id }.firstOrNull() }
             .distinctUntilChanged()
 
     override suspend fun upsertEvaluation(evaluation: Evaluation): Option<Unit> {
         if (!EvaluationStructureValidator.isValid(evaluation)) return None
         return rubricStore.update { current ->
-            if (current.rubrics.none { it.id == evaluation.rubricId }) None else Some(applyEvaluationUpsert(current, evaluation))
+            option {
+                ensure(current.rubrics.any { it.id == evaluation.rubricId })
+                val existing = current.evaluations.firstOrNull { it.id == evaluation.id }
+                if (existing == null) insertWithRoster(current, evaluation).bind() else updateDetails(current, existing, evaluation).bind()
+            }
         }
     }
 
@@ -55,39 +60,30 @@ internal class EvaluationDaoStoreImpl(
             criterionGrades = current.criterionGrades.filterNot { it.evaluationId == evaluationId }.toPersistentList(),
         )
 
-    private fun applyEvaluationUpsert(
+    private fun insertWithRoster(current: RubricStoreData, evaluation: Evaluation): Option<RubricStoreData> {
+        val schoolClass = current.classes.firstOrNull { it.id == evaluation.classId } ?: return None
+        return Some(current.copy(evaluations = current.evaluations.add(RosterStoreMutations.newEvaluation(evaluation, schoolClass))))
+    }
+
+    /** Name and rubric only: the class owns the roster, and moving to another class is not offered (§10.2). */
+    private fun updateDetails(
         current: RubricStoreData,
+        existing: StoredEvaluation,
         evaluation: Evaluation,
-    ): RubricStoreData {
-        val existing = current.evaluations.firstOrNull { it.id == evaluation.id }
-        val updatedEvaluations = if (existing != null) {
-            current.evaluations.map { item ->
-                if (item.id == evaluation.id) evaluation else item
-            }
+    ): Option<RubricStoreData> {
+        if (existing.classId != evaluation.classId) return None
+        val updated = existing.copy(rubricId = evaluation.rubricId, name = evaluation.name)
+        // Grades reference the old rubric's criteria, so they cannot survive a rubric switch.
+        val grades = if (existing.rubricId == evaluation.rubricId) {
+            current.criterionGrades
         } else {
-            current.evaluations + evaluation
-        }.toPersistentList()
-
-        val updatedGrades = when {
-            existing == null -> current.criterionGrades
-            existing.rubricId != evaluation.rubricId ->
-                current.criterionGrades.filterNot { it.evaluationId == evaluation.id }.toPersistentList()
-            else -> {
-                val keptStudentIds = evaluation.students.map { it.id }.toSet()
-                val removedStudentIds = existing.students.map { it.id }.toSet() - keptStudentIds
-                if (removedStudentIds.isEmpty()) {
-                    current.criterionGrades
-                } else {
-                    current.criterionGrades
-                        .filterNot { it.evaluationId == evaluation.id && it.studentId in removedStudentIds }
-                        .toPersistentList()
-                }
-            }
+            current.criterionGrades.filterNot { it.evaluationId == evaluation.id }.toPersistentList()
         }
-
-        return current.copy(
-            evaluations = updatedEvaluations,
-            criterionGrades = updatedGrades,
+        return Some(
+            current.copy(
+                evaluations = current.evaluations.map { if (it.id == evaluation.id) updated else it }.toPersistentList(),
+                criterionGrades = grades,
+            ),
         )
     }
 }

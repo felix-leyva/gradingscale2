@@ -293,8 +293,8 @@ class RubricModelsTest {
             id = "e1",
             rubricId = "r1",
             name = "",
-            groupName = "",
-            students = persistentListOf(blankStudent),
+            classId = "class-1",
+            students = persistentListOf(RosterStudent(blankStudent)),
         )
 
         assertTrue(emptyCustom.levels.isEmpty())
@@ -343,10 +343,11 @@ class RubricModelsTest {
             id = "ev1",
             rubricId = "r1",
             name = "Spanish oral exam",
-            groupName = "9b",
+            classId = "class-9b",
+            className = "9b",
             students = persistentListOf(
-                Student(id = "s1", name = "Lena Hoffmann"),
-                Student(id = "s2", name = "Jonas Weber"),
+                RosterStudent(Student(id = "s1", name = "Lena Hoffmann")),
+                RosterStudent(Student(id = "s2", name = "Jonas Weber"), leftClass = true),
             ),
         )
         val gradeWithoutExact = CriterionGrade(
@@ -388,6 +389,20 @@ class RubricModelsTest {
             ),
         )
         assertEquals(rubricThirds, Json.decodeFromString<Rubric>(Json.encodeToString(rubricThirds)))
+    }
+
+    @Test
+    fun schoolClassAndRosterStudentDefaultsAndRoundTrip() {
+        val emptyClass = SchoolClass(id = "c1", name = "")
+        assertFalse(emptyClass.archived)
+        assertTrue(emptyClass.studentIds.isEmpty())
+        assertFalse(RosterStudent(Student(id = "s1", name = "Anna")).leftClass)
+
+        val schoolClass = SchoolClass(id = "c2", name = "9b", archived = true, studentIds = persistentListOf("s3", "s1", "s2"))
+        assertEquals(schoolClass, Json.decodeFromString<SchoolClass>(Json.encodeToString(schoolClass)))
+        val evaluation = Evaluation(id = "e1", rubricId = "r1", name = "Oral", classId = "c2")
+        assertEquals("", evaluation.className)
+        assertTrue(evaluation.students.isEmpty())
     }
 
     private fun thirds(prefix: String) = persistentListOf(

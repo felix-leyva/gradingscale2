@@ -17,22 +17,24 @@ internal class RubricStoreProvider(
     // KStore.update cannot report a rejected transform, so read-transform-write is serialized here instead.
     private val writeMutex = Mutex()
 
-    override val data: Flow<RubricStoreData> = store.updates.map { it ?: RubricStoreData() }
+    // Pre-classes snapshots are upgraded on every read and before every write, so callers only ever see v2.
+    override val data: Flow<RubricStoreData> = store.updates.map { RubricStoreMigration.migrate(it ?: RubricStoreData()) }
 
     override suspend fun update(transform: (RubricStoreData) -> Option<RubricStoreData>): Option<Unit> =
         withContext(dispatcherProvider.io) {
             Option.catch {
                 writeMutex.withLock {
-                    val current = store.get() ?: RubricStoreData()
-                    transform(current).map { updated -> writeIfChanged(current, updated) }
+                    val stored = store.get() ?: RubricStoreData()
+                    transform(RubricStoreMigration.migrate(stored)).map { updated -> writeIfChanged(stored, updated) }
                 }
             }.flatten()
         }
 
+    /** Compared with the raw stored value, so even a no-op transform persists a freshly migrated snapshot. */
     private suspend fun writeIfChanged(
-        current: RubricStoreData,
+        stored: RubricStoreData,
         updated: RubricStoreData,
     ) {
-        if (updated !== current) store.set(updated)
+        if (updated !== stored) store.set(updated)
     }
 }

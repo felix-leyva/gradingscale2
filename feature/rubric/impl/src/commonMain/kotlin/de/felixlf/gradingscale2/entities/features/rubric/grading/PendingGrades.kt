@@ -48,7 +48,7 @@ internal object PendingGrades {
      * ever). InFlight entries are otherwise kept: their completion decides.
      */
     fun prune(entries: PersistentMap<GradeTarget, PendingGrade>, results: EvaluationResults): PersistentMap<GradeTarget, PendingGrade> {
-        val studentIds = results.evaluation.students.map { it.id }.toSet()
+        val studentIds = results.evaluation.students.map { it.student.id }.toSet()
         return entries.filterValues { entry ->
             entry.target.criterionId in results.rubric.leafCriterionIds &&
                 entry.target.studentId in studentIds &&

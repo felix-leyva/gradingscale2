@@ -7,11 +7,16 @@ import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.store.RubricStoreData
 import de.felixlf.gradingscale2.store.RubricStoreProvider
+import de.felixlf.gradingscale2.store.StoredEvaluation
+import de.felixlf.gradingscale2.store.StoredRosterEntry
+import de.felixlf.gradingscale2.testfixtures.ClassesDaos
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.collections.immutable.persistentListOf
@@ -51,10 +56,12 @@ class RubricWebDaosTest {
 
     private class WebHarness(
         val codec: CountingInMemoryCodec<RubricStoreData>,
-        val rubricDao: RubricDaoStoreImpl,
-        val evaluationDao: EvaluationDaoStoreImpl,
-        val gradeDao: CriterionGradeDaoStoreImpl,
-    )
+        val daos: ClassesDaos,
+    ) {
+        val rubricDao = daos.rubricDao
+        val evaluationDao = daos.evaluationDao
+        val gradeDao = daos.gradeDao
+    }
 
     private fun createHarness(
         initial: RubricStoreData? = RubricStoreData(),
@@ -65,9 +72,14 @@ class RubricWebDaosTest {
         val provider = RubricStoreProvider(store, testDispatchers)
         return WebHarness(
             codec = codec,
-            rubricDao = RubricDaoStoreImpl(provider),
-            evaluationDao = EvaluationDaoStoreImpl(provider),
-            gradeDao = CriterionGradeDaoStoreImpl(provider),
+            daos = ClassesDaos(
+                rubricDao = RubricDaoStoreImpl(provider),
+                evaluationDao = EvaluationDaoStoreImpl(provider),
+                gradeDao = CriterionGradeDaoStoreImpl(provider),
+                studentDao = StudentDaoStoreImpl(provider),
+                classDao = SchoolClassDaoStoreImpl(provider),
+                transitionalDao = TransitionalEvaluationClassDaoStoreImpl(provider),
+            ),
         )
     }
 
@@ -90,22 +102,23 @@ class RubricWebDaosTest {
         assertEquals(listOf(rubric, emptyCustomRubric), h.rubricDao.getRubrics().first())
         assertEquals(rubric.descriptors, h.rubricDao.getDescriptorsForRubric(rubric.id).first())
 
+        assertTrue(h.daos.seedClass("class-9b", "9b", Student("st-1", "Lena"), Student("st-2", "Jonas")).isSome())
+        assertTrue(h.daos.seedClass("class-9c", "9c", Student("st-1", "Lena")).isSome())
+        val distractorEval = Evaluation(id = "ev-2", rubricId = emptyCustomRubric.id, name = "Draft eval", classId = "class-9c")
+        assertTrue(h.evaluationDao.upsertEvaluation(distractorEval).isSome())
+        assertTrue(
+            h.evaluationDao.upsertEvaluation(
+                Evaluation(id = "ev-1", rubricId = rubric.id, name = "Oral exam", classId = "class-9b"),
+            ).isSome(),
+        )
         val evaluation = Evaluation(
             id = "ev-1",
             rubricId = rubric.id,
             name = "Oral exam",
-            groupName = "9b",
-            students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
+            classId = "class-9b",
+            className = "9b",
+            students = persistentListOf(RosterStudent(Student("st-1", "Lena")), RosterStudent(Student("st-2", "Jonas"))),
         )
-        val distractorEval = Evaluation(
-            id = "ev-2",
-            rubricId = emptyCustomRubric.id,
-            name = "Draft eval",
-            groupName = "9c",
-            students = persistentListOf(Student("st-1", "Lena")),
-        )
-        assertTrue(h.evaluationDao.upsertEvaluation(distractorEval).isSome())
-        assertTrue(h.evaluationDao.upsertEvaluation(evaluation).isSome())
         assertEquals(evaluation, h.evaluationDao.getEvaluationById("ev-1").first())
         assertEquals(listOf(evaluation), h.evaluationDao.getEvaluationsByRubricId(rubric.id).first())
 
@@ -151,11 +164,13 @@ class RubricWebDaosTest {
         val data = RubricStoreData(
             rubrics = persistentListOf(sampleRubric("r-1")),
             evaluations = persistentListOf(
-                Evaluation("ev-1", "r-1", "Exam", "9b", persistentListOf(Student("st-1", "Lena"))),
+                StoredEvaluation("ev-1", "r-1", "Exam", "class-9b", persistentListOf(StoredRosterEntry("st-1", leftClass = true))),
             ),
             criterionGrades = persistentListOf(
                 CriterionGrade("ev-1", "st-1", "c-range", "cl-1", 0.9),
             ),
+            students = persistentListOf(Student("st-1", "Lena")),
+            classes = persistentListOf(SchoolClass("class-9b", "9b", archived = true)),
         )
         val encoded = json.encodeToString(RubricStoreData.serializer(), data)
         val decoded = json.decodeFromString(RubricStoreData.serializer(), encoded)
@@ -213,16 +228,9 @@ class RubricWebDaosTest {
         assertTrue(h.rubricDao.upsertRubric(distractor).isSome())
         assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
 
-        val distEval = Evaluation("ev-dist", distractor.id, "Dist", students = persistentListOf(Student("st-2", "Jonas")))
-        val eval1 = Evaluation(
-            id = "ev-1",
-            rubricId = rubric.id,
-            name = "Exam",
-            groupName = "9b",
-            students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
-        )
-        assertTrue(h.evaluationDao.upsertEvaluation(distEval).isSome())
-        assertTrue(h.evaluationDao.upsertEvaluation(eval1).isSome())
+        assertTrue(h.daos.seedEvaluation("ev-dist", distractor.id, "Dist", Student("st-2", "Jonas")).isSome())
+        assertTrue(h.daos.seedEvaluation("ev-1", rubric.id, "Exam", Student("st-1", "Lena"), Student("st-2", "Jonas")).isSome())
+        val eval1 = Evaluation(id = "ev-1", rubricId = rubric.id, name = "Exam", classId = ClassesDaos.ownClassId("ev-1"))
 
         val gDist = CriterionGrade("ev-dist", "st-2", "dist-c-exec", "cl-1", 0.8)
         val gRange = CriterionGrade("ev-1", "st-1", "c-range", "cl-1", null)
@@ -267,9 +275,9 @@ class RubricWebDaosTest {
         assertTrue(h.rubricDao.deleteDescriptorsForCriterion(rubric.id, "c-fluency").isSome())
         assertTrue(h.rubricDao.getDescriptorsForRubric(rubric.id).first().none { it.criterionId == "c-fluency" })
 
-        // Removing st-2 from ev-1 keeps gDist in ev-dist
+        // Removing st-2 from ev-1 deletes their ev-1 grades and keeps gDist in ev-dist
         assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-2", "c-fluency", "cl-1")).isSome())
-        assertTrue(h.evaluationDao.upsertEvaluation(eval1.copy(students = persistentListOf(Student("st-1", "Lena")))).isSome())
+        assertTrue(h.daos.transitionalDao.removeRosterStudent("ev-1", "st-2").isSome())
         assertEquals(listOf(gRange), h.gradeDao.getGradesForEvaluation("ev-1").first())
         assertEquals(listOf(gDist), h.gradeDao.getGradesForEvaluation("ev-dist").first())
 
@@ -307,8 +315,7 @@ class RubricWebDaosTest {
             cancelAndIgnoreRemainingEvents()
         }
 
-        val ev = Evaluation("ev-1", r1.id, "Exam", students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Ben")))
-        assertTrue(h.evaluationDao.upsertEvaluation(ev).isSome())
+        assertTrue(h.daos.seedEvaluation("ev-1", r1.id, "Exam", Student("st-1", "Lena"), Student("st-2", "Ben")).isSome())
         val g1 = CriterionGrade("ev-1", "st-1", "c-range", "cl-1")
         val g2 = CriterionGrade("ev-1", "st-2", "c-exec", "cl-2")
         assertTrue(h.gradeDao.upsertCriterionGrade(g1).isSome())
@@ -330,11 +337,7 @@ class RubricWebDaosTest {
         val rubric = sampleRubric("r-1")
         assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
         assertEquals(rubric, h.rubricDao.getRubricById(rubric.id).first())
-        assertTrue(
-            h.evaluationDao.upsertEvaluation(
-                Evaluation("ev-1", "r-1", "Exam", students = persistentListOf(Student("st-1", "Lena"))),
-            ).isSome(),
-        )
+        assertTrue(h.daos.seedEvaluation("ev-1", "r-1", "Exam", Student("st-1", "Lena")).isSome())
 
         val writesBefore = h.codec.encodeCalls
         assertTrue(
@@ -344,7 +347,7 @@ class RubricWebDaosTest {
         )
         assertTrue(h.rubricDao.deleteRubric("missing").isNone())
         assertTrue(h.evaluationDao.deleteEvaluation("missing").isNone())
-        assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-x", "missing-rubric", "Bad")).isNone())
+        assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-x", "missing-rubric", "Bad", classId = "class-ev-1")).isNone())
         assertTrue(h.rubricDao.upsertDescriptor(Descriptor("missing-rubric", "c-range", "cl-1", "X")).isNone())
         assertTrue(h.rubricDao.upsertDescriptor(Descriptor("r-1", "c-vocab", "cl-1", "Parent")).isNone())
         assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("missing-ev", "st-1", "c-range", "cl-1")).isNone())
@@ -360,14 +363,16 @@ class RubricWebDaosTest {
             initial = RubricStoreData(
                 rubrics = persistentListOf(rubric),
                 evaluations = persistentListOf(
-                    Evaluation("ev-1", rubric.id, "Exam", "9b", persistentListOf(Student("st-1", "Lena"))),
+                    StoredEvaluation("ev-1", rubric.id, "Exam", "class-9b", persistentListOf(StoredRosterEntry("st-1"))),
                 ),
+                students = persistentListOf(Student("st-1", "Lena")),
+                classes = persistentListOf(SchoolClass("class-9b", "9b", studentIds = persistentListOf("st-1"))),
             ),
             failEncode = true,
         )
         assertTrue(failHarness.rubricDao.upsertRubric(rubric.copy(name = "Fail")).isNone())
         assertTrue(failHarness.rubricDao.deleteRubric(rubric.id).isNone())
-        assertTrue(failHarness.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Fail")).isNone())
+        assertTrue(failHarness.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Fail", classId = "class-9b")).isNone())
         assertTrue(failHarness.evaluationDao.deleteEvaluation("ev-1").isNone())
         assertTrue(failHarness.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-1", "c-range", "cl-1")).isNone())
     }
@@ -377,9 +382,9 @@ class RubricWebDaosTest {
         createHarness().let { h ->
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
-            val students = persistentListOf(Student("st-b", "Ben"), Student("st-a", "Ana"))
-            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Later", students = students)).isSome())
-            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", rubric.id, "Earlier", students = students)).isSome())
+            assertTrue(h.daos.seedClass("class-1", "9b", Student("st-b", "Ben"), Student("st-a", "Ana")).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Later", classId = "class-1")).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", rubric.id, "Earlier", classId = "class-1")).isSome())
             val insertedInReverseKeyOrder = GRADE_ORDER_FIXTURE.reversed()
             insertedInReverseKeyOrder.forEach { assertTrue(h.gradeDao.upsertCriterionGrade(it).isSome()) }
 

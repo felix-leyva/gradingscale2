@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
@@ -46,12 +47,21 @@ internal object EvaluationTestFixtures {
         id = EVALUATION_ID,
         rubricId = "r1",
         name = "Spanish oral exam",
-        groupName = "9b",
-        students = persistentListOf(anna, jonas, lena, paul),
+        classId = "class-9b",
+        className = "9b",
+        students = rosterOf(anna, jonas, lena, paul),
     )
 
+    fun rosterOf(vararg students: Student) = students.map(::RosterStudent).toPersistentList()
+
     fun grade(studentId: String, criterionId: String, exact: Double, evaluationId: String = EVALUATION_ID) =
-        CriterionGrade(evaluationId = evaluationId, studentId = studentId, criterionId = criterionId, levelKey = "de-1", exactPercent = exact)
+        CriterionGrade(
+            evaluationId = evaluationId,
+            studentId = studentId,
+            criterionId = criterionId,
+            levelKey = "de-1",
+            exactPercent = exact,
+        )
 
     val classGrades: List<CriterionGrade> = listOf(
         grade("s1", "speaking", 0.9),
@@ -67,8 +77,13 @@ internal object EvaluationTestFixtures {
             evaluation = evaluation,
             rubric = rubric,
             gradeScale = germanScale,
-            studentResults = evaluation.students.map { student ->
-                val studentGrades = grades.filter { it.studentId == student.id }.map { it.copy(evaluationId = evaluation.id) }.toImmutableList()
+            studentResults = evaluation.students.map { roster ->
+                val student = roster.student
+                val studentGrades = grades.filter { it.studentId == student.id }.map {
+                    it.copy(
+                        evaluationId = evaluation.id,
+                    )
+                }.toImmutableList()
                 StudentEvaluationResult(student, studentGrades, RubricCalculator.calculate(rubric, germanScale, studentGrades))
             }.toImmutableList(),
         )

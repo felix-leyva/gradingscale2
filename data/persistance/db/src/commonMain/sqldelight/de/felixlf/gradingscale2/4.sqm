@@ -1,0 +1,152 @@
+-- Schema 4 -> 5: classes and global students (spec §8). Pure SQL (no AfterVersion callback) so it runs unchanged on
+-- every driver, with foreign keys ON (JVM, iOS) or OFF (Android onUpgrade): child tables are dropped before their
+-- parents are rebuilt. Only SQLite 3.18 syntax (minSdk 26): no window functions, UPSERT, DROP or RENAME COLUMN.
+-- Class id = 'class-' || oldest evaluation id of the group; student id = creator evaluation id || '/' || old id.
+-- RubricStoreMigration (web) applies the same rules and produces the same ids.
+CREATE TABLE school_class (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    archived INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE student (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL
+);
+CREATE TABLE class_student (
+    class_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (class_id, student_id),
+    FOREIGN KEY (class_id) REFERENCES school_class(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES student(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_class_student_student_id ON class_student(student_id);
+-- One class per trimmed, lowercased group name (oldest evaluation first); a blank group gets its own class.
+CREATE TABLE migration_evaluation_class (
+    evaluation_id TEXT PRIMARY KEY NOT NULL,
+    class_id TEXT NOT NULL,
+    evaluation_order INTEGER NOT NULL
+);
+INSERT INTO migration_evaluation_class (evaluation_id, class_id, evaluation_order)
+SELECT evaluation.id,
+    CASE WHEN TRIM(evaluation.group_name) = '' THEN 'class-' || evaluation.id
+    ELSE 'class-' || (
+        SELECT oldest.id FROM evaluation AS oldest
+        WHERE LOWER(TRIM(oldest.group_name)) = LOWER(TRIM(evaluation.group_name))
+        ORDER BY oldest.rowid LIMIT 1
+    ) END,
+    evaluation.rowid
+FROM evaluation;
+INSERT INTO school_class (id, name, archived)
+SELECT 'class-' || evaluation.id, TRIM(evaluation.group_name), 0
+FROM evaluation
+WHERE 'class-' || evaluation.id IN (SELECT class_id FROM migration_evaluation_class)
+ORDER BY evaluation.rowid;
+-- name_rank: the k-th student with exactly this name in an evaluation maps to the k-th one of its class.
+CREATE TABLE migration_roster (
+    evaluation_id TEXT NOT NULL,
+    old_student_id TEXT NOT NULL,
+    class_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    name_rank INTEGER NOT NULL,
+    evaluation_order INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    student_id TEXT,
+    PRIMARY KEY (evaluation_id, old_student_id)
+);
+-- Helper indexes keep the correlated subqueries below linear-ish; they drop with migration_roster.
+CREATE INDEX migration_roster_match ON migration_roster(class_id, name, name_rank, evaluation_order);
+INSERT INTO migration_roster (evaluation_id, old_student_id, class_id, name, name_rank, evaluation_order, position, student_id)
+SELECT es.evaluation_id, es.student_id, m.class_id, es.name,
+    (SELECT COUNT(*) FROM evaluation_student AS earlier
+     WHERE earlier.evaluation_id = es.evaluation_id AND earlier.name = es.name
+       AND (earlier.position < es.position OR (earlier.position = es.position AND earlier.student_id < es.student_id))),
+    m.evaluation_order, es.position, NULL
+FROM evaluation_student AS es
+JOIN migration_evaluation_class AS m ON m.evaluation_id = es.evaluation_id;
+UPDATE migration_roster SET student_id = (
+    SELECT creator.evaluation_id || '/' || creator.old_student_id FROM migration_roster AS creator
+    WHERE creator.class_id = migration_roster.class_id AND creator.name = migration_roster.name
+      AND creator.name_rank = migration_roster.name_rank
+    ORDER BY creator.evaluation_order LIMIT 1
+);
+CREATE INDEX migration_roster_class ON migration_roster(class_id, evaluation_order, position);
+CREATE INDEX migration_roster_student ON migration_roster(evaluation_id, student_id);
+INSERT INTO student (id, name)
+SELECT student_id, name FROM migration_roster
+WHERE student_id = evaluation_id || '/' || old_student_id
+ORDER BY evaluation_order, position;
+INSERT INTO class_student (class_id, student_id, position)
+SELECT r.class_id, r.student_id,
+    (SELECT COUNT(*) FROM migration_roster AS c
+     WHERE c.class_id = r.class_id AND c.student_id = c.evaluation_id || '/' || c.old_student_id
+       AND (c.evaluation_order < r.evaluation_order OR (c.evaluation_order = r.evaluation_order AND c.position < r.position)))
+FROM migration_roster AS r
+WHERE r.student_id = r.evaluation_id || '/' || r.old_student_id;
+-- Grades are copied with the global student ids before their tables are rebuilt.
+CREATE TABLE migration_grade (
+    evaluation_id TEXT NOT NULL, student_id TEXT NOT NULL, criterion_id TEXT NOT NULL, level_key TEXT NOT NULL, exact_percent REAL
+);
+INSERT INTO migration_grade (evaluation_id, student_id, criterion_id, level_key, exact_percent)
+SELECT g.evaluation_id, r.student_id, g.criterion_id, g.level_key, g.exact_percent
+FROM criterion_grade AS g
+JOIN migration_roster AS r ON r.evaluation_id = g.evaluation_id AND r.old_student_id = g.student_id;
+DROP TABLE criterion_grade;
+DROP TABLE evaluation_student;
+CREATE TABLE evaluation_new (
+    id TEXT PRIMARY KEY NOT NULL,
+    rubric_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    class_id TEXT NOT NULL,
+    FOREIGN KEY (rubric_id) REFERENCES rubric(id) ON DELETE CASCADE,
+    FOREIGN KEY (class_id) REFERENCES school_class(id)
+);
+INSERT INTO evaluation_new (id, rubric_id, name, class_id)
+SELECT evaluation.id, evaluation.rubric_id, evaluation.name, m.class_id
+FROM evaluation JOIN migration_evaluation_class AS m ON m.evaluation_id = evaluation.id
+ORDER BY evaluation.rowid;
+DROP TABLE evaluation;
+ALTER TABLE evaluation_new RENAME TO evaluation;
+CREATE INDEX idx_evaluation_rubric_id ON evaluation(rubric_id);
+CREATE INDEX idx_evaluation_class_id ON evaluation(class_id);
+CREATE TABLE evaluation_student (
+    evaluation_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    left_class INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (evaluation_id, student_id),
+    FOREIGN KEY (evaluation_id) REFERENCES evaluation(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES student(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_evaluation_student_evaluation_id ON evaluation_student(evaluation_id);
+CREATE INDEX idx_evaluation_student_student_id ON evaluation_student(student_id);
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class)
+SELECT evaluation_id, student_id, position, 0 FROM migration_roster;
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class)
+SELECT m.evaluation_id, cs.student_id,
+    (SELECT COUNT(*) FROM migration_roster AS own WHERE own.evaluation_id = m.evaluation_id)
+    + (SELECT COUNT(*) FROM class_student AS before_cs
+       WHERE before_cs.class_id = cs.class_id AND before_cs.position < cs.position
+         AND before_cs.student_id NOT IN (SELECT own2.student_id FROM migration_roster AS own2 WHERE own2.evaluation_id = m.evaluation_id)),
+    0
+FROM migration_evaluation_class AS m
+JOIN class_student AS cs ON cs.class_id = m.class_id
+WHERE cs.student_id NOT IN (SELECT own3.student_id FROM migration_roster AS own3 WHERE own3.evaluation_id = m.evaluation_id);
+CREATE TABLE criterion_grade (
+    evaluation_id TEXT NOT NULL,
+    student_id TEXT NOT NULL,
+    criterion_id TEXT NOT NULL,
+    level_key TEXT NOT NULL,
+    exact_percent REAL,
+    PRIMARY KEY (evaluation_id, student_id, criterion_id),
+    FOREIGN KEY (evaluation_id) REFERENCES evaluation(id) ON DELETE CASCADE,
+    FOREIGN KEY (evaluation_id, student_id) REFERENCES evaluation_student(evaluation_id, student_id) ON DELETE CASCADE,
+    FOREIGN KEY (criterion_id) REFERENCES criterion(id) ON DELETE CASCADE
+);
+CREATE INDEX idx_criterion_grade_criterion_id ON criterion_grade(criterion_id);
+CREATE INDEX idx_criterion_grade_eval_student ON criterion_grade(evaluation_id, student_id);
+INSERT INTO criterion_grade (evaluation_id, student_id, criterion_id, level_key, exact_percent)
+SELECT evaluation_id, student_id, criterion_id, level_key, exact_percent FROM migration_grade;
+DROP TABLE migration_grade;
+DROP TABLE migration_roster;
+DROP TABLE migration_evaluation_class;
