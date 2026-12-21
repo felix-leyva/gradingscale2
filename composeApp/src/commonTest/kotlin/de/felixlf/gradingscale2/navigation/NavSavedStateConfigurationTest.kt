@@ -1,21 +1,28 @@
 package de.felixlf.gradingscale2.navigation
 
 import androidx.navigation3.runtime.NavKey
-import androidx.savedstate.serialization.decodeFromSavedState
-import androidx.savedstate.serialization.encodeToSavedState
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Every route must be registered for the reflectionless targets (iOS, wasm); the JVM run checks the same module. */
+/**
+ * Every route must be registered for the reflectionless targets (iOS, wasm). JSON checks the same serializers module
+ * without SavedState's platform backing, which is `android.os.Bundle` and unavailable in Android host tests.
+ */
 class NavSavedStateConfigurationTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
 
-    private fun roundTrip(key: NavKey): NavKey =
-        decodeFromSavedState(serializer, encodeToSavedState(serializer, key, navSavedStateConfiguration), navSavedStateConfiguration)
+    /** Array polymorphism, because the `Destinations` enum cannot carry a JSON class discriminator. */
+    private val json = Json {
+        serializersModule = navSavedStateConfiguration.serializersModule
+        useArrayPolymorphism = true
+    }
+
+    private fun roundTrip(key: NavKey): NavKey = json.decodeFromString(serializer, json.encodeToString(serializer, key))
 
     @Test
     fun navSavedState_roundTripsClassRoutes() {
