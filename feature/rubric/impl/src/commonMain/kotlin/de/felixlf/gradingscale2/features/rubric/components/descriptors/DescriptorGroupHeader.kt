@@ -2,8 +2,8 @@ package de.felixlf.gradingscale2.features.rubric.components.descriptors
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -27,7 +26,8 @@ internal fun DescriptorGroupHeader(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = DescriptorGroupHeaderListPadding,
 ) {
-    Row(
+    // FlowRow: at 320 dp × 200 % the share text moves under the name instead of squeezing it to one letter per line.
+    FlowRow(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(contentPadding)
@@ -39,15 +39,12 @@ internal fun DescriptorGroupHeader(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
             color = if (group.mainName.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.alignByBaseline().weight(1f, fill = false),
+            modifier = Modifier.alignByBaseline(),
         )
         Text(
             text = descriptorGroupShareText(group.shareOfTotal),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
             modifier = Modifier.alignByBaseline(),
         )
     }
@@ -63,4 +60,10 @@ private fun DescriptorGroupHeaderLightPreview() = AppTheme(darkTheme = false) {
 @Composable
 private fun DescriptorGroupHeaderDarkPreview() = AppTheme(darkTheme = true) {
     DescriptorGroupHeader(group = DescriptorPreviewData.germanModel.groups[0])
+}
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun DescriptorGroupHeaderHugeFontPreview() = AppTheme(darkTheme = false) {
+    DescriptorGroupHeader(group = DescriptorPreviewData.germanModel.groups[1])
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +46,9 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import org.jetbrains.compose.resources.stringResource
 
-private val FIELD_WIDTH = 300.dp
+/** The field hugs the name between these bounds, then wraps it (OQ-6 A: student names are never truncated). */
+private val FIELD_MIN_WIDTH = 240.dp
+private val FIELD_MAX_WIDTH = 360.dp
 private val TITLE_MIN_WIDTH = 200.dp
 private val TITLE_MAX_WIDTH = 480.dp
 private const val TITLE_MAX_LINES = 2
@@ -79,7 +82,13 @@ internal fun GradingDesktopHeader(
                 )
             }
             TitleBlock(uiState)
-            if (uiState.canOpenStudentSheet) GradingStudentField(uiState, onCommand, Modifier.width(FIELD_WIDTH))
+            if (uiState.canOpenStudentSheet) {
+                GradingStudentField(
+                    uiState = uiState,
+                    onCommand = onCommand,
+                    modifier = Modifier.widthIn(min = FIELD_MIN_WIDTH, max = FIELD_MAX_WIDTH).width(IntrinsicSize.Max),
+                )
+            }
             StudentStepButtons(uiState.canSwitchStudent, onCommand)
             if (result != null) GradingSaveStatusLabel(uiState.saveStatus)
             Spacer(modifier = Modifier.weight(1f))

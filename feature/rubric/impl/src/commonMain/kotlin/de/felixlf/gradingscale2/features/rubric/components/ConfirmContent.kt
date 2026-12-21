@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +37,8 @@ import org.jetbrains.compose.resources.stringResource
  * Destructive confirmation in the #20 delete-criterion look: phone sheet = "Cancel" filled, then the destructive action
  * outlined in error colours, both full width; desktop dialog = destructive text button at the start, "Cancel" filled
  * at the end. Used for "Remove student" and "Delete evaluation" (OQ-6, OQ-9). [isConfirmEnabled] = false while the
- * confirmed action is running, so a second tap cannot start it twice.
+ * confirmed action is running, so a second tap cannot start it twice. Scrolls itself: at 320 dp × 200 % a long title
+ * and body outgrow the sheet (spec §11).
  */
 @Composable
 internal fun ConfirmContent(
@@ -50,7 +53,10 @@ internal fun ConfirmContent(
 ) {
     val isDesktop = layout == CriteriaTreeLayout.Desktop
     val padding = if (isDesktop) PaddingValues(24.dp) else PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
-    Column(modifier = modifier.fillMaxWidth().padding(padding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),

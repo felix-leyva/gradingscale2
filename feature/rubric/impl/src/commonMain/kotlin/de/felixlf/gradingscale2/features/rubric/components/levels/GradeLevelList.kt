@@ -61,7 +61,7 @@ internal fun GradeLevelListRow(
         LevelBadge(
             text = row.badge,
             style = LevelBadgeStyle.Grade,
-            size = fontScaledSize(GRADE_BADGE_SIZE),
+            size = GRADE_BADGE_SIZE,
             fontSize = levelsBadgeFontSize(LevelBadgeStyle.Grade, row.badge),
         )
         Text(text = row.name, style = MaterialTheme.typography.bodyMedium, color = colorScheme.onSurface, modifier = Modifier.weight(1f))

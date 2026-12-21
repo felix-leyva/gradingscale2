@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -55,7 +57,9 @@ internal fun LevelsBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(28.dp)
+                .heightIn(min = 28.dp)
+                // Intrinsic height so every segment fills the row once 12 sp numbers outgrow 28 dp at large font scales.
+                .height(IntrinsicSize.Min)
                 .clip(BAR_SHAPE)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .clearAndSetSemantics {
@@ -125,3 +129,7 @@ private fun LevelsBarKmkLightPreview() = LevelsBarPreview(darkTheme = false, mod
 @Preview(widthDp = 390)
 @Composable
 private fun LevelsBarInvalidDarkPreview() = LevelsBarPreview(darkTheme = true, model = LevelsPreviewData.grundschuleInvalid)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun LevelsBarKmkHugeFontPreview() = LevelsBarPreview(darkTheme = false, model = LevelsPreviewData.kmkPreset)

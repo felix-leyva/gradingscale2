@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,8 +54,6 @@ internal fun WizardHeader(
                     text = stringResource(Res.string.rubric_wizard_title),
                     style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif, fontSize = 22.sp, lineHeight = 28.sp),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
@@ -97,3 +94,7 @@ private fun WizardHeaderPhoneDarkPreview() = WizardHeaderPreview(darkTheme = tru
 @Preview(widthDp = 1196)
 @Composable
 private fun WizardHeaderDesktopLightPreview() = WizardHeaderPreview(darkTheme = false, step = WizardStep.Review, withDraftButton = true)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun WizardHeaderPhoneHugeFontPreview() = WizardHeaderPreview(darkTheme = false, step = WizardStep.Basics, withDraftButton = false)

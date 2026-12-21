@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -47,7 +46,8 @@ private val MENU_MAX_HEIGHT = 560.dp
 /**
  * The outlined student field ("Student · 1 of 6", name, chevron) and its dropdown. The menu is the UIModel's student
  * sheet (#22), so the desktop needs no extra state; the field toggles it, sending CloseSheet while it is open, so a
- * click that also dismisses the popup cannot reopen it.
+ * click that also dismisses the popup cannot reopen it. The name is never truncated (spec §11): it wraps and the field
+ * grows; the caller bounds the width.
  */
 @Composable
 internal fun GradingStudentField(
@@ -95,8 +95,6 @@ private fun FieldBox(uiState: GradeStudentUIState, onClick: () -> Unit) {
                 text = name?.let { nameOrMissing(it) } ?: stringResource(Res.string.rubric_grading_choose_student_cd),
                 style = desktopTextStyle(18, 24),
                 color = if (name?.isBlank() == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
@@ -125,3 +123,7 @@ private fun GradingStudentFieldLightPreview() = GradingStudentFieldsPreview(dark
 @Preview(widthDp = 340)
 @Composable
 private fun GradingStudentFieldDarkPreview() = GradingStudentFieldsPreview(darkTheme = true)
+
+@Preview(widthDp = 360, fontScale = 2f)
+@Composable
+private fun GradingStudentFieldHugeFontPreview() = GradingStudentFieldsPreview(darkTheme = false)

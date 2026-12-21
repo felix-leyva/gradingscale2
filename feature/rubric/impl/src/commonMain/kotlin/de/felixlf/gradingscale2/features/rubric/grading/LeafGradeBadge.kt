@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.rubric.LevelBadge
 import de.felixlf.gradingscale2.uicomponents.rubric.LevelBadgeStyle
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
 
 private val BADGE_SIZE = 40.dp
@@ -49,7 +50,7 @@ internal fun LeafGradeBadge(choice: GradingLeafChoice?, modifier: Modifier = Mod
     } else {
         Box(
             modifier = modifier
-                .size(BADGE_SIZE)
+                .size(fontScaledSize(BADGE_SIZE))
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainer)
                 .clearAndSetSemantics {},

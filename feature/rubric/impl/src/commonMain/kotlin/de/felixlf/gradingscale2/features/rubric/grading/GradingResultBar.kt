@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -36,12 +39,18 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_see_calculation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
+
+/** Below this the label column would break "PROVISIONAL" mid-word; scaled with the font like the text inside. */
+private val LABEL_MIN_WIDTH = 140.dp
 
 /**
  * Bottom result bar (board lines 87–98) on primaryContainer: "PROVISIONAL" / "FINAL RESULT", "3 of 6 graded · saved",
  * "See calculation", then the percent ("91%", "–"), the grade in big serif and a chevron. The whole bar opens the
- * calculation sheet. No inset padding: the entry's scaffold padding already ends above the navigation bar.
+ * calculation sheet. No inset padding: the entry's scaffold padding already ends above the navigation bar. A FlowRow
+ * (spec §11): at 320 dp × 200 % the values wrap right-aligned under the labels instead of squeezing them; a polite live
+ * region so a screen reader hears the new result after each grade.
  */
 @Composable
 internal fun GradingResultBar(
@@ -52,16 +61,20 @@ internal fun GradingResultBar(
 ) {
     Surface(
         onClick = onOpen,
-        modifier = modifier.fillMaxWidth().semantics { role = Role.Button },
+        modifier = modifier.fillMaxWidth().semantics {
+            role = Role.Button
+            liveRegion = LiveRegionMode.Polite
+        },
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.padding(start = 20.dp, top = 12.dp, end = 16.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(LABEL_MIN_WIDTH))) {
                 Text(text = resultLabel(result.isFinal), style = resultLabelStyle())
                 Text(text = gradingProgressText(result.gradedCount, result.totalCount, saveStatus), style = smallStyle())
                 Text(
@@ -69,16 +82,23 @@ internal fun GradingResultBar(
                     style = smallStyle().merge(TextStyle(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
                 )
             }
-            Text(text = resultPercentText(result.percentText), style = resultPercentStyle())
-            Text(
-                text = result.gradeBadgeText ?: stringResource(Res.string.rubric_grading_no_value),
-                style = bigGradeStyle(),
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = Modifier.widthIn(min = 36.dp),
-            )
-            Icon(imageVector = Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
+            ResultValues(result)
         }
+    }
+}
+
+@Composable
+private fun ResultValues(result: GradingResultSummary) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = resultPercentText(result.percentText), style = resultPercentStyle())
+        Text(
+            text = result.gradeBadgeText ?: stringResource(Res.string.rubric_grading_no_value),
+            style = bigGradeStyle(),
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 36.dp),
+        )
+        Icon(imageVector = Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
     }
 }
 

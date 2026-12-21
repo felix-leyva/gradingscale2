@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,7 +34,8 @@ import org.jetbrains.compose.resources.stringResource
  * Body of every evaluation form in an AdaptiveModal: title (22/28), [content], then one FlowRow of actions — an
  * optional destructive text button at the start, "Cancel" and the filled primary at the end. FlowRow, so at narrow
  * widths or large font scales the buttons wrap instead of being squeezed (#20 deviation 14). Paddings match the
- * delete confirmation of #20 (sheet 16/8/16/24, dialog 24).
+ * delete confirmation of #20 (sheet 16/8/16/24, dialog 24). Scrolls itself so a large font never clips the actions
+ * inside the sheet (spec §11); [content] must therefore not be a lazy list.
  */
 @Composable
 internal fun ModalFormLayout(
@@ -51,7 +54,10 @@ internal fun ModalFormLayout(
         CriteriaTreeLayout.Desktop -> PaddingValues(24.dp)
         CriteriaTreeLayout.Phone -> PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
     }
-    Column(modifier = modifier.fillMaxWidth().padding(padding), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),

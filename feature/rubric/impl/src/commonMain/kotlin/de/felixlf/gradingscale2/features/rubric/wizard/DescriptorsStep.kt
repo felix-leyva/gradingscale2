@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUISt
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.MinHeightSlotLayout
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditor
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableMode
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableWidths
@@ -32,9 +33,12 @@ import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.state
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
+private val PHONE_EDITOR_MIN_HEIGHT = 320.dp
+
 /**
  * Step 4 hosts #17's DescriptorEditor in a bounded slot (it scrolls itself). [focusRequest] is the "Fill in" target the
- * Stateful screen keeps until the editor reports it handled.
+ * Stateful screen keeps until the editor reports it handled. On phone the slot keeps [PHONE_EDITOR_MIN_HEIGHT] even when
+ * the intro grows at large font scales: the whole step scrolls instead (spec §11).
  */
 @Composable
 internal fun DescriptorsStep(
@@ -47,7 +51,44 @@ internal fun DescriptorsStep(
 ) {
     val isDesktop = layout == CriteriaTreeLayout.Desktop
     val isGradeMode = uiState.isGradeMode
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val editor: @Composable (Modifier) -> Unit = { editorModifier ->
+        DescriptorEditor(
+            criteria = uiState.criteria,
+            levels = uiState.levels,
+            descriptors = uiState.descriptors,
+            onDescriptorChange = { onCommand(CreateRubricCommand.EditDescriptor(it)) },
+            modifier = editorModifier,
+            tableMode = DescriptorTableMode.AlwaysEdit,
+            layout = layout,
+            widths = DescriptorTableWidths.Wizard,
+            focusRequest = focusRequest,
+            onFocusRequestHandled = onFocusRequestHandled,
+        )
+    }
+    if (isDesktop) {
+        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DescriptorsIntro(isDesktop = true, isGradeMode = isGradeMode)
+            editor(Modifier.fillMaxWidth().weight(1f, fill = false))
+            Text(
+                text = stringResource(Res.string.rubric_descriptors_list_total, uiState.descriptorsWritten, uiState.descriptorTotal),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        MinHeightSlotLayout(
+            minSlotHeight = PHONE_EDITOR_MIN_HEIGHT,
+            gap = 12.dp,
+            header = { DescriptorsIntro(isDesktop = false, isGradeMode = isGradeMode) },
+            slot = { editor(Modifier.fillMaxWidth()) },
+            modifier = modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Composable
+private fun DescriptorsIntro(isDesktop: Boolean, isGradeMode: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = stringResource(Res.string.rubric_descriptors_title),
             style = MaterialTheme.typography.titleLarge,
@@ -58,25 +99,6 @@ internal fun DescriptorsStep(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        DescriptorEditor(
-            criteria = uiState.criteria,
-            levels = uiState.levels,
-            descriptors = uiState.descriptors,
-            onDescriptorChange = { onCommand(CreateRubricCommand.EditDescriptor(it)) },
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = isDesktop.not()),
-            tableMode = DescriptorTableMode.AlwaysEdit,
-            layout = layout,
-            widths = DescriptorTableWidths.Wizard,
-            focusRequest = focusRequest,
-            onFocusRequestHandled = onFocusRequestHandled,
-        )
-        if (isDesktop) {
-            Text(
-                text = stringResource(Res.string.rubric_descriptors_list_total, uiState.descriptorsWritten, uiState.descriptorTotal),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
     }
 }
 
@@ -112,3 +134,8 @@ private fun DescriptorsStepPhoneCustomLightPreview() = DescriptorsStepPreview(
     uiState = state(WizardStep.Descriptors, gradeScale = LevelsPreviewData.kmk, levels = LevelsPreviewData.customDraft(80, 60, 40, 0)),
     layout = CriteriaTreeLayout.Phone,
 )
+
+@Preview(widthDp = 320, heightDp = 640, fontScale = 2f)
+@Composable
+private fun DescriptorsStepPhoneHugeFontPreview() =
+    DescriptorsStepPreview(darkTheme = false, uiState = state(WizardStep.Descriptors), layout = CriteriaTreeLayout.Phone)

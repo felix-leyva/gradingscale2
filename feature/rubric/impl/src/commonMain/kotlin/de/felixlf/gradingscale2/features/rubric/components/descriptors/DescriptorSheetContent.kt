@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +41,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_next_criter
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_title
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -173,25 +176,30 @@ private fun LevelFieldRow(
     }
 }
 
+private val FOOTER_BUTTON_MIN_WIDTH = 140.dp
+
 @Composable
 private fun SheetFooter(onNextCriterion: () -> Unit, onDone: () -> Unit) {
     val rubricColors = MaterialTheme.rubricColors
     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-    Row(
+    // FlowRow: at 320 dp × 200 % "Next criterion" would break mid-word in half the width; the buttons stack instead.
+    FlowRow(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val buttonModifier = Modifier.weight(1f).widthIn(min = fontScaledSize(FOOTER_BUTTON_MIN_WIDTH)).heightIn(min = 48.dp)
         Button(
             onClick = onNextCriterion,
             colors = ButtonDefaults.buttonColors(
                 containerColor = rubricColors.warningContainer,
                 contentColor = rubricColors.onWarningContainer,
             ),
-            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            modifier = buttonModifier,
         ) {
             Text(text = stringResource(Res.string.rubric_descriptors_next_criterion), style = MaterialTheme.typography.labelLarge)
         }
-        Button(onClick = onDone, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+        Button(onClick = onDone, modifier = buttonModifier) {
             Text(text = stringResource(Res.string.rubric_descriptors_done), style = MaterialTheme.typography.labelLarge)
         }
     }

@@ -25,9 +25,13 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_header_level
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_header_starts_at
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
 
 private val CARD_SHAPE = RoundedCornerShape(12.dp)
+
+/** The start fields below grow with their sp text, so the header column grows with the font too and stays above them. */
+private val STARTS_AT_COLUMN_WIDTH = 108.dp
 
 /** Bounded card (one lazy item): column header, one row per level keyed by id, and the footer. */
 @Composable
@@ -80,7 +84,7 @@ private fun ColumnHeader() {
             text = stringResource(Res.string.rubric_levels_header_starts_at),
             style = style,
             color = color,
-            modifier = Modifier.width(108.dp),
+            modifier = Modifier.width(fontScaledSize(STARTS_AT_COLUMN_WIDTH)),
         )
     }
 }

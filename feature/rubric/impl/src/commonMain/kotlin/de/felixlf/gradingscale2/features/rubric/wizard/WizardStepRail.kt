@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -68,7 +67,7 @@ private fun StepPill(stepState: WizardStepState, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(26.dp))
             .background(if (stepState.isCurrent) rubricColors.warningContainer else Color.Transparent)
             .clickable(enabled = stepState.isEnabled && !stepState.isCurrent, role = Role.Tab, onClick = onClick)
@@ -80,7 +79,7 @@ private fun StepPill(stepState: WizardStepState, onClick: () -> Unit) {
                     stepState.isDone -> stateDescription = doneDescription
                 }
             }
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -89,9 +88,7 @@ private fun StepPill(stepState: WizardStepState, onClick: () -> Unit) {
             text = stringResource(stepState.step.labelRes),
             style = MaterialTheme.typography.bodyLarge,
             color = if (stepState.isCurrent) rubricColors.onWarningContainer else colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(150.dp),
+            modifier = Modifier.weight(1f, fill = false),
         )
     }
 }
@@ -136,3 +133,7 @@ private fun WizardStepRailBasicsLightPreview() = WizardStepRailPreview(darkTheme
 @Preview
 @Composable
 private fun WizardStepRailReviewDarkPreview() = WizardStepRailPreview(darkTheme = true, step = WizardStep.Review)
+
+@Preview(fontScale = 2f)
+@Composable
+private fun WizardStepRailHugeFontPreview() = WizardStepRailPreview(darkTheme = false, step = WizardStep.Levels)

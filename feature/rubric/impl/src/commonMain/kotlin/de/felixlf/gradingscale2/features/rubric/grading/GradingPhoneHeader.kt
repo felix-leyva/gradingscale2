@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -31,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -43,15 +44,18 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_previous_cd
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private const val NAME_MAX_LINES = 2
+private val TITLE_MIN_WIDTH = 180.dp
 
 /**
  * Board header: back, a full-height tappable title (student name serif 22/28, "Spanish oral exam · 9b · 3 of 6",
  * chevron) that opens the student sheet, previous / next (wrapping, disabled with one student) and a bottom divider.
  * Without a known student the title is the evaluation name and nothing opens; while loading or missing it is empty.
+ * The name is never truncated (spec §11): it wraps and the header grows; when back + title would be narrower than
+ * [TITLE_MIN_WIDTH] (large font scales) previous / next move to a second line, right-aligned.
  */
 @Composable
 internal fun GradingPhoneHeader(
@@ -61,26 +65,39 @@ internal fun GradingPhoneHeader(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            HeaderIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.rubric_grading_back_cd), true, onBack)
-            HeaderTitle(uiState, onClick = { onCommand(GradeStudentCommand.OpenStudentSheet) }, modifier = Modifier.weight(1f))
-            HeaderIconButton(
-                icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
-                contentDescription = stringResource(Res.string.rubric_grading_previous_cd),
-                enabled = uiState.canSwitchStudent,
-                onClick = { onCommand(GradeStudentCommand.PreviousStudent) },
-            )
-            HeaderIconButton(
-                icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = stringResource(Res.string.rubric_grading_next_cd),
-                enabled = uiState.canSwitchStudent,
-                onClick = { onCommand(GradeStudentCommand.NextStudent) },
-            )
+            Row(
+                modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(TITLE_MIN_WIDTH)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                HeaderIconButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.rubric_grading_back_cd), true, onBack)
+                HeaderTitle(uiState, onClick = { onCommand(GradeStudentCommand.OpenStudentSheet) }, modifier = Modifier.weight(1f))
+            }
+            StudentSwitchButtons(uiState, onCommand)
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun StudentSwitchButtons(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+    Row {
+        HeaderIconButton(
+            icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+            contentDescription = stringResource(Res.string.rubric_grading_previous_cd),
+            enabled = uiState.canSwitchStudent,
+            onClick = { onCommand(GradeStudentCommand.PreviousStudent) },
+        )
+        HeaderIconButton(
+            icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = stringResource(Res.string.rubric_grading_next_cd),
+            enabled = uiState.canSwitchStudent,
+            onClick = { onCommand(GradeStudentCommand.NextStudent) },
+        )
     }
 }
 
@@ -118,8 +135,6 @@ private fun HeaderTitle(uiState: GradeStudentUIState, onClick: () -> Unit, modif
                         TextStyle(fontFamily = FontFamily.Serif, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
                     ),
                     color = if (title.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    maxLines = NAME_MAX_LINES,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
             }

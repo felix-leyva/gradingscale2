@@ -1,10 +1,11 @@
 package de.felixlf.gradingscale2.features.rubric.students
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
@@ -27,9 +28,12 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_students_add_placeholde
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
+private val FIELD_MIN_WIDTH = 180.dp
+
 /**
  * Outlined "Student name" field + Add. Enter adds too; the field then clears and keeps focus for the next name (the
  * keyboard action is handled without the default "done", which would drop focus). Blank text adds nothing (OQ-12).
+ * A FlowRow: at 320 dp × 200 % "Add" wraps right-aligned under the field instead of squeezing it (spec §11).
  */
 @Composable
 internal fun AddStudentRow(
@@ -45,16 +49,22 @@ internal fun AddStudentRow(
             state.clearText()
         }
     }
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         OutlinedTextField(
             state = state,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).widthIn(min = FIELD_MIN_WIDTH),
             lineLimits = TextFieldLineLimits.SingleLine,
-            placeholder = { Text(stringResource(Res.string.rubric_students_add_placeholder), color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            placeholder = {
+                Text(
+                    stringResource(Res.string.rubric_students_add_placeholder),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             onKeyboardAction = { add() },
             textStyle = MaterialTheme.typography.bodyLarge,

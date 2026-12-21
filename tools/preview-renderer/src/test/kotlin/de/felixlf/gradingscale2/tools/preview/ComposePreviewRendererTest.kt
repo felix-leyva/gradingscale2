@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.tools.preview
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import java.io.File
@@ -89,6 +90,74 @@ class ComposePreviewRendererTest {
         assertFailsWith<IllegalArgumentException> {
             PreviewRenderConfig(filename = "a.png", widthDp = 100, heightDp = 100, density = 1f, framePauseMillis = -1L)
         }
+    }
+
+    @Test
+    fun configCarriesFontScale_andDefaultsToOne() {
+        val defaultConfig = PreviewRenderConfig(filename = "a.png", widthDp = 320, heightDp = 640, density = 1.5f)
+        assertEquals(1f, defaultConfig.fontScale)
+        assertEquals(
+            1f,
+            PreviewRenderConfig.forFormFactor(filename = "phone.png", formFactor = PreviewFormFactor.Phone).fontScale,
+        )
+
+        val scaledConfig = defaultConfig.copy(fontScale = 2f)
+        assertEquals(2f, scaledConfig.fontScale)
+        assertEquals(480, defaultConfig.widthPx)
+        assertEquals(960, defaultConfig.heightPx)
+        assertEquals(defaultConfig.widthPx, scaledConfig.widthPx)
+        assertEquals(defaultConfig.heightPx, scaledConfig.heightPx)
+    }
+
+    @Test
+    fun configRejectsInvalidFontScale() {
+        listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY).forEach { invalidScale ->
+            assertFailsWith<IllegalArgumentException>("fontScale $invalidScale must be rejected") {
+                PreviewRenderConfig(filename = "a.png", widthDp = 100, heightDp = 100, density = 1f, fontScale = invalidScale)
+            }
+        }
+        assertEquals(
+            0.01f,
+            PreviewRenderConfig(filename = "a.png", widthDp = 100, heightDp = 100, density = 1f, fontScale = 0.01f).fontScale,
+        )
+    }
+
+    @Test
+    fun renderToPng_appliesFontScale() {
+        val tempRoot = Files.createTempDirectory("preview-renderer-font-scale").toFile()
+        try {
+            val normalWidth = measuredTextWidthPx(tempRoot, fontScale = 1f)
+            val doubledWidth = measuredTextWidthPx(tempRoot, fontScale = 2f)
+
+            assertTrue(normalWidth > 0, "Expected the sample text to be laid out")
+            assertTrue(
+                doubledWidth > normalWidth * 3 / 2,
+                "Expected fontScale 2 to widen the text: 1x = $normalWidth px, 2x = $doubledWidth px",
+            )
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    private fun measuredTextWidthPx(
+        outputDir: File,
+        fontScale: Float,
+    ): Int {
+        var measuredWidth = 0
+        val config = PreviewRenderConfig(
+            filename = "text-$fontScale.png",
+            widthDp = 400,
+            heightDp = 100,
+            density = 1f,
+            fontScale = fontScale,
+            warmupFrames = 1,
+            frameStepMillis = 16L,
+            framePauseMillis = 0L,
+        )
+        ComposePreviewRenderer.renderToPng(File(outputDir, config.filename), config) {
+            BasicText(text = "WWWW", onTextLayout = { layout -> measuredWidth = layout.size.width })
+        }
+        return measuredWidth
     }
 
     @Test

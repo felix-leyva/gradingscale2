@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,16 +19,21 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_share_center_final_grad
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_main_count
 import de.felixlf.gradingscale2.entities.rubric.CriterionShare
 import de.felixlf.gradingscale2.entities.rubric.GradeShareBreakdown
+import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val WHOLE_GRADE = 1.0
 
+/** The hole has fixed geometry; beyond this the name breaks mid-word. The legend repeats it at full scale (A26). */
+private const val CENTER_MAX_FONT_SCALE = 1.3f
+
 /**
  * Centre of the pie: the selected criterion's name and share, or "Final grade 100 % · N main criteria".
  * The default stays "100 %" even over an all-zero (empty) circle because it describes the final grade, not the
- * weights (OQ-8). A polite live region announces selection changes to screen readers.
+ * weights (OQ-8). A polite live region announces selection changes to screen readers. Text growth is capped at
+ * [CENTER_MAX_FONT_SCALE] like the weights donut readout.
  */
 @Composable
 internal fun GradeShareCenterLabel(
@@ -67,7 +73,7 @@ private fun CenterCaption(
     maxLines: Int = 1,
 ) = Text(
     text = text,
-    style = MaterialTheme.typography.labelMedium,
+    style = MaterialTheme.typography.labelMedium.cappedToCenter(),
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     textAlign = TextAlign.Center,
     maxLines = maxLines,
@@ -77,11 +83,17 @@ private fun CenterCaption(
 @Composable
 private fun CenterValue(text: String) = Text(
     text = text,
-    style = MaterialTheme.typography.titleLarge,
+    style = MaterialTheme.typography.titleLarge.cappedToCenter(),
     color = MaterialTheme.colorScheme.onSurface,
     textAlign = TextAlign.Center,
     maxLines = 1,
 )
+
+@Composable
+private fun TextStyle.cappedToCenter(): TextStyle {
+    val factor = cappedFontScaleFactor(CENTER_MAX_FONT_SCALE)
+    return copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+}
 
 @Composable
 private fun GradeShareCenterLabelPreview(
@@ -103,3 +115,7 @@ private fun GradeShareCenterLabelDefaultPreview() = GradeShareCenterLabelPreview
 @Preview(name = "Centre Selected Dark")
 @Composable
 private fun GradeShareCenterLabelSelectedPreview() = GradeShareCenterLabelPreview(darkTheme = true, selectedId = "structure")
+
+@Preview(name = "Centre Selected Huge Font", fontScale = 2f)
+@Composable
+private fun GradeShareCenterLabelHugeFontPreview() = GradeShareCenterLabelPreview(darkTheme = false, selectedId = "structure")
