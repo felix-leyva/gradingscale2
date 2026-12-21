@@ -30,13 +30,13 @@ internal object GradeStudentUIStateBuilder {
 
     private fun evaluationState(evaluation: Evaluation, input: GradingStateInput): GradeStudentUIState {
         val results = (input.results as? GradingResults.Loaded)?.results
-        val index = evaluation.students.indexOfFirst { it.id == input.studentId }
-        val student = evaluation.students.getOrNull(index)
+        val index = evaluation.students.indexOfFirst { it.student.id == input.studentId }
+        val student = evaluation.students.getOrNull(index)?.student
         val header = GradeStudentUIState(
             isLoading = false,
             isUnavailable = results == null,
             evaluationName = evaluation.name,
-            groupName = evaluation.groupName,
+            groupName = evaluation.className,
             rubricName = results?.rubric?.name.orEmpty(),
             gradeScaleName = results?.gradeScale?.gradeScaleName.orEmpty(),
             studentId = input.studentId,

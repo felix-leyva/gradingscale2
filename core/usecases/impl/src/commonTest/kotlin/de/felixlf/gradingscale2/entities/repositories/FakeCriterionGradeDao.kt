@@ -53,7 +53,7 @@ internal class FakeCriterionGradeDao(
         ensure(!state.shouldFail)
         val snap = state.snapshot.value
         val evaluation = ensureNotNull(snap.evaluations.firstOrNull { it.id == grade.evaluationId })
-        ensure(evaluation.students.any { it.id == grade.studentId })
+        ensure(evaluation.students.any { it.student.id == grade.studentId })
         val rubric = ensureNotNull(snap.rubrics.firstOrNull { it.id == evaluation.rubricId })
         ensure(grade.criterionId in rubric.leafCriterionIds)
 

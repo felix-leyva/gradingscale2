@@ -7,12 +7,18 @@ import de.felixlf.gradingscale2.daosimpl.EvaluationDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.GradeScaleDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.GradesDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.RubricDaoStoreImpl
+import de.felixlf.gradingscale2.daosimpl.SchoolClassDaoStoreImpl
+import de.felixlf.gradingscale2.daosimpl.StudentDaoStoreImpl
+import de.felixlf.gradingscale2.daosimpl.TransitionalEvaluationClassDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.WeightedGradeDaoStoreImpl
 import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.RubricDao
+import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+import de.felixlf.gradingscale2.entities.daos.StudentDao
+import de.felixlf.gradingscale2.entities.daos.TransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.storage.PersistentStoreFactory
@@ -81,4 +87,7 @@ internal actual fun getDbPlatformModule(): Module =
         single<RubricDaoStoreImpl>() bind RubricDao::class
         single<EvaluationDaoStoreImpl>() bind EvaluationDao::class
         single<CriterionGradeDaoStoreImpl>() bind CriterionGradeDao::class
+        single<StudentDaoStoreImpl>() bind StudentDao::class
+        single<SchoolClassDaoStoreImpl>() bind SchoolClassDao::class
+        single<TransitionalEvaluationClassDaoStoreImpl>() bind TransitionalEvaluationClassDao::class
     }

@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
 import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
+import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
@@ -45,7 +46,7 @@ class RubricUseCasesTest {
     private class TestHarness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
         val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
 
         private var seq = 0
@@ -285,9 +286,10 @@ class RubricUseCasesTest {
         assertTrue(harness.upsertRubric(distractor).isSome())
         assertTrue(harness.upsertRubric(rubric).isSome())
 
-        val distEvalId = harness.upsertEvaluation(
-            Evaluation("ev-dist", "r-dist", "Dist", students = persistentListOf(Student("s1", "Anna"))),
-        ).getOrNull()!!
+        harness.state.seedClass("class-dist", "Dist", Student("s1", "Anna"))
+        harness.state.seedClass("class-9a", "9a", Student("s1", "Anna"), Student("s2", "Ben"))
+        harness.state.seedClass("class-9b", "9b", Student("s1", "Anna"))
+        val distEvalId = harness.upsertEvaluation(Evaluation("ev-dist", "r-dist", "Dist", classId = "class-dist")).getOrNull()!!
         assertTrue(harness.setCriterionGrade(CriterionGrade(distEvalId, "s1", "dist-c", "de-1")).isSome())
 
         assertEquals(
@@ -296,10 +298,10 @@ class RubricUseCasesTest {
         )
 
         val eval1Id = harness.upsertEvaluation(
-            Evaluation("   ", "r-1", "Class 9a", "9a", persistentListOf(Student("s1", "Anna"), Student("s2", "Ben"))),
+            Evaluation("   ", "r-1", "Class 9a", classId = "class-9a"),
         ).getOrNull()!!
         val eval2Id = harness.upsertEvaluation(
-            Evaluation("ev-2", "r-1", "Class 9b", "9b", persistentListOf(Student("s1", "Anna"))),
+            Evaluation("ev-2", "r-1", "Class 9b", classId = "class-9b"),
         ).getOrNull()!!
         assertEquals(2, harness.getEvaluationsForRubric("r-1").first().size)
         assertTrue(harness.getEvaluationsForRubric("unknown").first().isEmpty())

@@ -36,13 +36,25 @@ class RubricSqlReferenceValidatorTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, Properties().apply { put("foreign_keys", "true") }).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val queries = Database(driver).rubricQueries
+            val classes = Database(driver).classesQueries
             val syncExecutor = RubricSyncExecutor(queries, RubricDbMapper(), RubricCriteriaSync(queries))
             syncExecutor.upsertRubric(rubric("r-dist", "d-"))
             syncExecutor.upsertRubric(rubric("r-1", "c-"))
-            queries.insertEvaluation(id = "ev-dist", rubric_id = "r-dist", name = "Dist", group_name = "")
-            queries.insertEvaluation(id = "ev-1", rubric_id = "r-1", name = "Exam", group_name = "")
-            queries.insertEvaluationStudent(evaluation_id = "ev-dist", student_id = "st-dist", name = "Dist", position = 0)
-            queries.insertEvaluationStudent(evaluation_id = "ev-1", student_id = "st-1", name = "Lena", position = 0)
+            listOf("st-dist" to "Dist", "st-1" to "Lena", "st-left" to "Leo", "st-new" to "Nia").forEach { (id, name) ->
+                classes.insertStudent(id = id, name = name)
+            }
+            classes.insertClass(id = "class-1", name = "9b", archived = 0L)
+            classes.insertClassStudent(class_id = "class-1", student_id = "st-1", position = 0L)
+            // st-new is a member who is not on the roster yet: impossible through the DAOs, set up directly.
+            classes.insertClassStudent(class_id = "class-1", student_id = "st-new", position = 1L)
+            queries.insertEvaluation(id = "ev-dist", rubric_id = "r-dist", name = "Dist", class_id = "class-1")
+            queries.insertEvaluation(id = "ev-1", rubric_id = "r-1", name = "Exam", class_id = "class-1")
+            driver.execute(
+                null,
+                "INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class) " +
+                    "VALUES ('ev-dist', 'st-dist', 0, 0), ('ev-1', 'st-1', 0, 0), ('ev-1', 'st-left', 1, 1)",
+                0,
+            ).await()
             block(RubricSqlReferenceValidator(queries))
         }
     }
@@ -66,5 +78,11 @@ class RubricSqlReferenceValidatorTest {
         assertFalse(sut.isValidGradeTarget(CriterionGrade("ev-1", "st-dist", "c-leaf", "1")))
         assertFalse(sut.isValidGradeTarget(CriterionGrade("ev-1", "st-1", "c-parent", "1")))
         assertFalse(sut.isValidGradeTarget(CriterionGrade("ev-1", "st-1", "d-leaf", "1")))
+    }
+
+    @Test
+    fun grades_accepted_for_leavers_rejected_for_non_roster() = withSeededDatabase { sut ->
+        assertTrue(sut.isValidGradeTarget(CriterionGrade("ev-1", "st-left", "c-leaf", "1")))
+        assertFalse(sut.isValidGradeTarget(CriterionGrade("ev-1", "st-new", "c-leaf", "1")))
     }
 }

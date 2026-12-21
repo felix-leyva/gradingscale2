@@ -36,14 +36,14 @@ internal object EvaluationProgressSource {
     private fun itemOf(evaluation: Evaluation, results: EvaluationResults?) = EvaluationListItem(
         id = evaluation.id,
         name = evaluation.name,
-        groupName = evaluation.groupName,
+        groupName = evaluation.className,
         studentCount = evaluation.students.size,
         doneCount = results?.let { doneCountOf(evaluation, it) },
-        firstStudentId = evaluation.students.firstOrNull()?.id,
+        firstStudentId = evaluation.students.firstOrNull()?.student?.id,
     )
 
     /** Counted over the listed students, so a results flow that lags behind a removal never shows "3 of 2". */
     private fun doneCountOf(evaluation: Evaluation, results: EvaluationResults): Int = evaluation.students.count { student ->
-        results.resultForStudent(student.id)?.let { StudentGradingStatus.of(it.result) } is StudentGradingStatus.Complete
+        results.resultForStudent(student.student.id)?.let { StudentGradingStatus.of(it.result) } is StudentGradingStatus.Complete
     }
 }

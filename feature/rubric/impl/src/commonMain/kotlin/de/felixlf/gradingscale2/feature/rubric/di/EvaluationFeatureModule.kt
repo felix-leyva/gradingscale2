@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
@@ -19,7 +20,6 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
@@ -71,14 +71,14 @@ private fun provideEvaluationListUIModel(
     getRubric: GetRubricUseCase,
     getEvaluationsForRubric: GetEvaluationsForRubricUseCase,
     getEvaluationResults: GetEvaluationResultsUseCase,
-    upsertEvaluation: UpsertEvaluationUseCase,
+    createEvaluationForGroup: CreateEvaluationForGroupUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
     getEvaluationsForRubric = getEvaluationsForRubric,
     getEvaluationResults = getEvaluationResults,
-    upsertEvaluation = upsertEvaluation,
+    createEvaluationForGroup = createEvaluationForGroup,
     showSnackbar = showSnackbar,
 )
 

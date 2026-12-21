@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
@@ -293,7 +294,7 @@ class GradeStudentUIStateBuilderTest {
 
     @Test
     fun build_studentMissingFromLaggingResults_isNotStarted() {
-        val added = evaluation.copy(students = evaluation.students.adding(Student("s9", "New")))
+        val added = evaluation.copy(students = evaluation.students.adding(RosterStudent(Student("s9", "New"))))
         val state = build(studentId = "s9", stored = StoredEvaluation.Found(added))
         assertEquals("New", state.studentName)
         assertEquals(7, state.position)

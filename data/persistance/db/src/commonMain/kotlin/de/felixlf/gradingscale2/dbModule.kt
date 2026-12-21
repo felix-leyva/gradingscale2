@@ -12,15 +12,24 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.RubricDao
+import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+import de.felixlf.gradingscale2.entities.daos.StudentDao
+import de.felixlf.gradingscale2.entities.daos.TransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RosterSyncSql
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
+import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
+import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.TransitionalEvaluationClassDaoImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
@@ -78,6 +87,8 @@ private fun provideWeightedGradeQueries(database: Database): WeightedGradeQuerie
 
 private fun provideRubricQueries(database: Database): RubricQueries = database.rubricQueries
 
+private fun provideClassesQueries(database: Database): ClassesQueries = database.classesQueries
+
 /**
  * The default implementation of the SQL DAOs.
  * In JS we cannot use SQLDelight's, so our DAOs are implemented using KStore.
@@ -103,6 +114,14 @@ internal val sqlDaoModule = module {
     single<RubricDaoImpl>() bind RubricDao::class
     single<EvaluationDaoImpl>() bind EvaluationDao::class
     single<CriterionGradeDaoImpl>() bind CriterionGradeDao::class
+
+    single { create(::provideClassesQueries) }
+    single<RosterSyncSql>()
+    single<SchoolClassDbMapper>()
+    single<SchoolClassSyncExecutor>()
+    single<StudentDaoImpl>() bind StudentDao::class
+    single<SchoolClassDaoImpl>() bind SchoolClassDao::class
+    single<TransitionalEvaluationClassDaoImpl>() bind TransitionalEvaluationClassDao::class
 }
 
 val dbModule = module {

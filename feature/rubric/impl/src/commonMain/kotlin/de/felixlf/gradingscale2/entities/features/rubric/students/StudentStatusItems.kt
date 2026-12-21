@@ -12,7 +12,8 @@ internal object StudentStatusItems {
      * results flow lags) → NotStarted, because a new id cannot have grades.
      */
     fun of(evaluation: Evaluation, results: EvaluationResults?): ImmutableList<StudentStatusItem> =
-        evaluation.students.map { student ->
+        evaluation.students.map { rosterStudent ->
+            val student = rosterStudent.student
             val status = results?.let { known ->
                 known.resultForStudent(student.id)?.let { StudentGradingStatus.of(it.result) } ?: StudentGradingStatus.NotStarted
             }

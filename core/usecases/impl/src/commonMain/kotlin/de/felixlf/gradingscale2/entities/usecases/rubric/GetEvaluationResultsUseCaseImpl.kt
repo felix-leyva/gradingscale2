@@ -65,7 +65,8 @@ internal class GetEvaluationResultsUseCaseImpl(
         val gradesByStudent = grades
             .filter { it.criterionId in rubric.leafCriterionIds }
             .groupBy { it.studentId }
-        val studentResults = evaluation.students.map { student ->
+        val studentResults = evaluation.students.map { rosterStudent ->
+            val student = rosterStudent.student
             val studentGrades = gradesByStudent[student.id].orEmpty().toImmutableList()
             StudentEvaluationResult(
                 student = student,

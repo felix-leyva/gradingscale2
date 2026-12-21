@@ -45,26 +45,32 @@ CREATE TABLE descriptor (
 
 CREATE INDEX idx_descriptor_criterion_id ON descriptor(criterion_id);
 
+-- Rosters and class names are joined from Classes.sq: the class membership owns the roster (spec §5.5).
 CREATE TABLE evaluation (
     id TEXT PRIMARY KEY NOT NULL,
     rubric_id TEXT NOT NULL,
     name TEXT NOT NULL,
-    group_name TEXT NOT NULL DEFAULT '',
-    FOREIGN KEY (rubric_id) REFERENCES rubric(id) ON DELETE CASCADE
+    class_id TEXT NOT NULL,
+    FOREIGN KEY (rubric_id) REFERENCES rubric(id) ON DELETE CASCADE,
+    FOREIGN KEY (class_id) REFERENCES school_class(id)
 );
 
 CREATE INDEX idx_evaluation_rubric_id ON evaluation(rubric_id);
+CREATE INDEX idx_evaluation_class_id ON evaluation(class_id);
 
+-- left_class = 1: removed from the class but kept because of grades in this evaluation.
 CREATE TABLE evaluation_student (
     evaluation_id TEXT NOT NULL,
     student_id TEXT NOT NULL,
-    name TEXT NOT NULL,
     position INTEGER NOT NULL,
+    left_class INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (evaluation_id, student_id),
-    FOREIGN KEY (evaluation_id) REFERENCES evaluation(id) ON DELETE CASCADE
+    FOREIGN KEY (evaluation_id) REFERENCES evaluation(id) ON DELETE CASCADE,
+    FOREIGN KEY (student_id) REFERENCES student(id) ON DELETE CASCADE
 );
 
 CREATE INDEX idx_evaluation_student_evaluation_id ON evaluation_student(evaluation_id);
+CREATE INDEX idx_evaluation_student_student_id ON evaluation_student(student_id);
 
 CREATE TABLE criterion_grade (
     evaluation_id TEXT NOT NULL,
@@ -180,12 +186,16 @@ SELECT
     evaluation.id AS evaluation_id,
     evaluation.rubric_id,
     evaluation.name AS evaluation_name,
-    evaluation.group_name,
+    evaluation.class_id,
+    COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
-    evaluation_student.name AS student_name,
-    evaluation_student.position AS student_position
+    student.name AS student_name,
+    evaluation_student.position AS student_position,
+    evaluation_student.left_class
 FROM evaluation
+LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
+LEFT JOIN student ON student.id = evaluation_student.student_id
 ORDER BY evaluation.rowid ASC, evaluation_student.position ASC;
 
 selectEvaluationsByRubricIdWithStudents:
@@ -193,12 +203,16 @@ SELECT
     evaluation.id AS evaluation_id,
     evaluation.rubric_id,
     evaluation.name AS evaluation_name,
-    evaluation.group_name,
+    evaluation.class_id,
+    COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
-    evaluation_student.name AS student_name,
-    evaluation_student.position AS student_position
+    student.name AS student_name,
+    evaluation_student.position AS student_position,
+    evaluation_student.left_class
 FROM evaluation
+LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
+LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.rubric_id = ?
 ORDER BY evaluation.rowid ASC, evaluation_student.position ASC;
 
@@ -207,25 +221,35 @@ SELECT
     evaluation.id AS evaluation_id,
     evaluation.rubric_id,
     evaluation.name AS evaluation_name,
-    evaluation.group_name,
+    evaluation.class_id,
+    COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
-    evaluation_student.name AS student_name,
-    evaluation_student.position AS student_position
+    student.name AS student_name,
+    evaluation_student.position AS student_position,
+    evaluation_student.left_class
 FROM evaluation
+LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
+LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.id = ?
 ORDER BY evaluation_student.position ASC;
 
 selectRubricIdForEvaluation:
 SELECT rubric_id FROM evaluation WHERE id = ?;
 
+selectClassIdForEvaluation:
+SELECT class_id FROM evaluation WHERE id = ?;
+
 updateEvaluation:
 UPDATE evaluation
-SET rubric_id = ?, name = ?, group_name = ?
+SET rubric_id = ?, name = ?
 WHERE id = ?;
 
+updateEvaluationName:
+UPDATE evaluation SET name = ? WHERE id = ?;
+
 insertEvaluation:
-INSERT INTO evaluation (id, rubric_id, name, group_name)
+INSERT INTO evaluation (id, rubric_id, name, class_id)
 VALUES (?, ?, ?, ?);
 
 deleteEvaluationById:
@@ -237,20 +261,8 @@ DELETE FROM evaluation WHERE rubric_id = ?;
 studentExistsInEvaluation:
 SELECT student_id FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
 
-updateEvaluationStudent:
-UPDATE evaluation_student
-SET name = ?, position = ?
-WHERE evaluation_id = ? AND student_id = ?;
-
-insertEvaluationStudent:
-INSERT INTO evaluation_student (evaluation_id, student_id, name, position)
-VALUES (?, ?, ?, ?);
-
 deleteStudentsByEvaluationId:
 DELETE FROM evaluation_student WHERE evaluation_id = ?;
-
-deleteStudentsByEvaluationIdExcludingIds:
-DELETE FROM evaluation_student WHERE evaluation_id = ? AND student_id NOT IN ?;
 
 deleteStudentsByRubricId:
 DELETE FROM evaluation_student
@@ -288,9 +300,6 @@ DELETE FROM criterion_grade WHERE evaluation_id = ? AND student_id = ?;
 
 deleteGradesForEvaluation:
 DELETE FROM criterion_grade WHERE evaluation_id = ?;
-
-deleteGradesForEvaluationExcludingStudents:
-DELETE FROM criterion_grade WHERE evaluation_id = ? AND student_id NOT IN ?;
 
 deleteGradesForRubric:
 DELETE FROM criterion_grade

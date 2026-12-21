@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
@@ -123,9 +124,10 @@ internal object GradingTestFixtures {
         id = EVALUATION_ID,
         rubricId = "r1",
         name = "Spanish oral exam",
-        groupName = "9b",
+        classId = "class-9b",
+        className = "9b",
         students = listOf("Anna Becker", "Jonas Weber", "Lena Hoffmann", "Paul Schneider", "Mia Koch", "Emre Yilmaz")
-            .mapIndexed { index, name -> Student("s${index + 1}", name) }
+            .mapIndexed { index, name -> RosterStudent(Student("s${index + 1}", name)) }
             .toPersistentList(),
     )
 
@@ -149,7 +151,8 @@ internal object GradingTestFixtures {
         evaluation = evaluation,
         rubric = rubric,
         gradeScale = scale,
-        studentResults = evaluation.students.map { student ->
+        studentResults = evaluation.students.map { roster ->
+            val student = roster.student
             val own = grades.filter { it.studentId == student.id && it.criterionId in rubric.leafCriterionIds }.toImmutableList()
             StudentEvaluationResult(student, own, RubricCalculator.calculate(rubric, scale, own))
         }.toImmutableList(),

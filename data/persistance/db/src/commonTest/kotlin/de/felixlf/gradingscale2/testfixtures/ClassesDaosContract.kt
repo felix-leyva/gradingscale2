@@ -1,0 +1,329 @@
+package de.felixlf.gradingscale2.testfixtures
+
+import app.cash.turbine.test
+import app.cash.turbine.turbineScope
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * One behavioural contract for both persistence backends (ClassesSqlDaosTest on JVM, ClassesWebDaosTest for KStore),
+ * so roster sync, cascades and round trips cannot drift apart. Fixture: distractor class 9c (Dana) with evaluation e3
+ * listed first, then class 9b (Anna, Ben) with evaluations e1 and e2.
+ */
+internal abstract class ClassesDaosContract {
+    protected abstract suspend fun createDaos(): ClassesDaos
+
+    private val anna = Student("anna", "Anna")
+    private val ben = Student("ben", "Ben")
+    private val cem = Student("cem", "Cem")
+    private val dana = Student("dana", "Dana")
+
+    private val rubric =
+        Rubric("r1", "Oral", gradeScaleId = "de", criteria = persistentListOf(Criterion("c1", "One", 0.5), Criterion("c2", "Two", 0.5)))
+    private val otherRubric = rubric.copy(id = "r2", criteria = persistentListOf(Criterion("r2-c1", "Other", 1.0)))
+
+    private fun class9b(vararg students: Student) = SchoolClass("class-9b", "9b", studentIds = students.map { it.id }.toPersistentList())
+
+    private fun grade(evaluationId: String, student: Student, criterionId: String = "c1") =
+        CriterionGrade(evaluationId, student.id, criterionId, "$evaluationId-${student.id}-$criterionId")
+
+    private fun withSeeded(block: suspend ClassesDaos.() -> Unit) = runTest {
+        createDaos().use { daos ->
+            assertTrue(daos.rubricDao.upsertRubric(rubric).isSome())
+            assertTrue(daos.rubricDao.upsertRubric(otherRubric).isSome())
+            assertTrue(daos.seedClass("class-9c", "9c", dana).isSome())
+            assertTrue(daos.seedClass("class-9b", "9b", anna, ben).isSome())
+            assertTrue(daos.evaluationDao.upsertEvaluation(Evaluation("e3", "r1", "Distractor", classId = "class-9c")).isSome())
+            assertTrue(daos.evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "E1", classId = "class-9b")).isSome())
+            assertTrue(daos.evaluationDao.upsertEvaluation(Evaluation("e2", "r1", "E2", classId = "class-9b")).isSome())
+            daos.block()
+        }
+    }
+
+    private suspend fun ClassesDaos.roster(evaluationId: String): List<RosterStudent> =
+        assertNotNull(evaluationDao.getEvaluationById(evaluationId).first()).students
+
+    private suspend fun ClassesDaos.members(classId: String): List<String> =
+        assertNotNull(classDao.getClassById(classId).first()).studentIds
+
+    private fun current(vararg students: Student) = students.map { RosterStudent(it) }
+
+    @Test
+    fun insert_evaluation_materializes_roster_from_class() = withSeeded {
+        val stored = assertNotNull(evaluationDao.getEvaluationById("e1").first())
+        assertEquals(Evaluation("e1", "r1", "E1", "class-9b", "9b", current(anna, ben).toPersistentList()), stored)
+        assertEquals(current(dana), roster("e3"))
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "Unknown class", classId = "missing")).isNone())
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "Blank class", classId = " ")).isNone())
+        assertNull(evaluationDao.getEvaluationById("e9").first())
+    }
+
+    @Test
+    fun add_student_adds_to_every_evaluation_of_the_class() = withSeeded {
+        assertTrue(classDao.upsertClass(class9b(anna, ben, cem), listOf(cem)).isSome())
+
+        assertEquals(current(anna, ben, cem), roster("e1"))
+        assertEquals(current(anna, ben, cem), roster("e2"))
+        assertEquals(current(dana), roster("e3"))
+        assertEquals(listOf("anna", "ben", "cem"), members("class-9b"))
+    }
+
+    @Test
+    fun remove_ungraded_student_deletes_roster_rows() = withSeeded {
+        assertTrue(classDao.upsertClass(class9b(ben)).isSome())
+
+        assertEquals(current(ben), roster("e1"))
+        assertEquals(current(ben), roster("e2"))
+        assertEquals(listOf(dana, anna, ben), studentDao.getAllStudents().first())
+    }
+
+    @Test
+    fun remove_graded_student_keeps_row_as_left_class() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+
+        assertTrue(classDao.upsertClass(class9b(anna)).isSome())
+
+        assertEquals(listOf(RosterStudent(anna), RosterStudent(ben, leftClass = true)), roster("e1"))
+        assertEquals(current(anna), roster("e2"))
+        assertEquals(listOf(grade("e1", ben)), gradeDao.getGradesForEvaluation("e1").first())
+    }
+
+    @Test
+    fun add_back_clears_left_class_and_reinserts_elsewhere() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+        assertTrue(classDao.upsertClass(class9b(anna)).isSome())
+        assertTrue(classDao.upsertClass(class9b(anna, cem), listOf(cem)).isSome())
+
+        assertTrue(classDao.upsertClass(class9b(anna, cem, ben)).isSome())
+
+        assertEquals(current(anna, ben, cem), roster("e1"))
+        assertEquals(current(anna, cem, ben), roster("e2"))
+        assertEquals(listOf(grade("e1", ben)), gradeDao.getGradesForEvaluation("e1").first())
+        assertEquals(listOf("anna", "cem", "ben"), members("class-9b"))
+    }
+
+    @Test
+    fun upsert_class_rejects_unknown_student_blank_or_duplicate_ids() = withSeeded {
+        listOf(
+            class9b(anna, ben).copy(studentIds = persistentListOf("anna", "ghost")),
+            class9b(anna, ben).copy(studentIds = persistentListOf("anna", "")),
+            class9b(anna, ben).copy(studentIds = persistentListOf("anna", "ben", "anna")),
+            class9b(anna).copy(id = ""),
+        ).forEach { invalid -> assertTrue(classDao.upsertClass(invalid).isNone(), "class=$invalid") }
+
+        assertEquals(listOf("anna", "ben"), members("class-9b"))
+        assertEquals(current(anna, ben), roster("e1"))
+        assertEquals(listOf("class-9c", "class-9b"), classDao.getAllClasses().first().map { it.id })
+    }
+
+    @Test
+    fun upsert_students_rejects_blank_or_duplicate_ids() = withSeeded {
+        val before = studentDao.getAllStudents().first()
+        assertTrue(studentDao.upsertStudents(listOf(Student("", "X"))).isNone())
+        assertTrue(studentDao.upsertStudents(listOf(Student("z", "A"), Student("z", "B"))).isNone())
+        assertTrue(studentDao.upsertStudents(listOf(anna.copy(name = "Renamed"), Student("", "X"))).isNone(), "nothing applied")
+
+        assertEquals(before, studentDao.getAllStudents().first())
+        assertNull(studentDao.getStudentById("z").first())
+        assertEquals(current(anna, ben), roster("e1"))
+    }
+
+    @Test
+    fun delete_class_refused_while_used_allowed_when_unused() = withSeeded {
+        assertTrue(classDao.deleteClass("class-9b").isNone())
+        assertEquals(listOf("anna", "ben"), members("class-9b"))
+
+        assertTrue(seedClass("class-unused", "Unused", anna).isSome())
+        assertTrue(classDao.deleteClass("class-unused").isSome())
+
+        assertNull(classDao.getClassById("class-unused").first())
+        assertEquals(anna, studentDao.getStudentById("anna").first())
+        assertTrue(classDao.deleteClass("class-unused").isNone())
+    }
+
+    @Test
+    fun delete_student_cascades_memberships_rosters_and_grades() = withSeeded {
+        assertTrue(seedClass("class-9c", "9c", dana, anna).isSome())
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", anna)).isSome())
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e3", anna)).isSome())
+
+        // Every observer re-emits once, straight to the final state: no first()-after-delete reads.
+        turbineScope {
+            val grades = gradeDao.getGradesForEvaluation("e1").testIn(this)
+            val schoolClass = classDao.getClassById("class-9b").testIn(this)
+            val evaluation = evaluationDao.getEvaluationById("e1").testIn(this)
+            assertEquals(listOf(grade("e1", anna), grade("e1", ben)), grades.awaitItem())
+            assertEquals(listOf("anna", "ben"), schoolClass.awaitItem()?.studentIds?.toList())
+            assertEquals(current(anna, ben), evaluation.awaitItem()?.students?.toList())
+
+            assertTrue(studentDao.deleteStudent("anna").isSome())
+
+            assertEquals(listOf(grade("e1", ben)), grades.awaitItem())
+            assertEquals(listOf("ben"), schoolClass.awaitItem()?.studentIds?.toList())
+            assertEquals(current(ben), evaluation.awaitItem()?.students?.toList())
+            listOf(grades, schoolClass, evaluation).forEach { it.cancelAndIgnoreRemainingEvents() }
+        }
+
+        assertEquals(current(ben), roster("e1"))
+        assertEquals(current(dana), roster("e3"))
+        assertEquals(listOf("ben"), members("class-9b"))
+        assertEquals(listOf("dana"), members("class-9c"))
+        assertTrue(gradeDao.getGradesForEvaluation("e3").first().isEmpty())
+        assertNull(studentDao.getStudentById("anna").first())
+        assertEquals(listOf(dana, ben), studentDao.getAllStudents().first())
+        assertTrue(studentDao.deleteStudent("anna").isNone())
+    }
+
+    @Test
+    fun upsert_class_with_new_students_is_atomic() = withSeeded {
+        val dora = Student("dora", "Dora")
+        assertTrue(classDao.upsertClass(class9b(anna, ben, cem, dora), listOf(cem, dora)).isSome())
+        assertEquals(current(anna, ben, cem, dora), roster("e2"))
+        assertEquals(cem, studentDao.getStudentById("cem").first())
+
+        val eve = Student("eve", "Eve")
+        val unchanged = class9b(anna, ben, cem, dora)
+        assertTrue(
+            classDao.upsertClass(unchanged.copy(studentIds = unchanged.studentIds.add("eve")), listOf(eve, Student("x", "X"))).isNone(),
+        )
+        assertTrue(classDao.upsertClass(unchanged.copy(studentIds = unchanged.studentIds.add("")), listOf(Student("", "Blank"))).isNone())
+        assertTrue(
+            classDao.upsertClass(
+                unchanged.copy(studentIds = unchanged.studentIds.add("eve")),
+                listOf(Student("anna", "Renamed"), eve),
+            ).isNone(),
+        )
+
+        assertNull(studentDao.getStudentById("eve").first())
+        assertEquals(anna, studentDao.getStudentById("anna").first())
+        assertEquals(listOf("anna", "ben", "cem", "dora"), members("class-9b"))
+        assertEquals(current(anna, ben, cem, dora), roster("e1"))
+    }
+
+    @Test
+    fun remove_roster_student_member_and_leaver() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", anna)).isSome())
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e2", anna)).isSome())
+
+        assertTrue(transitionalDao.removeRosterStudent("e1", "anna").isSome())
+
+        assertEquals(current(ben), roster("e1"))
+        assertTrue(gradeDao.getGradesForEvaluation("e1").first().isEmpty())
+        assertEquals(listOf("ben"), members("class-9b"))
+        assertEquals(listOf(RosterStudent(anna, leftClass = true), RosterStudent(ben)), roster("e2"))
+        assertEquals(listOf(grade("e2", anna)), gradeDao.getGradesForEvaluation("e2").first())
+
+        assertTrue(transitionalDao.removeRosterStudent("e2", "ben").isSome())
+        assertTrue(roster("e1").isEmpty())
+
+        assertTrue(gradeDao.deleteCriterionGrade("e2", "anna", "c1").isSome())
+        assertEquals(listOf(RosterStudent(anna, leftClass = true)), roster("e2"))
+        assertTrue(transitionalDao.removeRosterStudent("e2", "anna").isSome())
+        assertTrue(roster("e2").isEmpty())
+
+        assertTrue(transitionalDao.removeRosterStudent("e2", "anna").isNone())
+        assertTrue(transitionalDao.removeRosterStudent("missing", "dana").isNone())
+        assertEquals(current(dana), roster("e3"))
+        assertEquals(listOf("dana"), members("class-9c"))
+    }
+
+    @Test
+    fun update_details_and_insert_with_new_class() = withSeeded {
+        assertTrue(transitionalDao.updateDetails("e1", "Renamed", "9B new").isSome())
+
+        assertEquals("Renamed", evaluationDao.getEvaluationById("e1").first()?.name)
+        assertEquals("9B new", evaluationDao.getEvaluationById("e2").first()?.className)
+        assertEquals("E2", evaluationDao.getEvaluationById("e2").first()?.name)
+        assertEquals("9c", evaluationDao.getEvaluationById("e3").first()?.className)
+        assertTrue(transitionalDao.updateDetails("missing", "X", "Y").isNone())
+
+        val newClass = SchoolClass("class-new", "10a", studentIds = persistentListOf("ben", "anna"))
+        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e4", "r1", "New", classId = "class-new"), newClass).isSome())
+        assertEquals(
+            Evaluation("e4", "r1", "New", "class-new", "10a", current(ben, anna).toPersistentList()),
+            evaluationDao.getEvaluationById("e4").first(),
+        )
+
+        val orphanClass = SchoolClass("class-x", "X")
+        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "missing", "Bad", classId = "class-x"), orphanClass).isNone())
+        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "r1", "Taken", classId = "class-9b"), class9b()).isNone())
+        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "r1", "Mismatch", classId = "class-9b"), orphanClass).isNone())
+        assertTrue(
+            transitionalDao.insertWithNewClass(
+                Evaluation("e5", "r1", "Ghost", classId = "class-x"),
+                orphanClass.copy(studentIds = persistentListOf("ghost")),
+            ).isNone(),
+        )
+        assertNull(classDao.getClassById("class-x").first())
+        assertEquals(listOf("anna", "ben"), members("class-9b"))
+        assertNull(evaluationDao.getEvaluationById("e5").first())
+    }
+
+    @Test
+    fun update_evaluation_keeps_roster_and_refuses_class_change() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", anna)).isSome())
+
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Renamed", classId = "class-9b")).isSome())
+        assertEquals("Renamed", evaluationDao.getEvaluationById("e1").first()?.name)
+        assertEquals(current(anna, ben), roster("e1"))
+        assertEquals(listOf(grade("e1", anna)), gradeDao.getGradesForEvaluation("e1").first())
+
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Moved", classId = "class-9c")).isNone())
+        assertEquals("class-9b", evaluationDao.getEvaluationById("e1").first()?.classId)
+
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e1", "r2", "Switched", classId = "class-9b")).isSome())
+        assertTrue(gradeDao.getGradesForEvaluation("e1").first().isEmpty())
+        assertEquals(current(anna, ben), roster("e1"))
+    }
+
+    @Test
+    fun round_trip_students_classes_evaluations_grades() = withSeeded {
+        assertTrue(
+            classDao.upsertClass(
+                SchoolClass("class-9b", "9b", archived = true, studentIds = persistentListOf("cem", "anna", "ben")),
+                listOf(cem),
+            ).isSome(),
+        )
+        val grades = listOf(grade("e1", anna, "c1"), grade("e1", anna, "c2"), grade("e1", cem))
+        grades.forEach { assertTrue(gradeDao.upsertCriterionGrade(it).isSome()) }
+
+        assertEquals(
+            SchoolClass("class-9b", "9b", archived = true, studentIds = persistentListOf("cem", "anna", "ben")),
+            classDao.getClassById("class-9b").first(),
+        )
+        assertEquals(listOf(dana, anna, ben, cem), studentDao.getAllStudents().first())
+        assertEquals(current(anna, ben, cem), roster("e1"))
+
+        evaluationDao.getEvaluationById("e1").test {
+            assertEquals("Anna", awaitItem()?.students?.first()?.student?.name)
+            assertTrue(studentDao.upsertStudents(listOf(Student("anna", "Anna B."))).isSome())
+            assertEquals("Anna B.", awaitItem()?.students?.first()?.student?.name)
+            assertTrue(
+                classDao.upsertClass(SchoolClass("class-9b", "9b-renamed", studentIds = persistentListOf("cem", "anna", "ben"))).isSome(),
+            )
+            assertEquals("9b-renamed", awaitItem()?.className)
+            cancelAndIgnoreRemainingEvents()
+        }
+
+        // Renames update rows in place: REPLACE would cascade and wipe grades, memberships and rosters.
+        assertEquals(grades.sortedBy { it.studentId + it.criterionId }, gradeDao.getGradesForEvaluation("e1").first())
+        assertEquals(listOf("cem", "anna", "ben"), members("class-9b"))
+        assertEquals(false, classDao.getClassById("class-9b").first()?.archived)
+        assertEquals(3, roster("e2").size)
+    }
+}

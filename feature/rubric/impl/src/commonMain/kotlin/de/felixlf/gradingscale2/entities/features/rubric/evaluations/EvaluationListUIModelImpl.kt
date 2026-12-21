@@ -3,13 +3,12 @@ package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_create_failed
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -38,7 +37,7 @@ internal class EvaluationListUIModelImpl(
     private val getRubric: GetRubricUseCase,
     private val getEvaluationsForRubric: GetEvaluationsForRubricUseCase,
     private val getEvaluationResults: GetEvaluationResultsUseCase,
-    private val upsertEvaluation: UpsertEvaluationUseCase,
+    private val createEvaluationForGroup: CreateEvaluationForGroupUseCase,
     private val showSnackbar: ShowSnackbarUseCase,
 ) : EvaluationListUIModel {
     override val events: Channel<EvaluationListUIEvent> = Channel(Channel.BUFFERED)
@@ -76,8 +75,9 @@ internal class EvaluationListUIModelImpl(
         val targetRubricId = rubricId.value ?: return
         if (!isCreating.compareAndSet(expect = false, update = true)) return
         scope.launch {
-            val draft = Evaluation(id = "", rubricId = targetRubricId, name = command.name.trim(), groupName = command.groupName.trim())
-            val createdId = withContext(NonCancellable) { upsertEvaluation(draft) }.getOrElse { null }
+            val createdId = withContext(NonCancellable) {
+                createEvaluationForGroup(rubricId = targetRubricId, name = command.name.trim(), groupName = command.groupName.trim())
+            }.getOrElse { null }
             if (createdId != null) events.send(EvaluationListUIEvent.Created(createdId)) else launchCreateFailedSnackbar()
             isCreating.value = false
         }

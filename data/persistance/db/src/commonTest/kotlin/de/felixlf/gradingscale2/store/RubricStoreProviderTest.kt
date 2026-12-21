@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.store
 
 import arrow.core.None
 import arrow.core.Some
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
@@ -15,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class RubricStoreProviderTest {
@@ -40,7 +40,7 @@ class RubricStoreProviderTest {
         override suspend fun decode(): RubricStoreData? = current
     }
 
-    private val evaluation = Evaluation("ev-1", "r-1", "Exam")
+    private val evaluation = StoredEvaluation("ev-1", "r-1", "Exam", classId = "class-1")
 
     private fun createSut(codec: RecordingCodec) =
         RubricStoreProvider(storeOf(default = RubricStoreData(), codec = codec), testDispatchers)
@@ -86,6 +86,24 @@ class RubricStoreProviderTest {
     fun update_returns_None_on_storage_failure() = runTest {
         val sut = createSut(RecordingCodec(current = RubricStoreData(), failEncode = true))
         assertTrue(sut.update { Some(it.copy(evaluations = persistentListOf(evaluation))) }.isNone())
+    }
+
+    @Test
+    fun provider_emits_migrated_snapshot_and_first_update_persists_v2() = runTest {
+        val codec = RecordingCodec(current = LegacyClassesFixture.legacyData)
+        val sut = createSut(codec)
+
+        val emitted = sut.data.first()
+        assertEquals(LegacyClassesFixture.expectedRosters, LegacyClassesFixture.rosterIds(emitted))
+        assertEquals(0, codec.encodeCalls)
+
+        assertEquals(Some(Unit), sut.update { Some(it) })
+
+        val persisted = assertNotNull(codec.current)
+        assertEquals(1, codec.encodeCalls)
+        assertTrue(persisted.evaluations.all { it.classId.isNotBlank() })
+        assertEquals(LegacyClassesFixture.expectedRosters, LegacyClassesFixture.rosterIds(persisted))
+        assertEquals(emitted, sut.data.first())
     }
 
     @Test

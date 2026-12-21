@@ -1,0 +1,65 @@
+package de.felixlf.gradingscale2.entities.daos.rubric
+
+import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
+import arrow.core.None
+import arrow.core.Option
+import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+
+internal class SchoolClassDaoImpl(
+    private val classesQueries: ClassesQueries,
+    private val dispatcherProvider: DispatcherProvider,
+    private val mapper: SchoolClassDbMapper,
+    private val syncExecutor: SchoolClassSyncExecutor,
+) : SchoolClassDao {
+    override fun getAllClasses(): Flow<ImmutableList<SchoolClass>> =
+        classesQueries.selectAllClassesWithMembers()
+            .asFlow()
+            .mapToList(dispatcherProvider.io)
+            .map(mapper::fromAllClassRows)
+            .flowOn(dispatcherProvider.io)
+            .distinctUntilChanged()
+
+    override fun getClassById(id: String): Flow<SchoolClass?> =
+        classesQueries.selectClassByIdWithMembers(id)
+            .asFlow()
+            .mapToList(dispatcherProvider.io)
+            .map(mapper::fromClassByIdRows)
+            .flowOn(dispatcherProvider.io)
+            .distinctUntilChanged()
+
+    override suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit> {
+        if (!SchoolClassStructureValidator.isValid(schoolClass, newStudents)) return None
+        return withContext(dispatcherProvider.io) {
+            Option.catch {
+                classesQueries.transactionWithResult {
+                    if (!syncExecutor.upsertClass(schoolClass, newStudents)) rollback(false)
+                    true
+                }
+            }.filter { written -> written }.map {}
+        }
+    }
+
+    /** Memberships are deleted explicitly first so their observers re-emit (the cascade is only a safety net). */
+    override suspend fun deleteClass(classId: String): Option<Unit> =
+        withContext(dispatcherProvider.io) {
+            Option.catch {
+                classesQueries.transactionWithResult {
+                    if (classesQueries.countEvaluationsForClass(classId).awaitAsOne() > 0L) rollback(0L)
+                    classesQueries.deleteClassStudentsByClassId(classId)
+                    classesQueries.deleteClassById(classId)
+                }
+            }.filter { deletedRows -> deletedRows > 0L }.map {}
+        }
+}

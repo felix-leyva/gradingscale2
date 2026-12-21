@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
 import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
+import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import kotlinx.collections.immutable.persistentListOf
@@ -31,7 +32,7 @@ class SaveEditedRubricUseCaseTest {
     private class Harness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         private val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        private val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
+        private val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
         private val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
         val upsertRubric = UpsertRubricUseCaseImpl(rubricRepo) { "generated" }
         val upsertEvaluation = UpsertEvaluationUseCaseImpl(evalRepo) { "generated-eval" }
@@ -75,10 +76,10 @@ class SaveEditedRubricUseCaseTest {
         val harness = Harness(this)
         assertTrue(harness.upsertRubric(distractorRubric).isSome())
         assertTrue(harness.upsertRubric(oralExam).isSome())
-        val students = persistentListOf(Student("s1", "Anna"), Student("s2", "Ben"))
-        assertTrue(harness.upsertEvaluation(Evaluation("ev-dist", "r-dist", "Other", students = students)).isSome())
-        assertTrue(harness.upsertEvaluation(Evaluation("ev-1", "r-1", "9a", students = students)).isSome())
-        assertTrue(harness.upsertEvaluation(Evaluation("ev-2", "r-1", "9b", students = students)).isSome())
+        harness.state.seedClass("class-1", "9a", Student("s1", "Anna"), Student("s2", "Ben"))
+        assertTrue(harness.upsertEvaluation(Evaluation("ev-dist", "r-dist", "Other", classId = "class-1")).isSome())
+        assertTrue(harness.upsertEvaluation(Evaluation("ev-1", "r-1", "9a", classId = "class-1")).isSome())
+        assertTrue(harness.upsertEvaluation(Evaluation("ev-2", "r-1", "9b", classId = "class-1")).isSome())
         (distractorGrades + accentsGrades + conjGrades + structureGrades + execGrades).forEach {
             assertTrue(harness.setGrade(it).isSome(), "seed $it")
         }

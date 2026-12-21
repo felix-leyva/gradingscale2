@@ -6,7 +6,6 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTest
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.rubric.EvaluationEdit
-import de.felixlf.gradingscale2.entities.rubric.EvaluationEditor
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import kotlinx.collections.immutable.persistentListOf
@@ -53,7 +52,7 @@ class EvaluationWriterTest {
             log += "edit:failed"
             return@EditEvaluationUseCase None
         }
-        stored = EvaluationEditor.apply(current, edit) { "gen-${++generated}" }
+        stored = FakeEvaluationEdits.apply(current, edit) { "gen-${++generated}" }
         log += "edit:${edit::class.simpleName}"
         Some(Unit)
     }
@@ -114,8 +113,8 @@ class EvaluationWriterTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("edit:AddStudents", "edit:RenameStudent"), log)
-        assertEquals("Anna Becker-Klein", stored?.students?.first()?.name)
-        assertEquals("Mia Koch", stored?.students?.last()?.name)
+        assertEquals("Anna Becker-Klein", stored?.students?.first()?.student?.name)
+        assertEquals("Mia Koch", stored?.students?.last()?.student?.name)
     }
 
     @Test

@@ -3,31 +3,24 @@ package de.felixlf.gradingscale2.db
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.cash.turbine.test
-import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
-import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
-import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
-import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricDaoImpl
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.testfixtures.ClassesDaos
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import java.util.Properties
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
@@ -38,51 +31,25 @@ import kotlin.test.assertTrue
 
 class RubricSqlDaosTest {
 
-    private val testDispatchers = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = Dispatchers.Unconfined
-        override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
-
-        /**
-         * One thread at a time: the in-memory JdbcSqliteDriver keeps ONE connection and ONE transaction slot for all
-         * threads (StaticConnectionManager). On the multi-threaded Dispatchers.IO a flow's re-query transaction and a
-         * write could overlap; the write then ran nested in the read's transaction and its table notification could be
-         * lost (the flow never re-emitted → Turbine "No value produced in 3s"). File databases, as in production, use
-         * a connection and transaction per thread.
-         */
-        override val io: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
-    }
+    private val testDispatchers = SqlTestDispatchers
 
     private class SqlHarness(
         val driver: JdbcSqliteDriver,
-        val rubricDao: RubricDaoImpl,
-        val evaluationDao: EvaluationDaoImpl,
-        val gradeDao: CriterionGradeDaoImpl,
+        val daos: ClassesDaos,
     ) : AutoCloseable {
-        override fun close() = driver.close()
+        val rubricDao = daos.rubricDao
+        val evaluationDao = daos.evaluationDao
+        val gradeDao = daos.gradeDao
+
+        override fun close() = daos.close()
     }
 
     private suspend fun createHarness(
         initializeSchema: Boolean = true,
         dispatcherProvider: DispatcherProvider = testDispatchers,
     ): SqlHarness {
-        val driver = JdbcSqliteDriver(
-            JdbcSqliteDriver.IN_MEMORY,
-            Properties().apply { put("foreign_keys", "true") },
-        )
-        if (initializeSchema) {
-            DatabaseSchemaInitializer(driver).initSchema()
-        }
-        val db = Database(driver)
-        val rubricMapper = RubricDbMapper()
-        val evalMapper = EvaluationDbMapper()
-        val syncExecutor = RubricSyncExecutor(db.rubricQueries, rubricMapper, RubricCriteriaSync(db.rubricQueries))
-        val referenceValidator = RubricSqlReferenceValidator(db.rubricQueries)
-        return SqlHarness(
-            driver = driver,
-            rubricDao = RubricDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, syncExecutor, referenceValidator),
-            evaluationDao = EvaluationDaoImpl(db.rubricQueries, dispatcherProvider, evalMapper),
-            gradeDao = CriterionGradeDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, referenceValidator),
-        )
+        val driver = SqlClassesDaosFactory.inMemoryDriver()
+        return SqlHarness(driver, SqlClassesDaosFactory.create(driver, initializeSchema, dispatcherProvider))
     }
 
     @Test
@@ -179,14 +146,8 @@ class RubricSqlDaosTest {
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
 
-            val evaluation = Evaluation(
-                id = "ev-1",
-                rubricId = rubric.id,
-                name = "Spanish oral exam",
-                groupName = "9b",
-                students = persistentListOf(Student(id = "st-1", name = "Lena Hoffmann")),
-            )
-            assertTrue(h.evaluationDao.upsertEvaluation(evaluation).isSome())
+            assertTrue(h.daos.seedEvaluation("ev-1", rubric.id, "Spanish oral exam", Student(id = "st-1", name = "Lena Hoffmann")).isSome())
+            val evaluation = h.evaluationDao.getEvaluationById("ev-1").first()
 
             val grade1 = CriterionGrade("ev-1", "st-1", "c-range", "g1", null)
             val grade2 = CriterionGrade("ev-1", "st-1", "c-exec", "g2", 0.85)
@@ -221,21 +182,13 @@ class RubricSqlDaosTest {
             // Distractor rubric before target
             val distractor = sampleRubric("r-dist", prefix = "dist-")
             assertTrue(h.rubricDao.upsertRubric(distractor).isSome())
-            assertTrue(
-                h.evaluationDao.upsertEvaluation(
-                    Evaluation("ev-dist", distractor.id, "Dist", students = persistentListOf(Student("st-d", "Dist"))),
-                ).isSome(),
-            )
+            assertTrue(h.daos.seedEvaluation("ev-dist", distractor.id, "Dist", Student("st-d", "Dist")).isSome())
             val distGrade = CriterionGrade("ev-dist", "st-d", "dist-c-exec", "g1", null)
             assertTrue(h.gradeDao.upsertCriterionGrade(distGrade).isSome())
 
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
-            assertTrue(
-                h.evaluationDao.upsertEvaluation(
-                    Evaluation("ev-1", rubric.id, "Exam", "9b", persistentListOf(Student("st-1", "Lena"))),
-                ).isSome(),
-            )
+            assertTrue(h.daos.seedEvaluation("ev-1", rubric.id, "Exam", Student("st-1", "Lena")).isSome())
             val rangeGrade = CriterionGrade("ev-1", "st-1", "c-range", "g1", null)
             val choiceGrade = CriterionGrade("ev-1", "st-1", "c-choice", "g2", null)
             val execGrade = CriterionGrade("ev-1", "st-1", "c-exec", "g1", 0.9)
@@ -315,14 +268,8 @@ class RubricSqlDaosTest {
             assertTrue(h.rubricDao.upsertRubric(dupLevel).isNone())
 
             // Duplicate student IDs -> None
-            assertTrue(
-                h.evaluationDao.upsertEvaluation(
-                    Evaluation("ev-dup", "r-1", "Dup", students = persistentListOf(Student("s1", "A"), Student("s1", "B"))),
-                ).isNone(),
-            )
-
-            val eval = Evaluation("ev-1", "r-1", "Exam", students = persistentListOf(Student("st-1", "Lena")))
-            assertTrue(h.evaluationDao.upsertEvaluation(eval).isSome())
+            assertTrue(h.daos.studentDao.upsertStudents(listOf(Student("s1", "A"), Student("s1", "B"))).isNone())
+            assertTrue(h.daos.seedEvaluation("ev-1", "r-1", "Exam", Student("st-1", "Lena")).isSome())
 
             // Grade on non-leaf parent criterion -> None; grade for missing student -> None
             assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-1", "r1-c-vocab", "g1")).isNone())
@@ -340,24 +287,18 @@ class RubricSqlDaosTest {
             assertTrue(h.rubricDao.upsertRubric(r1).isSome())
             assertTrue(h.rubricDao.upsertRubric(r2).isSome())
 
-            val eval1 = Evaluation(
-                id = "ev-1",
-                rubricId = r1.id,
-                name = "Oral exam",
-                groupName = "9b",
-                students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
-            )
-            val eval2 = Evaluation(
-                id = "ev-2",
-                rubricId = r2.id,
-                name = "Other exam",
-                groupName = "10a",
-                students = persistentListOf(Student("st-1", "Lena"), Student("st-2", "Jonas")),
-            )
+            assertTrue(h.daos.seedClass("class-9b", "9b", Student("st-1", "Lena"), Student("st-2", "Jonas")).isSome())
+            assertTrue(h.daos.seedClass("class-10a", "10a", Student("st-1", "Lena"), Student("st-2", "Jonas")).isSome())
+            val roster = persistentListOf(RosterStudent(Student("st-1", "Lena")), RosterStudent(Student("st-2", "Jonas")))
+            val eval1 = Evaluation("ev-1", r1.id, "Oral exam", classId = "class-9b")
+            val eval2 = Evaluation("ev-2", r2.id, "Other exam", classId = "class-10a")
             assertTrue(h.evaluationDao.upsertEvaluation(eval1).isSome())
             assertTrue(h.evaluationDao.upsertEvaluation(eval2).isSome())
-            assertEquals(listOf(eval1, eval2), h.evaluationDao.getAllEvaluations().first())
-            assertEquals(listOf(eval2), h.evaluationDao.getEvaluationsByRubricId(r2.id).first())
+            assertEquals(
+                listOf(eval1.copy(className = "9b", students = roster), eval2.copy(className = "10a", students = roster)),
+                h.evaluationDao.getAllEvaluations().first(),
+            )
+            assertEquals(listOf("ev-2"), h.evaluationDao.getEvaluationsByRubricId(r2.id).first().map { it.id })
 
             val g1 = CriterionGrade("ev-1", "st-1", "c-exec", "g1", null)
             val g2 = CriterionGrade("ev-1", "st-2", "c-exec", "g2", 0.75)
@@ -376,9 +317,12 @@ class RubricSqlDaosTest {
             )
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForCriteria(listOf("r2-c-exec")).first())
 
-            // Remove Jonas from ev-1 -> ev-2's st-2 grade stays intact
-            val updatedEval1 = eval1.copy(students = persistentListOf(Student("st-3", "Mia"), Student("st-1", "Lena H.")))
-            assertTrue(h.evaluationDao.upsertEvaluation(updatedEval1).isSome())
+            // Remove Jonas from ev-1 (and its class), add Mia, rename Lena -> ev-2's st-2 grade stays intact
+            assertTrue(h.daos.transitionalDao.removeRosterStudent("ev-1", "st-2").isSome())
+            val withMia = SchoolClass("class-9b", "9b", studentIds = persistentListOf("st-3", "st-1"))
+            assertTrue(h.daos.classDao.upsertClass(withMia, listOf(Student("st-3", "Mia"))).isSome())
+            assertTrue(h.daos.studentDao.upsertStudents(listOf(Student("st-1", "Lena H."))).isSome())
+            val updatedEval1 = eval1
             assertEquals(listOf(g1Updated), h.gradeDao.getGradesForEvaluation("ev-1").first())
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForEvaluation("ev-2").first())
 
@@ -405,14 +349,16 @@ class RubricSqlDaosTest {
             assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForEvaluation("ev-2").first())
 
-            // Clearing all students removes grades
-            assertTrue(h.evaluationDao.upsertEvaluation(updatedEval1.copy(rubricId = r2.id, students = persistentListOf())).isSome())
+            // Emptying the (ungraded) class empties the roster
+            assertTrue(h.daos.classDao.upsertClass(withMia.copy(studentIds = persistentListOf())).isSome())
             assertTrue(assertNotNull(h.evaluationDao.getEvaluationById("ev-1").first()).students.isEmpty())
 
-            // Delete r-2 cascades ev-1 & ev-2 while leaving r-1 intact
+            // Delete r-2 cascades ev-1 & ev-2 while leaving r-1, classes and students intact
             assertTrue(h.rubricDao.deleteRubric(r2.id).isSome())
             assertTrue(h.evaluationDao.getAllEvaluations().first().isEmpty())
             assertNotNull(h.rubricDao.getRubricById(r1.id).first())
+            assertEquals(listOf("class-9b", "class-10a"), h.daos.classDao.getAllClasses().first().map { it.id })
+            assertEquals(listOf("st-1", "st-2", "st-3"), h.daos.studentDao.getAllStudents().first().map { it.id })
         }
         Unit
     }
@@ -468,7 +414,7 @@ class RubricSqlDaosTest {
             assertTrue(h.rubricDao.deleteRubric("r1").isNone())
             assertTrue(h.rubricDao.upsertDescriptors(listOf(Descriptor("r1", "c1", "g1", "T"))).isNone())
             assertTrue(h.rubricDao.deleteDescriptorsForCriterion("r1", "c1").isNone())
-            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Exam")).isNone())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Exam", classId = "c1")).isNone())
             assertTrue(h.evaluationDao.deleteEvaluation("e1").isNone())
             assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("e1", "s1", "c1", "g1")).isNone())
             assertTrue(h.gradeDao.deleteCriterionGrade("e1", "s1", "c1").isNone())
@@ -486,11 +432,7 @@ class RubricSqlDaosTest {
         createHarness(dispatcherProvider = provider).use { h ->
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
-            assertTrue(
-                h.evaluationDao.upsertEvaluation(
-                    Evaluation("ev-io", rubric.id, "IO", students = persistentListOf(Student("s1", "A"))),
-                ).isSome(),
-            )
+            assertTrue(h.daos.seedEvaluation("ev-io", rubric.id, "IO", Student("s1", "A")).isSome())
             assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-io", "s1", "c-exec", "g1", 0.9)).isSome())
             assertTrue(h.gradeDao.deleteCriterionGrade("ev-io", "s1", "c-exec").isSome())
             assertTrue(h.evaluationDao.deleteEvaluation("ev-io").isSome())
@@ -530,11 +472,7 @@ class RubricSqlDaosTest {
             DatabaseSchemaInitializer(h.driver).initSchema()
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
-            assertTrue(
-                h.evaluationDao.upsertEvaluation(
-                    Evaluation("ev-mig", rubric.id, "Migrated Exam", students = persistentListOf(Student("s1", "Student"))),
-                ).isSome(),
-            )
+            assertTrue(h.daos.seedEvaluation("ev-mig", rubric.id, "Migrated Exam", Student("s1", "Student")).isSome())
             assertEquals(rubric, h.rubricDao.getRubricById(rubric.id).first())
             assertTrue(h.rubricDao.deleteRubric(rubric.id).isSome())
             assertNull(h.evaluationDao.getEvaluationById("ev-mig").first())
@@ -601,8 +539,7 @@ class RubricSqlDaosTest {
                 ),
             )
             assertTrue(h.rubricDao.upsertRubric(halves).isSome())
-            val halvesEvaluation = Evaluation("ev-h", halves.id, "Exam", students = persistentListOf(Student("st", "S")))
-            assertTrue(h.evaluationDao.upsertEvaluation(halvesEvaluation).isSome())
+            assertTrue(h.daos.seedEvaluation("ev-h", halves.id, "Exam", Student("st", "S")).isSome())
             val grade = CriterionGrade("ev-h", "st", "h-1", "g1", 0.875)
             assertTrue(h.gradeDao.upsertCriterionGrade(grade).isSome())
             val halvesToThirds = halves.copy(
@@ -654,9 +591,9 @@ class RubricSqlDaosTest {
         createHarness().use { h ->
             val rubric = sampleRubric("r-1")
             assertTrue(h.rubricDao.upsertRubric(rubric).isSome())
-            val students = persistentListOf(Student("st-b", "Ben"), Student("st-a", "Ana"))
-            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Later", students = students)).isSome())
-            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", rubric.id, "Earlier", students = students)).isSome())
+            assertTrue(h.daos.seedClass("class-1", "9b", Student("st-b", "Ben"), Student("st-a", "Ana")).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-2", rubric.id, "Later", classId = "class-1")).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", rubric.id, "Earlier", classId = "class-1")).isSome())
             val insertedInReverseKeyOrder = GRADE_ORDER_FIXTURE.reversed()
             insertedInReverseKeyOrder.forEach { assertTrue(h.gradeDao.upsertCriterionGrade(it).isSome()) }
 

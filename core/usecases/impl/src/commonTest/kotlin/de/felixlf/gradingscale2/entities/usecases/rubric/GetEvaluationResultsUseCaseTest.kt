@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
+import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import kotlinx.collections.immutable.persistentListOf
@@ -84,7 +85,7 @@ class GetEvaluationResultsUseCaseTest {
     private class Harness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
         val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
         val gradeScaleRepo = FakeGradeScaleRepository()
 
@@ -117,14 +118,10 @@ class GetEvaluationResultsUseCaseTest {
         val lena = Student("lena", "Lena Hoffmann")
         val jonas = Student("jonas", "Jonas Weber")
         val mia = Student("mia", "Mia Ungraded")
-        val distractorEval = Evaluation("ev-dist", "r-dist", "Other", "9a", persistentListOf(Student("d-st", "Other")))
-        val evaluation = Evaluation(
-            id = "ev-1",
-            rubricId = rubric.id,
-            name = "Spanish oral exam",
-            groupName = "9b",
-            students = persistentListOf(lena, jonas, mia),
-        )
+        harness.state.seedClass("class-9a", "9a", Student("d-st", "Other"))
+        harness.state.seedClass("class-9b", "9b", lena, jonas, mia)
+        val distractorEval = Evaluation("ev-dist", "r-dist", "Other", classId = "class-9a")
+        val evaluation = Evaluation(id = "ev-1", rubricId = rubric.id, name = "Spanish oral exam", classId = "class-9b")
         assertTrue(harness.upsertEvaluation(distractorEval).isSome())
         assertTrue(harness.upsertEvaluation(evaluation).isSome())
         assertTrue(harness.setGrade(CriterionGrade("ev-dist", "d-st", "d-1", "de-1")).isSome())
@@ -231,7 +228,8 @@ class GetEvaluationResultsUseCaseTest {
 
         val rubric = specSection6Rubric()
         assertTrue(harness.upsertRubric(rubric).isSome())
-        assertTrue(harness.upsertEvaluation(Evaluation("ev-1", rubric.id, "Exam", "9b", persistentListOf(Student("s1", "S1")))).isSome())
+        harness.state.seedClass("class-9b", "9b", Student("s1", "S1"))
+        assertTrue(harness.upsertEvaluation(Evaluation("ev-1", rubric.id, "Exam", classId = "class-9b")).isSome())
 
         // Missing grade scale -> null
         assertNull(harness.getEvaluationResults("ev-1").first())
@@ -259,7 +257,7 @@ class GetEvaluationResultsUseCaseTest {
 
         // Simulate evaluation referencing a missing rubric directly in snapshot
         harness.state.snapshot.value = harness.state.snapshot.value.copy(
-            evaluations = persistentListOf(Evaluation("ev-orphan", "missing-rubric", "Orphan")),
+            evaluations = persistentListOf(Evaluation("ev-orphan", "missing-rubric", "Orphan", classId = "class-9b")),
         )
         assertNull(harness.getEvaluationResults("ev-orphan").first())
     }

@@ -119,13 +119,13 @@ internal class GradeStudentUIModelImpl(
 
     private fun selectStudent(studentId: String) {
         val results = loadedResults() ?: return
-        if (results.evaluation.students.none { it.id == studentId }) return
+        if (results.evaluation.students.none { it.student.id == studentId }) return
         selectedStudentId.value = studentId
         sheet.value = null
     }
 
     private fun stepStudent(step: Int) {
-        val studentIds = loadedResults()?.evaluation?.students?.map { it.id }?.toImmutableList() ?: return
+        val studentIds = loadedResults()?.evaluation?.students?.map { it.student.id }?.toImmutableList() ?: return
         if (studentIds.size < 2) return
         selectedStudentId.value = StudentCycle.neighbour(studentIds, selectedStudentId.value.orEmpty(), step)
         sheet.value = null

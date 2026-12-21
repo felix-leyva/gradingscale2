@@ -3,10 +3,12 @@ package de.felixlf.gradingscale2.daosimpl
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.store.RubricStoreData
+import de.felixlf.gradingscale2.store.StoredEvaluation
+import de.felixlf.gradingscale2.store.StoredRosterEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,8 +40,8 @@ class RubricStoreMutationsTest {
     private val seeded = RubricStoreData(
         rubrics = persistentListOf(distractor, target),
         evaluations = persistentListOf(
-            Evaluation("ev-dist", distractor.id, "Dist", students = persistentListOf(Student("st-1", "Lena"))),
-            Evaluation("ev-1", target.id, "Exam", students = persistentListOf(Student("st-1", "Lena"))),
+            StoredEvaluation("ev-dist", distractor.id, "Dist", classId = "class-1", roster = persistentListOf(StoredRosterEntry("st-1"))),
+            StoredEvaluation("ev-1", target.id, "Exam", classId = "class-1", roster = persistentListOf(StoredRosterEntry("st-1"))),
         ),
         criterionGrades = persistentListOf(
             CriterionGrade("ev-dist", "st-1", "dist-c-exec", "1"),
@@ -111,6 +113,19 @@ class RubricStoreMutationsTest {
         assertEquals(listOf(distractor), updated.rubrics)
         assertEquals(listOf("ev-dist"), updated.evaluations.map { it.id })
         assertEquals(listOf(CriterionGrade("ev-dist", "st-1", "dist-c-exec", "1")), updated.criterionGrades)
+    }
+
+    @Test
+    fun delete_keeps_classes_and_students() {
+        val withClasses = seeded.copy(
+            students = persistentListOf(Student("st-1", "Lena")),
+            classes = persistentListOf(SchoolClass("class-1", "9b", studentIds = persistentListOf("st-1"))),
+        )
+
+        val updated = assertNotNull(RubricStoreMutations.deleteRubric(withClasses, target.id).getOrNull())
+
+        assertEquals(withClasses.students, updated.students)
+        assertEquals(withClasses.classes, updated.classes)
     }
 
     @Test

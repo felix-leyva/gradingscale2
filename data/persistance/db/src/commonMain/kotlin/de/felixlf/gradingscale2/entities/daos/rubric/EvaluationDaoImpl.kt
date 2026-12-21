@@ -18,6 +18,7 @@ import kotlinx.coroutines.withContext
 
 internal class EvaluationDaoImpl(
     private val rubricQueries: RubricQueries,
+    private val rosterSync: RosterSyncSql,
     private val dispatcherProvider: DispatcherProvider,
     private val mapper: EvaluationDbMapper,
 ) : EvaluationDao {
@@ -51,9 +52,12 @@ internal class EvaluationDaoImpl(
             Option.catch {
                 rubricQueries.transactionWithResult {
                     if (!rubricExists(evaluation.rubricId)) rollback(false)
-                    clearGradesIfRubricChanged(evaluation)
-                    upsertEvaluationRow(evaluation)
-                    syncEvaluationStudents(evaluation)
+                    val storedClassId = rubricQueries.selectClassIdForEvaluation(evaluation.id).awaitAsOneOrNull()
+                    when {
+                        storedClassId == null -> if (!rosterSync.insertEvaluationWithRoster(evaluation)) rollback(false)
+                        storedClassId != evaluation.classId -> rollback(false)
+                        else -> updateDetails(evaluation)
+                    }
                     true
                 }
             }.filter { written -> written }.map {}
@@ -75,61 +79,9 @@ internal class EvaluationDaoImpl(
         rubricQueries.selectRubricById(rubricId).awaitAsOneOrNull() != null
 
     /** Grades reference the old rubric's criteria, so they cannot survive a rubric switch. */
-    private suspend fun clearGradesIfRubricChanged(evaluation: Evaluation) {
+    private suspend fun updateDetails(evaluation: Evaluation) {
         val previousRubricId = rubricQueries.selectRubricIdForEvaluation(evaluation.id).awaitAsOneOrNull()
-        if (previousRubricId != null && previousRubricId != evaluation.rubricId) {
-            rubricQueries.deleteGradesForEvaluation(evaluation.id)
-        }
-    }
-
-    private suspend fun upsertEvaluationRow(evaluation: Evaluation) {
-        val updatedRows = rubricQueries.updateEvaluation(
-            rubric_id = evaluation.rubricId,
-            name = evaluation.name,
-            group_name = evaluation.groupName,
-            id = evaluation.id,
-        )
-        if (updatedRows == 0L) {
-            rubricQueries.insertEvaluation(
-                id = evaluation.id,
-                rubric_id = evaluation.rubricId,
-                name = evaluation.name,
-                group_name = evaluation.groupName,
-            )
-        }
-    }
-
-    private suspend fun syncEvaluationStudents(evaluation: Evaluation) {
-        val keptStudentIds = evaluation.students.map { it.id }
-        if (keptStudentIds.isEmpty()) {
-            rubricQueries.deleteGradesForEvaluation(evaluation.id)
-            rubricQueries.deleteStudentsByEvaluationId(evaluation.id)
-        } else {
-            rubricQueries.deleteGradesForEvaluationExcludingStudents(
-                evaluation_id = evaluation.id,
-                student_id = keptStudentIds,
-            )
-            rubricQueries.deleteStudentsByEvaluationIdExcludingIds(
-                evaluation_id = evaluation.id,
-                student_id = keptStudentIds,
-            )
-        }
-
-        evaluation.students.forEachIndexed { index, student ->
-            val updatedStudentRows = rubricQueries.updateEvaluationStudent(
-                name = student.name,
-                position = index.toLong(),
-                evaluation_id = evaluation.id,
-                student_id = student.id,
-            )
-            if (updatedStudentRows == 0L) {
-                rubricQueries.insertEvaluationStudent(
-                    evaluation_id = evaluation.id,
-                    student_id = student.id,
-                    name = student.name,
-                    position = index.toLong(),
-                )
-            }
-        }
+        if (previousRubricId != evaluation.rubricId) rubricQueries.deleteGradesForEvaluation(evaluation.id)
+        rubricQueries.updateEvaluation(rubric_id = evaluation.rubricId, name = evaluation.name, id = evaluation.id)
     }
 }

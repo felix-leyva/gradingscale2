@@ -89,7 +89,7 @@ internal class EvaluationUIModelImpl(
             isLoading = false,
             evaluationId = stored.evaluation.id,
             name = stored.evaluation.name,
-            groupName = stored.evaluation.groupName,
+            groupName = stored.evaluation.className,
             students = StudentStatusItems.of(stored.evaluation, results),
             isBusy = busy,
         )
