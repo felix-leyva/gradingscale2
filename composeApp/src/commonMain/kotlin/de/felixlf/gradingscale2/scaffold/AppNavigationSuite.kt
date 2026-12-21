@@ -1,7 +1,13 @@
 package de.felixlf.gradingscale2.scaffold
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
@@ -45,36 +51,60 @@ fun AppNavigationSuite(
             NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
     }
 
-    NavigationSuiteScaffold(
-        modifier = modifier,
-        layoutType = customLayoutType,
-        navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationBarContainerColor = containerColor,
-            navigationRailContainerColor = containerColor,
-        ),
-        navigationSuiteItems = {
-            Destinations.entries.forEach { destination ->
-                item(
-                    selected = appNavController.current == destination,
-                    onClick = { appNavController.navigateTopLevel(destination) },
-                    icon = {
-                        Icon(
-                            imageVector = destination.icon,
-                            contentDescription = null,
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(destination.label),
-                            textAlign = TextAlign.Center,
-                        )
-                    },
-                    colors = itemColors,
-                )
+    // Phone bottom bar: the compact bar shows only the selected label (OQ-7 follow-up); rail and drawer are unchanged.
+    val isCompactBar = customLayoutType == NavigationSuiteType.NavigationBar ||
+        customLayoutType == NavigationSuiteType.ShortNavigationBarCompact
+    Column(modifier = modifier) {
+        NavigationSuiteScaffold(
+            modifier = Modifier.weight(1f),
+            layoutType = if (isCompactBar) NavigationSuiteType.None else customLayoutType,
+            navigationSuiteColors = NavigationSuiteDefaults.colors(
+                navigationBarContainerColor = containerColor,
+                navigationRailContainerColor = containerColor,
+            ),
+            navigationSuiteItems = {
+                Destinations.entries.forEach { destination ->
+                    item(
+                        selected = appNavController.current == destination,
+                        onClick = { appNavController.navigateTopLevel(destination) },
+                        icon = {
+                            Icon(
+                                imageVector = destination.icon,
+                                contentDescription = null,
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(destination.label),
+                                textAlign = TextAlign.Center,
+                            )
+                        },
+                        colors = itemColors,
+                    )
+                }
+            },
+        ) {
+            // Same tree in every layout, so resizing the window never recreates the content; the compact bar pads
+            // itself for the system navigation bar, so the content must not pad for it again.
+            Box(
+                modifier = if (isCompactBar) {
+                    Modifier.consumeWindowInsets(NavigationBarDefaults.windowInsets.only(WindowInsetsSides.Bottom))
+                } else {
+                    Modifier
+                },
+            ) {
+                content()
             }
-        },
-        content = content,
-    )
+        }
+        if (isCompactBar) {
+            CompactNavigationBar(
+                selected = appNavController.current as? Destinations,
+                onSelect = appNavController::navigateTopLevel,
+                containerColor = containerColor,
+                colors = compactNavigationBarColors(),
+            )
+        }
+    }
 }
 
 @Composable

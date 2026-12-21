@@ -1,0 +1,105 @@
+package de.felixlf.gradingscale2.feature.classes.di
+
+import de.felixlf.gradingscale2.entities.features.classes.common.ClassCreator
+import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTexts
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassLifecycleActions
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassMemberActions
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIModel
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIModelImpl
+import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModel
+import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModelImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.features.classes.components.ComposeClassesTexts
+import de.felixlf.gradingscale2.features.classes.detail.ClassScreen
+import de.felixlf.gradingscale2.features.classes.detail.ClassViewModel
+import de.felixlf.gradingscale2.features.classes.list.ClassesScreen
+import de.felixlf.gradingscale2.features.classes.list.ClassesViewModel
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsScreen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import org.koin.dsl.bind
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.create
+import org.koin.plugin.module.dsl.factory
+import org.koin.plugin.module.dsl.single
+import org.koin.plugin.module.dsl.viewModel
+
+/** Classes tab (#46): list + desktop panes, class route, All students route. */
+val classesFeatureModule = module {
+    single<ComposeClassesTexts>() bind ClassesTexts::class
+    factory<ClassCreator>()
+    factory<ClassMemberActions>()
+    factory<ClassLifecycleActions>()
+    factory { create(::provideClassesUIModel) } bind ClassesUIModel::class
+    factory { create(::provideClassUIModel) } bind ClassUIModel::class
+    viewModel<ClassesViewModel>()
+    viewModel<ClassViewModel>()
+    single<ClassesScreenEntry> {
+        ClassesScreenEntry { modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation ->
+            ClassesScreen(
+                onOpenClass = onOpenClass,
+                onOpenAllStudents = onOpenAllStudents,
+                onOpenEvaluation = onOpenEvaluation,
+                modifier = modifier,
+            )
+        }
+    }
+    single<ClassScreenEntry> {
+        ClassScreenEntry { classId, modifier, onBack, onOpenClass, onOpenEvaluation ->
+            ClassScreen(
+                classId = classId,
+                onBack = onBack,
+                onOpenClass = onOpenClass,
+                onOpenEvaluation = onOpenEvaluation,
+                modifier = modifier,
+            )
+        }
+    }
+    single<AllStudentsScreenEntry> {
+        AllStudentsScreenEntry { modifier, onBack -> AllStudentsScreen(onBack = onBack, modifier = modifier) }
+    }
+}
+
+/** Rubric precedent: each UIModel owns a main-immediate scope that its ViewModel cancels. */
+private fun uiModelScope(
+    dispatcherProvider: DispatcherProvider,
+): CoroutineScope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob())
+
+private fun provideClassesUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getClasses: GetClassesUseCase,
+    getStudents: GetStudentsUseCase,
+    classCreator: ClassCreator,
+): ClassesUIModelImpl = ClassesUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getClasses = getClasses,
+    getStudents = getStudents,
+    classCreator = classCreator,
+)
+
+private fun provideClassUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getClass: GetClassUseCase,
+    getStudents: GetStudentsUseCase,
+    getClasses: GetClassesUseCase,
+    renameClass: RenameClassUseCase,
+    memberActions: ClassMemberActions,
+    lifecycleActions: ClassLifecycleActions,
+    classCreator: ClassCreator,
+): ClassUIModelImpl = ClassUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getClass = getClass,
+    getStudents = getStudents,
+    getClasses = getClasses,
+    renameClass = renameClass,
+    memberActions = memberActions,
+    lifecycleActions = lifecycleActions,
+    classCreator = classCreator,
+)

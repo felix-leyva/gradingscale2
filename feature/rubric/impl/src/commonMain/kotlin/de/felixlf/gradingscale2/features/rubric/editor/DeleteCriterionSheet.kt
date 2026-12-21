@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
-import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 
 /** Phone confirmation (screen 45); dismissing the sheet (scrim, drag, back) means "Cancel". */
 @Composable
@@ -16,7 +16,7 @@ internal fun DeleteCriterionSheet(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RubricModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onCancel,
         modifier = modifier,
     ) {

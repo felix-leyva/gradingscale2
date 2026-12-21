@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 private const val MIN_LINES = 5
 
 /**
- * "Paste names": a plain multi-line field (WizardTextFieldContent is single-line), one name per line (OQ-11). The
+ * "Paste names": a plain multi-line field (LabeledTextFieldContent is single-line), one name per line (OQ-11). The
  * primary button counts what would be added with the same StudentNameParser the UIModel uses ("Add 6 students"),
  * and is disabled at 0.
  */

@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.GradingOrder
+import de.felixlf.gradingscale2.utils.gradedPercentText
 
 /** What the board's sheet does after a choice, an exact value or a clear; pure so the rules are unit-tested. */
 internal object GradingSheetTransitions {

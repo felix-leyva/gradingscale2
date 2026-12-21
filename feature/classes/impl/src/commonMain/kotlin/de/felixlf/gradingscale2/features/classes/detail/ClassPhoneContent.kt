@@ -1,0 +1,136 @@
+package de.felixlf.gradingscale2.features.classes.detail
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.classes_add_students
+import de.felixlf.gradingscale2.core.ui.resources.classes_add_students_cd
+import de.felixlf.gradingscale2.core.ui.resources.classes_class_missing
+import de.felixlf.gradingscale2.core.ui.resources.classes_class_name_label
+import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
+import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
+import de.felixlf.gradingscale2.features.classes.components.FooterActionButton
+import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Phone class screen (boards 52/53/56/67): header, then one LazyColumn with the name field, the Students card and the
+ * Evaluations card as keyed items (the 16 dp gaps are spacer items: spacedBy would also split the card slices).
+ * "Add students" stays disabled until ticket 21 (#47) wires its sheet, and is hidden for a missing class. [snackbarHost] is
+ * filled by ClassScreen only.
+ */
+@Composable
+internal fun ClassPhoneContent(
+    uiState: ClassUIState,
+    onCommand: (ClassCommand) -> Unit,
+    onBack: () -> Unit,
+    onMoreActions: () -> Unit,
+    onOpenEvaluation: (evaluationId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHost: @Composable () -> Unit = {},
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { ClassPhoneHeader(uiState = uiState, onBack = onBack, onMoreActions = onMoreActions) },
+        bottomBar = {
+            // A missing class has nobody to add students to: no footer rather than a dead one.
+            if (!uiState.isMissing) {
+                FooterActionButton(
+                    text = stringResource(Res.string.classes_add_students),
+                    onClick = {},
+                    enabled = false,
+                    contentDescription = stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name)),
+                )
+            }
+        },
+        snackbarHost = snackbarHost,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0),
+    ) { innerPadding ->
+        when {
+            uiState.isLoading -> Unit
+            uiState.isMissing -> Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+                Text(text = stringResource(Res.string.classes_class_missing), style = MaterialTheme.typography.bodyLarge)
+            }
+            else -> ClassBody(uiState, onCommand, onOpenEvaluation, innerPadding)
+        }
+    }
+}
+
+@Composable
+private fun ClassBody(
+    uiState: ClassUIState,
+    onCommand: (ClassCommand) -> Unit,
+    onOpenEvaluation: (String) -> Unit,
+    innerPadding: PaddingValues,
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    LazyColumn(
+        contentPadding = PaddingValues(
+            start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
+            top = innerPadding.calculateTopPadding() + 16.dp,
+            end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
+            bottom = innerPadding.calculateBottomPadding() + 16.dp,
+        ),
+    ) {
+        item(key = "name", contentType = "name") {
+            LabeledTextField(
+                value = uiState.name,
+                onValueChange = { onCommand(ClassCommand.EditName(it)) },
+                label = stringResource(Res.string.classes_class_name_label),
+                missingPlaceholder = stringResource(Res.string.rubric_criteria_name_missing),
+                containerColor = MaterialTheme.rubricColors.raisedCard,
+            )
+        }
+        item(key = "gap-students", contentType = "gap") { Spacer(modifier = Modifier.height(16.dp)) }
+        studentsCardItems(uiState = uiState, onCommand = onCommand)
+        item(key = "gap-evaluations", contentType = "gap") { Spacer(modifier = Modifier.height(16.dp)) }
+        evaluationsCardItems(uiState = uiState, onOpenEvaluation = onOpenEvaluation)
+    }
+}
+
+@Composable
+private fun ClassPhoneContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
+    ClassPhoneContent(uiState = uiState, onCommand = {}, onBack = {}, onMoreActions = {}, onOpenEvaluation = {})
+}
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClassPhoneContentLightPreview() = ClassPhoneContentPreview(darkTheme = false, uiState = ClassesPreviewData.classNineB)
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClassPhoneContentDarkPreview() = ClassPhoneContentPreview(darkTheme = true, uiState = ClassesPreviewData.classNineB)
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClassPhoneContentQuickAddPreview() = ClassPhoneContentPreview(darkTheme = false, uiState = ClassesPreviewData.quickAddSo)
+
+@Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
+@Composable
+private fun ClassPhoneContentHugeFontPreview() = ClassPhoneContentPreview(darkTheme = false, uiState = ClassesPreviewData.classNineB)
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClassPhoneContentEmptyPreview() = ClassPhoneContentPreview(darkTheme = false, uiState = ClassesPreviewData.noMembers)

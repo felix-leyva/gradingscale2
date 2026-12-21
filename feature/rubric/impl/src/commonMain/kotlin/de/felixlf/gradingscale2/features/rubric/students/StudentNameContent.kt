@@ -13,8 +13,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_students_add_placeholde
 import de.felixlf.gradingscale2.core.ui.resources.rubric_students_rename_title
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.ModalFormLayout
-import de.felixlf.gradingscale2.features.rubric.wizard.WizardTextFieldContent
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextFieldContent
 import org.jetbrains.compose.resources.stringResource
 
 /** "Rename student": one field and Save. A blank name is allowed and only marked "Name missing" in the list (OQ-12). */
@@ -35,7 +35,7 @@ internal fun StudentNameContent(
         onCancel = onCancel,
         modifier = modifier,
     ) {
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = state,
             label = stringResource(Res.string.rubric_evaluation_name_label),
             placeholder = stringResource(Res.string.rubric_students_add_placeholder),

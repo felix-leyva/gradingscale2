@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import de.felixlf.gradingscale2.features.rubric.components.levels.gradeBadgeText
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.math.roundToInt

@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
-import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 
 /** Design: the sheet stops 40 dp below the top so the list behind it stays recognisable. */
 private val SHEET_TOP_INSET = 40.dp
@@ -26,7 +26,7 @@ internal fun DescriptorSheet(
     onFocusRequested: () -> Unit = {},
 ) {
     val row = model.leafById(criterionId) ?: return
-    RubricModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
         topInset = SHEET_TOP_INSET,

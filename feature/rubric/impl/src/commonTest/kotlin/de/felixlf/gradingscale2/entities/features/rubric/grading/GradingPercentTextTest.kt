@@ -3,30 +3,12 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.ANNA
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.JONAS
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GradingPercentTextTest {
-    @Test
-    fun gradedPercentText_cutsTheGradedValue() {
-        assertEquals("91", 0.9099999999999999.gradedPercentText())
-        assertEquals("92", 0.9199999999999999.gradedPercentText())
-        assertEquals("87.7", 0.877.gradedPercentText())
-        assertEquals("74.15", 0.7415.gradedPercentText())
-        assertEquals("80.99", 0.80999.gradedPercentText())
-        assertEquals("81", 0.8099999999999999.gradedPercentText())
-        assertEquals("100", 1.0.gradedPercentText())
-        assertEquals("0", 0.0.gradedPercentText())
-    }
-
-    @Test
-    fun gradedPercentText_typedExactValue_readsAsTyped() {
-        // "91.99" parses to 0.9198999999999999: a plain cut would show "91.98".
-        assertEquals("91.99", 0.9198999999999999.gradedPercentText())
-        assertEquals("72.12", 0.7212000000000001.gradedPercentText())
-        assertEquals("88", 0.88.gradedPercentText())
-    }
-
+    /** The formatter itself is tested in :core:ui (GradedPercentTextTest); this pins the rubric's use of it. */
     @Test
     fun gradedPercentText_equalsTheStudentListText() {
         val results = GradingTestFixtures.results()

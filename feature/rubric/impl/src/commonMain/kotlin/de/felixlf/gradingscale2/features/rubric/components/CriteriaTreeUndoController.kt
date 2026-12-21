@@ -1,18 +1,9 @@
 package de.felixlf.gradingscale2.features.rubric.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_deleted_with_subs_snackbar
@@ -65,34 +56,6 @@ internal class CriteriaTreeUndoController(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun TreeOverlaySnackbarHost(
-    layout: CriteriaTreeLayout,
-    snackbarHostState: SnackbarHostState,
-    modifier: Modifier = Modifier,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    SnackbarHost(
-        hostState = snackbarHostState,
-        modifier = modifier
-            .padding(16.dp)
-            .then(
-                if (layout == CriteriaTreeLayout.Desktop) {
-                    Modifier.widthIn(max = 560.dp)
-                } else {
-                    Modifier.fillMaxWidth()
-                },
-            ),
-    ) { snackbarData ->
-        Snackbar(
-            snackbarData = snackbarData,
-            containerColor = colorScheme.inverseSurface,
-            contentColor = colorScheme.inverseOnSurface,
-            actionColor = colorScheme.inversePrimary,
-        )
     }
 }
 

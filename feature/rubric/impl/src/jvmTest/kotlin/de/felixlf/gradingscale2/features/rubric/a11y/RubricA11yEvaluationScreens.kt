@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
-import de.felixlf.gradingscale2.features.rubric.components.ConfirmContent
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsContent
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsMode
@@ -16,6 +15,7 @@ import de.felixlf.gradingscale2.features.rubric.students.EvaluationContent
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.features.rubric.students.PasteStudentsContent
 import de.felixlf.gradingscale2.features.rubric.students.StudentNameContent
+import de.felixlf.gradingscale2.uicomponents.adaptive.ConfirmContent
 import kotlinx.collections.immutable.persistentListOf
 
 private val rubricList = RubricListUIState(

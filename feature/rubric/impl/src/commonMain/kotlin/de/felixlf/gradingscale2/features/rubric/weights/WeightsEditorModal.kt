@@ -24,11 +24,11 @@ import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUI
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIState
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
-import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -106,7 +106,7 @@ internal fun WeightsEditorModalContent(
     val colorScheme = MaterialTheme.colorScheme
     when (layout) {
         CriteriaTreeLayout.Phone -> {
-            RubricModalBottomSheet(
+            AppModalBottomSheet(
                 onDismissRequest = { onCommand(WeightsEditorCommand.Cancel) },
                 modifier = modifier,
                 containerColor = colorScheme.surfaceContainer,

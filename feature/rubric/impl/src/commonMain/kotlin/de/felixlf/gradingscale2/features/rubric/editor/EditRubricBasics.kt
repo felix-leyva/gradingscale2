@@ -17,8 +17,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
 import de.felixlf.gradingscale2.features.rubric.wizard.GradeScaleField
-import de.felixlf.gradingscale2.features.rubric.wizard.WizardTextField
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -34,7 +34,7 @@ internal fun EditRubricBasics(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        WizardTextField(
+        LabeledTextField(
             value = uiState.name,
             onValueChange = { callbacks.onCommand(EditRubricCommand.SetName(it)) },
             label = stringResource(Res.string.rubric_wizard_name_label),

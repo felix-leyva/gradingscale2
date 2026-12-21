@@ -23,9 +23,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIStat
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTree
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
-import de.felixlf.gradingscale2.features.rubric.components.TreeOverlaySnackbarHost
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditorModelBuilder
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import org.jetbrains.compose.resources.stringResource
 
 private val GAP = 16.dp
@@ -55,7 +55,7 @@ internal fun PhoneEditRubricLayout(
                 EditRubricFooter(canUseForEvaluation, uiState.isBusy, callbacks.onDuplicate, callbacks.onUseForEvaluation)
             }
         },
-        snackbarHost = { TreeOverlaySnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },
+        snackbarHost = { AppSnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->

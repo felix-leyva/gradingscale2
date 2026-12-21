@@ -10,12 +10,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.savedstate.serialization.SavedStateConfiguration
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
@@ -28,27 +28,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.modules.polymorphic
-import kotlinx.serialization.modules.subclass
 import org.koin.compose.koinInject
-
-/**
- * Serialization setup used to persist the back stack. Non-JVM targets (iOS, wasm) have no reflection, so every
- * [NavKey] implementation must be registered explicitly.
- */
-internal val navSavedStateConfiguration = SavedStateConfiguration {
-    serializersModule = SerializersModule {
-        polymorphic(NavKey::class) {
-            subclass(Destinations::class)
-            subclass(CreateRubricRoute::class)
-            subclass(EditRubricRoute::class)
-            subclass(EvaluationListRoute::class)
-            subclass(EvaluationRoute::class)
-            subclass(GradeStudentRoute::class)
-        }
-    }
-}
 
 @Composable
 fun MainNavHost(
@@ -104,6 +84,8 @@ fun MainNavHost(
                             rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric)
                         }
                     }
+
+                    Destinations.Classes -> ClassesNavEntry(appNavController)
                 }
             }
             entry<CreateRubricRoute> {
@@ -134,6 +116,8 @@ fun MainNavHost(
             entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
             entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
             entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
+            entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
+            entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
         },
     )
 }

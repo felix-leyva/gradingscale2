@@ -34,6 +34,7 @@ import de.felixlf.gradingscale2.entities.rubric.WeightMath
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentSet
@@ -131,7 +132,7 @@ internal fun CriteriaTree(
         )
 
         if (ownsSnackbarHost) {
-            TreeOverlaySnackbarHost(
+            AppSnackbarHost(
                 layout = layout,
                 snackbarHostState = activeSnackbarHostState,
                 modifier = Modifier.align(

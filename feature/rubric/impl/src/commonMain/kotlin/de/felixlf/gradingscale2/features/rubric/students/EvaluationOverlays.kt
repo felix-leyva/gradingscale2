@@ -13,11 +13,11 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_students_remove_title
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationCommand
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
-import de.felixlf.gradingscale2.features.rubric.components.AdaptiveModal
-import de.felixlf.gradingscale2.features.rubric.components.ConfirmContent
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsContent
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsMode
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
+import de.felixlf.gradingscale2.uicomponents.adaptive.ConfirmContent
 import org.jetbrains.compose.resources.stringResource
 
 /**
