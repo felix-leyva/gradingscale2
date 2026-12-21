@@ -21,7 +21,9 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Renders inline error, revert notice, or sole-unlocked safeguard explanation below a weight row.
+ * Renders inline error, revert notice, or sole-unlocked safeguard explanation below a weight row. Plain texts on
+ * purpose: the always-composed note slot of [WeightCriterionRow] is the live region, because a live region on a node
+ * that appears and disappears with the text is not reliably announced (spec §11, AC-5).
  */
 @Composable
 internal fun WeightCriterionFeedbackNote(
@@ -34,7 +36,7 @@ internal fun WeightCriterionFeedbackNote(
     when (feedback) {
         is WeightFieldFeedback.ImmediateError -> {
             Text(
-                text = invalidReasonText(feedback.reason),
+                text = weightFieldErrorText(feedback.reason),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.error,
                 modifier = modifier,
@@ -42,7 +44,7 @@ internal fun WeightCriterionFeedbackNote(
         }
 
         is WeightFieldFeedback.Reverted -> {
-            val reasonText = invalidReasonText(feedback.reason)
+            val reasonText = weightFieldErrorText(feedback.reason)
             Text(
                 text = stringResource(Res.string.rubric_weights_reverted_notice, feedback.previousPercent, reasonText),
                 style = MaterialTheme.typography.bodySmall,
@@ -62,8 +64,9 @@ internal fun WeightCriterionFeedbackNote(
     }
 }
 
+/** The reason line of a weight field, shared by the field's error semantics and the note below the row. */
 @Composable
-private fun invalidReasonText(reason: WeightFieldFeedback.InvalidReason): String = when (reason) {
+internal fun weightFieldErrorText(reason: WeightFieldFeedback.InvalidReason): String = when (reason) {
     is WeightFieldFeedback.InvalidReason.ExceedsLockedMax -> stringResource(
         Res.string.rubric_weights_error_exceeds_locked_max,
         reason.maxAllowed,

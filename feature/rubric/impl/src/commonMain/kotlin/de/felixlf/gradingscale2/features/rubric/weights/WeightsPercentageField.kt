@@ -19,6 +19,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeedback
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -26,14 +27,16 @@ import kotlinx.coroutines.flow.drop
 /**
  * Whole-number percentage input synchronizing Compose `TextFieldState` with external draft state
  * and focus transitions while leaving validation and 1.5 s debounce/revert ownership inside
- * `WeightsEditorUIModelImpl` (delegating rendering to [WeightsPercentageFieldContent]).
+ * `WeightsEditorUIModelImpl` (delegating rendering to [WeightsPercentageFieldContent]). [errorText] replaces the former
+ * isError flag: the screen reader's error must be the reason ("Max. 75% · 25% is locked"), not the field label, and a
+ * non-null reason is what makes the field red.
  */
 @Composable
 internal fun WeightsPercentageField(
     fieldText: String,
     criterionName: String,
     enabled: Boolean,
-    isError: Boolean,
+    errorText: String?,
     onTextChange: (String) -> Unit = {},
     onCommit: () -> Unit = {},
     onFocused: () -> Unit = {},
@@ -83,7 +86,7 @@ internal fun WeightsPercentageField(
         textFieldState = textFieldState,
         criterionName = criterionName,
         enabled = enabled,
-        isError = isError,
+        errorText = errorText,
         interactionSource = interactionSource,
         onCommit = { latestOnCommit() },
         modifier = modifier,
@@ -98,9 +101,14 @@ private fun WeightsPercentageFieldLightPreview() = AppTheme(darkTheme = false) {
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WeightsPercentageField(fieldText = "50", criterionName = "Grammar", enabled = true, isError = false)
-            WeightsPercentageField(fieldText = "80", criterionName = "Grammar", enabled = true, isError = true)
-            WeightsPercentageField(fieldText = "25", criterionName = "Accents", enabled = false, isError = false)
+            WeightsPercentageField(fieldText = "50", criterionName = "Grammar", enabled = true, errorText = null)
+            WeightsPercentageField(
+                fieldText = "80",
+                criterionName = "Grammar",
+                enabled = true,
+                errorText = weightFieldErrorText(WeightFieldFeedback.InvalidReason.ExceedsLockedMax(75, 25)),
+            )
+            WeightsPercentageField(fieldText = "25", criterionName = "Accents", enabled = false, errorText = null)
         }
     }
 }
@@ -113,9 +121,14 @@ private fun WeightsPercentageFieldDarkPreview() = AppTheme(darkTheme = true) {
             modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            WeightsPercentageField(fieldText = "50", criterionName = "Grammar", enabled = true, isError = false)
-            WeightsPercentageField(fieldText = "80", criterionName = "Grammar", enabled = true, isError = true)
-            WeightsPercentageField(fieldText = "25", criterionName = "Accents", enabled = false, isError = false)
+            WeightsPercentageField(fieldText = "50", criterionName = "Grammar", enabled = true, errorText = null)
+            WeightsPercentageField(
+                fieldText = "80",
+                criterionName = "Grammar",
+                enabled = true,
+                errorText = weightFieldErrorText(WeightFieldFeedback.InvalidReason.ExceedsLockedMax(75, 25)),
+            )
+            WeightsPercentageField(fieldText = "25", criterionName = "Accents", enabled = false, errorText = null)
         }
     }
 }

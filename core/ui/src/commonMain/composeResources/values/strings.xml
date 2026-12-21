@@ -258,7 +258,9 @@
     <string name="rubric_weights_subtitle_desktop">Always adds up to 100%. Changing one weight shares the difference among the others. Lock a weight to keep it fixed.</string>
     <string name="rubric_weights_total_100">Total 100%</string>
     <string name="rubric_weights_close_cd">Close weights editor</string>
-    <string name="rubric_weights_donut_cd">Criteria weights distribution</string>
+    <string name="rubric_weights_donut_a11y_summary">Criteria weights: %1$s</string>
+    <string name="rubric_weights_donut_a11y_item">%1$s %2$d%</string>
+    <string name="rubric_weights_donut_a11y_item_locked">%1$s %2$d%, locked</string>
     <string name="rubric_weights_percent_value">%1$d%</string>
     <string name="rubric_weights_percent_suffix">%</string>
     <string name="rubric_weights_slider_cd">Weight slider for %1$s, %2$d%</string>

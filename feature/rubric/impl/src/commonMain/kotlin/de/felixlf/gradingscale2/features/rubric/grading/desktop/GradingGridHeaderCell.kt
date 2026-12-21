@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -99,7 +99,7 @@ private fun ClearButton(criterionName: String, onClick: () -> Unit) {
         modifier = Modifier
             .padding(top = 4.dp)
             .offset(x = (-8).dp)
-            .height(28.dp)
+            .heightIn(min = 28.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
@@ -153,3 +153,7 @@ private fun GradingGridHeaderCellLightPreview() = GradingGridHeaderCellsPreview(
 @Preview(widthDp = 800)
 @Composable
 private fun GradingGridHeaderCellDarkPreview() = GradingGridHeaderCellsPreview(darkTheme = true)
+
+@Preview(widthDp = 800, fontScale = 2f)
+@Composable
+private fun GradingGridHeaderCellHugeFontPreview() = GradingGridHeaderCellsPreview(darkTheme = false)

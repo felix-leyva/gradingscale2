@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 
 private val NAME_MIN_WIDTH = 110.dp
 private val HORIZONTAL_GAP = 8.dp

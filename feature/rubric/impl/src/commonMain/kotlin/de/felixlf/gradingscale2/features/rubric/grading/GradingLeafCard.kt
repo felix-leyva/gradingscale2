@@ -3,12 +3,14 @@ package de.felixlf.gradingscale2.features.rubric.grading
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -32,12 +34,16 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_choose_grade
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
+
+private val TEXTS_MIN_WIDTH = 140.dp
 
 /**
  * White tappable card of one leaf (board lines 53–80): name + summary ("Some slight errors · 88%" or "20% of final
  * grade"), the grade badge and a chevron. A directly graded main shows "Choose a grade" / "Not graded yet" or its
- * descriptor / "Grade 1" instead, because its name is already the grey card's title.
+ * descriptor / "Grade 1" instead, because its name is already the grey card's title. At large font scales the badge
+ * and chevron wrap under the texts, right-aligned, instead of squeezing them mid-word (spec §11).
  */
 @Composable
 internal fun GradingLeafCard(
@@ -54,21 +60,23 @@ internal fun GradingLeafCard(
         color = MaterialTheme.rubricColors.raisedCard,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.heightIn(min = 60.dp).padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(TEXTS_MIN_WIDTH))) {
                 if (isGradedDirectly) DirectTexts(leaf) else SubTexts(leaf)
             }
-            LeafGradeBadge(choice = leaf.choice)
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.offset(x = (-4).dp).size(20.dp),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                LeafGradeBadge(choice = leaf.choice)
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.offset(x = (-4).dp).size(20.dp),
+                )
+            }
         }
     }
 }

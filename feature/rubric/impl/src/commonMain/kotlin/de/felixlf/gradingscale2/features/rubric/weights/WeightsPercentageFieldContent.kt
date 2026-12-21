@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_field_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_percent_suffix
+import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeedback
 import de.felixlf.gradingscale2.features.rubric.components.SingleParagraphInputTransformation
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
@@ -52,7 +53,8 @@ private val FIELD_BASE_WIDTH = 56.dp
 private val FIELD_MIN_HEIGHT = 40.dp
 
 /**
- * Stateless decoration and [BasicTextField] rendering paired with an external `%` unit label.
+ * Stateless decoration and [BasicTextField] rendering paired with an external `%` unit label. [errorText] is the
+ * reason a value is invalid; non-null makes the field red and is what a screen reader announces as the error.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +62,7 @@ internal fun WeightsPercentageFieldContent(
     textFieldState: TextFieldState,
     criterionName: String,
     enabled: Boolean,
-    isError: Boolean,
+    errorText: String?,
     interactionSource: MutableInteractionSource,
     onCommit: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -69,6 +71,7 @@ internal fun WeightsPercentageFieldContent(
     val rubricColors = MaterialTheme.rubricColors
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val fieldDescription = stringResource(Res.string.rubric_weights_field_cd, criterionName)
+    val isError = errorText != null
     val suffixText = stringResource(Res.string.rubric_weights_percent_suffix)
 
     val textColor = when {
@@ -115,9 +118,7 @@ internal fun WeightsPercentageFieldContent(
                 }
                 .semantics {
                     contentDescription = fieldDescription
-                    if (isError) {
-                        error(fieldDescription)
-                    }
+                    errorText?.let(::error)
                 },
             textStyle = textStyle,
             keyboardOptions = KeyboardOptions(
@@ -173,21 +174,21 @@ private fun WeightsPercentageFieldContentPreviewRow(darkTheme: Boolean) = AppThe
                 textFieldState = rememberTextFieldState(initialText = "50"),
                 criterionName = "Grammar",
                 enabled = true,
-                isError = false,
+                errorText = null,
                 interactionSource = remember { MutableInteractionSource() },
             )
             WeightsPercentageFieldContent(
                 textFieldState = rememberTextFieldState(initialText = "80"),
                 criterionName = "Grammar",
                 enabled = true,
-                isError = true,
+                errorText = weightFieldErrorText(WeightFieldFeedback.InvalidReason.ExceedsLockedMax(75, 25)),
                 interactionSource = remember { MutableInteractionSource() },
             )
             WeightsPercentageFieldContent(
                 textFieldState = rememberTextFieldState(initialText = "25"),
                 criterionName = "Accents",
                 enabled = false,
-                isError = false,
+                errorText = null,
                 interactionSource = remember { MutableInteractionSource() },
             )
         }

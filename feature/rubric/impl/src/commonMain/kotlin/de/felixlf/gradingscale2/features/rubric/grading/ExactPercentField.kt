@@ -48,13 +48,14 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_invalid
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_placeholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 private val FIELD_SHAPE = RoundedCornerShape(4.dp)
 
-/** Design 5.5rem. */
+/** Design 5.5rem; scaled with the font (spec §11 "number widths scale with text"). */
 private val FIELD_WIDTH = 88.dp
 
 /**
@@ -113,7 +114,7 @@ internal fun ExactPercentField(
         decorator = { innerTextField ->
             Box(
                 modifier = Modifier
-                    .widthIn(min = FIELD_WIDTH)
+                    .widthIn(min = fontScaledSize(FIELD_WIDTH))
                     .heightIn(min = 48.dp)
                     .clip(FIELD_SHAPE)
                     .background(MaterialTheme.rubricColors.raisedCard)
@@ -153,3 +154,7 @@ private fun ExactPercentFieldLightPreview() = ExactPercentFieldPreview(darkTheme
 @Preview
 @Composable
 private fun ExactPercentFieldDarkPreview() = ExactPercentFieldPreview(darkTheme = true)
+
+@Preview(fontScale = 2f)
+@Composable
+private fun ExactPercentFieldHugeFontPreview() = ExactPercentFieldPreview(darkTheme = false)

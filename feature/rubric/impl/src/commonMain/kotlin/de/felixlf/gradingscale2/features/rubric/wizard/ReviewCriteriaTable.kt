@@ -19,10 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -42,8 +44,9 @@ import de.felixlf.gradingscale2.theme.rubricColors
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private val WEIGHT_COLUMN = 64.dp
-private val SHARE_COLUMN = 72.dp
+// sp, not dp (spec §11 "number widths scale with text"): at 200 % the 4–5 digit percentages still fit their column.
+private val WEIGHT_COLUMN = 64.sp
+private val SHARE_COLUMN = 72.sp
 private val SUB_INDENT = 32.dp
 private val MAIN_INDENT = 16.dp
 
@@ -95,14 +98,14 @@ private fun HeaderRow() {
             style = style,
             color = color,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(WEIGHT_COLUMN),
+            modifier = Modifier.width(columnWidth(WEIGHT_COLUMN)),
         )
         Text(
             stringResource(Res.string.rubric_wizard_review_table_of_grade),
             style = style,
             color = color,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(SHARE_COLUMN),
+            modifier = Modifier.width(columnWidth(SHARE_COLUMN)),
         )
     }
 }
@@ -154,7 +157,7 @@ private fun TableRow(
             style = bodyStyle,
             color = colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(WEIGHT_COLUMN),
+            modifier = Modifier.width(columnWidth(WEIGHT_COLUMN)),
         )
         Text(
             text = share,
@@ -162,10 +165,13 @@ private fun TableRow(
             fontWeight = FontWeight.Medium,
             color = shareColor,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(SHARE_COLUMN),
+            modifier = Modifier.width(columnWidth(SHARE_COLUMN)),
         )
     }
 }
+
+@Composable
+private fun columnWidth(width: TextUnit): Dp = with(LocalDensity.current) { width.toDp() }
 
 @Composable
 private fun percentText(fraction: Double): String = stringResource(Res.string.rubric_criteria_weight_percent, formatSharePercent(fraction))
@@ -184,3 +190,7 @@ private fun ReviewCriteriaTableLightPreview() = ReviewCriteriaTablePreview(darkT
 @Preview(widthDp = 632)
 @Composable
 private fun ReviewCriteriaTableDarkPreview() = ReviewCriteriaTablePreview(darkTheme = true)
+
+@Preview(widthDp = 632, fontScale = 2f)
+@Composable
+private fun ReviewCriteriaTableHugeFontPreview() = ReviewCriteriaTablePreview(darkTheme = false)

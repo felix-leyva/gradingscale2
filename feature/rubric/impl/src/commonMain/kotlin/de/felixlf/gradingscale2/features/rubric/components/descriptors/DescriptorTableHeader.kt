@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -76,7 +76,7 @@ private fun EditingToggle(isEditing: Boolean, onEditingChange: (Boolean) -> Unit
         onClick = { onEditingChange(!isEditing) },
         colors = colors,
         contentPadding = TOGGLE_PADDING,
-        modifier = Modifier.height(40.dp),
+        modifier = Modifier.heightIn(min = 40.dp),
     ) {
         Icon(
             imageVector = if (isEditing) Icons.Default.Check else Icons.Default.Edit,
@@ -108,3 +108,8 @@ private fun DescriptorTableHeaderViewLightPreview() =
 @Composable
 private fun DescriptorTableHeaderEditingDarkPreview() =
     DescriptorTableHeaderPreview(darkTheme = true, model = DescriptorPreviewData.customModel, isEditing = true)
+
+@Preview(widthDp = 900, fontScale = 2f)
+@Composable
+private fun DescriptorTableHeaderHugeFontPreview() =
+    DescriptorTableHeaderPreview(darkTheme = false, model = DescriptorPreviewData.germanModel, isEditing = true)

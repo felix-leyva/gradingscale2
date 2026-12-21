@@ -54,7 +54,7 @@ internal fun CustomLevelRowItem(
                     LevelBadge(
                         text = row.number.toString(),
                         style = style,
-                        size = fontScaledSize(RAMP_BADGE_SIZE),
+                        size = RAMP_BADGE_SIZE,
                         fontSize = levelsBadgeFontSize(style, row.number.toString()),
                     )
                 },

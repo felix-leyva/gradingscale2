@@ -39,7 +39,7 @@ object ComposePreviewRenderer {
         val scene = ImageComposeScene(
             width = config.widthPx,
             height = config.heightPx,
-            density = Density(config.density),
+            density = Density(density = config.density, fontScale = config.fontScale),
             content = content,
         )
         return try {

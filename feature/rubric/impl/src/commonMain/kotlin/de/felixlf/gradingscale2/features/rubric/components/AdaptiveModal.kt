@@ -2,12 +2,8 @@ package de.felixlf.gradingscale2.features.rubric.components
 
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -20,7 +16,6 @@ private val DIALOG_WIDTH = 440.dp
  * one wrapper so every evaluation form and confirmation gets the same window on each layout. Scrim, drag, back and
  * Esc all mean [onDismissRequest]. Windows do not render in previews; the bodies have their own.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AdaptiveModal(
     layout: CriteriaTreeLayout,
@@ -36,12 +31,7 @@ internal fun AdaptiveModal(
                 content = content,
             )
         }
-        CriteriaTreeLayout.Phone -> ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
-        ) {
+        CriteriaTreeLayout.Phone -> RubricModalBottomSheet(onDismissRequest = onDismissRequest) {
             content()
         }
     }

@@ -1,9 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.components.share
 
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -11,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.rubric.GradeShareCalculator
+import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -27,11 +26,10 @@ internal fun GradeShareSheet(
     val breakdown = remember(criteria) { GradeShareCalculator.breakdown(criteria) }
     var selectedId by rememberGradeShareSelectionState(criteria)
     val selection = remember(breakdown, selectedId) { GradeShareSelection.resolve(breakdown, selectedId) }
-    ModalBottomSheet(
+    RubricModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         GradeShareSheetContent(
             breakdown = breakdown,

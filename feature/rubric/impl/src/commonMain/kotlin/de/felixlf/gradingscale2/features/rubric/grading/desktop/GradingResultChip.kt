@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,7 +36,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The header's result pill (board `role=status`, not clickable: the calculation is below the grid): "FINAL RESULT
  * 87.7%" on primaryContainer, else "PROVISIONAL 3 of 6 graded" on surfaceContainer, and the grade in a white circle
- * ("–" before any grade). One content description like the board's aria label.
+ * ("–" before any grade). One content description like the board's aria label; a polite live region so a screen
+ * reader hears the new result after each grade. Heights are minimums: two sp text lines outgrow 44 dp from ≈ 130 %.
  */
 @Composable
 internal fun GradingResultChip(result: GradingResultSummary, modifier: Modifier = Modifier) {
@@ -43,11 +46,14 @@ internal fun GradingResultChip(result: GradingResultSummary, modifier: Modifier 
     val description = resultChipDescription(result)
     Row(
         modifier = modifier
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(container)
-            .clearAndSetSemantics { contentDescription = description }
-            .padding(start = 14.dp, end = 5.dp),
+            .clearAndSetSemantics {
+                contentDescription = description
+                liveRegion = LiveRegionMode.Polite
+            }
+            .padding(start = 14.dp, end = 5.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -71,7 +77,7 @@ private fun progressText(result: GradingResultSummary): String =
 private fun GradeCircle(text: String) {
     Box(
         modifier = Modifier
-            .height(34.dp)
+            .heightIn(min = 34.dp)
             .widthIn(min = 34.dp)
             .clip(CircleShape)
             .background(MaterialTheme.rubricColors.raisedCard)
@@ -113,3 +119,7 @@ private fun GradingResultChipDarkPreview() = GradingResultChipsPreview(darkTheme
 @Preview(fontScale = 1.3f)
 @Composable
 private fun GradingResultChipLargeFontPreview() = GradingResultChipsPreview(darkTheme = false)
+
+@Preview(fontScale = 2f)
+@Composable
+private fun GradingResultChipHugeFontPreview() = GradingResultChipsPreview(darkTheme = false)

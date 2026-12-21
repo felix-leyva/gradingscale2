@@ -71,7 +71,8 @@ internal fun GradeScaleField(
                 value = selected?.gradeScaleName ?: stringResource(Res.string.rubric_wizard_scale_none),
                 onValueChange = {},
                 readOnly = true,
-                singleLine = true,
+                // Not single-line: long scale names ("KMK-Standard Oberstufe …") wrap instead of being cut (spec §11).
+                singleLine = false,
                 label = if (showsMenu) null else ({ Text(label) }),
                 trailingIcon = {
                     if (isLocked) LockIcon(size = 20.dp) else ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuExpanded)

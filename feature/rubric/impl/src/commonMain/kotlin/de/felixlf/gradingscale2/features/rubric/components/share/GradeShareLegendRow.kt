@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.rubric.CriterionShare
@@ -79,8 +78,6 @@ private fun LegendLabels(
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (isMain) FontWeight.SemiBold else FontWeight.Normal,
         color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
     )
     Text(
         text = gradeShareNoteText(GradeShareNote.from(share)),
@@ -119,3 +116,7 @@ private fun GradeShareLegendRowSubSelectedPreview() = GradeShareLegendRowPreview
 @Composable
 private fun GradeShareLegendRowFadedPreview() =
     GradeShareLegendRowPreview(darkTheme = false, shareId = "execution", isEmphasized = false)
+
+@Preview(name = "Legend Row 320 dp 200 %", widthDp = 320, fontScale = 2f)
+@Composable
+private fun GradeShareLegendRowHugeFontPreview() = GradeShareLegendRowPreview(darkTheme = false, shareId = "structure")

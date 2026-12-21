@@ -4,13 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
@@ -26,13 +29,18 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_percent
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_graded_directly
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCriterionItem
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
 
 private val CARD_SHAPE = RoundedCornerShape(16.dp)
 
+/** Below this the name breaks mid-word; the subtotal then moves under it, right-aligned (spec §11). */
+private val NAME_MIN_WIDTH = 140.dp
+
 /**
  * Grey card of one main criterion (board lines 45–82): name 16/24 Medium, weight "30%", and at the end the subtotal
  * "Grade 1 · 92%" (primary) once every sub is graded, or "Graded directly" for a main without subs; then its leaves.
+ * At large font scales the subtotal wraps under the name instead of squeezing it.
  */
 @Composable
 internal fun GradingCriterionCard(
@@ -58,8 +66,14 @@ internal fun GradingCriterionCard(
 
 @Composable
 private fun CriterionHeader(item: GradingCriterionItem) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(modifier = Modifier.weight(1f).alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(NAME_MIN_WIDTH)).alignByBaseline(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 text = nameOrMissing(item.name),
                 style = MaterialTheme.typography.titleMedium.merge(
@@ -120,4 +134,9 @@ private fun GradingCriterionCardDarkPreview() = GradingCriterionCardsPreview(dar
 @Preview(widthDp = 360, fontScale = 1.3f)
 @Composable
 private fun GradingCriterionCardLargeFontPreview() =
+    GradingCriterionCardsPreview(darkTheme = false, criteria = GradingPreviewData.anna.criteria)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun GradingCriterionCardHugeFontPreview() =
     GradingCriterionCardsPreview(darkTheme = false, criteria = GradingPreviewData.anna.criteria)

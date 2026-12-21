@@ -5,42 +5,39 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
-import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_slider_cd
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterionItem
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeedback
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
+
+/** Gap between the row's lines; carried by the note and slider themselves so an empty note slot adds no space. */
+internal val WEIGHT_ROW_LINE_GAP = 2.dp
 
 /**
  * Borderless adaptive criterion weight row rendering either the stacked Phone layout or
- * single-line Desktop layout with raised focus highlight and inline feedback note.
+ * single-line Desktop layout with raised focus highlight and inline feedback note. Names are never truncated
+ * (spec §11): they wrap at words and the controls move to a second line instead of squeezing them. The note slot is
+ * always composed and is the polite live region, so "Back to 50%" is announced when it appears.
  */
 @Composable
 internal fun WeightCriterionRow(
@@ -68,8 +65,6 @@ internal fun WeightCriterionRow(
             text = displayName,
             style = MaterialTheme.typography.bodyMedium,
             color = if (isNameBlank) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            maxLines = if (isDesktop) 1 else 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = labelModifier,
         )
     }
@@ -78,7 +73,7 @@ internal fun WeightCriterionRow(
             fieldText = item.fieldText,
             criterionName = displayName,
             enabled = item.canChange,
-            isError = item.feedback is WeightFieldFeedback.ImmediateError,
+            errorText = (item.feedback as? WeightFieldFeedback.ImmediateError)?.let { weightFieldErrorText(it.reason) },
             onTextChange = onFieldTextChange,
             onCommit = onFieldCommit,
             onFocused = onFocus,
@@ -97,7 +92,9 @@ internal fun WeightCriterionRow(
         CriterionWeightSlider(item, displayName, swatchColor, onSliderChange, sliderModifier)
     }
     val note: @Composable (Modifier) -> Unit = { noteModifier ->
-        WeightCriterionFeedbackNote(item.feedback, item.showSoleUnlockedNote, noteModifier)
+        Box(noteModifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+            WeightCriterionFeedbackNote(item.feedback, item.showSoleUnlockedNote, Modifier.padding(top = WEIGHT_ROW_LINE_GAP))
+        }
     }
 
     Surface(
@@ -110,7 +107,6 @@ internal fun WeightCriterionRow(
                 .fillMaxWidth()
                 .clickable(onClick = onFocus)
                 .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (isDesktop) {
                 DesktopCriterionRowContent(swatch, label, slider, field, lockButton, note)
@@ -119,77 +115,6 @@ internal fun WeightCriterionRow(
             }
         }
     }
-}
-
-@Composable
-private fun PhoneCriterionRowContent(
-    swatch: @Composable () -> Unit,
-    label: @Composable (Modifier) -> Unit,
-    slider: @Composable (Modifier) -> Unit,
-    field: @Composable () -> Unit,
-    lockButton: @Composable () -> Unit,
-    note: @Composable (Modifier) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        swatch()
-        label(Modifier.weight(1f))
-        field()
-        lockButton()
-    }
-    note(Modifier.padding(start = 22.dp))
-    slider(Modifier.fillMaxWidth().height(32.dp))
-}
-
-@Composable
-private fun DesktopCriterionRowContent(
-    swatch: @Composable () -> Unit,
-    label: @Composable (Modifier) -> Unit,
-    slider: @Composable (Modifier) -> Unit,
-    field: @Composable () -> Unit,
-    lockButton: @Composable () -> Unit,
-    note: @Composable (Modifier) -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        swatch()
-        label(Modifier.width(128.dp))
-        slider(Modifier.weight(1f))
-        field()
-        lockButton()
-    }
-    note(Modifier.padding(start = 24.dp))
-}
-
-@Composable
-private fun CriterionWeightSlider(
-    item: WeightCriterionItem,
-    displayName: String,
-    swatchColor: Color,
-    onSliderChange: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val sliderDescription = stringResource(Res.string.rubric_weights_slider_cd, displayName, item.weightPercent)
-    Slider(
-        value = item.weightPercent.toFloat(),
-        onValueChange = { rawValue ->
-            onSliderChange(rawValue.roundToInt().coerceIn(0, item.maxAllowedPercent))
-        },
-        valueRange = 0f..100f,
-        enabled = item.canChange,
-        colors = SliderDefaults.colors(
-            thumbColor = swatchColor,
-            activeTrackColor = swatchColor,
-            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ),
-        modifier = modifier.semantics { contentDescription = sliderDescription },
-    )
 }
 
 @Composable
@@ -274,4 +199,10 @@ private fun WeightCriterionRowDesktopLightPreview() {
 @Composable
 private fun WeightCriterionRowDesktopDarkPreview() {
     WeightCriterionRowPreviewContent(darkTheme = true, layout = CriteriaTreeLayout.Desktop)
+}
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun WeightCriterionRowPhoneHugeFontPreview() {
+    WeightCriterionRowPreviewContent(darkTheme = false, layout = CriteriaTreeLayout.Phone)
 }

@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorRe
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIState
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.MinHeightSlotLayout
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.RubricColors
@@ -34,6 +35,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 private val DESKTOP_TWO_COLUMN_BREAKPOINT = 600.dp
+
+/** Enough for the phone donut (200 dp) plus the start of the first row. */
+private val MIDDLE_MIN_HEIGHT = 280.dp
 
 /**
  * Stateless body shared by Phone ModalBottomSheet and Desktop Dialog rendering the contextual
@@ -53,37 +57,41 @@ internal fun WeightsEditorBody(
         resolveSliceColors(uiState.items.size, rubricColors)
     }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(if (isDesktop) 16.dp else 10.dp),
-    ) {
-        WeightsEditorHeader(
-            scope = uiState.scope,
-            layout = layout,
-            onClose = { onCommand(WeightsEditorCommand.Cancel) },
-        )
-
-        if (uiState.items.isNotEmpty()) {
-            WeightsEditorScrollableContent(
-                uiState = uiState,
+    // Header and footer stay put while the donut + rows scroll; at large font scales they would squeeze that middle
+    // to nothing (in-use banner at 320 dp × 200 %), so it keeps MIDDLE_MIN_HEIGHT and the whole body scrolls instead.
+    MinHeightSlotLayout(
+        minSlotHeight = MIDDLE_MIN_HEIGHT,
+        gap = if (isDesktop) 16.dp else 10.dp,
+        slotFillsHeight = false,
+        header = {
+            WeightsEditorHeader(
+                scope = uiState.scope,
                 layout = layout,
-                sliceColors = sliceColors,
-                onCommand = onCommand,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f, fill = false)
-                    .verticalScroll(rememberScrollState()),
+                onClose = { onCommand(WeightsEditorCommand.Cancel) },
             )
-        }
-
-        WeightsEditorFooter(
-            inUseWarning = uiState.inUseWarning,
-            isSplitEvenlyEnabled = uiState.isSplitEvenlyEnabled,
-            onSplitEvenly = { onCommand(WeightsEditorCommand.SplitEvenly) },
-            onCancel = { onCommand(WeightsEditorCommand.Cancel) },
-            onApply = { onCommand(WeightsEditorCommand.Apply) },
-        )
-    }
+        },
+        slot = {
+            if (uiState.items.isNotEmpty()) {
+                WeightsEditorScrollableContent(
+                    uiState = uiState,
+                    layout = layout,
+                    sliceColors = sliceColors,
+                    onCommand = onCommand,
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                )
+            }
+        },
+        footer = {
+            WeightsEditorFooter(
+                inUseWarning = uiState.inUseWarning,
+                isSplitEvenlyEnabled = uiState.isSplitEvenlyEnabled,
+                onSplitEvenly = { onCommand(WeightsEditorCommand.SplitEvenly) },
+                onCancel = { onCommand(WeightsEditorCommand.Cancel) },
+                onApply = { onCommand(WeightsEditorCommand.Apply) },
+            )
+        },
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -100,6 +108,7 @@ private fun WeightsEditorScrollableContent(
             handles = uiState.handles,
             sliceColors = sliceColors,
             focusedItem = uiState.focusedItem,
+            contentDescription = weightsDonutAccessibleSummary(uiState.items),
             layout = layout,
             onFocusSlice = { index -> onCommand(WeightsEditorCommand.FocusCriterion(index)) },
             onDragBoundary = { leftIndex, newLeftFraction ->

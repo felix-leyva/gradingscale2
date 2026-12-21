@@ -25,10 +25,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_close_cd
+import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Shared head of the three grading sheets: title 22/28 Regular, meta 12/16 and a 48 dp close button. */
+/** Beyond this a one-word criterion title ("Conjugation") breaks mid-word next to the close button at 320 dp. */
+private const val TITLE_MAX_FONT_SCALE = 1.3f
+
+/**
+ * Shared head of the three grading sheets: title 22/28 Regular, meta 12/16 and a 48 dp close button. The title's
+ * growth is capped at [TITLE_MAX_FONT_SCALE]; it still wraps at words, and the meta line keeps the full scale.
+ */
 @Composable
 internal fun GradingSheetHeader(
     title: String,
@@ -36,6 +43,7 @@ internal fun GradingSheetHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val titleSizeFactor = cappedFontScaleFactor(TITLE_MAX_FONT_SCALE)
     Row(
         modifier = modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -45,7 +53,7 @@ internal fun GradingSheetHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.merge(
-                    TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal),
+                    TextStyle(fontSize = 22.sp * titleSizeFactor, lineHeight = 28.sp * titleSizeFactor, fontWeight = FontWeight.Normal),
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
@@ -80,3 +88,7 @@ private fun GradingSheetHeaderLightPreview() = GradingSheetHeaderPreview(darkThe
 @Preview(widthDp = 390)
 @Composable
 private fun GradingSheetHeaderDarkPreview() = GradingSheetHeaderPreview(darkTheme = true)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun GradingSheetHeaderHugeFontPreview() = GradingSheetHeaderPreview(darkTheme = false)

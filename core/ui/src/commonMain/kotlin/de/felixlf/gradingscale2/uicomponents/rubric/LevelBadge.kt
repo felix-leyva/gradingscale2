@@ -36,7 +36,8 @@ private val LARGE_BADGE_SIZE = 36.dp
  * Level badge shared by the levels step and the descriptor editor. The caller passes [fontSize] because each
  * component has its own design table. Grade → serif, Normal, circle; Ramp → default family, Medium below 36 dp and
  * Normal from 36 dp, radius 8 dp below 36 dp and 10 dp from 36 dp. Decorative: the level name next to it carries the
- * meaning, so it is cleared from semantics.
+ * meaning, so it is cleared from semantics. The box grows with the font scale ([fontScaledSize]) so multi-digit levels
+ * never clip, while style decisions stay on the unscaled design [size].
  */
 @Composable
 fun LevelBadge(
@@ -58,7 +59,7 @@ fun LevelBadge(
     val shape: Shape = if (isGrade) CircleShape else RoundedCornerShape(if (isLarge) 10.dp else 8.dp)
     Box(
         modifier = modifier
-            .size(size)
+            .size(fontScaledSize(size))
             .clip(shape)
             .background(colors.container)
             .clearAndSetSemantics {},
@@ -98,3 +99,7 @@ private fun LevelBadgeLightPreview() = LevelBadgePreviewRow(darkTheme = false)
 @Preview
 @Composable
 private fun LevelBadgeDarkPreview() = LevelBadgePreviewRow(darkTheme = true)
+
+@Preview(fontScale = 2f)
+@Composable
+private fun LevelBadgeHugeFontPreview() = LevelBadgePreviewRow(darkTheme = false)

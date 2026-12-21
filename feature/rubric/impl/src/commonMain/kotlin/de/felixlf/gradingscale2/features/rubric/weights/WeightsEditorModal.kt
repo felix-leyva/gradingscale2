@@ -5,12 +5,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUI
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIState
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -99,7 +96,6 @@ internal fun WeightsEditorModal(
  * Stateless adaptive container selecting ModalBottomSheet on Phone and Dialog on Desktop
  * so form-factor previews and state matrices render without Koin or lifecycle locals.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun WeightsEditorModalContent(
     uiState: WeightsEditorUIState,
@@ -110,13 +106,10 @@ internal fun WeightsEditorModalContent(
     val colorScheme = MaterialTheme.colorScheme
     when (layout) {
         CriteriaTreeLayout.Phone -> {
-            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-            ModalBottomSheet(
+            RubricModalBottomSheet(
                 onDismissRequest = { onCommand(WeightsEditorCommand.Cancel) },
-                sheetState = sheetState,
-                containerColor = colorScheme.surfaceContainer,
-                dragHandle = { BottomSheetDefaults.DragHandle(color = colorScheme.outline) },
                 modifier = modifier,
+                containerColor = colorScheme.surfaceContainer,
             ) {
                 WeightsEditorBody(
                     uiState = uiState,
