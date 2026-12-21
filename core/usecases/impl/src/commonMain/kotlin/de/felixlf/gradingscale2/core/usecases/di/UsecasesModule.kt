@@ -74,6 +74,38 @@ import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
@@ -174,6 +206,24 @@ val usecasesModule = module {
     single<EditEvaluationUseCaseImpl>() bind EditEvaluationUseCase::class
     single<CreateEvaluationForGroupUseCaseImpl>() bind CreateEvaluationForGroupUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
+
+    // Class and student use cases
+    single<GetClassesUseCaseImpl>() bind GetClassesUseCase::class
+    single<GetClassUseCaseImpl>() bind GetClassUseCase::class
+    single<GetStudentsUseCaseImpl>() bind GetStudentsUseCase::class
+    single<GetStudentDetailsUseCaseImpl>() bind GetStudentDetailsUseCase::class
+    single<CreateClassUseCaseImpl>() bind CreateClassUseCase::class
+    single<RenameClassUseCaseImpl>() bind RenameClassUseCase::class
+    single<SetClassArchivedUseCaseImpl>() bind SetClassArchivedUseCase::class
+    single<DeleteClassUseCaseImpl>() bind DeleteClassUseCase::class
+    single<RestoreClassUseCaseImpl>() bind RestoreClassUseCase::class
+    single<AddClassMembersUseCaseImpl>() bind AddClassMembersUseCase::class
+    single<UndoAddClassMembersUseCaseImpl>() bind UndoAddClassMembersUseCase::class
+    single<RemoveClassMemberUseCaseImpl>() bind RemoveClassMemberUseCase::class
+    single<RestoreClassMemberUseCaseImpl>() bind RestoreClassMemberUseCase::class
+    single<RenameStudentUseCaseImpl>() bind RenameStudentUseCase::class
+    single<DeleteStudentUseCaseImpl>() bind DeleteStudentUseCase::class
+    single<RestoreStudentUseCaseImpl>() bind RestoreStudentUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class

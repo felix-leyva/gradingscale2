@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import app.cash.turbine.turbineScope
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.DeletedRosterEntry
+import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
@@ -325,5 +327,130 @@ internal abstract class ClassesDaosContract {
         assertEquals(listOf("cem", "anna", "ben"), members("class-9b"))
         assertEquals(false, classDao.getClassById("class-9b").first()?.archived)
         assertEquals(3, roster("e2").size)
+    }
+
+    /**
+     * Anna: member of 9b (e1, e2) and the club; left 9c with grades in e3 (c1) and e5 (c2). Ben's and Dana's grades are
+     * written first as distractors.
+     */
+    private suspend fun ClassesDaos.seedAnnaEverywhere() {
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e5", "r1", "E5", classId = "class-9c")).isSome())
+        assertTrue(seedClass("class-9c", "9c", dana, anna).isSome())
+        assertTrue(seedClass("class-club", "Club", anna).isSome())
+        listOf(grade("e1", ben), grade("e3", dana), grade("e1", anna), grade("e1", anna, "c2"), grade("e3", anna), grade("e5", anna, "c2"))
+            .forEach { assertTrue(gradeDao.upsertCriterionGrade(it).isSome(), "grade=$it") }
+        assertTrue(classDao.upsertClass(SchoolClass("class-9c", "9c", studentIds = persistentListOf("dana"))).isSome())
+    }
+
+    private val annaSnapshot = DeletedStudent(
+        student = anna,
+        classIds = persistentListOf("class-9b", "class-club"),
+        rosterEntries = persistentListOf(
+            DeletedRosterEntry("e3", leftClass = true),
+            DeletedRosterEntry("e1", leftClass = false),
+            DeletedRosterEntry("e2", leftClass = false),
+            DeletedRosterEntry("e5", leftClass = true),
+        ),
+        grades = persistentListOf(grade("e1", anna), grade("e1", anna, "c2"), grade("e3", anna), grade("e5", anna, "c2")),
+    )
+
+    private suspend fun ClassesDaos.rosterSet(evaluationId: String): Set<RosterStudent> = roster(evaluationId).toSet()
+
+    private suspend fun ClassesDaos.allGrades(vararg evaluationIds: String): Set<CriterionGrade> =
+        gradeDao.getGradesForEvaluations(evaluationIds.toList()).first().toSet()
+
+    @Test
+    fun delete_student_returns_snapshot() = withSeeded {
+        seedAnnaEverywhere()
+
+        turbineScope {
+            val grades = gradeDao.getGradesForEvaluation("e1").testIn(this)
+            val schoolClass = classDao.getClassById("class-club").testIn(this)
+            val leaverEvaluation = evaluationDao.getEvaluationById("e3").testIn(this)
+            assertEquals(listOf(grade("e1", anna), grade("e1", anna, "c2"), grade("e1", ben)), grades.awaitItem())
+            assertEquals(listOf("anna"), schoolClass.awaitItem()?.studentIds?.toList())
+            assertEquals(
+                listOf(RosterStudent(dana), RosterStudent(anna, leftClass = true)),
+                leaverEvaluation.awaitItem()?.students?.toList(),
+            )
+
+            assertEquals(annaSnapshot, studentDao.deleteStudent("anna").getOrNull())
+
+            assertEquals(listOf(grade("e1", ben)), grades.awaitItem())
+            assertEquals(emptyList(), schoolClass.awaitItem()?.studentIds?.toList())
+            assertEquals(current(dana), leaverEvaluation.awaitItem()?.students?.toList())
+            listOf(grades, schoolClass, leaverEvaluation).forEach { it.cancelAndIgnoreRemainingEvents() }
+        }
+
+        assertEquals(setOf(grade("e1", ben), grade("e3", dana)), allGrades("e1", "e2", "e3", "e5"))
+        assertEquals(listOf("ben"), members("class-9b"))
+        assertEquals(listOf("dana"), members("class-9c"))
+        assertTrue(studentDao.deleteStudent("anna").isNone())
+        assertTrue(studentDao.deleteStudent("missing").isNone())
+    }
+
+    @Test
+    fun restore_student_puts_everything_back() = withSeeded {
+        seedAnnaEverywhere()
+        val evaluationIds = listOf("e1", "e2", "e3", "e5")
+        val rostersBefore = evaluationIds.associateWith { rosterSet(it) }
+        val gradesBefore = allGrades(*evaluationIds.toTypedArray())
+        val deleted = assertNotNull(studentDao.deleteStudent("anna").getOrNull())
+
+        assertTrue(studentDao.restoreStudent(deleted).isSome())
+
+        assertEquals(anna, studentDao.getStudentById("anna").first())
+        assertEquals(listOf("ben", "anna"), members("class-9b"), "appended (OQ-12 B)")
+        assertEquals(listOf("anna"), members("class-club"))
+        assertEquals(listOf("dana"), members("class-9c"))
+        assertEquals(rostersBefore, evaluationIds.associateWith { rosterSet(it) })
+        assertEquals(gradesBefore, allGrades(*evaluationIds.toTypedArray()))
+        assertEquals(annaSnapshot, studentDao.deleteStudent("anna").getOrNull(), "the restored state snapshots the same")
+
+        assertTrue(studentDao.restoreStudent(deleted).isSome())
+        val restored = evaluationIds.associateWith { rosterSet(it) }
+        assertTrue(studentDao.restoreStudent(deleted).isNone(), "the id exists again")
+        assertEquals(restored, evaluationIds.associateWith { rosterSet(it) })
+        assertEquals(listOf("ben", "anna"), members("class-9b"))
+        assertEquals(0, foreignKeyViolations())
+    }
+
+    @Test
+    fun restore_student_skips_what_no_longer_exists() = withSeeded {
+        seedAnnaEverywhere()
+        val deleted = assertNotNull(studentDao.deleteStudent("anna").getOrNull())
+        assertTrue(classDao.deleteClass("class-club").isSome())
+        assertTrue(evaluationDao.deleteEvaluation("e2").isSome())
+        assertTrue(rubricDao.upsertRubric(rubric.copy(criteria = persistentListOf(Criterion("c2", "Two", 1.0)))).isSome())
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e4", "r1", "Created since", classId = "class-9b")).isSome())
+
+        assertTrue(studentDao.restoreStudent(deleted).isSome())
+
+        assertEquals(listOf("ben", "anna"), members("class-9b"))
+        assertNull(classDao.getClassById("class-club").first())
+        assertNull(evaluationDao.getEvaluationById("e2").first())
+        assertEquals(setOf(RosterStudent(ben), RosterStudent(anna)), rosterSet("e1"))
+        assertEquals(current(ben, anna), roster("e4"), "a new evaluation of the class gets a Not started row")
+        assertEquals(
+            setOf(grade("e1", anna, "c2"), grade("e5", anna, "c2")),
+            allGrades("e1", "e3", "e4", "e5").filter {
+                it.studentId == "anna"
+            }.toSet(),
+        )
+        assertEquals(0, foreignKeyViolations())
+    }
+
+    @Test
+    fun restore_drops_left_class_row_without_grades() = withSeeded {
+        seedAnnaEverywhere()
+        val deleted = assertNotNull(studentDao.deleteStudent("anna").getOrNull())
+        assertTrue(rubricDao.upsertRubric(rubric.copy(criteria = persistentListOf(Criterion("c2", "Two", 1.0)))).isSome())
+
+        assertTrue(studentDao.restoreStudent(deleted).isSome())
+
+        assertEquals(current(dana), roster("e3"), "its only grade was on the removed criterion c1")
+        assertEquals(listOf(RosterStudent(dana), RosterStudent(anna, leftClass = true)), roster("e5"))
+        assertEquals(listOf(grade("e5", anna, "c2")), gradeDao.getGradesForEvaluation("e5").first())
+        assertEquals(0, foreignKeyViolations())
     }
 }

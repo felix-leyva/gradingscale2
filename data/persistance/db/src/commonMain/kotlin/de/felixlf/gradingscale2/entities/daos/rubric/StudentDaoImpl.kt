@@ -6,8 +6,10 @@ import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import arrow.core.None
 import arrow.core.Option
+import arrow.core.toOption
 import de.felixlf.gradingscale2.ClassesQueries
 import de.felixlf.gradingscale2.entities.daos.StudentDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
@@ -22,6 +24,8 @@ import de.felixlf.gradingscale2.Student as DbStudent
 internal class StudentDaoImpl(
     private val classesQueries: ClassesQueries,
     private val dispatcherProvider: DispatcherProvider,
+    private val snapshotSql: StudentSnapshotSql,
+    private val restoreSql: StudentRestoreSql,
 ) : StudentDao {
     override fun getAllStudents(): Flow<ImmutableList<Student>> =
         classesQueries.selectAllStudents()
@@ -52,19 +56,32 @@ internal class StudentDaoImpl(
 
     /**
      * Grades → roster rows → memberships → student, child first: SQLDelight notifies only the tables a statement
-     * names (plus direct cascades), so relying on the two-hop cascade would leave grade observers stale.
+     * names (plus direct cascades), so relying on the two-hop cascade would leave grade observers stale. The snapshot
+     * is read in the same transaction, so it is exactly what was deleted.
      */
-    override suspend fun deleteStudent(studentId: String): Option<Unit> =
+    override suspend fun deleteStudent(studentId: String): Option<DeletedStudent> =
         withContext(dispatcherProvider.io) {
             Option.catch {
-                classesQueries.transactionWithResult {
-                    if (classesQueries.selectStudentById(studentId).awaitAsOneOrNull() == null) rollback(0L)
+                classesQueries.transactionWithResult<DeletedStudent?> {
+                    val student = classesQueries.selectStudentById(studentId).awaitAsOneOrNull()?.let(::toStudent) ?: rollback(null)
+                    val snapshot = snapshotSql.read(student)
                     classesQueries.deleteGradesForStudentEverywhere(studentId)
                     classesQueries.deleteRosterRowsForStudent(studentId)
                     classesQueries.deleteClassStudentsByStudentId(studentId)
                     classesQueries.deleteStudentById(studentId)
+                    snapshot
                 }
-            }.filter { deletedRows -> deletedRows > 0L }.map {}
+            }.flatMap { snapshot -> snapshot.toOption() }
+        }
+
+    override suspend fun restoreStudent(deleted: DeletedStudent): Option<Unit> =
+        withContext(dispatcherProvider.io) {
+            Option.catch {
+                classesQueries.transactionWithResult {
+                    if (!restoreSql.restore(deleted)) rollback(false)
+                    true
+                }
+            }.filter { restored -> restored }.map {}
         }
 
     /** Update first: INSERT OR REPLACE would delete the row and cascade into memberships, rosters and grades. */

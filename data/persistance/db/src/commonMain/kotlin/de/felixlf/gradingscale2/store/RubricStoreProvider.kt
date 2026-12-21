@@ -20,12 +20,15 @@ internal class RubricStoreProvider(
     // Pre-classes snapshots are upgraded on every read and before every write, so callers only ever see v2.
     override val data: Flow<RubricStoreData> = store.updates.map { RubricStoreMigration.migrate(it ?: RubricStoreData()) }
 
-    override suspend fun update(transform: (RubricStoreData) -> Option<RubricStoreData>): Option<Unit> =
+    override suspend fun <R> updateWithResult(transform: (RubricStoreData) -> Option<StoreUpdate<R>>): Option<R> =
         withContext(dispatcherProvider.io) {
             Option.catch {
                 writeMutex.withLock {
                     val stored = store.get() ?: RubricStoreData()
-                    transform(RubricStoreMigration.migrate(stored)).map { updated -> writeIfChanged(stored, updated) }
+                    transform(RubricStoreMigration.migrate(stored)).map { update ->
+                        writeIfChanged(stored, update.data)
+                        update.result
+                    }
                 }
             }.flatten()
         }

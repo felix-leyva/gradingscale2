@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
@@ -16,6 +17,8 @@ import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.StudentRestoreSql
+import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
 import de.felixlf.gradingscale2.entities.daos.rubric.TransitionalEvaluationClassDaoImpl
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
@@ -45,7 +48,12 @@ internal object SqlClassesDaosFactory {
             rubricDao = RubricDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, syncExecutor, referenceValidator),
             evaluationDao = EvaluationDaoImpl(db.rubricQueries, rosterSync, dispatcherProvider, EvaluationDbMapper()),
             gradeDao = CriterionGradeDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, referenceValidator),
-            studentDao = StudentDaoImpl(db.classesQueries, dispatcherProvider),
+            studentDao = StudentDaoImpl(
+                db.classesQueries,
+                dispatcherProvider,
+                StudentSnapshotSql(db.classesQueries),
+                StudentRestoreSql(db.classesQueries, db.rubricQueries, referenceValidator, rosterSync),
+            ),
             classDao = SchoolClassDaoImpl(db.classesQueries, dispatcherProvider, SchoolClassDbMapper(), classSync),
             transitionalDao = TransitionalEvaluationClassDaoImpl(
                 db.rubricQueries,
@@ -55,6 +63,15 @@ internal object SqlClassesDaosFactory {
                 rosterSync,
             ),
             onClose = driver::close,
+            foreignKeyViolations = { driver.foreignKeyViolations() },
         )
     }
+
+    private suspend fun JdbcSqliteDriver.foreignKeyViolations(): Int = executeQuery(
+        identifier = null,
+        sql = "PRAGMA foreign_key_check",
+        // The JDBC driver is synchronous, so cursor.next() is always an immediate QueryResult.Value.
+        mapper = { cursor -> QueryResult.Value(generateSequence { if (cursor.next().value) Unit else null }.count()) },
+        parameters = 0,
+    ).await()
 }
