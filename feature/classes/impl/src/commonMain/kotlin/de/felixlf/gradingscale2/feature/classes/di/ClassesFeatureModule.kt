@@ -8,10 +8,15 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIModel
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIModelImpl
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModel
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModelImpl
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModel
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModelImpl
+import de.felixlf.gradingscale2.entities.features.classes.students.StudentActions
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
@@ -22,6 +27,7 @@ import de.felixlf.gradingscale2.features.classes.detail.ClassViewModel
 import de.felixlf.gradingscale2.features.classes.list.ClassesScreen
 import de.felixlf.gradingscale2.features.classes.list.ClassesViewModel
 import de.felixlf.gradingscale2.features.classes.students.AllStudentsScreen
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
@@ -37,10 +43,13 @@ val classesFeatureModule = module {
     factory<ClassCreator>()
     factory<ClassMemberActions>()
     factory<ClassLifecycleActions>()
+    factory<StudentActions>()
     factory { create(::provideClassesUIModel) } bind ClassesUIModel::class
     factory { create(::provideClassUIModel) } bind ClassUIModel::class
+    factory { create(::provideAllStudentsUIModel) } bind AllStudentsUIModel::class
     viewModel<ClassesViewModel>()
     viewModel<ClassViewModel>()
+    viewModel<AllStudentsViewModel>()
     single<ClassesScreenEntry> {
         ClassesScreenEntry { modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation ->
             ClassesScreen(
@@ -102,4 +111,20 @@ private fun provideClassUIModel(
     memberActions = memberActions,
     lifecycleActions = lifecycleActions,
     classCreator = classCreator,
+)
+
+private fun provideAllStudentsUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getStudents: GetStudentsUseCase,
+    getClasses: GetClassesUseCase,
+    getStudentDetails: GetStudentDetailsUseCase,
+    renameStudent: RenameStudentUseCase,
+    studentActions: StudentActions,
+): AllStudentsUIModelImpl = AllStudentsUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    getStudents = getStudents,
+    getClasses = getClasses,
+    getStudentDetails = getStudentDetails,
+    renameStudent = renameStudent,
+    studentActions = studentActions,
 )

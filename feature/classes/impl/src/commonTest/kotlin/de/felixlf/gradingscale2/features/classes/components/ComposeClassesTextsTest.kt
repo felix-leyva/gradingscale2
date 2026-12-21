@@ -12,6 +12,9 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed_grades
 import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_delete_failed
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_deleted
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_removed_from
 import de.felixlf.gradingscale2.core.ui.resources.classes_undo_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_class
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
@@ -82,5 +85,32 @@ class ComposeClassesTextsTest {
         assertEquals(ComposeUiText(Res.string.classes_delete_failed), sut.deleteClassFailed)
         assertEquals(ComposeUiText(Res.string.rubric_evaluation_save_failed), sut.saveFailed)
         assertEquals(ComposeUiText(Res.string.classes_undo_failed), sut.undoFailed)
+    }
+
+    @Test
+    fun texts_studentSnackbars() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_student_removed_from, persistentListOf("Lena Hoffmann", "9b")),
+            sut.studentRemovedFrom("Lena Hoffmann", "9b"),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_added, persistentListOf("Lena Hoffmann", "Spanish club")),
+            sut.studentAddedTo("Lena Hoffmann", "Spanish club"),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_student_deleted, persistentListOf("Lena Hoffmann")),
+            sut.studentDeleted("Lena Hoffmann"),
+        )
+        assertEquals(ComposeUiText(Res.string.classes_student_delete_failed), sut.deleteStudentFailed)
+    }
+
+    @Test
+    fun texts_studentSnackbars_blankNames_nestedNameMissing() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_student_removed_from, persistentListOf(nameMissing, nameMissing)),
+            sut.studentRemovedFrom("", " "),
+        )
+        assertEquals(ComposeUiText(Res.string.classes_member_added, persistentListOf(nameMissing, "9a")), sut.studentAddedTo(" ", "9a"))
+        assertEquals(ComposeUiText(Res.string.classes_student_deleted, persistentListOf(nameMissing)), sut.studentDeleted(""))
     }
 }

@@ -12,6 +12,9 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed_grades
 import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_delete_failed
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_deleted
+import de.felixlf.gradingscale2.core.ui.resources.classes_student_removed_from
 import de.felixlf.gradingscale2.core.ui.resources.classes_undo_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_class
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
@@ -48,9 +51,19 @@ internal class ComposeClassesTexts : ClassesTexts {
 
     override fun classDeleted(className: String): UiText = uiTextOf(Res.string.classes_deleted_snackbar, nameOrMissing(className))
 
+    override fun studentRemovedFrom(studentName: String, className: String): UiText =
+        uiTextOf(Res.string.classes_student_removed_from, nameOrMissing(studentName), nameOrMissing(className))
+
+    override fun studentAddedTo(studentName: String, className: String): UiText =
+        uiTextOf(Res.string.classes_member_added, nameOrMissing(studentName), nameOrMissing(className))
+
+    override fun studentDeleted(studentName: String): UiText = uiTextOf(Res.string.classes_student_deleted, nameOrMissing(studentName))
+
     override val createFailed: UiText = uiTextOf(Res.string.classes_create_failed)
 
     override val deleteClassFailed: UiText = uiTextOf(Res.string.classes_delete_failed)
+
+    override val deleteStudentFailed: UiText = uiTextOf(Res.string.classes_student_delete_failed)
 
     override val saveFailed: UiText = uiTextOf(Res.string.rubric_evaluation_save_failed)
 

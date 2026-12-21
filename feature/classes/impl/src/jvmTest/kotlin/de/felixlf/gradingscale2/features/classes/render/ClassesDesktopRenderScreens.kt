@@ -10,11 +10,12 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesSelection
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
+import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
 import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassRouteDesktopContent
 import de.felixlf.gradingscale2.features.classes.list.ClassesDesktopContent
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassMode
-import de.felixlf.gradingscale2.features.classes.students.AllStudentsPlaceholder
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsDesktopContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import kotlinx.collections.immutable.toPersistentList
 import org.jetbrains.compose.resources.stringResource
@@ -46,9 +47,6 @@ internal fun classesDesktopRenderScreens(): List<ClassesRenderScreen> = listOf(
             ClassesPreviewData.archived,
             isArchivedExpanded = true,
         )
-    },
-    state("state-desktop-all-students-stub") {
-        Desktop(ClassesPreviewData.classes.copy(selection = ClassesSelection.AllStudents), null)
     },
     state("state-desktop-no-classes") { Desktop(ClassesPreviewData.noClasses.copy(selection = ClassesSelection.AllStudents), null) },
     state("state-desktop-class-route-back") { ClassRoute(ClassesPreviewData.classNineB) },
@@ -82,7 +80,8 @@ private fun Desktop(
     if (pane != null) {
         ClassDesktopContent(uiState = pane, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
     } else {
-        AllStudentsPlaceholder(onBack = null)
+        val students = if (list.studentCount == 0) StudentsPreviewData.noStudents else StudentsPreviewData.allStudents
+        AllStudentsDesktopContent(uiState = students, isAddToExpanded = false, onToggleAddTo = {}, onCommand = {})
     }
 }
 

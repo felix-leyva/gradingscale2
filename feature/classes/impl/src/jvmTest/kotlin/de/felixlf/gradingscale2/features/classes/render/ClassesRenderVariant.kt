@@ -2,8 +2,8 @@ package de.felixlf.gradingscale2.features.classes.render
 
 /**
  * The #46 render matrix: phone boards at 360 and 411 dp light/dark, the §11 hardest case (320 dp, 200 %) light/dark and
- * a 130 % check; desktop at 1280 dp light/dark + 130 %, and at 840 dp (the narrowest desktop window) light/dark. The
- * long class screen is also rendered in tall windows (only those screens: the whole matrix that tall runs out of memory).
+ * a 130 % check; desktop at 1280 dp light/dark + 130 %, at 840 dp light/dark, and at 760 dp: the narrowest desktop
+ * window (840 dp) minus the app's 80 dp navigation rail, which these frames do not draw. The long class screen is also rendered in tall windows (only those screens: the whole matrix that tall runs out of memory).
  */
 internal enum class ClassesRenderVariant(
     val tag: String,
@@ -29,6 +29,7 @@ internal enum class ClassesRenderVariant(
     Desktop1280Large("1280dp-130-light", widthDp = 1280, heightDp = 800, fontScale = 1.3f, darkTheme = false, isDesktop = true),
     Desktop840("840dp-100-light", widthDp = 840, heightDp = 800, fontScale = 1f, darkTheme = false, isDesktop = true),
     Desktop840Dark("840dp-100-dark", widthDp = 840, heightDp = 800, fontScale = 1f, darkTheme = true, isDesktop = true),
+    Desktop760("760dp-100-light", widthDp = 760, heightDp = 800, fontScale = 1f, darkTheme = false, isDesktop = true),
     ;
 
     val density: Float get() = if (isDesktop) 1f else 1.5f
@@ -44,6 +45,6 @@ internal enum class ClassesRenderVariant(
 
         /** Extra states (not a board): the default size, dark, and the hardest size. */
         val phoneStates: List<ClassesRenderVariant> = listOf(Phone360, Phone360Dark, Phone320Huge)
-        val desktopStates: List<ClassesRenderVariant> = listOf(Desktop1280, Desktop840Dark)
+        val desktopStates: List<ClassesRenderVariant> = listOf(Desktop1280, Desktop840Dark, Desktop760)
     }
 }
