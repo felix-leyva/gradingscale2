@@ -45,6 +45,7 @@ internal class ClassUIModelImpl(
 
     private val local = MutableStateFlow(ClassLocalState())
     private val quickAdd = ClassQuickAdd(scope, local, memberActions)
+    private val addStudents = ClassAddStudents(scope, local, memberActions)
 
     /** One writer per loaded id; it needs this UIModel's scope, so it cannot live in a scope-free collaborator. */
     private var nameWriter: SerializedLatestWriter<String>? = null
@@ -77,14 +78,19 @@ internal class ClassUIModelImpl(
                 runBusy(found, closeReason = ClassUIEvent.CloseReason.Deleted) { lifecycleActions.delete(found.classId, className(found)) }
             }
             is ClassCommand.CreateClass -> createClass(found, command.name, command.copyFromClassId)
+            is ClassCommand.AddStudents -> addStudents.handle(found, className(found), command.command)
             is ClassCommand.Load -> Unit
         }
     }
 
+    /**
+     * Loading only for a new id. A re-collection of the same id (resubscribe after the stop timeout, e.g. back from
+     * another app) keeps the last value until the database answers, so open windows (Add students) stay as they are.
+     */
     private fun storedOf(classId: String): Flow<ClassStored> =
         combine(getClass(classId), getStudents(), getClasses()) { details, students, classes ->
             details?.let { ClassStored.Found(classId, it, students, classes) } ?: ClassStored.Missing(classId)
-        }.onStart { emit(ClassStored.Loading) }
+        }.onStart { if (stored.value.classIdOrNull() != classId) emit(ClassStored.Loading) }
 
     private fun load(classId: String) {
         if (local.value.classId == classId) return

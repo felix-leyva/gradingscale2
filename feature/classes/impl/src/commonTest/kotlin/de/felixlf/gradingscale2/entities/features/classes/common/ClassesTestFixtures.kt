@@ -71,4 +71,34 @@ internal object ClassesTestFixtures {
         classes.sortedBy { it.name }.map { summary(it, evaluationCount = if (it.id == "9b") 1 else 0) }.toImmutableList()
 
     fun SchoolClass.withMembers(vararg ids: String): SchoolClass = copy(studentIds = ids.toList().toPersistentList())
+
+    // Add students (#47): the board-63 world. 9b (Jonas, Mia) is the open class; 9a (Clara, Sofia, David); Spanish club
+    // (Clara, Sofia, Tim, Mia); archived "8b · 2025/26" (Emre, Mia); Lena in no class.
+    val clara = Student("clara", "Clara Neumann")
+    val david = Student("david", "David Fischer")
+    val emre = Student("emre", "Emre Yilmaz")
+    val tim = Student("tim", "Tim Krüger")
+    val nineA = SchoolClass("9a", "9a", studentIds = persistentListOf("clara", "sofia", "david"))
+    val addClub = SchoolClass("club", "Spanish club", studentIds = persistentListOf("clara", "sofia", "tim", "mia"))
+    val add8b = SchoolClass("8b", "8b · 2025/26", archived = true, studentIds = persistentListOf("emre", "mia"))
+    val addWorldClasses: List<SchoolClass> = listOf(add8b, nineA, nineB, addClub)
+
+    /** GetStudentsUseCase order (A–Z): Clara, David, Emre, Jonas, Lena, Mia, Sofia, Tim. */
+    fun addWorldStudents(
+        vararg extra: Student,
+        classes: List<SchoolClass> = addWorldClasses,
+    ): ImmutableList<StudentWithClasses> =
+        (listOf(clara, david, emre, jonas, lena, mia, sofia, tim) + extra).sortedBy { it.name }.map {
+            withClasses(
+                it,
+                classes,
+            )
+        }.toImmutableList()
+
+    /** GetClassesUseCase order (A–Z): the archived "8b · 2025/26" comes first, so "archived last" is the builder's work. */
+    fun addWorldSummaries(classes: List<SchoolClass> = addWorldClasses): ImmutableList<ClassSummary> =
+        classes.sortedBy { it.name }.map { summary(it) }.toImmutableList()
+
+    /** The canvas paste of boards 54 / 62 / 68. */
+    const val BOARD_PASTE = "Nina Hartmann\nOle Peters\nSofia Wolf\nJonas Weber"
 }

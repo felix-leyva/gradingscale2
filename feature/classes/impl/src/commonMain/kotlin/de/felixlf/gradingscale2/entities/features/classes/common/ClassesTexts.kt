@@ -28,6 +28,9 @@ internal interface ClassesTexts {
 
     fun studentDeleted(studentName: String): UiText
 
+    /** Plural on [count]: "1 student added to 9b." / "3 students added to 9b."; blank class → "Name missing". */
+    fun studentsAdded(count: Int, className: String): UiText
+
     val createFailed: UiText
 
     val deleteClassFailed: UiText

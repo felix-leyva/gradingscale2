@@ -17,4 +17,11 @@ internal sealed interface ClassStored {
         val students: ImmutableList<StudentWithClasses>,
         val classes: ImmutableList<ClassSummary>,
     ) : ClassStored
+
+    /** The id this value belongs to; null while loading. */
+    fun classIdOrNull(): String? = when (this) {
+        Loading -> null
+        is Found -> classId
+        is Missing -> classId
+    }
 }

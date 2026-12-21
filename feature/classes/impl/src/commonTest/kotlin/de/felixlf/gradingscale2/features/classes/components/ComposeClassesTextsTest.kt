@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_delete_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_deleted
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_removed_from
+import de.felixlf.gradingscale2.core.ui.resources.classes_students_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_undo_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_class
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
@@ -112,5 +113,15 @@ class ComposeClassesTextsTest {
         )
         assertEquals(ComposeUiText(Res.string.classes_member_added, persistentListOf(nameMissing, "9a")), sut.studentAddedTo(" ", "9a"))
         assertEquals(ComposeUiText(Res.string.classes_student_deleted, persistentListOf(nameMissing)), sut.studentDeleted(""))
+    }
+
+    @Test
+    fun studentsAdded_pluralOnCount_blankClassNestedNameMissing() {
+        assertEquals(ComposePluralUiText(Res.plurals.classes_students_added, 3, persistentListOf(3, "9b")), sut.studentsAdded(3, "9b"))
+        assertEquals(ComposePluralUiText(Res.plurals.classes_students_added, 1, persistentListOf(1, "9b")), sut.studentsAdded(1, "9b"))
+        assertEquals(
+            ComposePluralUiText(Res.plurals.classes_students_added, 2, persistentListOf(2, nameMissing)),
+            sut.studentsAdded(2, " "),
+        )
     }
 }

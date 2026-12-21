@@ -35,10 +35,17 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * "Search students" pill. Mirrors the UIModel's query (QuickAddField / LabeledTextField order): values are pushed in,
  * edits go out via snapshotFlow + drop(1), so an echo of the UIState never moves the cursor while typing. The
- * placeholder doubles as the accessible name, as on the canvas (aria-label = placeholder).
+ * placeholder doubles as the accessible name, as on the canvas (aria-label = placeholder). Add students' Other classes
+ * reuses it with its own [placeholder] and [readOnly] while an add is written.
  */
 @Composable
-internal fun StudentSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun StudentSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = stringResource(Res.string.classes_search_placeholder),
+    readOnly: Boolean = false,
+) {
     val textFieldState = rememberTextFieldState(initialText = query)
     val latestOnQueryChange by rememberUpdatedState(onQueryChange)
     LaunchedEffect(query) {
@@ -54,9 +61,10 @@ internal fun StudentSearchField(query: String, onQueryChange: (String) -> Unit, 
         state = textFieldState,
         modifier = modifier.fillMaxWidth(),
         lineLimits = TextFieldLineLimits.SingleLine,
+        readOnly = readOnly,
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         placeholder = {
-            Text(text = stringResource(Res.string.classes_search_placeholder), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         shape = CircleShape,

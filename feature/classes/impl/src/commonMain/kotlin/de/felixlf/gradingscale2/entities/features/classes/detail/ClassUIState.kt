@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsState
 import de.felixlf.gradingscale2.entities.features.classes.common.CopySourceOption
 import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
 import kotlinx.collections.immutable.ImmutableList
@@ -20,6 +21,8 @@ internal data class ClassUIState(
     val copySources: ImmutableList<CopySourceOption> = persistentListOf(),
     /** Archive / Delete / Create running. */
     val isBusy: Boolean = false,
+    /** Null = the Add students window is closed. */
+    val addStudents: AddStudentsState? = null,
 ) {
     val isNameMissing: Boolean = name.isBlank()
     val studentCount: Int = members.size

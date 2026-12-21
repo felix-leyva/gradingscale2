@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
+import de.felixlf.gradingscale2.features.classes.addstudents.AddStudentsWindow
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -28,13 +30,17 @@ internal fun ClassPane(
     LaunchedEffect(classId) { viewModel.sendCommand(ClassCommand.Load(classId)) }
     ClassEffects(viewModel = viewModel, onClosed = onClosed, onCreated = {})
     key(classId) {
+        // Until Load(classId) has run, the state still belongs to the previous class: never show it under the new key.
+        val shown = if (uiState.classId == classId) uiState else ClassUIState.Loading
         ClassDesktopContent(
-            // Until Load(classId) has run, the state still belongs to the previous class: never show it under the new key.
-            uiState = if (uiState.classId == classId) uiState else ClassUIState.Loading,
+            uiState = shown,
             onCommand = viewModel::sendCommand,
             onCopyToNewClass = { onCopyToNewClass(classId) },
             onOpenEvaluation = onOpenEvaluation,
             modifier = modifier,
         )
+        shown.addStudents?.let { addStudents ->
+            AddStudentsWindow(addStudents, AdaptiveLayout.Desktop) { viewModel.sendCommand(ClassCommand.AddStudents(it)) }
+        }
     }
 }

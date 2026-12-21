@@ -26,12 +26,28 @@ internal class ClassMemberActions(
     /** AddExisting / AddNew write; Blank / AlreadyInClass do nothing (the hint already says why). true = clear the field. */
     suspend fun add(classId: String, className: String, action: QuickAddAction): Boolean = when (action) {
         QuickAddAction.Blank, is QuickAddAction.AlreadyInClass -> false
-        is QuickAddAction.AddExisting -> write(classId, listOf(action.student.student.id), emptyList()) { added ->
+        is QuickAddAction.AddExisting -> write(classId, listOf(action.student.student.id), emptyList(), { texts.saveFailed }) { added ->
             texts.memberAdded(action.student.student.name, className, isNew = false).takeIf { added.count > 0 }
         }
-        is QuickAddAction.AddNew -> write(classId, emptyList(), listOf(action.name)) { added ->
+        is QuickAddAction.AddNew -> write(classId, emptyList(), listOf(action.name), { texts.saveFailed }) { added ->
             texts.memberAdded(action.name, className, isNew = true).takeIf { added.count > 0 }
         }
+    }
+
+    /**
+     * Both tabs of Add students: one AddClassMembers write (existing ids + new names), then "N students added to 9b."
+     * with Undo when count > 0; Some(empty) (all joined meanwhile) → true, no snackbar. On None it returns false and
+     * shows saveFailed only if [isWindowClosed] is true when the failure arrives: an open window shows the error inline
+     * (OQ-6 A), and a snackbar would sit under its scrim.
+     */
+    suspend fun addMany(
+        classId: String,
+        className: String,
+        studentIds: List<String>,
+        newNames: List<String>,
+        isWindowClosed: () -> Boolean,
+    ): Boolean = write(classId, studentIds, newNames, { texts.saveFailed.takeIf { isWindowClosed() } }) { added ->
+        texts.studentsAdded(added.count, className).takeIf { added.count > 0 }
     }
 
     /** No confirmation (spec §5.4): grades stay, and Undo restores the membership. Already gone → nothing. */
@@ -41,15 +57,19 @@ internal class ClassMemberActions(
         }
     }
 
-    /** Some(empty) means someone else added them first: the field clears, but there is nothing to undo. */
+    /**
+     * Some(empty) means someone else added them first: the field clears, but there is nothing to undo. [failureMessage]
+     * is read when the failure arrives (null = no snackbar).
+     */
     private suspend fun write(
         classId: String,
         studentIds: List<String>,
         newNames: List<String>,
+        failureMessage: () -> UiText?,
         message: (AddedClassMembers) -> UiText?,
     ): Boolean = addClassMembers(classId, studentIds, newNames).fold(
         ifEmpty = {
-            showTextSnackbar(texts.saveFailed, null)
+            failureMessage()?.let { showTextSnackbar(it, null) }
             false
         },
         ifSome = { added ->

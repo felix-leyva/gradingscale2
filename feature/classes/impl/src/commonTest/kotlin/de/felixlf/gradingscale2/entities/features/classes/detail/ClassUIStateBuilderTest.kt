@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsDraft
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.details
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.oralExam
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.students
@@ -90,5 +91,25 @@ class ClassUIStateBuilderTest {
         val state = ClassUIStateBuilder.of(stored, ClassLocalState(classId = "8b"), NameSaveStatus.Saved)
         assertEquals("8b", state.copySelfSource?.classId)
         assertTrue(state.copySelfSource?.isArchived == true)
+    }
+
+    @Test
+    fun builder_addStudents_closedNull_openBuiltWithDraftNameAndMemberCount() {
+        assertNull(ClassUIStateBuilder.of(found, ClassLocalState(classId = "9b"), NameSaveStatus.Saved).addStudents)
+
+        val open =
+            ClassLocalState(classId = "9b", nameDraft = "9bx", addStudents = AddStudentsDraft(isOpen = true, pasteText = "Sofia Wolf"))
+        val state = ClassUIStateBuilder.of(found, open, NameSaveStatus.Saved).addStudents
+        assertEquals("9bx", state?.className)
+        assertEquals(2, state?.memberCount)
+        assertEquals(1, state?.paste?.existingCount)
+    }
+
+    @Test
+    fun builder_addStudents_previousIdStored_loadingWithoutWindow() {
+        val open = ClassLocalState(classId = "club", addStudents = AddStudentsDraft(isOpen = true))
+        val state = ClassUIStateBuilder.of(found, open, NameSaveStatus.Saved)
+        assertTrue(state.isLoading)
+        assertNull(state.addStudents)
     }
 }
