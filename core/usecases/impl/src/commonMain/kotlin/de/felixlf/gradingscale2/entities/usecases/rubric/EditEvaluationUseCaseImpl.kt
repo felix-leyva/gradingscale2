@@ -4,7 +4,6 @@ import arrow.core.Option
 import arrow.core.Some
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
-import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepository
 import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepository
@@ -16,7 +15,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Transitional bridge until #22: the old per-evaluation edits are mapped onto class operations, each as exactly one
- * atomic DAO write. An edit that changes nothing (or targets a student who is already gone) writes nothing.
+ * atomic DAO write. An edit that changes nothing (or targets a student who is already gone) writes nothing. Class
+ * membership writes go through SchoolClassRepository.updateClass (its lock and ReadCap); the evaluation read keeps
+ * READ_TIMEOUT_MILLIS, and RemoveStudent / Rename stay unlocked single DAO transactions until #22.
  */
 internal class EditEvaluationUseCaseImpl(
     private val evaluationRepository: EvaluationRepository,
@@ -42,13 +43,15 @@ internal class EditEvaluationUseCaseImpl(
         return evaluationRepository.updateDetails(stored.id, name, className)
     }
 
-    private suspend fun addStudents(stored: Evaluation, edit: EvaluationEdit.AddStudents): Option<Unit> = option {
-        if (edit.names.isEmpty()) return@option
-        val schoolClass = ensureNotNull(readClass(stored))
+    /** Through updateClass, so a concurrent class write (inline rename, another add) cannot drop these members. */
+    private suspend fun addStudents(stored: Evaluation, edit: EvaluationEdit.AddStudents): Option<Unit> {
+        if (edit.names.isEmpty()) return Some(Unit)
         // Ids come from the generator, never from UI code: they key memberships, rosters and grades.
         val newStudents = edit.names.map { name -> Student(id = idGenerator(), name = name) }
-        val updated = schoolClass.copy(studentIds = schoolClass.studentIds.addAll(newStudents.map { it.id }))
-        schoolClassRepository.upsertClass(updated, newStudents).bind()
+        val newIds = newStudents.map { it.id }
+        return schoolClassRepository.updateClass(stored.classId, newStudents) { schoolClass ->
+            schoolClass.copy(studentIds = schoolClass.studentIds.addAll(newIds))
+        }.map {}
     }
 
     private suspend fun renameStudent(stored: Evaluation, edit: EvaluationEdit.RenameStudent): Option<Unit> {
@@ -64,14 +67,14 @@ internal class EditEvaluationUseCaseImpl(
     }
 
     /** Appended to the class (and so to every evaluation of it); the old index is ignored because classes own order. */
-    private suspend fun restoreStudent(stored: Evaluation, edit: EvaluationEdit.RestoreStudent): Option<Unit> = option {
-        val schoolClass = ensureNotNull(readClass(stored))
-        if (edit.student.id in schoolClass.studentIds) return@option
-        val updated = schoolClass.copy(studentIds = schoolClass.studentIds.add(edit.student.id))
-        schoolClassRepository.upsertClass(updated, emptyList()).bind()
-    }
-
-    private suspend fun readClass(stored: Evaluation): SchoolClass? = readCapped(schoolClassRepository.getClassById(stored.classId))
+    private suspend fun restoreStudent(stored: Evaluation, edit: EvaluationEdit.RestoreStudent): Option<Unit> =
+        schoolClassRepository.updateClass(stored.classId, emptyList()) { schoolClass ->
+            if (edit.student.id in schoolClass.studentIds) {
+                schoolClass
+            } else {
+                schoolClass.copy(studentIds = schoolClass.studentIds.add(edit.student.id))
+            }
+        }.map {}
 
     /** The repositories retry transient read errors forever; the cap turns a read that never answers into None. */
     private suspend fun <T> readCapped(source: Flow<T>): T? =

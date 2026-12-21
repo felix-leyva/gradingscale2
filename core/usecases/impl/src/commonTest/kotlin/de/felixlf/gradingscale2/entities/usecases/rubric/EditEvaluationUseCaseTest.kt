@@ -19,6 +19,7 @@ import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
 import de.felixlf.gradingscale2.entities.repositories.FakeSchoolClassDao
 import de.felixlf.gradingscale2.entities.repositories.FakeStudentDao
 import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
+import de.felixlf.gradingscale2.entities.repositories.GatedSchoolClassDao
 import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.StudentRepositoryImpl
 import de.felixlf.gradingscale2.entities.rubric.EvaluationEdit
@@ -59,10 +60,12 @@ class EditEvaluationUseCaseTest {
             return delegate.removeRosterStudent(evaluationId, studentId)
         }
     }
+    private val classDao = GatedSchoolClassDao(FakeSchoolClassDao(state))
+    private val classRepository = SchoolClassRepositoryImpl(classDao)
     private val sut = EditEvaluationUseCaseImpl(
         evaluationRepository = repository,
         studentRepository = StudentRepositoryImpl(FakeStudentDao(state)),
-        schoolClassRepository = SchoolClassRepositoryImpl(FakeSchoolClassDao(state)),
+        schoolClassRepository = classRepository,
         idGenerator = RubricIdGenerator { "gen-${++generatedIds}" },
     )
 
@@ -227,5 +230,27 @@ class EditEvaluationUseCaseTest {
         assertEquals(Some(Unit), sut("e1", EvaluationEdit.RemoveStudent("s2")))
         assertEquals(listOf("s1"), rosterIds("e1"))
         assertEquals(EditEvaluationUseCase.READ_TIMEOUT_MILLIS * 2, testScheduler.currentTime)
+    }
+
+    @Test
+    fun add_students_and_a_concurrent_class_rename_both_survive() = runTest {
+        seed()
+        classDao.holdNextWrite()
+
+        val add = async { sut("e1", EvaluationEdit.AddStudents(persistentListOf("Lena Hoffmann"))) }
+        runCurrent()
+        val rename = async { classRepository.updateClass("class-9b", emptyList()) { it.copy(name = "9c") } }
+        runCurrent()
+        assertFalse(rename.isCompleted)
+        assertTrue(state.writes.isEmpty(), "the add is held inside its write, the rename waits for the class lock")
+
+        classDao.release()
+
+        assertEquals(Some(Unit), add.await())
+        assertTrue(rename.await().isSome())
+        assertEquals(listOf("s1", "s2", "gen-1"), members("class-9b"))
+        assertEquals("9c", state.snapshot.value.classes.single { it.id == "class-9b" }.name)
+        assertEquals(listOf("s1", "s2", "gen-1"), rosterIds("e2"))
+        assertEquals(listOf("upsertClass", "upsertClass"), state.writes)
     }
 }

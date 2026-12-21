@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.daosimpl
 
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.daos.StudentDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.store.RubricStore
 import kotlinx.collections.immutable.ImmutableList
@@ -26,6 +27,10 @@ internal class StudentDaoStoreImpl(
     override suspend fun upsertStudents(students: Collection<Student>): Option<Unit> =
         rubricStore.update { current -> StudentStoreMutations.upsertStudents(current, students) }
 
-    override suspend fun deleteStudent(studentId: String): Option<Unit> =
-        rubricStore.update { current -> StudentStoreMutations.deleteStudent(current, studentId) }
+    /** updateWithResult: the snapshot comes from the same locked read as the delete, so Undo restores exactly that. */
+    override suspend fun deleteStudent(studentId: String): Option<DeletedStudent> =
+        rubricStore.updateWithResult { current -> StudentStoreMutations.deleteStudent(current, studentId) }
+
+    override suspend fun restoreStudent(deleted: DeletedStudent): Option<Unit> =
+        rubricStore.update { current -> StudentRestoreStoreMutations.restoreStudent(current, deleted) }
 }

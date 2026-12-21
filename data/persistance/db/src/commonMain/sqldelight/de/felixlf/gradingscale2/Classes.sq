@@ -158,3 +158,51 @@ DELETE FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
 
 deleteGradesForStudentEverywhere:
 DELETE FROM criterion_grade WHERE student_id = ?;
+
+-- Delete-student snapshot (read in the delete transaction, so Undo restores exactly what was removed). Ordered like the
+-- KStore lists (class / evaluation storage order, grades by primary key) so both backends return the same snapshot.
+selectClassIdsForStudent:
+SELECT class_student.class_id
+FROM class_student
+JOIN school_class ON school_class.id = class_student.class_id
+WHERE class_student.student_id = ?
+ORDER BY school_class.rowid ASC;
+
+selectRosterRowsForStudent:
+SELECT evaluation_student.evaluation_id, evaluation_student.left_class
+FROM evaluation_student
+JOIN evaluation ON evaluation.id = evaluation_student.evaluation_id
+WHERE evaluation_student.student_id = ?
+ORDER BY evaluation.rowid ASC;
+
+selectGradesForStudentEverywhere:
+SELECT * FROM criterion_grade WHERE student_id = ?
+ORDER BY evaluation_id ASC, student_id ASC, criterion_id ASC;
+
+-- Restore-student statements: rows are appended (OQ-12 B), positions continue after the current maximum.
+appendClassStudent:
+INSERT INTO class_student (class_id, student_id, position)
+SELECT
+    :classId,
+    :studentId,
+    (SELECT COALESCE(MAX(existing.position), -1) + 1 FROM class_student AS existing WHERE existing.class_id = :classId);
+
+appendRosterRow:
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class)
+SELECT
+    evaluation.id,
+    :studentId,
+    (SELECT COALESCE(MAX(existing.position), -1) + 1 FROM evaluation_student AS existing WHERE existing.evaluation_id = evaluation.id),
+    :leftClass
+FROM evaluation
+WHERE evaluation.id = :evaluationId;
+
+deleteUngradedLeftRowsForStudent:
+DELETE FROM evaluation_student
+WHERE student_id = :studentId
+  AND left_class = 1
+  AND NOT EXISTS (
+      SELECT 1 FROM criterion_grade
+      WHERE criterion_grade.evaluation_id = evaluation_student.evaluation_id
+        AND criterion_grade.student_id = evaluation_student.student_id
+  );

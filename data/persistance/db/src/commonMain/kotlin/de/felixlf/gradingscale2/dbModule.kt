@@ -29,6 +29,8 @@ import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
+import de.felixlf.gradingscale2.entities.daos.rubric.StudentRestoreSql
+import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
 import de.felixlf.gradingscale2.entities.daos.rubric.TransitionalEvaluationClassDaoImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
@@ -119,6 +121,8 @@ internal val sqlDaoModule = module {
     single<RosterSyncSql>()
     single<SchoolClassDbMapper>()
     single<SchoolClassSyncExecutor>()
+    single<StudentSnapshotSql>()
+    single<StudentRestoreSql>()
     single<StudentDaoImpl>() bind StudentDao::class
     single<SchoolClassDaoImpl>() bind SchoolClassDao::class
     single<TransitionalEvaluationClassDaoImpl>() bind TransitionalEvaluationClassDao::class

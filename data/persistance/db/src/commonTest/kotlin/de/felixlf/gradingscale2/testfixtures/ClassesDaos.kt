@@ -22,6 +22,8 @@ internal class ClassesDaos(
     val classDao: SchoolClassDao,
     val transitionalDao: TransitionalEvaluationClassDao,
     private val onClose: () -> Unit = {},
+    /** Rows that break a foreign key (SQL: PRAGMA foreign_key_check); KStore has no foreign keys, so 0. */
+    val foreignKeyViolations: suspend () -> Int = { 0 },
 ) : AutoCloseable {
     override fun close() = onClose()
 

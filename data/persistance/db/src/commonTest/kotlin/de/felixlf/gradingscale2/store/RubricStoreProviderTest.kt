@@ -113,4 +113,44 @@ class RubricStoreProviderTest {
             sut.update { throw CancellationException("cancelled") }
         }
     }
+
+    @Test
+    fun update_with_result_persists_and_returns_the_result() = runTest {
+        val codec = RecordingCodec(current = RubricStoreData())
+        val sut = createSut(codec)
+
+        val result = sut.updateWithResult { current ->
+            Some(
+                StoreUpdate(current.copy(evaluations = persistentListOf(evaluation)), "deleted"),
+            )
+        }
+
+        assertEquals(Some("deleted"), result)
+        assertEquals(1, codec.encodeCalls)
+        assertEquals(listOf(evaluation), sut.data.first().evaluations)
+    }
+
+    @Test
+    fun update_with_result_on_the_same_instance_returns_the_result_without_writing() = runTest {
+        val codec = RecordingCodec(current = RubricStoreData())
+        val sut = createSut(codec)
+
+        assertEquals(Some(42), sut.updateWithResult { current -> Some(StoreUpdate(current, 42)) })
+        assertEquals(0, codec.encodeCalls)
+    }
+
+    @Test
+    fun update_with_result_rejected_or_failing_is_None() = runTest {
+        val codec = RecordingCodec(current = RubricStoreData())
+        val sut = createSut(codec)
+        assertEquals(None, sut.updateWithResult<String> { None })
+        assertEquals(0, codec.encodeCalls)
+
+        codec.failEncode = true
+        assertEquals(
+            None,
+            sut.updateWithResult { current -> Some(StoreUpdate(current.copy(evaluations = persistentListOf(evaluation)), 1)) },
+        )
+        assertEquals(RubricStoreData(), sut.data.first())
+    }
 }

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.repositories
 
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.daos.StudentDao
+import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -22,5 +23,7 @@ internal class StudentRepositoryImpl(
 
     override suspend fun upsertStudents(students: Collection<Student>): Option<Unit> = studentDao.upsertStudents(students)
 
-    override suspend fun deleteStudent(studentId: String): Option<Unit> = studentDao.deleteStudent(studentId)
+    override suspend fun deleteStudent(studentId: String): Option<DeletedStudent> = studentDao.deleteStudent(studentId)
+
+    override suspend fun restoreStudent(deleted: DeletedStudent): Option<Unit> = studentDao.restoreStudent(deleted)
 }
