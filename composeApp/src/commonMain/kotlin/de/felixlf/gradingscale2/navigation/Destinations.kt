@@ -6,9 +6,11 @@ import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_classes
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_importerr
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_scale_detail
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_scale_list
@@ -31,4 +33,6 @@ enum class Destinations(
     GradeImporter(Res.string.destinations_menu_grade_importerr, Icons.Default.Download),
 
     Rubrics(Res.string.destinations_menu_rubrics, Icons.Default.Checklist),
+
+    Classes(Res.string.destinations_menu_classes, Icons.Default.Groups),
 }

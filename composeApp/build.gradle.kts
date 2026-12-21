@@ -146,6 +146,8 @@ kotlin {
             implementation(projects.feature.gradescales.impl)
             implementation(projects.feature.rubric.api)
             implementation(projects.feature.rubric.impl)
+            implementation(projects.feature.classes.api)
+            implementation(projects.feature.classes.impl)
             implementation(projects.data.authFirebase)
             implementation(projects.data.network)
             implementation(projects.data.persistance.db)
@@ -169,6 +171,10 @@ kotlin {
             if (project.findProperty("compose.desktop.production")?.toString()?.toBoolean() != true) {
                 implementation(libs2.slf4j.simple)
             }
+        }
+
+        jvmTest.dependencies {
+            implementation(project(":tools:preview-renderer"))
         }
     }
 }

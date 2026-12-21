@@ -1,0 +1,32 @@
+package de.felixlf.gradingscale2.entities.features.classes.common
+
+import de.felixlf.gradingscale2.entities.uimodel.UiText
+
+/**
+ * Every user text a classes UIModel or collaborator produces (presentation-uimodel §4): UIModels hold UiText, never a
+ * StringResource. Names are passed raw; a blank name reads "Name missing" (or "The class" for a new class) inside the
+ * implementation, so no UIModel needs to know that rule.
+ */
+internal interface ClassesTexts {
+    fun memberRemoved(studentName: String, className: String, keepsGrades: Boolean): UiText
+
+    fun memberAdded(studentName: String, className: String, isNew: Boolean): UiText
+
+    /** [copiedFrom] null = "“10b” created. Now add its students."; else a plural on its student count. */
+    fun classCreated(name: String, copiedFrom: CopySourceOption?): UiText
+
+    fun classArchived(className: String): UiText
+
+    fun classRestored(className: String): UiText
+
+    fun classDeleted(className: String): UiText
+
+    val createFailed: UiText
+
+    val deleteClassFailed: UiText
+
+    /** A failed add or archive write: the generic "Couldn't save the change." */
+    val saveFailed: UiText
+
+    val undoFailed: UiText
+}

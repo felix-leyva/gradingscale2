@@ -1,0 +1,79 @@
+package de.felixlf.gradingscale2.scaffold
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.rememberAppNavController
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
+import de.felixlf.gradingscale2.tools.preview.PreviewOutputResolver
+import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Issue #46 OQ-7 evidence: the real phone bottom bar (selected label only, shrink-to-fit) with every destination
+ * selected, at 320, 360 and 411 dp and 100–200 % font scale in light, plus 320 dp at every scale in dark.
+ * Opt-in like every render test: without `PREVIEW_OUTPUT_DIR` it renders nothing.
+ */
+class AppNavigationSuiteRenderTest {
+
+    private class BarRender(val selected: Destinations, val darkTheme: Boolean, val config: PreviewRenderConfig)
+
+    @Test
+    fun renderPhoneBar() {
+        val light = listOf(320, 360, 411).flatMap { widthDp -> barRenders(widthDp, darkTheme = false) }
+        val renders = light + barRenders(widthDp = 320, darkTheme = true)
+
+        val renderedFiles = ComposePreviewRenderer.renderIfEnabled(subdir = "issue-46-navbar") {
+            renders.forEach { render ->
+                render(render.config) {
+                    AppTheme(darkTheme = render.darkTheme) {
+                        val backStack = remember { NavBackStack<NavKey>(Destinations.GradeScaleList, render.selected) }
+                        AppNavigationSuite(rememberAppNavController(backStack)) {
+                            Box(Modifier.fillMaxSize()) { Text("content") }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (PreviewOutputResolver.resolve() != null) {
+            assertEquals(renders.size, renderedFiles.size)
+            assertTrue(renderedFiles.all { it.exists() && it.length() > 0L })
+        } else {
+            assertTrue(renderedFiles.isEmpty())
+        }
+    }
+
+    private fun barRenders(widthDp: Int, darkTheme: Boolean): List<BarRender> = Destinations.entries.flatMap { selected ->
+        FONT_SCALES.map { fontScale ->
+            val theme = if (darkTheme) "dark" else "light"
+            BarRender(
+                selected = selected,
+                darkTheme = darkTheme,
+                config = PreviewRenderConfig(
+                    filename = "navbar-${selected.name}-${widthDp}dp-${(fontScale * 100).roundToInt()}-$theme.png",
+                    widthDp = widthDp,
+                    heightDp = BAR_RENDER_HEIGHT_DP,
+                    density = 1.5f,
+                    fontScale = fontScale,
+                ),
+            )
+        }
+    }
+
+    private companion object {
+        val FONT_SCALES = listOf(1f, 1.3f, 1.5f, 1.8f, 2f)
+
+        /** A phone-height window: below 480 dp height the suite shows the rail instead of the bottom bar. */
+        const val BAR_RENDER_HEIGHT_DP = 700
+    }
+}

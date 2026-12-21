@@ -24,6 +24,8 @@ dependencies {
     kover(project(":feature:gradescales:impl"))
     kover(project(":feature:rubric:api"))
     kover(project(":feature:rubric:impl"))
+    kover(project(":feature:classes:api"))
+    kover(project(":feature:classes:impl"))
     kover(project(":data:network"))
     kover(project(":data:persistance:db"))
     kover(project(":composeApp"))

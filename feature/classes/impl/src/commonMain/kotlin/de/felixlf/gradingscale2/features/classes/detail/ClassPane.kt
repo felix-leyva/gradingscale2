@@ -1,0 +1,40 @@
+package de.felixlf.gradingscale2.features.classes.detail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
+import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * The class as the desktop pane of the Classes tab. Unkeyed ViewModel: one instance reused across class switches,
+ * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the tab's
+ * screen does). Copy goes to the tab's New class window ([onCopyToNewClass]); Archive / Delete → [onClosed].
+ */
+@Composable
+internal fun ClassPane(
+    classId: String,
+    onClosed: () -> Unit,
+    onCopyToNewClass: (classId: String) -> Unit,
+    onOpenEvaluation: (evaluationId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ClassViewModel = koinViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(classId) { viewModel.sendCommand(ClassCommand.Load(classId)) }
+    ClassEffects(viewModel = viewModel, onClosed = onClosed, onCreated = {})
+    key(classId) {
+        ClassDesktopContent(
+            // Until Load(classId) has run, the state still belongs to the previous class: never show it under the new key.
+            uiState = if (uiState.classId == classId) uiState else ClassUIState.Loading,
+            onCommand = viewModel::sendCommand,
+            onCopyToNewClass = { onCopyToNewClass(classId) },
+            onOpenEvaluation = onOpenEvaluation,
+            modifier = modifier,
+        )
+    }
+}

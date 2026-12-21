@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +47,7 @@ fun LabeledTextField(
     modifier: Modifier = Modifier,
     missingPlaceholder: String? = null,
     placeholder: String? = null,
+    containerColor: Color = Color.Transparent,
 ) {
     val textFieldState = rememberTextFieldState(initialText = value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
@@ -64,13 +66,15 @@ fun LabeledTextField(
         missingPlaceholder = missingPlaceholder,
         placeholder = placeholder,
         modifier = modifier,
+        containerColor = containerColor,
     )
 }
 
 /**
  * Label above an outlined field, as on the boards; [missingPlaceholder] marks a blank value in error colours.
  * [placeholder] is a neutral hint (onSurfaceVariant) for an empty field, e.g. "e.g. 9b"; [missingPlaceholder] wins when
- * both are set, because a missing value matters more than a hint.
+ * both are set, because a missing value matters more than a hint. [containerColor] fills the field (transparent by
+ * default, as on the rubric boards; the classes boards put the name on a raised white card).
  */
 @Composable
 fun LabeledTextFieldContent(
@@ -79,6 +83,7 @@ fun LabeledTextFieldContent(
     modifier: Modifier = Modifier,
     missingPlaceholder: String? = null,
     placeholder: String? = null,
+    containerColor: Color = Color.Transparent,
 ) {
     val isMissing = missingPlaceholder != null && state.text.isBlank()
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -95,6 +100,10 @@ fun LabeledTextFieldContent(
             colors = OutlinedTextFieldDefaults.colors(
                 errorBorderColor = MaterialTheme.colorScheme.error,
                 errorCursorColor = MaterialTheme.colorScheme.primary,
+                focusedContainerColor = containerColor,
+                unfocusedContainerColor = containerColor,
+                errorContainerColor = containerColor,
+                disabledContainerColor = containerColor,
             ),
             textStyle = MaterialTheme.typography.bodyLarge,
         )

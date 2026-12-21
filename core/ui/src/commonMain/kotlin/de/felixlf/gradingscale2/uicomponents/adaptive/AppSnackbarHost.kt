@@ -23,6 +23,8 @@ fun AppSnackbarHost(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    // From 150 % the action beside the message leaves it a few letters per line (words break mid-word): put it below.
+    val actionOnNewLine = isLargeFontScale()
     SnackbarHost(
         hostState = snackbarHostState,
         modifier = modifier
@@ -40,6 +42,7 @@ fun AppSnackbarHost(
             containerColor = colorScheme.inverseSurface,
             contentColor = colorScheme.inverseOnSurface,
             actionColor = colorScheme.inversePrimary,
+            actionOnNewLine = actionOnNewLine,
         )
     }
 }

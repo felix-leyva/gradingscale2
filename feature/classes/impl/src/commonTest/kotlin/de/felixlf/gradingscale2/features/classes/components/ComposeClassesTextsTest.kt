@@ -1,0 +1,86 @@
+package de.felixlf.gradingscale2.features.classes.components
+
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.classes_archived_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.classes_create_failed
+import de.felixlf.gradingscale2.core.ui.resources.classes_created_copy
+import de.felixlf.gradingscale2.core.ui.resources.classes_created_empty
+import de.felixlf.gradingscale2.core.ui.resources.classes_delete_failed
+import de.felixlf.gradingscale2.core.ui.resources.classes_deleted_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.classes_member_added
+import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
+import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
+import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed_grades
+import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.classes_undo_failed
+import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_class
+import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_save_failed
+import de.felixlf.gradingscale2.entities.features.classes.common.CopySourceOption
+import de.felixlf.gradingscale2.uicomponents.uitext.ComposePluralUiText
+import de.felixlf.gradingscale2.uicomponents.uitext.ComposeUiText
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Structural: which resource and which arguments, no string loading. */
+class ComposeClassesTextsTest {
+    private val sut = ComposeClassesTexts()
+    private val nameMissing = ComposeUiText(Res.string.rubric_criteria_name_missing)
+
+    @Test
+    fun texts_memberRemoved_gradesVariant() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_removed_grades, persistentListOf("Mia Koch", "9b")),
+            sut.memberRemoved("Mia Koch", "9b", keepsGrades = true),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_removed, persistentListOf("Mia Koch", "9b")),
+            sut.memberRemoved("Mia Koch", "9b", keepsGrades = false),
+        )
+    }
+
+    @Test
+    fun texts_blankNames_nestedNameMissing() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_removed, persistentListOf(nameMissing, nameMissing)),
+            sut.memberRemoved(" ", "", keepsGrades = false),
+        )
+        assertEquals(ComposeUiText(Res.string.classes_archived_snackbar, persistentListOf(nameMissing)), sut.classArchived(""))
+    }
+
+    @Test
+    fun texts_memberAdded_newVariant() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_added_new, persistentListOf("So", "9b")),
+            sut.memberAdded("So", "9b", isNew = true),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_member_added, persistentListOf("So", "9b")),
+            sut.memberAdded("So", "9b", isNew = false),
+        )
+    }
+
+    @Test
+    fun texts_classCreated_copyPlural_andEmpty() {
+        val source = CopySourceOption(classId = "9b", name = "9b", studentCount = 6, isArchived = false)
+        assertEquals(
+            ComposePluralUiText(Res.plurals.classes_created_copy, 6, persistentListOf("10b", 6, "9b")),
+            sut.classCreated("10b", source),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_created_empty, persistentListOf(ComposeUiText(Res.string.classes_unnamed_class))),
+            sut.classCreated("", null),
+        )
+    }
+
+    @Test
+    fun texts_lifecycleAndFailures() {
+        assertEquals(ComposeUiText(Res.string.classes_restored_snackbar, persistentListOf("9b")), sut.classRestored("9b"))
+        assertEquals(ComposeUiText(Res.string.classes_deleted_snackbar, persistentListOf("9b")), sut.classDeleted("9b"))
+        assertEquals(ComposeUiText(Res.string.classes_create_failed), sut.createFailed)
+        assertEquals(ComposeUiText(Res.string.classes_delete_failed), sut.deleteClassFailed)
+        assertEquals(ComposeUiText(Res.string.rubric_evaluation_save_failed), sut.saveFailed)
+        assertEquals(ComposeUiText(Res.string.classes_undo_failed), sut.undoFailed)
+    }
+}

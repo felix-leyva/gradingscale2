@@ -20,6 +20,9 @@ private val UNDO_LABEL: UiText = uiTextOf(Res.string.rubric_criteria_undo)
  * Cancelling the previous job first closes the replacement race: a call still suspended in [UiTextResolver.resolve]
  * would otherwise show its snackbar after the newer one, and cancelling a job that is already showing removes its
  * snackbar. The Undo runs in its own launch, so a later replacement never cancels an Undo that is already running.
+ *
+ * Threading: [invoke] must be called on the main thread (a UIModel's scope runs on `immediate`), because the
+ * cancel-and-replace of [previous] is a plain read-then-write on a `single`, not an atomic swap.
  */
 internal class ShowTextSnackbarUseCaseImpl(
     private val snackbarHostState: SnackbarHostState,

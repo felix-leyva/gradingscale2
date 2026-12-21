@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.usecases
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_undo
 import de.felixlf.gradingscale2.entities.uimodel.UiText
@@ -158,6 +159,27 @@ class ShowTextSnackbarUseCaseImplTest {
         hostState.currentSnackbarData!!.dismiss()
         runCurrent()
         assertNull(hostState.currentSnackbarData, "The cancelled first message must not be queued behind the second")
+    }
+
+    @Test
+    fun foreignSnackbarOnTheSameHost_isDismissed_andTheNewMessageShows() = runTest {
+        val hostState = SnackbarHostState()
+        val sut = createSut(hostState)
+        var foreignResult: SnackbarResult? = null
+        launch {
+            foreignResult = hostState.showSnackbar("other", "Undo", duration = SnackbarDuration.Indefinite)
+        }
+        runCurrent()
+        assertEquals("other", hostState.currentSnackbarData!!.visuals.message)
+
+        sut(UiText.Dynamic("Mia Koch removed from 9b."), onUndo = {})
+        runCurrent()
+
+        assertEquals(SnackbarResult.Dismissed, foreignResult)
+        assertEquals("Mia Koch removed from 9b.", hostState.currentSnackbarData!!.visuals.message)
+        hostState.currentSnackbarData!!.dismiss()
+        runCurrent()
+        assertNull(hostState.currentSnackbarData)
     }
 
     @Test
