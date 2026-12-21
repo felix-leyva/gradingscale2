@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
+import de.felixlf.gradingscale2.features.classes.addstudents.AddStudentsWindow
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
@@ -82,4 +83,7 @@ internal fun ClassScreen(
         onOverlayChange = { overlay = it },
         onCommand = viewModel::sendCommand,
     )
+    uiState.addStudents?.let { addStudents ->
+        AddStudentsWindow(addStudents, layout) { viewModel.sendCommand(ClassCommand.AddStudents(it)) }
+    }
 }

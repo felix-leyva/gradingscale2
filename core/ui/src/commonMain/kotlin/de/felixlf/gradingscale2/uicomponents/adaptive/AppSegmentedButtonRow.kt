@@ -36,7 +36,8 @@ import org.jetbrains.compose.resources.stringResource
  * role (spec §10.1 tertiary container = rubricColors.warningContainer), outline borders, transparent inactive segments.
  *
  * The stock M3 control at every text size (#47 OQ-10 A′): M3 measures the label with the segment's full inner width, so
- * words never break inside, and the check icon stays at every size, so the selection never relies on colour alone
+ * the check never narrows the label, and a word breaks only if it alone is wider than the segment. The check icon stays
+ * at every size, so the selection never relies on colour alone
  * (amber on the sheet is 1.05:1 light / 1.84:1 dark, WCAG 1.4.11). The end radius is fixed at the one-line pill radius
  * ([minHeight] / 2) instead of 50 %: a label that wraps to two lines makes the segment taller, and a 50 % curve would
  * then cut into the last letters at 320 dp × 200 %; one-line segments keep the pill look. Every option keeps its

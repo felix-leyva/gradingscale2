@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.classes_add_tab_other
+import de.felixlf.gradingscale2.core.ui.resources.classes_add_tab_paste
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_mode_custom
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_mode_one_per_grade
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -24,11 +26,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Issue #47 step 0 (OQ-10 A): the shared control alone with the rubric and the classes labels, each index selected, at
+ * Issue #47 step 0 (OQ-10 A′): the shared control alone with the rubric and the classes labels, each index selected, at
  * the hardest phone size (320 dp × 200 %) light and dark, the default size as reference, and in the desktop dialog
  * configuration (40 dp, at most 440 dp) at the narrowest desktop content width (760 dp). Phone: on the sheet colour with
  * the sheet's 16 dp body padding, so a segment is 144 dp wide at 320 dp. Opt-in: without `PREVIEW_OUTPUT_DIR` it renders
- * nothing. The classes labels are literals until their strings land with the Add students sheet.
+ * nothing.
  */
 class AppSegmentedButtonRowRenderTest {
 
@@ -94,7 +96,11 @@ class AppSegmentedButtonRowRenderTest {
             val custom = stringResource(Res.string.rubric_levels_mode_custom)
             remember(onePerGrade, custom) { persistentListOf(onePerGrade, custom) }
         }
-        LabelSet.Classes -> remember { persistentListOf("Type or paste", "Other classes") }
+        LabelSet.Classes -> {
+            val paste = stringResource(Res.string.classes_add_tab_paste)
+            val other = stringResource(Res.string.classes_add_tab_other)
+            remember(paste, other) { persistentListOf(paste, other) }
+        }
     }
 
     private companion object {

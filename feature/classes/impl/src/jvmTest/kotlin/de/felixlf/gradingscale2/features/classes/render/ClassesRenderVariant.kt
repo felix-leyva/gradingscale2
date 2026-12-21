@@ -30,6 +30,11 @@ internal enum class ClassesRenderVariant(
     Desktop840("840dp-100-light", widthDp = 840, heightDp = 800, fontScale = 1f, darkTheme = false, isDesktop = true),
     Desktop840Dark("840dp-100-dark", widthDp = 840, heightDp = 800, fontScale = 1f, darkTheme = true, isDesktop = true),
     Desktop760("760dp-100-light", widthDp = 760, heightDp = 800, fontScale = 1f, darkTheme = false, isDesktop = true),
+
+    /** #47: a short desktop window and the largest text in the narrowest common window (tall dialogs must scroll). */
+    Desktop840Short("840x600dp-100-light", widthDp = 840, heightDp = 600, fontScale = 1f, darkTheme = false, isDesktop = true),
+    Desktop840Huge("840dp-200-light", widthDp = 840, heightDp = 800, fontScale = 2f, darkTheme = false, isDesktop = true),
+    Desktop840HugeDark("840dp-200-dark", widthDp = 840, heightDp = 800, fontScale = 2f, darkTheme = true, isDesktop = true),
     ;
 
     val density: Float get() = if (isDesktop) 1f else 1.5f
@@ -41,7 +46,13 @@ internal enum class ClassesRenderVariant(
 
         /** Tall windows for the long class screen, so quick add, suggestions and the Evaluations card are in the image. */
         val phoneTall: List<ClassesRenderVariant> = listOf(Phone360Tall, Phone360TallDark, Phone320HugeTall, Phone320HugeTallDark)
-        val desktop: List<ClassesRenderVariant> = entries.filter { it.isDesktop }
+
+        /** The #46 desktop matrix (unchanged by the #47 extras below). */
+        val desktop: List<ClassesRenderVariant> =
+            listOf(Desktop1280, Desktop1280Dark, Desktop1280Large, Desktop840, Desktop840Dark, Desktop760)
+
+        /** #47 dialogs that must scroll: a short window and 200 % text. */
+        val desktopTight: List<ClassesRenderVariant> = listOf(Desktop840Short, Desktop840Huge, Desktop840HugeDark)
 
         /** Extra states (not a board): the default size, dark, and the hardest size. */
         val phoneStates: List<ClassesRenderVariant> = listOf(Phone360, Phone360Dark, Phone320Huge)

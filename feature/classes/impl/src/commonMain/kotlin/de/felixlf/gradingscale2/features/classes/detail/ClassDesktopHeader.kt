@@ -35,6 +35,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -101,8 +102,7 @@ internal fun ClassDesktopHeader(
                 )
             }
             Button(
-                onClick = {},
-                enabled = false,
+                onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
                 modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = addStudentsDescription },
                 contentPadding = PaddingValues(start = 16.dp, end = 20.dp),
             ) {

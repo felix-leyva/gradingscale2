@@ -5,6 +5,8 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsTab
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassCreator
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.details
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.mia
@@ -24,17 +26,23 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,7 +68,7 @@ class ClassUIModelTest {
 
     private val nineBDetails get() = detailsFlows.getValue("9b") as MutableStateFlow<ClassDetails?>
 
-    private fun TestScope.createSut(load: String? = "9b"): ClassUIModelImpl {
+    private fun TestScope.createSut(load: String? = "9b", collect: Boolean = true): ClassUIModelImpl {
         val showTextSnackbar = snackbars.recorder()
         val sut = ClassUIModelImpl(
             scope = backgroundScope,
@@ -111,7 +119,7 @@ class ClassUIModelTest {
                 texts = FakeClassesTexts,
             ),
         )
-        backgroundScope.launch { sut.uiState.collect { states += it } }
+        if (collect) backgroundScope.launch { sut.uiState.collect { states += it } }
         backgroundScope.launch { sut.eventFlow().collect { events += it } }
         load?.let { sut.sendCommand(ClassCommand.Load(it)) }
         runCurrent()
@@ -433,5 +441,114 @@ class ClassUIModelTest {
         assertEquals(listOf<Pair<String, String?>>("10b" to "9b"), creations)
         assertEquals(listOf<ClassUIEvent>(ClassUIEvent.ClassCreated("10b")), events)
         assertEquals(listOf("classCreated:10b:9b:2"), snackbars.texts)
+    }
+
+    @Test
+    fun addStudents_openClose_reopenKeepsDraft_loadOtherClassDropsIt() = runTest {
+        detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
+        val sut = createSut()
+        assertNull(sut.uiState.value.addStudents)
+
+        send(sut, ClassCommand.EditName("9bx"), ClassCommand.AddStudents(AddStudentsCommand.Open))
+        assertEquals("9bx", sut.uiState.value.addStudents?.className)
+        assertEquals(AddStudentsTab.TypeOrPaste, sut.uiState.value.addStudents?.tab)
+        assertEquals(2, sut.uiState.value.addStudents?.memberCount)
+
+        send(sut, ClassCommand.AddStudents(AddStudentsCommand.EditPaste("Sofia Wolf")), ClassCommand.AddStudents(AddStudentsCommand.Close))
+        assertNull(sut.uiState.value.addStudents)
+        send(sut, ClassCommand.AddStudents(AddStudentsCommand.Open))
+        assertEquals("Sofia Wolf", sut.uiState.value.addStudents?.paste?.text)
+
+        send(sut, ClassCommand.Load("club"))
+        assertNull(sut.uiState.value.addStudents)
+        send(sut, ClassCommand.AddStudents(AddStudentsCommand.Open))
+        assertEquals("", sut.uiState.value.addStudents?.paste?.text)
+    }
+
+    @Test
+    fun addStudents_whileLoading_ignored() = runTest {
+        val sut = createSut(load = null)
+        send(sut, ClassCommand.AddStudents(AddStudentsCommand.Open))
+        send(sut, ClassCommand.Load("9b"))
+        assertNull(sut.uiState.value.addStudents)
+    }
+
+    @Test
+    fun addStudents_confirm_oneWrite_windowClosedByState_snackbar() = runTest {
+        val sut = createSut()
+        send(
+            sut,
+            ClassCommand.AddStudents(AddStudentsCommand.Open),
+            ClassCommand.AddStudents(AddStudentsCommand.EditPaste("Nina Hartmann\nSofia Wolf\nJonas Weber")),
+        )
+        assertEquals(2, sut.uiState.value.addStudents?.addCount)
+
+        send(sut, ClassCommand.AddStudents(AddStudentsCommand.Confirm))
+        assertEquals(listOf(Triple("9b", listOf("sofia"), listOf("Nina Hartmann"))), adds)
+        assertNull(sut.uiState.value.addStudents)
+        assertEquals(listOf("studentsAdded:1:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun addStudents_resubscribeAfterStopTimeout_windowKeptWithDraft() = runTest {
+        // Like the database: every (re)collection answers a little later, never synchronously.
+        detailsFlows["9b"] = flow {
+            delay(10)
+            emit(details())
+            awaitCancellation()
+        }
+        val sut = createSut(load = null, collect = false)
+        val first = backgroundScope.launch { sut.uiState.collect { states += it } }
+        sut.sendCommand(ClassCommand.Load("9b"))
+        advanceTimeBy(100)
+        send(
+            sut,
+            ClassCommand.AddStudents(AddStudentsCommand.Open),
+            ClassCommand.AddStudents(AddStudentsCommand.EditPaste("Nina Hartmann")),
+        )
+        assertEquals("Nina Hartmann", sut.uiState.value.addStudents?.paste?.text)
+
+        first.cancel()
+        advanceTimeBy(20_000) // past both 5 s stop timeouts: the database flows are cancelled
+        states.clear()
+        backgroundScope.launch { sut.uiState.collect { states += it } }
+        advanceTimeBy(100)
+
+        assertEquals(listOf("9b", "9b"), subscriptions)
+        assertTrue(states.isNotEmpty())
+        assertTrue(states.all { it.addStudents?.paste?.text == "Nina Hartmann" }, states.toString())
+    }
+
+    @Test
+    fun resubscribe_classDeletedThenRestoredWhileNobodyCollects_noLoadingThenCurrentState() = runTest {
+        val database = MutableStateFlow<ClassDetails?>(details())
+        detailsFlows["9b"] = flow {
+            delay(10) // like the database: every (re)collection answers a little later
+            emitAll(database)
+        }
+        val sut = createSut(load = null, collect = false)
+        sut.sendCommand(ClassCommand.Load("9b"))
+
+        // Collects for a while, stops past both 5 s stop timeouts (the database flows are cancelled), then changes the
+        // database while nobody collects. Returns what the next collection's first 100 ms saw.
+        fun TestScope.collectThenChangeUnseen(change: () -> Unit): List<ClassUIState> {
+            val from = states.size
+            val collector = backgroundScope.launch { sut.uiState.collect { states += it } }
+            advanceTimeBy(100)
+            collector.cancel()
+            advanceTimeBy(20_000)
+            change()
+            return states.drop(from)
+        }
+        collectThenChangeUnseen { database.value = null }
+        val afterDelete = collectThenChangeUnseen { database.value = details() }
+        val afterRestore = collectThenChangeUnseen { }
+
+        assertTrue(afterDelete.none { it.isLoading }, "Found kept until the database answers: $afterDelete")
+        assertTrue(afterDelete.last().isMissing, "deletion seen after resubscribe")
+        assertTrue(afterRestore.none { it.isLoading }, "Missing kept until the database answers: $afterRestore")
+        assertFalse(afterRestore.last().isMissing, "restore seen after resubscribe")
+        assertEquals("9b", afterRestore.last().name)
+        assertEquals(listOf("9b", "9b", "9b"), subscriptions)
     }
 }

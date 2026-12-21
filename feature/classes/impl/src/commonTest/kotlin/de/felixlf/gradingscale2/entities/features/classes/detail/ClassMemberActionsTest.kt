@@ -118,4 +118,37 @@ class ClassMemberActionsTest {
         snackbars.single().onUndo!!.invoke()
         assertEquals(listOf("memberRemoved:Mia Koch:9b:true", "undoFailed"), snackbars.texts)
     }
+
+    @Test
+    fun addMany_some_oneSnackbarWithUndo_returnsTrue() = runTest {
+        addResult = Some(AddedClassMembers("9b", persistentListOf("sofia", "n1", "n2"), persistentListOf()))
+        assertTrue(sut.addMany("9b", "9b", listOf("sofia"), listOf("Nina Hartmann", "Ole Peters")) { false })
+
+        assertEquals(listOf(Triple("9b", listOf("sofia"), listOf("Nina Hartmann", "Ole Peters"))), adds)
+        assertEquals(listOf("studentsAdded:3:9b"), snackbars.texts)
+        snackbars.single().onUndo?.invoke()
+        assertEquals(1, undoneAdds.size)
+    }
+
+    @Test
+    fun addMany_someEmpty_noSnackbar_returnsTrue() = runTest {
+        addResult = Some(AddedClassMembers("9b", persistentListOf(), persistentListOf()))
+        assertTrue(sut.addMany("9b", "9b", listOf("sofia"), emptyList()) { true })
+        assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun addMany_none_noSnackbar() = runTest {
+        addResult = None
+        assertFalse(sut.addMany("9b", "9b", listOf("sofia"), emptyList()) { false })
+        assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun addMany_none_windowClosed_saveFailedWithoutUndo() = runTest {
+        addResult = None
+        assertFalse(sut.addMany("9b", "9b", listOf("sofia"), emptyList()) { true })
+        assertEquals(listOf("saveFailed"), snackbars.texts)
+        assertNull(snackbars.single().onUndo)
+    }
 }

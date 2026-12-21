@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
+
 internal sealed interface ClassCommand {
     /** The route argument as a command (rubric pattern): the Koin constructor stays default-free; a new id resets drafts. */
     data class Load(val classId: String) : ClassCommand
@@ -25,4 +27,7 @@ internal sealed interface ClassCommand {
 
     /** Phone "Copy to a new class" (the desktop routes it to the list's UIModel). */
     data class CreateClass(val name: String, val copyFromClassId: String?) : ClassCommand
+
+    /** Everything the Add students window sends; nested so ClassCommand stays readable and the window takes one callback. */
+    data class AddStudents(val command: AddStudentsCommand) : ClassCommand
 }

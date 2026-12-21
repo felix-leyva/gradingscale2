@@ -694,4 +694,63 @@
     <string name="classes_student_removed_from">%1$s removed from %2$s. Their grades stay.</string>
     <string name="classes_student_deleted">%1$s deleted.</string>
     <string name="classes_student_delete_failed">Couldn't delete the student. Try again.</string>
+    <string name="classes_add_to_meta">to %1$s · %2$s now</string>
+    <string name="classes_add_now">%1$s now</string>
+    <string name="classes_add_tab_paste">Type or paste</string>
+    <string name="classes_add_tab_other">Other classes</string>
+    <string name="classes_add_tabs_cd">How to add students</string>
+    <plurals name="classes_add_n_students">
+        <item quantity="one">Add %1$d student</item>
+        <item quantity="other">Add %1$d students</item>
+    </plurals>
+    <string name="classes_add_failed">Couldn't add the students. Try again.</string>
+    <plurals name="classes_students_added">
+        <item quantity="one">%1$d student added to %2$s.</item>
+        <item quantity="other">%1$d students added to %2$s.</item>
+    </plurals>
+    <string name="classes_paste_label">Names, one per line</string>
+    <string name="classes_paste_placeholder">Type names or paste a list</string>
+    <string name="classes_paste_hint">Copy a column from a spreadsheet or your school's system. Blank lines are skipped.</string>
+    <plurals name="classes_paste_names">
+        <item quantity="one">%1$d NAME</item>
+        <item quantity="other">%1$d NAMES</item>
+    </plurals>
+    <plurals name="classes_paste_new">
+        <item quantity="one">%1$d NEW</item>
+        <item quantity="other">%1$d NEW</item>
+    </plurals>
+    <plurals name="classes_paste_existing">
+        <item quantity="one">%1$d EXISTING</item>
+        <item quantity="other">%1$d EXISTING</item>
+    </plurals>
+    <plurals name="classes_paste_skipped">
+        <item quantity="one">%1$d SKIPPED</item>
+        <item quantity="other">%1$d SKIPPED</item>
+    </plurals>
+    <string name="classes_paste_preview">PREVIEW</string>
+    <string name="classes_paste_preview_cd">Preview</string>
+    <string name="classes_paste_preview_empty">The names appear here as you type, marked New, Existing or Skipped.</string>
+    <string name="classes_paste_badge_new">New</string>
+    <string name="classes_paste_badge_existing">Existing</string>
+    <string name="classes_paste_badge_skipped">Skipped</string>
+    <string name="classes_paste_note_new">New student</string>
+    <string name="classes_paste_note_namesake">A new student with the same name</string>
+    <string name="classes_paste_note_existing">Already a student, in %1$s</string>
+    <string name="classes_paste_note_existing_none">Already a student, in no class</string>
+    <string name="classes_paste_note_existing_archived">Already a student, only in %1$s</string>
+    <string name="classes_paste_note_skipped">Already in %1$s, skipped</string>
+    <string name="classes_paste_different_person">Different person?</string>
+    <string name="classes_paste_same_person">Same person</string>
+    <string name="classes_other_search_placeholder">Search your students</string>
+    <string name="classes_other_show_from">SHOW STUDENTS FROM</string>
+    <string name="classes_other_show_from_cd">Show students from</string>
+    <string name="classes_other_all_classes">All classes</string>
+    <string name="classes_other_archived_label">%1$s (archived)</string>
+    <string name="classes_other_select_all">Select all from %1$s (%2$d)</string>
+    <string name="classes_other_only_in">Only in %1$s</string>
+    <string name="classes_other_everyone_in">Everyone here is already in %1$s.</string>
+    <plurals name="classes_other_hidden_note">
+        <item quantity="one">%1$d student already in %2$s is not shown.</item>
+        <item quantity="other">%1$d students already in %2$s are not shown.</item>
+    </plurals>
 </resources>

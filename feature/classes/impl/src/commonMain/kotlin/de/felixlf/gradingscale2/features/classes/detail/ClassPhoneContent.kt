@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_add_students_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_class_missing
 import de.felixlf.gradingscale2.core.ui.resources.classes_class_name_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -37,8 +38,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Phone class screen (boards 52/53/56/67): header, then one LazyColumn with the name field, the Students card and the
  * Evaluations card as keyed items (the 16 dp gaps are spacer items: spacedBy would also split the card slices).
- * "Add students" stays disabled until ticket 21 (#47) wires its sheet, and is hidden for a missing class. [snackbarHost] is
- * filled by ClassScreen only.
+ * "Add students" opens the Add students sheet (#47) and is hidden for a missing class. [snackbarHost] is filled by
+ * ClassScreen only.
  */
 @Composable
 internal fun ClassPhoneContent(
@@ -58,8 +59,7 @@ internal fun ClassPhoneContent(
             if (!uiState.isMissing) {
                 FooterActionButton(
                     text = stringResource(Res.string.classes_add_students),
-                    onClick = {},
-                    enabled = false,
+                    onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
                     contentDescription = stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name)),
                 )
             }

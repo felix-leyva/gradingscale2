@@ -26,6 +26,8 @@ internal object FakeClassesTexts : ClassesTexts {
 
     override fun studentDeleted(studentName: String): UiText = UiText.Dynamic("studentDeleted:$studentName")
 
+    override fun studentsAdded(count: Int, className: String): UiText = UiText.Dynamic("studentsAdded:$count:$className")
+
     override val createFailed: UiText = UiText.Dynamic("createFailed")
 
     override val deleteClassFailed: UiText = UiText.Dynamic("deleteClassFailed")

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
+import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsStateBuilder
 import de.felixlf.gradingscale2.entities.features.classes.common.CopySourceOptions
 import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
 import de.felixlf.gradingscale2.entities.features.classes.common.StudentInitials
@@ -22,10 +23,11 @@ internal object ClassUIStateBuilder {
 
     private fun found(stored: ClassStored.Found, local: ClassLocalState, saveStatus: NameSaveStatus): ClassUIState {
         val schoolClass = stored.details.schoolClass
+        val name = local.nameDraft ?: schoolClass.name
         return ClassUIState(
             isLoading = false,
             classId = schoolClass.id,
-            name = local.nameDraft ?: schoolClass.name,
+            name = name,
             isArchived = schoolClass.archived,
             saveStatus = saveStatus,
             members = stored.details.members.map { memberOf(it, schoolClass.id) }.toImmutableList(),
@@ -33,6 +35,7 @@ internal object ClassUIStateBuilder {
             quickAdd = QuickAddStateBuilder.of(local.quickQuery, schoolClass, stored.students),
             copySources = CopySourceOptions.of(stored.classes),
             isBusy = local.isBusy,
+            addStudents = AddStudentsStateBuilder.of(schoolClass, stored.students, stored.classes, name, local.addStudents),
         )
     }
 
