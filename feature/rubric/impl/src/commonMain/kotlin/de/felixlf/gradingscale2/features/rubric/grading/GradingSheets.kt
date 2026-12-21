@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSheet
-import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 
 /**
  * The window host of the phone sheets: one ModalBottomSheet for [GradeStudentUIState.sheet] (a level sheet whose leaf
@@ -21,7 +21,7 @@ internal fun GradingSheets(
     val sheet = uiState.sheet ?: return
     val levelSheet = uiState.levelSheet
     if (sheet is GradingSheet.Level && levelSheet == null) return
-    RubricModalBottomSheet(onDismissRequest = { onCommand(GradeStudentCommand.CloseSheet) }) {
+    AppModalBottomSheet(onDismissRequest = { onCommand(GradeStudentCommand.CloseSheet) }) {
         when (sheet) {
             is GradingSheet.Level -> levelSheet?.let {
                 GradingLevelSheetContent(

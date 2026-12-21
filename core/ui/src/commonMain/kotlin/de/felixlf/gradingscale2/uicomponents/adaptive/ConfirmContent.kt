@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.rubric.components
+package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,22 +36,22 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Destructive confirmation in the #20 delete-criterion look: phone sheet = "Cancel" filled, then the destructive action
  * outlined in error colours, both full width; desktop dialog = destructive text button at the start, "Cancel" filled
- * at the end. Used for "Remove student" and "Delete evaluation" (OQ-6, OQ-9). [isConfirmEnabled] = false while the
+ * at the end. Shared so every destructive question looks the same in each feature. [isConfirmEnabled] = false while the
  * confirmed action is running, so a second tap cannot start it twice. Scrolls itself: at 320 dp × 200 % a long title
  * and body outgrow the sheet (spec §11).
  */
 @Composable
-internal fun ConfirmContent(
+fun ConfirmContent(
     title: String,
     body: String,
     confirmLabel: String,
-    layout: CriteriaTreeLayout,
+    layout: AdaptiveLayout,
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
     isConfirmEnabled: Boolean = true,
 ) {
-    val isDesktop = layout == CriteriaTreeLayout.Desktop
+    val isDesktop = layout == AdaptiveLayout.Desktop
     val padding = if (isDesktop) PaddingValues(24.dp) else PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(padding),
@@ -110,9 +110,9 @@ private fun DialogButtons(confirmLabel: String, isConfirmEnabled: Boolean, onCon
 }
 
 @Composable
-private fun ConfirmContentPreview(darkTheme: Boolean, layout: CriteriaTreeLayout) = AppTheme(darkTheme = darkTheme) {
+private fun ConfirmContentPreview(darkTheme: Boolean, layout: AdaptiveLayout) = AppTheme(darkTheme = darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
-    Surface(color = if (layout == CriteriaTreeLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
+    Surface(color = if (layout == AdaptiveLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
         ConfirmContent(
             title = "Remove Anna Becker?",
             body = "Their grades in this evaluation are deleted.",
@@ -126,20 +126,20 @@ private fun ConfirmContentPreview(darkTheme: Boolean, layout: CriteriaTreeLayout
 
 @Preview(widthDp = 320)
 @Composable
-private fun ConfirmContentPhoneLightPreview() = ConfirmContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Phone)
+private fun ConfirmContentPhoneLightPreview() = ConfirmContentPreview(darkTheme = false, layout = AdaptiveLayout.Phone)
 
 @Preview(widthDp = 320)
 @Composable
-private fun ConfirmContentPhoneDarkPreview() = ConfirmContentPreview(darkTheme = true, layout = CriteriaTreeLayout.Phone)
+private fun ConfirmContentPhoneDarkPreview() = ConfirmContentPreview(darkTheme = true, layout = AdaptiveLayout.Phone)
 
 @Preview(widthDp = 440)
 @Composable
-private fun ConfirmContentDesktopLightPreview() = ConfirmContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Desktop)
+private fun ConfirmContentDesktopLightPreview() = ConfirmContentPreview(darkTheme = false, layout = AdaptiveLayout.Desktop)
 
 @Preview(widthDp = 440)
 @Composable
-private fun ConfirmContentDesktopDarkPreview() = ConfirmContentPreview(darkTheme = true, layout = CriteriaTreeLayout.Desktop)
+private fun ConfirmContentDesktopDarkPreview() = ConfirmContentPreview(darkTheme = true, layout = AdaptiveLayout.Desktop)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
-private fun ConfirmContentLargeFontPreview() = ConfirmContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Phone)
+private fun ConfirmContentLargeFontPreview() = ConfirmContentPreview(darkTheme = false, layout = AdaptiveLayout.Phone)

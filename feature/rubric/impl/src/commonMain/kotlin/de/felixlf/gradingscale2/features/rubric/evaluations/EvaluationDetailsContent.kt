@@ -18,8 +18,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_new_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_save
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.ModalFormLayout
-import de.felixlf.gradingscale2.features.rubric.wizard.WizardTextFieldContent
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextFieldContent
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -53,12 +53,12 @@ internal fun EvaluationDetailsContent(
         onDestructive = onDelete,
         modifier = modifier,
     ) {
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = nameState,
             label = stringResource(Res.string.rubric_evaluation_name_label),
             placeholder = stringResource(Res.string.rubric_evaluation_name_placeholder),
         )
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = groupState,
             label = stringResource(Res.string.rubric_evaluation_group_label),
             placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),

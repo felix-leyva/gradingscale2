@@ -29,13 +29,13 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIStat
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTree
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
-import de.felixlf.gradingscale2.features.rubric.components.TreeOverlaySnackbarHost
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditor
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableMode
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableWidths
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.GAP
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.PADDING
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.STRUCTURE_WIDTH
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -103,7 +103,7 @@ internal fun DesktopEditRubricLayout(
                     }
                 }
             }
-            TreeOverlaySnackbarHost(
+            AppSnackbarHost(
                 layout = CriteriaTreeLayout.Desktop,
                 snackbarHostState = snackbarHostState,
                 modifier = Modifier.align(Alignment.BottomStart).padding(PADDING - 16.dp),

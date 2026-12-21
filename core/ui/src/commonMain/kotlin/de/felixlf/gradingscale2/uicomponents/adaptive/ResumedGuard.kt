@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.rubric.components
+package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -10,7 +10,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * lambdas; MainNavHost's onOpenRubric precedent). Navigation callbacks that answer async UIModel events stay unguarded.
  */
 @Composable
-internal fun rememberIsResumed(): () -> Boolean {
+fun rememberIsResumed(): () -> Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     return remember(lifecycle) { { lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) } }
 }

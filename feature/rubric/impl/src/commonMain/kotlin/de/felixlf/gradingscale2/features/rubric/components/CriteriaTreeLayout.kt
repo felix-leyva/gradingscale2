@@ -1,20 +1,14 @@
 package de.felixlf.gradingscale2.features.rubric.components
 
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
-import androidx.window.core.layout.WindowSizeClass
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 
-internal enum class CriteriaTreeLayout {
-    Phone,
-    Desktop,
-}
+/**
+ * Transitional: use [AdaptiveLayout] in new code. Kept so the rubric's users compile unchanged while the shared
+ * pieces moved to :core:ui; a follow-up renames them and deletes this alias.
+ */
+internal typealias CriteriaTreeLayout = AdaptiveLayout
 
 @Composable
-internal fun currentCriteriaTreeLayout(): CriteriaTreeLayout {
-    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    return if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)) {
-        CriteriaTreeLayout.Desktop
-    } else {
-        CriteriaTreeLayout.Phone
-    }
-}
+internal fun currentCriteriaTreeLayout(): CriteriaTreeLayout = currentAdaptiveLayout()

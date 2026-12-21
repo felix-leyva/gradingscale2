@@ -3,7 +3,7 @@ package de.felixlf.gradingscale2.features.rubric.wizard
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.features.rubric.components.RubricModalBottomSheet
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 import kotlinx.collections.immutable.ImmutableList
 
 /** Phone scale picker of the wizard and the editor; a pick closes the sheet in the same gesture (board behaviour). */
@@ -16,7 +16,7 @@ internal fun GradeScaleSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    RubricModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
     ) {

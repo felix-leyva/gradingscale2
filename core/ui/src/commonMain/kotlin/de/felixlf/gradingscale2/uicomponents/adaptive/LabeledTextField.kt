@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.rubric.wizard
+package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,11 +35,11 @@ import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Single-line wizard input owning its TextFieldState (CriterionNameField pattern): external values are pushed in,
+ * Single-line labelled input owning its TextFieldState (CriterionNameField pattern): external values are pushed in,
  * edits go out via snapshotFlow + drop(1), so a late UIState echo can never move the cursor while typing.
  */
 @Composable
-internal fun WizardTextField(
+fun LabeledTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
@@ -58,7 +58,7 @@ internal fun WizardTextField(
             .drop(1)
             .collect { latestOnValueChange(it) }
     }
-    WizardTextFieldContent(
+    LabeledTextFieldContent(
         state = textFieldState,
         label = label,
         missingPlaceholder = missingPlaceholder,
@@ -73,7 +73,7 @@ internal fun WizardTextField(
  * both are set, because a missing value matters more than a hint.
  */
 @Composable
-internal fun WizardTextFieldContent(
+fun LabeledTextFieldContent(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
@@ -112,9 +112,9 @@ private fun fieldPlaceholder(missingPlaceholder: String?, placeholder: String?):
 }
 
 @Composable
-private fun WizardTextFieldPreview(darkTheme: Boolean, text: String) = AppTheme(darkTheme = darkTheme) {
+private fun LabeledTextFieldPreview(darkTheme: Boolean, text: String) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = rememberTextFieldState(text),
             label = stringResource(Res.string.rubric_wizard_name_label),
             missingPlaceholder = stringResource(Res.string.rubric_criteria_name_missing),
@@ -125,17 +125,17 @@ private fun WizardTextFieldPreview(darkTheme: Boolean, text: String) = AppTheme(
 
 @Preview(widthDp = 390)
 @Composable
-private fun WizardTextFieldFilledLightPreview() = WizardTextFieldPreview(darkTheme = false, text = "Oral exam, year 9")
+private fun LabeledTextFieldFilledLightPreview() = LabeledTextFieldPreview(darkTheme = false, text = "Oral exam, year 9")
 
 @Preview(widthDp = 390)
 @Composable
-private fun WizardTextFieldMissingDarkPreview() = WizardTextFieldPreview(darkTheme = true, text = "")
+private fun LabeledTextFieldMissingDarkPreview() = LabeledTextFieldPreview(darkTheme = true, text = "")
 
 @Preview(widthDp = 390)
 @Composable
-private fun WizardTextFieldNeutralPlaceholderLightPreview() = AppTheme(darkTheme = false) {
+private fun LabeledTextFieldNeutralPlaceholderLightPreview() = AppTheme(darkTheme = false) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = rememberTextFieldState(""),
             label = stringResource(Res.string.rubric_evaluation_group_label),
             placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
@@ -146,9 +146,9 @@ private fun WizardTextFieldNeutralPlaceholderLightPreview() = AppTheme(darkTheme
 
 @Preview(widthDp = 390)
 @Composable
-private fun WizardTextFieldNeutralPlaceholderDarkPreview() = AppTheme(darkTheme = true) {
+private fun LabeledTextFieldNeutralPlaceholderDarkPreview() = AppTheme(darkTheme = true) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        WizardTextFieldContent(
+        LabeledTextFieldContent(
             state = rememberTextFieldState(""),
             label = stringResource(Res.string.rubric_evaluation_group_label),
             placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),

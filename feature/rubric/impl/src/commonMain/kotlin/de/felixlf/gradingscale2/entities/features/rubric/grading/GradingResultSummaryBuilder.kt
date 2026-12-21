@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.rubric.MainCriterionResult
 import de.felixlf.gradingscale2.entities.rubric.RubricResult
 import de.felixlf.gradingscale2.features.rubric.components.levels.gradeBadgeText
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.toImmutableList
 
 /** RubricResult → result bar and calculation rows; the one place where their number formatting lives. */

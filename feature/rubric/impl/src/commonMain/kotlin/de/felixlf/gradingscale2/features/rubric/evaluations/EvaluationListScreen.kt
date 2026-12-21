@@ -14,9 +14,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListCommand
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIEvent
-import de.felixlf.gradingscale2.features.rubric.components.AdaptiveModal
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
-import de.felixlf.gradingscale2.features.rubric.components.rememberIsResumed
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
+import de.felixlf.gradingscale2.uicomponents.adaptive.rememberIsResumed
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel

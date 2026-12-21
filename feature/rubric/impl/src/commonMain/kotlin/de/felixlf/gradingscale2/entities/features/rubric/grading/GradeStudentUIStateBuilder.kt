@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.rubric.MainCriterionResult
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList

@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewData
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.state
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,13 +49,13 @@ internal fun BasicsStep(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        WizardTextField(
+        LabeledTextField(
             value = uiState.name,
             onValueChange = { onCommand(CreateRubricCommand.SetName(it)) },
             label = stringResource(Res.string.rubric_wizard_name_label),
             missingPlaceholder = stringResource(Res.string.rubric_criteria_name_missing),
         )
-        WizardTextField(
+        LabeledTextField(
             value = uiState.subject,
             onValueChange = { onCommand(CreateRubricCommand.SetSubject(it)) },
             label = stringResource(Res.string.rubric_wizard_subject_label),

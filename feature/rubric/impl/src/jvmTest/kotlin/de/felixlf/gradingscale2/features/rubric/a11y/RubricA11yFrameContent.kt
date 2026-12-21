@@ -13,8 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.features.rubric.components.RubricSheetDefaults
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppSheetDefaults
 
 /** Themed backdrop plus the hand-made window of [frame] around [content]. */
 @Composable
@@ -31,7 +31,7 @@ internal fun RubricA11yFrameContent(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .heightIn(max = variant.heightDp.dp - RubricSheetDefaults.MinTopInset),
+                        .heightIn(max = variant.heightDp.dp - AppSheetDefaults.MinTopInset),
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     content = content,
