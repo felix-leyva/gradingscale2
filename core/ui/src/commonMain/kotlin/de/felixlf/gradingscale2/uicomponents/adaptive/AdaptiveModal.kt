@@ -13,6 +13,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 /**
+ * A wide dialog keeps this margin to every window edge, so a tall one (Add students) stops short of the window like the
+ * canvas (max-height: 100vh − 48px) instead of touching its top and bottom.
+ */
+private val WIDE_DIALOG_WINDOW_MARGIN = 24.dp
+
+/**
  * Phone bottom sheet or desktop dialog around a stateless body: one wrapper so every form and confirmation gets the
  * same window on each layout. Scrim, drag, Back and Esc all mean [onDismissRequest]. Windows do not render in
  * previews; the bodies have their own.
@@ -40,7 +46,7 @@ fun AdaptiveModal(
 private fun DesktopDialog(onDismissRequest: () -> Unit, maxWidth: Dp, content: @Composable () -> Unit) {
     if (maxWidth > AppSheetDefaults.DialogMaxWidth) {
         Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            DialogSurface(modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = maxWidth), content = content)
+            DialogSurface(modifier = Modifier.padding(WIDE_DIALOG_WINDOW_MARGIN).widthIn(max = maxWidth), content = content)
         }
     } else {
         Dialog(onDismissRequest = onDismissRequest) {
