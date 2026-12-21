@@ -15,7 +15,7 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassesSelection
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIEvent
 import de.felixlf.gradingscale2.features.classes.detail.ClassPane
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassOverlayHost
-import de.felixlf.gradingscale2.features.classes.students.AllStudentsPlaceholder
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsPane
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
@@ -83,7 +83,7 @@ internal fun ClassesScreen(
                     onCopyToNewClass = { overlay = ClassesOverlay.NewClass(copyFromClassId = it) },
                     onOpenEvaluation = { if (isResumed()) onOpenEvaluation(it) },
                 )
-                ClassesSelection.AllStudents -> AllStudentsPlaceholder(onBack = null)
+                ClassesSelection.AllStudents -> AllStudentsPane()
             }
         }
     }

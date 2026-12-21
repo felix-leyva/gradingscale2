@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.features.classes.render.ClassesRenderFrameConten
 import de.felixlf.gradingscale2.features.classes.render.ClassesRenderScreen
 import de.felixlf.gradingscale2.features.classes.render.classesDesktopRenderScreens
 import de.felixlf.gradingscale2.features.classes.render.classesPhoneRenderScreens
+import de.felixlf.gradingscale2.features.classes.render.classesStudentsRenderScreens
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewOutputResolver
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
@@ -13,14 +14,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Issue #46 evidence: the Classes boards (50–57 phone, 61/64/69 desktop) in light and dark, at 320 dp × 200 %, 130 %,
+ * Issue #46 evidence: the Classes boards (50–59 phone, 61/64/65/69 desktop) in light and dark, at 320 dp × 200 %, 130 %,
  * and the 840 dp desktop window, plus extra states. Opt-in: without `PREVIEW_OUTPUT_DIR` it renders nothing.
  */
 class ClassesPreviewRenderTest {
 
     @Test
     fun renderMatrix() {
-        val screens = classesPhoneRenderScreens() + classesDesktopRenderScreens()
+        val screens = classesPhoneRenderScreens() + classesDesktopRenderScreens() + classesStudentsRenderScreens()
 
         val renderedFiles = ComposePreviewRenderer.renderIfEnabled(subdir = "issue-46") {
             screens.forEach { screen -> screen.renderEachVariant { config, content -> render(config, content) } }

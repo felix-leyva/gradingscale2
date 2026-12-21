@@ -660,4 +660,38 @@
     <string name="classes_create_failed">Couldn't create the class. Try again.</string>
     <string name="classes_delete_failed">Couldn't delete the class. Try again.</string>
     <string name="classes_undo_failed">Couldn't undo the change.</string>
+    <string name="classes_search_placeholder">Search students</string>
+    <string name="classes_all_students_note">Students are added through their classes. Each one is stored once, however many classes they are in.</string>
+    <string name="classes_no_class">No class</string>
+    <string name="classes_no_search_match">No student matches “%1$s”.</string>
+    <string name="classes_table_classes">CLASSES</string>
+    <string name="classes_no_students">No students yet. Add them through a class.</string>
+    <string name="classes_panel_hint">Choose a student to see their classes and grades.</string>
+    <string name="classes_student_in_classes">In %1$s</string>
+    <string name="classes_student_grades_in">grades in %1$s</string>
+    <string name="classes_student_no_grades">no grades yet</string>
+    <string name="classes_student_name_label">Name</string>
+    <string name="classes_student_name_hint">Changes the name in every class and evaluation.</string>
+    <string name="classes_student_classes">Classes</string>
+    <string name="classes_add_to_class">Add to a class</string>
+    <string name="classes_add_to_class_cd">Add %1$s to a class</string>
+    <string name="classes_already_in_every_class">Already in every class.</string>
+    <string name="classes_student_no_evaluations">No evaluations yet.</string>
+    <string name="classes_delete_student">Delete student</string>
+    <string name="classes_delete_student_title">Delete %1$s?</string>
+    <string name="classes_delete_student_title_unnamed">Delete this student?</string>
+    <plurals name="classes_delete_student_body">
+        <item quantity="one">%1$s is removed from %2$s, and their grades in %3$d evaluation are deleted. To keep the grades, only remove them from a class.</item>
+        <item quantity="other">%1$s is removed from %2$s, and their grades in %3$d evaluations are deleted. To keep the grades, only remove them from a class.</item>
+    </plurals>
+    <plurals name="classes_delete_student_body_no_class">
+        <item quantity="one">The grades of %1$s in %2$d evaluation are deleted. To keep the grades, keep the student.</item>
+        <item quantity="other">The grades of %1$s in %2$d evaluations are deleted. To keep the grades, keep the student.</item>
+    </plurals>
+    <string name="classes_unnamed_student">The student</string>
+    <string name="classes_unnamed_student_lower">the student</string>
+    <string name="classes_list_and">%1$s and %2$s</string>
+    <string name="classes_student_removed_from">%1$s removed from %2$s. Their grades stay.</string>
+    <string name="classes_student_deleted">%1$s deleted.</string>
+    <string name="classes_student_delete_failed">Couldn't delete the student. Try again.</string>
 </resources>

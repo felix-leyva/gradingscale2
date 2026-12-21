@@ -21,9 +21,18 @@ internal interface ClassesTexts {
 
     fun classDeleted(className: String): UiText
 
+    /** A chip's ×: "Lena Hoffmann removed from 9b. Their grades stay." */
+    fun studentRemovedFrom(studentName: String, className: String): UiText
+
+    fun studentAddedTo(studentName: String, className: String): UiText
+
+    fun studentDeleted(studentName: String): UiText
+
     val createFailed: UiText
 
     val deleteClassFailed: UiText
+
+    val deleteStudentFailed: UiText
 
     /** A failed add or archive write: the generic "Couldn't save the change." */
     val saveFailed: UiText

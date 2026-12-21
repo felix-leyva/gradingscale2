@@ -12,7 +12,6 @@ import de.felixlf.gradingscale2.features.classes.detail.ClassPhoneContent
 import de.felixlf.gradingscale2.features.classes.list.ClassesPhoneContent
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassFormContent
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassMode
-import de.felixlf.gradingscale2.features.classes.students.AllStudentsPlaceholder
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.jetbrains.compose.resources.stringResource
 
@@ -61,7 +60,6 @@ internal fun classesPhoneRenderScreens(): List<ClassesRenderScreen> = listOf(
     state("state-phone-actions-unused-archived", ClassesRenderFrame.PhoneSheet) {
         ClassActions(ClassesPreviewData.archived.copy(evaluations = ClassesPreviewData.unusedClass.evaluations))
     },
-    state("state-phone-all-students-stub") { AllStudentsPlaceholder(onBack = {}) },
 )
 
 @Composable
