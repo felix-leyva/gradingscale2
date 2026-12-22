@@ -7,17 +7,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.error
@@ -31,13 +27,11 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_placeho
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.utils.onPreviewTab
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Single-line labelled input owning its TextFieldState (CriterionNameField pattern): external values are pushed in,
- * edits go out via snapshotFlow + drop(1), so a late UIState echo can never move the cursor while typing.
+ * Single-line labelled input owning its TextFieldState ([rememberSyncedTextFieldState]).
  */
 @Composable
 fun LabeledTextField(
@@ -49,17 +43,7 @@ fun LabeledTextField(
     placeholder: String? = null,
     containerColor: Color = Color.Transparent,
 ) {
-    val textFieldState = rememberTextFieldState(initialText = value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value) {
-        if (textFieldState.text.toString() != value) textFieldState.setTextAndPlaceCursorAtEnd(value)
-    }
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { latestOnValueChange(it) }
-    }
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
     LabeledTextFieldContent(
         state = textFieldState,
         label = label,

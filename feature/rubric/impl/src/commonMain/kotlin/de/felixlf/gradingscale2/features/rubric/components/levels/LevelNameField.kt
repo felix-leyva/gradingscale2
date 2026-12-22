@@ -12,16 +12,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,15 +30,13 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_name_cd
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 private val FIELD_SHAPE = RoundedCornerShape(4.dp)
 
 /**
- * UI-mechanics level name input (TextFieldState sync like CriterionNameField): an external [value] is pushed in only
- * when it differs, and every edit goes out through [onValueChange]. Read as "Name of level 1".
+ * UI-mechanics level name input ([rememberSyncedTextFieldState]). Read as "Name of level 1".
  */
 @Composable
 internal fun LevelNameField(
@@ -53,18 +46,10 @@ internal fun LevelNameField(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val textFieldState = rememberTextFieldState(initialText = value)
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
     val description = stringResource(Res.string.rubric_levels_name_cd, number)
-
-    LaunchedEffect(value) {
-        if (textFieldState.text.toString() != value) textFieldState.setTextAndPlaceCursorAtEnd(value)
-    }
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }.distinctUntilChanged().drop(1).collect { latestOnValueChange(it) }
-    }
 
     BasicTextField(
         state = textFieldState,

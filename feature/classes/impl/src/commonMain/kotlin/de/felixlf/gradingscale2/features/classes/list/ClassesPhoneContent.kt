@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -57,7 +54,7 @@ internal fun ClassesPhoneContent(
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
         if (!uiState.isLoading) {
-            ClassesList(uiState, isArchivedExpanded, onOpenClass, onOpenAllStudents, onToggleArchived, listPadding(innerPadding))
+            ClassesList(uiState, isArchivedExpanded, onOpenClass, onOpenAllStudents, onToggleArchived, Modifier.padding(innerPadding))
         }
     }
 }
@@ -69,9 +66,10 @@ private fun ClassesList(
     onOpenClass: (classId: String) -> Unit,
     onOpenAllStudents: () -> Unit,
     onToggleArchived: () -> Unit,
-    contentPadding: PaddingValues,
+    modifier: Modifier,
 ) {
-    LazyColumn(contentPadding = contentPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Between the bars, not behind them: rows would show through the header.
+    LazyColumn(modifier = modifier, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (uiState.hasNoClasses) {
             item(key = "empty", contentType = "empty") {
                 Text(
@@ -99,17 +97,6 @@ private fun ClassesList(
             }
         }
     }
-}
-
-@Composable
-private fun listPadding(innerPadding: PaddingValues): PaddingValues {
-    val layoutDirection = LocalLayoutDirection.current
-    return PaddingValues(
-        start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-        top = innerPadding.calculateTopPadding() + 16.dp,
-        end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-        bottom = innerPadding.calculateBottomPadding() + 16.dp,
-    )
 }
 
 /** "Classes" in serif 22/28, min 64 dp, outlineVariant divider below. */

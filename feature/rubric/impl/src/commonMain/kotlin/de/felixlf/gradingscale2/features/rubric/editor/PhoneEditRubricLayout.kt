@@ -3,8 +3,6 @@ package de.felixlf.gradingscale2.features.rubric.editor
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_not_found
@@ -81,7 +78,6 @@ private fun PhoneEditorBody(
     treeState: CriteriaTreeState,
     innerPadding: PaddingValues,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
     val treeCallbacks = remember(callbacks) { callbacks.toTreeCallbacks() }
     val model = remember(uiState.criteria, uiState.levels, uiState.descriptors) {
         DescriptorEditorModelBuilder.build(uiState.criteria, uiState.levels, uiState.descriptors)
@@ -89,14 +85,10 @@ private fun PhoneEditorBody(
     val cardColor = MaterialTheme.rubricColors.raisedCard
     val borderColor = MaterialTheme.colorScheme.outlineVariant
     val itemModifier = Modifier.padding(top = GAP)
+    // Between the bars, not behind them: rows would show through the header, and a focused field could hide behind the footer.
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + GAP,
-            end = innerPadding.calculateEndPadding(layoutDirection) + GAP,
-            top = innerPadding.calculateTopPadding(),
-            bottom = innerPadding.calculateBottomPadding() + GAP,
-        ),
+        modifier = Modifier.fillMaxSize().padding(innerPadding),
+        contentPadding = PaddingValues(start = GAP, end = GAP, bottom = GAP),
     ) {
         uiState.usage?.takeIf { uiState.isInUse }?.let { usage ->
             item(key = "banner", contentType = "banner") { InUseBanner(usage = usage, modifier = itemModifier) }

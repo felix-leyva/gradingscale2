@@ -5,9 +5,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -21,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeedback
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
@@ -42,31 +41,12 @@ internal fun WeightsPercentageField(
     onFocused: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val textFieldState = rememberTextFieldState(initialText = fieldText)
+    val textFieldState = rememberSyncedTextFieldState(fieldText, onTextChange)
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
-    val latestFieldText by rememberUpdatedState(fieldText)
-    val latestOnTextChange by rememberUpdatedState(onTextChange)
     val latestOnCommit by rememberUpdatedState(onCommit)
     val latestOnFocused by rememberUpdatedState(onFocused)
-
-    LaunchedEffect(fieldText) {
-        if (textFieldState.text.toString() != fieldText) {
-            textFieldState.setTextAndPlaceCursorAtEnd(fieldText)
-        }
-    }
-
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { updated ->
-                if (updated != latestFieldText) {
-                    latestOnTextChange(updated)
-                }
-            }
-    }
 
     LaunchedEffect(interactionSource) {
         snapshotFlow { isFocused }

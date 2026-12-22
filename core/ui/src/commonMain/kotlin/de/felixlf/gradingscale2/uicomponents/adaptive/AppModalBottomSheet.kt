@@ -6,11 +6,25 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+
+/** Longer than the gap between two frames, so a keyboard that slides in or out counts as one change of height. */
+private const val HEIGHT_SETTLED_MILLIS = 100L
 
 /**
  * The one phone sheet window of the app. Exists so the §11 rule "max. height = screen − 24 dp, scroll inside" is
@@ -30,12 +44,32 @@ fun AppModalBottomSheet(
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var height by remember { mutableIntStateOf(0) }
+    KeepSheetAtItsHeight(sheetState = sheetState, height = height)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier.padding(top = maxOf(topInset, AppSheetDefaults.MinTopInset)),
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = modifier
+            .padding(top = maxOf(topInset, AppSheetDefaults.MinTopInset))
+            .onSizeChanged { height = it.height },
+        sheetState = sheetState,
         containerColor = containerColor,
         dragHandle = dragHandle,
         content = content,
     )
+}
+
+/**
+ * Material 3 drops a change of height that arrives in the moment its opening animation ends: the sheet stays where it
+ * was, with its lowest button cut off and no scrim. It happens when the content loads late, for example after the system
+ * stopped the app. So once the height has settled, an open sheet is sent to its position again; mostly it is there.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KeepSheetAtItsHeight(sheetState: SheetState, height: Int) {
+    LaunchedEffect(sheetState, height) {
+        delay(HEIGHT_SETTLED_MILLIS)
+        snapshotFlow { sheetState.isAnimationRunning }.first { isRunning -> !isRunning }
+        if (sheetState.currentValue != SheetValue.Hidden) sheetState.show()
+    }
 }

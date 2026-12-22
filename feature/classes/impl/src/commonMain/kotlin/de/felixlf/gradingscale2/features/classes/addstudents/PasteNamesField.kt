@@ -32,19 +32,20 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_paste_placeholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import org.jetbrains.compose.resources.stringResource
 
 private const val PHONE_MIN_LINES = 4
 private const val PHONE_MAX_LINES = 8
 
 /**
- * "Names, one per line". One-way (plan §8): [initialText] seeds the field once and edits go out through snapshotFlow;
- * nothing is pushed back, because the UIModel never changes the text while the window is open and a state that lags
- * a frame behind would otherwise reset a multi-line edit and jump the caret. The phone field shows 4–8 lines and then
- * scrolls, so the preview stays reachable after a long paste; the desktop field starts at 300 dp, hint included, and
- * grows. The hint is the M3 supporting text, so it is always laid out with the field (however long the paste) and read
- * out with it (plan §8: the box itself is about 264 dp on desktop).
+ * "Names, one per line". One-way (plan §8): [initialText] seeds the field once and every other text goes out. That
+ * includes a text the system restored after it stopped the app: the UIModel starts empty then, and without it the names
+ * would be on screen with no preview and a disabled button. Nothing is pushed back, because the UIModel never changes
+ * the text while the window is open and a state that lags a frame behind would otherwise reset a multi-line edit and
+ * jump the caret. The phone field shows 4–8 lines and then scrolls, so the preview stays reachable after a long paste;
+ * the desktop field starts at 300 dp, hint included, and grows. The hint is the M3 supporting text, so it is always laid
+ * out with the field (however long the paste) and read out with it (plan §8: the box itself is about 264 dp on desktop).
  */
 @Composable
 internal fun PasteNamesField(
@@ -58,8 +59,8 @@ internal fun PasteNamesField(
     val latestOnTextChange by rememberUpdatedState(onTextChange)
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }
+            .dropWhile { it == initialText }
             .distinctUntilChanged()
-            .drop(1)
             .collect { latestOnTextChange(it) }
     }
     val label = stringResource(Res.string.classes_paste_label)
