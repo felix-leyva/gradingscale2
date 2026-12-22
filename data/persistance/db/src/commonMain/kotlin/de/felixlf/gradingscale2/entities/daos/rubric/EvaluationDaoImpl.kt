@@ -64,6 +64,13 @@ internal class EvaluationDaoImpl(
         }
     }
 
+    override suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit> =
+        withContext(dispatcherProvider.io) {
+            Option.catch { rubricQueries.updateEvaluationName(name = name, id = evaluationId) }
+                .filter { updatedRows -> updatedRows > 0L }
+                .map {}
+        }
+
     override suspend fun deleteEvaluation(evaluationId: String): Option<Unit> =
         withContext(dispatcherProvider.io) {
             Option.catch {

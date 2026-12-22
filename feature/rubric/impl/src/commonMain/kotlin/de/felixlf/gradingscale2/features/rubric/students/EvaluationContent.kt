@@ -94,6 +94,16 @@ private fun EvaluationContentStudentsPreview() =
 private fun EvaluationContentStudentsDarkPreview() =
     EvaluationContentPreview(darkTheme = true, uiState = EvaluationPreviewData.evaluation(), layout = CriteriaTreeLayout.Phone)
 
+@Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
+@Composable
+private fun EvaluationContentLeaversHugeFontPreview() =
+    EvaluationContentPreview(darkTheme = false, uiState = EvaluationPreviewData.withLeavers(), layout = CriteriaTreeLayout.Phone)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun EvaluationContentLeaversDarkPreview() =
+    EvaluationContentPreview(darkTheme = true, uiState = EvaluationPreviewData.withLeavers(), layout = CriteriaTreeLayout.Phone)
+
 @Preview(widthDp = 1440, heightDp = 900)
 @Composable
 private fun EvaluationContentDesktopPreview() =

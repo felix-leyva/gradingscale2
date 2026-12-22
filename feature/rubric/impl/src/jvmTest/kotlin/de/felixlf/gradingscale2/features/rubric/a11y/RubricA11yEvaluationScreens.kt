@@ -41,7 +41,7 @@ internal fun rubricA11yEvaluationScreens(): List<RubricA11yScreen> = listOf(
     RubricA11yScreen.desktopDialog("evaluation-delete-dialog", maxWidthDp = 440) { DeleteEvaluation(CriteriaTreeLayout.Desktop) },
 ) + studentScreens(CriteriaTreeLayout.Phone) + studentScreens(CriteriaTreeLayout.Desktop)
 
-/** The read-only roster: as on the boards, a whole class, no students, a long and a missing class name. */
+/** The read-only roster: as on the boards, a whole class, no students, a long and a missing class name; the same with leavers. */
 private fun studentScreens(layout: CriteriaTreeLayout): List<RubricA11yScreen> = with(EvaluationPreviewData) {
     listOf(
         students("", layout, evaluation()),
@@ -49,6 +49,9 @@ private fun studentScreens(layout: CriteriaTreeLayout): List<RubricA11yScreen> =
         students("-empty", layout, evaluation(students = persistentListOf())),
         students("-long-class-name", layout, evaluation(className = LONG_CLASS_NAME)),
         students("-class-unnamed", layout, evaluation(className = "")),
+        students("-leavers", layout, withLeavers()),
+        students("-leavers-long-class-name", layout, withLeavers(className = LONG_CLASS_NAME)),
+        students("-leavers-class-unnamed", layout, withLeavers(className = "")),
     )
 }
 

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
+import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
@@ -44,6 +45,19 @@ class EvaluationProgressSourceTest {
             items,
         )
         assertTrue(items[2].isNameMissing)
+    }
+
+    @Test
+    fun progress_countsGradedLeavers_hidesUngradedOnes_firstIsTheFirstMemberAtoZ() = runTest {
+        val unknown = RosterTestFixtures.evaluation.copy(id = "e0")
+        val onlyHidden = RosterTestFixtures.onlyHiddenLeaver.copy(id = "e2")
+        val items = observe(
+            persistentListOf(unknown, RosterTestFixtures.evaluation, onlyHidden),
+            mapOf("e0" to null, "e1" to RosterTestFixtures.results(), "e2" to RosterTestFixtures.results(onlyHidden)),
+        )
+        assertEquals(listOf(8, 7, 0), items.map { it.studentCount }, "unknown grades: every row counts")
+        assertEquals(listOf(null, 2, 0), items.map { it.doneCount })
+        assertEquals(listOf(RosterTestFixtures.ANNA, RosterTestFixtures.ANNA, null), items.map { it.firstStudentId })
     }
 
     @Test

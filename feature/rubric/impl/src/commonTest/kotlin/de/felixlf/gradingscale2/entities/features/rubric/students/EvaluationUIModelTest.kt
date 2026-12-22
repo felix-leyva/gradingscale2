@@ -38,7 +38,9 @@ class EvaluationUIModelTest {
     private val db = MutableStateFlow<Evaluation?>(evaluation)
     private val shownResults = MutableStateFlow<EvaluationResults?>(results())
 
-    private val renames = mutableListOf<Pair<String, String>>()
+    private data class RenameCall(val evaluationId: String, val name: String)
+
+    private val renames = mutableListOf<RenameCall>()
     private val renameResults = ArrayDeque<Option<Unit>>()
     private val renameGates = ArrayDeque<CompletableDeferred<Unit>>()
     private var deleteGate: CompletableDeferred<Unit>? = null
@@ -56,7 +58,7 @@ class EvaluationUIModelTest {
             getEvaluationResults = { id -> if (id == EVALUATION_ID) shownResults else flowOf(null) },
             renameEvaluation = { id, name ->
                 renameGates.removeFirstOrNull()?.await()
-                renames += id to name
+                renames += RenameCall(id, name)
                 log += "rename"
                 val result = renameResults.removeFirstOrNull() ?: Some(Unit)
                 if (result.isSome()) db.value = db.value?.copy(name = name)
@@ -87,7 +89,7 @@ class EvaluationUIModelTest {
     }
 
     @Test
-    fun load_showsNameClassAndStudentsInStoredOrder() = runTest {
+    fun load_showsNameClassAndStudents() = runTest {
         val state = createSut().uiState.value
         assertFalse(state.isLoading)
         assertFalse(state.isMissing)
@@ -96,6 +98,33 @@ class EvaluationUIModelTest {
         assertEquals("9b", state.className)
         assertEquals(listOf("s1", "s2", "s3", "s4"), state.students.map { it.studentId })
         assertEquals(2, state.doneCount)
+    }
+
+    @Test
+    fun load_mixedRoster_listsMembersThenLeaversWithGrades() = runTest {
+        db.value = RosterTestFixtures.evaluation
+        shownResults.value = RosterTestFixtures.results()
+        val state = createSut().uiState.value
+        assertEquals(RosterTestFixtures.listedIds, state.students.map { it.studentId })
+        assertEquals(2, state.doneCount)
+        assertEquals(RosterTestFixtures.ANNA, state.firstStudentId)
+    }
+
+    /** Only a leaver without grades is stored: "No students yet" and nothing to grade, until they rejoin. */
+    @Test
+    fun onlyAHiddenLeaver_isAnEmptyEvaluation() = runTest {
+        db.value = RosterTestFixtures.onlyHiddenLeaver
+        shownResults.value = RosterTestFixtures.results(RosterTestFixtures.onlyHiddenLeaver)
+        val sut = createSut()
+        assertTrue(sut.uiState.value.students.isEmpty())
+        assertFalse(sut.uiState.value.canStartGrading)
+
+        val rejoined = evaluation.copy(students = rosterOf(Student(RosterTestFixtures.BEN, "Ben Wolf")))
+        db.value = rejoined
+        shownResults.value = RosterTestFixtures.results(rejoined)
+        runCurrent()
+        assertEquals(RosterTestFixtures.BEN, sut.uiState.value.firstStudentId)
+        assertTrue(sut.uiState.value.canStartGrading)
     }
 
     @Test
@@ -120,8 +149,8 @@ class EvaluationUIModelTest {
 
         val state = sut.uiState.value
         assertEquals("10b", state.className)
-        assertEquals(listOf("Anna Becker-Klein", "Jonas Weber", "Lena Hoffmann", "Cem Aydin"), state.students.map { it.name })
-        assertEquals(StudentGradingStatus.NotStarted, state.students.last().status)
+        assertEquals(listOf("Anna Becker-Klein", "Cem Aydin", "Jonas Weber", "Lena Hoffmann"), state.students.map { it.name })
+        assertEquals(StudentGradingStatus.NotStarted, state.students[1].status)
     }
 
     @Test
@@ -142,7 +171,7 @@ class EvaluationUIModelTest {
         val sut = createSut()
         sut.sendCommand(EvaluationCommand.Rename(" Spanish oral exam II "))
         runCurrent()
-        assertEquals(listOf(EVALUATION_ID to " Spanish oral exam II "), renames)
+        assertEquals(listOf(RenameCall(EVALUATION_ID, " Spanish oral exam II ")), renames)
         assertEquals(" Spanish oral exam II ", sut.uiState.value.name)
         assertTrue(snackbars.isEmpty())
         assertTrue(events.isEmpty())
@@ -173,7 +202,7 @@ class EvaluationUIModelTest {
         assertTrue(renames.isEmpty(), "the second rename waits for the first one's lock")
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf("A", "B"), renames.map { it.second })
+        assertEquals(listOf("A", "B"), renames.map { it.name })
         assertEquals("B", sut.uiState.value.name)
     }
 

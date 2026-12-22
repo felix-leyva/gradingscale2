@@ -14,5 +14,8 @@ internal interface EvaluationRepository {
 
     suspend fun upsertEvaluation(evaluation: Evaluation): Option<String>
 
+    /** None when the evaluation is gone; never creates it (EvaluationDao). */
+    suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit>
+
     suspend fun deleteEvaluation(evaluationId: String): Option<Unit>
 }

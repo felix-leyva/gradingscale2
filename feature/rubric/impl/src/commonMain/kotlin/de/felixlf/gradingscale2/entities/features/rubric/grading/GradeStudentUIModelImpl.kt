@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationSnackbars
+import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
@@ -34,7 +35,7 @@ import kotlinx.coroutines.flow.update
  * written at once through [GradeWriter]); rules live in GradingSheetTransitions, PendingGrades, StudentCycle and
  * GradeStudentUIStateBuilder. Stored evaluation and results are stateIn flows shared with uiState, so sendCommand reads
  * them synchronously (#21 pattern). Switching students happens in place (OQ-7): the route's student is only the start.
- * Auto-advance and "Swap axes" are RememberedToggles. The size (~165 lines) is accepted as in #22: what remains is
+ * Auto-advance and "Swap axes" are RememberedToggles. The size (~175 lines) is accepted as in #22: what remains is
  * command routing over the three MutableStateFlows that the write and student commands share.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -124,10 +125,13 @@ internal class GradeStudentUIModelImpl(
         sheet.value = null
     }
 
+    /** Through the list the pickers show, the open student included, so the step starts where they stand in it. */
     private fun stepStudent(step: Int) {
-        val studentIds = loadedResults()?.evaluation?.students?.map { it.student.id }?.toImmutableList() ?: return
+        val results = loadedResults() ?: return
+        val current = selectedStudentId.value
+        val studentIds = StudentStatusItems.of(results.evaluation, results, keepStudentId = current).map { it.studentId }.toImmutableList()
         if (studentIds.size < 2) return
-        selectedStudentId.value = StudentCycle.neighbour(studentIds, selectedStudentId.value.orEmpty(), step)
+        selectedStudentId.value = StudentCycle.neighbour(studentIds, current.orEmpty(), step)
         sheet.value = null
     }
 

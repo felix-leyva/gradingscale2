@@ -31,6 +31,9 @@ internal class EvaluationRepositoryImpl(
         evaluation.id
     }
 
+    override suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit> =
+        evaluationDao.renameEvaluation(evaluationId, name)
+
     override suspend fun deleteEvaluation(evaluationId: String): Option<Unit> =
         evaluationDao.deleteEvaluation(evaluationId)
 }

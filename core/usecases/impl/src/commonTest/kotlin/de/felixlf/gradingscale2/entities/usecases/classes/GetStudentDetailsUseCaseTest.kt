@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Com
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.schoolClass
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.zoe
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,6 +89,30 @@ class GetStudentDetailsUseCaseTest {
             assertEquals("Essay", noScale.rubricName)
             assertNull(noScale.status)
             assertEquals(false, noScale.hasGrades)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun student_details_skip_evaluation_left_without_grades() = runTest {
+        val harness = ClassesTestHarness(this)
+        seed(harness)
+        harness.state.snapshot.update { current ->
+            current.copy(
+                evaluations = persistentListOf(
+                    evaluation("ungraded-leaver", nineB.id, RosterStudent(anna), RosterStudent(lena, leftClass = true)),
+                    evaluation("graded-leaver", nineB.id, RosterStudent(lena, leftClass = true)),
+                    evaluation("unknown-leaver", nineB.id, RosterStudent(lena, leftClass = true), rubricId = noScaleRubric.id),
+                    evaluation("ungraded-member", nineB.id, RosterStudent(lena)),
+                ),
+                grades = persistentListOf(grade("ungraded-leaver", anna), grade("graded-leaver", lena)),
+            )
+        }
+
+        harness.getStudentDetails(lena.id).test {
+            val details = assertNotNull(awaitItem())
+            assertEquals(listOf("graded-leaver", "unknown-leaver", "ungraded-member"), details.evaluations.map { it.evaluationId })
+            assertEquals(1, details.gradedEvaluationCount)
             cancelAndIgnoreRemainingEvents()
         }
     }

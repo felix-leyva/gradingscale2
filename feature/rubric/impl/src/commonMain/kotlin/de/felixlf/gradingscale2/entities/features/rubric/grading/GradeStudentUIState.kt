@@ -23,8 +23,9 @@ internal data class GradeStudentUIState(
     val studentId: String? = null,
     /** null = the student is not (or no longer) in the evaluation, incl. an evaluation without students. */
     val studentName: String? = null,
-    /** 1-based position in the evaluation; 0 when [studentName] is null. */
+    /** 1-based position in [students]; 0 when [studentName] is null. */
     val position: Int = 0,
+    /** In RosterOrder, which Previous / Next follow too; a leaver without a grade is listed only while they are open. */
     val students: ImmutableList<StudentStatusItem> = persistentListOf(),
     val criteria: ImmutableList<GradingCriterionItem> = persistentListOf(),
     val result: GradingResultSummary? = null,

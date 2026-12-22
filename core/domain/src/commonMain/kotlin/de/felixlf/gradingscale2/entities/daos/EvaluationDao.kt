@@ -24,5 +24,8 @@ interface EvaluationDao {
      */
     suspend fun upsertEvaluation(evaluation: Evaluation): Option<Unit>
 
+    /** Update only: None when the evaluation is gone, so a rename racing a delete never creates it again. */
+    suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit>
+
     suspend fun deleteEvaluation(evaluationId: String): Option<Unit>
 }

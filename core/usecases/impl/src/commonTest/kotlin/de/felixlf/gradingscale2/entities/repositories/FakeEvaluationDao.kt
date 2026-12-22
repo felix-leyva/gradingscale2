@@ -53,6 +53,17 @@ internal class FakeEvaluationDao(
         }
     }
 
+    override suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit> = option {
+        state.writes += "renameEvaluation"
+        ensure(!state.shouldFail)
+        ensure(state.snapshot.value.evaluations.any { it.id == evaluationId })
+        state.snapshot.update { current ->
+            current.copy(
+                evaluations = current.evaluations.map { if (it.id == evaluationId) it.copy(name = name) else it }.toImmutableList(),
+            )
+        }
+    }
+
     override suspend fun deleteEvaluation(evaluationId: String): Option<Unit> = option {
         state.writes += "deleteEvaluation"
         ensure(!state.shouldFail)

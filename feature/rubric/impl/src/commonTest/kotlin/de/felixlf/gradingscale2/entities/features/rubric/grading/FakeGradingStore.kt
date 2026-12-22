@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
@@ -14,9 +15,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * when [reflectWrites] (else the test calls [emit], modelling the SQL notification arriving later). [gate] makes the
  * next write suspend until the test completes it; [outcome] answers the others.
  */
-internal class FakeGradingStore(initial: List<CriterionGrade> = GradingTestFixtures.boardGrades) {
+internal class FakeGradingStore(
+    initial: List<CriterionGrade> = GradingTestFixtures.boardGrades,
+    var evaluation: Evaluation = GradingTestFixtures.evaluation,
+) {
     val grades = MutableStateFlow(initial)
-    val results = MutableStateFlow<EvaluationResults?>(GradingTestFixtures.results(initial))
+    val results = MutableStateFlow<EvaluationResults?>(GradingTestFixtures.results(initial, evaluation = evaluation))
     var reflectWrites = true
     var outcome: Option<Unit> = Some(Unit)
     val setCalls = mutableListOf<CriterionGrade>()
@@ -36,7 +40,7 @@ internal class FakeGradingStore(initial: List<CriterionGrade> = GradingTestFixtu
     fun gate(): CompletableDeferred<Option<Unit>> = CompletableDeferred<Option<Unit>>().also(gates::addLast)
 
     fun emit() {
-        results.value = GradingTestFixtures.results(grades.value)
+        results.value = GradingTestFixtures.results(grades.value, evaluation = evaluation)
     }
 
     private suspend fun finish(apply: () -> Unit): Option<Unit> {

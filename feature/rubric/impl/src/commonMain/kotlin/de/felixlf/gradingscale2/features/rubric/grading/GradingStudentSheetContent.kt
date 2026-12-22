@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -16,14 +15,16 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.features.rubric.components.StudentStatusRow
+import de.felixlf.gradingscale2.features.rubric.components.rosterStudentItems
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
 import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentsDoneText
 import de.felixlf.gradingscale2.theme.AppTheme
 
 /**
- * Body of the student sheet (board lines 147–168): "Class 9b" (the evaluation name without a group), "2 of 6 students
- * done", and #21's student rows with the current one in the amber container. Scrolls for large classes.
+ * Body of the student sheet (board lines 147–168): "Class 9b" (the evaluation name for a class without one), "2 of 6
+ * students done", and #21's student rows with the current one in the amber container, those who left the class last under
+ * "No longer in 9b". Scrolls for large classes.
  */
 @Composable
 internal fun GradingStudentSheetContent(
@@ -42,7 +43,7 @@ internal fun GradingStudentSheetContent(
             contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            items(uiState.students, key = { it.studentId }, contentType = { "student" }) { item ->
+            rosterStudentItems(uiState.students, uiState.className) { item ->
                 StudentStatusRow(
                     item = item,
                     onClick = { onCommand(GradeStudentCommand.SelectStudent(item.studentId)) },
@@ -55,9 +56,12 @@ internal fun GradingStudentSheetContent(
 }
 
 @Composable
-private fun GradingStudentSheetPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun GradingStudentSheetPreview(
+    darkTheme: Boolean,
+    uiState: GradeStudentUIState = GradingPreviewData.lena,
+) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        GradingStudentSheetContent(uiState = GradingPreviewData.lena, onCommand = {})
+        GradingStudentSheetContent(uiState = uiState, onCommand = {})
     }
 }
 
@@ -68,3 +72,18 @@ private fun GradingStudentSheetLightPreview() = GradingStudentSheetPreview(darkT
 @Preview(widthDp = 390, heightDp = 480)
 @Composable
 private fun GradingStudentSheetDarkPreview() = GradingStudentSheetPreview(darkTheme = true)
+
+@Preview(widthDp = 390, heightDp = 640)
+@Composable
+private fun GradingStudentSheetLeaversLightPreview() =
+    GradingStudentSheetPreview(darkTheme = false, uiState = GradingPreviewData.withLeavers)
+
+@Preview(widthDp = 390, heightDp = 640)
+@Composable
+private fun GradingStudentSheetLeaversDarkPreview() =
+    GradingStudentSheetPreview(darkTheme = true, uiState = GradingPreviewData.withLeavers)
+
+@Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
+@Composable
+private fun GradingStudentSheetLeaversHugeFontPreview() =
+    GradingStudentSheetPreview(darkTheme = false, uiState = GradingPreviewData.withLeavers)

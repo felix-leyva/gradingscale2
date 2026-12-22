@@ -249,6 +249,28 @@ internal abstract class ClassesDaosContract {
     }
 
     @Test
+    fun rename_evaluation_changes_only_the_name_and_never_creates_one() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+        assertTrue(classDao.upsertClass(class9b(anna)).isSome())
+        val before = assertNotNull(evaluationDao.getEvaluationById("e1").first())
+        val others = evaluationDao.getAllEvaluations().first().filterNot { it.id == "e1" }
+
+        assertTrue(evaluationDao.renameEvaluation("e1", "Renamed").isSome())
+
+        assertEquals(before.copy(name = "Renamed"), evaluationDao.getEvaluationById("e1").first(), "the leaver's row stays")
+        assertEquals(listOf(grade("e1", ben)), gradeDao.getGradesForEvaluation("e1").first())
+        assertEquals(others, evaluationDao.getAllEvaluations().first().filterNot { it.id == "e1" })
+        assertTrue(evaluationDao.renameEvaluation("e1", "Renamed").isSome(), "the same name again is no failure")
+        assertTrue(evaluationDao.renameEvaluation("e1", "").isSome())
+        assertEquals("", evaluationDao.getEvaluationById("e1").first()?.name)
+
+        assertTrue(evaluationDao.deleteEvaluation("e1").isSome())
+        assertTrue(evaluationDao.renameEvaluation("e1", "Back again").isNone())
+        assertTrue(evaluationDao.renameEvaluation("missing", "A").isNone())
+        assertEquals(others, evaluationDao.getAllEvaluations().first())
+    }
+
+    @Test
     fun round_trip_students_classes_evaluations_grades() = withSeeded {
         assertTrue(
             classDao.upsertClass(

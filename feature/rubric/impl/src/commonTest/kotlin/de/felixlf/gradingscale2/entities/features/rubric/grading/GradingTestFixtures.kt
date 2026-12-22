@@ -31,7 +31,6 @@ internal object GradingTestFixtures {
     const val JONAS = "s2"
     const val LENA = "s3"
     const val PAUL = "s4"
-    const val EMRE = "s6"
 
     val german: GradeScale = EvaluationTestFixtures.germanScale
 

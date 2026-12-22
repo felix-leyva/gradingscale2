@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_create_failed
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RosterOrder
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
@@ -108,10 +109,13 @@ internal class EvaluationListUIModelImpl(
         }
     }
 
-    /** The write fills the roster from the class, so it is read back; bounded, so the form can never hang on it. */
+    /**
+     * The write fills the roster from the class, so it is read back; bounded, so the form can never hang on it. First in
+     * the order grading uses (no grades yet, and nobody has left).
+     */
     private suspend fun firstStudentIdOf(evaluationId: String): String? = withTimeoutOrNull(ROSTER_TIMEOUT_MILLIS) {
         getEvaluation(evaluationId).filterNotNull().first()
-    }?.students?.firstOrNull()?.student?.id
+    }?.let { RosterOrder.of(it.students, gradedStudentIds = null) }?.firstOrNull()?.student?.id
 
     /** UNDISPATCHED: the use case hands the message to its app-lived scope before this call returns. */
     private fun launchCreateFailedSnackbar() {

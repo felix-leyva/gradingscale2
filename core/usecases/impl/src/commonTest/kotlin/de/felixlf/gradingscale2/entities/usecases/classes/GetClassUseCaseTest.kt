@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Com
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.schoolClass
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.zoe
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -82,6 +83,33 @@ class GetClassUseCaseTest {
             assertEquals(ClassEvaluation(harness.storedEvaluation("e3"), null, completedCount = null), noRubric)
             assertEquals(3, details.evaluationCount)
             assertEquals(true, details.isUsed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Lena left with grades and counts; Mia left without any, so the card counts neither her nor her row. */
+    @Test
+    fun class_card_roster_count_hides_ungraded_leavers() = runTest {
+        val harness = ClassesTestHarness(this)
+        seed(harness)
+        val leavers = listOf(lena, mia).map { RosterStudent(it, leftClass = true) }
+        val roster = (leavers + RosterStudent(anna) + RosterStudent(jonas)).toTypedArray()
+        harness.state.snapshot.update {
+            it.copy(
+                evaluations = persistentListOf(
+                    evaluation("e1", nineB.id, *roster),
+                    evaluation("e2", nineB.id, *roster, rubricId = noScaleRubric.id),
+                    evaluation("e4", nineB.id, RosterStudent(mia, leftClass = true)),
+                ),
+            )
+        }
+
+        harness.getClass(nineB.id).test {
+            val (known, unknown, onlyHidden) = assertNotNull(awaitItem()).evaluations
+            assertEquals(2 to 3, known.completedCount to known.rosterCount, "Anna and Lena done, Jonas in progress")
+            assertEquals(null to 4, unknown.completedCount to unknown.rosterCount, "no scale: every row counts")
+            assertEquals(0 to 0, onlyHidden.completedCount to onlyHidden.rosterCount)
+            assertEquals(4, known.evaluation.students.size, "hidden, not deleted")
             cancelAndIgnoreRemainingEvents()
         }
     }
