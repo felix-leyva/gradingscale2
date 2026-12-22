@@ -105,7 +105,7 @@ internal abstract class ClassesDaosContract {
     }
 
     @Test
-    fun add_back_clears_left_class_and_reinserts_elsewhere() = withSeeded {
+    fun add_back_clears_left_class_and_joins_the_class_last_but_rosters_in_creation_order() = withSeeded {
         assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
         assertTrue(classDao.upsertClass(class9b(anna)).isSome())
         assertTrue(classDao.upsertClass(class9b(anna, cem), listOf(cem)).isSome())
@@ -113,9 +113,37 @@ internal abstract class ClassesDaosContract {
         assertTrue(classDao.upsertClass(class9b(anna, cem, ben)).isSome())
 
         assertEquals(current(anna, ben, cem), roster("e1"))
-        assertEquals(current(anna, cem, ben), roster("e2"))
+        assertEquals(current(anna, ben, cem), roster("e2"), "creation order, although Ben's row is the newest")
         assertEquals(listOf(grade("e1", ben)), gradeDao.getGradesForEvaluation("e1").first())
         assertEquals(listOf("anna", "cem", "ben"), members("class-9b"))
+    }
+
+    /** Rosters come oldest student first, like the class screen, so exact namesakes are in the same order everywhere. */
+    @Test
+    fun roster_isInCreationOrder() = withSeeded {
+        assertTrue(studentDao.upsertStudents(listOf(cem)).isSome())
+        assertTrue(seedClass("class-10a", "10a", cem, ben, anna).isSome())
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e10", "r2", "Joined last to first", classId = "class-10a")).isSome())
+        val expected = current(anna, ben, cem)
+
+        assertEquals(listOf("cem", "ben", "anna"), members("class-10a"), "the class keeps the order of joining")
+        assertEquals(expected, roster("e10"))
+        assertEquals(expected, evaluationDao.getEvaluationsByRubricId("r2").first().single().students)
+        assertEquals(expected, evaluationDao.getAllEvaluations().first().single { it.id == "e10" }.students)
+
+        assertTrue(studentDao.upsertStudents(listOf(anna.copy(name = "Anna B."))).isSome())
+        assertEquals(listOf("anna", "ben", "cem"), roster("e10").map { it.student.id }, "a rename keeps the place")
+    }
+
+    @Test
+    fun evaluationWithoutStudents_isReturned() = withSeeded {
+        assertTrue(seedClass("class-empty", "Empty").isSome())
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e0", "r2", "Nobody", classId = "class-empty")).isSome())
+        val expected = Evaluation("e0", "r2", "Nobody", "class-empty", "Empty")
+
+        assertEquals(expected, evaluationDao.getEvaluationById("e0").first())
+        assertEquals(listOf(expected), evaluationDao.getEvaluationsByRubricId("r2").first())
+        assertEquals(expected, evaluationDao.getAllEvaluations().first().last())
     }
 
     @Test

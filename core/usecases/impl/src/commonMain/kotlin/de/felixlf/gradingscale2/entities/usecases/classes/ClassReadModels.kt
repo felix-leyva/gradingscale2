@@ -19,12 +19,11 @@ internal object ClassReadModels {
         students: ImmutableList<Student>,
         evaluations: ImmutableList<Evaluation>,
     ): ImmutableList<ClassSummary> {
-        val studentsById = students.associateBy { it.id }
         val evaluationCounts = evaluations.groupingBy { it.classId }.eachCount()
         return StudentClassIndex.sortedClasses(classes).map { schoolClass ->
             ClassSummary(
                 schoolClass = schoolClass,
-                students = StudentClassIndex.sortedStudents(schoolClass.studentIds.mapNotNull(studentsById::get).toImmutableList()),
+                students = StudentClassIndex.sortedStudents(studentsOf(schoolClass, students)),
                 evaluationCount = evaluationCounts[schoolClass.id] ?: 0,
             )
         }.toImmutableList()
@@ -34,10 +33,7 @@ internal object ClassReadModels {
         schoolClass: SchoolClass,
         students: ImmutableList<Student>,
         classes: ImmutableList<SchoolClass>,
-    ): ImmutableList<StudentWithClasses> {
-        val memberIds = schoolClass.studentIds.toSet()
-        return StudentClassIndex.studentsWithClasses(students.filter { it.id in memberIds }.toImmutableList(), classes)
-    }
+    ): ImmutableList<StudentWithClasses> = StudentClassIndex.studentsWithClasses(studentsOf(schoolClass, students), classes)
 
     /**
      * Completed = roster students whose status is Complete; null without results, so no wrong "0 of 6" (OQ-8). The roster
@@ -77,6 +73,12 @@ internal object ClassReadModels {
     /** Evaluations with at least one stored grade of the student: one rule for details, confirmation and undo. */
     fun gradedEvaluationCount(grades: ImmutableList<CriterionGrade>, studentId: String): Int =
         grades.filter { it.studentId == studentId }.map { it.evaluationId }.distinct().size
+
+    /** In the order of [students] (oldest first), not of joining, so exact namesakes are listed alike on every screen. */
+    private fun studentsOf(schoolClass: SchoolClass, students: ImmutableList<Student>): ImmutableList<Student> {
+        val memberIds = schoolClass.studentIds.toSet()
+        return students.filter { it.id in memberIds }.toImmutableList()
+    }
 
     private fun rubricName(rubrics: ImmutableList<Rubric>, rubricId: String): String? = rubrics.firstOrNull { it.id == rubricId }?.name
 }

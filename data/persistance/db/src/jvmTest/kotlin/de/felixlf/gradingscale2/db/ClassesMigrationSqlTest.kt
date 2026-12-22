@@ -33,7 +33,7 @@ class ClassesMigrationSqlTest {
 
             assertEquals(5L, driver.queryLong("PRAGMA user_version"))
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
-            assertMigratedFixture(SqlClassesDaosFactory.create(driver, initializeSchema = false))
+            assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
     }
 
@@ -47,7 +47,7 @@ class ClassesMigrationSqlTest {
 
             driver.execute(null, "PRAGMA foreign_keys = ON", 0).await()
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
-            assertMigratedFixture(SqlClassesDaosFactory.create(driver, initializeSchema = false))
+            assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
     }
 
@@ -124,19 +124,30 @@ class ClassesMigrationSqlTest {
         }
     }
 
-    private suspend fun assertMigratedFixture(daos: ClassesDaos) {
+    private suspend fun assertMigratedFixture(driver: JdbcSqliteDriver, daos: ClassesDaos) {
         assertEquals(LegacyClassesFixture.expectedClasses, daos.classDao.getAllClasses().first())
         assertEquals(LegacyClassesFixture.expectedStudents, daos.studentDao.getAllStudents().first())
         val evaluations = daos.evaluationDao.getAllEvaluations().first()
         assertEquals(LegacyClassesFixture.expectedClassIdByEvaluation, evaluations.associate { it.id to it.classId })
         assertEquals(
             LegacyClassesFixture.expectedRosters,
-            evaluations.associate { it.id to it.students.map { roster -> roster.student.id } },
+            evaluations.associate { it.id to driver.studentIdsByPosition(it.id) },
+        )
+        assertEquals(
+            LegacyClassesFixture.expectedRosters.mapValues { (_, studentIds) ->
+                LegacyClassesFixture.expectedStudents.filter { it.id in studentIds }
+            },
+            evaluations.associate { it.id to it.students.map { roster -> roster.student } },
         )
         assertTrue(evaluations.flatMap { it.students }.none { it.leftClass })
         assertEquals(listOf("Ne1", "Ne2", "Ne3", "Ne4", "Ne5", "Ne6"), evaluations.map { it.name })
         assertEquals(LegacyClassesFixture.expectedGrades, daos.gradeDao.getGradesForEvaluations(evaluations.map { it.id }).first())
     }
+
+    /** Read from the table, because the DAO returns rosters in creation order, not by the migrated positions. */
+    private suspend fun JdbcSqliteDriver.studentIdsByPosition(evaluationId: String): List<String?> =
+        queryRows("SELECT student_id FROM evaluation_student WHERE evaluation_id = '$evaluationId' ORDER BY position", columns = 1)
+            .map { it.single() }
 
     /** Column, foreign-key and index shape; raw sqlite_master SQL is not compared because RENAME rewrites it. */
     private suspend fun JdbcSqliteDriver.schemaOf(table: String): List<List<String?>> {

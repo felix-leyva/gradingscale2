@@ -10,7 +10,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Joins students with the classes they are in. Every list the class use cases return is sorted here with NameOrder
- * (stable, so exact namesakes keep storage order = oldest first), so "A–Z" is defined once (OQ-3).
+ * (stable, so exact namesakes stay oldest first when the input is in storage order, as in every evaluation), so "A–Z"
+ * is defined once (OQ-3).
  */
 internal object StudentClassIndex {
     private val studentsByName: Comparator<Student> = compareBy(NameOrder) { it.name }

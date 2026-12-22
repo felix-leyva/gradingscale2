@@ -10,21 +10,22 @@ import kotlinx.collections.immutable.toPersistentList
 
 /**
  * Joins normalized evaluations with their class and student names, like the SQL backend's evaluation queries, so a
- * class or student rename shows in every evaluation of the next snapshot.
+ * class or student rename shows in every evaluation of the next snapshot. The roster is in the order of the student
+ * list (oldest first), also like the SQL backend.
  */
 internal object EvaluationStoreReader {
     fun evaluations(data: RubricStoreData, filter: (StoredEvaluation) -> Boolean): ImmutableList<Evaluation> {
         val classNamesById = data.classes.associate { it.id to it.name }
-        val studentsById = data.students.associateBy { it.id }
         return data.evaluations.filter(filter).map { stored ->
+            val entriesByStudentId = stored.roster.associateBy { it.studentId }
             Evaluation(
                 id = stored.id,
                 rubricId = stored.rubricId,
                 name = stored.name,
                 classId = stored.classId,
                 className = classNamesById[stored.classId].orEmpty(),
-                students = stored.roster
-                    .mapNotNull { entry -> studentsById[entry.studentId]?.let { RosterStudent(it, entry.leftClass) } }
+                students = data.students
+                    .mapNotNull { student -> entriesByStudentId[student.id]?.let { RosterStudent(student, it.leftClass) } }
                     .toPersistentList(),
             )
         }.toImmutableList()

@@ -279,7 +279,7 @@ class RubricWebDaosTest {
         assertTrue(h.gradeDao.upsertCriterionGrade(gFluency).isSome())
         assertTrue(h.daos.seedClass(ClassesDaos.ownClassId("ev-1"), "", Student("st-1", "Lena")).isSome())
         assertEquals(
-            listOf("st-1" to false, "st-2" to true),
+            listOf("st-2" to true, "st-1" to false),
             h.evaluationDao.getEvaluationById("ev-1").first()?.students?.map { it.student.id to it.leftClass },
         )
         assertEquals(setOf(gRange, gFluency), h.gradeDao.getGradesForEvaluation("ev-1").first().toSet())

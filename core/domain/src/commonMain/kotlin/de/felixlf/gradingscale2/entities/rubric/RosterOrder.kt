@@ -8,8 +8,8 @@ import kotlinx.collections.immutable.toImmutableList
 /**
  * One order for every roster list (details, student pickers, Previous / Next, position, first student, counts): the
  * class's members A–Z by [NameOrder], as in the class (§5.1), then students who left it A–Z, so "No longer in 9b" is one
- * block at the end (§5.5). Exact namesakes keep the roster's stored order, so they may be listed in another order than on
- * the class screen.
+ * block at the end (§5.5). Exact namesakes keep the order of the roster, which is read oldest student first, so they are
+ * in the same order as on the class screen.
  */
 object RosterOrder {
     private val membersFirstByName: Comparator<RosterStudent> =
