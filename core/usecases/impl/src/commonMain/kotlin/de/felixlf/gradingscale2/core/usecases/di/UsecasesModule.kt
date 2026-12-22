@@ -108,8 +108,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUse
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
@@ -204,7 +202,6 @@ val usecasesModule = module {
     single<UpsertEvaluationUseCaseImpl>() bind UpsertEvaluationUseCase::class
     single<DeleteEvaluationUseCaseImpl>() bind DeleteEvaluationUseCase::class
     single<EditEvaluationUseCaseImpl>() bind EditEvaluationUseCase::class
-    single<CreateEvaluationForGroupUseCaseImpl>() bind CreateEvaluationForGroupUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
 
     // Class and student use cases

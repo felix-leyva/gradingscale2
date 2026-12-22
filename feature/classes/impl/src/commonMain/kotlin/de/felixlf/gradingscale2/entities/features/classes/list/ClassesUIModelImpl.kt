@@ -39,7 +39,7 @@ internal class ClassesUIModelImpl(
         when (command) {
             is ClassesCommand.Select -> local.update { it.copy(requestedSelection = command.selection) }
             is ClassesCommand.SelectNextActive -> selectNextActive(command.excludingClassId)
-            is ClassesCommand.CreateClass -> create(command.name, command.copyFromClassId)
+            is ClassesCommand.CreateClass -> create(command)
         }
     }
 
@@ -48,12 +48,12 @@ internal class ClassesUIModelImpl(
         local.update { it.copy(requestedSelection = ClassesUIStateBuilder.nextActive(excludingClassId, classes)) }
     }
 
-    private fun create(name: String, copyFromClassId: String?) {
+    private fun create(command: ClassesCommand.CreateClass) {
         if (local.value.isCreating) return
         local.update { it.copy(isCreating = true) }
         val copySources = CopySourceOptions.of(stored.value?.classes.orEmpty())
         scope.launch {
-            classCreator.create(name, copyFromClassId, copySources).onSome { newId ->
+            classCreator.create(command.name, command.copyFromClassId, copySources, command.announce).onSome { newId ->
                 local.update { it.copy(requestedSelection = ClassesSelection.Class(newId)) }
                 events.send(ClassesUIEvent.ClassCreated(newId))
             }

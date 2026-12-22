@@ -48,7 +48,10 @@ internal fun EvaluationListRow(
         color = MaterialTheme.rubricColors.raisedCard,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = name,
@@ -56,7 +59,7 @@ internal fun EvaluationListRow(
                     color = if (item.isNameMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = evaluationSubtitle(item.groupName, item.studentCount, item.doneCount),
+                    text = evaluationSubtitle(item.className, item.studentCount, item.doneCount),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

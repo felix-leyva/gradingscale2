@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.features.rubric.a11y.RubricA11yScreen
 import de.felixlf.gradingscale2.features.rubric.a11y.rubricA11yEditorScreens
 import de.felixlf.gradingscale2.features.rubric.a11y.rubricA11yEvaluationScreens
 import de.felixlf.gradingscale2.features.rubric.a11y.rubricA11yGradingScreens
+import de.felixlf.gradingscale2.features.rubric.a11y.rubricA11yNewEvaluationScreens
 import de.felixlf.gradingscale2.features.rubric.a11y.rubricA11yWizardScreens
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewOutputResolver
@@ -22,7 +23,8 @@ class RubricA11yPreviewRenderTest {
 
     @Test
     fun renderMatrix() {
-        val screens = rubricA11yWizardScreens() + rubricA11yEditorScreens() + rubricA11yEvaluationScreens() + rubricA11yGradingScreens()
+        val screens = rubricA11yWizardScreens() + rubricA11yEditorScreens() + rubricA11yEvaluationScreens() +
+            rubricA11yNewEvaluationScreens() + rubricA11yGradingScreens()
 
         val renderedFiles = ComposePreviewRenderer.renderIfEnabled(subdir = "issue-24") {
             screens.forEach { screen -> screen.renderEachVariant { config, content -> render(config, content) } }

@@ -11,8 +11,8 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.CreateEvaluationForGroupUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
@@ -44,12 +45,13 @@ internal val evaluationFeatureModule = module {
     viewModel<EvaluationViewModel>()
     viewModel<GradeStudentViewModel>()
     single<EvaluationListScreenEntry> {
-        EvaluationListScreenEntry { rubricId, modifier, onBack, onOpenEvaluation, onStartGrading ->
+        EvaluationListScreenEntry { rubricId, modifier, onBack, onOpenEvaluation, onStartGrading, newClassWindow ->
             EvaluationListScreen(
                 rubricId = rubricId,
                 onBack = onBack,
                 onOpenEvaluation = onOpenEvaluation,
                 onStartGrading = onStartGrading,
+                newClassWindow = newClassWindow,
                 modifier = modifier,
             )
         }
@@ -71,14 +73,18 @@ private fun provideEvaluationListUIModel(
     getRubric: GetRubricUseCase,
     getEvaluationsForRubric: GetEvaluationsForRubricUseCase,
     getEvaluationResults: GetEvaluationResultsUseCase,
-    createEvaluationForGroup: CreateEvaluationForGroupUseCase,
+    getClasses: GetClassesUseCase,
+    upsertEvaluation: UpsertEvaluationUseCase,
+    getEvaluation: GetEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
     getEvaluationsForRubric = getEvaluationsForRubric,
     getEvaluationResults = getEvaluationResults,
-    createEvaluationForGroup = createEvaluationForGroup,
+    getClasses = getClasses,
+    upsertEvaluation = upsertEvaluation,
+    getEvaluation = getEvaluation,
     showSnackbar = showSnackbar,
 )
 

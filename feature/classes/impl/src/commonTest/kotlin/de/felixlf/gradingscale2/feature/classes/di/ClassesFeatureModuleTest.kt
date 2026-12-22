@@ -31,6 +31,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.features.classes.components.ComposeClassesTexts
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
@@ -82,6 +83,7 @@ class ClassesFeatureModuleTest {
         koin.get<ClassMemberActions>()
         koin.get<ClassLifecycleActions>()
         koin.get<StudentActions>()
+        koin.get<NewClassWindowEntry>()
         val list = koin.get<ClassesUIModel>()
         val first = koin.get<ClassUIModel>()
         val second = koin.get<ClassUIModel>()

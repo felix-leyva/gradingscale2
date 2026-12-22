@@ -18,9 +18,12 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -37,7 +40,7 @@ class ClassesUIModelTest {
     private val snackbars = mutableListOf<RecordedSnackbar>()
     private val events = mutableListOf<ClassesUIEvent>()
 
-    private fun TestScope.createSut(): ClassesUIModelImpl {
+    private fun TestScope.createSut(keepSubscribed: Boolean = true): ClassesUIModelImpl {
         val creator = ClassCreator(
             createClass = { name, copyFrom ->
                 createGate?.await()
@@ -54,7 +57,7 @@ class ClassesUIModelTest {
             getStudents = { MutableStateFlow(students()) },
             classCreator = creator,
         )
-        backgroundScope.launch { sut.uiState.collect {} }
+        if (keepSubscribed) backgroundScope.launch { sut.uiState.collect {} }
         backgroundScope.launch { sut.eventFlow().collect { events += it } }
         runCurrent()
         return sut
@@ -135,5 +138,51 @@ class ClassesUIModelTest {
         assertTrue(events.isEmpty())
         assertFalse(sut.uiState.value.isCreating)
         assertEquals(ClassesSelection.Class("9b"), sut.uiState.value.selection)
+    }
+
+    @Test
+    fun create_withoutAnnounce_eventButNoSnackbar() = runTest {
+        val sut = createSut()
+        sut.sendCommand(ClassesCommand.CreateClass("10b", null, announce = false))
+        runCurrent()
+
+        assertEquals(listOf<ClassesUIEvent>(ClassesUIEvent.ClassCreated("10b")), events)
+        assertTrue(snackbars.isEmpty())
+    }
+
+    /** NewClassWindow relies on it: once isCreating is false, the event was delivered or waits in the channel. */
+    @Test
+    fun create_sendsEvent_beforeIsCreatingEnds() = runTest {
+        val gate = CompletableDeferred<Unit>().also { createGate = it }
+        val sut = createSut()
+        sut.sendCommand(ClassesCommand.CreateClass("10b", null, announce = false))
+        runCurrent()
+        assertTrue(sut.uiState.value.isCreating)
+        val eventsWhenDone = backgroundScope.async {
+            sut.uiState.first { !it.isCreating }
+            events.size
+        }
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(1, eventsWhenDone.await())
+    }
+
+    /** A window over the list must survive an app switch of more than the 5 s stop timeout: no Loading in between. */
+    @Test
+    fun uiState_resubscribedAfterLongBackground_startsWithTheLastState() = runTest {
+        val sut = createSut(keepSubscribed = false)
+        val firstVisit = backgroundScope.launch { sut.uiState.collect {} }
+        runCurrent()
+        val shown = sut.uiState.value
+        assertFalse(shown.isLoading)
+        firstVisit.cancel()
+        advanceTimeBy(11_000)
+        runCurrent()
+
+        val seenAgain = mutableListOf<ClassesUIState>()
+        backgroundScope.launch { sut.uiState.collect { seenAgain += it } }
+        runCurrent()
+        assertEquals(listOf(shown), seenAgain)
     }
 }
