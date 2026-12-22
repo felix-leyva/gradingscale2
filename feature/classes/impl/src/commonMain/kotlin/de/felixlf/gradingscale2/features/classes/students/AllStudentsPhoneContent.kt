@@ -3,8 +3,6 @@ package de.felixlf.gradingscale2.features.classes.students
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCommand
@@ -47,15 +44,8 @@ internal fun AllStudentsPhoneContent(
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
         if (!uiState.isLoading) {
-            val layoutDirection = LocalLayoutDirection.current
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                    top = innerPadding.calculateTopPadding() + 16.dp,
-                    end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                    bottom = innerPadding.calculateBottomPadding() + 16.dp,
-                ),
-            ) {
+            // Between the bars, not behind them: rows would show through the header.
+            LazyColumn(modifier = Modifier.padding(innerPadding), contentPadding = PaddingValues(16.dp)) {
                 item(key = "search", contentType = "search") {
                     StudentSearchField(query = uiState.query, onQueryChange = { onCommand(AllStudentsCommand.Search(it)) })
                 }

@@ -24,10 +24,9 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The phone Students card (boards 52/53/56) as lazy items: heading, one item per member, then the quick add (field,
- * the suggestions group with the new-student row, hint). The card and the raised list inside it are drawn per item
- * (cardSegment), so every member stays its own lazy item and the field keeps its key and focus while suggestions come
- * and go. Member keys are prefixed ("member-").
+ * The phone Students card (boards 52/53/56) as lazy items: heading, one item per member, then the quick add. The
+ * card and the raised list inside it are drawn per item (cardSegment), so every member stays its own lazy item. Member
+ * keys are prefixed ("member-").
  */
 internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit) {
     item(key = "students-header", contentType = "section-header") {
@@ -58,37 +57,8 @@ internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (
             }
         }
     }
-    quickAddItems(uiState, onCommand)
-}
-
-private fun LazyListScope.quickAddItems(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit) {
-    item(key = "quick-add", contentType = "quick-add") {
-        InnerSegment(innerPosition = SegmentPosition.Middle, showsDivider = true) {
-            ClassQuickAddField(
-                uiState,
-                onCommand,
-                isDesktop = false,
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-            )
-        }
-    }
-    if (uiState.quickAdd.showsSuggestions) {
-        // One item: the suggestions and the new-student row are one "Suggestions" group for accessibility (AC-8).
-        item(key = "suggestions", contentType = "suggestions") {
-            InnerSegment(innerPosition = SegmentPosition.Middle, showsDivider = false) {
-                QuickAddSuggestions(uiState = uiState, onCommand = onCommand, rowModifier = Modifier.padding(horizontal = 8.dp))
-            }
-        }
-    }
-    item(key = "quick-hint", contentType = "hint") {
-        InnerSegment(innerPosition = SegmentPosition.Bottom, showsDivider = false, outerPosition = SegmentPosition.Bottom) {
-            QuickAddHintText(
-                hint = uiState.quickAdd.hint,
-                isDesktop = false,
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-            )
-        }
-    }
+    // One item, not one per part: the field and its suggestions scroll into view together (QuickAddGroup).
+    item(key = "quick-add", contentType = "quick-add") { QuickAddGroup(uiState = uiState, onCommand = onCommand) }
 }
 
 @Composable

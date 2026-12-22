@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,7 +13,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -85,15 +82,8 @@ private fun ClassBody(
     onOpenEvaluation: (String) -> Unit,
     innerPadding: PaddingValues,
 ) {
-    val layoutDirection = LocalLayoutDirection.current
-    LazyColumn(
-        contentPadding = PaddingValues(
-            start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-            top = innerPadding.calculateTopPadding() + 16.dp,
-            end = innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-            bottom = innerPadding.calculateBottomPadding() + 16.dp,
-        ),
-    ) {
+    // Between the bars, not behind them: rows would show through the header, and a focused field could hide behind the footer.
+    LazyColumn(modifier = Modifier.padding(innerPadding), contentPadding = PaddingValues(16.dp)) {
         item(key = "name", contentType = "name") {
             LabeledTextField(
                 value = uiState.name,

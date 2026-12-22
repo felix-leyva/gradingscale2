@@ -25,8 +25,8 @@ import de.felixlf.gradingscale2.theme.rubricColors
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The whole quick add as one Column: the desktop table footer. The phone emits the same parts as separate lazy items
- * (StudentsCard), so its field keeps its item key while the suggestions change.
+ * The whole quick add as one Column: the desktop table footer. The phone draws the same parts as segments of its
+ * Students card (QuickAddGroup).
  */
 @Composable
 internal fun QuickAddSection(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit, isDesktop: Boolean, modifier: Modifier = Modifier) {
