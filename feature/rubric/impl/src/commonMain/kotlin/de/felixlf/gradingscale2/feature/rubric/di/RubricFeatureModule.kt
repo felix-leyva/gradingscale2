@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.feature.rubric.di
 
+import androidx.lifecycle.SavedStateHandle
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIModel
@@ -28,6 +29,7 @@ import de.felixlf.gradingscale2.features.rubric.list.RubricListScreen
 import de.felixlf.gradingscale2.features.rubric.list.RubricListViewModel
 import de.felixlf.gradingscale2.features.rubric.wizard.CreateRubricScreen
 import de.felixlf.gradingscale2.features.rubric.wizard.CreateRubricViewModel
+import de.felixlf.gradingscale2.features.rubric.wizard.WizardSavedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
@@ -77,7 +79,9 @@ private fun provideWeightsEditorUIModel(
     scope = uiModelScope(dispatcherProvider),
 )
 
+/** Koin passes on the ViewModel's own [SavedStateHandle], so the UIModel starts from what that ViewModel saved. */
 private fun provideCreateRubricUIModel(
+    savedStateHandle: SavedStateHandle,
     dispatcherProvider: DispatcherProvider,
     getAllGradeScales: GetAllGradeScalesUseCase,
     getLastSelectedGradeScaleId: GetLastSelectedGradeScaleIdUseCase,
@@ -89,6 +93,7 @@ private fun provideCreateRubricUIModel(
     getLastSelectedGradeScaleId = getLastSelectedGradeScaleId,
     upsertRubric = upsertRubric,
     showSnackbar = showSnackbar,
+    restored = WizardSavedState.restore(savedStateHandle),
 )
 
 private fun provideRubricListUIModel(

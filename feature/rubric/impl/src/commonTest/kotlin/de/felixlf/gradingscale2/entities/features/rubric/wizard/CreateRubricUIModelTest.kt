@@ -14,10 +14,15 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.nds
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.oralExam
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.scales
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
+import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -29,6 +34,8 @@ import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -44,25 +51,33 @@ class CreateRubricUIModelTest {
     private fun TestScope.createSut(
         lastSelectedId: String? = grundschule.id,
         gate: CompletableDeferred<Unit> = upsertGate,
+        restored: WizardSnapshot? = null,
     ): CreateRubricUIModelImpl {
-        val sut = CreateRubricUIModelImpl(
-            scope = backgroundScope,
-            getAllGradeScales = { flowOf(scales) },
-            getLastSelectedGradeScaleId = { lastSelectedId },
-            upsertRubric = { rubric, isDraft ->
-                gate.await()
-                upserts += SavedCall(rubric, isDraft)
-                upsertResult
-            },
-            showSnackbar = { message, _, _ ->
-                snackbars += message
-                ShowSnackbarUseCase.SnackbarResult.Dismissed
-            },
-        )
+        val sut = createUnobservedSut(lastSelectedId, gate, restored)
         backgroundScope.launch { sut.uiState.collect {} }
         runCurrent()
         return sut
     }
+
+    private fun TestScope.createUnobservedSut(
+        lastSelectedId: String? = grundschule.id,
+        gate: CompletableDeferred<Unit> = upsertGate,
+        restored: WizardSnapshot? = null,
+    ): CreateRubricUIModelImpl = CreateRubricUIModelImpl(
+        scope = backgroundScope,
+        getAllGradeScales = { flowOf(scales) },
+        getLastSelectedGradeScaleId = { lastSelectedId },
+        upsertRubric = { rubric, isDraft ->
+            gate.await()
+            upserts += SavedCall(rubric, isDraft)
+            upsertResult
+        },
+        showSnackbar = { message, _, _ ->
+            snackbars += message
+            ShowSnackbarUseCase.SnackbarResult.Dismissed
+        },
+        restored = restored,
+    )
 
     private fun CreateRubricUIModelImpl.walkToReview() {
         sendCommand(CreateRubricCommand.SetName("Oral exam"))
@@ -176,5 +191,124 @@ class CreateRubricUIModelTest {
         val active = state.descriptors.filter { it.levelKey in activeKeys && it.text.isNotBlank() }
         assertEquals(listOf(DescriptorEdit("exec", "nds-1", "Fluent")), active.map { DescriptorEdit(it.criterionId, it.levelKey, it.text) })
         assertFalse(DescriptorCell("exec", "nds-1") in state.emptyDescriptorCells)
+    }
+
+    /** Typed like a teacher does: thirds as weights, own levels, one descriptor on them, step 4. */
+    private fun CreateRubricUIModelImpl.fillInToDescriptors() {
+        sendCommand(CreateRubricCommand.SetName("Oral exam"))
+        sendCommand(CreateRubricCommand.SetSubject("Spanish"))
+        sendCommand(CreateRubricCommand.SelectGradeScale(kmk.id))
+        sendCommand(CreateRubricCommand.UpdateCriteria(threeThirds))
+        sendCommand(CreateRubricCommand.UpdateLevels(customLevels))
+        sendCommand(CreateRubricCommand.EditDescriptor(DescriptorEdit("b", customLevels.customLevels!![1].id, "Mostly fluent")))
+        repeat(3) { sendCommand(CreateRubricCommand.Next) }
+    }
+
+    @Test
+    fun snapshot_roundTripBringsBackEverythingEntered() = runTest {
+        val before = createSut()
+        before.fillInToDescriptors()
+        runCurrent()
+        val snapshot = assertNotNull(before.snapshot())
+
+        val after = createSut(restored = WizardSnapshotCodec.decode(assertNotNull(WizardSnapshotCodec.encode(snapshot))))
+
+        assertEquals(before.uiState.value, after.uiState.value)
+        val state = after.uiState.value
+        assertEquals(WizardStep.Descriptors, state.step)
+        assertEquals("Oral exam", state.name)
+        assertEquals("Spanish", state.subject)
+        assertEquals(kmk, state.gradeScale)
+        assertEquals(customLevels, state.levelsDraft)
+        assertEquals(listOf("Mostly fluent"), state.descriptors.map { it.text })
+        assertEquals(threeThirds.map { it.weight.toRawBits() }, state.criteria.map { it.weight.toRawBits() })
+        assertEquals(snapshot, after.snapshot())
+    }
+
+    @Test
+    fun snapshot_isInTheFirstStateBeforeAnyoneObserves() = runTest {
+        val before = createSut()
+        before.fillInToDescriptors()
+
+        val firstState = createUnobservedSut(restored = before.snapshot()).uiState.value
+
+        assertEquals("Oral exam", firstState.name)
+        assertEquals(WizardStep.Descriptors, firstState.step)
+        assertEquals(threeThirds, firstState.criteria)
+        assertTrue(firstState.isLoading)
+    }
+
+    @Test
+    fun snapshot_isNullWhileNothingIsEntered() = runTest {
+        val sut = createSut(lastSelectedId = kmk.id)
+        assertNull(sut.snapshot())
+        // What the Levels step does by itself for a scale with many grades is no input of the teacher.
+        repeat(2) { sut.sendCommand(CreateRubricCommand.Next) }
+        sut.sendCommand(CreateRubricCommand.UpdateLevels(LevelsDraft().withSuggestion(kmk) { it.name }))
+        assertNull(sut.snapshot())
+
+        sut.sendCommand(CreateRubricCommand.SetName("E"))
+        assertEquals("E", sut.snapshot()?.draft?.rubric?.name)
+        assertEquals(WizardStep.Levels, sut.snapshot()?.step)
+        sut.sendCommand(CreateRubricCommand.SetName(""))
+        assertNull(sut.snapshot())
+    }
+
+    @Test
+    fun snapshot_isNullOnceTheRubricIsSavedButKeptWhileSaving() = runTest {
+        listOf(CreateRubricCommand.Next, CreateRubricCommand.SaveDraft).forEach { saveCommand ->
+            val gate = CompletableDeferred<Unit>()
+            val sut = createSut(gate = gate)
+            sut.walkToReview()
+            sut.sendCommand(saveCommand)
+            runCurrent()
+            assertTrue(sut.uiState.value.isSaving)
+            assertEquals("Oral exam", sut.snapshot()?.draft?.rubric?.name)
+
+            gate.complete(Unit)
+            runCurrent()
+
+            assertNull(sut.snapshot(), "after $saveCommand")
+        }
+    }
+
+    @Test
+    fun snapshot_isKeptWhenSavingFails() = runTest {
+        upsertResult = None
+        val sut = createSut()
+        sut.walkToReview()
+        sut.sendCommand(CreateRubricCommand.Next)
+        runCurrent()
+
+        assertEquals(WizardStep.Review, sut.snapshot()?.step)
+    }
+
+    @Test
+    fun snapshot_isNullOnceDiscardedButKeptWhileTheLeaveDialogAsks() = runTest {
+        val sut = createSut()
+        sut.sendCommand(CreateRubricCommand.SetName("Essay"))
+        sut.sendCommand(CreateRubricCommand.RequestClose)
+        val restored = createSut(restored = assertNotNull(sut.snapshot()))
+        assertFalse(restored.uiState.value.isLeaveDialogOpen)
+
+        sut.sendCommand(CreateRubricCommand.Discard)
+
+        assertNull(sut.snapshot())
+    }
+
+    private companion object {
+        val threeThirds = persistentListOf(
+            Criterion(id = "a", name = "Range", weight = 1.0 / 3),
+            Criterion(id = "b", name = "Fluency", weight = 1.0 / 3),
+            Criterion(id = "c", name = "", weight = 1.0 / 3),
+        )
+        val customLevels = LevelsDraft(
+            modeChoice = LevelModeChoice.Custom,
+            customLevels = persistentListOf(
+                CustomLevel(id = "top", name = "Top", startPercent = 2.0 / 3),
+                CustomLevel(id = "middle", name = "Middle", startPercent = 1.0 / 3),
+                CustomLevel(id = "low", name = "Low", startPercent = 0.0),
+            ),
+        )
     }
 }
