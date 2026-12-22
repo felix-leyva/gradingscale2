@@ -61,7 +61,8 @@ internal fun RubricListContent(
         }
         ExtendedFloatingActionButton(
             onClick = onCreateRubric,
-            icon = { Icon(Icons.Default.Add, contentDescription = null) },
+            // The button hides its text from screen readers, so the icon carries the name.
+            icon = { Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.rubric_list_new)) },
             text = { Text(stringResource(Res.string.rubric_list_new)) },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )

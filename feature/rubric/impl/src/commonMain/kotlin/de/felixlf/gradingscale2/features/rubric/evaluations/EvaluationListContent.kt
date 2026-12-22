@@ -68,7 +68,8 @@ internal fun EvaluationListContent(
             if (showsList) {
                 ExtendedFloatingActionButton(
                     onClick = onNewEvaluation,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    // The button hides its text from screen readers, so the icon carries the name.
+                    icon = { Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.rubric_evaluations_new)) },
                     text = { Text(stringResource(Res.string.rubric_evaluations_new)) },
                 )
             }
