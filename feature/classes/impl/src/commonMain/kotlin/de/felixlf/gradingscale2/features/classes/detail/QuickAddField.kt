@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
@@ -16,10 +14,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,13 +24,11 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.utils.onPreviewTab
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 
 /**
  * "+ Add a student": mirrors the UIModel's query (the UIModel clears it after an add; this field follows and keeps
- * focus because it stays the same lazy item). Edits go out via snapshotFlow + drop(1) in the LabeledTextField order;
- * Enter / IME Done submits.
+ * focus because it stays in the same lazy item). Enter / IME Done submits.
  */
 @Composable
 internal fun QuickAddField(
@@ -47,17 +39,7 @@ internal fun QuickAddField(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    val textFieldState = rememberTextFieldState(initialText = query)
-    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
-    LaunchedEffect(query) {
-        if (textFieldState.text.toString() != query) textFieldState.setTextAndPlaceCursorAtEnd(query)
-    }
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { latestOnQueryChange(it) }
-    }
+    val textFieldState = rememberSyncedTextFieldState(query, onQueryChange)
     OutlinedTextField(
         state = textFieldState,
         modifier = modifier.fillMaxWidth().onPreviewTab().semantics { this.contentDescription = contentDescription },

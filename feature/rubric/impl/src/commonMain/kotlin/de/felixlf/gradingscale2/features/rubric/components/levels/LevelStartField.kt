@@ -19,17 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.maxLength
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +41,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_start_cd
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
 private val FIELD_SHAPE = RoundedCornerShape(4.dp)
@@ -59,9 +53,8 @@ private val DigitsOnly = InputTransformation {
 }.then(InputTransformation.maxLength(MAX_DIGITS))
 
 /**
- * UI-mechanics "starts at" input, right-aligned, emitting Int? (blank → null). An external [value] is pushed in only
- * when it differs from (parsed text ?: 0), so clearing the field does not snap back to "0" while the teacher types.
- * Red border when [errorText] is set; read as "Level 1 starts at percent", and the error announces [errorText] itself.
+ * UI-mechanics "starts at" input, right-aligned, emitting Int? (blank → null). Red border when [errorText] is set; read
+ * as "Level 1 starts at percent", and the error announces [errorText] itself.
  */
 @Composable
 internal fun LevelStartField(
@@ -72,19 +65,16 @@ internal fun LevelStartField(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val textFieldState = rememberTextFieldState(initialText = value.toString())
+    val textFieldState = rememberSyncedTextFieldState(
+        value = value.toString(),
+        onValueChange = { onValueChange(it.toIntOrNull()) },
+        // A blank field and 0 are the same UIState value: clearing the field must not snap back to "0" while typing.
+        normalize = { (it.toIntOrNull() ?: 0).toString() },
+    )
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
     val description = stringResource(Res.string.rubric_levels_start_cd, number)
     val isError = errorText != null
-
-    LaunchedEffect(value) {
-        if ((textFieldState.text.toString().toIntOrNull() ?: 0) != value) textFieldState.setTextAndPlaceCursorAtEnd(value.toString())
-    }
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString().toIntOrNull() }.distinctUntilChanged().drop(1).collect { latestOnValueChange(it) }
-    }
 
     val border = when {
         isError -> BorderStroke(if (isFocused) 2.dp else 1.dp, colorScheme.error)

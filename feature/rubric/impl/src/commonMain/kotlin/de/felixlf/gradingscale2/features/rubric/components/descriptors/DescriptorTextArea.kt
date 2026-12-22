@@ -13,8 +13,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,19 +44,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 
 private val BORDER_WIDTH = 1.dp
 private const val DASH_LENGTH_PX = 8f
 private const val DASH_GAP_PX = 6f
 
 /**
- * Multi-line input owning TextFieldState sync (CriterionNameField pattern): external value changes are pushed in,
- * and user edits go out via snapshotFlow + distinctUntilChanged + drop(1), so the initial value is never echoed back
- * as an edit. Empty = dashed border (the design's "not written yet" cue), filled = solid. Newlines are allowed: a
- * descriptor is free text, unlike a criterion name. [focusRequested] focuses the field once and scrolls it into view
- * in every scrolling parent (wizard "Fill in"), then reports [onFocusRequested] so the host can clear its request.
+ * Multi-line input owning its TextFieldState ([rememberSyncedTextFieldState]). Empty = dashed border (the design's "not
+ * written yet" cue), filled = solid. Newlines are allowed: a descriptor is free text, unlike a criterion name.
+ * [focusRequested] focuses the field once and scrolls it into view in every scrolling parent (wizard "Fill in"), then
+ * reports [onFocusRequested] so the host can clear its request.
  */
 @Composable
 internal fun DescriptorTextArea(
@@ -72,8 +67,7 @@ internal fun DescriptorTextArea(
     focusRequested: Boolean = false,
     onFocusRequested: () -> Unit = {},
 ) {
-    val textFieldState = rememberTextFieldState(initialText = value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
     val focusRequester = remember { FocusRequester() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val latestOnFocusRequested by rememberUpdatedState(onFocusRequested)
@@ -84,18 +78,6 @@ internal fun DescriptorTextArea(
             bringIntoViewRequester.bringIntoView()
             latestOnFocusRequested()
         }
-    }
-
-    LaunchedEffect(value) {
-        if (textFieldState.text.toString() != value) {
-            textFieldState.setTextAndPlaceCursorAtEnd(value)
-        }
-    }
-    LaunchedEffect(textFieldState) {
-        snapshotFlow { textFieldState.text.toString() }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { updated -> latestOnValueChange(updated) }
     }
 
     val colorScheme = MaterialTheme.colorScheme
