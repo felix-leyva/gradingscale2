@@ -51,7 +51,6 @@ internal object WeightsEditorStateProjector {
             slices = geometry.slices,
             handles = geometry.handles,
             isSplitEvenlyEnabled = unlockedCount > 1,
-            unlockedCount = unlockedCount,
             inUseWarning = draft.inUseWarning,
         )
     }
@@ -72,15 +71,12 @@ internal object WeightsEditorStateProjector {
             id = criterion.id,
             name = criterion.name,
             weightPercent = displayPercents[index],
-            weightFraction = draft.weights[index],
             fieldText = draft.rawFieldTexts[criterion.id] ?: displayPercents[index].toString(),
             isLocked = isLocked,
             canChange = WeightMath.canChange(draft.locks, index),
-            isSoleUnlocked = isSoleUnlocked,
             showSoleUnlockedNote = isSoleUnlocked && siblings.size > 1,
             canToggleLock = siblings.size > 1 && !isSoleUnlocked,
             maxAllowedPercent = (100 - lockedOthersPercent).coerceIn(0, 100),
-            lockedOthersPercent = lockedOthersPercent,
             isFocused = index == focusedIndex,
             feedback = draft.fieldFeedbacks[criterion.id],
         )
@@ -95,7 +91,6 @@ internal object WeightsEditorStateProjector {
         slices = persistentListOf(),
         handles = persistentListOf(),
         isSplitEvenlyEnabled = false,
-        unlockedCount = 0,
         inUseWarning = null,
     )
 
@@ -108,7 +103,6 @@ internal object WeightsEditorStateProjector {
         slices = persistentListOf(),
         handles = persistentListOf(),
         isSplitEvenlyEnabled = false,
-        unlockedCount = 0,
         inUseWarning = draft.inUseWarning,
     )
 }

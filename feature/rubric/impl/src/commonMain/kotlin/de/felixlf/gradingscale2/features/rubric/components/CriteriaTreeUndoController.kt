@@ -42,7 +42,10 @@ internal class CriteriaTreeUndoController(
         updatedCriteria = result.updatedCriteria,
         updatedCollapsedIds = result.updatedCollapsedIds,
         resolveMessage = { deletedMessage(result.snapshot.target) },
-        undo = { applyUndoSnapshot(state, result.snapshot, getLatestCallbacks()) },
+        undo = {
+            state.collapsedIds = result.snapshot.previousCollapsedIds
+            getLatestCallbacks().onCriteriaChange(result.snapshot.previousCriteria)
+        },
     )
 
     fun handleSplitResult(result: SplitResult) = changeWithUndo(
@@ -80,20 +83,6 @@ internal class CriteriaTreeUndoController(
                 }
             }
         }
-    }
-}
-
-private fun applyUndoSnapshot(
-    state: CriteriaTreeState,
-    snapshot: DeletedCriterionSnapshot,
-    callbacks: CriteriaTreeCallbacks,
-) {
-    state.collapsedIds = snapshot.previousCollapsedIds
-    val onUndo = callbacks.onUndoDelete
-    if (onUndo != null) {
-        onUndo(snapshot)
-    } else {
-        callbacks.onCriteriaChange(snapshot.previousCriteria)
     }
 }
 

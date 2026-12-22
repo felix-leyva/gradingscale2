@@ -4,8 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Navigation stays router-owned (composeApp): the wizard only reports outcomes, so it never touches the back stack
- * and #20/#21 can reuse the same pattern.
+ * Navigation stays router-owned (composeApp): the wizard only reports outcomes and never touches the back stack.
  */
 fun interface CreateRubricScreenEntry {
     @Composable

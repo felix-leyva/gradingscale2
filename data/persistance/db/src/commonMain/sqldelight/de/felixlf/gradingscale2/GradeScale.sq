@@ -51,13 +51,6 @@ FROM grade_scale
 INNER JOIN grade ON grade_scale.id = grade.scale_id
 WHERE uuid = ?;
 
--- Get grades by grade_scale_name
-getGradesByGradeScaleName:
-SELECT grade.*
-FROM grade
-JOIN grade_scale ON grade.scale_id = grade_scale.id
-WHERE grade_scale.grade_scale_name = ?;
-
 -- Get all grades from a grade scale id
 getAllGradesByGradeScaleId:
 SELECT grade_scale.grade_scale_name, grade.*

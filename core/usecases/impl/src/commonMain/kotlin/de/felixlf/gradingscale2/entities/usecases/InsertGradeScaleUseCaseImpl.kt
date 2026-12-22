@@ -9,7 +9,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-internal class InsertGradeScaleUseCaseImpl(val gradeScaleRepository: GradeScaleRepository) : InsertGradeScaleUseCase {
+internal class InsertGradeScaleUseCaseImpl(private val gradeScaleRepository: GradeScaleRepository) : InsertGradeScaleUseCase {
     @OptIn(ExperimentalUuidApi::class)
     override suspend operator fun invoke(gradeScaleName: String, defaultGradeName: String): Option<String> =
         option {

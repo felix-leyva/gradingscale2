@@ -4,8 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 /**
- * Grading destination keyed by evaluation + student. #21 renders a minimal placeholder (OQ-7 A);
- * #22 (phone) and #23 (desktop) replace the body behind the same key and entry, so no navigation changes then.
+ * Grading destination (phone #22, desktop #23). [studentId] is only the start: previous / next switch the student
+ * inside the screen and leave the key as it is.
  */
 @Serializable
 data class GradeStudentRoute(

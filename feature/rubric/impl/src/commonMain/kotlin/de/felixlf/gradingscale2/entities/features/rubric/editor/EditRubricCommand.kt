@@ -24,7 +24,7 @@ internal sealed interface EditRubricCommand {
     /** [copyName] is resolved in composition ("Oral exam (copy)") so the UIModel needs no string resource. */
     data class Duplicate(val copyName: String) : EditRubricCommand
 
-    /** Wired now so #21 only passes the entry callback; the button stays disabled until then. */
+    /** Saves pending edits first, then opens the rubric's evaluations: they are created from the stored rubric. */
     data object UseForEvaluation : EditRubricCommand
 
     /** Header arrow, Esc and system back once EditorBackResolver says so. */

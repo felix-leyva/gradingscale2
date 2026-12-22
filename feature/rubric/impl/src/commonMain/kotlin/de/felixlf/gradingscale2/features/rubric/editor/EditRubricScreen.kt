@@ -30,7 +30,7 @@ internal fun EditRubricScreen(
     rubricId: String,
     onBack: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
-    onUseForEvaluation: ((rubricId: String) -> Unit)?,
+    onUseForEvaluation: (rubricId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EditRubricViewModel = koinViewModel(key = rubricId),
 ) {
@@ -116,7 +116,7 @@ internal fun EditRubricScreen(
         isEditingDescriptors = isEditingDescriptors,
         openCriterionId = openCriterionId,
         isScalePickerOpen = overlay == EditorOverlay.ScalePicker,
-        canUseForEvaluation = onUseForEvaluation != null && uiState.canUseForEvaluation,
+        canUseForEvaluation = uiState.canUseForEvaluation,
         callbacks = callbacks,
         snackbarHostState = snackbarHostState,
         treeState = treeState,

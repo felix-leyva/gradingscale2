@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import kotlinx.coroutines.flow.firstOrNull
 
-internal class UpdateGradeScaleUseCaseImpl(val gradeScaleRepository: GradeScaleRepository) : UpdateGradeScaleUseCase {
+internal class UpdateGradeScaleUseCaseImpl(private val gradeScaleRepository: GradeScaleRepository) : UpdateGradeScaleUseCase {
     override suspend operator fun invoke(gradeScaleName: String, gradeScaleId: String, defaultGradeName: String): Option<String> =
         option {
             val grades = ensureNotNull(gradeScaleRepository.getGradeScaleById(gradeScaleId).firstOrNull()?.grades)

@@ -8,6 +8,10 @@ package de.felixlf.gradingscale2.utils
  * Every edit sent to the UIState stays pending until its answer arrives. A value that matches a pending edit is an
  * echo; anything else was changed elsewhere (loaded, cleared after an add, reverted) and wins over the field.
  *
+ * Known limit: a text typed twice before its first answer arrives ("P", "Pa", back to "P"). The first answer "P" then
+ * looks like the answer to the newest text and settles all edits, so the late "Pa" counts as an external change: the
+ * deleted letter is back until the last answer arrives. An answer carries no number, so the two cannot be told apart.
+ *
  * @param normalize Maps texts the UIState cannot tell apart to one form (e.g. "" and "0" of a number field).
  */
 internal class TextFieldEchoTracker(initialText: String, private val normalize: (String) -> String = { it }) {

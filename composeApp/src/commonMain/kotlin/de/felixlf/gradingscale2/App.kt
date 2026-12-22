@@ -29,12 +29,7 @@ fun App() {
 
     AppTheme {
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-            val appState = remember(appNavController, this) {
-                AppState(
-                    navController = appNavController,
-                    sharedTransitionScope = this,
-                )
-            }
+            val appState = remember(this) { AppState(sharedTransitionScope = this) }
             CompositionLocalProvider(LocalAppState provides appState) {
                 AppNavigationSuite(appNavController = appNavController) {
                     MainNavHost(appNavController = appNavController)

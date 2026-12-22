@@ -57,7 +57,6 @@ class GradeStudentUIStateBuilderTest {
         assertTrue(lena.canSwitchStudent)
         assertTrue(lena.canOpenStudentSheet)
         assertTrue(lena.showsGrading)
-        assertFalse(lena.hasNoCriteria)
         assertFalse(lena.autoAdvance)
         assertEquals(GradingSaveStatus.Saved, lena.saveStatus)
         assertEquals(StudentGradingStatus.InProgress(3, 6), lena.students[3].status)
@@ -303,7 +302,6 @@ class GradeStudentUIStateBuilderTest {
         assertEquals(GradeStudentUIState.Loading, build(stored = StoredEvaluation.Loading))
         assertEquals(GradeStudentUIState.Loading, build(results = GradingResults.Loading))
         assertFalse(GradeStudentUIState.Loading.showsGrading)
-        assertFalse(GradeStudentUIState.Loading.hasNoCriteria)
     }
 
     @Test
@@ -316,7 +314,6 @@ class GradeStudentUIStateBuilderTest {
         assertNull(state.doneCount)
         assertTrue(state.criteria.isEmpty())
         assertNull(state.result)
-        assertFalse(state.hasNoCriteria)
         assertFalse(state.canSwitchStudent)
         assertFalse(state.canOpenStudentSheet)
         assertFalse(state.showsGrading)
@@ -329,7 +326,6 @@ class GradeStudentUIStateBuilderTest {
         assertEquals(0, state.position)
         assertTrue(state.criteria.isEmpty())
         assertNull(state.result)
-        assertFalse(state.hasNoCriteria)
         assertFalse(state.showsGrading)
         assertTrue(state.canOpenStudentSheet)
     }
@@ -346,10 +342,12 @@ class GradeStudentUIStateBuilderTest {
     }
 
     @Test
-    fun build_rubricWithoutCriteria_hasNoCriteria() {
+    fun build_rubricWithoutCriteria_showsNoGrading() {
         val empty = GradingTestFixtures.rubric.copy(criteria = persistentListOf(), descriptors = persistentListOf())
         val state = build(results = loaded(emptyList(), GradingTestFixtures.results(emptyList(), empty)))
-        assertTrue(state.hasNoCriteria)
+        assertEquals("Lena Hoffmann", state.studentName)
+        assertFalse(state.isUnavailable)
+        assertTrue(state.criteria.isEmpty())
         assertFalse(state.showsGrading)
         assertEquals(0, state.result?.totalCount)
     }

@@ -6,7 +6,7 @@ This module provides a shared implementation for browser localStorage persistenc
 
 - **Unified Storage API**: Single interface for localStorage operations
 - **Persistent KStore Factory**: Easy creation of persistent KStore instances
-- **Storage Utilities**: Helper functions for storage management
+- **Storage Keys**: One list of all keys used by the app
 - **Type-safe Serialization**: Built-in JSON serialization with error handling
 - **Logging Support**: Optional logging for debugging storage operations
 
@@ -41,32 +41,13 @@ val myStore = PersistentStoreFactory.create(
 )
 ```
 
-### Storage Utilities
-
-```kotlin
-import de.felixlf.gradingscale2.storage.StorageUtils
-
-// Get storage information
-val storageInfo = StorageUtils.getStorageInfo()
-StorageUtils.printStorageInfo()
-
-// Clear specific keys
-StorageUtils.clearKeys("key1", "key2")
-
-// Clear all app storage
-StorageUtils.clearAllAppStorage()
-
-// Export/Import data
-val backup = StorageUtils.exportAllData()
-StorageUtils.importData(backup)
-```
-
 ## Storage Keys
 
 Pre-defined storage keys are available in `StorageUtils.Keys`:
 - `GRADE_SCALES`: Grade scales data
 - `WEIGHTED_GRADES`: Weighted grades data
 - `PREFERENCES`: Application preferences
+- `RUBRICS`: Rubrics, classes and evaluations
 
 ## Platform Support
 

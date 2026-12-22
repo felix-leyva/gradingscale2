@@ -18,6 +18,5 @@ internal data class WeightsEditorUIState(
     val slices: ImmutableList<DonutSlice>,
     val handles: ImmutableList<DonutHandle>,
     val isSplitEvenlyEnabled: Boolean,
-    val unlockedCount: Int,
     val inUseWarning: String?,
 )
