@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -25,7 +26,7 @@ internal object EditRubricUIStateBuilder {
         is EditorLoad.Loaded -> if (scales == null || usageInputs.usage == null) {
             EditRubricUIState(isLoading = true, isMissing = false, rubricId = load.rubricId)
         } else {
-            loadedState(load, scales, usageInputs, saveStatus)
+            loadedState(load, scales, usageInputs, usageInputs.usage, saveStatus)
         }
     }
 
@@ -33,6 +34,7 @@ internal object EditRubricUIStateBuilder {
         load: EditorLoad.Loaded,
         scales: ImmutableList<GradeScale>,
         usageInputs: UsageInputs,
+        usage: RubricUsage,
         saveStatus: SaveStatus,
     ): EditRubricUIState {
         val draft = load.session.draft
@@ -48,11 +50,20 @@ internal object EditRubricUIStateBuilder {
             criteria = draft.rubric.criteria,
             levels = levelsOf(draft, gradeScale),
             descriptors = draft.rubric.descriptors,
-            usage = usageInputs.usage,
+            usage = usage,
             deleteImpacts = usageInputs.deleteImpacts,
             saveStatus = saveStatus,
             isBusy = load.session.isBusy,
+            evaluationBlocker = evaluationBlocker(usage, draft, gradeScale),
         )
+    }
+
+    /** Not isInUse: without valid levels a rubric can have evaluations, but never a grade in them. */
+    private fun evaluationBlocker(usage: RubricUsage, draft: RubricDraft, gradeScale: GradeScale?): EvaluationBlocker? = when {
+        usage.totalEvaluationCount > 0 -> null
+        gradeScale == null -> EvaluationBlocker.NoGradeScale
+        !draft.levels.canProceed(gradeScale) || draft.activeLevels(gradeScale).isEmpty() -> EvaluationBlocker.NoValidLevels
+        else -> null
     }
 
     /** Without a scale only stored custom levels can be shown; one-per-grade levels need their scale. */

@@ -180,7 +180,8 @@ DELETE FROM descriptor WHERE rubric_id = ?;
 deleteDescriptorsForCriterion:
 DELETE FROM descriptor WHERE rubric_id = ? AND criterion_id = ?;
 
--- Evaluation & student queries
+-- Evaluation & student queries. Students come in creation order (rowid), like selectAllStudents, so exact namesakes are
+-- in the same order in a class and in its evaluations.
 selectAllEvaluationsWithStudents:
 SELECT
     evaluation.id AS evaluation_id,
@@ -196,7 +197,7 @@ FROM evaluation
 LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
-ORDER BY evaluation.rowid ASC, evaluation_student.position ASC;
+ORDER BY evaluation.rowid ASC, student.rowid ASC;
 
 selectEvaluationsByRubricIdWithStudents:
 SELECT
@@ -214,7 +215,7 @@ LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.rubric_id = ?
-ORDER BY evaluation.rowid ASC, evaluation_student.position ASC;
+ORDER BY evaluation.rowid ASC, student.rowid ASC;
 
 selectEvaluationByIdWithStudents:
 SELECT
@@ -232,7 +233,7 @@ LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.id = ?
-ORDER BY evaluation_student.position ASC;
+ORDER BY student.rowid ASC;
 
 selectRubricIdForEvaluation:
 SELECT rubric_id FROM evaluation WHERE id = ?;

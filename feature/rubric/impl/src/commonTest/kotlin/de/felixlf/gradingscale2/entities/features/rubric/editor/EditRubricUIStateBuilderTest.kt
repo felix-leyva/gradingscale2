@@ -7,16 +7,22 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.inUse
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.notInUse
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.notUsed
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.session
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,9 +36,10 @@ class EditRubricUIStateBuilderTest {
         impacts: ImmutableMap<String, CriterionGradeCount> = persistentMapOf(),
         isBusy: Boolean = false,
         status: SaveStatus = SaveStatus.Saved,
+        gradeScales: ImmutableList<GradeScale> = scales,
     ): EditRubricUIState = EditRubricUIStateBuilder.build(
         load = EditorLoad.Loaded(RUBRIC_ID, session(rubric).copy(isBusy = isBusy)),
-        scales = scales,
+        scales = gradeScales,
         usageInputs = UsageInputs(usage, impacts),
         saveStatus = status,
     )
@@ -106,6 +113,53 @@ class EditRubricUIStateBuilderTest {
         assertFalse(build(storedRubric(name = "Oral")).isNameMissing)
         assertTrue(build().isGradeMode)
         assertFalse(build(storedRubric(levelMode = LevelMode.Custom(customLevels))).isGradeMode)
+    }
+
+    private val noLevels = storedRubric(levelMode = LevelMode.Custom(persistentListOf()))
+
+    private fun customRubric(vararg startPercents: Double): Rubric = storedRubric(
+        levelMode = LevelMode.Custom(
+            startPercents.mapIndexed { index, start -> CustomLevel("level-$index", "Level $index", start) }.toPersistentList(),
+        ),
+    )
+
+    @Test
+    fun canUseForEvaluation_needsValidLevels() {
+        assertBlocked(EvaluationBlocker.NoValidLevels, build(noLevels, usage = notUsed))
+        assertBlocked(EvaluationBlocker.NoValidLevels, build(customRubric(0.0), usage = notUsed))
+        assertBlocked(EvaluationBlocker.NoValidLevels, build(customRubric(1.2, 0.0), usage = notUsed))
+        assertBlocked(null, build(customRubric(0.5, 0.0), usage = notUsed))
+        assertBlocked(null, build(storedRubric(), usage = notUsed))
+    }
+
+    /** One level per grade is always a valid mode, but a scale whose grades were all deleted gives no level. */
+    @Test
+    fun canUseForEvaluation_scaleWithoutGrades_isBlocked() {
+        val emptyScale = persistentListOf(kmk, grundschule.copy(grades = persistentListOf()))
+
+        assertBlocked(EvaluationBlocker.NoValidLevels, build(usage = notUsed, gradeScales = emptyScale))
+        assertBlocked(null, build(usage = notInUse, gradeScales = emptyScale))
+    }
+
+    @Test
+    fun canUseForEvaluation_needsAScale() {
+        assertBlocked(EvaluationBlocker.NoGradeScale, build(storedRubric(gradeScaleId = "deleted"), usage = notUsed))
+        assertBlocked(EvaluationBlocker.NoGradeScale, build(noLevels.copy(gradeScaleId = "deleted"), usage = notUsed))
+    }
+
+    /** The button opens the list of the rubric's evaluations, so one without a single grade is enough. */
+    @Test
+    fun canUseForEvaluation_withAnEvaluation_isAlwaysPossible() {
+        assertFalse(notInUse.isInUse)
+        assertEquals(1, notInUse.totalEvaluationCount)
+        assertBlocked(null, build(noLevels, usage = notInUse))
+        assertBlocked(null, build(storedRubric(gradeScaleId = "deleted"), usage = notInUse))
+        assertBlocked(null, build(noLevels, usage = inUse))
+    }
+
+    private fun assertBlocked(expected: EvaluationBlocker?, state: EditRubricUIState) {
+        assertEquals(expected == null, state.canUseForEvaluation)
+        assertEquals(expected, state.evaluationBlocker)
     }
 
     @Test

@@ -418,6 +418,8 @@
     <string name="rubric_editor_duplicate">Duplicate</string>
     <string name="rubric_editor_use_for_evaluation">Use for evaluation</string>
     <string name="rubric_editor_use_for_an_evaluation">Use for an evaluation</string>
+    <string name="rubric_editor_use_without_scale">Choose a grading scale first.</string>
+    <string name="rubric_editor_use_without_levels">This rubric has no valid levels, so it cannot be used for an evaluation.</string>
     <string name="rubric_editor_copy_name">%1$s (copy)</string>
     <string name="rubric_editor_duplicated_snackbar">You are now editing the copy.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">Couldn't duplicate the rubric. Try again.</string>

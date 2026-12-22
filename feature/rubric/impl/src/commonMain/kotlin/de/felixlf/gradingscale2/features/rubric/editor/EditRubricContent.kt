@@ -73,7 +73,7 @@ private fun EditorContentPreview(
         isDescriptorMode = isDescriptorMode,
         openCriterionId = null,
         isScalePickerOpen = false,
-        canUseForEvaluation = false,
+        canUseForEvaluation = uiState.canUseForEvaluation,
         callbacks = EditRubricCallbacks(),
         snackbarHostState = remember { SnackbarHostState() },
         treeState = remember { CriteriaTreeState() },
@@ -132,6 +132,11 @@ private fun EditRubricContentScaleDeletedPreview() =
 @Composable
 private fun EditRubricContentScaleDeletedLockedDarkPreview() =
     EditorContentPreview(darkTheme = true, uiState = EditRubricPreviewData.scaleDeleted(isInUse = true), layout = CriteriaTreeLayout.Phone)
+
+@FormFactorPreviews
+@Composable
+private fun EditRubricContentWithoutLevelsPreview() =
+    EditorContentPreview(darkTheme = false, uiState = EditRubricPreviewData.withoutLevels())
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable

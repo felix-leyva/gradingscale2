@@ -33,6 +33,7 @@ internal data class EditRubricUIState(
     val deleteImpacts: ImmutableMap<String, CriterionGradeCount> = persistentMapOf(),
     val saveStatus: SaveStatus = SaveStatus.Saved,
     val isBusy: Boolean = false,
+    val evaluationBlocker: EvaluationBlocker? = null,
 ) {
     /** Marked only (red outline + "Name missing"), never blocking (design note "Missing things"). */
     val isNameMissing: Boolean = name.isBlank()
@@ -41,6 +42,9 @@ internal data class EditRubricUIState(
     /** Lock icon + note: the levels come from the scale and grades already use them. */
     val isScaleLocked: Boolean = ScaleLockRule.isLocked(usage, levelsComeFromScale)
     val canChangeScale: Boolean = ScaleLockRule.canChange(usage, levelsComeFromScale) && !isBusy
+
+    /** An existing evaluation, graded or not, always keeps this true: the button opens the list of evaluations. */
+    val canUseForEvaluation: Boolean = evaluationBlocker == null
     val isGradeMode: Boolean = levels.isNotEmpty() && levels.all { it.grade != null }
 
     /**

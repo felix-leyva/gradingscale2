@@ -22,7 +22,7 @@ class EvaluationDbMapperTest {
     }
 
     @Test
-    fun fromEvaluationByIdRows_sorts_students_by_position_handles_null_position_and_filters_partial_nulls() {
+    fun fromEvaluationByIdRows_keeps_the_row_order_and_filters_partial_nulls() {
         val rows = listOf(
             SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-null-pos", "Zoe", null, null),
             SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-2", "Jonas", 2L, 1L),
@@ -41,9 +41,9 @@ class EvaluationDbMapperTest {
         assertEquals("9b", mapped?.className)
         assertEquals(
             kotlinx.collections.immutable.persistentListOf(
-                RosterStudent(Student("st-0", "Lena")),
-                RosterStudent(Student("st-2", "Jonas"), leftClass = true),
                 RosterStudent(Student("st-null-pos", "Zoe")),
+                RosterStudent(Student("st-2", "Jonas"), leftClass = true),
+                RosterStudent(Student("st-0", "Lena")),
             ),
             mapped?.students,
         )
@@ -59,7 +59,7 @@ class EvaluationDbMapperTest {
         val allMapped = sut.fromAllEvaluationRows(allRows)
         assertEquals(listOf("ev-b", "ev-a"), allMapped.map { it.id })
         assertEquals(
-            listOf(RosterStudent(Student("st-1", "Anna")), RosterStudent(Student("st-2", "Ben"), leftClass = true)),
+            listOf(RosterStudent(Student("st-2", "Ben"), leftClass = true), RosterStudent(Student("st-1", "Anna"))),
             allMapped[0].students,
         )
         assertEquals(listOf("9b", "9a"), allMapped.map { it.className })

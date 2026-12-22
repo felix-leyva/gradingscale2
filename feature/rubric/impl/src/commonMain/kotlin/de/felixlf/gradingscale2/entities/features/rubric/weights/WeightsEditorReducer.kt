@@ -168,7 +168,7 @@ internal object WeightsEditorReducer {
     fun toUIState(draft: WeightsEditorDraftState): WeightsEditorUIState =
         WeightsEditorStateProjector.toUIState(draft)
 
-    /** Applies finalized integer percentages back onto the matching level of the caller's criteria tree. */
+    /** Applies the shown integer percentages onto the matching level of the caller's tree; unchanged ones keep it as it is. */
     fun buildUpdatedCriteria(draft: WeightsEditorDraftState): PersistentList<Criterion> =
         WeightsEditorTreeAdapter.buildUpdatedCriteria(draft)
 

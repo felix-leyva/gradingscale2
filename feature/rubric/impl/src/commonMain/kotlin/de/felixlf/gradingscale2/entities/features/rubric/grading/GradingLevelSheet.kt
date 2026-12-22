@@ -10,7 +10,8 @@ internal data class GradingLevelSheet(
     /** The option the typed value maps to (GradingLevelLookup); drawn dashed unless it is the selected one. */
     val previewOption: GradingLevelOption?,
 ) {
-    val canApply: Boolean = percentInput is ExactPercentInput.Valid
+    /** Valid number AND a level for it; without a level the write would be ignored silently. */
+    val canApply: Boolean = percentInput is ExactPercentInput.Valid && previewOption != null
     val canClear: Boolean = leaf.choice != null
     val isInvalid: Boolean = percentInput is ExactPercentInput.Invalid
     val dashedLevelKey: String? = previewOption?.takeUnless { it.isSelected }?.levelKey

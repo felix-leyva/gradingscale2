@@ -112,7 +112,7 @@ internal fun EditRubricScreen(
         isDescriptorMode = isDescriptorMode,
         openCriterionId = openCriterionId,
         isScalePickerOpen = overlay == EditorOverlay.ScalePicker,
-        canUseForEvaluation = onUseForEvaluation != null,
+        canUseForEvaluation = onUseForEvaluation != null && uiState.canUseForEvaluation,
         callbacks = callbacks,
         snackbarHostState = snackbarHostState,
         treeState = treeState,

@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
 import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
@@ -256,6 +257,21 @@ class GradeStudentUIStateBuilderTest {
         assertEquals(ExactPercentInput.Empty, empty.percentInput)
         assertNull(empty.previewOption)
         assertFalse(empty.isInvalid)
+    }
+
+    /** Without a level the write would be ignored silently, so "Set" stays off. */
+    @Test
+    fun canApply_withoutLevel_isFalse() {
+        val noLevels = GradingTestFixtures.rubric.copy(levelMode = LevelMode.Custom(persistentListOf()))
+        val results = loaded(emptyList(), GradingTestFixtures.results(emptyList(), noLevels))
+
+        val sheet = build(results = results, sheet = GradingSheet.Level("conj", "85")).levelSheet!!
+
+        assertTrue(sheet.leaf.options.isEmpty())
+        assertEquals(ExactPercentInput.Valid(0.85), sheet.percentInput)
+        assertNull(sheet.previewOption)
+        assertFalse(sheet.canApply)
+        assertFalse(sheet.isInvalid, "the number itself is right")
     }
 
     @Test

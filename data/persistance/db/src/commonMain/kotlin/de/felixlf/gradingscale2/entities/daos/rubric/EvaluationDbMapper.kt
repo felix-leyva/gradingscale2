@@ -69,7 +69,6 @@ internal class EvaluationDbMapper {
             .map { group ->
                 val first = group.first()
                 val students = group
-                    .sortedBy { it.studentPosition ?: Long.MAX_VALUE }
                     .mapNotNull { row ->
                         val studentId = row.studentId
                         val studentName = row.studentName

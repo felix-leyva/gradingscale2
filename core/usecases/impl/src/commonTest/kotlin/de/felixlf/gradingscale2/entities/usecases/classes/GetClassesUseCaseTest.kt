@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.usecases.classes
 
 import app.cash.turbine.test
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
+import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricSnapshot
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.anna
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.evaluation
@@ -57,6 +58,23 @@ class GetClassesUseCaseTest {
             assertTrue(harness.addMembers(tenA.id, listOf(mia.id), listOf("Ben")).isSome())
             val updated = awaitUntil { list -> list[2].studentCount == 2 }
             assertEquals(listOf("Ben", "Mia Schulz"), updated[2].students.map { it.name })
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** The older namesake first, as on the class screen, whatever the order in which they joined the class. */
+    @Test
+    fun summaries_namesakesInCreationOrder() = runTest {
+        val older = Student("a1", "Anna Becker")
+        val newer = Student("a2", "Anna Becker")
+        val harness = ClassesTestHarness(this)
+        harness.state.snapshot.value = FakeRubricSnapshot(
+            students = persistentListOf(zoe, older, mia, newer),
+            classes = persistentListOf(schoolClass("class-9b", "9b", newer, zoe, older)),
+        )
+
+        harness.getClasses().test {
+            assertEquals(listOf(older, newer, zoe), awaitItem().single().students)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -16,7 +16,10 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_re
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_add
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_move
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_levels
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_scale
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_weights_in_use
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlocker
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
@@ -88,6 +91,12 @@ internal fun splitCriterionBody(split: CriterionSplit, impact: CriterionGradeCou
 @Composable
 private fun criterionNameOrMissing(name: String): String =
     name.trim().ifEmpty { stringResource(Res.string.rubric_criteria_name_missing) }
+
+@Composable
+internal fun evaluationBlockerText(blocker: EvaluationBlocker): String = when (blocker) {
+    EvaluationBlocker.NoGradeScale -> stringResource(Res.string.rubric_editor_use_without_scale)
+    EvaluationBlocker.NoValidLevels -> stringResource(Res.string.rubric_editor_use_without_levels)
+}
 
 /** A blank name stays blank, so the copy is marked "Name missing" like the original. */
 @Composable

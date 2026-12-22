@@ -62,6 +62,7 @@ internal fun DesktopEditRubricLayout(
             Column(modifier = Modifier.fillMaxSize()) {
                 EditRubricDesktopHeader(
                     canUseForEvaluation = canUseForEvaluation,
+                    evaluationBlocker = uiState.evaluationBlocker,
                     isBusy = uiState.isBusy,
                     onBack = callbacks.onBack,
                     onDuplicate = callbacks.onDuplicate,
