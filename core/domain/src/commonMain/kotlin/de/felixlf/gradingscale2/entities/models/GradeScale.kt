@@ -40,8 +40,6 @@ data class GradeScale(
     fun getPercentageOrNull(gradeName: String): Double? =
         sortedGrades.find { it.namedGrade == gradeName }?.percentage
 
-    fun getPercentage(gradeName: String): Double = getPercentageOrNull(gradeName) ?: 0.0
-
     fun gradeByPercentageOrNull(percentage: Double): PointedGrade? {
         if (sortedGrades.isEmpty()) return null
         return sortedGrades

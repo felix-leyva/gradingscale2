@@ -32,8 +32,6 @@ import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepository
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepositoryImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.DeleteGradeUseCase
-import de.felixlf.gradingscale2.entities.usecases.DeleteGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -166,7 +164,6 @@ val usecasesModule = module {
     single<InsertGradeScaleUseCaseImpl>() bind InsertGradeScaleUseCase::class
     single<UpdateGradeScaleUseCaseImpl>() bind UpdateGradeScaleUseCase::class
     single<DeleteGradeScaleUseCaseImpl>() bind DeleteGradeScaleUseCase::class
-    single<DeleteGradeUseCaseImpl>() bind DeleteGradeUseCase::class
     single<UpsertGradeUseCaseImpl>() bind UpsertGradeUseCase::class
     single<GetGradeByUUIDUseCaseImpl>() bind GetGradeByUUIDUseCase::class
     single<InsertGradeUseCaseImpl>() bind InsertGradeUseCase::class

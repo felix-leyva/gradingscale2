@@ -31,8 +31,6 @@ interface UIModel<out UIState, in UICommand> {
     fun sendCommand(command: UICommand)
 }
 
-typealias UIModelScope = CoroutineScope
-
 /**
  * Converts a [kotlinx.coroutines.flow.StateFlow] of type [T] to a state exposing the value of type [T] in a composable function and represents its latest value.
  * Every time there would be new value posted into the Flow the returned State will be updated causing recomposition of every value usage.
