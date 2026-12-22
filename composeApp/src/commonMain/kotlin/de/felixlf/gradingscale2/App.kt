@@ -16,8 +16,6 @@ import de.felixlf.gradingscale2.navigation.navSavedStateConfiguration
 import de.felixlf.gradingscale2.navigation.rememberAppNavController
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
 import de.felixlf.gradingscale2.theme.AppTheme
-import io.github.aakira.napier.DebugAntilog
-import io.github.aakira.napier.Napier
 import org.koin.compose.koinInject
 
 // Public because :androidApp calls this from its MainActivity since the AGP 9 module split
@@ -26,7 +24,6 @@ import org.koin.compose.koinInject
 fun App() {
     val diagnosticsProvider = koinInject<DiagnosticsProvider>()
     LaunchedEffect(Unit) { diagnosticsProvider.initDiagnostics() }
-    LaunchedEffect(Unit) { Napier.base(DebugAntilog()) }
     val backStack = rememberNavBackStack(navSavedStateConfiguration, Destinations.GradeScaleList)
     val appNavController = rememberAppNavController(backStack)
 
