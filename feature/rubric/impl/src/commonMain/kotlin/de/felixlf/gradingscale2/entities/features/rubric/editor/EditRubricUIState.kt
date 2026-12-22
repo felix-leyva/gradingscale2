@@ -44,8 +44,9 @@ internal data class EditRubricUIState(
     val isGradeMode: Boolean = levels.isNotEmpty() && levels.all { it.grade != null }
 
     /**
-     * The impact to confirm before deleting [criterionId], or null to delete at once (new or ungraded criteria, or the
-     * rubric is not in use). Pure, so the confirmation rule is unit-tested instead of living in a composable.
+     * The impact to confirm before an edit deletes the grades of [criterionId] (delete, or its first sub-criterion), or
+     * null to make the edit at once (new or ungraded criteria, or the rubric is not in use). Pure, so the
+     * confirmation rule is unit-tested instead of living in a composable.
      */
     fun deleteImpactFor(criterionId: String): CriterionGradeCount? = deleteImpacts[criterionId]?.takeIf { it.hasGrades }
 }

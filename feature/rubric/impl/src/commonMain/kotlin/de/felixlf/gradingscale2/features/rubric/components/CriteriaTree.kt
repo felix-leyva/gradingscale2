@@ -95,6 +95,7 @@ internal fun CriteriaTree(
             getDefaultSubName = { latestDefaultSubName },
             getCreateId = { latestCreateId() },
             onDeleteResult = undoController::handleDeleteResult,
+            onSplitResult = undoController::handleSplitResult,
             getLatestCriteria = { latestCriteria },
             getLatestVisibleRows = { latestVisibleRows },
             getLatestCallbacks = { latestCallbacks },

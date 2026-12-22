@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.rubric.editor
 
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
+import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
 
 /**
@@ -19,6 +20,13 @@ internal sealed interface EditorOverlay {
     /** [proceed] is CriteriaTree.confirmDelete's continuation; a lambda is fine because this never enters UIState. */
     data class ConfirmDelete(
         val target: CriterionDeleteTarget,
+        val impact: CriterionGradeCount,
+        val proceed: () -> Unit,
+    ) : EditorOverlay
+
+    /** Like [ConfirmDelete], for CriteriaTree.confirmSplit: the first sub-criterion of a graded criterion. */
+    data class ConfirmSplit(
+        val split: CriterionSplit,
         val impact: CriterionGradeCount,
         val proceed: () -> Unit,
     ) : EditorOverlay

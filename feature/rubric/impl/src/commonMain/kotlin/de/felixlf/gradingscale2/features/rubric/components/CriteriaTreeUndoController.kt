@@ -8,9 +8,11 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_deleted_with_subs_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
+import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_split_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_undo
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -36,22 +38,44 @@ internal class CriteriaTreeUndoController(
         }
     }
 
-    fun handleDeleteResult(result: DeleteResult) {
-        state.collapsedIds = result.updatedCollapsedIds
-        pendingUndoCriteria = result.updatedCriteria
-        getLatestCallbacks().onCriteriaChange(result.updatedCriteria)
+    fun handleDeleteResult(result: DeleteResult) = changeWithUndo(
+        updatedCriteria = result.updatedCriteria,
+        updatedCollapsedIds = result.updatedCollapsedIds,
+        resolveMessage = { deletedMessage(result.snapshot.target) },
+        undo = { applyUndoSnapshot(state, result.snapshot, getLatestCallbacks()) },
+    )
+
+    fun handleSplitResult(result: SplitResult) = changeWithUndo(
+        updatedCriteria = result.updatedCriteria,
+        updatedCollapsedIds = result.updatedCollapsedIds,
+        resolveMessage = { getString(Res.string.rubric_criteria_split_snackbar, displayNameOf(result.splitCriterion)) },
+        undo = {
+            state.collapsedIds = result.previousCollapsedIds
+            getLatestCallbacks().onCriteriaChange(result.previousCriteria)
+        },
+    )
+
+    private fun changeWithUndo(
+        updatedCriteria: PersistentList<Criterion>,
+        updatedCollapsedIds: PersistentSet<String>,
+        resolveMessage: suspend () -> String,
+        undo: () -> Unit,
+    ) {
+        state.collapsedIds = updatedCollapsedIds
+        pendingUndoCriteria = updatedCriteria
+        getLatestCallbacks().onCriteriaChange(updatedCriteria)
 
         undoSnackbarJob?.cancel()
         snackbarHostState.currentSnackbarData?.dismiss()
         undoSnackbarJob = coroutineScope.launch {
             try {
-                val snackbarResult = showUndoSnackbar(snackbarHostState, result.snapshot.target)
+                val snackbarResult = showUndoSnackbar(snackbarHostState, resolveMessage())
                 if (snackbarResult == SnackbarResult.ActionPerformed) {
                     pendingUndoCriteria = null
-                    applyUndoSnapshot(state, result.snapshot, getLatestCallbacks())
+                    undo()
                 }
             } finally {
-                if (pendingUndoCriteria === result.updatedCriteria) {
+                if (pendingUndoCriteria === updatedCriteria) {
                     pendingUndoCriteria = null
                 }
             }
@@ -73,14 +97,12 @@ private fun applyUndoSnapshot(
     }
 }
 
-private suspend fun showUndoSnackbar(
-    snackbarHostState: SnackbarHostState,
-    target: CriterionDeleteTarget,
-): SnackbarResult {
-    val displayName = target.criterion.name.trim().ifEmpty {
-        getString(Res.string.rubric_criteria_name_missing)
-    }
-    val message = if (target.isMain && target.subCriteriaCount > 0) {
+private suspend fun displayNameOf(criterion: Criterion): String =
+    criterion.name.trim().ifEmpty { getString(Res.string.rubric_criteria_name_missing) }
+
+private suspend fun deletedMessage(target: CriterionDeleteTarget): String {
+    val displayName = displayNameOf(target.criterion)
+    return if (target.isMain && target.subCriteriaCount > 0) {
         getPluralString(
             Res.plurals.rubric_criteria_deleted_with_subs_snackbar,
             target.subCriteriaCount,
@@ -90,9 +112,13 @@ private suspend fun showUndoSnackbar(
     } else {
         getString(Res.string.rubric_criteria_deleted_snackbar, displayName)
     }
-    return snackbarHostState.showSnackbar(
-        message = message,
-        actionLabel = getString(Res.string.rubric_criteria_undo),
-        duration = SnackbarDuration.Long,
-    )
 }
+
+private suspend fun showUndoSnackbar(
+    snackbarHostState: SnackbarHostState,
+    message: String,
+): SnackbarResult = snackbarHostState.showSnackbar(
+    message = message,
+    actionLabel = getString(Res.string.rubric_criteria_undo),
+    duration = SnackbarDuration.Long,
+)

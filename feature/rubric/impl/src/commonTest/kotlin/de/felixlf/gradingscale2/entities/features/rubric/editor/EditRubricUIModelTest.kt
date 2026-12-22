@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeOperations
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -255,6 +256,25 @@ class EditRubricUIModelTest {
         assertEquals(1, saves.size)
         assertEquals(oralExam.map { it.id }, saves.single().rubric.criteria.map { it.id })
         assertEquals(persistentListOf(), saves.single().restore)
+    }
+
+    /** The first sub of "Execution" deletes its own grades; Undo in the same session writes every one of them again. */
+    @Test
+    fun split_thenUndo_restoresGrades() = runTest {
+        usage.value = inUse
+        val removed = listOf("s1", "s2", "s3").map { grade("exec", student = it) }.toPersistentList()
+        val split = CriteriaTreeOperations.addSubCriterion(oralExam, mainIndex = 2, newId = "new-sub", defaultName = "New sub")
+        val sut = createSut()
+        saveResults.addLast(Some(EditedRubricSave(removed = removed, notRestored = persistentListOf())))
+        sut.sendCommand(EditRubricCommand.UpdateCriteria(split))
+        settle()
+        assertEquals(split, saves.single().rubric.criteria)
+
+        sut.sendCommand(EditRubricCommand.UpdateCriteria(oralExam))
+        settle()
+
+        assertEquals(oralExam, saves[1].rubric.criteria)
+        assertEquals(removed.toSet(), saves[1].restore.toSet())
     }
 
     @Test

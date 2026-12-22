@@ -85,19 +85,12 @@ internal class CriteriaTreeState(
         )
     }
 
-    fun finishDrag(criteria: PersistentList<Criterion>): PersistentList<Criterion>? {
+    /** Ends the drag, so the row goes back to its place, and returns the drop to make. */
+    fun finishDrag(): CriteriaDrop? {
         val drag = activeDrag
         val target = hoveredTarget
         cancelDrag()
-        if (drag == null || target == null) return null
-        val result = applyCriteriaDrop(
-            criteria = criteria,
-            collapsedIds = collapsedIds,
-            drag = drag,
-            target = target,
-        ) ?: return null
-        collapsedIds = result.updatedCollapsedIds
-        return result.updatedCriteria
+        return if (drag == null || target == null) null else CriteriaDrop(drag, target)
     }
 
     fun cancelDrag() {

@@ -31,6 +31,7 @@ class CriteriaTreeRowCallbacksProviderTest {
                 deleteResult = result
                 currentCriteria = result.updatedCriteria
             },
+            onSplitResult = {},
             getLatestCriteria = { currentCriteria },
             getLatestVisibleRows = visibleRows,
             getLatestCallbacks = {
