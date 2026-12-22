@@ -1,6 +1,14 @@
 package de.felixlf.gradingscale2.features.rubric.editor
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,7 +37,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /** "Use for evaluation" on the real editor screen: off with its reason, and on without any text. */
-@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class, InternalComposeUiApi::class)
 class UseForEvaluationTest {
     @BeforeTest
     fun setMain() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -60,31 +68,59 @@ class UseForEvaluationTest {
         onNodeWithText(NO_SCALE).assertDoesNotExist()
     }
 
+    @Test
+    fun `On the phone an open keyboard hides the reason but not the buttons`() {
+        var keyboardHeight by mutableIntStateOf(0)
+        val keyboard = object : PlatformWindowInsets {
+            override val ime = PlatformInsets(getBottom = { keyboardHeight })
+        }
+        runEditor(EditRubricPreviewData.withoutLevels(), widthDp = 400, windowInsets = keyboard) {
+            onNodeWithText(NO_LEVELS).assertIsDisplayed()
+
+            keyboardHeight = 300
+            waitForIdle()
+            onNodeWithText(NO_LEVELS).assertDoesNotExist()
+            onNodeWithText("Duplicate").assertIsDisplayed()
+            onNodeWithText("Use for evaluation").assertIsDisplayed()
+
+            keyboardHeight = 0
+            waitForIdle()
+            onNodeWithText(NO_LEVELS).assertIsDisplayed()
+        }
+    }
+
     private fun onBothLayouts(uiState: EditRubricUIState, check: ComposeUiTest.(button: String) -> Unit) {
         runEditor(uiState, widthDp = 400) { check("Use for evaluation") }
         runEditor(uiState, widthDp = 1300) { check("Use for an evaluation") }
     }
 
-    private fun runEditor(uiState: EditRubricUIState, widthDp: Int, block: ComposeUiTest.() -> Unit) =
-        runDesktopComposeUiTest(width = widthDp, height = 1000) {
-            val koin = koinApplication { modules(module { single { SnackbarHostState() } }) }
-            setContent {
-                KoinIsolatedContext(koin) {
+    private fun runEditor(
+        uiState: EditRubricUIState,
+        widthDp: Int,
+        windowInsets: PlatformWindowInsets = object : PlatformWindowInsets {},
+        block: ComposeUiTest.() -> Unit,
+    ) = runDesktopComposeUiTest(width = widthDp, height = 1000) {
+        val koin = koinApplication { modules(module { single { SnackbarHostState() } }) }
+        val viewModel = EditRubricViewModel(FakeEditRubricUIModel(uiState))
+        setContent {
+            KoinIsolatedContext(koin) {
+                CompositionLocalProvider(LocalPlatformWindowInsets provides windowInsets) {
                     AppTheme {
                         EditRubricScreen(
                             rubricId = "oral-exam",
                             onBack = {},
                             onOpenRubric = {},
                             onUseForEvaluation = {},
-                            viewModel = EditRubricViewModel(FakeEditRubricUIModel(uiState)),
+                            viewModel = viewModel,
                         )
                     }
                 }
             }
-            waitForIdle()
-            block()
-            koin.close()
         }
+        waitForIdle()
+        block()
+        koin.close()
+    }
 
     private class FakeEditRubricUIModel(state: EditRubricUIState) : EditRubricUIModel {
         override val scope = CoroutineScope(Dispatchers.Unconfined)
