@@ -30,9 +30,9 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
 import de.felixlf.gradingscale2.features.classes.components.metaPairText
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**

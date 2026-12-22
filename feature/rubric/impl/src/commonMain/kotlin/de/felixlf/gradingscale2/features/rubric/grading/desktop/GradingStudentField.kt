@@ -33,8 +33,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCom
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSheet
 import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private val FIELD_SHAPE = RoundedCornerShape(4.dp)

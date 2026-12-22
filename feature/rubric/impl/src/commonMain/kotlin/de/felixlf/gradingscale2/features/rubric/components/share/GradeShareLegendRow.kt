@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.rubric.CriterionShare
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 private val MAIN_START_PADDING = 12.dp
 private val SUB_START_PADDING = 36.dp
@@ -74,7 +75,7 @@ private fun LegendLabels(
     modifier: Modifier = Modifier,
 ) = Column(modifier = modifier) {
     Text(
-        text = gradeShareDisplayName(share.name),
+        text = nameOrMissing(share.name),
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = if (isMain) FontWeight.SemiBold else FontWeight.Normal,
         color = MaterialTheme.colorScheme.onSurface,

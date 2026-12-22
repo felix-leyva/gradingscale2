@@ -21,6 +21,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_provisional_not
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**

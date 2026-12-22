@@ -14,8 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.ReviewSummary
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.ReviewSummaryBuilder
 import de.felixlf.gradingscale2.entities.rubric.Levels
@@ -23,7 +21,7 @@ import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewD
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.oralExamCriteria
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** Name (or "Name missing" in error colour), subject · scale, structure and levels lines (wizard Review, overview). */
 @Composable
@@ -40,7 +38,7 @@ internal fun ReviewSummaryCard(
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = if (summary.isNameMissing) stringResource(Res.string.rubric_criteria_name_missing) else summary.name,
+                text = nameOrMissing(summary.name),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 color = if (summary.isNameMissing) colorScheme.error else colorScheme.onSurface,

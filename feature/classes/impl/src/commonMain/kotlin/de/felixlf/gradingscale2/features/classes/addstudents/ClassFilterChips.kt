@@ -26,9 +26,9 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_other_all_classes
 import de.felixlf.gradingscale2.core.ui.resources.classes_other_show_from_cd
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.ClassFilterItem
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 

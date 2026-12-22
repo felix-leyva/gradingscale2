@@ -30,8 +30,8 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_new_class
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_class_label
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationClassOption
-import de.felixlf.gradingscale2.features.rubric.components.dashedBorder
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.dashedBorder
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource

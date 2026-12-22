@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** Phone list padding; the desktop table passes its tighter 8/12 dp. */
 internal val DescriptorGroupHeaderListPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
@@ -35,7 +36,7 @@ internal fun DescriptorGroupHeader(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = descriptorDisplayName(group.mainName),
+            text = nameOrMissing(group.mainName),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
             color = if (group.mainName.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,

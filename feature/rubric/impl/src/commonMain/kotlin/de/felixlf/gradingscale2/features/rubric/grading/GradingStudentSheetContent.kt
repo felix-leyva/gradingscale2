@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.features.rubric.editor.studentsText
 import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentsDoneText
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**
  * Body of the student sheet (board lines 147–168): "Class 9b" (the evaluation name for a class without one), "2 of 6

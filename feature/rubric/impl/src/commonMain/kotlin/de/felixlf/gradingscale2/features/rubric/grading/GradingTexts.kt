@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_hint
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_invalid
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_preview_grade
@@ -34,6 +33,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOpt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
@@ -44,10 +44,6 @@ internal fun gradingSubtitle(uiState: GradeStudentUIState): String {
     val position = uiState.position.takeIf { it > 0 }?.let { stringResource(Res.string.rubric_grading_position, it, uiState.studentCount) }
     return listOfNotNull(uiState.evaluationName.ifBlank { null }, uiState.className.ifBlank { null }, position).joinToString(SEPARATOR)
 }
-
-/** A blank student or evaluation name reads "Name missing" (OQ-12 of #21). */
-@Composable
-internal fun nameOrMissing(name: String): String = name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }
 
 /** "3 of 6 graded · saved" in the result bar. */
 @Composable

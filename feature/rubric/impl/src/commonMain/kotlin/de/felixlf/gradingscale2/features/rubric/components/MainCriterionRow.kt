@@ -35,11 +35,11 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_collapsed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_expanded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_hide_subs_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_main_name_label
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_show_subs_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_sub_count
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -57,8 +57,7 @@ internal fun MainCriterionRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val hasSubs = criterion.subCriteria.isNotEmpty()
-    val nameMissingLabel = stringResource(Res.string.rubric_criteria_name_missing)
-    val displayName = criterion.name.trim().ifEmpty { nameMissingLabel }
+    val displayName = nameOrMissing(criterion.name.trim())
 
     CriterionRowContainer(
         modifier = modifier,

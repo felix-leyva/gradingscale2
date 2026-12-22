@@ -17,10 +17,10 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_student_lower
 import de.felixlf.gradingscale2.entities.features.classes.common.JoinWithAnd
 import de.felixlf.gradingscale2.entities.features.classes.students.DeleteConfirmation
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.ConfirmContent
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

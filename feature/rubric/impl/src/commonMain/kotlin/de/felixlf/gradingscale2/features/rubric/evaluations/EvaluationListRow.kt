@@ -21,12 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_edit_cd
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListItem
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -40,7 +40,7 @@ internal fun EvaluationListRow(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val name = item.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }
+    val name = nameOrMissing(item.name)
     Surface(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),

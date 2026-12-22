@@ -36,9 +36,10 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_add_to_class_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_already_in_every_class
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentClassChip
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.dashedBorder
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,7 +92,7 @@ private fun AddToClassChip(studentName: String, isDesktop: Boolean, isExpanded: 
         modifier = Modifier
             .heightIn(min = if (isDesktop) 32.dp else 36.dp)
             .clip(RoundedCornerShape(8.dp))
-            .dashedOutline(MaterialTheme.colorScheme.outline)
+            .dashedBorder(MaterialTheme.colorScheme.outline, 8.dp)
             .clickable(role = Role.Button, onClick = onToggle)
             .semantics {
                 contentDescription = description

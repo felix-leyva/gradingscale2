@@ -21,8 +21,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_subtota
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridRow
 import de.felixlf.gradingscale2.features.rubric.grading.gradingMainResultText
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 

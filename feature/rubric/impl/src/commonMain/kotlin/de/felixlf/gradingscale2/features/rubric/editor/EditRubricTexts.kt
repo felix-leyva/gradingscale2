@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.rubric.editor
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_copy_name
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_body_leaf
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_body_main
@@ -25,6 +24,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
 import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -89,8 +89,7 @@ internal fun splitCriterionBody(split: CriterionSplit, impact: CriterionGradeCou
 )
 
 @Composable
-private fun criterionNameOrMissing(name: String): String =
-    name.trim().ifEmpty { stringResource(Res.string.rubric_criteria_name_missing) }
+private fun criterionNameOrMissing(name: String): String = nameOrMissing(name.trim())
 
 @Composable
 internal fun evaluationBlockerText(blocker: EvaluationBlocker): String = when (blocker) {

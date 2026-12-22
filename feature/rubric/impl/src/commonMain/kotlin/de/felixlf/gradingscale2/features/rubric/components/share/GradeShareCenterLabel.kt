@@ -21,6 +21,7 @@ import de.felixlf.gradingscale2.entities.rubric.CriterionShare
 import de.felixlf.gradingscale2.entities.rubric.GradeShareBreakdown
 import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,7 +64,7 @@ private fun DefaultCenterText(mainCount: Int) {
 
 @Composable
 private fun SelectedCenterText(selected: CriterionShare) {
-    CenterCaption(text = gradeShareDisplayName(selected.name), maxLines = 2)
+    CenterCaption(text = nameOrMissing(selected.name), maxLines = 2)
     CenterValue(text = gradeSharePercentText(selected.shareOfTotal))
 }
 

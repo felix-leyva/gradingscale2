@@ -22,10 +22,10 @@ import de.felixlf.gradingscale2.entities.features.classes.students.StudentRowIte
 import de.felixlf.gradingscale2.features.classes.components.ChevronIcon
 import de.felixlf.gradingscale2.features.classes.components.InitialsAvatar
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.isLargeFontScale
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** A student on the phone (board 58): avatar, name (wraps), "9b · Spanish club" / "No class", chevron; opens the sheet. */
 @Composable

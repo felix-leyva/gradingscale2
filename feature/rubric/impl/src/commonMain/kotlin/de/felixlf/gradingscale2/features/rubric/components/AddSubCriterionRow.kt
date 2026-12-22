@@ -28,9 +28,9 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_add_sub
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_add_sub_to
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_graded_directly
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -46,8 +46,7 @@ internal fun AddSubCriterionRow(
     val colorScheme = MaterialTheme.colorScheme
     val rubricColors = MaterialTheme.rubricColors
     val trimmedParentName = parentName.trim()
-    val accessibleParentName = trimmedParentName.ifEmpty { stringResource(Res.string.rubric_criteria_name_missing) }
-    val accessibleAddTo = stringResource(Res.string.rubric_criteria_add_sub_to, accessibleParentName)
+    val accessibleAddTo = stringResource(Res.string.rubric_criteria_add_sub_to, nameOrMissing(trimmedParentName))
     val buttonLabel = if (layout == CriteriaTreeLayout.Desktop && trimmedParentName.isNotEmpty()) {
         accessibleAddTo
     } else {

@@ -41,9 +41,9 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_next
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_previous
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** The field hugs the name between these bounds, then wraps it (OQ-6 A: student names are never truncated). */

@@ -15,8 +15,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.rubric.weights.DonutHandle
 import de.felixlf.gradingscale2.entities.features.rubric.weights.DonutSlice
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterionItem
@@ -25,7 +23,6 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import org.jetbrains.compose.resources.stringResource
 
 private val HANDLE_HIT_SLOP = 28.dp
 
@@ -49,7 +46,6 @@ internal fun WeightsDonutChart(
     val metrics = donutMetricsFor(layout)
     val colorScheme = MaterialTheme.colorScheme
     val rubricColors = MaterialTheme.rubricColors
-    val nameMissingLabel = stringResource(Res.string.rubric_criteria_name_missing)
 
     val trackColor = colorScheme.surfaceContainerHighest
     val handleFillColor = rubricColors.raisedCard
@@ -89,7 +85,6 @@ internal fun WeightsDonutChart(
 
         WeightsDonutCenterReadout(
             focusedItem = focusedItem,
-            nameMissingLabel = nameMissingLabel,
             metrics = metrics,
         )
     }

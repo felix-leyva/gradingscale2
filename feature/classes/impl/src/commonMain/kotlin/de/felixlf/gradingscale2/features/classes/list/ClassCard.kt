@@ -18,12 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -37,14 +31,16 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassCardItem
 import de.felixlf.gradingscale2.features.classes.components.ChevronIcon
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
 import de.felixlf.gradingscale2.features.classes.components.studentsAndEvaluationsText
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.dashedBorder
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
-private val CardShape = RoundedCornerShape(12.dp)
+private val CardCorner = 12.dp
+private val CardShape = RoundedCornerShape(CardCorner)
 
 /**
  * A class on the phone list (board 50): raised card with name, counts and the member names on one line. Archived
@@ -97,18 +93,7 @@ private fun metaText(item: ClassCardItem): String = if (item.isArchived) {
 
 @Composable
 private fun Modifier.cardFrame(isArchived: Boolean): Modifier = if (isArchived) {
-    val outline = MaterialTheme.colorScheme.outline
-    clip(CardShape).drawBehind {
-        val strokeWidth = 1.dp.toPx()
-        val dash = 4.dp.toPx()
-        drawRoundRect(
-            color = outline,
-            topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
-            size = Size(size.width - strokeWidth, size.height - strokeWidth),
-            cornerRadius = CornerRadius(12.dp.toPx()),
-            style = Stroke(width = strokeWidth, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
-        )
-    }
+    clip(CardShape).dashedBorder(MaterialTheme.colorScheme.outline, CardCorner, dashLength = 4.dp)
 } else {
     clip(CardShape)
         .background(MaterialTheme.rubricColors.raisedCard)

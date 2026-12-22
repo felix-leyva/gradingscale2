@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_percent
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_review_table_criterion
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_review_table_of_grade
@@ -41,6 +40,7 @@ import de.felixlf.gradingscale2.features.rubric.components.share.formatSharePerc
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.oralExamCriteria
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -114,7 +114,7 @@ private fun HeaderRow() {
 private fun ShareRow(share: CriterionShare) {
     val isMain = share is CriterionShare.Main
     TableRow(
-        name = share.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) },
+        name = nameOrMissing(share.name),
         weight = percentText(share.localWeight),
         share = percentText(share.shareOfTotal),
         shareColor = MaterialTheme.colorScheme.onSurface,

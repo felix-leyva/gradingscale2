@@ -4,7 +4,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_title
@@ -14,6 +13,7 @@ import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.ConfirmContent
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -49,7 +49,7 @@ internal fun EvaluationOverlays(
             }
         }
         EvaluationOverlay.ConfirmDelete -> AdaptiveModal(layout, dismiss) {
-            val name = uiState.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }
+            val name = nameOrMissing(uiState.name)
             ConfirmContent(
                 title = stringResource(Res.string.rubric_evaluation_delete_title, name),
                 body = stringResource(Res.string.rubric_evaluation_delete_body),

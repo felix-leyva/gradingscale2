@@ -9,7 +9,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_class_studen
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_no_students
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationClassOption
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

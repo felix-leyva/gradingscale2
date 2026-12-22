@@ -33,9 +33,9 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.SectionHeading
 import de.felixlf.gradingscale2.features.classes.components.SegmentPosition
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.features.classes.components.outerSegment
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** The phone Evaluations card (board 52) as lazy items, drawn per slice like the Students card. */

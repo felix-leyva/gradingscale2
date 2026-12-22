@@ -13,12 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** Card row; a blank name reads "Name missing" in the error colour (drafts may be unnamed). */
 @Composable
@@ -36,7 +34,7 @@ internal fun RubricListRow(
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
-                text = item.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) },
+                text = nameOrMissing(item.name),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (item.name.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )

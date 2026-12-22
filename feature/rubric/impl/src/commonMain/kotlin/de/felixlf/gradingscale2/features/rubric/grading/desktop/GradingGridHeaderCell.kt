@@ -35,9 +35,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCom
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGrid
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridRow
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private val COLUMN_PADDING = PaddingValues(horizontal = 12.dp, vertical = 10.dp)

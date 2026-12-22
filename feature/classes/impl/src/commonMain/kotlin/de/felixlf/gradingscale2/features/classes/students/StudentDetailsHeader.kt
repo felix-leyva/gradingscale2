@@ -33,10 +33,10 @@ import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCo
 import de.felixlf.gradingscale2.entities.features.classes.students.SelectedStudentState
 import de.felixlf.gradingscale2.features.classes.components.NameSaveStatusLabel
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** Title 22/28 (blank → "Name missing" in italic error colour) over "In 2 classes · grades in 2 evaluations"; phone ×. */

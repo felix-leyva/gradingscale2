@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 
 private val SUB_CRITERION_INDENT = 20.dp
@@ -91,7 +92,7 @@ private fun NameCell(row: DescriptorLeafRow, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            text = descriptorDisplayName(row.name),
+            text = nameOrMissing(row.name),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
             color = if (row.isNameMissing) colorScheme.error else colorScheme.onSurface,

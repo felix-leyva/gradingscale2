@@ -7,7 +7,6 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_evaluation_count
 import de.felixlf.gradingscale2.core.ui.resources.classes_meta_pair
 import de.felixlf.gradingscale2.core.ui.resources.classes_no_evaluations
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_count
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,7 +33,3 @@ internal fun studentsAndEvaluationsText(studentCount: Int, evaluationCount: Int)
     studentCountText(studentCount),
     if (evaluationCount > 0) evaluationCountText(evaluationCount) else stringResource(Res.string.classes_no_evaluations),
 )
-
-/** A stored name as shown: blank reads "Name missing" (spec §5.6). */
-@Composable
-internal fun nameOrMissing(name: String): String = name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }

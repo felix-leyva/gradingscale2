@@ -40,9 +40,9 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_weight_times
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCalculationRow
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.features.rubric.grading.gradingMainResultText
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private val FRAME_SHAPE = RoundedCornerShape(12.dp)

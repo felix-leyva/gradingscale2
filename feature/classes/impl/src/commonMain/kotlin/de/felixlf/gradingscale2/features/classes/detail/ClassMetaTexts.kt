@@ -18,8 +18,8 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.entities.features.classes.detail.QuickAddHint
 import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
 import de.felixlf.gradingscale2.features.classes.components.metaPairText
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /*
