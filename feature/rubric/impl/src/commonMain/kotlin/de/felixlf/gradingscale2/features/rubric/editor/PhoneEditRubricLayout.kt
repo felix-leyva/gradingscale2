@@ -49,7 +49,13 @@ internal fun PhoneEditRubricLayout(
         topBar = { EditRubricPhoneHeader(saveStatus = uiState.saveStatus.takeIf { showsBody }, onBack = callbacks.onBack) },
         bottomBar = {
             if (showsBody) {
-                EditRubricFooter(canUseForEvaluation, uiState.isBusy, callbacks.onDuplicate, callbacks.onUseForEvaluation)
+                EditRubricFooter(
+                    canUseForEvaluation = canUseForEvaluation,
+                    evaluationBlocker = uiState.evaluationBlocker,
+                    isBusy = uiState.isBusy,
+                    onDuplicate = callbacks.onDuplicate,
+                    onUseForEvaluation = callbacks.onUseForEvaluation,
+                )
             }
         },
         snackbarHost = { AppSnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },

@@ -23,16 +23,18 @@ import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicate
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_for_an_evaluation
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlocker
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * ← · "Edit rubric" (serif 24/32) · "Duplicate" (outlined) · "Use for an evaluation" (filled), both 40 dp and disabled
- * while an action runs; no save label on desktop (OQ-2). Screen 7.
+ * while an action runs; no save label on desktop (OQ-2). Screen 7. A row below says why a rubric cannot be used.
  */
 @Composable
 internal fun EditRubricDesktopHeader(
     canUseForEvaluation: Boolean,
+    evaluationBlocker: EvaluationBlocker?,
     isBusy: Boolean,
     onBack: () -> Unit,
     onDuplicate: () -> Unit,
@@ -68,17 +70,24 @@ internal fun EditRubricDesktopHeader(
                 }
             }
         }
+        if (showsActions && evaluationBlocker != null) {
+            EvaluationBlockerText(
+                blocker = evaluationBlocker,
+                modifier = Modifier.align(Alignment.End).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            )
+        }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
-private fun EditRubricDesktopHeaderPreview(darkTheme: Boolean, canUseForEvaluation: Boolean, isBusy: Boolean) =
+private fun EditRubricDesktopHeaderPreview(darkTheme: Boolean, evaluationBlocker: EvaluationBlocker?) =
     AppTheme(darkTheme = darkTheme) {
         Surface(color = MaterialTheme.colorScheme.background) {
             EditRubricDesktopHeader(
-                canUseForEvaluation = canUseForEvaluation,
-                isBusy = isBusy,
+                canUseForEvaluation = evaluationBlocker == null,
+                evaluationBlocker = evaluationBlocker,
+                isBusy = false,
                 onBack = {},
                 onDuplicate = {},
                 onUseForEvaluation = {},
@@ -89,9 +98,9 @@ private fun EditRubricDesktopHeaderPreview(darkTheme: Boolean, canUseForEvaluati
 @Preview(widthDp = 1152)
 @Composable
 private fun EditRubricDesktopHeaderLightPreview() =
-    EditRubricDesktopHeaderPreview(darkTheme = false, canUseForEvaluation = true, isBusy = false)
+    EditRubricDesktopHeaderPreview(darkTheme = false, evaluationBlocker = null)
 
 @Preview(widthDp = 1152)
 @Composable
 private fun EditRubricDesktopHeaderUnavailableDarkPreview() =
-    EditRubricDesktopHeaderPreview(darkTheme = true, canUseForEvaluation = false, isBusy = false)
+    EditRubricDesktopHeaderPreview(darkTheme = true, evaluationBlocker = EvaluationBlocker.NoValidLevels)

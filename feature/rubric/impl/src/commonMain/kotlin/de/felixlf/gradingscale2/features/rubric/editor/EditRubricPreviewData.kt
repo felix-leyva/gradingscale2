@@ -81,5 +81,8 @@ internal object EditRubricPreviewData {
 
     fun scaleDeleted(isInUse: Boolean): EditRubricUIState = state(isInUse = isInUse, gradeScaleId = "deleted-scale")
 
+    /** "Save as draft" in the wizard with every custom level removed. */
+    fun withoutLevels(): EditRubricUIState = state(levels = LevelsDraft.StartEmpty)
+
     val missing: EditRubricUIState = EditRubricUIState(isLoading = false, isMissing = true, rubricId = RUBRIC_ID)
 }

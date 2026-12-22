@@ -27,6 +27,7 @@ internal object EditorTestFixtures {
 
     val inUse = RubricUsage(gradedEvaluationCount = 2, gradedStudentCount = 34, totalEvaluationCount = 2)
     val notInUse = RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = 1)
+    val notUsed = RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = 0)
 
     val customLevels: PersistentList<CustomLevel> = listOf(0.8, 0.6, 0.4, 0.0).mapIndexed { index, start ->
         CustomLevel(id = "level-$index", name = "Level $index", startPercent = start)
