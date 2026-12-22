@@ -437,7 +437,18 @@
     <string name="rubric_evaluation_name_placeholder">e.g. Spanish oral exam</string>
     <string name="rubric_evaluation_group_label">Class or group</string>
     <string name="rubric_evaluation_group_placeholder">e.g. 9b</string>
-    <string name="rubric_evaluation_create">Create</string>
+    <string name="rubric_evaluation_name_field">Evaluation name</string>
+    <string name="rubric_evaluation_class_label">Class</string>
+    <string name="rubric_evaluation_choose_class">Choose a class</string>
+    <string name="rubric_evaluation_new_class_item">+ New class…</string>
+    <string name="rubric_evaluation_class_option">%1$s · %2$s</string>
+    <plurals name="rubric_evaluation_class_students">
+        <item quantity="one">%1$d student: %2$s</item>
+        <item quantity="other">%1$d students: %2$s</item>
+    </plurals>
+    <string name="rubric_evaluation_class_empty_desktop">No students yet. You can add them later in Classes.</string>
+    <string name="rubric_evaluation_uses_class_note">The evaluation uses the class's students. Students you add to the class later show up here too.</string>
+    <string name="rubric_evaluation_uses_class_note_desktop">The evaluation uses the class's students. Students you add to the class later show up here too, as “Not started”.</string>
     <string name="rubric_evaluation_save">Save</string>
     <string name="rubric_evaluation_edit_details_cd">Edit details</string>
     <string name="rubric_evaluation_create_failed">Couldn't create the evaluation. Try again.</string>

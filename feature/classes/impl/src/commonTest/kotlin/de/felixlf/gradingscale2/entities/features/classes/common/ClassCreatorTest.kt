@@ -63,6 +63,22 @@ class ClassCreatorTest {
     }
 
     @Test
+    fun create_withoutAnnounce_noSuccessSnackbar() = runTest {
+        assertEquals(Some("new1"), sut.create("10b", null, sources, announce = false))
+
+        assertEquals(1, creations.size)
+        assertEquals(emptyList(), snackbars.texts)
+    }
+
+    @Test
+    fun create_withoutAnnounce_failureIsStillShown() = runTest {
+        createResult = None
+        assertEquals(None, sut.create("10b", null, sources, announce = false))
+
+        assertEquals(listOf("createFailed"), snackbars.texts)
+    }
+
+    @Test
     fun create_undo_deletesNewClass() = runTest {
         sut.create("10b", null, sources)
         snackbars.single().onUndo!!.invoke()

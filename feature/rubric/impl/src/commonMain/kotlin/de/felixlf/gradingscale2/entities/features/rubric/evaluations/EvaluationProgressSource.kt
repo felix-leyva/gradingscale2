@@ -36,7 +36,7 @@ internal object EvaluationProgressSource {
     private fun itemOf(evaluation: Evaluation, results: EvaluationResults?) = EvaluationListItem(
         id = evaluation.id,
         name = evaluation.name,
-        groupName = evaluation.className,
+        className = evaluation.className,
         studentCount = evaluation.students.size,
         doneCount = results?.let { doneCountOf(evaluation, it) },
         firstStudentId = evaluation.students.firstOrNull()?.student?.id,

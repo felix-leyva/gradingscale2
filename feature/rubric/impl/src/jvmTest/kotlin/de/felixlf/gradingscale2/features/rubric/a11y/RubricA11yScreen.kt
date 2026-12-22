@@ -15,5 +15,8 @@ internal class RubricA11yScreen(
 
         fun desktop(name: String, frame: RubricA11yFrame = RubricA11yFrame.Screen, content: @Composable () -> Unit) =
             RubricA11yScreen(name, frame, RubricA11yVariant.desktop, content)
+
+        fun desktopDialog(name: String, maxWidthDp: Int, content: @Composable () -> Unit) =
+            RubricA11yScreen(name, RubricA11yFrame.DesktopDialog(maxWidthDp), RubricA11yVariant.desktopDialog, content)
     }
 }

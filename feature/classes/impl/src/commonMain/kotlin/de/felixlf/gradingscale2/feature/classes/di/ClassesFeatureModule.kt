@@ -21,11 +21,13 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.features.classes.components.ComposeClassesTexts
 import de.felixlf.gradingscale2.features.classes.detail.ClassScreen
 import de.felixlf.gradingscale2.features.classes.detail.ClassViewModel
 import de.felixlf.gradingscale2.features.classes.list.ClassesScreen
 import de.felixlf.gradingscale2.features.classes.list.ClassesViewModel
+import de.felixlf.gradingscale2.features.classes.newclass.NewClassWindow
 import de.felixlf.gradingscale2.features.classes.students.AllStudentsScreen
 import de.felixlf.gradingscale2.features.classes.students.AllStudentsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -73,6 +75,9 @@ val classesFeatureModule = module {
     }
     single<AllStudentsScreenEntry> {
         AllStudentsScreenEntry { modifier, onBack -> AllStudentsScreen(onBack = onBack, modifier = modifier) }
+    }
+    single<NewClassWindowEntry> {
+        NewClassWindowEntry { onCreated, onDismiss -> NewClassWindow(onCreated = onCreated, onDismiss = onDismiss) }
     }
 }
 

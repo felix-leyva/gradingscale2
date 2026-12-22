@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
@@ -22,6 +23,7 @@ import org.koin.compose.koinInject
 @Composable
 internal fun EvaluationListNavEntry(route: EvaluationListRoute, appNavController: AppNavController) {
     val entry = koinInject<EvaluationListScreenEntry>()
+    val newClassWindow = koinInject<NewClassWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
         entry(
             route.rubricId,
@@ -29,6 +31,7 @@ internal fun EvaluationListNavEntry(route: EvaluationListRoute, appNavController
             appNavController::pop,
             { evaluationId -> appNavController.push(EvaluationRoute(evaluationId)) },
             { evaluationId, studentId -> appNavController.push(GradeStudentRoute(evaluationId, studentId)) },
+            { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
         )
     }
 }

@@ -17,13 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,6 +25,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_empty_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_empty_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_preset_chip
 import de.felixlf.gradingscale2.entities.rubric.LevelPreset
+import de.felixlf.gradingscale2.features.rubric.components.dashedBorder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +45,7 @@ internal fun LevelsEmptyState(
             .fillMaxWidth()
             .clip(RoundedCornerShape(CORNER_RADIUS))
             .background(rubricColors.raisedCard)
-            .dashedBorder(colorScheme.outline)
+            .dashedBorder(colorScheme.outline, CORNER_RADIUS)
             .padding(horizontal = 16.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -85,18 +79,6 @@ internal fun LevelsEmptyState(
             }
         }
     }
-}
-
-private fun Modifier.dashedBorder(color: Color): Modifier = drawBehind {
-    val stroke = 1.dp.toPx()
-    val dash = 3.dp.toPx()
-    drawRoundRect(
-        color = color,
-        topLeft = Offset(stroke / 2, stroke / 2),
-        size = Size(size.width - stroke, size.height - stroke),
-        cornerRadius = CornerRadius(CORNER_RADIUS.toPx()),
-        style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
-    )
 }
 
 @Composable

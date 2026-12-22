@@ -9,7 +9,9 @@ internal data class EvaluationListUIState(
     val isMissing: Boolean = false,
     val rubricName: String = "",
     val items: ImmutableList<EvaluationListItem> = persistentListOf(),
-    /** Disables Create while the write runs. */
+    /** Active classes A–Z for the "New evaluation" form; loaded with the list, so the form opens filled. */
+    val classOptions: ImmutableList<EvaluationClassOption> = persistentListOf(),
+    /** Disables "Start grading" while the write runs. */
     val isCreating: Boolean = false,
 ) {
     val isEmpty: Boolean = !isLoading && !isMissing && items.isEmpty()

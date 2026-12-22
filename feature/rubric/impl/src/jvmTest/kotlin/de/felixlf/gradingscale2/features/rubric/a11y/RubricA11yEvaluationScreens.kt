@@ -82,7 +82,7 @@ private fun EvaluationList(layout: CriteriaTreeLayout) {
 @Composable
 private fun EvaluationDetails(layout: CriteriaTreeLayout) {
     EvaluationDetailsContent(
-        mode = EvaluationDetailsMode.Create,
+        mode = EvaluationDetailsMode.Edit,
         initialName = "Spanish oral exam",
         initialGroupName = "9b",
         layout = layout,

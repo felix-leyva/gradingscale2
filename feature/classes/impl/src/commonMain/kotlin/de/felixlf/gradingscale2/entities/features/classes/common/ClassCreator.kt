@@ -19,11 +19,17 @@ internal class ClassCreator(
     /**
      * [copyFromClassId] goes to the use case as is, so a source deleted meanwhile fails there (None); [copySources] only
      * names the source in the snackbar. Some(new id) after the Undo snackbar was started, None after the failure one.
+     * [announce] false leaves out the Undo snackbar: the caller shows the new class itself.
      */
-    suspend fun create(name: String, copyFromClassId: String?, copySources: List<CopySourceOption>): Option<String> {
+    suspend fun create(
+        name: String,
+        copyFromClassId: String?,
+        copySources: List<CopySourceOption>,
+        announce: Boolean = true,
+    ): Option<String> {
         val source = copyFromClassId?.let { id -> copySources.firstOrNull { it.classId == id } }
         return createClass(name, copyFromClassId)
-            .onSome { newId -> showTextSnackbar(texts.classCreated(name.trim(), source)) { undo(newId) } }
+            .onSome { newId -> if (announce) showTextSnackbar(texts.classCreated(name.trim(), source)) { undo(newId) } }
             .onNone { showTextSnackbar(texts.createFailed, null) }
     }
 

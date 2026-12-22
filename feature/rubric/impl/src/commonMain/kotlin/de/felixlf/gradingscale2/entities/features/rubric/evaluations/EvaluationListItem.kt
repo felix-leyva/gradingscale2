@@ -3,7 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 internal data class EvaluationListItem(
     val id: String,
     val name: String,
-    val groupName: String,
+    val className: String,
     val studentCount: Int,
     /** null = results unknown (rubric's scale deleted): the row then shows the student count only. */
     val doneCount: Int?,
