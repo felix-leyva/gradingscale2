@@ -10,13 +10,20 @@ import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMap
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import java.nio.file.Files
 import java.util.Properties
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
@@ -304,6 +311,58 @@ class SqlDaosReliabilityTest {
             assertEquals(1L, weightedDao.upsertWeightedGrade(wg).getOrNull())
             assertTrue(weightedDao.deleteWeightedGrade("wg-io-1").isSome())
             assertTrue(countingIo.dispatchCount.get() >= 6, "A3-13: All 6 SQLite write operations must dispatch onto dispatcherProvider.io")
+        }
+    }
+
+    @Test
+    fun gradeScales_keepInsertionOrder() = runBlocking {
+        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
+            DatabaseSchemaInitializer(driver).initSchema()
+            val gradeScaleDao = GradeScaleDaoImpl(Database(driver).gradeScaleQueries, testDispatchers)
+            val scales = listOf("z", "a", "m").map { id ->
+                // Uuids against the alphabet: without an ORDER BY for the grades, SQLite may return them sorted by uuid.
+                val grades = persistentListOf(Grade("1", 0.9, id, "Scale $id", "$id-y"), Grade("2", 0.5, id, "Scale $id", "$id-x"))
+                GradeScale(id, "Scale $id", 10.0, grades)
+            }
+            scales.forEach { assertTrue(gradeScaleDao.upsertGradeScale(it).isSome()) }
+
+            assertTrue(gradeScaleDao.upsertGradeScale(scales.first().copy(gradeScaleName = "Renamed")).isSome())
+
+            val stored = gradeScaleDao.getGradeScales().first()
+            assertEquals(listOf("z", "a", "m"), stored.map { it.id })
+            assertEquals(listOf("Renamed", "Scale a", "Scale m"), stored.map { it.gradeScaleName })
+            assertEquals(listOf("z-y", "z-x", "a-y", "a-x", "m-y", "m-x"), stored.flatMap { scale -> scale.grades.map { it.uuid } })
+        }
+    }
+
+    /**
+     * A file database, as on desktop: it uses one connection per thread, so two overlapping transactions that read
+     * before they write end in SQLITE_BUSY and one write is lost. The in-memory database cannot show this.
+     */
+    @Test
+    fun parallelWrites_onFileDatabase_allSucceed() = runBlocking {
+        val directory = Files.createTempDirectory("gradingscale-parallel-writes")
+        try {
+            val driver = JdbcSqliteDriver("jdbc:sqlite:${directory.resolve("test.db")}", createJvmSqliteProperties())
+            SqlClassesDaosFactory.create(driver, dispatcherProvider = testDispatchers).use { daos ->
+                val students = listOf(Student("mia", "Mia"), Student("ole", "Ole"))
+                val rubric = Rubric("r1", "Oral", gradeScaleId = "de", criteria = persistentListOf(Criterion("c1", "One", 1.0)))
+                assertTrue(daos.rubricDao.upsertRubric(rubric).isSome())
+                assertTrue(daos.seedEvaluation("e1", rubric.id, "Oral 1", *students.toTypedArray()).isSome())
+
+                val results = students.map { student ->
+                    async(Dispatchers.Default) {
+                        (1..100).map { percent ->
+                            daos.gradeDao.upsertCriterionGrade(CriterionGrade("e1", student.id, "c1", "", percent / 100.0))
+                        }
+                    }
+                }.awaitAll().flatten()
+
+                assertEquals(0, results.count { it.isNone() }, "Lost writes of ${results.size}")
+                assertEquals(listOf(1.0, 1.0), daos.gradeDao.getGradesForEvaluation("e1").first().map { it.exactPercent })
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
         }
     }
 

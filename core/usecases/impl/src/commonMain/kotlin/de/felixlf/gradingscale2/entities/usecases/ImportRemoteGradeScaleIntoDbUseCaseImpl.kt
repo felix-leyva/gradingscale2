@@ -7,7 +7,6 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.firstOrNull
 import kotlin.uuid.ExperimentalUuidApi
@@ -21,13 +20,10 @@ internal class ImportRemoteGradeScaleIntoDbUseCaseImpl(
     override suspend fun invoke(remoteGradeScaleDTO: GradeScaleDTO): Option<String> = option {
         ensure(remoteGradeScaleDTO.grades.isNotEmpty())
         ensure(remoteGradeScaleDTO.grades.all { it.percentage.isFinite() && it.percentage in 0.0..1.0 })
-        val (currentNames, currentIds) = (
-            gradeScaleRepository.gradeScales.firstOrNull()
-                ?.map { it.gradeScaleName to it.id.toIntOrNull() }
-                ?: persistentListOf()
-            ).unzip()
+        val currentNames = gradeScaleRepository.gradeScales.firstOrNull().orEmpty().map { it.gradeScaleName }
 
-        val maxAvailableId = (currentIds.filterNotNull().maxOrNull() ?: 0) + 1
+        // Random, not "highest + 1": rubrics keep the id of a deleted scale, so an id must never be used twice.
+        val gradeScaleId = Uuid.random().toString()
 
         val newGradeScaleName = generateUniqueName(
             originalName = remoteGradeScaleDTO.gradeScaleName,
@@ -36,7 +32,7 @@ internal class ImportRemoteGradeScaleIntoDbUseCaseImpl(
         )
 
         val newGradeScale = GradeScale(
-            id = "$maxAvailableId",
+            id = gradeScaleId,
             gradeScaleName = newGradeScaleName,
             totalPoints = 10.0,
             grades = remoteGradeScaleDTO.grades.map {
@@ -44,7 +40,7 @@ internal class ImportRemoteGradeScaleIntoDbUseCaseImpl(
                     nameOfScale = newGradeScaleName,
                     namedGrade = it.gradeName,
                     percentage = it.percentage,
-                    idOfGradeScale = "$maxAvailableId",
+                    idOfGradeScale = gradeScaleId,
                     uuid = Uuid.random().toString(),
                 )
             }.toPersistentList(),
