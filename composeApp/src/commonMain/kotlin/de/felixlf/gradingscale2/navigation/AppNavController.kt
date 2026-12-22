@@ -21,7 +21,10 @@ interface AppNavController {
      */
     fun navigateTopLevel(destination: Destinations)
 
-    /** Pushes a non-top-level destination (wizard, editor) above the current tab. */
+    /**
+     * Pushes a non-top-level destination (wizard, editor) above the current tab. A second push of the [current] one is
+     * ignored: two taps in the same frame both arrive before the screen is left.
+     */
     fun push(destination: NavKey)
 
     /** Pops one key but never empties the stack: NavDisplay crashes on an empty back stack. */
@@ -59,7 +62,7 @@ internal class AppNavControllerImpl(
     }
 
     override fun push(destination: NavKey) {
-        backStack.add(destination)
+        if (current != destination) backStack.add(destination)
     }
 
     override fun pop() {
