@@ -48,6 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DesktopEditRubricLayout(
     uiState: EditRubricUIState,
     mode: EditRubricDesktopLayoutMode,
+    isEditingDescriptors: Boolean,
     isScalePickerOpen: Boolean,
     canUseForEvaluation: Boolean,
     callbacks: EditRubricCallbacks,
@@ -72,7 +73,9 @@ internal fun DesktopEditRubricLayout(
                 val structure: @Composable (Modifier) -> Unit = { paneModifier ->
                     StructurePane(uiState, isScalePickerOpen, callbacks, snackbarHostState, treeState, paneModifier)
                 }
-                val descriptors: @Composable (Modifier) -> Unit = { paneModifier -> DescriptorPane(uiState, callbacks, paneModifier) }
+                val descriptors: @Composable (Modifier) -> Unit = { paneModifier ->
+                    DescriptorPane(uiState, isEditingDescriptors, callbacks, paneModifier)
+                }
                 when {
                     uiState.isMissing -> Text(
                         text = stringResource(Res.string.rubric_editor_not_found),
@@ -135,11 +138,18 @@ private fun StructurePane(
 }
 
 @Composable
-private fun DescriptorPane(uiState: EditRubricUIState, callbacks: EditRubricCallbacks, modifier: Modifier) {
+private fun DescriptorPane(
+    uiState: EditRubricUIState,
+    isEditing: Boolean,
+    callbacks: EditRubricCallbacks,
+    modifier: Modifier,
+) {
     DescriptorEditor(
         criteria = uiState.criteria,
         levels = uiState.levels,
         descriptors = uiState.descriptors,
+        isEditing = isEditing,
+        onEditingChange = callbacks.onEditingDescriptorsChange,
         onDescriptorChange = { callbacks.onCommand(EditRubricCommand.EditDescriptor(it)) },
         modifier = modifier,
         tableMode = DescriptorTableMode.EditorToggle,

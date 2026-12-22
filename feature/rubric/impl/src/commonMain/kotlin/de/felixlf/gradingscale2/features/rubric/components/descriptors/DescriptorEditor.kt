@@ -20,10 +20,12 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Reusable descriptor editor for the wizard Descriptors step (#18) and the Edit rubric screen (#20).
- * Owns only view state: phone `openCriterionId` (rememberSaveable), desktop `isEditing` (rememberSaveable; ignored in
- * AlwaysEdit) and `focusedCriterionId` (remember). Every keystroke goes out through [onDescriptorChange].
+ * Owns only view state: phone `openCriterionId` (rememberSaveable) and `focusedCriterionId` (remember). Every keystroke
+ * goes out through [onDescriptorChange].
  *
  * Host contract:
+ * - Keep [isEditing] (desktop; ignored in AlwaysEdit) above any switch that composes this editor in another place, or a
+ *   window change ends editing.
  * - Pass [descriptors] from a draft the host updates **synchronously** in its onDescriptorChange handler
  *   (DescriptorEdits.applyTo). Do not wire them straight from the GetRubricUseCase/DB flow: a delayed DB emission
  *   would echo an older text into the field while the user keeps typing. Persist asynchronously.
@@ -42,6 +44,8 @@ internal fun DescriptorEditor(
     criteria: ImmutableList<Criterion>,
     levels: ImmutableList<RubricLevel>,
     descriptors: ImmutableList<Descriptor>,
+    isEditing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
     onDescriptorChange: (DescriptorEdit) -> Unit,
     modifier: Modifier = Modifier,
     tableMode: DescriptorTableMode = DescriptorTableMode.EditorToggle,
@@ -51,11 +55,11 @@ internal fun DescriptorEditor(
     onFocusRequestHandled: () -> Unit = {},
 ) {
     val model = remember(criteria, levels, descriptors) { DescriptorEditorModelBuilder.build(criteria, levels, descriptors) }
+    val latestOnEditingChange by rememberUpdatedState(onEditingChange)
     val latestOnFocusRequestHandled by rememberUpdatedState(onFocusRequestHandled)
     val validFocusRequest = focusRequest?.takeIf(model::containsCell)
     // Hoisted above the layout switch so resizing between phone and desktop keeps the view state.
     var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
-    var isEditing by rememberSaveable { mutableStateOf(false) }
     var focusedCriterionId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(model) {
@@ -66,7 +70,7 @@ internal fun DescriptorEditor(
         when {
             !model.containsCell(requested) -> latestOnFocusRequestHandled()
             layout == CriteriaTreeLayout.Phone -> openCriterionId = requested.criterionId
-            else -> isEditing = true
+            else -> latestOnEditingChange(true)
         }
     }
 
@@ -95,7 +99,7 @@ internal fun DescriptorEditor(
             mode = tableMode,
             isEditing = isEditing,
             focusedCriterionId = focusedCriterionId,
-            onEditingChange = { isEditing = it },
+            onEditingChange = onEditingChange,
             onTextChange = onDescriptorChange,
             onRowFocusChange = { criterionId, hasFocus ->
                 if (hasFocus) {

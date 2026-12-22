@@ -25,6 +25,7 @@ internal fun EditRubricContent(
     uiState: EditRubricUIState,
     layout: CriteriaTreeLayout,
     isDescriptorMode: Boolean,
+    isEditingDescriptors: Boolean,
     openCriterionId: String?,
     isScalePickerOpen: Boolean,
     canUseForEvaluation: Boolean,
@@ -49,6 +50,7 @@ internal fun EditRubricContent(
             DesktopEditRubricLayout(
                 uiState = uiState,
                 mode = EditRubricDesktopLayoutMode.forWindowWidth(windowWidth),
+                isEditingDescriptors = isEditingDescriptors,
                 isScalePickerOpen = isScalePickerOpen,
                 canUseForEvaluation = canUseForEvaluation,
                 callbacks = callbacks,
@@ -71,6 +73,7 @@ private fun EditorContentPreview(
         uiState = uiState,
         layout = layout ?: currentCriteriaTreeLayout(),
         isDescriptorMode = isDescriptorMode,
+        isEditingDescriptors = false,
         openCriterionId = null,
         isScalePickerOpen = false,
         canUseForEvaluation = uiState.canUseForEvaluation,

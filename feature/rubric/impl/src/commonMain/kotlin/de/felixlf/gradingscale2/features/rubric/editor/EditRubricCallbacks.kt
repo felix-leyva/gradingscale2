@@ -20,6 +20,7 @@ internal data class EditRubricCallbacks(
     /** Returns whether a question was opened, see [CriteriaTreeCallbacks.confirmSplit]. */
     val confirmSplit: (split: CriterionSplit, proceed: () -> Unit) -> Boolean = { _, _ -> false },
     val onToggleDescriptorMode: () -> Unit = {},
+    val onEditingDescriptorsChange: (Boolean) -> Unit = {},
     val onOpenDescriptors: (criterionId: String) -> Unit = {},
     val onDuplicate: () -> Unit = {},
     val onUseForEvaluation: () -> Unit = {},

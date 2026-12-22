@@ -56,6 +56,8 @@ internal fun DescriptorsStep(
             criteria = uiState.criteria,
             levels = uiState.levels,
             descriptors = uiState.descriptors,
+            isEditing = true,
+            onEditingChange = {},
             onDescriptorChange = { onCommand(CreateRubricCommand.EditDescriptor(it)) },
             modifier = editorModifier,
             tableMode = DescriptorTableMode.AlwaysEdit,
