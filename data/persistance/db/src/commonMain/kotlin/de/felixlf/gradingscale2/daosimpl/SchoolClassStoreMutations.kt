@@ -41,19 +41,6 @@ internal object SchoolClassStoreMutations {
         return Some(current.copy(classes = current.classes.filterNot { it.id == classId }.toPersistentList()))
     }
 
-    /** A leaving member keeps graded roster rows (leftClass) in the class's evaluations. */
-    fun removeMember(current: RubricStoreData, classId: String, studentId: String): RubricStoreData {
-        val classes = current.classes.map { schoolClass ->
-            if (schoolClass.id == classId) schoolClass.copy(studentIds = schoolClass.studentIds.remove(studentId)) else schoolClass
-        }
-        return RosterStoreMutations.syncClassMembership(
-            current = current.copy(classes = classes.toPersistentList()),
-            classId = classId,
-            addedIds = emptyList(),
-            removedIds = listOf(studentId),
-        )
-    }
-
     private fun replaceOrAppend(classes: List<SchoolClass>, schoolClass: SchoolClass): List<SchoolClass> =
         if (classes.any { it.id == schoolClass.id }) {
             classes.map { if (it.id == schoolClass.id) schoolClass else it }

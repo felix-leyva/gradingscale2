@@ -15,7 +15,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
-import de.felixlf.gradingscale2.features.rubric.evaluations.groupText
+import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
@@ -23,7 +23,7 @@ private const val SEPARATOR = " · "
 /** Header subtitle "Class 9b · Rubric “Oral exam” · Scale German grades 1–6"; blank parts are dropped. */
 @Composable
 internal fun desktopSubtitle(uiState: GradeStudentUIState): String = listOfNotNull(
-    groupText(uiState.groupName),
+    classText(uiState.className),
     uiState.rubricName.ifBlank { null }?.let { stringResource(Res.string.rubric_grading_desktop_rubric, it) },
     uiState.gradeScaleName.ifBlank { null }?.let { stringResource(Res.string.rubric_grading_desktop_scale, it) },
 ).joinToString(SEPARATOR)

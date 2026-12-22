@@ -37,7 +37,7 @@ internal object GradeStudentUIStateBuilder {
             isLoading = false,
             isUnavailable = results == null,
             evaluationName = evaluation.name,
-            groupName = evaluation.className,
+            className = evaluation.className,
             rubricName = results?.rubric?.name.orEmpty(),
             gradeScaleName = results?.gradeScale?.gradeScaleName.orEmpty(),
             studentId = input.studentId,

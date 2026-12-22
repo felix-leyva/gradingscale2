@@ -78,7 +78,6 @@ class RubricWebDaosTest {
                 gradeDao = CriterionGradeDaoStoreImpl(provider),
                 studentDao = StudentDaoStoreImpl(provider),
                 classDao = SchoolClassDaoStoreImpl(provider),
-                transitionalDao = TransitionalEvaluationClassDaoStoreImpl(provider),
             ),
         )
     }
@@ -275,10 +274,15 @@ class RubricWebDaosTest {
         assertTrue(h.rubricDao.deleteDescriptorsForCriterion(rubric.id, "c-fluency").isSome())
         assertTrue(h.rubricDao.getDescriptorsForRubric(rubric.id).first().none { it.criterionId == "c-fluency" })
 
-        // Removing st-2 from ev-1 deletes their ev-1 grades and keeps gDist in ev-dist
-        assertTrue(h.gradeDao.upsertCriterionGrade(CriterionGrade("ev-1", "st-2", "c-fluency", "cl-1")).isSome())
-        assertTrue(h.daos.transitionalDao.removeRosterStudent("ev-1", "st-2").isSome())
-        assertEquals(listOf(gRange), h.gradeDao.getGradesForEvaluation("ev-1").first())
+        // st-2 leaves ev-1's class -> a graded leaver: row and grades stay, gDist in ev-dist is untouched
+        val gFluency = CriterionGrade("ev-1", "st-2", "c-fluency", "cl-1")
+        assertTrue(h.gradeDao.upsertCriterionGrade(gFluency).isSome())
+        assertTrue(h.daos.seedClass(ClassesDaos.ownClassId("ev-1"), "", Student("st-1", "Lena")).isSome())
+        assertEquals(
+            listOf("st-1" to false, "st-2" to true),
+            h.evaluationDao.getEvaluationById("ev-1").first()?.students?.map { it.student.id to it.leftClass },
+        )
+        assertEquals(setOf(gRange, gFluency), h.gradeDao.getGradesForEvaluation("ev-1").first().toSet())
         assertEquals(listOf(gDist), h.gradeDao.getGradesForEvaluation("ev-dist").first())
 
         // Changing ev-1 rubricId -> distractor wipes ev-1 grades

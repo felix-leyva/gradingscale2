@@ -13,7 +13,6 @@ import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
 import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
-import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import kotlinx.collections.immutable.persistentListOf
@@ -32,7 +31,7 @@ class SaveEditedRubricUseCaseTest {
     private class Harness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         private val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        private val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
+        private val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
         private val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
         val upsertRubric = UpsertRubricUseCaseImpl(rubricRepo) { "generated" }
         val upsertEvaluation = UpsertEvaluationUseCaseImpl(evalRepo) { "generated-eval" }

@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 
-/** Global students (§5.1); the SSOT for the class/student use cases and the interim evaluation bridge. */
+/** Global students (§5.1); the SSOT for the class and student use cases. */
 internal interface StudentRepository {
     fun getAllStudents(): Flow<ImmutableList<Student>>
 

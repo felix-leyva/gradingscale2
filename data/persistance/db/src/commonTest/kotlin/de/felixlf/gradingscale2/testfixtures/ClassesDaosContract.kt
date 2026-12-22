@@ -217,63 +217,16 @@ internal abstract class ClassesDaosContract {
         assertEquals(current(anna, ben, cem, dora), roster("e1"))
     }
 
+    /** Clearing a grade is no class change: the leaver's row stays marked, so nothing disappears while grading. */
     @Test
-    fun remove_roster_student_member_and_leaver() = withSeeded {
-        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", anna)).isSome())
-        assertTrue(gradeDao.upsertCriterionGrade(grade("e2", anna)).isSome())
+    fun clearing_a_leavers_last_grade_keeps_their_row() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+        assertTrue(classDao.upsertClass(class9b(anna)).isSome())
 
-        assertTrue(transitionalDao.removeRosterStudent("e1", "anna").isSome())
+        assertTrue(gradeDao.deleteCriterionGrade("e1", "ben", "c1").isSome())
 
-        assertEquals(current(ben), roster("e1"))
+        assertEquals(listOf(RosterStudent(anna), RosterStudent(ben, leftClass = true)), roster("e1"))
         assertTrue(gradeDao.getGradesForEvaluation("e1").first().isEmpty())
-        assertEquals(listOf("ben"), members("class-9b"))
-        assertEquals(listOf(RosterStudent(anna, leftClass = true), RosterStudent(ben)), roster("e2"))
-        assertEquals(listOf(grade("e2", anna)), gradeDao.getGradesForEvaluation("e2").first())
-
-        assertTrue(transitionalDao.removeRosterStudent("e2", "ben").isSome())
-        assertTrue(roster("e1").isEmpty())
-
-        assertTrue(gradeDao.deleteCriterionGrade("e2", "anna", "c1").isSome())
-        assertEquals(listOf(RosterStudent(anna, leftClass = true)), roster("e2"))
-        assertTrue(transitionalDao.removeRosterStudent("e2", "anna").isSome())
-        assertTrue(roster("e2").isEmpty())
-
-        assertTrue(transitionalDao.removeRosterStudent("e2", "anna").isNone())
-        assertTrue(transitionalDao.removeRosterStudent("missing", "dana").isNone())
-        assertEquals(current(dana), roster("e3"))
-        assertEquals(listOf("dana"), members("class-9c"))
-    }
-
-    @Test
-    fun update_details_and_insert_with_new_class() = withSeeded {
-        assertTrue(transitionalDao.updateDetails("e1", "Renamed", "9B new").isSome())
-
-        assertEquals("Renamed", evaluationDao.getEvaluationById("e1").first()?.name)
-        assertEquals("9B new", evaluationDao.getEvaluationById("e2").first()?.className)
-        assertEquals("E2", evaluationDao.getEvaluationById("e2").first()?.name)
-        assertEquals("9c", evaluationDao.getEvaluationById("e3").first()?.className)
-        assertTrue(transitionalDao.updateDetails("missing", "X", "Y").isNone())
-
-        val newClass = SchoolClass("class-new", "10a", studentIds = persistentListOf("ben", "anna"))
-        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e4", "r1", "New", classId = "class-new"), newClass).isSome())
-        assertEquals(
-            Evaluation("e4", "r1", "New", "class-new", "10a", current(ben, anna).toPersistentList()),
-            evaluationDao.getEvaluationById("e4").first(),
-        )
-
-        val orphanClass = SchoolClass("class-x", "X")
-        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "missing", "Bad", classId = "class-x"), orphanClass).isNone())
-        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "r1", "Taken", classId = "class-9b"), class9b()).isNone())
-        assertTrue(transitionalDao.insertWithNewClass(Evaluation("e5", "r1", "Mismatch", classId = "class-9b"), orphanClass).isNone())
-        assertTrue(
-            transitionalDao.insertWithNewClass(
-                Evaluation("e5", "r1", "Ghost", classId = "class-x"),
-                orphanClass.copy(studentIds = persistentListOf("ghost")),
-            ).isNone(),
-        )
-        assertNull(classDao.getClassById("class-x").first())
-        assertEquals(listOf("anna", "ben"), members("class-9b"))
-        assertNull(evaluationDao.getEvaluationById("e5").first())
     }
 
     @Test
@@ -282,6 +235,8 @@ internal abstract class ClassesDaosContract {
 
         assertTrue(evaluationDao.upsertEvaluation(Evaluation("e1", "r1", "Renamed", classId = "class-9b")).isSome())
         assertEquals("Renamed", evaluationDao.getEvaluationById("e1").first()?.name)
+        assertEquals("9b", evaluationDao.getEvaluationById("e1").first()?.className)
+        assertEquals("E2", evaluationDao.getEvaluationById("e2").first()?.name, "the class's other evaluations keep their names")
         assertEquals(current(anna, ben), roster("e1"))
         assertEquals(listOf(grade("e1", anna)), gradeDao.getGradesForEvaluation("e1").first())
 

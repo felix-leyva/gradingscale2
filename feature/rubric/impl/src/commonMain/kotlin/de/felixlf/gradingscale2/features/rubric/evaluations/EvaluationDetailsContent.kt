@@ -9,8 +9,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_details_title
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_label
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_placeholder
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_placeholder
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_save
@@ -21,30 +19,28 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextFieldContent
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Name + "Class or group" form (OQ-4 A), in the sheet / dialog body look. The fields own their text state (a permitted
- * UI-mechanics remember); [onSubmit] receives the raw text, the UIModel trims. A blank name is allowed and only marked
+ * "Evaluation details" behind the pencil: the name and "Delete evaluation", in the sheet / dialog body look. The class
+ * is not offered: it cannot be changed, and its name is edited in Classes. The field owns its text state (a permitted
+ * UI-mechanics remember); [onSubmit] receives the raw text, the use case trims. A blank name is allowed and only marked
  * on the list (OQ-12), so the primary button is disabled only while [isBusy].
  */
 @Composable
 internal fun EvaluationDetailsContent(
-    mode: EvaluationDetailsMode,
     initialName: String,
-    initialGroupName: String,
     layout: CriteriaTreeLayout,
-    onSubmit: (name: String, groupName: String) -> Unit,
+    onSubmit: (name: String) -> Unit,
     onCancel: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     isBusy: Boolean = false,
-    onDelete: () -> Unit = {},
 ) {
     val nameState = rememberTextFieldState(initialName)
-    val groupState = rememberTextFieldState(initialGroupName)
     ModalFormLayout(
         title = stringResource(Res.string.rubric_evaluation_details_title),
         layout = layout,
         primaryLabel = stringResource(Res.string.rubric_evaluation_save),
         primaryEnabled = !isBusy,
-        onPrimary = { onSubmit(nameState.text.toString(), groupState.text.toString()) },
+        onPrimary = { onSubmit(nameState.text.toString()) },
         onCancel = onCancel,
         destructiveLabel = stringResource(Res.string.rubric_evaluation_delete),
         onDestructive = onDelete,
@@ -55,71 +51,35 @@ internal fun EvaluationDetailsContent(
             label = stringResource(Res.string.rubric_evaluation_name_label),
             placeholder = stringResource(Res.string.rubric_evaluation_name_placeholder),
         )
-        LabeledTextFieldContent(
-            state = groupState,
-            label = stringResource(Res.string.rubric_evaluation_group_label),
-            placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
-        )
     }
 }
 
 @Composable
-private fun EvaluationDetailsContentPreview(
-    darkTheme: Boolean,
-    layout: CriteriaTreeLayout,
-    mode: EvaluationDetailsMode,
-    name: String = "",
-    groupName: String = "",
-) = AppTheme(darkTheme = darkTheme) {
-    val colorScheme = MaterialTheme.colorScheme
-    Surface(color = if (layout == CriteriaTreeLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
-        EvaluationDetailsContent(
-            mode = mode,
-            initialName = name,
-            initialGroupName = groupName,
-            layout = layout,
-            onSubmit = { _, _ -> },
-            onCancel = {},
-        )
+private fun EvaluationDetailsContentPreview(darkTheme: Boolean, layout: CriteriaTreeLayout, name: String = "Spanish oral exam") =
+    AppTheme(darkTheme = darkTheme) {
+        val colorScheme = MaterialTheme.colorScheme
+        Surface(color = if (layout == CriteriaTreeLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
+            EvaluationDetailsContent(initialName = name, layout = layout, onSubmit = {}, onCancel = {}, onDelete = {})
+        }
     }
-}
 
 @Preview(widthDp = 320)
 @Composable
-private fun EvaluationDetailsNoNamesPhoneLightPreview() =
-    EvaluationDetailsContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Phone, mode = EvaluationDetailsMode.Edit)
+private fun EvaluationDetailsNoNamePhoneLightPreview() =
+    EvaluationDetailsContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Phone, name = "")
 
 @Preview(widthDp = 320)
 @Composable
-private fun EvaluationDetailsNoNamesPhoneDarkPreview() =
-    EvaluationDetailsContentPreview(darkTheme = true, layout = CriteriaTreeLayout.Phone, mode = EvaluationDetailsMode.Edit)
+private fun EvaluationDetailsPhoneDarkPreview() = EvaluationDetailsContentPreview(darkTheme = true, layout = CriteriaTreeLayout.Phone)
 
 @Preview(widthDp = 440)
 @Composable
-private fun EvaluationDetailsEditDesktopLightPreview() = EvaluationDetailsContentPreview(
-    darkTheme = false,
-    layout = CriteriaTreeLayout.Desktop,
-    mode = EvaluationDetailsMode.Edit,
-    name = "Spanish oral exam",
-    groupName = "9b",
-)
+private fun EvaluationDetailsDesktopLightPreview() = EvaluationDetailsContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Desktop)
 
 @Preview(widthDp = 440)
 @Composable
-private fun EvaluationDetailsEditDesktopDarkPreview() = EvaluationDetailsContentPreview(
-    darkTheme = true,
-    layout = CriteriaTreeLayout.Desktop,
-    mode = EvaluationDetailsMode.Edit,
-    name = "Spanish oral exam",
-    groupName = "9b",
-)
+private fun EvaluationDetailsDesktopDarkPreview() = EvaluationDetailsContentPreview(darkTheme = true, layout = CriteriaTreeLayout.Desktop)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
-private fun EvaluationDetailsEditLargeFontPreview() = EvaluationDetailsContentPreview(
-    darkTheme = false,
-    layout = CriteriaTreeLayout.Phone,
-    mode = EvaluationDetailsMode.Edit,
-    name = "Spanish oral exam",
-    groupName = "9b",
-)
+private fun EvaluationDetailsHugeFontPreview() = EvaluationDetailsContentPreview(darkTheme = false, layout = CriteriaTreeLayout.Phone)

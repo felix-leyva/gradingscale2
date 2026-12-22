@@ -42,7 +42,7 @@ private const val SEPARATOR = " · "
 @Composable
 internal fun gradingSubtitle(uiState: GradeStudentUIState): String {
     val position = uiState.position.takeIf { it > 0 }?.let { stringResource(Res.string.rubric_grading_position, it, uiState.studentCount) }
-    return listOfNotNull(uiState.evaluationName.ifBlank { null }, uiState.groupName.ifBlank { null }, position).joinToString(SEPARATOR)
+    return listOfNotNull(uiState.evaluationName.ifBlank { null }, uiState.className.ifBlank { null }, position).joinToString(SEPARATOR)
 }
 
 /** A blank student or evaluation name reads "Name missing" (OQ-12 of #21). */

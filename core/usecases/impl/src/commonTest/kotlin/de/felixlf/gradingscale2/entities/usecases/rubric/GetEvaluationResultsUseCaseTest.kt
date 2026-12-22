@@ -16,7 +16,6 @@ import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
-import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import kotlinx.collections.immutable.persistentListOf
@@ -85,7 +84,7 @@ class GetEvaluationResultsUseCaseTest {
     private class Harness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
         val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
         val gradeScaleRepo = FakeGradeScaleRepository()
 

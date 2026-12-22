@@ -14,11 +14,11 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -57,8 +57,14 @@ internal val evaluationFeatureModule = module {
         }
     }
     single<EvaluationScreenEntry> {
-        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading ->
-            EvaluationScreen(evaluationId = evaluationId, onBack = onBack, onStartGrading = onStartGrading, modifier = modifier)
+        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading, onOpenClass ->
+            EvaluationScreen(
+                evaluationId = evaluationId,
+                onBack = onBack,
+                onStartGrading = onStartGrading,
+                onOpenClass = onOpenClass,
+                modifier = modifier,
+            )
         }
     }
     single<GradeStudentScreenEntry> {
@@ -92,14 +98,14 @@ private fun provideEvaluationUIModel(
     dispatcherProvider: DispatcherProvider,
     getEvaluation: GetEvaluationUseCase,
     getEvaluationResults: GetEvaluationResultsUseCase,
-    editEvaluation: EditEvaluationUseCase,
+    renameEvaluation: RenameEvaluationUseCase,
     deleteEvaluation: DeleteEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ): EvaluationUIModelImpl = EvaluationUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getEvaluation = getEvaluation,
     getEvaluationResults = getEvaluationResults,
-    editEvaluation = editEvaluation,
+    renameEvaluation = renameEvaluation,
     deleteEvaluation = deleteEvaluation,
     showSnackbar = showSnackbar,
 )

@@ -140,7 +140,7 @@ class RubricRepositoriesTest {
     fun rubric_evaluation_and_grade_repositories_delegate_crud_and_failure_paths() = runTest {
         val state = FakeRubricStateHolder()
         val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { backgroundScope })
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
         val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
 
         val distractorRubric = Rubric("r-0", "Distractor", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-0", "D", 1.0)))
@@ -253,28 +253,5 @@ class RubricRepositoriesTest {
         assertTrue(studentRepo.deleteStudent("st-0").isNone())
         assertTrue(classRepo.upsertClass(schoolClass, emptyList()).isNone())
         assertTrue(classRepo.deleteClass("class-9b").isNone())
-    }
-
-    @Test
-    fun evaluation_repository_transitional_methods_delegate_to_the_transitional_dao() = runTest {
-        val state = FakeRubricStateHolder()
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
-        state.snapshot.value = FakeRubricSnapshot(
-            rubrics = persistentListOf(Rubric("r-1", "Oral", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-1", "G", 1.0)))),
-        )
-        state.seedClass("class-1", "9b", Student("st-1", "Lena"))
-
-        val newClass = SchoolClass("class-2", "10a", studentIds = persistentListOf("st-1"))
-        assertEquals(Some("ev-1"), evalRepo.insertWithNewClass(Evaluation("ev-1", "r-1", "Oral", classId = "class-2"), newClass))
-        assertTrue(evalRepo.updateDetails("ev-1", "Renamed", "10b").isSome())
-        assertEquals("10b", evalRepo.getEvaluationById("ev-1").first()?.className)
-        assertTrue(evalRepo.removeRosterStudent("ev-1", "st-1").isSome())
-        assertTrue(evalRepo.getEvaluationById("ev-1").first()?.students.orEmpty().isEmpty())
-        assertEquals(listOf("insertWithNewClass", "updateDetails", "removeRosterStudent"), state.writes)
-
-        state.shouldFail = true
-        assertTrue(evalRepo.insertWithNewClass(Evaluation("ev-2", "r-1", "X", classId = "class-3"), newClass.copy(id = "class-3")).isNone())
-        assertTrue(evalRepo.updateDetails("ev-1", "X", "Y").isNone())
-        assertTrue(evalRepo.removeRosterStudent("ev-1", "st-1").isNone())
     }
 }

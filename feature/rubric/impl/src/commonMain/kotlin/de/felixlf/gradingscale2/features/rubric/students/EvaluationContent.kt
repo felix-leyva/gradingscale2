@@ -31,7 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 private val MAX_CONTENT_WIDTH = 840.dp
 
 /**
- * Stateless evaluation screen (no board; header, footer and fields follow the editor, rows follow boards 03 / 06).
+ * Stateless evaluation screen (no board; header and footer follow the editor, rows follow boards 03 / 06).
  * Its own Scaffold puts the app's single snackbar host above the phone "Start grading" footer; on desktop the button
  * moves into the header, like "Use for an evaluation" on board 07.
  */
@@ -39,7 +39,6 @@ private val MAX_CONTENT_WIDTH = 840.dp
 internal fun EvaluationContent(
     uiState: EvaluationUIState,
     layout: CriteriaTreeLayout,
-    openMenuStudentId: String?,
     callbacks: EvaluationCallbacks,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -67,8 +66,7 @@ internal fun EvaluationContent(
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = MAX_CONTENT_WIDTH),
                     contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp),
                 ) {
-                    studentRows(uiState, openMenuStudentId, callbacks)
-                    addRows(callbacks)
+                    rosterRows(uiState, callbacks)
                 }
             }
         }
@@ -81,7 +79,6 @@ private fun EvaluationContentPreview(darkTheme: Boolean, uiState: EvaluationUISt
         EvaluationContent(
             uiState = uiState,
             layout = layout,
-            openMenuStudentId = null,
             callbacks = EvaluationCallbacks(),
             snackbarHostState = remember { SnackbarHostState() },
         )

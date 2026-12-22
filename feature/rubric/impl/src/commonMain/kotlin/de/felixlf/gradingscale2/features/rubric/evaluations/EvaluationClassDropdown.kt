@@ -38,6 +38,7 @@ internal fun EvaluationClassDropdown(
     options: ImmutableList<EvaluationClassOption>,
     selectedClassId: String?,
     isExpanded: Boolean,
+    isNewClassEnabled: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onSelect: (classId: String) -> Unit,
     onNewClass: () -> Unit,
@@ -75,6 +76,7 @@ internal fun EvaluationClassDropdown(
             ExposedDropdownMenu(expanded = isExpanded, onDismissRequest = { onExpandedChange(false) }) {
                 EvaluationClassMenuItems(
                     options = options,
+                    isNewClassEnabled = isNewClassEnabled,
                     onSelect = {
                         onSelect(it)
                         onExpandedChange(false)
@@ -100,6 +102,7 @@ private fun EvaluationClassDropdownPreview(darkTheme: Boolean, selectedClassId: 
             options = NewEvaluationPreviewData.boardClasses,
             selectedClassId = selectedClassId,
             isExpanded = false,
+            isNewClassEnabled = true,
             onExpandedChange = {},
             onSelect = {},
             onNewClass = {},

@@ -45,7 +45,7 @@ class GradeStudentUIStateBuilderTest {
         val lena = build(autoAdvance = false)
         assertFalse(lena.isLoading)
         assertEquals("Spanish oral exam", lena.evaluationName)
-        assertEquals("9b", lena.groupName)
+        assertEquals("9b", lena.className)
         assertEquals(LENA, lena.studentId)
         assertEquals("Lena Hoffmann", lena.studentName)
         // Anna and Jonas come before her.

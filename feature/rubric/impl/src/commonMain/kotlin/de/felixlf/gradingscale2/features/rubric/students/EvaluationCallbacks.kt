@@ -11,11 +11,6 @@ internal data class EvaluationCallbacks(
     val onStartGrading: () -> Unit = {},
     /** A tapped student row opens grading for that student. */
     val onOpenStudent: (studentId: String) -> Unit = {},
-    /** Opens (id) or closes (null) a row's ⋮ menu. */
-    val onStudentMenuChange: (studentId: String?) -> Unit = {},
-    val onRenameStudent: (studentId: String) -> Unit = {},
-    val onRemoveStudent: (studentId: String) -> Unit = {},
-    /** Raw text of the add field; the UIModel parses and ignores blank text. */
-    val onAddStudents: (text: String) -> Unit = {},
-    val onPaste: () -> Unit = {},
+    /** "Edit class": the students belong to the class, so they are added, renamed and removed there. */
+    val onEditClass: () -> Unit = {},
 )

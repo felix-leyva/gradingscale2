@@ -21,7 +21,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Body of "New evaluation" (boards 60 / 66): name, class and why students are not asked for. [nameState] and the choice
  * live in the host, so they survive the switch to New class and back. [selectedClassId] may name a class the options do
- * not hold yet (just created), so "Start grading" asks only for an id. A blank name is allowed and marked in the list.
+ * not hold yet (just created), so "Start grading" asks only for an id, once the list has loaded ([isLoading]: after a
+ * restore the chosen class may be gone). While it creates, New class is off too: the form would be replaced under it.
+ * A blank name is allowed and marked in the list.
  */
 @Composable
 internal fun NewEvaluationFormContent(
@@ -30,6 +32,7 @@ internal fun NewEvaluationFormContent(
     classOptions: ImmutableList<EvaluationClassOption>,
     selectedClassId: String?,
     layout: AdaptiveLayout,
+    isLoading: Boolean,
     isCreating: Boolean,
     isClassMenuExpanded: Boolean,
     onClassMenuExpandedChange: (Boolean) -> Unit,
@@ -39,7 +42,7 @@ internal fun NewEvaluationFormContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canStart = selectedClassId != null && !isCreating
+    val canStart = selectedClassId != null && !isLoading && !isCreating
     val fields: @Composable () -> Unit = {
         LabeledTextFieldContent(
             state = nameState,
@@ -48,11 +51,18 @@ internal fun NewEvaluationFormContent(
             containerColor = MaterialTheme.rubricColors.raisedCard,
         )
         when (layout) {
-            AdaptiveLayout.Phone -> EvaluationClassCards(classOptions, selectedClassId, onSelectClass, onNewClass)
+            AdaptiveLayout.Phone -> EvaluationClassCards(
+                options = classOptions,
+                selectedClassId = selectedClassId,
+                isNewClassEnabled = !isCreating,
+                onSelect = onSelectClass,
+                onNewClass = onNewClass,
+            )
             AdaptiveLayout.Desktop -> EvaluationClassDropdown(
                 options = classOptions,
                 selectedClassId = selectedClassId,
                 isExpanded = isClassMenuExpanded,
+                isNewClassEnabled = !isCreating,
                 onExpandedChange = onClassMenuExpandedChange,
                 onSelect = onSelectClass,
                 onNewClass = onNewClass,
@@ -73,6 +83,7 @@ private fun NewEvaluationFormPreview(
     options: ImmutableList<EvaluationClassOption> = NewEvaluationPreviewData.boardClasses,
     selectedClassId: String? = "9b",
     name: String = "Spanish oral exam",
+    isCreating: Boolean = false,
 ) = AppTheme(darkTheme = darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(color = if (layout == AdaptiveLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
@@ -82,7 +93,8 @@ private fun NewEvaluationFormPreview(
             classOptions = options,
             selectedClassId = selectedClassId,
             layout = layout,
-            isCreating = false,
+            isLoading = false,
+            isCreating = isCreating,
             isClassMenuExpanded = false,
             onClassMenuExpandedChange = {},
             onSelectClass = {},
@@ -105,6 +117,11 @@ private fun NewEvaluationFormPhoneDarkPreview() = NewEvaluationFormPreview(darkT
 @Composable
 private fun NewEvaluationFormPhoneNothingChosenPreview() =
     NewEvaluationFormPreview(darkTheme = false, layout = AdaptiveLayout.Phone, selectedClassId = null, name = "")
+
+@Preview(widthDp = 390, heightDp = 640)
+@Composable
+private fun NewEvaluationFormPhoneCreatingPreview() =
+    NewEvaluationFormPreview(darkTheme = false, layout = AdaptiveLayout.Phone, isCreating = true)
 
 @Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
 @Composable

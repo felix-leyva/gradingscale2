@@ -7,7 +7,6 @@ import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.StudentDao
-import de.felixlf.gradingscale2.entities.daos.TransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -20,7 +19,6 @@ internal class ClassesDaos(
     val gradeDao: CriterionGradeDao,
     val studentDao: StudentDao,
     val classDao: SchoolClassDao,
-    val transitionalDao: TransitionalEvaluationClassDao,
     private val onClose: () -> Unit = {},
     /** Rows that break a foreign key (SQL: PRAGMA foreign_key_check); KStore has no foreign keys, so 0. */
     val foreignKeyViolations: suspend () -> Int = { 0 },

@@ -9,8 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Route-level UIModel events in one place so the screen stays thin: Deleted pops the entry (async answer, no resumed
- * guard), DeleteFailed closes the confirmation so its snackbar shows, ConfirmRemoval opens the same confirmation a
- * graded row opens directly.
+ * guard), DeleteFailed closes the confirmation so its snackbar shows.
  */
 @Composable
 internal fun EvaluationEffects(
@@ -27,7 +26,6 @@ internal fun EvaluationEffects(
                 currentOnBack()
             }
             EvaluationUIEvent.DeleteFailed -> currentOnOverlayChange(null)
-            is EvaluationUIEvent.ConfirmRemoval -> currentOnOverlayChange(EvaluationOverlay.ConfirmRemove(event.studentId))
         }
     }
 }
