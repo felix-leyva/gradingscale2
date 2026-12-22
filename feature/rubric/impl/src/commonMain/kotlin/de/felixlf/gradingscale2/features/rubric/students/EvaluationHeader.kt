@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EvaluationHeader(uiState: EvaluationUIState, layout: CriteriaTreeLayout, showsBody: Boolean, callbacks: EvaluationCallbacks) {
     EvaluationTopBar(
         title = uiState.name.takeIf { showsBody },
-        subtitle = if (showsBody) evaluationSubtitle(uiState.groupName, uiState.students.size, uiState.doneCount) else null,
+        subtitle = if (showsBody) evaluationSubtitle(uiState.className, uiState.students.size, uiState.doneCount) else null,
         backContentDescription = stringResource(Res.string.rubric_grading_back_cd),
         onBack = callbacks.onBack,
         layout = layout,

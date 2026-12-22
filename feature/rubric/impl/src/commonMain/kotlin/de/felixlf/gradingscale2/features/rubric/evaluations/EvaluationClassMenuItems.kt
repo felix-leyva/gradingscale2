@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_new_class_item
@@ -21,6 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun EvaluationClassMenuItems(
     options: ImmutableList<EvaluationClassOption>,
+    isNewClassEnabled: Boolean,
     onSelect: (classId: String) -> Unit,
     onNewClass: () -> Unit,
 ) {
@@ -36,10 +38,12 @@ internal fun EvaluationClassMenuItems(
             Text(
                 text = stringResource(Res.string.rubric_evaluation_new_class_item),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.primary,
+                // Unspecified takes the item's own disabled colour.
+                color = if (isNewClassEnabled) MaterialTheme.colorScheme.primary else Color.Unspecified,
             )
         },
         onClick = onNewClass,
+        enabled = isNewClassEnabled,
         contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
     )
 }
@@ -48,8 +52,8 @@ internal fun EvaluationClassMenuItems(
 private fun EvaluationClassMenuItemsPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
-            EvaluationClassMenuItems(options = NewEvaluationPreviewData.boardClasses, onSelect = {}, onNewClass = {})
-            EvaluationClassMenuItems(options = NewEvaluationPreviewData.markedClasses, onSelect = {}, onNewClass = {})
+            EvaluationClassMenuItems(NewEvaluationPreviewData.boardClasses, isNewClassEnabled = true, onSelect = {}, onNewClass = {})
+            EvaluationClassMenuItems(NewEvaluationPreviewData.markedClasses, isNewClassEnabled = false, onSelect = {}, onNewClass = {})
         }
     }
 }
@@ -61,3 +65,7 @@ private fun EvaluationClassMenuItemsLightPreview() = EvaluationClassMenuItemsPre
 @Preview(widthDp = 512)
 @Composable
 private fun EvaluationClassMenuItemsDarkPreview() = EvaluationClassMenuItemsPreview(darkTheme = true)
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun EvaluationClassMenuItemsHugeFontPreview() = EvaluationClassMenuItemsPreview(darkTheme = false)

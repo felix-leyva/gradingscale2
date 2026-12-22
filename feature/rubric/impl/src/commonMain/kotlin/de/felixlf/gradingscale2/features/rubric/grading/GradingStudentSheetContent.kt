@@ -17,7 +17,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCom
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.features.rubric.components.StudentStatusRow
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
-import de.felixlf.gradingscale2.features.rubric.evaluations.groupText
+import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentsDoneText
 import de.felixlf.gradingscale2.theme.AppTheme
 
@@ -33,7 +33,7 @@ internal fun GradingStudentSheetContent(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         GradingSheetHeader(
-            title = groupText(uiState.groupName) ?: nameOrMissing(uiState.evaluationName),
+            title = classText(uiState.className) ?: nameOrMissing(uiState.evaluationName),
             meta = uiState.doneCount?.let { studentsDoneText(it, uiState.studentCount) } ?: studentsText(uiState.studentCount),
             onClose = { onCommand(GradeStudentCommand.CloseSheet) },
             modifier = Modifier.padding(horizontal = 8.dp),

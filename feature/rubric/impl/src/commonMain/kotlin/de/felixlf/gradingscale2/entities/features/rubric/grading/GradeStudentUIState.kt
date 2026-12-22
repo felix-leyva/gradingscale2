@@ -16,7 +16,7 @@ internal data class GradeStudentUIState(
     /** Evaluation found but its rubric or scale is gone; never while the results are still loading. */
     val isUnavailable: Boolean = false,
     val evaluationName: String = "",
-    val groupName: String = "",
+    val className: String = "",
     /** Desktop subtitle parts ("Rubric “Oral exam” · Scale German grades 1–6"); blank until the results are loaded. */
     val rubricName: String = "",
     val gradeScaleName: String = "",

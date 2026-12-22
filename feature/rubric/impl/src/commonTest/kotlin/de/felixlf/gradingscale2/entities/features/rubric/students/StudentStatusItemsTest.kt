@@ -37,7 +37,6 @@ class StudentStatusItemsTest {
         assertEquals(StudentGradingStatus.InProgress(gradedCount = 1, totalCount = 2), items[2].status)
         assertEquals(StudentGradingStatus.NotStarted, items[3].status)
         assertEquals(listOf(true, true, false, false), items.map { it.isDone })
-        assertEquals(listOf(true, true, true, false), items.map { it.needsRemoveConfirmation })
     }
 
     @Test
@@ -50,14 +49,13 @@ class StudentStatusItemsTest {
     }
 
     @Test
-    fun items_unknownResults_haveNoStatus_andNeedConfirmation() {
+    fun items_unknownResults_haveNoStatus() {
         val items = StudentStatusItems.of(evaluation, results = null)
         assertEquals(4, items.size)
         items.forEach { item ->
             assertNull(item.status)
             assertNull(item.percentText)
             assertFalse(item.isDone)
-            assertTrue(item.needsRemoveConfirmation)
         }
     }
 
@@ -68,7 +66,6 @@ class StudentStatusItemsTest {
         val items = StudentStatusItems.of(grown, results())
         assertEquals(StudentGradingStatus.NotStarted, items.last().status)
         assertEquals("s9", items.last().studentId)
-        assertFalse(items.last().needsRemoveConfirmation)
     }
 
     @Test

@@ -6,8 +6,8 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 
 /**
- * Class writes shared by SchoolClassDaoImpl and the transitional evaluation DAO. Callers validate the structure first
- * and run these inside one transaction; a false result means "roll back", so a refused write leaves nothing behind.
+ * Class writes of SchoolClassDaoImpl, which validates the structure first and runs these inside one transaction; a
+ * false result means "roll back", so a refused write leaves nothing behind.
  * Rows are updated, never replaced: REPLACE would delete first and cascade into memberships, rosters and grades.
  */
 internal class SchoolClassSyncExecutor(
@@ -20,12 +20,6 @@ internal class SchoolClassSyncExecutor(
         upsertClassRow(schoolClass)
         syncMembership(schoolClass)
         return true
-    }
-
-    /** A leaving member keeps graded roster rows (leftClass) in the class's other evaluations. */
-    suspend fun removeMember(classId: String, studentId: String) {
-        classesQueries.deleteClassStudent(class_id = classId, student_id = studentId)
-        rosterSync.removeFromClassEvaluations(classId, listOf(studentId))
     }
 
     private suspend fun insertNewStudents(newStudents: Collection<Student>): Boolean {

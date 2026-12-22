@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
@@ -45,6 +46,7 @@ internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNav
             Modifier.padding(it),
             appNavController::pop,
             { evaluationId, studentId -> appNavController.push(GradeStudentRoute(evaluationId, studentId)) },
+            { classId -> appNavController.push(ClassRoute(classId)) },
         )
     }
 }

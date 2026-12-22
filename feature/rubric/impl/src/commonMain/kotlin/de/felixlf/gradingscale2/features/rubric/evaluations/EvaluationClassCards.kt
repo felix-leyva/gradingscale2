@@ -38,11 +38,15 @@ import org.jetbrains.compose.resources.stringResource
 
 private val NewClassCorner = 12.dp
 
+/** Material's disabled content alpha. */
+private const val DISABLED_ALPHA = 0.38f
+
 /** Phone "Class" (board 60): one radio card per class, then the dashed "New class" card. */
 @Composable
 internal fun EvaluationClassCards(
     options: ImmutableList<EvaluationClassOption>,
     selectedClassId: String?,
+    isNewClassEnabled: Boolean,
     onSelect: (classId: String) -> Unit,
     onNewClass: () -> Unit,
     modifier: Modifier = Modifier,
@@ -60,20 +64,21 @@ internal fun EvaluationClassCards(
                 }
             }
         }
-        NewClassCard(onClick = onNewClass)
+        NewClassCard(isEnabled = isNewClassEnabled, onClick = onNewClass)
     }
 }
 
 @Composable
-private fun NewClassCard(onClick: () -> Unit) {
-    val color = MaterialTheme.colorScheme.primary
+private fun NewClassCard(isEnabled: Boolean, onClick: () -> Unit) {
+    val colorScheme = MaterialTheme.colorScheme
+    val color = if (isEnabled) colorScheme.primary else colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(RoundedCornerShape(NewClassCorner))
-            .dashedBorder(MaterialTheme.colorScheme.outline, NewClassCorner)
-            .clickable(role = Role.Button, onClick = onClick)
+            .dashedBorder(colorScheme.outline, NewClassCorner)
+            .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -87,9 +92,17 @@ private fun NewClassCard(onClick: () -> Unit) {
 private fun EvaluationClassCardsPreview(
     darkTheme: Boolean,
     options: ImmutableList<EvaluationClassOption> = NewEvaluationPreviewData.boardClasses,
+    isNewClassEnabled: Boolean = true,
 ) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        EvaluationClassCards(options, selectedClassId = "9b", onSelect = {}, onNewClass = {}, modifier = Modifier.padding(16.dp))
+        EvaluationClassCards(
+            options = options,
+            selectedClassId = "9b",
+            isNewClassEnabled = isNewClassEnabled,
+            onSelect = {},
+            onNewClass = {},
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }
 
@@ -104,6 +117,10 @@ private fun EvaluationClassCardsDarkPreview() = EvaluationClassCardsPreview(dark
 @Preview(widthDp = 390)
 @Composable
 private fun EvaluationClassCardsNoClassesPreview() = EvaluationClassCardsPreview(darkTheme = false, options = persistentListOf())
+
+@Preview(widthDp = 390)
+@Composable
+private fun EvaluationClassCardsNewClassOffPreview() = EvaluationClassCardsPreview(darkTheme = false, isNewClassEnabled = false)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable

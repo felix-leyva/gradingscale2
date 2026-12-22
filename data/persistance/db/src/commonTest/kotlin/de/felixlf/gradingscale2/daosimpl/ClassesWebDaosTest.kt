@@ -36,7 +36,6 @@ internal class ClassesWebDaosTest : ClassesDaosContract() {
             gradeDao = CriterionGradeDaoStoreImpl(provider),
             studentDao = StudentDaoStoreImpl(provider),
             classDao = SchoolClassDaoStoreImpl(provider),
-            transitionalDao = TransitionalEvaluationClassDaoStoreImpl(provider),
         )
     }
 }

@@ -26,8 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_label
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group_placeholder
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_label
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_placeholder
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.utils.onPreviewTab
@@ -146,8 +146,8 @@ private fun LabeledTextFieldNeutralPlaceholderLightPreview() = AppTheme(darkThem
     Surface(color = MaterialTheme.colorScheme.background) {
         LabeledTextFieldContent(
             state = rememberTextFieldState(""),
-            label = stringResource(Res.string.rubric_evaluation_group_label),
-            placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
+            label = stringResource(Res.string.rubric_evaluation_name_label),
+            placeholder = stringResource(Res.string.rubric_evaluation_name_placeholder),
             modifier = Modifier.padding(16.dp),
         )
     }
@@ -159,8 +159,8 @@ private fun LabeledTextFieldNeutralPlaceholderDarkPreview() = AppTheme(darkTheme
     Surface(color = MaterialTheme.colorScheme.background) {
         LabeledTextFieldContent(
             state = rememberTextFieldState(""),
-            label = stringResource(Res.string.rubric_evaluation_group_label),
-            placeholder = stringResource(Res.string.rubric_evaluation_group_placeholder),
+            label = stringResource(Res.string.rubric_evaluation_name_label),
+            placeholder = stringResource(Res.string.rubric_evaluation_name_placeholder),
             modifier = Modifier.padding(16.dp),
         )
     }

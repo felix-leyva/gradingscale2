@@ -56,6 +56,7 @@ internal fun NewEvaluationOverlayHost(
                 classOptions = uiState.classOptions,
                 selectedClassId = selected.classId,
                 layout = layout,
+                isLoading = uiState.isLoading,
                 isCreating = uiState.isCreating,
                 isClassMenuExpanded = isClassMenuExpanded,
                 onClassMenuExpandedChange = { isClassMenuExpanded = it },

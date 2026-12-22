@@ -14,5 +14,7 @@ fun interface EvaluationScreenEntry {
         modifier: Modifier,
         onBack: () -> Unit,
         onStartGrading: (evaluationId: String, studentId: String) -> Unit,
+        /** "Edit class": the roster belongs to the class (§5.5), so its students are edited there. */
+        onOpenClass: (classId: String) -> Unit,
     )
 }

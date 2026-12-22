@@ -9,12 +9,16 @@ internal data class EvaluationUIState(
     val isMissing: Boolean = false,
     val evaluationId: String = "",
     val name: String = "",
-    val groupName: String = "",
+    /** Target of "Edit class"; [className] names it in the subtitle and the roster header. */
+    val classId: String = "",
+    val className: String = "",
+    /** Read-only: the roster follows the class (§5.5), in stored order. */
     val students: ImmutableList<StudentStatusItem> = persistentListOf(),
     /** Delete running (and kept after success, while the entry pops). */
     val isBusy: Boolean = false,
 ) {
     val isNameMissing: Boolean = name.isBlank()
+
     /** null while any status is unknown (rubric or scale missing): "0 of 6 done" would be wrong, so only the count shows. */
     val doneCount: Int? = students.takeIf { list -> list.none { it.status == null } }?.count { it.isDone }
     val firstStudentId: String? = students.firstOrNull()?.studentId

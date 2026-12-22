@@ -14,7 +14,6 @@ import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.StudentDao
-import de.felixlf.gradingscale2.entities.daos.TransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
@@ -31,7 +30,6 @@ import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentRestoreSql
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
-import de.felixlf.gradingscale2.entities.daos.rubric.TransitionalEvaluationClassDaoImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
@@ -125,7 +123,6 @@ internal val sqlDaoModule = module {
     single<StudentRestoreSql>()
     single<StudentDaoImpl>() bind StudentDao::class
     single<SchoolClassDaoImpl>() bind SchoolClassDao::class
-    single<TransitionalEvaluationClassDaoImpl>() bind TransitionalEvaluationClassDao::class
 }
 
 val dbModule = module {

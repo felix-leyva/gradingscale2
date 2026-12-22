@@ -3,20 +3,23 @@ package de.felixlf.gradingscale2.features.rubric.a11y
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_body
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_title
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsContent
-import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsMode
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListContent
 import de.felixlf.gradingscale2.features.rubric.list.RubricListContent
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationCallbacks
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationContent
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
-import de.felixlf.gradingscale2.features.rubric.students.PasteStudentsContent
-import de.felixlf.gradingscale2.features.rubric.students.StudentNameContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.ConfirmContent
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
 
 private val rubricList = RubricListUIState(
     isLoading = false,
@@ -27,44 +30,34 @@ private val rubricList = RubricListUIState(
     ),
 )
 
-/** Rubric list, evaluation list + details form, students screen + name / paste forms + remove confirmation. */
+/** Rubric list, evaluation list, the evaluation's read-only students, its details form and delete confirmation. */
 internal fun rubricA11yEvaluationScreens(): List<RubricA11yScreen> = listOf(
     RubricA11yScreen.phone("rubric-list") { RubricListContent(uiState = rubricList, onCreateRubric = {}, onOpenRubric = {}) },
     RubricA11yScreen.phone("evaluation-list-phone") { EvaluationList(CriteriaTreeLayout.Phone) },
     RubricA11yScreen.desktop("evaluation-list-desktop") { EvaluationList(CriteriaTreeLayout.Desktop) },
     RubricA11yScreen.phone("evaluation-details-sheet", RubricA11yFrame.PhoneSheet) { EvaluationDetails(CriteriaTreeLayout.Phone) },
-    RubricA11yScreen.desktop("evaluation-details-dialog", RubricA11yFrame.DesktopDialog(maxWidthDp = 440)) {
-        EvaluationDetails(CriteriaTreeLayout.Desktop)
-    },
-    RubricA11yScreen.phone("students-phone") { Students(CriteriaTreeLayout.Phone) },
-    RubricA11yScreen.desktop("students-desktop") { Students(CriteriaTreeLayout.Desktop) },
-    RubricA11yScreen.phone("students-name-sheet", RubricA11yFrame.PhoneSheet) {
-        StudentNameContent(
-            initialName = "Maximilian Alexander von Hohenstein",
-            layout = CriteriaTreeLayout.Phone,
-            onSave = {},
-            onCancel = {},
-        )
-    },
-    RubricA11yScreen.phone("students-paste-sheet", RubricA11yFrame.PhoneSheet) {
-        PasteStudentsContent(
-            layout = CriteriaTreeLayout.Phone,
-            onAdd = {},
-            onCancel = {},
-            initialText = "Anna Becker\nLena Fischer\nPaul Weber",
-        )
-    },
-    RubricA11yScreen.phone("students-remove-sheet", RubricA11yFrame.PhoneSheet) {
-        ConfirmContent(
-            title = "Remove Maximilian Alexander von Hohenstein-Liebenfels?",
-            body = "Their grades in this evaluation are deleted.",
-            confirmLabel = "Remove",
-            layout = CriteriaTreeLayout.Phone,
-            onConfirm = {},
-            onCancel = {},
-        )
-    },
-)
+    RubricA11yScreen.phone("evaluation-delete-sheet", RubricA11yFrame.PhoneSheet) { DeleteEvaluation(CriteriaTreeLayout.Phone) },
+    RubricA11yScreen.desktopDialog("evaluation-details-dialog", maxWidthDp = 440) { EvaluationDetails(CriteriaTreeLayout.Desktop) },
+    RubricA11yScreen.desktopDialog("evaluation-delete-dialog", maxWidthDp = 440) { DeleteEvaluation(CriteriaTreeLayout.Desktop) },
+) + studentScreens(CriteriaTreeLayout.Phone) + studentScreens(CriteriaTreeLayout.Desktop)
+
+/** The read-only roster: as on the boards, a whole class, no students, a long and a missing class name. */
+private fun studentScreens(layout: CriteriaTreeLayout): List<RubricA11yScreen> = with(EvaluationPreviewData) {
+    listOf(
+        students("", layout, evaluation()),
+        students("-full-class", layout, evaluation(students = fullClass)),
+        students("-empty", layout, evaluation(students = persistentListOf())),
+        students("-long-class-name", layout, evaluation(className = LONG_CLASS_NAME)),
+        students("-class-unnamed", layout, evaluation(className = "")),
+    )
+}
+
+private fun students(state: String, layout: CriteriaTreeLayout, uiState: EvaluationUIState): RubricA11yScreen = when (layout) {
+    CriteriaTreeLayout.Phone -> RubricA11yScreen.phone("students-phone$state") { Students(uiState, layout) }
+    CriteriaTreeLayout.Desktop -> RubricA11yScreen("students-desktop$state", RubricA11yFrame.Screen, RubricA11yVariant.desktopDialog) {
+        Students(uiState, layout)
+    }
+}
 
 @Composable
 private fun EvaluationList(layout: CriteriaTreeLayout) {
@@ -80,23 +73,24 @@ private fun EvaluationList(layout: CriteriaTreeLayout) {
 }
 
 @Composable
-private fun EvaluationDetails(layout: CriteriaTreeLayout) {
-    EvaluationDetailsContent(
-        mode = EvaluationDetailsMode.Edit,
-        initialName = "Spanish oral exam",
-        initialGroupName = "9b",
-        layout = layout,
-        onSubmit = { _, _ -> },
-        onCancel = {},
-    )
-}
+private fun EvaluationDetails(layout: CriteriaTreeLayout) =
+    EvaluationDetailsContent(initialName = "Spanish oral exam", layout = layout, onSubmit = {}, onCancel = {}, onDelete = {})
 
 @Composable
-private fun Students(layout: CriteriaTreeLayout) {
+private fun DeleteEvaluation(layout: CriteriaTreeLayout) = ConfirmContent(
+    title = stringResource(Res.string.rubric_evaluation_delete_title, "Spanish oral exam"),
+    body = stringResource(Res.string.rubric_evaluation_delete_body),
+    confirmLabel = stringResource(Res.string.rubric_evaluation_delete),
+    layout = layout,
+    onConfirm = {},
+    onCancel = {},
+)
+
+@Composable
+private fun Students(uiState: EvaluationUIState, layout: CriteriaTreeLayout) {
     EvaluationContent(
-        uiState = EvaluationPreviewData.evaluation(),
+        uiState = uiState,
         layout = layout,
-        openMenuStudentId = null,
         callbacks = EvaluationCallbacks(),
         snackbarHostState = remember { SnackbarHostState() },
     )

@@ -32,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One student in the row look of boards 03 / 06: min 56 dp pill, name (16/24), status (12/16, onSurfaceVariant) and,
- * only when complete, the grade on the right (serif 24/32). The student list shows it; the grading pickers reuse it.
+ * only when complete, the grade on the right (serif 24/32). The evaluation's student list and the grading pickers show it.
  * A blank name reads "Name missing" in the error colour (OQ-12). [isCurrent] marks the student being graded with the
  * amber "current" container (board tertiary-container #ffebcd = rubricColors.warningContainer; the theme's tertiary
  * is blue, #18 deviation 7); the evaluation list keeps false.

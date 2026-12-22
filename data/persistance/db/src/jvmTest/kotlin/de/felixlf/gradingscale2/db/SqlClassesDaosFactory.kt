@@ -19,7 +19,6 @@ import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentRestoreSql
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
-import de.felixlf.gradingscale2.entities.daos.rubric.TransitionalEvaluationClassDaoImpl
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
 import java.util.Properties
@@ -55,13 +54,6 @@ internal object SqlClassesDaosFactory {
                 StudentRestoreSql(db.classesQueries, db.rubricQueries, referenceValidator, rosterSync),
             ),
             classDao = SchoolClassDaoImpl(db.classesQueries, dispatcherProvider, SchoolClassDbMapper(), classSync),
-            transitionalDao = TransitionalEvaluationClassDaoImpl(
-                db.rubricQueries,
-                db.classesQueries,
-                dispatcherProvider,
-                classSync,
-                rosterSync,
-            ),
             onClose = driver::close,
             foreignKeyViolations = { driver.foreignKeyViolations() },
         )

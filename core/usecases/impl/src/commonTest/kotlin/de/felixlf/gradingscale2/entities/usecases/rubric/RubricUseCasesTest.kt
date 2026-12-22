@@ -18,7 +18,6 @@ import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
 import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
-import de.felixlf.gradingscale2.entities.repositories.FakeTransitionalEvaluationClassDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
@@ -46,7 +45,7 @@ class RubricUseCasesTest {
     private class TestHarness(scope: TestScope) {
         val state = FakeRubricStateHolder()
         val rubricRepo = RubricRepositoryImpl(FakeRubricDao(state), RepositoryScopeFactory { scope.backgroundScope })
-        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state), FakeTransitionalEvaluationClassDao(state))
+        val evalRepo = EvaluationRepositoryImpl(FakeEvaluationDao(state))
         val gradeRepo = CriterionGradeRepositoryImpl(FakeCriterionGradeDao(state))
 
         private var seq = 0
@@ -297,9 +296,12 @@ class RubricUseCasesTest {
             harness.getRubricUsage("r-1").first(),
         )
 
+        // Start grading creates with a blank id and opens the returned one, so both must be the generated id.
         val eval1Id = harness.upsertEvaluation(
             Evaluation("   ", "r-1", "Class 9a", classId = "class-9a"),
         ).getOrNull()!!
+        assertEquals("gen-1", eval1Id)
+        assertEquals(listOf("ev-dist", "gen-1"), harness.state.snapshot.value.evaluations.map { it.id })
         val eval2Id = harness.upsertEvaluation(
             Evaluation("ev-2", "r-1", "Class 9b", classId = "class-9b"),
         ).getOrNull()!!

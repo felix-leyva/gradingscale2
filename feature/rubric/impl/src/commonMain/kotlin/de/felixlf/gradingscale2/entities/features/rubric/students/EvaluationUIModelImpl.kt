@@ -3,15 +3,14 @@ package de.felixlf.gradingscale2.entities.features.rubric.students
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_failed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_deleted_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_save_failed
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
-import de.felixlf.gradingscale2.entities.rubric.EvaluationEdit
-import de.felixlf.gradingscale2.entities.rubric.StudentNameParser
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.EditEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -27,15 +26,15 @@ import kotlinx.coroutines.launch
 
 /**
  * Pure-Kotlin UIModel of one evaluation. The database flow is the only source of truth (no working copy): every action
- * is one discrete write through [EvaluationSession]'s writer, the remove/Undo flow lives in [StudentRemoval]. The stored
- * evaluation is a stateIn flow shared with uiState, so sendCommand reads it synchronously instead of the lagging uiState.
+ * is one discrete write through [EvaluationWriter]. The stored evaluation is a stateIn flow shared with uiState, so
+ * sendCommand reads it synchronously instead of the lagging uiState.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EvaluationUIModelImpl(
     override val scope: CoroutineScope,
     private val getEvaluation: GetEvaluationUseCase,
     private val getEvaluationResults: GetEvaluationResultsUseCase,
-    private val editEvaluation: EditEvaluationUseCase,
+    private val renameEvaluation: RenameEvaluationUseCase,
     private val deleteEvaluation: DeleteEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
 ) : EvaluationUIModel {
@@ -44,7 +43,7 @@ internal class EvaluationUIModelImpl(
     private val evaluationId = MutableStateFlow<String?>(null)
     private val isBusy = MutableStateFlow(false)
     private val snackbars = EvaluationSnackbars(scope, showSnackbar)
-    private var session: EvaluationSession? = null
+    private var writer: EvaluationWriter? = null
 
     private val stored: StateFlow<Stored> = evaluationId
         .filterNotNull()
@@ -61,14 +60,10 @@ internal class EvaluationUIModelImpl(
     override fun sendCommand(command: EvaluationCommand) {
         if (command is EvaluationCommand.Load) return load(command.evaluationId)
         // Loading or missing (deleted elsewhere, or by our own Delete before the pop): there is nothing to edit.
-        val current = session?.takeIf { stored.value is Stored.Found } ?: return
+        val current = writer?.takeIf { stored.value is Stored.Found } ?: return
         when (command) {
-            is EvaluationCommand.UpdateDetails -> launchEdit(current, EvaluationEdit.Rename(command.name, command.groupName))
-            is EvaluationCommand.AddStudents -> StudentNameParser.parse(command.text)
-                .takeIf { it.isNotEmpty() }
-                ?.let { names -> launchEdit(current, EvaluationEdit.AddStudents(names)) }
-            is EvaluationCommand.RenameStudent -> launchEdit(current, EvaluationEdit.RenameStudent(command.studentId, command.name))
-            is EvaluationCommand.RemoveStudent -> scope.launch { current.removal.remove(command.studentId, command.confirmed) }
+            // Launched on the immediate scope in command order, so the writer's FIFO lock applies two renames in order.
+            is EvaluationCommand.Rename -> scope.launch { current.rename(command.name) }
             EvaluationCommand.Delete -> delete(current)
             is EvaluationCommand.Load -> Unit
         }
@@ -76,9 +71,7 @@ internal class EvaluationUIModelImpl(
 
     private fun load(id: String) {
         if (evaluationId.value == id) return
-        session = EvaluationSession(id, editEvaluation, deleteEvaluation, getEvaluationResults, snackbars) { studentId ->
-            events.trySend(EvaluationUIEvent.ConfirmRemoval(studentId))
-        }
+        writer = EvaluationWriter(id, renameEvaluation, deleteEvaluation) { snackbars.show(Res.string.rubric_evaluation_save_failed) }
         evaluationId.value = id
     }
 
@@ -89,21 +82,17 @@ internal class EvaluationUIModelImpl(
             isLoading = false,
             evaluationId = stored.evaluation.id,
             name = stored.evaluation.name,
-            groupName = stored.evaluation.className,
+            classId = stored.evaluation.classId,
+            className = stored.evaluation.className,
             students = StudentStatusItems.of(stored.evaluation, results),
             isBusy = busy,
         )
     }
 
-    /** Launched on the immediate scope in command order, so the FIFO lock applies two quick adds in order. */
-    private fun launchEdit(session: EvaluationSession, edit: EvaluationEdit) {
-        scope.launch { session.writer.edit(edit) }
-    }
-
-    private fun delete(session: EvaluationSession) {
+    private fun delete(writer: EvaluationWriter) {
         if (!isBusy.compareAndSet(expect = false, update = true)) return
         scope.launch {
-            if (session.writer.delete()) {
+            if (writer.delete()) {
                 snackbars.show(Res.string.rubric_evaluation_deleted_snackbar)
                 events.send(EvaluationUIEvent.Deleted)
             } else {

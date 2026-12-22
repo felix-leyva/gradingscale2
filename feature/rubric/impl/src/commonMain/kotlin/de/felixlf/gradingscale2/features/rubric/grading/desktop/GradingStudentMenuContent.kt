@@ -12,8 +12,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.evaluationProgressText
-import de.felixlf.gradingscale2.features.rubric.evaluations.groupText
 import de.felixlf.gradingscale2.theme.AppTheme
 
 private const val SEPARATOR = " · "
@@ -30,7 +30,7 @@ internal fun GradingStudentMenuContent(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = listOfNotNull(groupText(uiState.groupName)?.uppercase(), evaluationProgressText(uiState.studentCount, uiState.doneCount))
+            text = listOfNotNull(classText(uiState.className)?.uppercase(), evaluationProgressText(uiState.studentCount, uiState.doneCount))
                 .joinToString(SEPARATOR),
             style = desktopLabelStyle(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -77,4 +77,4 @@ private fun GradingStudentMenuContentUnknownStatusPreview() = GradingStudentMenu
 @Preview
 @Composable
 private fun GradingStudentMenuContentNoGroupDarkPreview() =
-    GradingStudentMenuContentPreview(darkTheme = true, uiState = GradingDesktopPreviewData.anna.copy(groupName = ""))
+    GradingStudentMenuContentPreview(darkTheme = true, uiState = GradingDesktopPreviewData.anna.copy(className = ""))

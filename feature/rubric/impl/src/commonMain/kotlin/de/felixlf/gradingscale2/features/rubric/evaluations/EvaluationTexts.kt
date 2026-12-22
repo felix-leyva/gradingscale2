@@ -18,7 +18,7 @@ private const val SEPARATOR = " · "
 
 /** "Class 9b" (OQ-10: stored as typed, shown with the boards' prefix); null for a blank name, which is then hidden. */
 @Composable
-internal fun groupText(className: String): String? =
+internal fun classText(className: String): String? =
     className.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.rubric_evaluation_group, it) }
 
 /** Pluralised by the total, as on the boards ("2 of 6 students done"). */
@@ -32,7 +32,7 @@ internal fun studentsDoneText(doneCount: Int, totalCount: Int): String =
  */
 @Composable
 internal fun evaluationSubtitle(className: String, studentCount: Int, doneCount: Int?): String =
-    listOfNotNull(groupText(className), evaluationProgressText(studentCount, doneCount)).joinToString(SEPARATOR)
+    listOfNotNull(classText(className), evaluationProgressText(studentCount, doneCount)).joinToString(SEPARATOR)
 
 /** "2 of 6 students done"; "6 students" while any result is unknown (doneCount null), "No students yet" without any. */
 @Composable

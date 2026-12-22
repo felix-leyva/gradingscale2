@@ -69,9 +69,6 @@ SELECT * FROM school_class WHERE id = ?;
 updateClass:
 UPDATE school_class SET name = ?, archived = ? WHERE id = ?;
 
-updateClassName:
-UPDATE school_class SET name = ? WHERE id = ?;
-
 insertClass:
 INSERT INTO school_class (id, name, archived) VALUES (?, ?, ?);
 
@@ -84,9 +81,6 @@ SELECT COUNT(*) FROM evaluation WHERE class_id = ?;
 -- Membership queries
 selectClassMemberIds:
 SELECT student_id FROM class_student WHERE class_id = ? ORDER BY position ASC;
-
-isClassMember:
-SELECT student_id FROM class_student WHERE class_id = ? AND student_id = ?;
 
 insertClassStudent:
 INSERT INTO class_student (class_id, student_id, position) VALUES (?, ?, ?);
@@ -152,9 +146,6 @@ WHERE class_student.class_id = :classId;
 
 deleteRosterRowsForStudent:
 DELETE FROM evaluation_student WHERE student_id = ?;
-
-deleteRosterRow:
-DELETE FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
 
 deleteGradesForStudentEverywhere:
 DELETE FROM criterion_grade WHERE student_id = ?;

@@ -9,9 +9,14 @@ import de.felixlf.gradingscale2.entities.models.PointedGrade
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 /** Board 03's class 9b (Anna 87.7 % · 2, Jonas 74.2 % · 3, Lena 3 of 6 graded, the rest not started) for previews. */
 internal object EvaluationPreviewData {
+    private const val FULL_CLASS_SIZE = 28
+
+    const val LONG_CLASS_NAME = "Spanish as a second foreign language, group 2"
+
     private fun germanGrade(name: String, percentage: Double) =
         PointedGrade(Grade(namedGrade = name, percentage = percentage, idOfGradeScale = "de", nameOfScale = "de", uuid = "de-$name"), 100.0)
 
@@ -37,11 +42,23 @@ internal object EvaluationPreviewData {
         StudentStatusItem("s8", "Maximilian Alexander von Hohenstein-Liebenfels", null),
     )
 
+    /** A real class size, with the longest names and one missing. */
+    val fullClass: ImmutableList<StudentStatusItem> = List(FULL_CLASS_SIZE) { index ->
+        previewRows[index % previewRows.size].copy(studentId = "full-$index")
+    }.toImmutableList()
+
     fun evaluation(
         name: String = "Spanish oral exam",
-        groupName: String = "9b",
+        className: String = "9b",
         students: ImmutableList<StudentStatusItem> = this.students,
-    ) = EvaluationUIState(isLoading = false, evaluationId = "e1", name = name, groupName = groupName, students = students)
+    ) = EvaluationUIState(
+        isLoading = false,
+        evaluationId = "e1",
+        name = name,
+        classId = "class-9b",
+        className = className,
+        students = students,
+    )
 
     val evaluationMissing = EvaluationUIState(isLoading = false, isMissing = true)
 

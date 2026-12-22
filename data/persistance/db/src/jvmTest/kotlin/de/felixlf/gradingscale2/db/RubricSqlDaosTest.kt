@@ -317,13 +317,16 @@ class RubricSqlDaosTest {
             )
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForCriteria(listOf("r2-c-exec")).first())
 
-            // Remove Jonas from ev-1 (and its class), add Mia, rename Lena -> ev-2's st-2 grade stays intact
-            assertTrue(h.daos.transitionalDao.removeRosterStudent("ev-1", "st-2").isSome())
+            // Jonas leaves class 9b, Mia joins, Lena is renamed -> Jonas stays in ev-1 as a graded leaver, ev-2 is untouched
             val withMia = SchoolClass("class-9b", "9b", studentIds = persistentListOf("st-3", "st-1"))
             assertTrue(h.daos.classDao.upsertClass(withMia, listOf(Student("st-3", "Mia"))).isSome())
             assertTrue(h.daos.studentDao.upsertStudents(listOf(Student("st-1", "Lena H."))).isSome())
             val updatedEval1 = eval1
-            assertEquals(listOf(g1Updated), h.gradeDao.getGradesForEvaluation("ev-1").first())
+            assertEquals(
+                listOf("st-1" to false, "st-2" to true, "st-3" to false),
+                h.evaluationDao.getEvaluationById("ev-1").first()?.students?.map { it.student.id to it.leftClass },
+            )
+            assertEquals(setOf(g1Updated, g2), h.gradeDao.getGradesForEvaluation("ev-1").first().toSet())
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForEvaluation("ev-2").first())
 
             // Changing ev-1's rubricId -> r2 wipes ev-1's stale r-1 grades
@@ -349,9 +352,12 @@ class RubricSqlDaosTest {
             assertTrue(h.gradeDao.getGradesForEvaluation("ev-1").first().isEmpty())
             assertEquals(listOf(gEval2), h.gradeDao.getGradesForEvaluation("ev-2").first())
 
-            // Emptying the (ungraded) class empties the roster
+            // Emptying the (ungraded) class drops its members' rows; Jonas' leaver row stays (cleared grades drop no row)
             assertTrue(h.daos.classDao.upsertClass(withMia.copy(studentIds = persistentListOf())).isSome())
-            assertTrue(assertNotNull(h.evaluationDao.getEvaluationById("ev-1").first()).students.isEmpty())
+            assertEquals(
+                listOf(RosterStudent(Student("st-2", "Jonas"), leftClass = true)),
+                assertNotNull(h.evaluationDao.getEvaluationById("ev-1").first()).students,
+            )
 
             // Delete r-2 cascades ev-1 & ev-2 while leaving r-1, classes and students intact
             assertTrue(h.rubricDao.deleteRubric(r2.id).isSome())
