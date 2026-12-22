@@ -20,9 +20,10 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Thin stateful route: ViewModel, uiState and the view-only state (open overlay; descriptor mode and the open
- * descriptor survive rotation; the tree state is hoisted so collapsed groups survive the mode toggle), then
- * EditRubricEffects + EditRubricContent + EditRubricOverlays. The snackbar host is the app's single one (AC-1).
+ * Thin stateful route: ViewModel, uiState and the view-only state (open overlay; descriptor mode, descriptor editing on
+ * desktop and the open descriptor survive rotation; the tree state is hoisted so collapsed groups survive the mode
+ * toggle), then EditRubricEffects + EditRubricContent + EditRubricOverlays. The snackbar host is the app's single one
+ * (AC-1).
  */
 @Composable
 internal fun EditRubricScreen(
@@ -37,6 +38,7 @@ internal fun EditRubricScreen(
     val layout = currentCriteriaTreeLayout()
     var overlay by remember { mutableStateOf<EditorOverlay?>(null) }
     var isDescriptorMode by rememberSaveable { mutableStateOf(false) }
+    var isEditingDescriptors by rememberSaveable { mutableStateOf(false) }
     var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
     val treeState = rememberCriteriaTreeState()
     val snackbarHostState = koinInject<SnackbarHostState>()
@@ -98,6 +100,7 @@ internal fun EditRubricScreen(
             impact != null
         },
         onToggleDescriptorMode = { isDescriptorMode = !isDescriptorMode },
+        onEditingDescriptorsChange = { isEditingDescriptors = it },
         onOpenDescriptors = openCriterion,
         onDuplicate = { viewModel.sendCommand(EditRubricCommand.Duplicate(copyName)) },
         onUseForEvaluation = { viewModel.sendCommand(EditRubricCommand.UseForEvaluation) },
@@ -110,6 +113,7 @@ internal fun EditRubricScreen(
         uiState = uiState,
         layout = layout,
         isDescriptorMode = isDescriptorMode,
+        isEditingDescriptors = isEditingDescriptors,
         openCriterionId = openCriterionId,
         isScalePickerOpen = overlay == EditorOverlay.ScalePicker,
         canUseForEvaluation = onUseForEvaluation != null && uiState.canUseForEvaluation,

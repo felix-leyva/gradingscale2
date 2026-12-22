@@ -6,8 +6,11 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.serializers.PersistentListSerializer
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * Levels-step state the wizard keeps in its UIState (#18 references it from :feature:rubric:api, hence public and
@@ -19,8 +22,10 @@ import kotlinx.collections.immutable.persistentListOf
  * - [suggestedForScaleId] non-null = [customLevels] is the untouched 4-level suggestion for that scale; any edit
  *   clears it. It lets an untouched suggestion follow a scale change made in step 1.
  */
+@Serializable
 data class LevelsDraft(
     val modeChoice: LevelModeChoice? = null,
+    @Serializable(with = PersistentListSerializer::class)
     val customLevels: PersistentList<CustomLevel>? = null,
     val suggestedForScaleId: String? = null,
 ) {
@@ -28,6 +33,7 @@ data class LevelsDraft(
      * No explicit mode pick and no edited list: null or the untouched suggestion. The wizard's "nothing entered yet"
      * check (#18) needs it because scales with more than 7 grades materialise the suggestion without user input.
      */
+    @Transient
     val isUntouched: Boolean = modeChoice == null && (customLevels == null || suggestedForScaleId != null)
 
     fun resolvedMode(gradeScale: GradeScale): LevelModeChoice = modeChoice

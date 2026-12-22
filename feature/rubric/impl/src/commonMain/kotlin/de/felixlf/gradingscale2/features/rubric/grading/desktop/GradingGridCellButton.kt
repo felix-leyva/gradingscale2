@@ -31,6 +31,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_cell_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_cell_entered
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_cell_fallback
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_cell_note_cd
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridCell
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -43,7 +44,8 @@ private val CELL_SHAPE = RoundedCornerShape(8.dp)
  * One descriptor cell (board: padding 6 around a 72 dp button, 2 dp border, 13/18). Selected = primaryContainer with a
  * primary border and Medium text; colours switch instantly (no animate*AsState, desktop resize rule). A blank
  * descriptor shows the level name in italics, with "from the grade scale" for grade levels; the selected cell of an
- * exact value adds "entered 88%" (OQ-3). Clicking the selected cell sends nothing.
+ * exact value adds "entered 88%" (OQ-3). The screen reader label replaces the texts, so it repeats that note. Clicking
+ * the selected cell sends nothing.
  */
 @Composable
 internal fun GradingGridCellButton(
@@ -52,7 +54,12 @@ internal fun GradingGridCellButton(
     onCommand: (GradeStudentCommand) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val contentDescription = stringResource(Res.string.rubric_grading_desktop_cell_cd, criterionName, cell.text)
+    val note = cellNote(cell)
+    val contentDescription = if (note == null) {
+        stringResource(Res.string.rubric_grading_desktop_cell_cd, criterionName, cell.text)
+    } else {
+        stringResource(Res.string.rubric_grading_desktop_cell_note_cd, criterionName, cell.text, note)
+    }
     Box(modifier = modifier.padding(6.dp)) {
         Column(
             modifier = Modifier
@@ -67,23 +74,27 @@ internal fun GradingGridCellButton(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(text = cell.text, style = cellTextStyle(cell), color = cellTextColor(cell.isSelected))
-            CellNote(cell)
+            note?.let { CellNote(text = it, isSelected = cell.isSelected) }
         }
     }
 }
 
 @Composable
-private fun CellNote(cell: GradingGridCell) {
+private fun cellNote(cell: GradingGridCell): String? {
     val entered = cell.enteredPercentText
-    val note = when {
+    return when {
         entered != null -> stringResource(Res.string.rubric_grading_desktop_cell_entered, entered)
         cell.isFallback && cell.isGradeLevel -> stringResource(Res.string.rubric_grading_desktop_cell_fallback)
-        else -> return
+        else -> null
     }
+}
+
+@Composable
+private fun CellNote(text: String, isSelected: Boolean) {
     Text(
-        text = note,
+        text = text,
         style = desktopTextStyle(11, 14),
-        color = if (cell.isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp),
     )
 }

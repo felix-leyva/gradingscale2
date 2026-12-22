@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.a11y
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -76,8 +77,13 @@ private fun EvaluationList(layout: CriteriaTreeLayout) {
 }
 
 @Composable
-private fun EvaluationDetails(layout: CriteriaTreeLayout) =
-    EvaluationDetailsContent(initialName = "Spanish oral exam", layout = layout, onSubmit = {}, onCancel = {}, onDelete = {})
+private fun EvaluationDetails(layout: CriteriaTreeLayout) = EvaluationDetailsContent(
+    nameState = rememberTextFieldState("Spanish oral exam"),
+    layout = layout,
+    onSubmit = {},
+    onCancel = {},
+    onDelete = {},
+)
 
 @Composable
 private fun DeleteEvaluation(layout: CriteriaTreeLayout) = ConfirmContent(

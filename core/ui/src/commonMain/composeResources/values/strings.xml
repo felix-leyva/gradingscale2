@@ -205,6 +205,7 @@
     <string name="rubric_descriptors_table_leaf_meta">%1$s% · %2$d of %3$d</string>
     <string name="rubric_descriptors_fallback">from the grade scale</string>
     <string name="rubric_descriptors_cell_cd">%1$s, %2$s</string>
+    <string name="rubric_descriptors_cell_text_cd">%1$s, %2$s: %3$s</string>
     <string name="rubric_descriptors_cell_empty_cd">%1$s, %2$s, empty</string>
     <string name="rubric_levels_title">Levels</string>
     <string name="rubric_levels_mode_group_cd">How to set the levels</string>
@@ -551,6 +552,7 @@
     <string name="rubric_grading_desktop_cell_fallback">from the grade scale</string>
     <string name="rubric_grading_desktop_cell_entered">entered %1$s%</string>
     <string name="rubric_grading_desktop_cell_cd">%1$s: %2$s</string>
+    <string name="rubric_grading_desktop_cell_note_cd">%1$s: %2$s, %3$s</string>
     <string name="rubric_grading_desktop_calculation">CALCULATION</string>
     <string name="rubric_grading_desktop_result">RESULT</string>
     <string name="rubric_grading_desktop_total">Total</string>

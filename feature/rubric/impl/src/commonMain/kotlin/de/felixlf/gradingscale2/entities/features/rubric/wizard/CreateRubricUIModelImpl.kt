@@ -35,10 +35,12 @@ internal class CreateRubricUIModelImpl(
     getLastSelectedGradeScaleId: GetLastSelectedGradeScaleIdUseCase,
     private val upsertRubric: UpsertRubricUseCase,
     private val showSnackbar: ShowSnackbarUseCase,
+    /** Part of the constructor because the first uiState, which the text fields start from, is built here. */
+    restored: WizardSnapshot?,
 ) : CreateRubricUIModel {
     override val events: Channel<CreateRubricUIEvent> = Channel(Channel.BUFFERED)
 
-    private val session = MutableStateFlow(CreateRubricSession.Initial)
+    private val session = MutableStateFlow(CreateRubricSession.from(restored))
 
     private val scaleSource: StateFlow<GradeScaleSource?> = combine(
         getAllGradeScales(),
@@ -51,8 +53,10 @@ internal class CreateRubricUIModelImpl(
     }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = CreateRubricUIStateBuilder.build(CreateRubricSession.Initial, scales = null, lastSelectedId = null),
+        initialValue = CreateRubricUIStateBuilder.build(session.value, scales = null, lastSelectedId = null),
     )
+
+    override fun snapshot(): WizardSnapshot? = session.value.toSnapshot()
 
     override fun sendCommand(command: CreateRubricCommand) {
         val source = scaleSource.value
@@ -64,7 +68,7 @@ internal class CreateRubricUIModelImpl(
         when (val effect = result.effect) {
             is WizardEffect.Save -> save(effect.gradeScale, effect.isDraft)
             is WizardEffect.FocusDescriptor -> events.trySend(CreateRubricUIEvent.FocusDescriptor(effect.cell))
-            WizardEffect.Close -> events.trySend(CreateRubricUIEvent.Closed)
+            WizardEffect.Close -> finish(CreateRubricUIEvent.Closed)
             null -> Unit
         }
     }
@@ -80,14 +84,19 @@ internal class CreateRubricUIModelImpl(
                 ifSome = { rubricId ->
                     if (isDraft) {
                         launchSnackbar(Res.string.rubric_wizard_draft_saved_snackbar)
-                        events.send(CreateRubricUIEvent.Closed)
+                        finish(CreateRubricUIEvent.Closed)
                     } else {
                         launchSnackbar(Res.string.rubric_wizard_saved_snackbar)
-                        events.send(CreateRubricUIEvent.RubricSaved(rubricId))
+                        finish(CreateRubricUIEvent.RubricSaved(rubricId))
                     }
                 },
             )
         }
+    }
+
+    private fun finish(closingEvent: CreateRubricUIEvent) {
+        session.update { it.copy(isFinished = true) }
+        events.trySend(closingEvent)
     }
 
     /** UNDISPATCHED: the use case hands the message to its app-lived scope before this call returns. */

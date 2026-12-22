@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.features.rubric.students
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete
@@ -16,7 +18,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateful modal host (EditRubricOverlays pattern): renders the open [overlay] in an AdaptiveModal and turns each
- * answer into a command.
+ * answer into a command. The typed name is kept here, above the AdaptiveModal: its sheet and dialog are two windows, so
+ * a state inside them would start again when the layout changes.
  */
 @Composable
 internal fun EvaluationOverlays(
@@ -28,18 +31,22 @@ internal fun EvaluationOverlays(
 ) {
     val dismiss = { onOverlayChange(null) }
     when (overlay) {
-        EvaluationOverlay.Details -> AdaptiveModal(layout, dismiss) {
-            EvaluationDetailsContent(
-                initialName = uiState.name,
-                layout = layout,
-                isBusy = uiState.isBusy,
-                onSubmit = { name ->
-                    onCommand(EvaluationCommand.Rename(name))
-                    dismiss()
-                },
-                onCancel = dismiss,
-                onDelete = { onOverlayChange(EvaluationOverlay.ConfirmDelete) },
-            )
+        EvaluationOverlay.Details -> {
+            // Not saveable, like the overlay itself: a restored text would replace the stored name in a later form.
+            val nameState = remember { TextFieldState(uiState.name) }
+            AdaptiveModal(layout, dismiss) {
+                EvaluationDetailsContent(
+                    nameState = nameState,
+                    layout = layout,
+                    isBusy = uiState.isBusy,
+                    onSubmit = { name ->
+                        onCommand(EvaluationCommand.Rename(name))
+                        dismiss()
+                    },
+                    onCancel = dismiss,
+                    onDelete = { onOverlayChange(EvaluationOverlay.ConfirmDelete) },
+                )
+            }
         }
         EvaluationOverlay.ConfirmDelete -> AdaptiveModal(layout, dismiss) {
             val name = uiState.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) }

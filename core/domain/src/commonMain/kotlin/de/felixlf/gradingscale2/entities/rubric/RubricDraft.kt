@@ -10,6 +10,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * The wizard's and the editor's whole working copy, kept pure so a pure-Kotlin UIModel can edit and save it and PITest
@@ -18,6 +20,7 @@ import kotlinx.collections.immutable.toPersistentList
  * selected (#19). Descriptors are kept for every level set seen in this session, so switching back restores them
  * (DescriptorMapper's "switching back" rule), and are pruned only when saving.
  */
+@Serializable
 data class RubricDraft(
     val rubric: Rubric,
     val levels: LevelsDraft = LevelsDraft(),
@@ -28,6 +31,7 @@ data class RubricDraft(
      * auto-materialises the 4-level suggestion without any user input (KMK, 16 grades).
      * A name that was typed and then cleared again counts as untouched by design: there is nothing left to lose.
      */
+    @Transient
     val isUntouched: Boolean = rubric.name.isEmpty() &&
         rubric.subject == null &&
         rubric.gradeScaleId.isEmpty() &&

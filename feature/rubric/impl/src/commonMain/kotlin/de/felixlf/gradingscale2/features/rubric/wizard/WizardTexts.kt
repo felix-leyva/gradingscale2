@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.GradeScaleSummar
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.MissingDescriptorsSummary
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.ReviewSummary
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -106,7 +107,7 @@ internal fun reviewLevelsLine(summary: ReviewSummary): String {
         ?: return pluralStringResource(Res.plurals.rubric_wizard_review_levels_grade, summary.levelCount, summary.levelCount)
     if (customLevels.isEmpty()) return stringResource(Res.string.rubric_wizard_review_levels_none)
     val ranges = customLevels.map { level ->
-        stringResource(Res.string.rubric_wizard_review_level_range, level.name, level.startPercent, level.endPercent)
+        stringResource(Res.string.rubric_wizard_review_level_range, nameOrMissing(level.name), level.startPercent, level.endPercent)
     }
     return pluralStringResource(
         Res.plurals.rubric_wizard_review_levels_custom,
@@ -135,7 +136,9 @@ private fun missingEntryText(entry: MissingDescriptorsSummary.Entry, isGradeMode
     val levelsText = if (labels == null) {
         pluralStringResource(Res.plurals.rubric_wizard_review_missing_count, entry.emptyCount, entry.emptyCount)
     } else {
-        labels.map { name -> if (isGradeMode) stringResource(Res.string.rubric_levels_note_grade, name) else name }.joinToString(", ")
+        labels.map { nameOrMissing(it) }
+            .map { name -> if (isGradeMode) stringResource(Res.string.rubric_levels_note_grade, name) else name }
+            .joinToString(", ")
     }
-    return stringResource(Res.string.rubric_wizard_review_missing_entry, entry.criterionName, levelsText)
+    return stringResource(Res.string.rubric_wizard_review_missing_entry, nameOrMissing(entry.criterionName), levelsText)
 }
