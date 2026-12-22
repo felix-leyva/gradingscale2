@@ -64,10 +64,7 @@ internal object WeightsEditorReducer {
     ): WeightsEditorDraftState {
         if (index !in draft.weights.indices || !WeightMath.canChange(draft.locks, index)) return draft
         val displayPercents = computeDisplayPercentages(draft.weights, draft.locks)
-        val lockedOthersPercent = displayPercents.indices
-            .filter { otherIndex -> otherIndex != index && draft.locks[otherIndex] }
-            .sumOf { otherIndex -> displayPercents[otherIndex] }
-        val maxAllowed = (100 - lockedOthersPercent).coerceIn(0, 100)
+        val maxAllowed = WeightsDonutStateBuilder.maxAllowedPercent(index, displayPercents, draft.locks)
         val clampedPercent = percent.coerceIn(0, maxAllowed)
 
         val rebalanced = WeightMath.rebalance(

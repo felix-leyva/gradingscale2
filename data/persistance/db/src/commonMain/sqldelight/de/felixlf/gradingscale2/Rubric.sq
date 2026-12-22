@@ -191,7 +191,6 @@ SELECT
     COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
     student.name AS student_name,
-    evaluation_student.position AS student_position,
     evaluation_student.left_class
 FROM evaluation
 LEFT JOIN school_class ON school_class.id = evaluation.class_id
@@ -208,7 +207,6 @@ SELECT
     COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
     student.name AS student_name,
-    evaluation_student.position AS student_position,
     evaluation_student.left_class
 FROM evaluation
 LEFT JOIN school_class ON school_class.id = evaluation.class_id
@@ -226,7 +224,6 @@ SELECT
     COALESCE(school_class.name, '') AS class_name,
     evaluation_student.student_id,
     student.name AS student_name,
-    evaluation_student.position AS student_position,
     evaluation_student.left_class
 FROM evaluation
 LEFT JOIN school_class ON school_class.id = evaluation.class_id

@@ -50,6 +50,25 @@ internal object WeightsDonutStateBuilder {
     }
 
     /**
+     * Highest whole percent the weight at [index] may take. The one place for this rule: if the slider, the field and
+     * the stored value used different limits, they would disagree.
+     */
+    fun maxAllowedPercent(
+        index: Int,
+        displayPercents: ImmutableList<Int>,
+        locks: ImmutableList<Boolean>,
+    ): Int = (100 - lockedOthersPercent(index, displayPercents, locks)).coerceIn(0, 100)
+
+    /** What the locked siblings of [index] hold together; its own lock does not count. */
+    fun lockedOthersPercent(
+        index: Int,
+        displayPercents: ImmutableList<Int>,
+        locks: ImmutableList<Boolean>,
+    ): Int = displayPercents.indices
+        .filter { otherIndex -> otherIndex != index && locks[otherIndex] }
+        .sumOf { otherIndex -> displayPercents[otherIndex] }
+
+    /**
      * Hamilton largest-remainder quantization so displayed and applied whole percentages always sum
      * to [total] with deterministic index tie-breaking (earlier siblings receive tied +1 % remainders).
      */

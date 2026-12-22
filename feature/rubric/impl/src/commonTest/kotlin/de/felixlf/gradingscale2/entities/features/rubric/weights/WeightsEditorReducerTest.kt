@@ -495,6 +495,52 @@ class WeightsEditorReducerTest {
         assertIs<WeightsEditorApplyResult.Applied>(WeightsEditorReducer.resolveForApply(draft)).updatedCriteria
 
     @Test
+    fun maxAllowedPercent_withoutLockedSiblings_is100() = assertEquals(100, maxAllowed(0, locked = emptySet()))
+
+    /** The own lock never lowers the limit, so an item shows the same limit before and after it is locked. */
+    @Test
+    fun maxAllowedPercent_ignoresTheOwnLock() = assertEquals(100, maxAllowed(1, locked = setOf(1)))
+
+    @Test
+    fun maxAllowedPercent_leavesWhatTheLockedSiblingsHold() {
+        assertEquals(70, maxAllowed(0, locked = setOf(1)))
+        assertEquals(30, maxAllowed(0, locked = setOf(0, 1, 3)))
+    }
+
+    @Test
+    fun maxAllowedPercent_whenTheSiblingsHoldEverything_is0() = assertEquals(
+        0,
+        WeightsDonutStateBuilder.maxAllowedPercent(
+            index = 1,
+            displayPercents = persistentListOf(60, 0, 40),
+            locks = persistentListOf(true, false, true),
+        ),
+    )
+
+    @Test
+    fun maxAllowedPercent_isTheSameForSliderFieldAndStoredValue() {
+        val draft = WeightsEditorReducer.toggleLock(openMain(mains(0.30, 0.45, 0.25)), index = 0)
+
+        assertEquals(70, WeightsEditorReducer.toUIState(draft).items[1].maxAllowedPercent)
+        assertNull(WeightsEditorReducer.toUIState(WeightsEditorReducer.evaluateFieldInput(draft, 1, "70")).items[1].feedback)
+        assertEquals(
+            WeightFieldFeedback.ImmediateError(WeightFieldFeedback.InvalidReason.ExceedsLockedMax(maxAllowed = 70, lockedPercent = 30)),
+            WeightsEditorReducer.toUIState(WeightsEditorReducer.evaluateFieldInput(draft, 1, "71")).items[1].feedback,
+        )
+        assertEquals(
+            listOf(30, 70, 0),
+            WeightsEditorReducer.toUIState(WeightsEditorReducer.applyWeightPercent(draft, 1, 100)).items.map { it.weightPercent },
+        )
+    }
+
+    /** Siblings at 10, 30, 20 and 40 %. */
+    private fun maxAllowed(index: Int, locked: Set<Int>): Int = WeightsDonutStateBuilder.maxAllowedPercent(
+        index = index,
+        displayPercents = persistentListOf(10, 30, 20, 40),
+        locks = List(4) { it in locked }.toImmutableList(),
+    )
+
+    @Test
     fun randomizedActionSequencesPreserveAllInvariants() {
         val random = Random(15_008)
         repeat(200) { seedIndex ->

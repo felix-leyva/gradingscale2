@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.wizard
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import kotlinx.collections.immutable.ImmutableList
@@ -17,8 +18,7 @@ internal object MissingDescriptorsSummaryBuilder {
         levels: ImmutableList<RubricLevel>,
     ): MissingDescriptorsSummary {
         val emptyKeysByCriterion = cells.groupBy({ it.criterionId }, { it.levelKey })
-        val entries = criteria
-            .flatMap { main -> if (main.isLeaf) listOf(main) else main.subCriteria }
+        val entries = criteria.leaves()
             .mapNotNull { leaf -> emptyKeysByCriterion[leaf.id]?.let { keys -> entryOf(leaf, keys.toSet(), levels) } }
         return MissingDescriptorsSummary(
             totalEmpty = cells.size,

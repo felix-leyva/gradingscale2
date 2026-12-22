@@ -12,10 +12,8 @@ internal object WeightsEditorFieldValidator {
         locks: ImmutableList<Boolean>,
         displayPercents: ImmutableList<Int>,
     ): Result {
-        val lockedOthersPercent = displayPercents.indices
-            .filter { otherIndex -> otherIndex != index && locks[otherIndex] }
-            .sumOf { otherIndex -> displayPercents[otherIndex] }
-        val maxAllowed = (100 - lockedOthersPercent).coerceIn(0, 100)
+        val lockedOthersPercent = WeightsDonutStateBuilder.lockedOthersPercent(index, displayPercents, locks)
+        val maxAllowed = WeightsDonutStateBuilder.maxAllowedPercent(index, displayPercents, locks)
 
         val trimmed = rawText.trim()
         if (trimmed.length !in 1..3 || !trimmed.all { it in '0'..'9' }) {

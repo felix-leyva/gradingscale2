@@ -45,8 +45,7 @@ SELECT
     school_class.id AS class_id,
     school_class.name AS class_name,
     school_class.archived,
-    class_student.student_id,
-    class_student.position AS member_position
+    class_student.student_id
 FROM school_class
 LEFT JOIN class_student ON class_student.class_id = school_class.id
 ORDER BY school_class.rowid ASC, class_student.position ASC;
@@ -56,8 +55,7 @@ SELECT
     school_class.id AS class_id,
     school_class.name AS class_name,
     school_class.archived,
-    class_student.student_id,
-    class_student.position AS member_position
+    class_student.student_id
 FROM school_class
 LEFT JOIN class_student ON class_student.class_id = school_class.id
 WHERE school_class.id = ?

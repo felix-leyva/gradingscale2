@@ -64,9 +64,6 @@ internal object WeightsEditorStateProjector {
     ): ImmutableList<WeightCriterionItem> = siblings.mapIndexed { index, criterion ->
         val isLocked = draft.locks[index]
         val isSoleUnlocked = !isLocked && unlockedCount == 1
-        val lockedOthersPercent = displayPercents.indices
-            .filter { otherIndex -> otherIndex != index && draft.locks[otherIndex] }
-            .sumOf { otherIndex -> displayPercents[otherIndex] }
         WeightCriterionItem(
             id = criterion.id,
             name = criterion.name,
@@ -76,7 +73,7 @@ internal object WeightsEditorStateProjector {
             canChange = WeightMath.canChange(draft.locks, index),
             showSoleUnlockedNote = isSoleUnlocked && siblings.size > 1,
             canToggleLock = siblings.size > 1 && !isSoleUnlocked,
-            maxAllowedPercent = (100 - lockedOthersPercent).coerceIn(0, 100),
+            maxAllowedPercent = WeightsDonutStateBuilder.maxAllowedPercent(index, displayPercents, draft.locks),
             isFocused = index == focusedIndex,
             feedback = draft.fieldFeedbacks[criterion.id],
         )

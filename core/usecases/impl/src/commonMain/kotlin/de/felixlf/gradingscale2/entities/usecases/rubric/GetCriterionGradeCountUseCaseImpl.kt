@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.usecases.rubric
 
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -35,13 +36,7 @@ internal class GetCriterionGradeCountUseCaseImpl(
         criterionId: String,
     ): ImmutableList<String> {
         val mainMatch = rubric.criteria.firstOrNull { it.id == criterionId }
-        if (mainMatch != null) {
-            return if (mainMatch.isLeaf) {
-                persistentListOf(mainMatch.id)
-            } else {
-                mainMatch.subCriteria.map { it.id }.toImmutableList()
-            }
-        }
+        if (mainMatch != null) return mainMatch.leaves().map { it.id }.toImmutableList()
         val hasSubMatch = rubric.criteria.any { main -> main.subCriteria.any { it.id == criterionId } }
         return if (hasSubMatch) persistentListOf(criterionId) else persistentListOf()
     }

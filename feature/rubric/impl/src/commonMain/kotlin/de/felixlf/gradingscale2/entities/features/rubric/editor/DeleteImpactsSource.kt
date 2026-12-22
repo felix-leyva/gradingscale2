@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.editor
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
@@ -55,7 +56,7 @@ internal object DeleteImpactsSource {
         }
 
     private fun leafIdsPerCriterion(main: Criterion): List<CountTarget> {
-        val mainLeafIds = if (main.isLeaf) persistentListOf(main.id) else main.subCriteria.map { it.id }.toImmutableList()
+        val mainLeafIds = main.leaves().map { it.id }.toImmutableList()
         return listOf(CountTarget(main.id, mainLeafIds)) + main.subCriteria.map { CountTarget(it.id, persistentListOf(it.id)) }
     }
 

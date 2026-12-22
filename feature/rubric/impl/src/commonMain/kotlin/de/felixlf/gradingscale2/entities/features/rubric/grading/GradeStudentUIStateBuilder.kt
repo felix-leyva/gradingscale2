@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentParser
 import de.felixlf.gradingscale2.entities.rubric.GradingLevelLookup
@@ -76,7 +77,6 @@ internal object GradeStudentUIStateBuilder {
     }
 
     private fun criterionItem(main: Criterion, mainResult: MainCriterionResult, leafBuilder: GradingLeafItemBuilder): GradingCriterionItem {
-        val leafCriteria = if (main.isLeaf) listOf(main) else main.subCriteria
         val showsSubtotal = !main.isLeaf
         return GradingCriterionItem(
             criterionId = main.id,
@@ -88,7 +88,7 @@ internal object GradeStudentUIStateBuilder {
             totalCount = mainResult.totalCount,
             subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.gradedPercentText(),
             subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
-            leaves = leafCriteria.zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
+            leaves = main.leaves().zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
         )
     }
 
