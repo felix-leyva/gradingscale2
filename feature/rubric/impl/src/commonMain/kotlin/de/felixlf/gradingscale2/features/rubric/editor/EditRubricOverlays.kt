@@ -51,16 +51,17 @@ internal fun EditRubricOverlays(
                 onDismiss = onDismissOverlay,
             )
         }
-        is EditorOverlay.ConfirmDelete -> {
-            val onConfirm = {
-                onDismissOverlay()
-                overlay.proceed()
-            }
-            if (isDesktop) {
-                DeleteCriterionDialog(overlay.target, overlay.impact, onCancel = onDismissOverlay, onConfirm = onConfirm)
-            } else {
-                DeleteCriterionSheet(overlay.target, overlay.impact, onCancel = onDismissOverlay, onConfirm = onConfirm)
-            }
+        is EditorOverlay.ConfirmDelete -> AdaptiveModal(layout, onDismissOverlay) {
+            DeleteCriterionContent(
+                title = deleteCriterionTitle(overlay.target),
+                body = deleteCriterionBody(overlay.target, overlay.impact),
+                layout = layout,
+                onCancel = onDismissOverlay,
+                onConfirm = {
+                    onDismissOverlay()
+                    overlay.proceed()
+                },
+            )
         }
         is EditorOverlay.ConfirmSplit -> AdaptiveModal(layout, onDismissOverlay) {
             SplitCriterionContent(

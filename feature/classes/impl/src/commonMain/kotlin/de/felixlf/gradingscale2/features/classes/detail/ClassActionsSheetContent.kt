@@ -45,8 +45,8 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_restore_sub
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.disabledButton
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 

@@ -22,10 +22,10 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.features.rubric.components.levels.gradeBadgeText
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentStatusText
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**
  * One full-width row of the desktop student menu (board lines 34–43): name, status ("87.7%", "3 of 6 graded",

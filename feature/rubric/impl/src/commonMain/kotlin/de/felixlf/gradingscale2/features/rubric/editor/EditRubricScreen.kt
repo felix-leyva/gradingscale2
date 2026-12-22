@@ -14,8 +14,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.rememberCriteriaTreeState
+import de.felixlf.gradingscale2.features.rubric.components.routeEscapeKey
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -107,7 +109,7 @@ internal fun EditRubricScreen(
     )
     val rootFocus = remember { FocusRequester() }
     var hasFocusWithin by remember { mutableStateOf(false) }
-    EditorRootFocus(focusRequester = rootFocus, key = uiState.isLoading, hasFocusWithin = { hasFocusWithin })
+    RouteRootFocus(focusRequester = rootFocus, key = uiState.isLoading, hasFocusWithin = { hasFocusWithin })
 
     EditRubricContent(
         uiState = uiState,
@@ -120,7 +122,7 @@ internal fun EditRubricScreen(
         callbacks = callbacks,
         snackbarHostState = snackbarHostState,
         treeState = treeState,
-        modifier = modifier.editorEscapeKey(rootFocus, onFocusWithinChange = { hasFocusWithin = it }) { onBackAction(resolveBack()) },
+        modifier = modifier.routeEscapeKey(rootFocus, onFocusWithinChange = { hasFocusWithin = it }) { onBackAction(resolveBack()) },
     )
     EditRubricOverlays(
         overlay = overlay,

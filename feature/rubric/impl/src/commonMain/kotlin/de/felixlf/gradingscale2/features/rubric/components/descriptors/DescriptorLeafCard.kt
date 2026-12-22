@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 private val SUB_CRITERION_INDENT = 28.dp
 private val GRADED_DIRECTLY_INDENT = 16.dp
@@ -85,7 +86,7 @@ private fun LeafTexts(row: DescriptorLeafRow, compactBars: Boolean, modifier: Mo
     val colorScheme = MaterialTheme.colorScheme
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = descriptorDisplayName(row.name),
+            text = nameOrMissing(row.name),
             style = MaterialTheme.typography.bodyLarge,
             color = if (row.isNameMissing) colorScheme.error else colorScheme.onSurface,
         )

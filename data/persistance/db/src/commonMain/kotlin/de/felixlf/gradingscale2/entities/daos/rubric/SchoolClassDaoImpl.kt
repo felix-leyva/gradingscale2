@@ -24,15 +24,15 @@ internal class SchoolClassDaoImpl(
     private val syncExecutor: SchoolClassSyncExecutor,
 ) : SchoolClassDao {
     override fun getAllClasses(): Flow<ImmutableList<SchoolClass>> =
-        classesQueries.selectAllClassesWithMembers()
+        classesQueries.selectAllClassesWithMembers(::ClassMemberRow)
             .asFlow()
             .mapToList(dispatcherProvider.io)
-            .map(mapper::fromAllClassRows)
+            .map(mapper::fromClassRows)
             .flowOn(dispatcherProvider.io)
             .distinctUntilChanged()
 
     override fun getClassById(id: String): Flow<SchoolClass?> =
-        classesQueries.selectClassByIdWithMembers(id)
+        classesQueries.selectClassByIdWithMembers(id, ::ClassMemberRow)
             .asFlow()
             .mapToList(dispatcherProvider.io)
             .map(mapper::fromClassByIdRows)

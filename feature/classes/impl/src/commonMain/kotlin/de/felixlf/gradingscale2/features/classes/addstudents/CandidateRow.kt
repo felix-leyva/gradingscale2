@@ -25,9 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.CandidateItem
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**
  * One student of Other classes: the whole row is the checkbox (the box itself only shows the state). Phone (board 55):

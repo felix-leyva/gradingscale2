@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.features.rubric.wizard
 
-import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,23 +9,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIEvent
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
+import de.felixlf.gradingscale2.features.rubric.components.RouteBackHandler
+import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.levels.rememberLevelDefaultNames
+import de.felixlf.gradingscale2.features.rubric.components.routeEscapeKey
 import de.felixlf.gradingscale2.features.rubric.weights.WeightsEditorModal
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import org.koin.compose.viewmodel.koinViewModel
@@ -49,7 +41,9 @@ internal fun CreateRubricScreen(
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnRubricSaved by rememberUpdatedState(onRubricSaved)
 
-    ObserveAsEvents(viewModel.eventFlow()) { event ->
+    // One Flow per ViewModel, so ObserveAsEvents does not restart on every recomposition (EditRubricScreen pattern).
+    val events = remember(viewModel) { viewModel.eventFlow() }
+    ObserveAsEvents(events) { event ->
         when (event) {
             is CreateRubricUIEvent.FocusDescriptor -> pendingFocus = event.cell
             is CreateRubricUIEvent.RubricSaved -> currentOnRubricSaved(event.rubricId)
@@ -57,23 +51,13 @@ internal fun CreateRubricScreen(
         }
     }
 
-    // Composed inside the NavDisplay entry, i.e. after NavDisplay's own handler: the most recently added enabled
-    // handler wins, so back never pops the wizard behind the reducer's back.
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = true,
-        onBackCancelled = {},
-        onBackCompleted = { viewModel.sendCommand(CreateRubricCommand.Back) },
-    )
+    RouteBackHandler(onBack = { viewModel.sendCommand(CreateRubricCommand.Back) })
 
     MaterialiseLevelSuggestion(uiState = uiState, onCommand = viewModel::sendCommand)
 
     val rootFocus = remember { FocusRequester() }
     var hasFocusWithin by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.step) {
-        // Only so Esc works without clicking first; never steals focus from a field.
-        if (!hasFocusWithin) rootFocus.requestFocus()
-    }
+    RouteRootFocus(focusRequester = rootFocus, key = uiState.step, hasFocusWithin = { hasFocusWithin })
 
     CreateRubricContent(
         uiState = uiState,
@@ -81,18 +65,9 @@ internal fun CreateRubricScreen(
         overlay = overlay,
         onCommand = viewModel::sendCommand,
         onOverlayChange = { overlay = it },
-        modifier = modifier
-            // Consumed on KeyDown only, so the desktop's own Esc → back mapping (also KeyDown) never fires a second Back.
-            .onPreviewKeyEvent { event ->
-                val isEscapeDown = event.key == Key.Escape && event.type == KeyEventType.KeyDown
-                if (isEscapeDown) {
-                    if (overlay != null) overlay = null else viewModel.sendCommand(CreateRubricCommand.Back)
-                }
-                isEscapeDown
-            }
-            .onFocusChanged { hasFocusWithin = it.hasFocus }
-            .focusRequester(rootFocus)
-            .focusable(),
+        modifier = modifier.routeEscapeKey(rootFocus, onFocusWithinChange = { hasFocusWithin = it }) {
+            if (overlay != null) overlay = null else viewModel.sendCommand(CreateRubricCommand.Back)
+        },
         focusRequest = pendingFocus,
         onFocusRequestHandled = { pendingFocus = null },
     )

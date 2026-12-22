@@ -38,10 +38,10 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.InitialsAvatar
 import de.felixlf.gradingscale2.features.classes.components.cappedFontScaledSize
 import de.felixlf.gradingscale2.features.classes.components.disabledButton
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.isLargeFontScale
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** A stored non-member (board 53): avatar, name, "9a · Spanish club · already a student", trailing "Add". */

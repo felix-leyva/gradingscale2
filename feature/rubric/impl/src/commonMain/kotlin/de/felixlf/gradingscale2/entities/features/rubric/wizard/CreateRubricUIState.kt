@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.wizard
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
@@ -59,7 +60,7 @@ internal data class CreateRubricUIState(
     /** Null → "New rubric" in the leave dialog body. */
     val leaveDialogTitleName: String? = name.takeUnless { it.isBlank() }
 
-    val descriptorTotal: Int = criteria.sumOf { main -> if (main.isLeaf) 1 else main.subCriteria.size } * levels.size
+    val descriptorTotal: Int = criteria.leaves().size * levels.size
 
     val descriptorsWritten: Int = descriptorTotal - emptyDescriptorCells.size
 }

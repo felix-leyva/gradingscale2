@@ -22,8 +22,8 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_paste_preview_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_paste_preview_empty
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsState
-import de.felixlf.gradingscale2.features.classes.students.dashedOutline
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.dashedBorder
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -65,7 +65,7 @@ internal fun PasteTabContent(state: AddStudentsState, onCommand: (AddStudentsCom
 
 @Composable
 private fun PreviewPlaceholder() {
-    Box(modifier = Modifier.fillMaxWidth().dashedOutline(MaterialTheme.colorScheme.outlineVariant).padding(16.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().dashedBorder(MaterialTheme.colorScheme.outlineVariant, 8.dp).padding(16.dp)) {
         Text(
             text = stringResource(Res.string.classes_paste_preview_empty),
             style = MaterialTheme.typography.bodyMedium,

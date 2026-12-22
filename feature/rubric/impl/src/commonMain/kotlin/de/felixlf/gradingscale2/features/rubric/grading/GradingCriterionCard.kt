@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_graded_directly
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCriterionItem
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private val CARD_SHAPE = RoundedCornerShape(16.dp)

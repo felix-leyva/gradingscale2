@@ -29,15 +29,14 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_paste_note_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_paste_note_skipped
 import de.felixlf.gradingscale2.core.ui.resources.classes_paste_preview
 import de.felixlf.gradingscale2.core.ui.resources.classes_paste_skipped
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.CandidateItem
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.OtherClassesEmpty
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.PastePreview
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.PasteRowItem
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.PasteRowStatus
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.StudentClassesLine
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.pluralStringResource
@@ -125,10 +124,7 @@ internal fun addButtonLabel(addCount: Int): String =
     }
 
 @Composable
-private fun joinedNames(names: ImmutableList<String>, separator: String): String {
-    val missing = stringResource(Res.string.rubric_criteria_name_missing)
-    return names.joinToString(separator) { it.ifBlank { missing } }
-}
+private fun joinedNames(names: ImmutableList<String>, separator: String): String = names.map { nameOrMissing(it) }.joinToString(separator)
 
 private val wordingLines = persistentListOf(
     StudentClassesLine.Active(persistentListOf("9a", "Spanish club")),

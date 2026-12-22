@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassEvaluationItem
 import de.felixlf.gradingscale2.features.classes.components.ChevronIcon
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** One evaluation using the class: raised 12 dp row, name, "Rubric “…” · 4 of 6 done", chevron; opens the evaluation. */
 @Composable

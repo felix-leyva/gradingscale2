@@ -22,7 +22,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_close_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_subtitle_desktop
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_subtitle_phone
@@ -31,6 +30,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_title_sub
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightEditorScope
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -45,13 +45,9 @@ internal fun WeightsEditorHeader(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val isDesktop = layout == CriteriaTreeLayout.Desktop
-    val nameMissing = stringResource(Res.string.rubric_criteria_name_missing)
     val title = when (scope) {
         WeightEditorScope.MainCriteria -> stringResource(Res.string.rubric_weights_title_main)
-        is WeightEditorScope.SubCriteria -> {
-            val resolvedName = scope.parentName.trim().ifEmpty { nameMissing }
-            stringResource(Res.string.rubric_weights_title_sub, resolvedName)
-        }
+        is WeightEditorScope.SubCriteria -> stringResource(Res.string.rubric_weights_title_sub, nameOrMissing(scope.parentName.trim()))
     }
     val subtitle = stringResource(
         if (isDesktop) Res.string.rubric_weights_subtitle_desktop else Res.string.rubric_weights_subtitle_phone,

@@ -1,8 +1,5 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
-import de.felixlf.gradingscale2.SelectAllEvaluationsWithStudents
-import de.felixlf.gradingscale2.SelectEvaluationByIdWithStudents
-import de.felixlf.gradingscale2.SelectEvaluationsByRubricIdWithStudents
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlin.test.Test
@@ -16,20 +13,19 @@ class EvaluationDbMapperTest {
 
     @Test
     fun empty_rows_return_empty_list_or_null() {
-        assertTrue(sut.fromAllEvaluationRows(emptyList()).isEmpty())
-        assertTrue(sut.fromRubricEvaluationRows(emptyList()).isEmpty())
+        assertTrue(sut.fromEvaluationRows(emptyList()).isEmpty())
         assertNull(sut.fromEvaluationByIdRows(emptyList()))
     }
 
     @Test
     fun fromEvaluationByIdRows_keeps_the_row_order_and_filters_partial_nulls() {
         val rows = listOf(
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-null-pos", "Zoe", null, null),
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-2", "Jonas", 2L, 1L),
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", null, "MissingId", 0L, 0L),
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-missing-name", null, 0L, 0L),
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", null, null, null, null),
-            SelectEvaluationByIdWithStudents("ev-1", "r-1", "Oral", "class-9b", "9b", "st-0", "Lena", 0L, 0L),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", "st-null-pos", "Zoe", null),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", "st-2", "Jonas", 1L),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", null, "MissingId", 0L),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", "st-missing-name", null, 0L),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", null, null, null),
+            EvaluationJoinRow("ev-1", "r-1", "Oral", "class-9b", "9b", "st-0", "Lena", 0L),
         )
 
         val mapped = sut.fromEvaluationByIdRows(rows)
@@ -50,13 +46,13 @@ class EvaluationDbMapperTest {
     }
 
     @Test
-    fun fromAllEvaluationRows_and_fromRubricEvaluationRows_group_preserving_insertion_order() {
+    fun fromEvaluationRows_groups_preserving_insertion_order() {
         val allRows = listOf(
-            SelectAllEvaluationsWithStudents("ev-b", "r-1", "Exam B", "class-9b", "9b", "st-2", "Ben", 1L, 1L),
-            SelectAllEvaluationsWithStudents("ev-a", "r-1", "Exam A", "class-9a", "9a", null, null, null, null),
-            SelectAllEvaluationsWithStudents("ev-b", "r-1", "Exam B", "class-9b", "9b", "st-1", "Anna", 0L, 0L),
+            EvaluationJoinRow("ev-b", "r-1", "Exam B", "class-9b", "9b", "st-2", "Ben", 1L),
+            EvaluationJoinRow("ev-a", "r-1", "Exam A", "class-9a", "9a", null, null, null),
+            EvaluationJoinRow("ev-b", "r-1", "Exam B", "class-9b", "9b", "st-1", "Anna", 0L),
         )
-        val allMapped = sut.fromAllEvaluationRows(allRows)
+        val allMapped = sut.fromEvaluationRows(allRows)
         assertEquals(listOf("ev-b", "ev-a"), allMapped.map { it.id })
         assertEquals(
             listOf(RosterStudent(Student("st-2", "Ben"), leftClass = true), RosterStudent(Student("st-1", "Anna"))),
@@ -66,9 +62,9 @@ class EvaluationDbMapperTest {
         assertTrue(allMapped[1].students.isEmpty())
 
         val rubricRows = listOf(
-            SelectEvaluationsByRubricIdWithStudents("ev-2", "r-2", "Quiz", "class-10a", "10a", "s-1", "Mia", 0L, 0L),
+            EvaluationJoinRow("ev-2", "r-2", "Quiz", "class-10a", "10a", "s-1", "Mia", 0L),
         )
-        val rubricMapped = sut.fromRubricEvaluationRows(rubricRows)
+        val rubricMapped = sut.fromEvaluationRows(rubricRows)
         assertEquals(1, rubricMapped.size)
         assertEquals("ev-2", rubricMapped.single().id)
         assertEquals(listOf(RosterStudent(Student("s-1", "Mia"))), rubricMapped.single().students)

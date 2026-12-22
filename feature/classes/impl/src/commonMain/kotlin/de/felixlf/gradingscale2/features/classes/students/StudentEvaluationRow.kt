@@ -26,10 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentEvaluationItem
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**
  * One evaluation of the student (boards 59/65): name, "9b · Oral exam, year 9", then status and grade. A FlowRow, so

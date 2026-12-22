@@ -25,9 +25,9 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_empty_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_empty_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_preset_chip
 import de.felixlf.gradingscale2.entities.rubric.LevelPreset
-import de.felixlf.gradingscale2.features.rubric.components.dashedBorder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.dashedBorder
 import org.jetbrains.compose.resources.stringResource
 
 private val CORNER_RADIUS = 12.dp

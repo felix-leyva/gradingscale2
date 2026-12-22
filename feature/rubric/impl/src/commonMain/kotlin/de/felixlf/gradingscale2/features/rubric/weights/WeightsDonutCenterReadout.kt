@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterion
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** Beyond this the serif "100%" no longer fits the fixed donut hole (compose-ui-previews §2.6). */
@@ -36,7 +37,6 @@ private const val READOUT_MAX_FONT_SCALE = 1.3f
 @Composable
 internal fun WeightsDonutCenterReadout(
     focusedItem: WeightCriterionItem?,
-    nameMissingLabel: String,
     metrics: WeightsDonutMetrics,
     modifier: Modifier = Modifier,
 ) {
@@ -46,7 +46,7 @@ internal fun WeightsDonutCenterReadout(
         modifier = modifier.widthIn(max = metrics.centerReadoutMaxWidth),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val label = focusedItem?.name?.trim()?.ifEmpty { nameMissingLabel } ?: "-"
+        val label = focusedItem?.let { nameOrMissing(it.name.trim()) } ?: "-"
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.scaledBy(sizeFactor),
@@ -100,7 +100,6 @@ private fun WeightsDonutCenterReadoutPreview(layout: CriteriaTreeLayout) = AppTh
                 isFocused = true,
                 feedback = null,
             ),
-            nameMissingLabel = "Name missing",
             metrics = donutMetricsFor(layout),
             modifier = Modifier.padding(16.dp),
         )

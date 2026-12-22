@@ -33,10 +33,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationClassOption
-import de.felixlf.gradingscale2.features.rubric.grading.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.isLargeFontScale
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 private val CardShape = RoundedCornerShape(12.dp)
 

@@ -53,7 +53,5 @@ data class Rubric(
      */
     @Transient
     val leafCriterionIds: ImmutableSet<String> =
-        criteria.flatMap { main -> if (main.isLeaf) listOf(main) else main.subCriteria }
-            .map { it.id }
-            .toImmutableSet()
+        criteria.leaves().map { it.id }.toImmutableSet()
 }

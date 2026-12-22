@@ -135,6 +135,23 @@ internal abstract class ClassesDaosContract {
         assertEquals(listOf("anna", "ben", "cem"), roster("e10").map { it.student.id }, "a rename keeps the place")
     }
 
+    /** SQL rows are read by column position, and most columns are text: every field needs its own value here. */
+    @Test
+    fun everyRead_fillsEachFieldWithItsOwnColumn() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
+        assertTrue(classDao.upsertClass(class9b(anna).copy(archived = true)).isSome())
+        val roster = persistentListOf(RosterStudent(anna), RosterStudent(ben, leftClass = true))
+        val evaluation = Evaluation("e1", "r1", "E1", "class-9b", "9b", roster)
+
+        assertEquals(evaluation, evaluationDao.getEvaluationById("e1").first())
+        assertEquals(evaluation, evaluationDao.getEvaluationsByRubricId("r1").first().single { it.id == "e1" })
+        assertEquals(evaluation, evaluationDao.getAllEvaluations().first().single { it.id == "e1" })
+
+        val schoolClass = SchoolClass("class-9b", "9b", archived = true, studentIds = persistentListOf("anna"))
+        assertEquals(schoolClass, classDao.getClassById("class-9b").first())
+        assertEquals(schoolClass, classDao.getAllClasses().first().single { it.id == "class-9b" })
+    }
+
     @Test
     fun evaluationWithoutStudents_isReturned() = withSeeded {
         assertTrue(seedClass("class-empty", "Empty").isSome())

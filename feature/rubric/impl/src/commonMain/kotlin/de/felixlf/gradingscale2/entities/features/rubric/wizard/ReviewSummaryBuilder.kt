@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.wizard
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -22,7 +23,7 @@ internal object ReviewSummaryBuilder {
         subject = subject?.takeUnless { it.isBlank() },
         scaleName = scaleName,
         mainCount = criteria.size,
-        leafCount = criteria.sumOf { main -> if (main.isLeaf) 1 else main.subCriteria.size },
+        leafCount = criteria.leaves().size,
         levelCount = levels.size,
         customLevels = if (isGradeMode) {
             null

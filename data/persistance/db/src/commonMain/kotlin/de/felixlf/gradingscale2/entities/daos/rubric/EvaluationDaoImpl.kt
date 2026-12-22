@@ -23,23 +23,23 @@ internal class EvaluationDaoImpl(
     private val mapper: EvaluationDbMapper,
 ) : EvaluationDao {
     override fun getAllEvaluations(): Flow<ImmutableList<Evaluation>> =
-        rubricQueries.selectAllEvaluationsWithStudents()
+        rubricQueries.selectAllEvaluationsWithStudents(::EvaluationJoinRow)
             .asFlow()
             .mapToList(dispatcherProvider.io)
-            .map(mapper::fromAllEvaluationRows)
+            .map(mapper::fromEvaluationRows)
             .flowOn(dispatcherProvider.io)
             .distinctUntilChanged()
 
     override fun getEvaluationsByRubricId(rubricId: String): Flow<ImmutableList<Evaluation>> =
-        rubricQueries.selectEvaluationsByRubricIdWithStudents(rubricId)
+        rubricQueries.selectEvaluationsByRubricIdWithStudents(rubricId, ::EvaluationJoinRow)
             .asFlow()
             .mapToList(dispatcherProvider.io)
-            .map(mapper::fromRubricEvaluationRows)
+            .map(mapper::fromEvaluationRows)
             .flowOn(dispatcherProvider.io)
             .distinctUntilChanged()
 
     override fun getEvaluationById(id: String): Flow<Evaluation?> =
-        rubricQueries.selectEvaluationByIdWithStudents(id)
+        rubricQueries.selectEvaluationByIdWithStudents(id, ::EvaluationJoinRow)
             .asFlow()
             .mapToList(dispatcherProvider.io)
             .map(mapper::fromEvaluationByIdRows)

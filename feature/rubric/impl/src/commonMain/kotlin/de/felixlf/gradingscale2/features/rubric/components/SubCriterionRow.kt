@@ -10,11 +10,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_sub_name_label
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -29,8 +29,7 @@ internal fun SubCriterionRow(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val rubricColors = MaterialTheme.rubricColors
-    val nameMissingLabel = stringResource(Res.string.rubric_criteria_name_missing)
-    val displayName = criterion.name.trim().ifEmpty { nameMissingLabel }
+    val displayName = nameOrMissing(criterion.name.trim())
     val hairlineColor = if (rubricColors.isDark) colorScheme.outlineVariant else colorScheme.surfaceContainerHighest
 
     CriterionRowContainer(

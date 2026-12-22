@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.leaves
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -101,8 +102,8 @@ data class RubricDraft(
             .filter { it.text.isNotBlank() }
             .map { DescriptorCell(it.criterionId, it.levelKey) }
             .toSet()
-        return leafIdsInOrder()
-            .flatMap { criterionId -> levelKeys.map { levelKey -> DescriptorCell(criterionId, levelKey) } }
+        return rubric.criteria.leaves()
+            .flatMap { leaf -> levelKeys.map { levelKey -> DescriptorCell(leaf.id, levelKey) } }
             .filterNot { it in writtenCells }
             .toImmutableList()
     }
@@ -133,9 +134,6 @@ data class RubricDraft(
         val merged = DescriptorMapper.mergeMappedDescriptors(rubric.descriptors, sourceLevels, targetLevels)
         return copy(rubric = rubric.copy(descriptors = merged.toPersistentList()))
     }
-
-    private fun leafIdsInOrder(): List<String> =
-        rubric.criteria.flatMap { main -> if (main.isLeaf) listOf(main.id) else main.subCriteria.map { it.id } }
 
     companion object {
         /** Blank id/name, no criteria, scale chosen later: the wizard's start state. */

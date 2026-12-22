@@ -35,6 +35,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 private val TEXTS_MIN_WIDTH = 140.dp

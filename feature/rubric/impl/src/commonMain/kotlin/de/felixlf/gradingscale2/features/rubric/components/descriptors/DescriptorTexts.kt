@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.rubric.components.descriptors
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_empty_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_text_cd
@@ -20,12 +19,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_leaf_
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_meta_grade
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_meta_level
 import de.felixlf.gradingscale2.features.rubric.components.share.formatSharePercent
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
-
-/** Blank names read "Name missing" so rows, headers and a11y text are never empty. */
-@Composable
-internal fun descriptorDisplayName(name: String): String =
-    if (name.isBlank()) stringResource(Res.string.rubric_criteria_name_missing) else name
 
 /** "40% of the final grade" (group header, list and table). */
 @Composable
@@ -57,7 +52,7 @@ internal fun descriptorListTotalText(model: DescriptorEditorModel): String =
 @Composable
 internal fun descriptorOpenContentDescription(row: DescriptorLeafRow): String = stringResource(
     Res.string.rubric_descriptors_open_cd,
-    descriptorDisplayName(row.name),
+    nameOrMissing(row.name),
     row.writtenCount,
     row.levelCount,
 )
@@ -105,7 +100,7 @@ internal fun descriptorCellContentDescription(
     text: String,
     isEditing: Boolean,
 ): String {
-    val name = descriptorDisplayName(criterionName)
+    val name = nameOrMissing(criterionName)
     return when {
         text.isBlank() -> stringResource(Res.string.rubric_descriptors_cell_empty_cd, name, column.name)
         isEditing -> stringResource(Res.string.rubric_descriptors_cell_cd, name, column.name)

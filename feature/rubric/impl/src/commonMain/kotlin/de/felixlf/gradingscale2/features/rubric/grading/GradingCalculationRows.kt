@@ -32,6 +32,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCalculat
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** Spec §11 / §7.4: the criterion name never gets narrower than this; the values wrap under it instead. */

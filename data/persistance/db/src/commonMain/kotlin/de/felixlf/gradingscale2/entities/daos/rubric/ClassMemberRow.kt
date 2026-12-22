@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
-/** Backend-neutral shape of one class ⟕ membership row; studentId is null for a class without members. */
+/**
+ * One class ⟕ membership row; studentId is null for a class without members. SQLDelight fills it through its constructor,
+ * by position: the parameters must stay in the order of the selected columns of the ...WithMembers queries.
+ */
 internal data class ClassMemberRow(
     val classId: String,
     val className: String,

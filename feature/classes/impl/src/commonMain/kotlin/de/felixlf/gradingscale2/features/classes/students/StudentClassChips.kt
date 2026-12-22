@@ -35,10 +35,10 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_remove_member_cd
 import de.felixlf.gradingscale2.entities.features.classes.students.SelectedStudentState
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentClassChip
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
-import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**

@@ -22,14 +22,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterionItem
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeedback
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** Gap between the row's lines; carried by the note and slider themselves so an empty note slot adds no space. */
 internal val WEIGHT_ROW_LINE_GAP = 2.dp
@@ -54,9 +52,8 @@ internal fun WeightCriterionRow(
 ) {
     val isDesktop = layout == CriteriaTreeLayout.Desktop
     val rubricColors = MaterialTheme.rubricColors
-    val nameMissingLabel = stringResource(Res.string.rubric_criteria_name_missing)
     val isNameBlank = item.name.isBlank()
-    val displayName = item.name.trim().ifEmpty { nameMissingLabel }
+    val displayName = nameOrMissing(item.name.trim())
 
     val swatch: @Composable () -> Unit = {
         Box(Modifier.size(14.dp).clip(RoundedCornerShape(4.dp)).background(swatchColor))

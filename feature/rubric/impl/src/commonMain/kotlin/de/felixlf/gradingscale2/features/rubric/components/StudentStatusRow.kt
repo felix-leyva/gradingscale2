@@ -21,14 +21,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentStatusText
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**
  * One student in the row look of boards 03 / 06: min 56 dp pill, name (16/24), status (12/16, onSurfaceVariant) and,
@@ -58,7 +56,7 @@ internal fun StudentStatusRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.name.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) },
+                    text = nameOrMissing(item.name),
                     style = MaterialTheme.typography.bodyLarge.merge(TextStyle(fontSize = 16.sp, lineHeight = 24.sp)),
                     color = when {
                         item.isNameMissing -> MaterialTheme.colorScheme.error

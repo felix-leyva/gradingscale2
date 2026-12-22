@@ -30,11 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringResource
-import kotlin.math.min
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 private const val TITLE_MAX_LINES = 2
 private const val TITLE_MAX_LINES_LARGE_FONT = 3
@@ -97,10 +94,9 @@ private fun TitleBlock(title: String?, subtitle: String?, isDesktop: Boolean, mo
 @Composable
 private fun TitleText(title: String, isDesktop: Boolean) {
     val fontScale = LocalDensity.current.fontScale
-    // sp values are multiplied by fontScale: dividing caps the title's effective growth at TITLE_MAX_FONT_SCALE.
-    val sizeFactor = min(fontScale, TITLE_MAX_FONT_SCALE) / fontScale
+    val sizeFactor = cappedFontScaleFactor(TITLE_MAX_FONT_SCALE)
     Text(
-        text = title.ifBlank { stringResource(Res.string.rubric_criteria_name_missing) },
+        text = nameOrMissing(title),
         style = MaterialTheme.typography.titleLarge.merge(
             TextStyle(
                 fontFamily = FontFamily.Serif,
