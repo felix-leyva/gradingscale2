@@ -105,17 +105,19 @@ internal class ClassAddStudents(
     }
 
     /**
-     * The result is applied only while the class is still loaded (Load(otherId) replaced the draft otherwise). A closed
-     * window or a switched class cannot show the inline error, so addMany shows the failure snackbar then.
+     * The result is applied only while this visit of the class lasts (a Load replaced the draft otherwise, also when the
+     * same class is open again). A closed window or a later visit cannot show the inline error, so addMany shows the
+     * failure snackbar then.
      */
     private fun write(found: ClassStored.Found, className: String, studentIds: List<String>, newNames: List<String>) {
         if (studentIds.isEmpty() && newNames.isEmpty()) return
         updateDraft { it.copy(isAdding = true, hasFailed = false) }
-        val isWindowClosed = { local.value.classId != found.classId || !local.value.addStudents.isOpen }
+        val visit = local.value.visit
+        val isWindowClosed = { local.value.visit != visit || !local.value.addStudents.isOpen }
         scope.launch {
             val isAdded = memberActions.addMany(found.classId, className, studentIds, newNames, isWindowClosed)
             local.update { state ->
-                if (state.classId != found.classId) return@update state
+                if (state.visit != visit) return@update state
                 val draft = state.addStudents
                 state.copy(addStudents = if (isAdded) resetAfterAdd(draft) else draft.copy(isAdding = false, hasFailed = true))
             }

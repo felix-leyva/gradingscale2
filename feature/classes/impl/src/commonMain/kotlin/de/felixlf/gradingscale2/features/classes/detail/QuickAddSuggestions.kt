@@ -23,8 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,6 +37,7 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.QuickAddHint
 import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.InitialsAvatar
 import de.felixlf.gradingscale2.features.classes.components.cappedFontScaledSize
+import de.felixlf.gradingscale2.features.classes.components.disabledButton
 import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
@@ -49,7 +49,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SuggestionRow(item: SuggestionItem, onAdd: () -> Unit, modifier: Modifier = Modifier) {
     val classes = item.classesText ?: stringResource(Res.string.classes_in_no_class)
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onAdd)
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onAdd)
             .padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -88,7 +89,7 @@ internal fun NewStudentRow(query: String, className: String, isBlocked: Boolean,
     val color = if (isBlocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
-            .then(if (isBlocked) Modifier.semantics { disabled() } else Modifier.clickable(onClick = onAddNew))
+            .then(if (isBlocked) Modifier.disabledButton() else Modifier.clickable(role = Role.Button, onClick = onAddNew))
             .padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -14,7 +14,7 @@ import de.felixlf.gradingscale2.utils.ObserveAsEvents
 @Composable
 internal fun ClassEffects(
     viewModel: ClassViewModel,
-    onClosed: () -> Unit,
+    onClosed: (classId: String) -> Unit,
     onCreated: (classId: String) -> Unit,
 ) {
     val currentOnClosed by rememberUpdatedState(onClosed)
@@ -22,7 +22,7 @@ internal fun ClassEffects(
     val events = remember(viewModel) { viewModel.eventFlow() }
     ObserveAsEvents(events) { event ->
         when (event) {
-            is ClassUIEvent.Closed -> currentOnClosed()
+            is ClassUIEvent.Closed -> currentOnClosed(event.classId)
             is ClassUIEvent.ClassCreated -> currentOnCreated(event.classId)
         }
     }

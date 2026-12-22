@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixt
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.students
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.summaries
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.withMembers
+import de.felixlf.gradingscale2.entities.features.classes.common.NameDraft
 import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestFixtures.complete
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentsTestFixtures.details
@@ -135,7 +136,7 @@ class AllStudentsUIStateBuilderTest {
     fun selected_nameDraftWins_statusAndDeletingPassedThrough() {
         val state = of(
             stored(SelectedStudentStored.Found("mia", details(mia))),
-            AllStudentsLocalState(selectedId = "mia", nameDraft = "", isDeleting = true),
+            AllStudentsLocalState(selectedId = "mia", nameDraft = NameDraft("Mia Koch", ""), isDeleting = true),
             NameSaveStatus.Failed,
         ).selected!!
         assertEquals("", state.name)
@@ -155,7 +156,7 @@ class AllStudentsUIStateBuilderTest {
 
     @Test
     fun deleteConfirmation_usesDraftName() {
-        val local = AllStudentsLocalState(selectedId = "lena", nameDraft = "Lena H.", confirmCount = 1)
+        val local = AllStudentsLocalState(selectedId = "lena", nameDraft = NameDraft("Lena Hoffmann", "Lena H."), confirmCount = 1)
         assertEquals(DeleteConfirmation("Lena H.", persistentListOf(), 1), open(details(lena), local).selected!!.deleteConfirmation)
     }
 

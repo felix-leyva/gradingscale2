@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.classes_back_cd
+import de.felixlf.gradingscale2.core.ui.resources.classes_class_back_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_more_actions_cd
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -45,7 +45,7 @@ internal fun ClassPhoneHeader(uiState: ClassUIState, onBack: () -> Unit, onMoreA
     Column(modifier = modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.classes_back_cd))
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.classes_class_back_cd))
             }
             Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
                 if (showsClass) {

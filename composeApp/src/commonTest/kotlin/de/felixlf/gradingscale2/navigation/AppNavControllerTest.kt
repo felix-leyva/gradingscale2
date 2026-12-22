@@ -2,8 +2,10 @@ package de.felixlf.gradingscale2.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -45,5 +47,26 @@ class AppNavControllerTest {
         val sut = controllerOf(Destinations.GradeScaleList, Destinations.Rubrics, CreateRubricRoute)
         sut.navigateTopLevel(Destinations.GradeScaleCalculator)
         assertEquals(listOf<NavKey>(Destinations.GradeScaleList, Destinations.GradeScaleCalculator), sut.backStack.toList())
+    }
+
+    /** A double tap in one frame gets past the isResumed guard of the screens. */
+    @Test
+    fun push_sameTop_addsOnce() {
+        val sut = controllerOf(Destinations.GradeScaleList, Destinations.Classes)
+        sut.push(ClassRoute("c1"))
+        sut.push(ClassRoute("c1"))
+        assertEquals(listOf(Destinations.GradeScaleList, Destinations.Classes, ClassRoute("c1")), sut.backStack.toList())
+    }
+
+    @Test
+    fun push_sameRouteWithOtherIdOrFurtherDown_isAdded() {
+        val sut = controllerOf(ClassRoute("c1"))
+        sut.push(EvaluationRoute("e1"))
+        sut.push(ClassRoute("c1"))
+        sut.push(ClassRoute("c2"))
+        assertEquals(
+            listOf<NavKey>(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"), ClassRoute("c2")),
+            sut.backStack.toList(),
+        )
     }
 }

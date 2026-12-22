@@ -27,13 +27,20 @@ import de.felixlf.gradingscale2.entities.usecases.classes.StudentDetails
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -63,9 +70,13 @@ class AllStudentsUIModelTest {
 
     private val state get() = states.last()
 
-    private fun TestScope.createSut(select: String? = null): AllStudentsUIModelImpl {
+    private fun TestScope.createSut(
+        select: String? = null,
+        collect: Boolean = true,
+        scope: CoroutineScope = backgroundScope,
+    ): AllStudentsUIModelImpl {
         val sut = AllStudentsUIModelImpl(
-            scope = backgroundScope,
+            scope = scope,
             getStudents = { MutableStateFlow(students()) },
             getClasses = { MutableStateFlow(summaries()) },
             getStudentDetails = { id -> (detailsFlows[id] ?: MutableStateFlow(null)).onStart { subscriptions += id } },
@@ -96,7 +107,7 @@ class AllStudentsUIModelTest {
                 texts = FakeClassesTexts,
             ),
         )
-        backgroundScope.launch { sut.uiState.collect { states += it } }
+        if (collect) backgroundScope.launch { sut.uiState.collect { states += it } }
         select?.let { sut.sendCommand(AllStudentsCommand.Select(it)) }
         runCurrent()
         return sut
@@ -395,5 +406,132 @@ class AllStudentsUIModelTest {
         deleteGate!!.complete(Unit)
         runCurrent()
         assertNull(state.selectedStudentId)
+    }
+
+    /** Like the database: every (re)collection answers a little later, never synchronously. */
+    private fun answersLater(details: StudentDetails) = flow {
+        delay(10)
+        emit(details)
+        awaitCancellation()
+    }
+
+    /** Back from another app after more than the 5 s stop timeouts: the sheet must not close and open again. */
+    @Test
+    fun resubscribe_keepsOpenStudent() = runTest {
+        detailsFlows["mia"] = answersLater(gradedMia)
+        val sut = createSut(select = "mia", collect = false)
+        val firstVisit = backgroundScope.launch { sut.uiState.collect { states += it } }
+        advanceTimeBy(100)
+        assertEquals("Mia Koch", state.selected?.name)
+        firstVisit.cancel()
+        advanceTimeBy(11_000)
+        states.clear()
+
+        backgroundScope.launch { sut.uiState.collect { states += it } }
+        advanceTimeBy(100)
+        assertEquals(listOf("mia", "mia"), subscriptions)
+        assertEquals(listOf<String?>("Mia Koch"), states.map { it.selected?.name })
+    }
+
+    @Test
+    fun resubscribe_thenOtherStudent_loadsWithoutThePreviousOne() = runTest {
+        detailsFlows["mia"] = answersLater(gradedMia)
+        detailsFlows["lena"] = answersLater(details(lena))
+        val sut = createSut(select = "mia", collect = false)
+        val firstVisit = backgroundScope.launch { sut.uiState.collect { states += it } }
+        advanceTimeBy(100)
+        firstVisit.cancel()
+        advanceTimeBy(11_000)
+        backgroundScope.launch { sut.uiState.collect { states += it } }
+        advanceTimeBy(100)
+        states.clear()
+
+        sut.sendCommand(AllStudentsCommand.Select("lena"))
+        advanceTimeBy(100)
+        assertEquals(listOf(null, "Lena Hoffmann"), states.map { it.selected?.name })
+    }
+
+    @Test
+    fun renameElsewhere_isShown() = runTest {
+        val miaFlow = detailsFlows.getValue("mia") as MutableStateFlow<StudentDetails?>
+        val sut = createSut(select = "mia")
+        send(sut, AllStudentsCommand.EditName("Mia K"))
+        miaFlow.value = details(mia.copy(name = "Mia K"))
+        runCurrent()
+        assertEquals("Mia K", state.selected?.name)
+
+        miaFlow.value = details(mia.copy(name = "Mia Krause"))
+        runCurrent()
+        assertEquals("Mia Krause", state.selected?.name)
+    }
+
+    /** Main-immediate handles every state change at once, in the middle of a command (same test as for the class name). */
+    @Test
+    fun editName_backToTheStoredName_lateAnswerOfTheEarlierWrite_draftWins() = runTest {
+        val miaFlow = detailsFlows.getValue("mia") as MutableStateFlow<StudentDetails?>
+        val sut = createSut(select = "mia", scope = backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        send(sut, AllStudentsCommand.EditName("Mia Kochx"))
+        assertEquals(NameSaveStatus.Saved, state.selected?.saveStatus)
+        val gate = CompletableDeferred<Unit>().also { renameGates["Mia Koch"] = it }
+        send(sut, AllStudentsCommand.EditName("Mia Koch"))
+        miaFlow.value = details(mia.copy(name = "Mia Kochx"))
+        runCurrent()
+        assertEquals("Mia Koch", state.selected?.name)
+
+        gate.complete(Unit)
+        miaFlow.value = gradedMia
+        runCurrent()
+        assertEquals("Mia Koch", state.selected?.name)
+        assertEquals(NameSaveStatus.Saved, state.selected?.saveStatus)
+    }
+
+    /** A letter typed and deleted again: both writes end before the database reports the first one. */
+    @Test
+    fun editName_typeAndDelete_lateReportOfTheFirstWrite_draftWins() = runTest {
+        val miaFlow = detailsFlows.getValue("mia") as MutableStateFlow<StudentDetails?>
+        val gate = CompletableDeferred<Unit>().also { renameGates["Mia Kochx"] = it }
+        val sut = createSut(select = "mia")
+        send(sut, AllStudentsCommand.EditName("Mia Kochx"))
+        send(sut, AllStudentsCommand.EditName("Mia Koch"))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("mia" to "Mia Kochx", "mia" to "Mia Koch"), renames)
+
+        miaFlow.value = details(mia.copy(name = "Mia Kochx"))
+        runCurrent()
+        assertEquals("Mia Koch", state.selected?.name, "the deleted letter came back")
+
+        miaFlow.value = details(mia.copy(name = "Mia Krause"))
+        runCurrent()
+        assertEquals("Mia Krause", state.selected?.name)
+    }
+
+    @Test
+    fun reopen_whileSaving_usesSameWriter() = runTest {
+        val gate = CompletableDeferred<Unit>().also { renameGates["Mia A"] = it }
+        val sut = createSut(select = "mia")
+        send(sut, AllStudentsCommand.EditName("Mia A"))
+        send(sut, AllStudentsCommand.EditName("Mia AB"))
+        send(sut, AllStudentsCommand.Select("lena"))
+        send(sut, AllStudentsCommand.Select("mia"))
+        send(sut, AllStudentsCommand.EditName("Mia ABC"))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("mia" to "Mia ABC", renames.last(), "all writes: $renames")
+        assertEquals(NameSaveStatus.Saved, state.selected?.saveStatus)
+    }
+
+    @Test
+    fun reopen_afterFailedRename_showsSaved() = runTest {
+        renameResult = None
+        val sut = createSut(select = "mia")
+        send(sut, AllStudentsCommand.EditName("Mia K"))
+        assertEquals(NameSaveStatus.Failed, state.selected?.saveStatus)
+
+        send(sut, AllStudentsCommand.Select("lena"))
+        send(sut, AllStudentsCommand.Select("mia"))
+        assertEquals("Mia Koch", state.selected?.name)
+        assertEquals(NameSaveStatus.Saved, state.selected?.saveStatus)
     }
 }

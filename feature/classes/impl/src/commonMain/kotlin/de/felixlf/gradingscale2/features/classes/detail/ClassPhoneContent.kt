@@ -35,8 +35,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Phone class screen (boards 52/53/56/67): header, then one LazyColumn with the name field, the Students card and the
  * Evaluations card as keyed items (the 16 dp gaps are spacer items: spacedBy would also split the card slices).
- * "Add students" opens the Add students sheet (#47) and is hidden for a missing class. [snackbarHost] is filled by
- * ClassScreen only.
+ * "Add students" opens the Add students sheet (#47), is off until the class is loaded and hidden for a missing class.
+ * [snackbarHost] is filled by ClassScreen only.
  */
 @Composable
 internal fun ClassPhoneContent(
@@ -57,7 +57,13 @@ internal fun ClassPhoneContent(
                 FooterActionButton(
                     text = stringResource(Res.string.classes_add_students),
                     onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
-                    contentDescription = stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name)),
+                    enabled = !uiState.isLoading,
+                    // Without the class there is no name to say yet: the plain label is read.
+                    contentDescription = if (uiState.isLoading) {
+                        null
+                    } else {
+                        stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name))
+                    },
                 )
             }
         },
@@ -112,6 +118,10 @@ private fun ClassPhoneContentLightPreview() = ClassPhoneContentPreview(darkTheme
 @Preview(widthDp = 360, heightDp = 780)
 @Composable
 private fun ClassPhoneContentDarkPreview() = ClassPhoneContentPreview(darkTheme = true, uiState = ClassesPreviewData.classNineB)
+
+@Preview(widthDp = 360, heightDp = 780)
+@Composable
+private fun ClassPhoneContentLoadingPreview() = ClassPhoneContentPreview(darkTheme = false, uiState = ClassUIState.Loading)
 
 @Preview(widthDp = 360, heightDp = 780)
 @Composable

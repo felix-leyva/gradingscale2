@@ -53,7 +53,7 @@ internal object AllStudentsUIStateBuilder {
         local: AllStudentsLocalState,
         saveStatus: NameSaveStatus,
     ): SelectedStudentState {
-        val name = local.nameDraft ?: details.student.name
+        val name = local.nameDraft?.name ?: details.student.name
         val chips = details.classes.filterNot { it.archived }.map { StudentClassChip(it.id, it.name) }.toImmutableList()
         val memberIds = details.classes.map { it.id }.toSet()
         return SelectedStudentState(

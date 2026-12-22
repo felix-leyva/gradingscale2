@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixt
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.oralExam
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.students
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.summaries
+import de.felixlf.gradingscale2.entities.features.classes.common.NameDraft
 import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -51,7 +52,7 @@ class ClassUIStateBuilderTest {
 
     @Test
     fun load_draftNameAndStatusWin() {
-        val state = ClassUIStateBuilder.of(found, ClassLocalState(classId = "9b", nameDraft = ""), NameSaveStatus.Pending)
+        val state = ClassUIStateBuilder.of(found, ClassLocalState(classId = "9b", nameDraft = NameDraft("9b", "")), NameSaveStatus.Pending)
 
         assertEquals("", state.name)
         assertTrue(state.isNameMissing)
@@ -98,7 +99,11 @@ class ClassUIStateBuilderTest {
         assertNull(ClassUIStateBuilder.of(found, ClassLocalState(classId = "9b"), NameSaveStatus.Saved).addStudents)
 
         val open =
-            ClassLocalState(classId = "9b", nameDraft = "9bx", addStudents = AddStudentsDraft(isOpen = true, pasteText = "Sofia Wolf"))
+            ClassLocalState(
+                classId = "9b",
+                nameDraft = NameDraft("9b", "9bx"),
+                addStudents = AddStudentsDraft(isOpen = true, pasteText = "Sofia Wolf"),
+            )
         val state = ClassUIStateBuilder.of(found, open, NameSaveStatus.Saved).addStudents
         assertEquals("9bx", state?.className)
         assertEquals(2, state?.memberCount)

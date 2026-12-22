@@ -79,7 +79,7 @@ internal fun ClassesScreen(
             when (selection) {
                 is ClassesSelection.Class -> ClassPane(
                     classId = selection.classId,
-                    onClosed = { viewModel.sendCommand(ClassesCommand.SelectNextActive(selection.classId)) },
+                    onClosed = { viewModel.sendCommand(ClassesCommand.SelectNextActive(it)) },
                     onCopyToNewClass = { overlay = ClassesOverlay.NewClass(copyFromClassId = it) },
                     onOpenEvaluation = { if (isResumed()) onOpenEvaluation(it) },
                 )

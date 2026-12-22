@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,7 +57,7 @@ internal fun ClassCard(item: ClassCardItem, onClick: () -> Unit, modifier: Modif
             .fillMaxWidth()
             .heightIn(min = if (item.isArchived) 64.dp else 76.dp)
             .cardFrame(item.isArchived)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(if (item.isArchived) PaddingValues(start = 16.dp, top = 8.dp, end = 8.dp, bottom = 8.dp) else CardPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

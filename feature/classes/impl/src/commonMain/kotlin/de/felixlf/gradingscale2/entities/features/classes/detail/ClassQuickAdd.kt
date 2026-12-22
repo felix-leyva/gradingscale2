@@ -39,12 +39,13 @@ internal class ClassQuickAdd(
     private fun add(found: ClassStored.Found, className: String, action: QuickAddAction) {
         if (local.value.isAdding || action is QuickAddAction.Blank || action is QuickAddAction.AlreadyInClass) return
         val submittedQuery = local.value.quickQuery
+        val visit = local.value.visit
         local.update { it.copy(isAdding = true) }
         scope.launch {
             val isAdded = memberActions.add(found.classId, className, action)
             local.update { state ->
-                // Load(otherId) meanwhile reset the state: the new class's query and flag are not this add's.
-                if (state.classId != found.classId) return@update state
+                // A Load meanwhile reset the state: the query and the flag of the new visit are not this add's.
+                if (state.visit != visit) return@update state
                 val query = if (isAdded && state.quickQuery == submittedQuery) "" else state.quickQuery
                 state.copy(quickQuery = query, isAdding = false)
             }

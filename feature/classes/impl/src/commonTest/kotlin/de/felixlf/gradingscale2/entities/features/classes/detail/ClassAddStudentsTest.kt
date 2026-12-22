@@ -407,10 +407,10 @@ class ClassAddStudentsTest {
         addGate = CompletableDeferred()
         val sut = createSut()
         send(sut, Open, EditPaste(BOARD_PASTE), Confirm)
-        local.value = ClassLocalState(classId = "9a")
+        local.value = ClassLocalState(classId = "9a", visit = 1)
         addGate?.complete(Unit)
         runCurrent()
-        assertEquals(ClassLocalState(classId = "9a"), local.value)
+        assertEquals(ClassLocalState(classId = "9a", visit = 1), local.value)
         assertEquals(listOf("saveFailed"), snackbars.texts)
     }
 
@@ -419,11 +419,46 @@ class ClassAddStudentsTest {
         addGate = CompletableDeferred()
         val sut = createSut()
         send(sut, Open, EditPaste(BOARD_PASTE), Confirm)
-        local.value = ClassLocalState(classId = "9a")
+        local.value = ClassLocalState(classId = "9a", visit = 1)
         addGate?.complete(Unit)
         runCurrent()
-        assertEquals(ClassLocalState(classId = "9a"), local.value)
+        assertEquals(ClassLocalState(classId = "9a", visit = 1), local.value)
         assertEquals(listOf("studentsAdded:3:9b"), snackbars.texts)
+    }
+
+    /** 9b → 9a → 9b while the add runs: 9b is open again, but it is a new visit with its own draft. */
+    private fun TestScope.leaveAndReturnTo9b() {
+        local.value = ClassLocalState(classId = "9a", visit = 1)
+        runCurrent()
+        local.value = ClassLocalState(classId = "9b", visit = 2)
+        runCurrent()
+    }
+
+    @Test
+    fun loadABA_duringAdd_keepsNewDraft() = runTest {
+        addGate = CompletableDeferred()
+        val sut = createSut()
+        send(sut, Open, EditPaste("Nina Hartmann"), Confirm)
+        leaveAndReturnTo9b()
+        send(sut, Open, EditPaste("Ole Peters"))
+        addGate?.complete(Unit)
+        runCurrent()
+        assertEquals(AddStudentsDraft(isOpen = true, pasteText = "Ole Peters"), draft)
+        assertEquals(listOf("studentsAdded:3:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun loadABA_duringFailedAdd_snackbarInsteadOfErrorInTheNewWindow() = runTest {
+        addResult = None
+        addGate = CompletableDeferred()
+        val sut = createSut()
+        send(sut, Open, EditPaste("Nina Hartmann"), Confirm)
+        leaveAndReturnTo9b()
+        send(sut, Open, EditPaste("Ole Peters"))
+        addGate?.complete(Unit)
+        runCurrent()
+        assertEquals(AddStudentsDraft(isOpen = true, pasteText = "Ole Peters"), draft)
+        assertEquals(listOf("saveFailed"), snackbars.texts)
     }
 
     @Test

@@ -14,6 +14,11 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +33,9 @@ import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 
 /**
  * "+ Add a student": mirrors the UIModel's query (the UIModel clears it after an add; this field follows and keeps
- * focus because it stays in the same lazy item). Enter / IME Done submits.
+ * focus because it stays in the same lazy item). Enter / IME Done submits. Letters it has not sent yet go first, because
+ * a fast Enter would add "Paul" instead of "Paula". Text it has sent is not repeated: a second Enter right after the add
+ * would send the added name again before the field has followed the cleared query.
  */
 @Composable
 internal fun QuickAddField(
@@ -39,7 +46,14 @@ internal fun QuickAddField(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    val textFieldState = rememberSyncedTextFieldState(query, onQueryChange)
+    var sentText by remember { mutableStateOf(query) }
+    val send = { text: String ->
+        sentText = text
+        onQueryChange(text)
+    }
+    val textFieldState = rememberSyncedTextFieldState(query, send)
+    // After the field's own effect: once it has followed the clear, the same name typed again is new text.
+    LaunchedEffect(query) { if (query.isEmpty()) sentText = query }
     OutlinedTextField(
         state = textFieldState,
         modifier = modifier.fillMaxWidth().onPreviewTab().semantics { this.contentDescription = contentDescription },
@@ -47,7 +61,11 @@ internal fun QuickAddField(
         leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         placeholder = { Text(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-        onKeyboardAction = { onSubmit() },
+        onKeyboardAction = {
+            val text = textFieldState.text.toString()
+            if (text != sentText) send(text)
+            onSubmit()
+        },
         shape = RoundedCornerShape(4.dp),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.rubricColors.raisedCard,
