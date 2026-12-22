@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.evaluations
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -20,13 +21,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Evaluation details" behind the pencil: the name and "Delete evaluation", in the sheet / dialog body look. The class
- * is not offered: it cannot be changed, and its name is edited in Classes. The field owns its text state (a permitted
- * UI-mechanics remember); [onSubmit] receives the raw text, the use case trims. A blank name is allowed and only marked
- * on the list (OQ-12), so the primary button is disabled only while [isBusy].
+ * is not offered: it cannot be changed, and its name is edited in Classes. The host owns [nameState], because sheet and
+ * dialog are two windows and this body starts again when the layout changes. [onSubmit] receives the raw text, the use
+ * case trims. A blank name is allowed and only marked on the list (OQ-12), so the primary button is disabled only while
+ * [isBusy].
  */
 @Composable
 internal fun EvaluationDetailsContent(
-    initialName: String,
+    nameState: TextFieldState,
     layout: CriteriaTreeLayout,
     onSubmit: (name: String) -> Unit,
     onCancel: () -> Unit,
@@ -34,7 +36,6 @@ internal fun EvaluationDetailsContent(
     modifier: Modifier = Modifier,
     isBusy: Boolean = false,
 ) {
-    val nameState = rememberTextFieldState(initialName)
     ModalFormLayout(
         title = stringResource(Res.string.rubric_evaluation_details_title),
         layout = layout,
@@ -59,7 +60,13 @@ private fun EvaluationDetailsContentPreview(darkTheme: Boolean, layout: Criteria
     AppTheme(darkTheme = darkTheme) {
         val colorScheme = MaterialTheme.colorScheme
         Surface(color = if (layout == CriteriaTreeLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
-            EvaluationDetailsContent(initialName = name, layout = layout, onSubmit = {}, onCancel = {}, onDelete = {})
+            EvaluationDetailsContent(
+                nameState = rememberTextFieldState(name),
+                layout = layout,
+                onSubmit = {},
+                onCancel = {},
+                onDelete = {},
+            )
         }
     }
 

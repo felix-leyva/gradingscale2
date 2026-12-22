@@ -17,9 +17,9 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Thin stateful route: ViewModel, uiState and the view-only overlay (an open form is lost on rotation, as in the
- * editor), then EvaluationEffects + EvaluationContent + EvaluationOverlays. Navigating taps are guarded by the resumed
- * state.
+ * Thin stateful route: ViewModel, uiState and the view-only overlay (an open form keeps its text on rotation and is
+ * closed only when the app was ended), then EvaluationEffects + EvaluationContent + EvaluationOverlays. Navigating taps
+ * are guarded by the resumed state.
  */
 @Composable
 internal fun EvaluationScreen(
