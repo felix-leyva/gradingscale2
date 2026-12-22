@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_empty_cd
+import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_cell_text_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_group_share
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_leaf_meta
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_level_label
@@ -93,11 +94,21 @@ internal fun descriptorTableMetaText(model: DescriptorEditorModel): String = str
     model.cellTotal,
 )
 
-/** "Accents, Good" (+ ", empty") so a screen reader knows the cell without seeing the headers. */
+/**
+ * "Accents, Good" (+ ", empty") so a screen reader knows the cell without seeing the headers. In view mode the label
+ * replaces the cell's text, so it also says the descriptor; a field ([isEditing]) reads its own text.
+ */
 @Composable
-internal fun descriptorCellContentDescription(criterionName: String, column: DescriptorLevelColumn, isEmpty: Boolean): String =
-    stringResource(
-        if (isEmpty) Res.string.rubric_descriptors_cell_empty_cd else Res.string.rubric_descriptors_cell_cd,
-        descriptorDisplayName(criterionName),
-        column.name,
-    )
+internal fun descriptorCellContentDescription(
+    criterionName: String,
+    column: DescriptorLevelColumn,
+    text: String,
+    isEditing: Boolean,
+): String {
+    val name = descriptorDisplayName(criterionName)
+    return when {
+        text.isBlank() -> stringResource(Res.string.rubric_descriptors_cell_empty_cd, name, column.name)
+        isEditing -> stringResource(Res.string.rubric_descriptors_cell_cd, name, column.name)
+        else -> stringResource(Res.string.rubric_descriptors_cell_text_cd, name, column.name, text)
+    }
+}

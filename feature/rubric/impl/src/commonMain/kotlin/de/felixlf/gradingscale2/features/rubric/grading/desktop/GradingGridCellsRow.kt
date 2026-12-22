@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHead
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridRow
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -51,7 +52,7 @@ internal fun GradingGridCellsRow(
             key(cell.key) {
                 GradingGridCellButton(
                     cell = cell,
-                    criterionName = leafName(row.header, columns.getOrNull(index)),
+                    criterionName = nameOrMissing(leafName(row.header, columns.getOrNull(index))),
                     onCommand = onCommand,
                     modifier = Modifier.weight(1f).fillMaxHeight().gridCellStartBorder(divider),
                 )

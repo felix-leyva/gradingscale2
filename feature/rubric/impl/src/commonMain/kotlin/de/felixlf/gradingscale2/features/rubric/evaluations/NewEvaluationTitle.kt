@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_new_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_subtitle
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /** "New evaluation" + the rubric it uses, in the boards' phone and desktop sizes. */
@@ -34,7 +35,7 @@ internal fun NewEvaluationTitle(rubricName: String, fontSize: TextUnit, lineHeig
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = stringResource(Res.string.rubric_evaluations_subtitle, rubricName),
+            text = stringResource(Res.string.rubric_evaluations_subtitle, nameOrMissing(rubricName)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

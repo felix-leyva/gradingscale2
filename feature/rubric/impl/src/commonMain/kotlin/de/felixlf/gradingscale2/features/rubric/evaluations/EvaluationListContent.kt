@@ -34,6 +34,7 @@ import de.felixlf.gradingscale2.features.rubric.components.EvaluationTopBar
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,7 +59,8 @@ internal fun EvaluationListContent(
         topBar = {
             EvaluationTopBar(
                 title = stringResource(Res.string.rubric_evaluations_title),
-                subtitle = uiState.rubricName.takeIf { showsList }?.let { stringResource(Res.string.rubric_evaluations_subtitle, it) },
+                subtitle = uiState.rubricName.takeIf { showsList }
+                    ?.let { stringResource(Res.string.rubric_evaluations_subtitle, nameOrMissing(it)) },
                 backContentDescription = stringResource(Res.string.rubric_evaluations_back_cd),
                 onBack = onBack,
                 layout = layout,

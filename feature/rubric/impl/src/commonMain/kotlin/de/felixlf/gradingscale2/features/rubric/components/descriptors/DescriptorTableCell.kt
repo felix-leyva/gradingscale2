@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One cell: view text / italic fallback, or DescriptorTextArea(style = Cell) with Modifier.onPreviewTab(), so Tab moves
  * focus (row-major composition order → next cell; Shift+Tab → previous) instead of inserting '\t'.
- * a11y: "<criterion>, <level>" + ", empty" when blank.
+ * a11y: "<criterion>, <level>" + ", empty" when blank, or ": <descriptor>" in view mode.
  */
 @Composable
 internal fun DescriptorTableCell(
@@ -41,7 +41,7 @@ internal fun DescriptorTableCell(
     focusRequested: Boolean = false,
     onFocusRequested: () -> Unit = {},
 ) {
-    val contentDescription = descriptorCellContentDescription(criterionName, column, isEmpty = text.isBlank())
+    val contentDescription = descriptorCellContentDescription(criterionName, column, text, isEditing)
     if (isEditing) {
         DescriptorTextArea(
             value = text,

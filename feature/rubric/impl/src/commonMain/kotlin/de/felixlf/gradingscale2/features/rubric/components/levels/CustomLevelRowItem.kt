@@ -36,7 +36,10 @@ import org.jetbrains.compose.resources.stringResource
 private val RAMP_BADGE_SIZE = 28.dp
 private val NOTE_INDENT = 36.dp
 
-/** One custom level: ramp badge, name, "starts at" (fixed "0" on the last row), %, delete, and its note line. */
+/**
+ * One custom level: ramp badge, name, "starts at" (fixed "0" on the last row), %, delete, and its note line. Without a
+ * name, delete is announced with the row number ("Remove level 3"), which tells two unnamed levels apart.
+ */
 @Composable
 internal fun CustomLevelRowItem(
     row: CustomLevelRow,
@@ -112,7 +115,7 @@ private fun StartGroup(row: CustomLevelRow, onCommand: (LevelsStepCommand) -> Un
         IconButton(onClick = { onCommand(LevelsStepCommand.RemoveLevel(row.id)) }, modifier = Modifier.size(44.dp)) {
             Icon(
                 imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(Res.string.rubric_levels_remove_cd, row.name),
+                contentDescription = stringResource(Res.string.rubric_levels_remove_cd, row.name.ifBlank { row.number.toString() }),
                 tint = colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
