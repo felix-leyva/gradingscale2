@@ -94,44 +94,59 @@ class WasmJsStorageCodec<T : Any>(
     }
 
     override suspend fun decode(): T? {
+        val jsonString = readRawText()
+        if (jsonString.isNullOrEmpty()) return null
         return try {
-            val jsonString = storage.getItem(storageKey)
-            when {
-                jsonString.isNullOrEmpty() -> {
-                    if (config.enableLogging) {
-                        println("ℹ️ No data found for $storageKey")
-                    }
-                    null
-                }
-                else -> {
-                    val decoded = config.json.decodeFromString(serializer, jsonString)
-                    if (config.enableLogging) {
-                        println("✅ Loaded $storageKey (${jsonString.length} chars)")
-                    }
-                    decoded
-                }
-            }
+            val decoded = config.json.decodeFromString(serializer, jsonString)
+            log { "✅ Loaded $storageKey (${jsonString.length} chars)" }
+            decoded
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (config.enableLogging) {
-                println("❌ Failed to decode $storageKey: ${e.message}")
-            }
-            if (config.clearOnError) {
-                if (config.enableLogging) {
-                    println("🔧 Clearing corrupted data")
-                }
-                try {
-                    storage.removeItem(storageKey)
-                } catch (removeError: CancellationException) {
-                    throw removeError
-                } catch (removeError: Throwable) {
-                    if (config.enableLogging) {
-                        println("⚠️ Failed to clear corrupted data for $storageKey: ${removeError.message}")
-                    }
-                }
-            }
+            log { "❌ Failed to decode $storageKey: ${e.message}" }
+            if (config.clearOnError) moveToBackup(jsonString)
             null
         }
+    }
+
+    private fun readRawText(): String? =
+        try {
+            storage.getItem(storageKey).also { if (it.isNullOrEmpty()) log { "ℹ️ No data found for $storageKey" } }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            log { "❌ Failed to read $storageKey: ${e.message}" }
+            null
+        }
+
+    /**
+     * The app starts empty and its next save replaces [storageKey], so this copy is all that is left of the user's data.
+     * The original is removed first: both together may not fit into the browser's storage limit.
+     */
+    private fun moveToBackup(rawText: String) {
+        tryStorage("clear corrupted data for") { removeItem(storageKey) }
+        val saved = tryStorage("back up corrupted data for") { setItem(freeBackupKey(), rawText) }
+        if (!saved) tryStorage("restore corrupted data for") { setItem(storageKey, rawText) }
+    }
+
+    /** At most two copies, each can be as large as the store: the first one is never replaced, the second is the newest. */
+    private fun freeBackupKey(): String {
+        val firstBackupKey = "${storageKey}_corrupt"
+        return if (storage.getItem(firstBackupKey) == null) firstBackupKey else "${firstBackupKey}_2"
+    }
+
+    private fun tryStorage(action: String, block: KeyValueStorage.() -> Unit): Boolean =
+        try {
+            storage.block()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            log { "⚠️ Failed to $action $storageKey: ${e.message}" }
+            false
+        }
+
+    private inline fun log(message: () -> String) {
+        if (config.enableLogging) println(message())
     }
 }

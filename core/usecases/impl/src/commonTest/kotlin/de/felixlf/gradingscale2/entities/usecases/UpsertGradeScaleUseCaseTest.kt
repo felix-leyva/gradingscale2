@@ -33,7 +33,8 @@ class UpsertGradeScaleUseCaseTest {
 
         // Then
         assertTrue(result.isSome())
-        assertEquals("3", result.getOrNull())
+        val addedScale = dao.gradeScales.value.single { it.gradeScaleName == gradeScaleName }
+        assertEquals(addedScale.id, result.getOrNull())
     }
 
     @Test

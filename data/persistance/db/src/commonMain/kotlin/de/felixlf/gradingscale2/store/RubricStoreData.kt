@@ -12,10 +12,10 @@ import kotlinx.serialization.Serializable
 /**
  * Serializable snapshot of all rubric-related entities persisted in KStore for web targets.
  *
- * A decode failure would wipe the store (the codec runs with clearOnError), so the pre-classes JSON must decode into
- * this shape: every field has a default. [schemaVersion] is informational only (for debugging and future formats):
- * old JSON without the key also decodes as [CURRENT_VERSION], so nothing may branch on it. RubricStoreMigration
- * decides by data shape instead.
+ * After a decode failure the app starts empty and only a backup copy is left (the codec runs with clearOnError), so the
+ * pre-classes JSON must decode into this shape: every field has a default. [schemaVersion] is informational only (for
+ * debugging and future formats): old JSON without the key also decodes as [CURRENT_VERSION], so nothing may branch on
+ * it. RubricStoreMigration decides by data shape instead.
  */
 @Serializable
 internal data class RubricStoreData(

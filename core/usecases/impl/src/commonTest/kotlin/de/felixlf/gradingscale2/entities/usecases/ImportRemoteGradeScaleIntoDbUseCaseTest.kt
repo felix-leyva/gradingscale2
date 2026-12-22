@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -46,7 +47,7 @@ class ImportRemoteGradeScaleIntoDbUseCaseTest {
         assertTrue(result.isSome())
         result.fold(
             ifEmpty = { /* Already checked with assertTrue above */ },
-            ifSome = { id: String -> assertEquals("1", id) }, // First ID should be 1 since repository is empty
+            ifSome = { id: String -> assertTrue(id.isNotBlank()) },
         )
 
         // Verify repository state
@@ -232,5 +233,25 @@ class ImportRemoteGradeScaleIntoDbUseCaseTest {
         }
 
         assertEquals(0, fakeRepository.gradeScales.first().size)
+    }
+
+    /** Rubrics point to a scale by id without a foreign key, so a reused id would silently give them another scale. */
+    @Test
+    fun import_afterDelete_getsNewId() = runTest {
+        val remoteScale = GradeScaleDTO(
+            gradeScaleName = "TestScale",
+            country = "Germany",
+            grades = listOf(GradeDTO("A", 0.9), GradeDTO("B", 0.8)),
+        )
+        val keptId = useCase(remoteScale).getOrNull()
+        val deletedId = assertNotNull(useCase(remoteScale).getOrNull())
+        assertTrue(fakeRepository.deleteGradeScale(deletedId).isSome())
+
+        val newId = useCase(remoteScale).getOrNull()
+
+        assertNotEquals(deletedId, newId)
+        val scales = fakeRepository.gradeScales.first()
+        assertEquals(listOf(keptId, newId), scales.map { it.id })
+        assertEquals(listOf(newId, newId), scales.last().grades.map { it.idOfGradeScale })
     }
 }

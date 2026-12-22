@@ -5,10 +5,13 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class InsertGradeScaleUseCaseTest {
@@ -35,7 +38,7 @@ class InsertGradeScaleUseCaseTest {
         assertTrue(result.isSome())
         result.fold(
             ifEmpty = { /* Already checked with assertTrue above */ },
-            ifSome = { id: String -> assertEquals("1", id) }, // First ID should be 1 since repository is empty
+            ifSome = { id: String -> assertTrue(id.isNotBlank()) },
         )
 
         // Verify repository state
@@ -82,7 +85,7 @@ class InsertGradeScaleUseCaseTest {
         assertTrue(result.isSome())
         result.fold(
             ifEmpty = { /* Already checked with assertTrue above */ },
-            ifSome = { id: String -> assertEquals("6", id) }, // Next ID should be 6 (max ID + 1)
+            ifSome = { id: String -> assertNotEquals("5", id) },
         )
 
         // Verify repository state
@@ -92,7 +95,7 @@ class InsertGradeScaleUseCaseTest {
 
             val newScale = scales.find { it.gradeScaleName == "New Scale" }
             assertTrue(newScale != null)
-            assertEquals("6", newScale?.id)
+            assertEquals(result.getOrNull(), newScale?.id)
             assertEquals(1, newScale?.grades?.size)
 
             cancelAndConsumeRemainingEvents()
@@ -118,5 +121,20 @@ class InsertGradeScaleUseCaseTest {
             assertEquals(0, scales.size)
             cancelAndConsumeRemainingEvents()
         }
+    }
+
+    /** Rubrics point to a scale by id without a foreign key, so a reused id would silently give them another scale. */
+    @Test
+    fun insert_afterDelete_getsNewId() = runTest {
+        val keptId = useCase("Kept", "C").getOrNull()
+        val deletedId = assertNotNull(useCase("Deleted", "C").getOrNull())
+        assertTrue(fakeRepository.deleteGradeScale(deletedId).isSome())
+
+        val newId = useCase("New", "C").getOrNull()
+
+        assertNotEquals(deletedId, newId)
+        val scales = fakeRepository.gradeScales.first()
+        assertEquals(listOf(keptId, newId), scales.map { it.id })
+        assertEquals(listOf(newId), scales.last().grades.map { it.idOfGradeScale })
     }
 }

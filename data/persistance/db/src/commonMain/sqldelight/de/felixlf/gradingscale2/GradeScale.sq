@@ -73,8 +73,9 @@ FROM grade_scale
 LEFT JOIN grade ON grade_scale.id = grade.scale_id
 WHERE grade_scale.id = ?;
 
--- Get all grade scales with all their associated grades (1-to-many)
+-- Get all grade scales with all their associated grades (1-to-many), in creation order: the ids are random
 getAllGradeScalesWithGrades:
 SELECT grade_scale.id AS grade_scale_id, grade_scale.grade_scale_name, grade_scale.total_points, grade.uuid AS grade_uuid, grade.named_grade, grade.percentage, grade.scale_id
 FROM grade_scale
-LEFT JOIN grade ON grade_scale.id = grade.scale_id;
+LEFT JOIN grade ON grade_scale.id = grade.scale_id
+ORDER BY grade_scale.rowid, grade.rowid;
