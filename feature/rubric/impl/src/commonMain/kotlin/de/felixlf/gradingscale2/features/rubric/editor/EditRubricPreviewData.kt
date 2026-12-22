@@ -7,12 +7,14 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorLoad
 import de.felixlf.gradingscale2.entities.features.rubric.editor.SaveStatus
 import de.felixlf.gradingscale2.entities.features.rubric.editor.UsageInputs
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
+import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewData
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData
 import kotlinx.collections.immutable.persistentMapOf
@@ -34,6 +36,12 @@ internal object EditRubricPreviewData {
         criterion = WizardPreviewData.oralExamCriteria[1].subCriteria[0],
         parentCriterionId = "grammar",
     )
+
+    val executionImpact: CriterionGradeCount = CriterionGradeCount(gradeCount = 34, studentCount = 34, evaluationCount = 2)
+    private val execution: Criterion = WizardPreviewData.oralExamCriteria[2]
+    val addToExecution: CriterionSplit = CriterionSplit.AddSub(criterion = execution)
+    val moveToExecution: CriterionSplit = CriterionSplit.MoveSub(criterion = execution, movedName = "Range")
+    val moveBlankToBlank: CriterionSplit = CriterionSplit.MoveSub(criterion = execution.copy(name = ""), movedName = " ")
 
     fun state(
         name: String = WizardPreviewData.NAME,

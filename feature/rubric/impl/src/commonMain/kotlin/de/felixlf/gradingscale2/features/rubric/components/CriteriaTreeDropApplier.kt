@@ -9,7 +9,7 @@ internal fun applyCriteriaDrop(
     collapsedIds: PersistentSet<String>,
     drag: ActiveCriteriaDrag,
     target: CriteriaDropTarget,
-): DropCommitResult? = when {
+): CriteriaEditResult? = when {
     drag is ActiveCriteriaDrag.Main && target is CriteriaDropTarget.MoveMain ->
         applyMainDrop(criteria, collapsedIds, drag.criterionId, target.toMainIndex)
     drag is ActiveCriteriaDrag.Sub && target is CriteriaDropTarget.MoveSub ->
@@ -22,7 +22,7 @@ private fun applyMainDrop(
     collapsedIds: PersistentSet<String>,
     criterionId: String,
     toMainIndex: Int,
-): DropCommitResult? {
+): CriteriaEditResult? {
     val currentMainIndex = criteria.indexOfFirst { it.id == criterionId }
     if (currentMainIndex < 0 || toMainIndex !in criteria.indices) return null
     val updatedCriteria = CriteriaTreeOperations.moveMainCriterion(
@@ -30,7 +30,7 @@ private fun applyMainDrop(
         fromIndex = currentMainIndex,
         toIndex = toMainIndex,
     )
-    return DropCommitResult(
+    return CriteriaEditResult(
         updatedCriteria = updatedCriteria,
         updatedCollapsedIds = CriteriaTreeLookup.pruneCollapsedIds(collapsedIds, updatedCriteria),
     )
@@ -42,7 +42,7 @@ private fun applySubDrop(
     criterionId: String,
     toMainIndex: Int,
     toSubIndex: Int,
-): DropCommitResult? {
+): CriteriaEditResult? {
     val location = CriteriaTreeLookup.findSubLocation(criteria, criterionId) ?: return null
     if (toMainIndex !in criteria.indices) return null
 
@@ -59,7 +59,7 @@ private fun applySubDrop(
         toMainIndex = toMainIndex,
         toSubIndex = toSubIndex,
     )
-    return DropCommitResult(
+    return CriteriaEditResult(
         updatedCriteria = updatedCriteria,
         updatedCollapsedIds = CriteriaTreeLookup.pruneCollapsedIds(expandedCollapsedIds, updatedCriteria),
     )

@@ -11,10 +11,17 @@ internal class DefaultCriteriaTreeRowCallbacksProvider(
     private val getDefaultSubName: () -> String,
     private val getCreateId: () -> String,
     private val onDeleteResult: (DeleteResult) -> Unit,
+    onSplitResult: (SplitResult) -> Unit,
     private val getLatestCriteria: () -> PersistentList<Criterion>,
     private val getLatestVisibleRows: () -> ImmutableList<CriteriaTreeRow>,
     private val getLatestCallbacks: () -> CriteriaTreeCallbacks,
 ) : CriteriaTreeRowCallbacksProvider {
+    private val splitCoordinator = CriteriaSplitCoordinator(
+        state = state,
+        getLatestCriteria = getLatestCriteria,
+        getLatestCallbacks = getLatestCallbacks,
+        onSplitResult = onSplitResult,
+    )
 
     override fun mainCallbacks(criterion: Criterion): MainCriterionRowCallbacks {
         val criterionId = criterion.id
@@ -41,18 +48,7 @@ internal class DefaultCriteriaTreeRowCallbacksProvider(
     }
 
     override fun onAddSubClick(parentId: String) {
-        val current = getLatestCriteria()
-        val mainIndex = current.indexOfFirst { it.id == parentId }
-        if (mainIndex >= 0) {
-            getLatestCallbacks().onCriteriaChange(
-                CriteriaTreeOperations.addSubCriterion(
-                    criteria = current,
-                    mainIndex = mainIndex,
-                    newId = getCreateId(),
-                    defaultName = getDefaultSubName(),
-                ),
-            )
-        }
+        splitCoordinator.addSub(parentId = parentId, newId = getCreateId(), defaultName = getDefaultSubName())
     }
 
     private fun renameMain(
@@ -215,6 +211,6 @@ internal class DefaultCriteriaTreeRowCallbacksProvider(
     }
 
     private fun handleDragEnd() {
-        state.finishDrag(getLatestCriteria())?.let(getLatestCallbacks().onCriteriaChange)
+        state.finishDrag()?.let(splitCoordinator::drop)
     }
 }

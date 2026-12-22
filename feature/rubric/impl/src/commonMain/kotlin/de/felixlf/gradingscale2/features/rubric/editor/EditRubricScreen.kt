@@ -92,6 +92,11 @@ internal fun EditRubricScreen(
         confirmDelete = { target, proceed ->
             uiState.deleteImpactFor(target.criterion.id)?.let { overlay = EditorOverlay.ConfirmDelete(target, it, proceed) } ?: proceed()
         },
+        confirmSplit = { split, proceed ->
+            val impact = uiState.deleteImpactFor(split.criterion.id)
+            if (impact != null) overlay = EditorOverlay.ConfirmSplit(split, impact, proceed)
+            impact != null
+        },
         onToggleDescriptorMode = { isDescriptorMode = !isDescriptorMode },
         onOpenDescriptors = openCriterion,
         onDuplicate = { viewModel.sendCommand(EditRubricCommand.Duplicate(copyName)) },

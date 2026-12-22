@@ -13,11 +13,15 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_copied
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_restored
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_body
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_add
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_move
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_weights_in_use
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
+import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +51,7 @@ internal fun weightsInUseWarning(usage: RubricUsage?): String? = usage?.takeIf {
 @Composable
 internal fun deleteCriterionTitle(target: CriterionDeleteTarget): String = stringResource(
     Res.string.rubric_editor_delete_title,
-    target.criterion.name.trim().ifEmpty { stringResource(Res.string.rubric_criteria_name_missing) },
+    criterionNameOrMissing(target.criterion.name),
 )
 
 /** Counts are this criterion's own (OQ-4): only its grades are deleted. */
@@ -62,6 +66,28 @@ internal fun deleteCriterionBody(target: CriterionDeleteTarget, impact: Criterio
         stringResource(Res.string.rubric_editor_delete_body_leaf, students, evaluations)
     }
 }
+
+@Composable
+internal fun splitCriterionTitle(split: CriterionSplit): String = when (split) {
+    is CriterionSplit.AddSub -> stringResource(Res.string.rubric_editor_split_title_add, criterionNameOrMissing(split.criterion.name))
+    is CriterionSplit.MoveSub -> stringResource(
+        Res.string.rubric_editor_split_title_move,
+        criterionNameOrMissing(split.movedName),
+        criterionNameOrMissing(split.criterion.name),
+    )
+}
+
+@Composable
+internal fun splitCriterionBody(split: CriterionSplit, impact: CriterionGradeCount): String = stringResource(
+    Res.string.rubric_editor_split_body,
+    criterionNameOrMissing(split.criterion.name),
+    studentsText(impact.studentCount),
+    evaluationsText(impact.evaluationCount),
+)
+
+@Composable
+private fun criterionNameOrMissing(name: String): String =
+    name.trim().ifEmpty { stringResource(Res.string.rubric_criteria_name_missing) }
 
 /** A blank name stays blank, so the copy is marked "Name missing" like the original. */
 @Composable

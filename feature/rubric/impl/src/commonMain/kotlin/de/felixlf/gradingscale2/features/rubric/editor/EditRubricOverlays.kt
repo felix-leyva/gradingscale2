@@ -11,12 +11,13 @@ import de.felixlf.gradingscale2.features.rubric.components.descriptors.Descripto
 import de.felixlf.gradingscale2.features.rubric.components.share.GradeShareOverlay
 import de.felixlf.gradingscale2.features.rubric.weights.WeightsEditorModal
 import de.felixlf.gradingscale2.features.rubric.wizard.GradeScaleSheet
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 
 /**
  * Stateful modal host (the wizard's WizardDialogs + WeightsEditorModal hosting, split out of the screen): the open
- * [EditorOverlay] (weights with the in-use warning, share pie, phone scale sheet, delete sheet / dialog) and the phone
- * descriptor sheet for [openCriterionId]. [onCommand] is the screen's wrapper, so weights' UpdateCriteria also clears
- * the scale snackbar.
+ * [EditorOverlay] (weights with the in-use warning, share pie, phone scale sheet, delete and split questions) and the
+ * phone descriptor sheet for [openCriterionId]. [onCommand] is the screen's wrapper, so weights' UpdateCriteria also
+ * clears the scale snackbar.
  */
 @Composable
 internal fun EditRubricOverlays(
@@ -60,6 +61,18 @@ internal fun EditRubricOverlays(
             } else {
                 DeleteCriterionSheet(overlay.target, overlay.impact, onCancel = onDismissOverlay, onConfirm = onConfirm)
             }
+        }
+        is EditorOverlay.ConfirmSplit -> AdaptiveModal(layout, onDismissOverlay) {
+            SplitCriterionContent(
+                split = overlay.split,
+                impact = overlay.impact,
+                layout = layout,
+                onCancel = onDismissOverlay,
+                onConfirm = {
+                    onDismissOverlay()
+                    overlay.proceed()
+                },
+            )
         }
         null -> Unit
     }

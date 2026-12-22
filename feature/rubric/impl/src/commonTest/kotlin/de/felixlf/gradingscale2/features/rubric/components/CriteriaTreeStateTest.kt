@@ -33,7 +33,7 @@ class CriteriaTreeStateTest {
     }
 
     @Test
-    fun dragLifecycleHandlesMainReorderSubCrossMainAutoExpandCancelAndNoTarget() {
+    fun dragLifecycleReportsMainAndSubDropsCancelAndNoTarget() {
         val criteria = sampleCriteria()
         val state = CriteriaTreeState(initialCollapsedIds = persistentSetOf("grammar"))
         val rows = buildVisibleCriteriaRows(criteria, state.collapsedIds)
@@ -49,7 +49,7 @@ class CriteriaTreeStateTest {
         // beginDrag without moving over another target -> finishDrag returns null and clears drag
         state.beginDrag("main-vocab", ActiveCriteriaDrag.Main(0, "vocab"))
         assertEquals(ActiveCriteriaDrag.Main(0, "vocab"), state.activeDrag)
-        assertNull(state.finishDrag(criteria))
+        assertNull(state.finishDrag())
         assertNull(state.activeDrag)
         assertNull(state.hoveredTarget)
 
@@ -57,8 +57,10 @@ class CriteriaTreeStateTest {
         state.beginDrag("main-vocab", ActiveCriteriaDrag.Main(0, "vocab"))
         state.updateDrag(deltaY = 250f, visibleRows = rows, criteria = criteria)
         assertEquals(CriteriaDropTarget.MoveMain(2, "main-exec"), state.hoveredTarget)
-        val reordered = assertNotNull(state.finishDrag(criteria))
-        assertEquals(listOf("grammar", "exec", "vocab"), reordered.map { it.id })
+        assertEquals(
+            CriteriaDrop(ActiveCriteriaDrag.Main(0, "vocab"), CriteriaDropTarget.MoveMain(2, "main-exec")),
+            state.finishDrag(),
+        )
         assertNull(state.activeDrag)
         assertNull(state.hoveredTarget)
 
@@ -68,15 +70,17 @@ class CriteriaTreeStateTest {
         state.cancelDrag()
         assertNull(state.activeDrag)
         assertNull(state.hoveredTarget)
-        assertNull(state.finishDrag(criteria))
+        assertNull(state.finishDrag())
 
-        // Dragging sub into collapsed target main auto-expands target main on commit
+        // The drop is only reported: collapsed rows change when it is made (CriteriaSplitCoordinatorTest)
         state.beginDrag("sub-word-choice", ActiveCriteriaDrag.Sub(0, 1, "word-choice"))
         state.updateDrag(deltaY = 100f, visibleRows = rows, criteria = criteria)
         assertEquals(CriteriaDropTarget.MoveSub(1, 0, "main-grammar"), state.hoveredTarget)
-        val movedSub = assertNotNull(state.finishDrag(criteria))
-        assertEquals(listOf("word-choice", "accents", "conjugation"), movedSub[1].subCriteria.map { it.id })
-        assertEquals(persistentSetOf(), state.collapsedIds)
+        assertEquals(
+            CriteriaDrop(ActiveCriteriaDrag.Sub(0, 1, "word-choice"), CriteriaDropTarget.MoveSub(1, 0, "main-grammar")),
+            state.finishDrag(),
+        )
+        assertEquals(persistentSetOf("grammar"), state.collapsedIds)
 
         // Removing row bounds prevents hitting that row unless fallback/nearest applies
         state.removeRowBounds("main-grammar")
