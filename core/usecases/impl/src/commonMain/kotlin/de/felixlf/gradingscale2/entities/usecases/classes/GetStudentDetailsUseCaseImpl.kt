@@ -50,12 +50,15 @@ internal class GetStudentDetailsUseCaseImpl(
             .distinctUntilChanged()
             .flatMapLatest { evaluations -> summaries(evaluations, studentId) }
 
+    /** Left without a grade: hidden like on the evaluation's own screens. [status] null = unknown, so nothing is hidden. */
+    private fun StudentEvaluationSummary.isListed(): Boolean = !leftClass || hasGrades || status == null
+
     /** combine over an empty list never emits, so a student on no roster maps to an empty list directly. */
     private fun summaries(evaluations: ImmutableList<Evaluation>, studentId: String): Flow<ImmutableList<StudentEvaluationSummary>> =
         if (evaluations.isEmpty()) {
             flowOf(persistentListOf())
         } else {
-            combine(evaluations.map { summary(it, studentId) }) { rows -> rows.toImmutableList() }
+            combine(evaluations.map { summary(it, studentId) }) { rows -> rows.filter { it.isListed() }.toImmutableList() }
         }
 
     private fun summary(evaluation: Evaluation, studentId: String): Flow<StudentEvaluationSummary> =

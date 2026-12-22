@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 
+import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
-import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import kotlinx.collections.immutable.ImmutableList
@@ -33,17 +33,16 @@ internal object EvaluationProgressSource {
         }
     }
 
-    private fun itemOf(evaluation: Evaluation, results: EvaluationResults?) = EvaluationListItem(
-        id = evaluation.id,
-        name = evaluation.name,
-        className = evaluation.className,
-        studentCount = evaluation.students.size,
-        doneCount = results?.let { doneCountOf(evaluation, it) },
-        firstStudentId = evaluation.students.firstOrNull()?.student?.id,
-    )
-
     /** Counted over the listed students, so a results flow that lags behind a removal never shows "3 of 2". */
-    private fun doneCountOf(evaluation: Evaluation, results: EvaluationResults): Int = evaluation.students.count { student ->
-        results.resultForStudent(student.student.id)?.let { StudentGradingStatus.of(it.result) } is StudentGradingStatus.Complete
+    private fun itemOf(evaluation: Evaluation, results: EvaluationResults?): EvaluationListItem {
+        val students = StudentStatusItems.of(evaluation, results)
+        return EvaluationListItem(
+            id = evaluation.id,
+            name = evaluation.name,
+            className = evaluation.className,
+            studentCount = students.size,
+            doneCount = if (results == null) null else students.count { it.isDone },
+            firstStudentId = students.firstOrNull()?.studentId,
+        )
     }
 }

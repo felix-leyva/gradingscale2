@@ -425,7 +425,7 @@
     <string name="rubric_evaluations_empty">No evaluations yet</string>
     <string name="rubric_evaluations_empty_body">Create one for a class to start grading with this rubric.</string>
     <string name="rubric_evaluations_edit_cd">Edit %1$s</string>
-    <string name="rubric_evaluation_group">Class %1$s</string>
+    <string name="rubric_evaluation_class_named">Class %1$s</string>
     <plurals name="rubric_evaluation_students_done">
         <item quantity="one">%1$d of %2$d student done</item>
         <item quantity="other">%1$d of %2$d students done</item>
@@ -433,6 +433,8 @@
     <string name="rubric_evaluation_no_students">No students yet</string>
     <string name="rubric_evaluation_students_of">Students of %1$s</string>
     <string name="rubric_evaluation_students_of_unnamed">Students of this class</string>
+    <string name="rubric_roster_left_class">No longer in %1$s</string>
+    <string name="rubric_roster_left_class_unnamed">No longer in this class</string>
     <string name="rubric_evaluation_edit_class">Edit class</string>
     <string name="rubric_evaluation_new_title">New evaluation</string>
     <string name="rubric_evaluation_details_title">Evaluation details</string>

@@ -245,6 +245,9 @@ UPDATE evaluation
 SET rubric_id = ?, name = ?
 WHERE id = ?;
 
+updateEvaluationName:
+UPDATE evaluation SET name = ? WHERE id = ?;
+
 insertEvaluation:
 INSERT INTO evaluation (id, rubric_id, name, class_id)
 VALUES (?, ?, ?, ?);

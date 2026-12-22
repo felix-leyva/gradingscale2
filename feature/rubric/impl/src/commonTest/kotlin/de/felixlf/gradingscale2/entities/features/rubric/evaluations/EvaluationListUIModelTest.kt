@@ -123,7 +123,7 @@ class EvaluationListUIModelTest {
     }
 
     @Test
-    fun create_storesTrimmedNameAndClass_emitsFirstStudentOfTheRoster() = runTest {
+    fun create_storesTrimmedNameAndClass_emitsFirstStudentAtoZ() = runTest {
         val gate = CompletableDeferred<Unit>().also { upsertGate = it }
         val sut = createSut()
         sut.sendCommand(EvaluationListCommand.Load(rubric.id))
@@ -131,11 +131,12 @@ class EvaluationListUIModelTest {
         sut.sendCommand(EvaluationListCommand.Create("  Spanish oral exam ", "9b"))
         runCurrent()
         assertTrue(sut.uiState.value.isCreating)
+        assertFalse(sut.uiState.value.canCreate)
 
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf(Evaluation(id = "", rubricId = "r1", name = "Spanish oral exam", classId = "9b")), creations)
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1", firstStudentId = "s4")), events)
+        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1", firstStudentId = "s1")), events)
         assertFalse(sut.uiState.value.isCreating)
         assertTrue(snackbars.isEmpty())
     }
@@ -155,7 +156,7 @@ class EvaluationListUIModelTest {
         upsertResult = Some("gen-2")
         sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
         runCurrent()
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-2", firstStudentId = "s4")), events)
+        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-2", firstStudentId = "s1")), events)
     }
 
     @Test

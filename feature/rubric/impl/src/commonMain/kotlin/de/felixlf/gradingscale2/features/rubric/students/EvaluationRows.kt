@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.features.rubric.students
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -13,11 +12,12 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_no_students
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.components.RosterHeaderRow
 import de.felixlf.gradingscale2.features.rubric.components.StudentStatusRow
+import de.felixlf.gradingscale2.features.rubric.components.rosterStudentItems
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "Students of 9b" with "Edit class", then the students in list order (a tap grades that student) or "No students yet".
- * The rows offer no edits: the class owns them.
+ * "Students of 9b" with "Edit class", then the students, those who left the class last (a tap grades that student), or
+ * "No students yet". The rows offer no edits: the class owns them.
  */
 internal fun LazyListScope.rosterRows(uiState: EvaluationUIState, callbacks: EvaluationCallbacks) {
     item(key = "roster-header", contentType = "roster-header") {
@@ -33,7 +33,7 @@ internal fun LazyListScope.rosterRows(uiState: EvaluationUIState, callbacks: Eva
             )
         }
     }
-    items(uiState.students, key = { it.studentId }, contentType = { "student" }) { item ->
+    rosterStudentItems(uiState.students, uiState.className) { item ->
         StudentStatusRow(item = item, onClick = { callbacks.onOpenStudent(item.studentId) }, modifier = Modifier.fillMaxWidth())
     }
 }

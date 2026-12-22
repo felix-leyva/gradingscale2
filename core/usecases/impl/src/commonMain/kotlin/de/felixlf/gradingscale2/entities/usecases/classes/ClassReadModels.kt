@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
+import de.felixlf.gradingscale2.entities.rubric.RosterOrder
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.ImmutableList
@@ -38,12 +39,16 @@ internal object ClassReadModels {
         return StudentClassIndex.studentsWithClasses(students.filter { it.id in memberIds }.toImmutableList(), classes)
     }
 
-    /** Completed = roster students whose status is Complete; null without results, so no wrong "0 of 6" (OQ-8). */
+    /**
+     * Completed = roster students whose status is Complete; null without results, so no wrong "0 of 6" (OQ-8). The roster
+     * counts what the evaluation lists.
+     */
     fun classEvaluation(evaluation: Evaluation, rubrics: ImmutableList<Rubric>, results: EvaluationResults?): ClassEvaluation =
         ClassEvaluation(
             evaluation = evaluation,
             rubricName = rubricName(rubrics, evaluation.rubricId),
             completedCount = results?.studentResults?.count { StudentGradingStatus.of(it.result) is StudentGradingStatus.Complete },
+            rosterCount = RosterOrder.of(evaluation.students, results?.gradedStudentIds).size,
         )
 
     /** Evaluations whose roster lists the student: leavers (leftClass) and archived classes included (§5.2, §5.5). */

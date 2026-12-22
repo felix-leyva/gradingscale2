@@ -9,10 +9,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * Both writes of the evaluation screen go through here: NonCancellable *outside* the lock, so a write that is queued or
- * running when the entry is popped still runs to the end; Delete takes the same lock, so a rename that read before the
- * delete cannot write afterwards (its upsert would re-insert the evaluation). After a successful delete, queued renames
- * write nothing and report nothing. Created once per loaded evaluation; not a use case: it holds state (Mutex, deleted
- * flag). RenameEvaluationUseCase caps its own read, so a stalled read cannot hold the lock forever.
+ * running when the entry is popped still runs to the end. Renames are stored in the order they were sent, and Delete
+ * takes the same lock: after a successful one, queued renames write nothing and report nothing. Created once per loaded
+ * evaluation; not a use case: it holds state (Mutex, deleted flag).
  */
 internal class EvaluationWriter(
     private val evaluationId: String,

@@ -45,6 +45,16 @@ internal class EvaluationDaoStoreImpl(
         }
     }
 
+    override suspend fun renameEvaluation(evaluationId: String, name: String): Option<Unit> =
+        rubricStore.update { current ->
+            option {
+                ensure(current.evaluations.any { it.id == evaluationId })
+                current.copy(
+                    evaluations = current.evaluations.map { if (it.id == evaluationId) it.copy(name = name) else it }.toPersistentList(),
+                )
+            }
+        }
+
     /** `None` when no evaluation has [evaluationId], matching the SQL backend's "0 rows deleted" result. */
     override suspend fun deleteEvaluation(evaluationId: String): Option<Unit> =
         rubricStore.update { current ->

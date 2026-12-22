@@ -38,7 +38,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
 
-/** Header subtitle "Spanish oral exam · 9b · 3 of 6" (board): blank name or group parts are dropped. */
+/** Header subtitle "Spanish oral exam · 9b · 3 of 6" (board): blank name or class parts are dropped. */
 @Composable
 internal fun gradingSubtitle(uiState: GradeStudentUIState): String {
     val position = uiState.position.takeIf { it > 0 }?.let { stringResource(Res.string.rubric_grading_position, it, uiState.studentCount) }

@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.grading
 
 import kotlinx.collections.immutable.ImmutableList
 
-/** Previous / next student in evaluation order, wrapping around like the board (OQ-8). */
+/** Previous / next student in list order, wrapping around like the board (OQ-8). */
 internal object StudentCycle {
     /** [step] −1 or +1. An id no longer listed (removed elsewhere) restarts at the edge: next = first, previous = last. */
     fun neighbour(studentIds: ImmutableList<String>, currentId: String, step: Int): String? {

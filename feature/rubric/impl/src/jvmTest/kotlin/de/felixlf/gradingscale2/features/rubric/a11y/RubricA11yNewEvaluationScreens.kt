@@ -39,7 +39,8 @@ internal fun rubricA11yNewEvaluationScreens(): List<RubricA11yScreen> = with(New
         desktop("name-missing", markedClasses, selectedClassId = UNNAMED_ID),
         desktop("long-name", markedClasses, selectedClassId = LONG_NAME),
         desktop("full-roster", manyClasses, selectedClassId = "Orchestra"),
-        RubricA11yScreen("new-evaluation-menu", RubricA11yFrame.Screen, RubricA11yVariant.desktopDialog) { ClassMenu(markedClasses) },
+        menu("", isNewClassEnabled = true),
+        menu("-creating", isNewClassEnabled = false),
     )
 }
 
@@ -64,6 +65,11 @@ private fun desktop(
         NewEvaluationForm(AdaptiveLayout.Desktop, options, selectedClassId, name)
     }
 
+private fun menu(state: String, isNewClassEnabled: Boolean) =
+    RubricA11yScreen("new-evaluation-menu$state", RubricA11yFrame.Screen, RubricA11yVariant.desktopDialog) {
+        ClassMenu(NewEvaluationPreviewData.markedClasses, isNewClassEnabled)
+    }
+
 @Composable
 private fun NewEvaluationForm(
     layout: AdaptiveLayout,
@@ -77,8 +83,8 @@ private fun NewEvaluationForm(
     classOptions = options,
     selectedClassId = selectedClassId,
     layout = layout,
-    isLoading = false,
-    isCreating = isCreating,
+    canCreate = !isCreating,
+    isNewClassEnabled = !isCreating,
     isClassMenuExpanded = false,
     onClassMenuExpandedChange = {},
     onSelectClass = {},
@@ -89,11 +95,11 @@ private fun NewEvaluationForm(
 
 /** The menu's rows on a menu surface as wide as the field: the popup itself does not render headlessly. */
 @Composable
-private fun ClassMenu(options: ImmutableList<EvaluationClassOption>) {
+private fun ClassMenu(options: ImmutableList<EvaluationClassOption>, isNewClassEnabled: Boolean) {
     // The box takes the frame's minimum size, which would otherwise stretch the menu over the whole window.
     Box(modifier = Modifier.padding(24.dp)) {
         Surface(modifier = Modifier.width(MENU_WIDTH.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column { EvaluationClassMenuItems(options = options, isNewClassEnabled = true, onSelect = {}, onNewClass = {}) }
+            Column { EvaluationClassMenuItems(options = options, isNewClassEnabled = isNewClassEnabled, onSelect = {}, onNewClass = {}) }
         }
     }
 }

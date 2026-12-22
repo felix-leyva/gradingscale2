@@ -21,9 +21,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Body of "New evaluation" (boards 60 / 66): name, class and why students are not asked for. [nameState] and the choice
  * live in the host, so they survive the switch to New class and back. [selectedClassId] may name a class the options do
- * not hold yet (just created), so "Start grading" asks only for an id, once the list has loaded ([isLoading]: after a
- * restore the chosen class may be gone). While it creates, New class is off too: the form would be replaced under it.
- * A blank name is allowed and marked in the list.
+ * not hold yet (just created), so "Start grading" asks only for an id and [canCreate] (EvaluationListUIState). A blank
+ * name is allowed and marked in the list.
  */
 @Composable
 internal fun NewEvaluationFormContent(
@@ -32,8 +31,8 @@ internal fun NewEvaluationFormContent(
     classOptions: ImmutableList<EvaluationClassOption>,
     selectedClassId: String?,
     layout: AdaptiveLayout,
-    isLoading: Boolean,
-    isCreating: Boolean,
+    canCreate: Boolean,
+    isNewClassEnabled: Boolean,
     isClassMenuExpanded: Boolean,
     onClassMenuExpandedChange: (Boolean) -> Unit,
     onSelectClass: (classId: String) -> Unit,
@@ -42,7 +41,7 @@ internal fun NewEvaluationFormContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canStart = selectedClassId != null && !isLoading && !isCreating
+    val canStart = selectedClassId != null && canCreate
     val fields: @Composable () -> Unit = {
         LabeledTextFieldContent(
             state = nameState,
@@ -54,7 +53,7 @@ internal fun NewEvaluationFormContent(
             AdaptiveLayout.Phone -> EvaluationClassCards(
                 options = classOptions,
                 selectedClassId = selectedClassId,
-                isNewClassEnabled = !isCreating,
+                isNewClassEnabled = isNewClassEnabled,
                 onSelect = onSelectClass,
                 onNewClass = onNewClass,
             )
@@ -62,7 +61,7 @@ internal fun NewEvaluationFormContent(
                 options = classOptions,
                 selectedClassId = selectedClassId,
                 isExpanded = isClassMenuExpanded,
-                isNewClassEnabled = !isCreating,
+                isNewClassEnabled = isNewClassEnabled,
                 onExpandedChange = onClassMenuExpandedChange,
                 onSelect = onSelectClass,
                 onNewClass = onNewClass,
@@ -93,8 +92,8 @@ private fun NewEvaluationFormPreview(
             classOptions = options,
             selectedClassId = selectedClassId,
             layout = layout,
-            isLoading = false,
-            isCreating = isCreating,
+            canCreate = !isCreating,
+            isNewClassEnabled = !isCreating,
             isClassMenuExpanded = false,
             onClassMenuExpandedChange = {},
             onSelectClass = {},

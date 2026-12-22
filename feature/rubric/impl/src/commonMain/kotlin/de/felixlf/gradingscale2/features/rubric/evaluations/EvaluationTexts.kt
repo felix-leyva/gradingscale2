@@ -3,9 +3,11 @@ package de.felixlf.gradingscale2.features.rubric.evaluations
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_percent
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_group
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_class_named
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_no_students
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_students_done
+import de.felixlf.gradingscale2.core.ui.resources.rubric_roster_left_class
+import de.felixlf.gradingscale2.core.ui.resources.rubric_roster_left_class_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_not_started
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
@@ -19,7 +21,15 @@ private const val SEPARATOR = " · "
 /** "Class 9b" (OQ-10: stored as typed, shown with the boards' prefix); null for a blank name, which is then hidden. */
 @Composable
 internal fun classText(className: String): String? =
-    className.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.rubric_evaluation_group, it) }
+    className.takeIf { it.isNotBlank() }?.let { stringResource(Res.string.rubric_evaluation_class_named, it) }
+
+/** Over the students who left the class but keep their grades (§5.5): "No longer in 9b", or "… in this class" (OQ-10). */
+@Composable
+internal fun leftClassText(className: String): String = if (className.isBlank()) {
+    stringResource(Res.string.rubric_roster_left_class_unnamed)
+} else {
+    stringResource(Res.string.rubric_roster_left_class, className)
+}
 
 /** Pluralised by the total, as on the boards ("2 of 6 students done"). */
 @Composable

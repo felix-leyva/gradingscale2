@@ -23,7 +23,7 @@ import de.felixlf.gradingscale2.features.rubric.components.EvaluationTopBar
 import de.felixlf.gradingscale2.features.rubric.evaluations.evaluationSubtitle
 import org.jetbrains.compose.resources.stringResource
 
-/** Evaluation top bar: name, group and progress; pencil for the details; on desktop also "Start grading" (board 07). */
+/** Evaluation top bar: name, class and progress; pencil for the details; on desktop also "Start grading" (board 07). */
 @Composable
 internal fun EvaluationHeader(uiState: EvaluationUIState, layout: CriteriaTreeLayout, showsBody: Boolean, callbacks: EvaluationCallbacks) {
     EvaluationTopBar(

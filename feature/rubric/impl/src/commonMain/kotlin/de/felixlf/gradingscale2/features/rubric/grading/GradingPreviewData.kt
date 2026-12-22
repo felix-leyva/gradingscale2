@@ -163,6 +163,7 @@ internal object GradingPreviewData {
         rubric: Rubric = this.rubric,
         scale: GradeScale = german,
         grades: List<CriterionGrade> = grades(),
+        evaluation: Evaluation = this.evaluation,
     ) = EvaluationResults(
         evaluation = evaluation,
         rubric = rubric,
@@ -188,6 +189,14 @@ internal object GradingPreviewData {
     val lena: GradeStudentUIState = state("s3")
     val anna: GradeStudentUIState = state("s1")
     val paul: GradeStudentUIState = state("s4")
+
+    /** Lena open, who left the class like Jonas: the four members come first, then "No longer in 9b". */
+    val withLeavers: GradeStudentUIState = run {
+        val left = evaluation.copy(
+            students = evaluation.students.map { it.copy(leftClass = it.student.id == "s2" || it.student.id == "s3") }.toPersistentList(),
+        )
+        state("s3", results = GradingResults.Loaded(results(evaluation = left)), stored = StoredEvaluation.Found(left))
+    }
     val unavailable: GradeStudentUIState = state("s3", results = GradingResults.Unavailable)
     val studentMissing: GradeStudentUIState = state("gone")
     val noCriteria: GradeStudentUIState =

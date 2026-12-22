@@ -6,9 +6,9 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.ANNA
-import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.EMRE
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.EVALUATION_ID
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.PAUL
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
@@ -99,7 +99,7 @@ class GradeStudentUIModelTest {
     fun uiModel_load_showsLena() = runTest {
         start()
         assertEquals("Lena Hoffmann", state.studentName)
-        assertEquals(3, state.position)
+        assertEquals(4, state.position)
         assertEquals(3, state.result?.gradedCount)
         assertEquals(GradingSaveStatus.Saved, state.saveStatus)
         assertNull(state.sheet)
@@ -368,11 +368,11 @@ class GradeStudentUIModelTest {
 
     @Test
     fun uiModel_previousAndNext_wrap() = runTest {
-        start(EMRE)
+        start(PAUL)
         send(GradeStudentCommand.NextStudent)
         assertEquals("Anna Becker", state.studentName)
         send(GradeStudentCommand.PreviousStudent)
-        assertEquals("Emre Yilmaz", state.studentName)
+        assertEquals("Paul Schneider", state.studentName)
     }
 
     @Test

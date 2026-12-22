@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class StudentStatusItemsTest {
 
     @Test
-    fun items_inEvaluationOrder_evenWithReversedResults() {
+    fun items_keepTheirOrder_evenWithReversedResults() {
         val known = results()
         val reversed = known.copy(studentResults = known.studentResults.reversed().toImmutableList())
         val items = StudentStatusItems.of(evaluation, reversed)
@@ -37,6 +37,21 @@ class StudentStatusItemsTest {
         assertEquals(StudentGradingStatus.InProgress(gradedCount = 1, totalCount = 2), items[2].status)
         assertEquals(StudentGradingStatus.NotStarted, items[3].status)
         assertEquals(listOf(true, true, false, false), items.map { it.isDone })
+    }
+
+    @Test
+    fun items_membersThenGradedLeavers_openStudentKept_unknownKeepsAll() {
+        val evaluation = RosterTestFixtures.evaluation
+        val items = StudentStatusItems.of(evaluation, RosterTestFixtures.results())
+        assertEquals(RosterTestFixtures.listedIds, items.map { it.studentId })
+        assertEquals(listOf(RosterTestFixtures.LENA, RosterTestFixtures.MIA), items.filter { it.hasLeftClass }.map { it.studentId })
+        assertIs<StudentGradingStatus.Complete>(items[5].status)
+        assertEquals(StudentGradingStatus.InProgress(gradedCount = 1, totalCount = 2), items[6].status)
+
+        val withBen = StudentStatusItems.of(evaluation, RosterTestFixtures.results(), keepStudentId = RosterTestFixtures.BEN)
+        assertEquals(RosterTestFixtures.listedIdsWithBen, withBen.map { it.studentId })
+        assertEquals(StudentGradingStatus.NotStarted, withBen[5].status)
+        assertEquals(RosterTestFixtures.listedIdsWithBen, StudentStatusItems.of(evaluation, results = null).map { it.studentId })
     }
 
     @Test
@@ -64,14 +79,14 @@ class StudentStatusItemsTest {
         val newcomer = Student("s9", "Mia Koch")
         val grown = evaluation.copy(students = (evaluation.students + RosterStudent(newcomer)).toPersistentList())
         val items = StudentStatusItems.of(grown, results())
-        assertEquals(StudentGradingStatus.NotStarted, items.last().status)
-        assertEquals("s9", items.last().studentId)
+        assertEquals(listOf("s1", "s2", "s3", "s9", "s4"), items.map { it.studentId }, "in A–Z place, not appended")
+        assertEquals(StudentGradingStatus.NotStarted, items[3].status)
     }
 
     @Test
     fun item_blankName_isMarkedMissing() {
         val items = StudentStatusItems.of(
-            evaluation.copy(students = evaluation.students.set(0, RosterStudent(anna.copy(name = " ")))),
+            evaluation.copy(students = evaluation.students.replacingAt(0, RosterStudent(anna.copy(name = " ")))),
             results(),
         )
         assertTrue(items[0].isNameMissing)

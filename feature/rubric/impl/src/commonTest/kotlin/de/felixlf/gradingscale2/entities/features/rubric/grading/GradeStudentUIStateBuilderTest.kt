@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.LENA
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
+import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -48,8 +49,8 @@ class GradeStudentUIStateBuilderTest {
         assertEquals("9b", lena.className)
         assertEquals(LENA, lena.studentId)
         assertEquals("Lena Hoffmann", lena.studentName)
-        // Anna and Jonas come before her.
-        assertEquals(3, lena.position)
+        // Anna, Emre and Jonas come before her, though Emre is stored last.
+        assertEquals(4, lena.position)
         assertEquals(6, lena.studentCount)
         assertEquals(2, lena.doneCount)
         assertTrue(lena.canSwitchStudent)
@@ -58,7 +59,31 @@ class GradeStudentUIStateBuilderTest {
         assertFalse(lena.hasNoCriteria)
         assertFalse(lena.autoAdvance)
         assertEquals(GradingSaveStatus.Saved, lena.saveStatus)
-        assertEquals(StudentGradingStatus.InProgress(3, 6), lena.students[2].status)
+        assertEquals(StudentGradingStatus.InProgress(3, 6), lena.students[3].status)
+    }
+
+    @Test
+    fun build_graded_leaver_counts_and_ungraded_one_only_while_open() {
+        fun build(studentId: String) = build(
+            studentId = studentId,
+            stored = StoredEvaluation.Found(RosterTestFixtures.evaluation),
+            results = GradingResults.Loaded(
+                GradingTestFixtures.results(RosterTestFixtures.boardGrades, evaluation = RosterTestFixtures.evaluation),
+            ),
+        )
+
+        val mia = build(RosterTestFixtures.MIA)
+        assertEquals(RosterTestFixtures.listedIds, mia.students.map { it.studentId })
+        assertEquals(7, mia.position)
+        assertEquals(7, mia.studentCount)
+        assertEquals(2, mia.doneCount)
+        assertEquals("9b", mia.className, "names the block of leavers")
+
+        val ben = build(RosterTestFixtures.BEN)
+        assertEquals(RosterTestFixtures.listedIdsWithBen, ben.students.map { it.studentId })
+        assertEquals("Ben Wolf", ben.studentName)
+        assertEquals(6, ben.position)
+        assertTrue(ben.showsGrading)
     }
 
     @Test
@@ -270,7 +295,7 @@ class GradeStudentUIStateBuilderTest {
         val state = build(results = GradingResults.Unavailable)
         assertTrue(state.isUnavailable)
         assertEquals("Lena Hoffmann", state.studentName)
-        assertEquals(3, state.position)
+        assertEquals(4, state.position)
         assertTrue(state.students.all { it.status == null })
         assertNull(state.doneCount)
         assertTrue(state.criteria.isEmpty())
@@ -298,7 +323,7 @@ class GradeStudentUIStateBuilderTest {
         val added = evaluation.copy(students = evaluation.students.adding(RosterStudent(Student("s9", "New"))))
         val state = build(studentId = "s9", stored = StoredEvaluation.Found(added))
         assertEquals("New", state.studentName)
-        assertEquals(7, state.position)
+        assertEquals(6, state.position, "in A–Z place, before Paul")
         assertEquals(0, state.result?.gradedCount)
         assertEquals(6, state.result?.totalCount)
         assertTrue(state.criteria.flatMap { it.leaves }.all { it.choice == null })

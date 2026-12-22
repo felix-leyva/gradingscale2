@@ -11,6 +11,8 @@ internal data class StudentStatusItem(
     val name: String,
     /** null = unknown (GetEvaluationResultsUseCase returned null: rubric or scale missing) → no status line. */
     val status: StudentGradingStatus?,
+    /** Listed under "No longer in 9b"; their grades count as usual (§5.5). */
+    val hasLeftClass: Boolean = false,
 ) {
     val isNameMissing: Boolean = name.isBlank()
     val isDone: Boolean = status is StudentGradingStatus.Complete
