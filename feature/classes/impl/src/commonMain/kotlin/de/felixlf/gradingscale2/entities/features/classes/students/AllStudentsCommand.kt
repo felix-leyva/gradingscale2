@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.classes.students
 
 internal sealed interface AllStudentsCommand {
-    /** The UIModel owns the query; the search field mirrors it, so an echo equal to the current query is ignored. */
+    /** The UIModel owns the query and the search field mirrors it. A query equal to the current one is ignored. */
     data class Search(val query: String) : AllStudentsCommand
 
     /** null closes the phone sheet / empties the desktop panel. */

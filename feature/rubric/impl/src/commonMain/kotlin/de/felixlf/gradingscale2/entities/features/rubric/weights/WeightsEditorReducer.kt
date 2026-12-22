@@ -89,6 +89,9 @@ internal object WeightsEditorReducer {
      * Toggles lock status. When locking (`false -> true`), snaps [index] to its displayed integer
      * (`percent / 100.0`) and rescales unlocked siblings to `1.0 - sum(locked)` via
      * [WeightMath.rebalance] so locked integer percentages never drift by ±1 % on later edits.
+     *
+     * The last unlocked weight cannot be locked, although #15 OQ-2 allowed it (#55): the locked weights already fix its
+     * value, so a lock would change nothing.
      */
     fun toggleLock(
         draft: WeightsEditorDraftState,

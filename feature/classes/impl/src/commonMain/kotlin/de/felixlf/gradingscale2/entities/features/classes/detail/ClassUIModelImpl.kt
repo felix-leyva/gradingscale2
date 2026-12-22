@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 /**
  * Pure-Kotlin UIModel of one class (phone route and desktop pane). The writes live in the scope-free collaborators;
  * this class only routes. Command handlers read [stored] and [local], never uiState (it lags one combine behind).
- * Mirrored fields echo every value pushed into them, so a command equal to the current value is ignored.
+ * A name equal to the shown one is ignored, so a field that reports its text again never starts a write.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ClassUIModelImpl(

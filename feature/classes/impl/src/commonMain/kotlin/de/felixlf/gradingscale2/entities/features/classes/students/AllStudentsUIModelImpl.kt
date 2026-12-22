@@ -27,8 +27,8 @@ import kotlinx.coroutines.launch
 /**
  * Pure-Kotlin UIModel of All students and the open student (phone route and desktop pane). The writes live in the
  * scope-free StudentActions; this class only routes. Command handlers read [stored] and [local], never uiState (it
- * lags one combine behind). Mirrored fields echo every value pushed into them, so a command equal to the current
- * value is ignored.
+ * lags one combine behind). A name or query equal to the current one is ignored, so a field that reports its text
+ * again never starts a write or a new search.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AllStudentsUIModelImpl(
