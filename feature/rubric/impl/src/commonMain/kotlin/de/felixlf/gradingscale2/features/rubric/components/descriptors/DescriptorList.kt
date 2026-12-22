@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.theme.rubricColors
 
 private const val GROUP_CONTENT_TYPE = "descriptor-group"
 private const val LEAF_CONTENT_TYPE = "descriptor-leaf"
@@ -29,9 +28,8 @@ private val CARD_SHAPE = RoundedCornerShape(12.dp)
 
 /**
  * Stateless phone list; LazyColumn items with key + contentType (group header / leaf). Needs a bounded-height slot.
- * [framed] = true (wizard design): own raisedCard frame, "x of y descriptors written" footer, open row highlighted in
- * warningContainer. [framed] = false (RubricTree "Descriptions" view): rows only — no frame, no footer, no open-row
- * highlight. Hosts that own the LazyColumn (the editor, #20) emit the rows with [descriptorListItems] instead.
+ * Wizard design: own raisedCard frame, "x of y descriptors written" footer, open row highlighted in warningContainer.
+ * Hosts that own the LazyColumn (the editor, #20) emit the rows with [descriptorListItems] instead.
  */
 @Composable
 internal fun DescriptorList(
@@ -39,12 +37,7 @@ internal fun DescriptorList(
     modifier: Modifier = Modifier,
     openCriterionId: String? = null,
     onLeafClick: (criterionId: String) -> Unit = {},
-    framed: Boolean = true,
 ) {
-    if (!framed) {
-        DescriptorRows(model = model, openCriterionId = null, onLeafClick = onLeafClick, modifier = modifier)
-        return
-    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DescriptorRows(
             model = model,
@@ -140,13 +133,12 @@ private fun LazyListScope.descriptorGroupItems(
 private fun RowDivider() = HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
-private fun DescriptorListPreview(darkTheme: Boolean, model: DescriptorEditorModel, framed: Boolean) = AppTheme(darkTheme = darkTheme) {
-    Surface(color = if (framed) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.rubricColors.raisedCard) {
+private fun DescriptorListPreview(darkTheme: Boolean, model: DescriptorEditorModel) = AppTheme(darkTheme = darkTheme) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         DescriptorList(
             model = model,
             openCriterionId = DescriptorPreviewData.ACCENTS_ID,
-            framed = framed,
-            modifier = Modifier.padding(if (framed) 12.dp else 0.dp).height(760.dp),
+            modifier = Modifier.padding(12.dp).height(760.dp),
         )
     }
 }
@@ -156,7 +148,6 @@ private fun DescriptorListPreview(darkTheme: Boolean, model: DescriptorEditorMod
 private fun DescriptorListGermanLightPreview() = DescriptorListPreview(
     darkTheme = false,
     model = DescriptorPreviewData.germanModel,
-    framed = true,
 )
 
 @Preview(widthDp = 390, heightDp = 800)
@@ -164,18 +155,18 @@ private fun DescriptorListGermanLightPreview() = DescriptorListPreview(
 private fun DescriptorListGermanDarkPreview() = DescriptorListPreview(
     darkTheme = true,
     model = DescriptorPreviewData.germanModel,
-    framed = true,
 )
 
 @Preview(widthDp = 390, heightDp = 800)
 @Composable
-private fun DescriptorListPointsUnframedLightPreview() =
-    DescriptorListPreview(darkTheme = false, model = DescriptorPreviewData.pointsModel, framed = false)
+private fun DescriptorListPointsLightPreview() = DescriptorListPreview(
+    darkTheme = false,
+    model = DescriptorPreviewData.pointsModel,
+)
 
 @Preview(widthDp = 390, heightDp = 800)
 @Composable
 private fun DescriptorListCustomDarkPreview() = DescriptorListPreview(
     darkTheme = true,
     model = DescriptorPreviewData.customModel,
-    framed = true,
 )

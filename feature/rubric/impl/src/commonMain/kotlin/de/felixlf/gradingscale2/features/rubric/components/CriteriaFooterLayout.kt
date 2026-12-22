@@ -20,6 +20,9 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.math.max
 
+private val HORIZONTAL_GAP = 8.dp
+private val VERTICAL_GAP = 4.dp
+
 /**
  * Places [leading] on the start and [trailing] on the end, wrapping [trailing] right-aligned onto
  * a second line when horizontal space is tight, and vertically centering single-line content.
@@ -30,15 +33,13 @@ internal fun CriteriaFooterLayout(
     leading: @Composable () -> Unit,
     trailing: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    horizontalGap: Dp = 8.dp,
-    verticalGap: Dp = 4.dp,
 ) {
     Layout(
         modifier = modifier,
         contents = listOf(leading, trailing),
     ) { (leadingMeasurables, trailingMeasurables), constraints ->
-        val hGapPx = horizontalGap.roundToPx()
-        val vGapPx = verticalGap.roundToPx()
+        val hGapPx = HORIZONTAL_GAP.roundToPx()
+        val vGapPx = VERTICAL_GAP.roundToPx()
         val minHeightPx = minHeight.roundToPx()
 
         val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)

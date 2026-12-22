@@ -415,7 +415,6 @@ class WeightsEditorUIModelTest {
             sut.sendCommand(WeightsEditorCommand.ToggleLock(2))
             val soleState = awaitItem()
             assertFalse(soleState.items[1].canChange)
-            assertTrue(soleState.items[1].isSoleUnlocked)
             assertTrue(soleState.items[1].showSoleUnlockedNote)
             assertFalse(soleState.items[1].canToggleLock)
             assertFalse(soleState.isSplitEvenlyEnabled)

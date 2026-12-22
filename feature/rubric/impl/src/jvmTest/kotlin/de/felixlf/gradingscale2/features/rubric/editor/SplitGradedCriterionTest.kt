@@ -136,7 +136,7 @@ class SplitGradedCriterionTest {
                         rubricId = "oral-exam",
                         onBack = {},
                         onOpenRubric = {},
-                        onUseForEvaluation = null,
+                        onUseForEvaluation = {},
                         viewModel = EditRubricViewModel(uiModel),
                     )
                 }

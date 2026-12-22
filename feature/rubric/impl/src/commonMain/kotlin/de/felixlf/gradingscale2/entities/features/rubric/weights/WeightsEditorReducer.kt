@@ -138,14 +138,6 @@ internal object WeightsEditorReducer {
     ): WeightsEditorDraftState = WeightsEditorFieldResolver.evaluateFieldInput(draft, index, rawText)
 
     /** Resolves a pending field edit after the 1.5 s debounce timer, blur, or keyboard Enter. */
-    fun resolveFieldCommit(
-        draft: WeightsEditorDraftState,
-        index: Int,
-    ): WeightsEditorDraftState {
-        val criterionId = criterionIdAt(draft, index) ?: return draft
-        return resolveFieldCommitById(draft, criterionId)
-    }
-
     fun resolveFieldCommitById(
         draft: WeightsEditorDraftState,
         criterionId: String,

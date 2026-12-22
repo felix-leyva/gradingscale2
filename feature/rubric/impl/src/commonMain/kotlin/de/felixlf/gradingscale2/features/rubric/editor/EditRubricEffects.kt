@@ -40,7 +40,7 @@ internal fun EditRubricEffects(
     resolveBack: () -> EditorBackAction,
     onBack: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
-    onUseForEvaluation: ((rubricId: String) -> Unit)?,
+    onUseForEvaluation: (rubricId: String) -> Unit,
 ) {
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenRubric by rememberUpdatedState(onOpenRubric)
@@ -58,7 +58,7 @@ internal fun EditRubricEffects(
                 onUndo = { event.previousGradeScaleId?.let { currentOnCommand(EditRubricCommand.UndoScaleChange(it)) } },
             )
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
-            is EditRubricUIEvent.OpenEvaluation -> currentOnUseForEvaluation?.invoke(event.rubricId)
+            is EditRubricUIEvent.OpenEvaluation -> currentOnUseForEvaluation(event.rubricId)
             EditRubricUIEvent.Closed -> currentOnBack()
         }
     }

@@ -47,8 +47,6 @@ internal data class CreateRubricUIState(
     /** Without a scale nothing could be stored that the editor can open (OQ-3). */
     val canSaveDraft: Boolean = gradeScale != null && !isSaving
 
-    val isLastStep: Boolean = step == WizardStep.Review
-
     val stepStates: ImmutableList<WizardStepState> = WizardStep.entries.map { candidate ->
         WizardStepState(
             step = candidate,

@@ -15,5 +15,4 @@ internal data class CriteriaTreeCallbacks(
      * without an Undo snackbar. Null = never ask (wizard: a new rubric has no grades).
      */
     val confirmSplit: ((split: CriterionSplit, proceed: () -> Unit) -> Boolean)? = null,
-    val onUndoDelete: ((DeletedCriterionSnapshot) -> Unit)? = null,
 )

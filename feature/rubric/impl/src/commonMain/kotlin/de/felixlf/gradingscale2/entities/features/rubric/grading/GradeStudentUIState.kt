@@ -50,9 +50,6 @@ internal data class GradeStudentUIState(
     /** null while any status is unknown (EvaluationUIState.doneCount rule). */
     val doneCount: Int? = students.takeIf { list -> list.none { it.status == null } }?.count { it.isDone }
 
-    /** A rubric without leaves cannot be graded: "This rubric has no criteria to grade yet." */
-    val hasNoCriteria: Boolean = hasResults && studentName != null && criteria.isEmpty()
-
     /** Criteria and result bar are shown; every other state is one centred message under the header. */
     val showsGrading: Boolean = hasResults && studentName != null && criteria.isNotEmpty()
 

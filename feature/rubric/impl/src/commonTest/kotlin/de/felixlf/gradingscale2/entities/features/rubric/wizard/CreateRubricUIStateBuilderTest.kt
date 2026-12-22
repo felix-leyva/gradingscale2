@@ -60,7 +60,6 @@ class CreateRubricUIStateBuilderTest {
         assertEquals(session.draft.levels, state.levelsDraft)
         assertFalse(state.isNameMissing)
         assertEquals("Oral exam", state.leaveDialogTitleName)
-        assertFalse(state.isLastStep)
     }
 
     @Test
@@ -87,7 +86,6 @@ class CreateRubricUIStateBuilderTest {
     fun build_reviewSavingAndBlankName() {
         val session = writtenSession(step = WizardStep.Review).let { it.copy(draft = it.draft.withBasics("  ", ""), isSaving = true) }
         val state = CreateRubricUIStateBuilder.build(session, scales, lastSelectedId = null)
-        assertTrue(state.isLastStep)
         assertTrue(state.isNameMissing)
         assertNull(state.leaveDialogTitleName)
         assertFalse(state.canProceed)

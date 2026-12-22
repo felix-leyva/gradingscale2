@@ -263,7 +263,7 @@ class WeightsEditorReducerTest {
 
         // Leading zero "05" is valid and normalizes to 5 on commit
         val leadingZero = WeightsEditorReducer.evaluateFieldInput(base, index = 1, rawText = "05")
-        val committedLeadingZero = WeightsEditorReducer.resolveFieldCommit(leadingZero, index = 1)
+        val committedLeadingZero = WeightsEditorReducer.resolveFieldCommitById(leadingZero, criteria[1].id)
         val committedState = WeightsEditorReducer.toUIState(committedLeadingZero)
         assertEquals(5, committedState.items[1].weightPercent)
         assertEquals("5", committedState.items[1].fieldText)
@@ -313,11 +313,10 @@ class WeightsEditorReducerTest {
         draft = WeightsEditorReducer.toggleLock(draft, 2)
         val soleState = WeightsEditorReducer.toUIState(draft)
 
-        assertEquals(1, soleState.unlockedCount)
+        assertEquals(1, soleState.items.count { !it.isLocked })
         assertFalse(soleState.isSplitEvenlyEnabled)
         val soleItem = soleState.items[1]
         assertFalse(soleItem.canChange)
-        assertTrue(soleItem.isSoleUnlocked)
         assertTrue(soleItem.showSoleUnlockedNote)
         assertFalse(soleItem.canToggleLock)
 
@@ -327,10 +326,9 @@ class WeightsEditorReducerTest {
         // Unlocking a sibling restores editability and clears note
         val unlockedSibling = WeightsEditorReducer.toggleLock(draft, 0)
         val unlockedState = WeightsEditorReducer.toUIState(unlockedSibling)
-        assertEquals(2, unlockedState.unlockedCount)
+        assertEquals(2, unlockedState.items.count { !it.isLocked })
         assertTrue(unlockedState.isSplitEvenlyEnabled)
         assertTrue(unlockedState.items[1].canChange)
-        assertFalse(unlockedState.items[1].isSoleUnlocked)
         assertFalse(unlockedState.items[1].showSoleUnlockedNote)
         assertTrue(unlockedState.items[1].canToggleLock)
 
@@ -342,7 +340,6 @@ class WeightsEditorReducerTest {
         )
         val singleState = WeightsEditorReducer.toUIState(singleDraft)
         assertEquals(1, singleState.items.size)
-        assertTrue(singleState.items[0].isSoleUnlocked)
         assertFalse(singleState.items[0].canChange)
         assertFalse(singleState.items[0].canToggleLock)
         assertFalse(singleState.items[0].showSoleUnlockedNote)
@@ -538,7 +535,7 @@ class WeightsEditorReducerTest {
                             else -> "abc"
                         }
                         val evaluated = WeightsEditorReducer.evaluateFieldInput(draft, idx, text)
-                        WeightsEditorReducer.resolveFieldCommit(evaluated, idx)
+                        WeightsEditorReducer.resolveFieldCommitById(evaluated, initialCriteria[idx].id)
                     }
                     else -> WeightsEditorReducer.focusCriterion(draft, random.nextInt(count))
                 }
@@ -546,7 +543,7 @@ class WeightsEditorReducerTest {
                 val stateAfter = WeightsEditorReducer.toUIState(draft)
                 assertEquals(100, stateAfter.items.sumOf { it.weightPercent })
                 assertTrue(stateAfter.items.all { it.weightPercent in 0..100 })
-                assertTrue(stateAfter.unlockedCount >= 1)
+                assertTrue(stateAfter.items.any { !it.isLocked })
 
                 // Locked weights that remained locked never drifted
                 stateAfter.items.filter { it.isLocked }.forEach { item ->
