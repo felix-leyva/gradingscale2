@@ -45,7 +45,7 @@ internal fun ClassScreen(
     LaunchedEffect(classId) { viewModel.sendCommand(ClassCommand.Load(classId)) }
     ClassEffects(
         viewModel = viewModel,
-        onClosed = onBack,
+        onClosed = { onBack() },
         onCreated = { newId ->
             overlay = null
             onOpenClass(newId)

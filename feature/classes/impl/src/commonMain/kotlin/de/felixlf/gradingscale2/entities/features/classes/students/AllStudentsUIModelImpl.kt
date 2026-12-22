@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.classes.students
 
-import de.felixlf.gradingscale2.entities.features.classes.common.NameSaveStatus
-import de.felixlf.gradingscale2.entities.features.classes.common.SerializedLatestWriter
+import de.felixlf.gradingscale2.entities.features.classes.common.NameDraft
+import de.felixlf.gradingscale2.entities.features.classes.common.NameWriters
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
@@ -42,9 +42,7 @@ internal class AllStudentsUIModelImpl(
     private val local = MutableStateFlow(AllStudentsLocalState())
     private val deletion = StudentDeletion(scope, local, studentActions)
 
-    /** One writer per opened student; it needs this UIModel's scope, so it cannot live in a scope-free collaborator. */
-    private var nameWriter: SerializedLatestWriter<String>? = null
-    private val nameStatus = MutableStateFlow<StateFlow<NameSaveStatus>>(MutableStateFlow(NameSaveStatus.Saved))
+    private val nameWriters = NameWriters(scope) { studentId, name -> renameStudent(studentId, name).isSome() }
 
     private val selectedStored: Flow<SelectedStudentStored> = local
         .map { it.selectedId }
@@ -55,7 +53,8 @@ internal class AllStudentsUIModelImpl(
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
 
     override val uiState: StateFlow<AllStudentsUIState> =
-        combine(stored, local, nameStatus.flatMapLatest { it }, AllStudentsUIStateBuilder::of)
+        combine(stored, local, nameWriters.status, AllStudentsUIStateBuilder::of)
+            .onEach { settleNameDraft() }
             .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), AllStudentsUIState.Loading)
 
     override fun sendCommand(command: AllStudentsCommand) {
@@ -81,21 +80,23 @@ internal class AllStudentsUIModelImpl(
 
     /**
      * A student who is gone (deleted here or elsewhere) closes their sheet or panel for good: the selection is cleared, so
-     * a later restore (an Undo from another screen) does not reopen it by itself.
+     * a later restore (an Undo from another screen) does not reopen it by itself. Loading only for a new student: a
+     * re-collection of the same one (back from another app after the stop timeout) keeps the last value until the
+     * database answers, so the open sheet or panel stays as it is.
      */
     private fun detailsOf(studentId: String?): Flow<SelectedStudentStored> = studentId?.let { id ->
         getStudentDetails(id)
             .map<_, SelectedStudentStored> { SelectedStudentStored.Found(id, it) }
-            .onStart { emit(SelectedStudentStored.Loading(id)) }
+            .onStart { if (storedStudentId() != id) emit(SelectedStudentStored.Loading(id)) }
             .onEach { if (it is SelectedStudentStored.Found && it.details == null && local.value.selectedId == id) select(null) }
     } ?: flowOf(SelectedStudentStored.None)
 
-    /** A new student gets a fresh draft, confirmation and writer; the previous writer still drains its last name. */
+    private fun storedStudentId(): String? = (stored.value?.selected as? SelectedStudentStored.Found)?.studentId
+
+    /** A new student gets a fresh draft and confirmation; the previous writer still drains its last name. */
     private fun select(studentId: String?) {
         if (studentId == local.value.selectedId) return
-        val writer = studentId?.let { id -> SerializedLatestWriter(scope) { name: String -> renameStudent(id, name).isSome() } }
-        nameWriter = writer
-        nameStatus.value = writer?.status ?: MutableStateFlow(NameSaveStatus.Saved)
+        nameWriters.open(studentId)
         local.update { AllStudentsLocalState(query = it.query, selectedId = studentId) }
     }
 
@@ -105,12 +106,17 @@ internal class AllStudentsUIModelImpl(
     }
 
     /** The name as shown (draft included), so a snackbar right after a rename names the student as typed. */
-    private fun displayedName(details: StudentDetails): String = local.value.nameDraft ?: details.student.name
+    private fun displayedName(details: StudentDetails): String = local.value.nameDraft?.name ?: details.student.name
 
     private fun editName(details: StudentDetails, name: String) {
         if (name == displayedName(details)) return
-        local.update { it.copy(nameDraft = name) }
-        nameWriter?.submit(name)
+        local.update { it.copy(nameDraft = it.nameDraft?.typed(name) ?: NameDraft(details.student.name, name)) }
+        nameWriters.submit(name)
+    }
+
+    private fun settleNameDraft() {
+        val storedName = currentStudent()?.student?.name ?: return
+        local.update { it.copy(nameDraft = nameWriters.settle(it.nameDraft, storedName)) }
     }
 
     private fun removeFromClass(details: StudentDetails, classId: String) {

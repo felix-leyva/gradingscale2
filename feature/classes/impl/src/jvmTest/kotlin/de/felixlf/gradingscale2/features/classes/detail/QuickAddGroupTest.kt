@@ -21,7 +21,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_add_students_cd
-import de.felixlf.gradingscale2.core.ui.resources.classes_back_cd
+import de.felixlf.gradingscale2.core.ui.resources.classes_class_back_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_quick_add_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_suggestions_cd
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
@@ -49,7 +49,7 @@ class QuickAddGroupTest {
         fieldLabel = stringResource(Res.string.classes_quick_add_cd, uiState.name)
         suggestionsLabel = stringResource(Res.string.classes_suggestions_cd)
         footerLabel = stringResource(Res.string.classes_add_students_cd, uiState.name)
-        backLabel = stringResource(Res.string.classes_back_cd)
+        backLabel = stringResource(Res.string.classes_class_back_cd)
         AppTheme {
             Box(modifier = Modifier.size(PHONE_WIDTH, HEIGHT_ABOVE_KEYBOARD)) {
                 ClassPhoneContent(

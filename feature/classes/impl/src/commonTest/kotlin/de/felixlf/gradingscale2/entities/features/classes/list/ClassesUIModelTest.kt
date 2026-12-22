@@ -80,9 +80,30 @@ class ClassesUIModelTest {
         runCurrent()
         assertEquals(ClassesSelection.AllStudents, sut.uiState.value.selection)
 
+        sut.sendCommand(ClassesCommand.Select(ClassesSelection.Class("9b")))
         sut.sendCommand(ClassesCommand.SelectNextActive(excludingClassId = "9b"))
         runCurrent()
         assertEquals(ClassesSelection.Class("club"), sut.uiState.value.selection)
+    }
+
+    /** The first active class is open without a choice of the user: closing it still moves on, and an Undo stays there. */
+    @Test
+    fun selectNextActive_nothingChosenYet_selectsTheNextClass() = runTest {
+        val sut = createSut()
+        sut.sendCommand(ClassesCommand.SelectNextActive(excludingClassId = "9b"))
+        runCurrent()
+        assertEquals(ClassesSelection.Class("club"), sut.uiState.value.selection)
+    }
+
+    @Test
+    fun lateClosed_ofOtherClass_isIgnored() = runTest {
+        val sut = createSut()
+        listOf(ClassesSelection.Class("club"), ClassesSelection.Class("8b"), ClassesSelection.AllStudents).forEach { chosen ->
+            sut.sendCommand(ClassesCommand.Select(chosen))
+            sut.sendCommand(ClassesCommand.SelectNextActive(excludingClassId = "9b"))
+            runCurrent()
+            assertEquals(chosen, sut.uiState.value.selection)
+        }
     }
 
     @Test

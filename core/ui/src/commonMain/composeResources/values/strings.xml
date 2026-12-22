@@ -582,6 +582,7 @@
     <string name="classes_nav_section">CLASSES</string>
     <string name="classes_empty">No classes yet. Create one with New class.</string>
     <string name="classes_back_cd">Back to classes</string>
+    <string name="classes_class_back_cd">Back</string>
     <string name="classes_more_actions_cd">More actions for %1$s</string>
     <string name="classes_class_name_label">Class name</string>
     <string name="classes_archived_lower">archived</string>

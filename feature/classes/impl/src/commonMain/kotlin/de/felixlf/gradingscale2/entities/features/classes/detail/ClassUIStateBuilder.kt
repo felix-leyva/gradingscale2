@@ -23,7 +23,7 @@ internal object ClassUIStateBuilder {
 
     private fun found(stored: ClassStored.Found, local: ClassLocalState, saveStatus: NameSaveStatus): ClassUIState {
         val schoolClass = stored.details.schoolClass
-        val name = local.nameDraft ?: schoolClass.name
+        val name = local.nameDraft?.name ?: schoolClass.name
         return ClassUIState(
             isLoading = false,
             classId = schoolClass.id,

@@ -43,7 +43,10 @@ internal class ClassesUIModelImpl(
         }
     }
 
+    /** The answer to an archive or delete can arrive late: a selection the user made since then stays. */
     private fun selectNextActive(excludingClassId: String) {
+        val requested = local.value.requestedSelection
+        if (requested != null && requested != ClassesSelection.Class(excludingClassId)) return
         val classes = stored.value?.classes ?: return
         local.update { it.copy(requestedSelection = ClassesUIStateBuilder.nextActive(excludingClassId, classes)) }
     }

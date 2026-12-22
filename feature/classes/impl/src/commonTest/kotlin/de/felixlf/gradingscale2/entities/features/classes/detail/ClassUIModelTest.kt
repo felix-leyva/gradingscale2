@@ -25,6 +25,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -35,7 +36,9 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -50,6 +53,7 @@ class ClassUIModelTest {
     private val detailsFlows = mutableMapOf<String, Flow<ClassDetails?>>("9b" to MutableStateFlow(details()))
     private val subscriptions = mutableListOf<String>()
     private val renames = mutableListOf<Pair<String, String>>()
+    private val renameGates = mutableMapOf<String, CompletableDeferred<Unit>>()
     private var renameResult: Option<Unit> = Some(Unit)
     private val adds = mutableListOf<Triple<String, List<String>, List<String>>>()
     private var addResult: Option<AddedClassMembers> = Some(AddedClassMembers("9b", persistentListOf("x"), persistentListOf()))
@@ -68,14 +72,20 @@ class ClassUIModelTest {
 
     private val nineBDetails get() = detailsFlows.getValue("9b") as MutableStateFlow<ClassDetails?>
 
-    private fun TestScope.createSut(load: String? = "9b", collect: Boolean = true): ClassUIModelImpl {
+    private fun TestScope.createSut(
+        load: String? = "9b",
+        collect: Boolean = true,
+        collectEvents: Boolean = true,
+        scope: CoroutineScope = backgroundScope,
+    ): ClassUIModelImpl {
         val showTextSnackbar = snackbars.recorder()
         val sut = ClassUIModelImpl(
-            scope = backgroundScope,
+            scope = scope,
             getClass = { id -> (detailsFlows[id] ?: MutableStateFlow(null)).onStart { subscriptions += id } },
             getStudents = { MutableStateFlow(students()) },
             getClasses = { MutableStateFlow(summaries()) },
             renameClass = { id, name ->
+                renameGates[name]?.await()
                 renames += id to name
                 renameResult
             },
@@ -120,7 +130,7 @@ class ClassUIModelTest {
             ),
         )
         if (collect) backgroundScope.launch { sut.uiState.collect { states += it } }
-        backgroundScope.launch { sut.eventFlow().collect { events += it } }
+        if (collectEvents) backgroundScope.launch { sut.eventFlow().collect { events += it } }
         load?.let { sut.sendCommand(ClassCommand.Load(it)) }
         runCurrent()
         return sut
@@ -358,7 +368,7 @@ class ClassUIModelTest {
     fun archive_closes_restore_doesNot() = runTest {
         val sut = createSut()
         send(sut, ClassCommand.SetArchived(true))
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed(ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
 
         send(sut, ClassCommand.SetArchived(false))
         assertEquals(listOf("9b" to true, "9b" to false), archiveCalls)
@@ -392,7 +402,7 @@ class ClassUIModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("9b"), deletions)
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed(ClassUIEvent.CloseReason.Deleted)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Deleted)), events)
         assertFalse(sut.uiState.value.isBusy)
     }
 
@@ -429,7 +439,7 @@ class ClassUIModelTest {
 
         clubArchiveGate.complete(Unit)
         runCurrent()
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed(ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("club", ClassUIEvent.CloseReason.Archived)), events)
         assertFalse(sut.uiState.value.isBusy)
     }
 
@@ -550,5 +560,201 @@ class ClassUIModelTest {
         assertFalse(afterRestore.last().isMissing, "restore seen after resubscribe")
         assertEquals("9b", afterRestore.last().name)
         assertEquals(listOf("9b", "9b", "9b"), subscriptions)
+    }
+
+    /** 9b → club → 9b: the same id again, but a new visit. */
+    private fun TestScope.leaveAndReturnTo9b(sut: ClassUIModelImpl) {
+        detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
+        send(sut, ClassCommand.Load("club"))
+        send(sut, ClassCommand.Load("9b"))
+    }
+
+    @Test
+    fun loadABA_duringQuickAdd_addsOnce() = runTest {
+        val ninaGate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("Nina"), ClassCommand.QuickAddSubmit)
+        leaveAndReturnTo9b(sut)
+        val oleGate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
+        send(sut, ClassCommand.QuickAddQueryChanged("Ole"), ClassCommand.QuickAddSubmit)
+
+        ninaGate.complete(Unit)
+        runCurrent()
+        // Ole is still being written: a second Enter must not create him twice.
+        send(sut, ClassCommand.QuickAddSubmit)
+        oleGate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(listOf("Nina"), listOf("Ole")), adds.map { it.third })
+        assertEquals("", sut.uiState.value.quickAdd.query)
+    }
+
+    @Test
+    fun loadABA_duringAddStudents_keepsNewDraft() = runTest {
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(
+            sut,
+            ClassCommand.AddStudents(AddStudentsCommand.Open),
+            ClassCommand.AddStudents(AddStudentsCommand.EditPaste("Nina Hartmann")),
+            ClassCommand.AddStudents(AddStudentsCommand.Confirm),
+        )
+        leaveAndReturnTo9b(sut)
+        send(
+            sut,
+            ClassCommand.AddStudents(AddStudentsCommand.Open),
+            ClassCommand.AddStudents(AddStudentsCommand.EditPaste("Ole Peters")),
+        )
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("Ole Peters", sut.uiState.value.addStudents?.paste?.text)
+    }
+
+    @Test
+    fun loadABA_duringArchive_keepsBusy() = runTest {
+        val firstGate = CompletableDeferred<Unit>().also { archiveGates["9b"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.SetArchived(true))
+        leaveAndReturnTo9b(sut)
+        val secondGate = CompletableDeferred<Unit>().also { archiveGates["9b"] = it }
+        send(sut, ClassCommand.SetArchived(true))
+
+        firstGate.complete(Unit)
+        runCurrent()
+        assertTrue(sut.uiState.value.isBusy)
+        assertTrue(events.isEmpty(), "the archive of the previous visit must not close this one: $events")
+
+        secondGate.complete(Unit)
+        runCurrent()
+        assertFalse(sut.uiState.value.isBusy)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
+    }
+
+    /** The pane left the screen before the archive was done: the event waits and has to say which class it is about. */
+    @Test
+    fun closed_deliveredLate_namesItsOwnClass() = runTest {
+        val sut = createSut(collectEvents = false)
+        send(sut, ClassCommand.SetArchived(true))
+        send(sut, ClassCommand.Load("club"))
+        backgroundScope.launch { sut.eventFlow().collect { events += it } }
+        runCurrent()
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
+    }
+
+    @Test
+    fun renameElsewhere_isShown() = runTest {
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9c"))
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9c"))
+        runCurrent()
+        assertEquals("9c", sut.uiState.value.name)
+
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9d"))
+        runCurrent()
+        assertEquals("9d", sut.uiState.value.name)
+        // The old draft is gone for the commands too: typing it again is a real rename.
+        send(sut, ClassCommand.EditName("9c"))
+        assertEquals(listOf("9b" to "9c", "9b" to "9c"), renames)
+    }
+
+    /**
+     * On the main-immediate dispatcher every state change is handled at once, in the middle of a command. The draft that
+     * equals the stored name again is not saved yet, so a late answer to the write before it must not replace it.
+     */
+    @Test
+    fun editName_backToTheStoredName_lateAnswerOfTheEarlierWrite_draftWins() = runTest {
+        val sut = createSut(scope = backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        send(sut, ClassCommand.EditName("9bx"))
+        assertEquals(NameSaveStatus.Saved, sut.uiState.value.saveStatus)
+        val gate = CompletableDeferred<Unit>().also { renameGates["9b"] = it }
+        send(sut, ClassCommand.EditName("9b"))
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9bx"))
+        runCurrent()
+        assertEquals("9b", sut.uiState.value.name)
+
+        gate.complete(Unit)
+        nineBDetails.value = details()
+        runCurrent()
+        assertEquals("9b", sut.uiState.value.name)
+        assertEquals(NameSaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    /** A letter typed and deleted again: both writes end before the database reports the first one. */
+    @Test
+    fun editName_typeAndDelete_lateReportOfTheFirstWrite_draftWins() = runTest {
+        val gate = CompletableDeferred<Unit>().also { renameGates["9bx"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9bx"))
+        send(sut, ClassCommand.EditName("9b"))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("9b" to "9bx", "9b" to "9b"), renames)
+        assertEquals(NameSaveStatus.Saved, sut.uiState.value.saveStatus)
+
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9bx"))
+        runCurrent()
+        assertEquals("9b", sut.uiState.value.name, "the deleted letter came back")
+    }
+
+    /** Same, but the database only ever reports the last state, which looks like no change at all. */
+    @Test
+    fun renameElsewhere_afterTypeAndDelete_isShown() = runTest {
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9bx"))
+        send(sut, ClassCommand.EditName("9b"))
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9d"))
+        runCurrent()
+        assertEquals("9d", sut.uiState.value.name)
+    }
+
+    /** The other screen takes the rename back: the old name counts again as soon as the new one was reported. */
+    @Test
+    fun renameElsewhere_backToTheFirstName_isShown() = runTest {
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9c"))
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9c"))
+        runCurrent()
+        nineBDetails.value = details()
+        runCurrent()
+        assertEquals("9b", sut.uiState.value.name)
+    }
+
+    /** The typed name is nowhere but in this field, so it stays until it is saved. */
+    @Test
+    fun renameElsewhere_afterFailedSave_keepsDraftAndNotSaved() = runTest {
+        renameResult = None
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9c"))
+        nineBDetails.value = details(schoolClass = nineB.copy(name = "9d"))
+        runCurrent()
+        assertEquals("9c", sut.uiState.value.name)
+        assertEquals(NameSaveStatus.Failed, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun reopen_whileSaving_usesSameWriter() = runTest {
+        val gate = CompletableDeferred<Unit>().also { renameGates["9b A"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9b A"))
+        send(sut, ClassCommand.EditName("9b AB"))
+        leaveAndReturnTo9b(sut)
+        send(sut, ClassCommand.EditName("9b ABC"))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("9b" to "9b ABC", renames.last(), "all writes: $renames")
+        assertEquals(NameSaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun reopen_afterFailedRename_showsSaved() = runTest {
+        renameResult = None
+        val sut = createSut()
+        send(sut, ClassCommand.EditName("9c"))
+        assertEquals(NameSaveStatus.Failed, sut.uiState.value.saveStatus)
+
+        leaveAndReturnTo9b(sut)
+        assertEquals("9b", sut.uiState.value.name)
+        assertEquals(NameSaveStatus.Saved, sut.uiState.value.saveStatus)
     }
 }

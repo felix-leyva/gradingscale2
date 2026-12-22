@@ -15,12 +15,13 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The class as the desktop pane of the Classes tab. Unkeyed ViewModel: one instance reused across class switches,
  * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the tab's
- * screen does). Copy goes to the tab's New class window ([onCopyToNewClass]); Archive / Delete → [onClosed].
+ * screen does). Copy goes to the tab's New class window ([onCopyToNewClass]); Archive / Delete → [onClosed] with the id of
+ * the closed class, which is not always [classId] (the event waits while the pane is off screen).
  */
 @Composable
 internal fun ClassPane(
     classId: String,
-    onClosed: () -> Unit,
+    onClosed: (classId: String) -> Unit,
     onCopyToNewClass: (classId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,

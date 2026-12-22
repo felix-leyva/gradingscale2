@@ -24,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -44,6 +44,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_restore_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_sub
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
+import de.felixlf.gradingscale2.features.classes.components.disabledButton
 import de.felixlf.gradingscale2.features.classes.components.nameOrMissing
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.pluralStringResource
@@ -122,7 +123,7 @@ private fun ActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) { disabled() })
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.disabledButton())
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
