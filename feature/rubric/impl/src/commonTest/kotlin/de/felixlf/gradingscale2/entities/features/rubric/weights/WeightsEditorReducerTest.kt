@@ -1,10 +1,15 @@
 package de.felixlf.gradingscale2.entities.features.rubric.weights
 
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -407,6 +412,92 @@ class WeightsEditorReducerTest {
     }
 
     @Test
+    fun apply_thirdsUntouched_keepsWeights() {
+        val criteria = mains(THIRD, THIRD, THIRD)
+
+        assertEquals(criteria, applied(openMain(criteria)))
+    }
+
+    @Test
+    fun apply_fourWeightsUntouched_keepsWeights() {
+        // 0.5 / 0.3 / 0.2 after "Add criterion": the app itself makes weights that are no whole percents.
+        val criteria = mains(0.375, 0.225, 0.15, 0.25)
+
+        assertEquals(criteria, applied(openMain(criteria)))
+    }
+
+    @Test
+    fun apply_subWeightsUntouched_keepsWeights() {
+        val criteria = persistentListOf(
+            Criterion(id = "distractor", name = "Distractor", weight = 0.5),
+            Criterion(id = "parent", name = "Parent", weight = 0.5, subCriteria = mains(THIRD, THIRD, THIRD)),
+        )
+        val draft = WeightsEditorReducer.createInitialDraft(criteria, WeightEditRequest.SubCriteria("parent", 1, 0), inUseWarning = null)
+
+        assertEquals(criteria, applied(draft))
+        assertEquals(
+            listOf(0.5, 0.25, 0.25),
+            applied(WeightsEditorReducer.applyWeightPercent(draft, index = 0, percent = 50))[1].subCriteria.map { it.weight },
+        )
+    }
+
+    @Test
+    fun apply_sameNumbersAgain_keepsWeights() {
+        val criteria = mains(THIRD, THIRD, THIRD)
+        val open = openMain(criteria)
+
+        val thereAndBack = WeightsEditorReducer.applyWeightPercent(
+            WeightsEditorReducer.applyWeightPercent(open, index = 0, percent = 50),
+            index = 0,
+            percent = 34,
+        )
+        assertEquals(criteria, applied(thereAndBack))
+
+        val locked = WeightsEditorReducer.toggleLock(open, index = 0)
+        assertEquals(criteria, applied(locked), "locking alone changes no number")
+        assertEquals(criteria, applied(WeightsEditorReducer.toggleLock(locked, index = 0)))
+
+        val sameNumberTyped = WeightsEditorReducer.evaluateFieldInput(open, index = 0, rawText = "34")
+        assertEquals(criteria, applied(sameNumberTyped), "a pending field with the shown number")
+    }
+
+    @Test
+    fun apply_thirds_keepsFinalGrade() {
+        val rubric = Rubric(id = "r1", name = "Oral exam", gradeScaleId = "de", criteria = mains(THIRD, THIRD, THIRD))
+        val grades = listOf("de-3", "de-1", "de-3").mapIndexed { index, levelKey ->
+            CriterionGrade(evaluationId = "e1", studentId = "s1", criterionId = "c$index", levelKey = levelKey)
+        }.toImmutableList()
+        fun finalGrade(criteria: PersistentList<Criterion>) =
+            RubricCalculator.calculate(rubric.copy(criteria = criteria), EvaluationTestFixtures.germanScale, grades).finalGrade?.namedGrade
+
+        assertEquals("2", finalGrade(rubric.criteria))
+        assertEquals("2", finalGrade(applied(openMain(rubric.criteria))))
+    }
+
+    @Test
+    fun apply_changedNumbers_writesTheShownPercents() {
+        val draft = WeightsEditorReducer.applyWeightPercent(openMain(mains(THIRD, THIRD, THIRD)), index = 0, percent = 50)
+
+        assertEquals(listOf(0.5, 0.25, 0.25), applied(draft).map { it.weight })
+    }
+
+    @Test
+    fun apply_sourceThatDoesNotSumToOne_isRepaired() {
+        val draft = openMain(mains(0.3, 0.3, 0.3))
+
+        assertEquals(listOf(0.34, 0.33, 0.33), applied(draft).map { it.weight })
+    }
+
+    private fun mains(vararg weights: Double): PersistentList<Criterion> =
+        weights.mapIndexed { index, weight -> Criterion(id = "c$index", name = "Criterion $index", weight = weight) }.toPersistentList()
+
+    private fun openMain(criteria: PersistentList<Criterion>): WeightsEditorDraftState =
+        WeightsEditorReducer.createInitialDraft(criteria, WeightEditRequest.MainCriteria("c0", focusedIndex = 0), inUseWarning = null)
+
+    private fun applied(draft: WeightsEditorDraftState): PersistentList<Criterion> =
+        assertIs<WeightsEditorApplyResult.Applied>(WeightsEditorReducer.resolveForApply(draft)).updatedCriteria
+
+    @Test
     fun randomizedActionSequencesPreserveAllInvariants() {
         val random = Random(15_008)
         repeat(200) { seedIndex ->
@@ -486,5 +577,9 @@ class WeightsEditorReducerTest {
             val weight = (base + if (index < remainder) 1 else 0) / 100.0
             acc.adding(Criterion(id = "c-$seed-$index", name = "Criterion $index", weight = weight))
         }
+    }
+
+    private companion object {
+        const val THIRD = 1.0 / 3.0
     }
 }
