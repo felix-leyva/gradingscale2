@@ -11,7 +11,7 @@ import kotlin.test.assertNotNull
 
 /**
  * Compiled only for now: this module's wasm test task is disabled in its build file. Decodes pre-classes JSON
- * through the real codec, whose clearOnError would otherwise wipe every rubric the user has.
+ * through the real codec, whose clearOnError would otherwise move every rubric to a backup key and start empty.
  */
 class RubricStoreCodecTest {
 

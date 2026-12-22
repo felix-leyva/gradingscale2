@@ -14,7 +14,7 @@ class RubricStoreJsonTest {
 
     /**
      * Mirrors StorageConfig.defaultJson in :data:persistance:wasmjs-storage (web-only module, so not reachable from this
-     * JVM-run commonTest). Keep the flags in sync: a decode failure there wipes the whole rubric store (clearOnError).
+     * JVM-run commonTest). Keep the flags in sync: after a decode failure there the app starts empty (clearOnError).
      */
     private val storageJson = Json {
         encodeDefaults = true
