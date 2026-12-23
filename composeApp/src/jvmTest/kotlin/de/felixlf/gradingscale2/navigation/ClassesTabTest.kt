@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
 import kotlin.test.Test
 
-/** The one change a user sees in part 3, with the real Classes screen on a wide window. */
+/** The Classes tab comes back as it was left (#68), with the real Classes screen on a wide window. */
 @OptIn(ExperimentalTestApi::class)
 class ClassesTabTest {
     private val classes = listOf(

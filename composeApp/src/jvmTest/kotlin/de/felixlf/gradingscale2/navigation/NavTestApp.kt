@@ -26,7 +26,7 @@ import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
 
-/** App() without the bars, so a test can also change the tab where the bars are still hidden (until part 9b). */
+/** App() without the bars, so a test can also change the tab above a deeper screen, where the app hides the bars. */
 @OptIn(ExperimentalTestApi::class, ExperimentalSharedTransitionApi::class, ExperimentalCoroutinesApi::class)
 internal class NavTestApp(private val modules: List<Module>) {
     /** Null while no process runs. */

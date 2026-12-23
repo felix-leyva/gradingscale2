@@ -13,8 +13,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
  * state) only when its route leaves the stack given here. So each stack needs its own decorators, and must stay composed
  * while it is hidden; then its screens keep everything.
  *
- * The key separates the saved state of the stacks. It is the name, because an enum counts by its position, which an app
- * update may change.
+ * Separate call sites already keep the saved state of the stacks apart. The key does it when this is called in a loop,
+ * where all stacks share one call site. It is the name, because an enum counts by its position, which an app update may
+ * change.
  */
 @Composable
 internal fun rememberStackEntries(

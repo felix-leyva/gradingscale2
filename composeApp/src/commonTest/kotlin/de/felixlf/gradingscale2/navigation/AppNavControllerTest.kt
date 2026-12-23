@@ -79,7 +79,7 @@ class AppNavControllerTest {
         open(ClassRoute("c1"))
     }
 
-    /** Until part 9a, "Edit class" in an evaluation opens the class again above it. */
+    /** Class → evaluation → "Edit class" opens the class again above the evaluation. */
     @Test
     fun open_sameRouteFurtherDownOrWithOtherId_isAdded() = assertChange(
         before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
