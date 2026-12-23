@@ -27,6 +27,9 @@ internal sealed interface EditRubricCommand {
     /** Saves pending edits first, then opens the rubric's evaluations: they are created from the stored rubric. */
     data object UseForEvaluation : EditRubricCommand
 
+    /** The screen was hidden or shown again: writes what is not saved yet without waiting for the pause in typing. */
+    data object SaveNow : EditRubricCommand
+
     /** Header arrow, Esc and system back once EditorBackResolver says so. */
     data object Back : EditRubricCommand
 }

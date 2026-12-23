@@ -12,7 +12,7 @@ internal object CreateRubricUIStateBuilder {
         lastSelectedId: String?,
     ): CreateRubricUIState {
         val draft = session.draft
-        val gradeScale = scales?.let { GradeScaleResolver.resolve(it, draft.rubric.gradeScaleId, lastSelectedId) }
+        val gradeScale = scales?.let { GradeScaleResolver.resolve(it, session.ownScaleId, session.fixedScale, lastSelectedId) }
         return CreateRubricUIState(
             isLoading = scales == null,
             step = session.step,
@@ -20,6 +20,7 @@ internal object CreateRubricUIStateBuilder {
             subject = draft.rubric.subject.orEmpty(),
             gradeScales = scales ?: persistentListOf(),
             gradeScale = gradeScale,
+            isGradeScaleDeleted = scales != null && gradeScale == null && session.ownScaleId != null,
             criteria = draft.rubric.criteria,
             levelsDraft = draft.levels,
             levels = gradeScale?.let(draft::activeLevels) ?: persistentListOf(),
