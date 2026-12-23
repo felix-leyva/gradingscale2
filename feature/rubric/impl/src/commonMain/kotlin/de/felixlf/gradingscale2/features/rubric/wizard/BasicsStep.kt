@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_basics_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_no_scale
+import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_scale_deleted
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_subject_label
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
@@ -49,6 +50,7 @@ internal fun BasicsStep(
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        if (uiState.isGradeScaleDeleted) ScaleDeletedMessage()
         LabeledTextField(
             value = uiState.name,
             onValueChange = { onCommand(CreateRubricCommand.SetName(it)) },
@@ -77,14 +79,28 @@ internal fun BasicsStep(
 @Composable
 private fun ScaleHelpLine(uiState: CreateRubricUIState) {
     val gradeScale = uiState.gradeScale
-    if (gradeScale == null && uiState.isLoading) return
-    Text(
-        text = gradeScale?.let { gradeScaleHelpText(GradeScaleSummaryBuilder.build(it)) }
-            ?: stringResource(Res.string.rubric_wizard_no_scale),
-        style = MaterialTheme.typography.bodySmall,
-        color = if (gradeScale == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    if (gradeScale != null) {
+        Text(
+            text = gradeScaleHelpText(GradeScaleSummaryBuilder.build(gradeScale)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else if (!uiState.isLoading && uiState.gradeScales.isEmpty()) {
+        Text(
+            text = stringResource(Res.string.rubric_wizard_no_scale),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
 }
+
+/** Above the fields, not at the scale: it explains why the wizard is back at step 1, also on screens that must scroll. */
+@Composable
+private fun ScaleDeletedMessage() = Text(
+    text = stringResource(Res.string.rubric_wizard_scale_deleted),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.error,
+)
 
 @Composable
 private fun BasicsStepPreview(
@@ -114,9 +130,21 @@ private fun BasicsStepNameMissingDarkPreview() = BasicsStepPreview(darkTheme = t
 
 @Preview(widthDp = 390, heightDp = 600)
 @Composable
-private fun BasicsStepNoScaleLightPreview() = BasicsStepPreview(
+private fun BasicsStepAllScalesDeletedLightPreview() = BasicsStepPreview(
     darkTheme = false,
     uiState = state(WizardStep.Basics, scales = persistentListOf()),
+)
+
+@Preview(widthDp = 390, heightDp = 600)
+@Composable
+private fun BasicsStepScaleDeletedDarkPreview() = BasicsStepPreview(darkTheme = true, uiState = WizardPreviewData.scaleDeleted())
+
+@Preview(widthDp = 680, heightDp = 600)
+@Composable
+private fun BasicsStepDesktopScaleDeletedLightPreview() = BasicsStepPreview(
+    darkTheme = false,
+    uiState = WizardPreviewData.scaleDeleted(),
+    isDesktop = true,
 )
 
 @Preview(widthDp = 680, heightDp = 600)

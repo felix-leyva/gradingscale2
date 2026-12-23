@@ -19,7 +19,8 @@ import kotlinx.coroutines.withContext
  * - writes never overlap (Mutex), and a started write is never cancelled (NonCancellable), so a slow write cannot land
  *   after a newer one and a new edit cannot abort a write half-way;
  * - a copy whose write failed stays dirty; the next submit or [flush] writes it again;
- * - [flush] lets Back / Duplicate / Use for evaluation wait for the last write before the entry's scope is cancelled.
+ * - [flush] lets Back / Duplicate / Use for evaluation wait for the last write before the entry's scope is cancelled;
+ *   it finishes also when the system clears the ViewModel meanwhile.
  * Coroutines start only from [submit] / [flush], never in init. Confined to the UIModel's single-threaded dispatcher.
  */
 internal class RubricAutoSaver(
@@ -52,7 +53,7 @@ internal class RubricAutoSaver(
      */
     suspend fun flush(): Boolean {
         debounceJob?.cancel()
-        return writeDirty(untilClean = true)
+        return withContext(NonCancellable) { writeDirty(untilClean = true) }
     }
 
     private suspend fun writeDirty(untilClean: Boolean): Boolean = writeLock.withLock { writeNext(untilClean) }

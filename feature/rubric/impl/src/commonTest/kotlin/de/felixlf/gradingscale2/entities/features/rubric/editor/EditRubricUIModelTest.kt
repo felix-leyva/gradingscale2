@@ -29,7 +29,10 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +40,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -76,9 +80,13 @@ class EditRubricUIModelTest {
 
     private val noChange = EditedRubricSave(removed = persistentListOf(), notRestored = persistentListOf())
 
-    private fun TestScope.createSut(rubricId: String = RUBRIC_ID, keepSubscribed: Boolean = true): EditRubricUIModelImpl {
+    private fun TestScope.createSut(
+        rubricId: String = RUBRIC_ID,
+        keepSubscribed: Boolean = true,
+        scope: CoroutineScope = backgroundScope,
+    ): EditRubricUIModelImpl {
         val sut = EditRubricUIModelImpl(
-            scope = backgroundScope,
+            scope = scope,
             getRubric = { id ->
                 when (id) {
                     RUBRIC_ID -> db
@@ -442,6 +450,131 @@ class EditRubricUIModelTest {
         assertEquals(1, events.size)
         assertEquals(listOf(Res.string.rubric_editor_save_failed_snackbar), snackbars)
         assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun saveNow_rightAfterAnEdit_writesAtOnceAndOnlyOnce() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        advanceTimeBy(1)
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        assertEquals(listOf("Typed"), saves.map { it.rubric.name })
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+        settle()
+        assertEquals(1, saves.size)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun saveNow_withNothingUnsaved_writesNothing() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        settle()
+        assertTrue(saves.isEmpty())
+        sut.sendCommand(EditRubricCommand.SetName("Saved"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        settle()
+        assertEquals(1, saves.size)
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun saveNow_whileLoadingOrMissing_isIgnored() = runTest {
+        listOf(PENDING_ID, "gone").forEach { rubricId ->
+            createSut(rubricId = rubricId).sendCommand(EditRubricCommand.SaveNow)
+            settle()
+        }
+        assertTrue(saves.isEmpty())
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun saveNow_whileAWriteIsRunning_writesOnlyWhatIsNewer() = runTest {
+        val sut = createSut()
+        val sameCopy = CompletableDeferred<Unit>().also(saveGates::addLast)
+        sut.sendCommand(EditRubricCommand.SetName("First"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        sameCopy.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("First"), saves.map { it.rubric.name })
+
+        val olderCopy = CompletableDeferred<Unit>().also(saveGates::addLast)
+        sut.sendCommand(EditRubricCommand.SetName("Second"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SetName("Third"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        olderCopy.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("First", "Second", "Third"), saves.map { it.rubric.name })
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun saveNow_failing_keepsTheCopyAndTheNextOneWritesItAgain() = runTest {
+        val sut = createSut()
+        saveResults.addLast(None)
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        settle()
+        assertEquals(1, saves.size)
+        assertEquals("Typed", sut.uiState.value.name)
+        assertEquals(SaveStatus.Failed, sut.uiState.value.saveStatus)
+        assertEquals(listOf(Res.string.rubric_editor_save_failed_snackbar), snackbars)
+
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        assertEquals(listOf("Typed", "Typed"), saves.map { it.rubric.name })
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun saveNow_failing_thenTheNextChangeIsWritten() = runTest {
+        val sut = createSut()
+        saveResults.addLast(None)
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        sut.sendCommand(EditRubricCommand.SetName("Typed more"))
+        settle()
+        assertEquals("Typed more", saves.last().rubric.name)
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    /** While Back or Duplicate is busy SaveNow is ignored, so their own write must survive the end of the ViewModel. */
+    @Test
+    fun busyWrite_finishesWhenTheScreenIsHiddenAndTheScopeIsCancelled() = runTest {
+        listOf(EditRubricCommand.Back, EditRubricCommand.Duplicate("Copy"), EditRubricCommand.UseForEvaluation).forEach { command ->
+            saves.clear()
+            val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+            val sut = createSut(scope = scope)
+            val gate = CompletableDeferred<Unit>().also(saveGates::addLast)
+            sut.sendCommand(EditRubricCommand.SetName("Typed"))
+            sut.sendCommand(command)
+            sut.sendCommand(EditRubricCommand.SaveNow)
+            scope.cancel()
+            gate.complete(Unit)
+            runCurrent()
+            assertEquals(listOf("Typed"), saves.map { it.rubric.name }, "$command")
+        }
+    }
+
+    /** Android can stop the screen and clear the ViewModel directly after each other. */
+    @Test
+    fun saveNow_finishesItsWriteWhenTheScopeIsCancelled() = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+        val sut = createSut(scope = scope)
+        val gate = CompletableDeferred<Unit>().also(saveGates::addLast)
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        scope.cancel()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("Typed"), saves.map { it.rubric.name })
     }
 
     @Test
