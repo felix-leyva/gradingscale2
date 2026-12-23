@@ -18,8 +18,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateful modal host (EditRubricOverlays pattern): renders the open [overlay] in an AdaptiveModal and turns each
- * answer into a command; "Edit class" is the window [editClassWindow] brings along. The typed name is kept here, above the AdaptiveModal: its sheet and dialog are two windows, so
- * a state inside them would start again when the layout changes.
+ * answer into a command; "Edit class" is the window [editClassWindow] brings along. The typed name is kept here, above
+ * the AdaptiveModal: its sheet and dialog are two windows, so a state inside them would start again when the layout
+ * changes.
  */
 @Composable
 internal fun EvaluationOverlays(

@@ -102,19 +102,19 @@ class AppNavControllerTest {
         val evaluation = EvaluationRoute("e1")
         val student = GradeStudentRoute("e1", "s1")
         listOf(
-            Triple(Destinations.Rubrics, list, list + evaluation + student),
-            Triple(Destinations.Rubrics, list + evaluation, list + evaluation + student),
-            Triple(Destinations.Classes, listOf(ClassRoute("c1"), evaluation), listOf(ClassRoute("c1"), evaluation, student)),
-            Triple(Destinations.Classes, listOf(evaluation), listOf(evaluation, student)),
-        ).forEach { (tab, before, after) ->
+            GradingPath(Destinations.Rubrics, list, list + evaluation + student),
+            GradingPath(Destinations.Rubrics, list + evaluation, list + evaluation + student),
+            GradingPath(Destinations.Classes, listOf(ClassRoute("c1"), evaluation), listOf(ClassRoute("c1"), evaluation, student)),
+            GradingPath(Destinations.Classes, listOf(evaluation), listOf(evaluation, student)),
+        ).forEach { (tab, stackBefore, stackAfter) ->
             val other = Destinations.entries.first { it != tab && AppNavState.Start.stackOf(it) != null }
             val otherStack = persistentListOf<NavKey>(EvaluationRoute("e1"))
             fun state(stack: List<NavKey>) = AppNavState.Start.copy(tab = tab)
                 .withStack(tab, stack.toPersistentList())
                 .withStack(other, otherStack)
-            assertChange(state(before), state(after)) { openGrading("e1", "s1") }
+            assertChange(state(stackBefore), state(stackAfter)) { openGrading("e1", "s1") }
 
-            val sut = AppNavControllerImpl(state(after))
+            val sut = AppNavControllerImpl(state(stackAfter))
             sut.back()
             assertEquals(evaluation, sut.current)
         }
@@ -253,4 +253,7 @@ class AppNavControllerTest {
         val state = stateOf(Destinations.Rubrics, rubricsStack, listOf(ClassRoute("c1")))
         assertChange(state, state) { replace(CreateRubricRoute, EditRubricRoute("r2")) }
     }
+
+    /** A link to a student: the stack of [tab] when it is tapped, and what it must be then. */
+    private data class GradingPath(val tab: Destinations, val stackBefore: List<NavKey>, val stackAfter: List<NavKey>)
 }
