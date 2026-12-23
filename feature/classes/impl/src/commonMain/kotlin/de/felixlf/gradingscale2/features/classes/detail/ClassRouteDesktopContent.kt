@@ -23,9 +23,11 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A pushed ClassRoute at desktop width (the class was opened in a narrow window that was then widened): the rail is
- * hidden on non-tab routes, so this Back above the desktop body is the route's only way back, also when the class is
- * missing. The Classes tab's pane (ClassPane, board 61) has no Back.
+ * A pushed ClassRoute at desktop width. This is the normal case in windows of 840 to 919 dp: beside the rail the
+ * Classes tab has the phone layout and pushes the class, and without the rail the class has room for the desktop layout.
+ * It also appears when a narrower window was widened. The rail is hidden on non-tab routes, so this Back above the
+ * desktop body is the route's only way back, also when the class is missing. The Classes tab's pane (ClassPane, board
+ * 61) has no Back.
  */
 @Composable
 internal fun ClassRouteDesktopContent(
