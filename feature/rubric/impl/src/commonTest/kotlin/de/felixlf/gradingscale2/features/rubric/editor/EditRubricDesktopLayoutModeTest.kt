@@ -7,10 +7,10 @@ import kotlin.test.assertEquals
 class EditRubricDesktopLayoutModeTest {
     @Test
     fun layoutMode_boundary() {
-        assertEquals(EditRubricDesktopLayoutMode.Wrapped, EditRubricDesktopLayoutMode.forWindowWidth(840.dp))
-        assertEquals(EditRubricDesktopLayoutMode.Wrapped, EditRubricDesktopLayoutMode.forWindowWidth(1151.dp))
-        assertEquals(EditRubricDesktopLayoutMode.TwoPane, EditRubricDesktopLayoutMode.forWindowWidth(1152.dp))
-        assertEquals(EditRubricDesktopLayoutMode.TwoPane, EditRubricDesktopLayoutMode.forWindowWidth(1440.dp))
+        assertEquals(EditRubricDesktopLayoutMode.Wrapped, EditRubricDesktopLayoutMode.forContentWidth(840.dp))
+        assertEquals(EditRubricDesktopLayoutMode.Wrapped, EditRubricDesktopLayoutMode.forContentWidth(1151.dp))
+        assertEquals(EditRubricDesktopLayoutMode.TwoPane, EditRubricDesktopLayoutMode.forContentWidth(1152.dp))
+        assertEquals(EditRubricDesktopLayoutMode.TwoPane, EditRubricDesktopLayoutMode.forContentWidth(1440.dp))
     }
 
     @Test
