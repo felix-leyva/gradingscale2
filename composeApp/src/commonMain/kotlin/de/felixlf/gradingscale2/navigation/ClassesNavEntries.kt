@@ -13,10 +13,11 @@ import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
 /*
- * The Classes entries (#46), out of MainNavHost to keep it near the ~140-line target. Plain push / replaceTop calls:
+ * The Classes entries (#46), out of MainNavHost to keep it near the ~140-line target. Plain open / replace calls:
  * onOpenClass also answers the async ClassCreated event, which a resumed guard could drop, so the screens guard their
- * taps themselves. Each screen renders the app's single snackbar host in its own layout (above its footer, or
- * bottom-start on the desktop), so the entries show none.
+ * taps themselves. onBack answers Archive / Delete too, so a screen always closes its own route. Each screen renders the
+ * app's single snackbar host in its own layout (above its footer, or bottom-start on the desktop), so the entries show
+ * none.
  */
 
 @Composable
@@ -25,9 +26,9 @@ internal fun ClassesNavEntry(appNavController: AppNavController) {
     PersistentScaffold(snackbarHost = {}) {
         entry(
             Modifier.padding(it),
-            { classId -> appNavController.push(ClassRoute(classId)) },
-            { appNavController.push(AllStudentsRoute) },
-            { evaluationId -> appNavController.push(EvaluationRoute(evaluationId)) },
+            { classId -> appNavController.open(ClassRoute(classId)) },
+            { appNavController.open(AllStudentsRoute) },
+            { evaluationId -> appNavController.open(EvaluationRoute(evaluationId)) },
         )
     }
 }
@@ -39,10 +40,10 @@ internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController
         entry(
             route.classId,
             Modifier.padding(it),
-            appNavController::pop,
+            { appNavController.close(route) },
             // OQ-13 A: a copy replaces the class route, so Back returns to the list, not to the source class.
-            { classId -> appNavController.replaceTop(ClassRoute(classId)) },
-            { evaluationId -> appNavController.push(EvaluationRoute(evaluationId)) },
+            { classId -> appNavController.replace(route, ClassRoute(classId)) },
+            { evaluationId -> appNavController.open(EvaluationRoute(evaluationId)) },
         )
     }
 }
@@ -51,6 +52,6 @@ internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController
 internal fun AllStudentsNavEntry(appNavController: AppNavController) {
     val entry = koinInject<AllStudentsScreenEntry>()
     PersistentScaffold(snackbarHost = {}) {
-        entry(Modifier.padding(it), appNavController::pop)
+        entry(Modifier.padding(it)) { appNavController.close(AllStudentsRoute) }
     }
 }

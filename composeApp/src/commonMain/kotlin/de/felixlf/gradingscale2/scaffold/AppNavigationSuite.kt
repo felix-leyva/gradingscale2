@@ -40,7 +40,7 @@ private const val SURFACE_ELEVATION_DP = 3
  * content how much width the rail leaves ([LocalContentWidth]).
  */
 @Composable
-fun AppNavigationSuite(
+internal fun AppNavigationSuite(
     appNavController: AppNavController,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -57,7 +57,7 @@ fun AppNavigationSuite(
                     AppNavigationRail(
                         layout = layout,
                         selected = appNavController.current as? Destinations,
-                        onSelect = appNavController::navigateTopLevel,
+                        onSelect = appNavController::selectTab,
                         containerColor = containerColor,
                         colors = compactNavigationBarColors(),
                     )
@@ -90,7 +90,7 @@ fun AppNavigationSuite(
         if (isCompactBar) {
             CompactNavigationBar(
                 selected = appNavController.current as? Destinations,
-                onSelect = appNavController::navigateTopLevel,
+                onSelect = appNavController::selectTab,
                 containerColor = containerColor,
                 colors = compactNavigationBarColors(),
                 modifier = Modifier.onSizeChanged { compactBarHeight = it.height },

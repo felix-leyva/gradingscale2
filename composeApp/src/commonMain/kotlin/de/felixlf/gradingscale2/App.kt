@@ -8,11 +8,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation3.runtime.rememberNavBackStack
 import de.felixlf.gradingscale2.entities.network.DiagnosticsProvider
-import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.MainNavHost
-import de.felixlf.gradingscale2.navigation.navSavedStateConfiguration
 import de.felixlf.gradingscale2.navigation.rememberAppNavController
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -24,8 +21,7 @@ import org.koin.compose.koinInject
 fun App() {
     val diagnosticsProvider = koinInject<DiagnosticsProvider>()
     LaunchedEffect(Unit) { diagnosticsProvider.initDiagnostics() }
-    val backStack = rememberNavBackStack(navSavedStateConfiguration, Destinations.GradeScaleList)
-    val appNavController = rememberAppNavController(backStack)
+    val appNavController = rememberAppNavController()
 
     AppTheme {
         SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {

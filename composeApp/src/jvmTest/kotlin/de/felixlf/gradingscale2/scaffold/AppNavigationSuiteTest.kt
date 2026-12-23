@@ -33,11 +33,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
+import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
+import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
-import de.felixlf.gradingscale2.navigation.rememberAppNavController
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
@@ -51,7 +50,7 @@ class AppNavigationSuiteTest {
         override val isWindowFocused = true
         override val containerSize get() = windowSize
     }
-    private val backStack = NavBackStack<NavKey>(Destinations.GradeScaleList)
+    private val controller = AppNavControllerImpl(AppNavState.Start)
     private var localWidth: Dp = Dp.Unspecified
     private var contentWidth: Dp = Dp.Unspecified
     private var createdContents = 0
@@ -80,7 +79,7 @@ class AppNavigationSuiteTest {
         assertEquals(599.dp, contentWidth)
 
         resizeTo(1280, 800)
-        backStack.add(CreateRubricRoute)
+        openWizard()
         waitForIdle()
         onNodeWithTag(CONTENT).assertLeftPositionInRootIsEqualTo(0.dp).assertWidthIsEqualTo(1280.dp)
         assertEquals(1280.dp, contentWidth)
@@ -92,7 +91,7 @@ class AppNavigationSuiteTest {
             resizeTo(width, height)
             onNodeWithTag(CONTENT).assertIsDisplayed()
         }
-        backStack.add(CreateRubricRoute)
+        openWizard()
         waitForIdle()
 
         assertEquals(1, createdContents)
@@ -123,7 +122,7 @@ class AppNavigationSuiteTest {
         resizeTo(640, 200)
         onNode(isSelectable() and hasContentDescription(IMPORTER)).assertIsNotDisplayed()
 
-        backStack.add(Destinations.GradeImporter)
+        controller.selectTab(Destinations.GradeImporter)
         waitForIdle()
 
         onNode(isSelectable() and hasContentDescription(IMPORTER)).assertIsDisplayed().assertIsSelected()
@@ -133,7 +132,13 @@ class AppNavigationSuiteTest {
     fun `A tap on a tab opens it`() = runSuite {
         onNode(isSelectable() and hasText(IMPORTER)).performClick().assertIsSelected()
 
-        assertEquals(listOf<NavKey>(Destinations.GradeScaleList, Destinations.GradeImporter), backStack.toList())
+        assertEquals(AppNavState.Start.copy(tab = Destinations.GradeImporter), controller.state)
+    }
+
+    /** Any route above a tab: the bar is hidden there. */
+    private fun openWizard() {
+        controller.selectTab(Destinations.Rubrics)
+        controller.open(CreateRubricRoute)
     }
 
     private fun ComposeUiTest.resizeTo(width: Int, height: Int) {
@@ -146,7 +151,7 @@ class AppNavigationSuiteTest {
             CompositionLocalProvider(LocalWindowInfo provides windowInfo, LocalDensity provides Density(1f, fontScale)) {
                 AppTheme {
                     AppNavigationSuite(
-                        appNavController = rememberAppNavController(backStack),
+                        appNavController = controller,
                         modifier = Modifier.requiredSize(windowSize.width.dp, windowSize.height.dp),
                     ) {
                         remember { createdContents++ }

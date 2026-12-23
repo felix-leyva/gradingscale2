@@ -14,8 +14,8 @@ import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclass
 
 /**
- * Serialization setup used to persist the back stack. Non-JVM targets (iOS, wasm) have no reflection, so every
- * [NavKey] implementation must be registered explicitly.
+ * Serialization setup [AppNavStateCodec] stores the back stacks with. Non-JVM targets (iOS, wasm) have no reflection, so
+ * every [NavKey] implementation must be registered explicitly.
  */
 internal val navSavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {

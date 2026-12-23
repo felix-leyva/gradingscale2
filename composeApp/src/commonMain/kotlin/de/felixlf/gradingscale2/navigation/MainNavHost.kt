@@ -3,121 +3,43 @@ package de.felixlf.gradingscale2.navigation
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
-import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
-import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
-import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
-import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
-import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
-import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
-import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
-import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
-import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
-import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
-import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
-import de.felixlf.gradingscale2.scaffold.PersistentScaffold
-import org.koin.compose.koinInject
 
+/**
+ * Shows Grades List, and above it the lit tab with its stack, so Back at every tab leads to Grades List and the list of
+ * screens is never empty (NavDisplay crashes on that).
+ *
+ * The stacks of Rubrics and Classes are always composed, also while hidden: that keeps their screens alive. The other
+ * tabs share one stack with Grades List and are dropped when they are left. They must be: the calculators read the scale
+ * chosen in Grades List only when they are created.
+ */
 @Composable
-fun MainNavHost(
-    modifier: Modifier = Modifier,
+internal fun MainNavHost(
     appNavController: AppNavController,
+    modifier: Modifier = Modifier,
 ) {
+    val state = appNavController.state
+    val entryProvider = remember(appNavController) { navEntryProvider(appNavController) }
+
+    val litTabWithoutStack = listOf(state.tab).filter { it != Destinations.GradeScaleList && state.stackOf(it) == null }
+    val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithoutStack, entryProvider)
+    val rubricsEntries = rememberStackEntries(Destinations.Rubrics, state.rubrics, entryProvider)
+    val classesEntries = rememberStackEntries(Destinations.Classes, state.classes, entryProvider)
+
     NavDisplay(
-        backStack = appNavController.backStack,
+        entries = gradeScaleListEntries + when (state.tab) {
+            Destinations.Rubrics -> rubricsEntries
+            Destinations.Classes -> classesEntries
+            else -> emptyList()
+        },
         modifier = modifier,
-        onBack = appNavController::pop,
-        // No animations (AGENTS.md: desktop drag-resize freeze); this ticket adds the first push / pop / replace.
+        onBack = appNavController::back,
+        // No animations (AGENTS.md: desktop drag-resize freeze).
         transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
         popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
         predictivePopTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-        entryDecorators = listOf(
-            rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
-        ),
-        entryProvider = entryProvider {
-            entry<Destinations> { destination ->
-                when (destination) {
-                    Destinations.GradeScaleList -> {
-                        val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
-                        PersistentScaffold { gradeScalesEntry(Modifier.padding(it)) }
-                    }
-
-                    Destinations.GradeScaleCalculator -> {
-                        val calculatorEntry = koinInject<CalculatorScreenEntry>()
-                        PersistentScaffold { calculatorEntry(Modifier.padding(it)) }
-                    }
-
-                    Destinations.WeightedGradeCalculator -> {
-                        val weightedCalculatorEntry = koinInject<WeightedCalculatorScreenEntry>()
-                        PersistentScaffold { weightedCalculatorEntry(Modifier.padding(it)) }
-                    }
-
-                    Destinations.GradeImporter -> {
-                        val importerEntry = koinInject<ImporterScreenEntry>()
-                        PersistentScaffold { importerEntry(Modifier.padding(it)) }
-                    }
-
-                    Destinations.Rubrics -> {
-                        val rubricListEntry = koinInject<RubricListScreenEntry>()
-                        val onCreateRubric = dropUnlessResumed { appNavController.push(CreateRubricRoute) }
-                        val lifecycleOwner = LocalLifecycleOwner.current
-                        val onOpenRubric: (String) -> Unit = { rubricId ->
-                            // Same guard as dropUnlessResumed, which only wraps parameterless callbacks.
-                            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                                appNavController.push(EditRubricRoute(rubricId))
-                            }
-                        }
-                        PersistentScaffold {
-                            rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric)
-                        }
-                    }
-
-                    Destinations.Classes -> ClassesNavEntry(appNavController)
-                }
-            }
-            entry<CreateRubricRoute> {
-                val createRubricEntry = koinInject<CreateRubricScreenEntry>()
-                PersistentScaffold {
-                    createRubricEntry(
-                        Modifier.padding(it),
-                        appNavController::pop,
-                        { rubricId -> appNavController.replaceTop(EditRubricRoute(rubricId)) },
-                    )
-                }
-            }
-            entry<EditRubricRoute> { route ->
-                val editRubricEntry = koinInject<EditRubricScreenEntry>()
-                // The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this
-                // entry shows none. onOpenRubric and onUseForEvaluation answer async UIModel events (Duplicate finished,
-                // flush before opening the evaluations), not taps: no resumed guard, like onRubricSaved above.
-                PersistentScaffold(snackbarHost = {}) {
-                    editRubricEntry(
-                        route.rubricId,
-                        Modifier.padding(it),
-                        appNavController::pop,
-                        { rubricId -> appNavController.replaceTop(EditRubricRoute(rubricId)) },
-                        { rubricId -> appNavController.push(EvaluationListRoute(rubricId)) },
-                    )
-                }
-            }
-            entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
-            entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
-            entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
-            entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
-            entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
-        },
     )
 }
