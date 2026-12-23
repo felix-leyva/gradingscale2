@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
+import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import kotlinx.collections.immutable.PersistentList
 
 /** The only place that changes where the user is. Every change is one new [AppNavState], never a step in between. */
@@ -26,6 +28,16 @@ internal interface AppNavController {
      * it is gone.
      */
     fun open(route: NavKey)
+
+    /**
+     * Opens a student for grading in the lit tab and always puts the evaluation under them, so Back from a student is the
+     * evaluation wherever the tap was.
+     *
+     * Every link to it is on a screen that has no student above it (the list of evaluations, an evaluation). While a
+     * student is open it does nothing: that is the second tap in the frame of the first one. So the same student is never
+     * opened twice, which would show the one reached with Next instead.
+     */
+    fun openGrading(evaluationId: String, studentId: String)
 
     /**
      * For late answers ("deleted", "saved as draft"): the screen may be hidden or covered, so it names its own route
@@ -65,6 +77,14 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
         if (current != route) state = state.withStack(state.tab, stack.adding(route))
     }
 
+    override fun openGrading(evaluationId: String, studentId: String) {
+        val stack = state.stackOf(state.tab) ?: return
+        if (current is GradeStudentRoute) return
+        val evaluation = EvaluationRoute(evaluationId)
+        val stackWithEvaluation = if (current == evaluation) stack else stack.adding(evaluation)
+        state = state.withStack(state.tab, stackWithEvaluation.adding(GradeStudentRoute(evaluationId, studentId)))
+    }
+
     override fun close(route: NavKey) = changeStackWith(route) { stack, index -> stack.removingAt(index) }
 
     override fun replace(route: NavKey, newRoute: NavKey) =
@@ -79,10 +99,7 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
         }
     }
 
-    /**
-     * The lit tab first, and the topmost of equal routes: a class can be open twice in one stack (class → evaluation →
-     * "Edit class"), and the user looks at the upper one.
-     */
+    /** The lit tab first, and the topmost of equal routes: that is the one the user looks at. */
     private fun changeStackWith(route: NavKey, change: (stack: PersistentList<NavKey>, index: Int) -> PersistentList<NavKey>) {
         val owner = (listOf(state.tab) + Destinations.entries).firstOrNull { route in state.stackOf(it).orEmpty() } ?: return
         val stack = state.stackOf(owner) ?: return

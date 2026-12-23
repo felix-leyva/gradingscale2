@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.feature.rubric.di
 
+import androidx.lifecycle.SavedStateHandle
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModel
@@ -57,12 +58,12 @@ internal val evaluationFeatureModule = module {
         }
     }
     single<EvaluationScreenEntry> {
-        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading, onOpenClass ->
+        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading, editClassWindow ->
             EvaluationScreen(
                 evaluationId = evaluationId,
                 onBack = onBack,
                 onStartGrading = onStartGrading,
-                onOpenClass = onOpenClass,
+                editClassWindow = editClassWindow,
                 modifier = modifier,
             )
         }
@@ -110,7 +111,14 @@ private fun provideEvaluationUIModel(
     showSnackbar = showSnackbar,
 )
 
+private const val GRADED_STUDENT_KEY = "gradedStudentId"
+
+/**
+ * Koin passes on the ViewModel's own [SavedStateHandle]. The student is saved when they change, not when Android asks: by
+ * then the screen may be hidden behind another tab, and a hidden screen is no longer asked.
+ */
 private fun provideGradeStudentUIModel(
+    savedStateHandle: SavedStateHandle,
     dispatcherProvider: DispatcherProvider,
     getEvaluation: GetEvaluationUseCase,
     getEvaluationResults: GetEvaluationResultsUseCase,
@@ -132,4 +140,6 @@ private fun provideGradeStudentUIModel(
     getGradingAxesSwapped = getGradingAxesSwapped,
     setGradingAxesSwapped = setGradingAxesSwapped,
     showSnackbar = showSnackbar,
+    restoredStudentId = savedStateHandle[GRADED_STUDENT_KEY],
+    saveStudentId = { savedStateHandle[GRADED_STUDENT_KEY] = it },
 )

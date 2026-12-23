@@ -38,7 +38,7 @@ class GradeStudentRosterChangesTest {
     private lateinit var sut: GradeStudentUIModelImpl
     private val state get() = sut.uiState.value
 
-    private fun TestScope.start(studentId: String) {
+    private fun TestScope.start(studentId: String, restoredStudentId: String? = null) {
         sut = GradeStudentUIModelImpl(
             scope = backgroundScope,
             getEvaluation = { stored },
@@ -53,6 +53,8 @@ class GradeStudentRosterChangesTest {
                 snackbars += message.key
                 ShowSnackbarUseCase.SnackbarResult.Dismissed
             },
+            restoredStudentId = restoredStudentId,
+            saveStudentId = {},
         )
         backgroundScope.launch { sut.uiState.collect { if (!it.isLoading) shownStudentIds += it.studentId } }
         send(GradeStudentCommand.Load(evaluation.id, studentId))
@@ -170,6 +172,35 @@ class GradeStudentRosterChangesTest {
         assertEquals("5 of 7", positionText(), "in A–Z place, though stored last")
         assertEquals("72,5", state.levelSheet?.percentText)
         assertEquals(setOf<String?>(PAUL), shownStudentIds.toSet())
+    }
+
+    /** Paul was open when Android ended the app and has left since, ungraded: his row is gone. Anna, the route's, stays closed. */
+    @Test
+    fun restored_student_without_a_row_is_missing_and_next_goes_on_from_the_list() = runTest {
+        stored.value = evaluation.copy(students = evaluation.students.filterNot { it.student.id == PAUL }.toPersistentList())
+        store.evaluation = checkNotNull(stored.value)
+        store.emit()
+
+        start(ANNA, restoredStudentId = PAUL)
+
+        assertNull(state.studentName)
+        assertFalse(state.isMissing)
+        assertFalse(state.showsGrading)
+        assertEquals("0 of 6", positionText())
+        assertTrue(state.canSwitchStudent)
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+        assertTrue(store.setCalls.isEmpty())
+        send(GradeStudentCommand.NextStudent)
+        assertEquals(ANNA, state.studentId)
+    }
+
+    @Test
+    fun restored_student_who_left_with_grades_is_still_shown() = runTest {
+        start(ANNA, restoredStudentId = LENA)
+
+        assertEquals("Lena Hoffmann", state.studentName)
+        assertTrue(state.students.first { it.studentId == LENA }.hasLeftClass)
+        assertTrue(state.showsGrading)
     }
 
     @Test

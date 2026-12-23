@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.update
  * written at once through [GradeWriter]); rules live in GradingSheetTransitions, PendingGrades, StudentCycle and
  * GradeStudentUIStateBuilder. Stored evaluation and results are stateIn flows shared with uiState, so sendCommand reads
  * them synchronously (#21 pattern). Switching students happens in place (OQ-7): the route's student is only the start.
- * Auto-advance and "Swap axes" are RememberedToggles. The size (~175 lines) is accepted as in #22: what remains is
+ * Auto-advance and "Swap axes" are RememberedToggles. The size (~185 lines) is accepted as in #22: what remains is
  * command routing over the three MutableStateFlows that the write and student commands share.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,6 +50,10 @@ internal class GradeStudentUIModelImpl(
     getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
     setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
     showSnackbar: ShowSnackbarUseCase,
+    /** The student on screen when Android ended the app; null = start with the route's student. */
+    private val restoredStudentId: String?,
+    /** Called for every student that is shown, while the screen is still visible. */
+    private val saveStudentId: (String) -> Unit,
 ) : GradeStudentUIModel {
     private val request = MutableStateFlow<GradeStudentCommand.Load?>(null)
     private val selectedStudentId = MutableStateFlow<String?>(null)
@@ -108,21 +112,29 @@ internal class GradeStudentUIModelImpl(
         }
     }
 
-    /** Seeds the student only when the request changes: a recreated screen re-sends the route's Load. */
+    /**
+     * Seeds the student only when the request changes: a recreated screen re-sends the route's Load. After Android ended
+     * the app the first Load continues with the restored student. If they left the evaluation meanwhile, the screen says
+     * so, as it does for an open one: opening somebody else would invite grades for the wrong student.
+     */
     private fun load(command: GradeStudentCommand.Load) {
         val previous = request.value
         if (previous == command) return
         if (previous != null && previous.evaluationId != command.evaluationId) writer.reset()
-        selectedStudentId.value = command.studentId
-        sheet.value = null
+        showStudent(restoredStudentId?.takeIf { previous == null } ?: command.studentId)
         request.value = command
+    }
+
+    private fun showStudent(studentId: String) {
+        selectedStudentId.value = studentId
+        sheet.value = null
+        saveStudentId(studentId)
     }
 
     private fun selectStudent(studentId: String) {
         val results = loadedResults() ?: return
         if (results.evaluation.students.none { it.student.id == studentId }) return
-        selectedStudentId.value = studentId
-        sheet.value = null
+        showStudent(studentId)
     }
 
     /** Through the list the pickers show, the open student included, so the step starts where they stand in it. */
@@ -131,8 +143,7 @@ internal class GradeStudentUIModelImpl(
         val current = selectedStudentId.value
         val studentIds = StudentStatusItems.of(results.evaluation, results, keepStudentId = current).map { it.studentId }.toImmutableList()
         if (studentIds.size < 2) return
-        selectedStudentId.value = StudentCycle.neighbour(studentIds, current.orEmpty(), step)
-        sheet.value = null
+        StudentCycle.neighbour(studentIds, current.orEmpty(), step)?.let(::showStudent)
     }
 
     private fun openSheet(target: GradingSheet) {

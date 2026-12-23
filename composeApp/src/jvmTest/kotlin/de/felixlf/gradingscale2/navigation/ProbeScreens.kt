@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
@@ -74,13 +75,12 @@ internal class ProbeScreens {
             }
         }
         single {
-            EvaluationScreenEntry { id, _, onBack, onStartGrading, onOpenClass ->
+            EvaluationScreenEntry { id, _, onBack, onStartGrading, _ ->
                 Probe(
                     "Evaluation $id",
                     mapOf(
                         "onBack" to { _: String -> onBack() },
                         "onStartGrading" to { studentId: String -> onStartGrading(id, studentId) },
-                        "onOpenClass" to onOpenClass,
                     ),
                 )
             }
@@ -116,6 +116,7 @@ internal class ProbeScreens {
         }
         single { AllStudentsScreenEntry { _, onBack -> Probe("All students", mapOf("onBack" to { _: String -> onBack() })) } }
         single { NewClassWindowEntry { _, _ -> } }
+        single { EditClassWindowEntry { _, _ -> } }
     }
 
     /** Calls [name] of the shown screen; [argument] is ignored by callbacks without one. */

@@ -34,8 +34,8 @@ internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> N
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
     entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
     entry<EvaluationRoute> { route -> WithBackTarget(route, appNavController) { EvaluationNavEntry(route, appNavController) } }
-    entry<GradeStudentRoute> { route -> WithBackTarget(route, appNavController) { GradeStudentNavEntry(route, appNavController) } }
-    entry<ClassRoute> { route -> WithBackTarget(route, appNavController) { ClassNavEntry(route, appNavController) } }
+    entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
+    entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
     entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
 }
 

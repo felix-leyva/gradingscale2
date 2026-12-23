@@ -50,11 +50,12 @@ class GradeStudentUIModelTest {
     private val axesWrites = mutableListOf<Boolean>()
     private var axesWriteOutcome: Option<Unit> = Some(Unit)
     private val snackbars = mutableListOf<StringResource>()
+    private val savedStudentIds = mutableListOf<String>()
 
     private lateinit var sut: GradeStudentUIModelImpl
     private val state get() = sut.uiState.value
 
-    private fun TestScope.start(studentId: String = LENA) {
+    private fun TestScope.start(studentId: String = LENA, restoredStudentId: String? = null) {
         sut = GradeStudentUIModelImpl(
             scope = backgroundScope,
             getEvaluation = { id ->
@@ -82,6 +83,8 @@ class GradeStudentUIModelTest {
                 snackbars += message
                 ShowSnackbarUseCase.SnackbarResult.Dismissed
             },
+            restoredStudentId = restoredStudentId,
+            saveStudentId = savedStudentIds::add,
         )
         backgroundScope.launch { sut.uiState.collect {} }
         send(GradeStudentCommand.Load(EVALUATION_ID, studentId))
@@ -103,6 +106,45 @@ class GradeStudentUIModelTest {
         assertEquals(3, state.result?.gradedCount)
         assertEquals(GradingSaveStatus.Saved, state.saveStatus)
         assertNull(state.sheet)
+    }
+
+    @Test
+    fun uiModel_everyChangeOfTheStudent_isSavedAtOnce() = runTest {
+        start(ANNA)
+        send(GradeStudentCommand.NextStudent)
+        val afterNext = checkNotNull(state.studentId)
+        send(GradeStudentCommand.SelectStudent(PAUL))
+        send(GradeStudentCommand.SelectStudent("unknown"))
+        send(GradeStudentCommand.PreviousStudent)
+        val afterPrevious = checkNotNull(state.studentId)
+
+        assertEquals(4, setOf(ANNA, afterNext, PAUL, afterPrevious).size)
+        assertEquals(listOf(ANNA, afterNext, PAUL, afterPrevious), savedStudentIds)
+    }
+
+    @Test
+    fun uiModel_afterNextThenRestored_showsTheStudentReachedWithNext() = runTest {
+        start(ANNA)
+        send(GradeStudentCommand.NextStudent)
+        val reached = checkNotNull(state.studentId)
+        assertTrue(reached != ANNA)
+
+        // The route still names the first student, and a second end of the app must find the same one.
+        repeat(2) {
+            start(ANNA, restoredStudentId = savedStudentIds.last())
+            assertEquals(reached, state.studentId)
+            assertEquals(reached, savedStudentIds.last())
+        }
+        send(GradeStudentCommand.Load(EVALUATION_ID, ANNA))
+        assertEquals(reached, state.studentId, "a recreated screen sends the route's Load again")
+    }
+
+    @Test
+    fun uiModel_restoredStudent_countsForTheFirstLoadOnly() = runTest {
+        start(ANNA, restoredStudentId = PAUL)
+        assertEquals(PAUL, state.studentId)
+        send(GradeStudentCommand.Load(EVALUATION_ID, LENA))
+        assertEquals(LENA, state.studentId)
     }
 
     @Test

@@ -70,20 +70,21 @@ class LateEventsTest {
     }
 
     @Test
-    fun `The links open the same screens as before`() = app.run {
+    fun `Every link to a student has the evaluation below it`() = app.run {
         go { selectTab(Destinations.Rubrics) }
         go { open(EditRubricRoute("r1")) }
         tap("onUseForEvaluation", "r1")
+        val list = listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"))
         tap("onStartGrading", "s1")
+        assertEquals(list + EvaluationRoute("e1") + GradeStudentRoute("e1", "s1"), app.controller.state.rubrics)
+        tap("onBack")
+        assertEquals("Evaluation e1", probes.shown.name)
         tap("onBack")
         tap("onOpenEvaluation", "e1")
         tap("onStartGrading", "s2")
+        assertEquals(list + EvaluationRoute("e1") + GradeStudentRoute("e1", "s2"), app.controller.state.rubrics)
         tap("onBack")
-        tap("onOpenClass", "c1")
-        assertEquals(
-            listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"), EvaluationRoute("e1"), ClassRoute("c1")),
-            app.controller.state.rubrics,
-        )
+        assertEquals(list + EvaluationRoute("e1"), app.controller.state.rubrics)
 
         go { selectTab(Destinations.Classes) }
         tap("onOpenAllStudents")

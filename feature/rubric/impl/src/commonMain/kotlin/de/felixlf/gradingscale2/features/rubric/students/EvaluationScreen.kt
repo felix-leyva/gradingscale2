@@ -26,7 +26,7 @@ internal fun EvaluationScreen(
     evaluationId: String,
     onBack: () -> Unit,
     onStartGrading: (evaluationId: String, studentId: String) -> Unit,
-    onOpenClass: (classId: String) -> Unit,
+    editClassWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EvaluationViewModel = koinViewModel(key = evaluationId),
 ) {
@@ -45,7 +45,7 @@ internal fun EvaluationScreen(
         onEditDetails = { overlay = EvaluationOverlay.Details },
         onStartGrading = { uiState.firstStudentId?.let(openGrading) },
         onOpenStudent = openGrading,
-        onEditClass = { if (isResumed()) onOpenClass(uiState.classId) },
+        onEditClass = { overlay = EvaluationOverlay.EditClass },
     )
 
     EvaluationContent(
@@ -53,6 +53,7 @@ internal fun EvaluationScreen(
         layout = layout,
         callbacks = callbacks,
         snackbarHostState = snackbarHostState,
+        showsSnackbars = overlay != EvaluationOverlay.EditClass,
         modifier = modifier,
     )
     EvaluationOverlays(
@@ -61,5 +62,6 @@ internal fun EvaluationScreen(
         layout = layout,
         onCommand = viewModel::sendCommand,
         onOverlayChange = { overlay = it },
+        editClassWindow = editClassWindow,
     )
 }

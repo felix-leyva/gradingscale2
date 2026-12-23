@@ -20,13 +20,13 @@ internal fun evaluationBackDescription(className: String): String = when (LocalB
         stringResource(Res.string.back_to_named_cd, className)
     }
     BackTarget.Classes -> stringResource(Res.string.classes_back_cd)
-    BackTarget.Evaluations, BackTarget.Evaluation, null -> stringResource(Res.string.rubric_grading_back_cd)
+    BackTarget.Evaluations, null -> stringResource(Res.string.rubric_grading_back_cd)
 }
 
-/** The student's arrow: the evaluation by its name, or the list when grading was started right after creating it. */
+/** The student's arrow: always the evaluation, by its name. */
 @Composable
-internal fun gradingBackDescription(evaluationName: String): String = when {
-    LocalBackTarget.current == BackTarget.Evaluations -> stringResource(Res.string.rubric_grading_back_cd)
-    evaluationName.isBlank() -> stringResource(Res.string.back_to_evaluation_cd)
-    else -> stringResource(Res.string.back_to_named_cd, evaluationName)
+internal fun gradingBackDescription(evaluationName: String): String = if (evaluationName.isBlank()) {
+    stringResource(Res.string.back_to_evaluation_cd)
+} else {
+    stringResource(Res.string.back_to_named_cd, evaluationName)
 }

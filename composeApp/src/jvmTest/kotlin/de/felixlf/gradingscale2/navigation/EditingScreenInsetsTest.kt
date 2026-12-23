@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.AppState
 import de.felixlf.gradingscale2.LocalAppState
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
@@ -67,6 +68,7 @@ class EditingScreenInsetsTest {
         single { EditRubricScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { ClassScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EvaluationScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
+        single { EditClassWindowEntry { _, _ -> } }
     }
 
     @Test

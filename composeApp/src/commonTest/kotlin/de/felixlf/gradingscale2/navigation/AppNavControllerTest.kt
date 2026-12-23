@@ -79,7 +79,7 @@ class AppNavControllerTest {
         open(ClassRoute("c1"))
     }
 
-    /** Class → evaluation → "Edit class" opens the class again above the evaluation. */
+    /** No link of the app does this; it only must not get lost or merged. */
     @Test
     fun open_sameRouteFurtherDownOrWithOtherId_isAdded() = assertChange(
         before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
@@ -90,6 +90,61 @@ class AppNavControllerTest {
     ) {
         open(ClassRoute("c1"))
         open(ClassRoute("c2"))
+    }
+
+    /**
+     * Every link to a student: "Start grading" of a new evaluation in the list, and an evaluation page that was opened
+     * from that list, from a class, or from the wide Classes tab. None of them is above an open student.
+     */
+    @Test
+    fun openGrading_everyPath_endsWithTheEvaluationUnderTheStudent() {
+        val list = listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"))
+        val evaluation = EvaluationRoute("e1")
+        val student = GradeStudentRoute("e1", "s1")
+        listOf(
+            Triple(Destinations.Rubrics, list, list + evaluation + student),
+            Triple(Destinations.Rubrics, list + evaluation, list + evaluation + student),
+            Triple(Destinations.Classes, listOf(ClassRoute("c1"), evaluation), listOf(ClassRoute("c1"), evaluation, student)),
+            Triple(Destinations.Classes, listOf(evaluation), listOf(evaluation, student)),
+        ).forEach { (tab, before, after) ->
+            val other = Destinations.entries.first { it != tab && AppNavState.Start.stackOf(it) != null }
+            val otherStack = persistentListOf<NavKey>(EvaluationRoute("e1"))
+            fun state(stack: List<NavKey>) = AppNavState.Start.copy(tab = tab)
+                .withStack(tab, stack.toPersistentList())
+                .withStack(other, otherStack)
+            assertChange(state(before), state(after)) { openGrading("e1", "s1") }
+
+            val sut = AppNavControllerImpl(state(after))
+            sut.back()
+            assertEquals(evaluation, sut.current)
+        }
+    }
+
+    @Test
+    fun openGrading_overAnotherEvaluation_putsItsOwnUnderTheStudent() = assertChange(
+        before = stateOf(Destinations.Rubrics, listOf(EvaluationRoute("e1"), EvaluationRoute("e2"))),
+        after = stateOf(
+            Destinations.Rubrics,
+            listOf(EvaluationRoute("e1"), EvaluationRoute("e2"), EvaluationRoute("e1"), GradeStudentRoute("e1", "s1")),
+        ),
+    ) { openGrading("e1", "s1") }
+
+    /** Two rows tapped in one frame, or one row twice: the first tap wins. */
+    @Test
+    fun openGrading_secondTapInTheSameFrame_doesNothing() = assertChange(
+        before = stateOf(Destinations.Classes, classes = listOf(EvaluationRoute("e1"))),
+        after = stateOf(Destinations.Classes, classes = listOf(EvaluationRoute("e1"), GradeStudentRoute("e1", "s1"))),
+    ) {
+        openGrading("e1", "s1")
+        openGrading("e1", "s1")
+        openGrading("e1", "s2")
+        openGrading("e2", "s1")
+    }
+
+    @Test
+    fun openGrading_onATabWithoutStack_doesNothing() {
+        val state = stateOf(Destinations.GradeScaleCalculator, rubrics = rubricsStack.take(2))
+        assertChange(state, state) { openGrading("e1", "s1") }
     }
 
     /** A second tap in the frame in which the first one already chose the calculator. */
