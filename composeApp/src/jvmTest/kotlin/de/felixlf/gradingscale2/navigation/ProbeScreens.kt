@@ -1,0 +1,148 @@
+package de.felixlf.gradingscale2.navigation
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
+import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
+import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
+import org.koin.dsl.module
+
+/** Every screen of the app as an empty one that reports its ViewModel and one saved value. */
+internal class ProbeScreens {
+    /** The screen composed last: the one the user sees. */
+    lateinit var shown: ProbeScreen
+        private set
+
+    /** Names of the screens whose ViewModel was cleared, in order. */
+    val cleared = mutableListOf<String>()
+
+    /** Callbacks of the screen, by the name used in its :api entry. */
+    private val callbacks = mutableMapOf<String, (String) -> Unit>()
+
+    val module = module {
+        single { SnackbarHostState() }
+        single { GradeScalesScreenEntry { Probe(GRADES_LIST) } }
+        single { CalculatorScreenEntry { Probe(CALCULATOR) } }
+        single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
+        single { ImporterScreenEntry { Probe(IMPORTER) } }
+        single { RubricListScreenEntry { _, _, _ -> Probe(RUBRICS) } }
+        single {
+            CreateRubricScreenEntry { _, onClose, onRubricSaved ->
+                Probe(WIZARD, mapOf("onClose" to { _: String -> onClose() }, "onRubricSaved" to onRubricSaved))
+            }
+        }
+        single {
+            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onUseForEvaluation ->
+                Probe(
+                    "$EDITOR $id",
+                    mapOf(
+                        "onBack" to { _: String -> onBack() },
+                        "onOpenRubric" to onOpenRubric,
+                        "onUseForEvaluation" to onUseForEvaluation,
+                    ),
+                )
+            }
+        }
+        single {
+            EvaluationListScreenEntry { id, _, onBack, onOpenEvaluation, onStartGrading, _ ->
+                Probe(
+                    "Evaluations $id",
+                    mapOf(
+                        "onBack" to { _: String -> onBack() },
+                        "onOpenEvaluation" to onOpenEvaluation,
+                        "onStartGrading" to { studentId: String -> onStartGrading("e1", studentId) },
+                    ),
+                )
+            }
+        }
+        single {
+            EvaluationScreenEntry { id, _, onBack, onStartGrading, onOpenClass ->
+                Probe(
+                    "Evaluation $id",
+                    mapOf(
+                        "onBack" to { _: String -> onBack() },
+                        "onStartGrading" to { studentId: String -> onStartGrading(id, studentId) },
+                        "onOpenClass" to onOpenClass,
+                    ),
+                )
+            }
+        }
+        single {
+            GradeStudentScreenEntry { _, studentId, _, onBack ->
+                Probe("Student $studentId", mapOf("onBack" to { _: String -> onBack() }))
+            }
+        }
+        single {
+            ClassesScreenEntry { _, onOpenClass, onOpenAllStudents, onOpenEvaluation ->
+                Probe(
+                    CLASSES,
+                    mapOf(
+                        "onOpenClass" to onOpenClass,
+                        "onOpenAllStudents" to { _: String -> onOpenAllStudents() },
+                        "onOpenEvaluation" to onOpenEvaluation,
+                    ),
+                )
+            }
+        }
+        single {
+            ClassScreenEntry { id, _, onBack, onOpenClass, onOpenEvaluation ->
+                Probe(
+                    "Class $id",
+                    mapOf(
+                        "onBack" to { _: String -> onBack() },
+                        "onOpenClass" to onOpenClass,
+                        "onOpenEvaluation" to onOpenEvaluation,
+                    ),
+                )
+            }
+        }
+        single { AllStudentsScreenEntry { _, onBack -> Probe("All students", mapOf("onBack" to { _: String -> onBack() })) } }
+        single { NewClassWindowEntry { _, _ -> } }
+    }
+
+    /** Calls [name] of the shown screen; [argument] is ignored by callbacks without one. */
+    fun call(name: String, argument: String = "") = callbacks.getValue(name)(argument)
+
+    /** A late answer of the shown screen: keeps its callback after another screen took over. */
+    fun callback(name: String): (String) -> Unit = callbacks.getValue(name)
+
+    @Composable
+    private fun Probe(name: String, screenCallbacks: Map<String, (String) -> Unit> = emptyMap()) {
+        val viewModel = viewModel { ProbeViewModel(name, createSavedStateHandle(), onClear = { cleared += it }) }
+        var savedText by rememberSaveable { mutableStateOf("") }
+        SideEffect {
+            shown = ProbeScreen(name, viewModel, savedText) { savedText = it }
+            callbacks.clear()
+            callbacks += screenCallbacks
+        }
+    }
+
+    companion object {
+        const val GRADES_LIST = "Grades List"
+        const val CALCULATOR = "Calculator"
+        const val WEIGHTED_CALCULATOR = "Weighted Calculator"
+        const val IMPORTER = "Importer"
+        const val RUBRICS = "Rubrics"
+        const val WIZARD = "Wizard"
+        const val EDITOR = "Editor"
+        const val CLASSES = "Classes"
+    }
+}

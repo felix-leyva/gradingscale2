@@ -1,72 +1,201 @@
 package de.felixlf.gradingscale2.navigation
 
-import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
+import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppNavControllerTest {
-    private fun controllerOf(vararg keys: NavKey) = AppNavControllerImpl(NavBackStack(*keys))
+    private val rubricsStack = listOf(
+        EditRubricRoute("r1"),
+        EvaluationListRoute("r1"),
+        EvaluationRoute("e1"),
+        GradeStudentRoute("e1", "s1"),
+    )
 
-    @Test
-    fun push_pop_replaceTop_popNeverEmptiesTheStack() {
-        val sut = controllerOf(Destinations.GradeScaleList)
-        sut.pop()
-        assertEquals(listOf<NavKey>(Destinations.GradeScaleList), sut.backStack.toList())
+    private fun stateOf(
+        tab: Destinations,
+        rubrics: List<NavKey> = persistentListOf(),
+        classes: List<NavKey> = persistentListOf(),
+    ) = AppNavState(tab, rubrics.toPersistentList(), classes.toPersistentList())
+
+    /** Runs [change] on [before] and checks the whole place, so a change of the other stack is never missed. */
+    private fun assertChange(before: AppNavState, after: AppNavState, change: AppNavController.() -> Unit) {
+        val sut = AppNavControllerImpl(before)
+        sut.change()
+        assertEquals(after, sut.state)
     }
 
     @Test
-    fun push_pop_replaceTop_popRemovesOnlyTheTopKey() {
-        val sut = controllerOf(Destinations.GradeScaleList, Destinations.Rubrics, CreateRubricRoute)
-        sut.pop()
-        assertEquals(listOf<NavKey>(Destinations.GradeScaleList, Destinations.Rubrics), sut.backStack.toList())
+    fun start_isGradesListWithEmptyStacks() {
+        assertEquals(stateOf(Destinations.GradeScaleList), AppNavState.Start)
+        assertEquals(Destinations.GradeScaleList, AppNavControllerImpl(AppNavState.Start).current)
     }
 
     @Test
-    fun push_pop_replaceTop_replaceTopSwapsOnlyTheTopKey() {
-        val sut = controllerOf(Destinations.GradeScaleList, Destinations.Rubrics, CreateRubricRoute)
-        sut.replaceTop(EditRubricRoute("r1"))
-        assertEquals(listOf(Destinations.GradeScaleList, Destinations.Rubrics, EditRubricRoute("r1")), sut.backStack.toList())
-        assertEquals(EditRubricRoute("r1"), sut.current)
+    fun current_isTheTopRouteOfTheLitTabOnly() {
+        val classes = listOf(ClassRoute("c1"))
+        assertEquals(rubricsStack.last(), AppNavControllerImpl(stateOf(Destinations.Rubrics, rubricsStack, classes)).current)
+        assertEquals(ClassRoute("c1"), AppNavControllerImpl(stateOf(Destinations.Classes, rubricsStack, classes)).current)
+        assertEquals(Destinations.Classes, AppNavControllerImpl(stateOf(Destinations.Classes, rubricsStack)).current)
+        assertEquals(Destinations.GradeImporter, AppNavControllerImpl(stateOf(Destinations.GradeImporter, rubricsStack, classes)).current)
     }
 
     @Test
-    fun push_pop_replaceTop_pushLandsAboveTheCurrentTab() {
-        val sut = controllerOf(Destinations.GradeScaleList)
-        sut.navigateTopLevel(Destinations.Rubrics)
-        sut.push(CreateRubricRoute)
-        assertEquals(listOf(Destinations.GradeScaleList, Destinations.Rubrics, CreateRubricRoute), sut.backStack.toList())
+    fun selectTab_neverChangesAStack() = Destinations.entries.forEach { from ->
+        Destinations.entries.forEach { to ->
+            val before = stateOf(from, rubricsStack, listOf(AllStudentsRoute))
+            assertChange(before, before.copy(tab = to)) { selectTab(to) }
+        }
     }
 
     @Test
-    fun push_pop_replaceTop_tabSwitchDropsThePushedWizard() {
-        val sut = controllerOf(Destinations.GradeScaleList, Destinations.Rubrics, CreateRubricRoute)
-        sut.navigateTopLevel(Destinations.GradeScaleCalculator)
-        assertEquals(listOf<NavKey>(Destinations.GradeScaleList, Destinations.GradeScaleCalculator), sut.backStack.toList())
+    fun open_goesOnTopOfTheLitTab() {
+        assertChange(
+            before = stateOf(Destinations.Rubrics, rubrics = rubricsStack.take(1), classes = listOf(ClassRoute("c1"))),
+            after = stateOf(Destinations.Rubrics, rubrics = rubricsStack.take(2), classes = listOf(ClassRoute("c1"))),
+        ) { open(EvaluationListRoute("r1")) }
+        assertChange(
+            before = stateOf(Destinations.Classes, rubrics = rubricsStack),
+            after = stateOf(Destinations.Classes, rubrics = rubricsStack, classes = listOf(ClassRoute("c1"))),
+        ) { open(ClassRoute("c1")) }
     }
 
     /** A double tap in one frame gets past the isResumed guard of the screens. */
     @Test
-    fun push_sameTop_addsOnce() {
-        val sut = controllerOf(Destinations.GradeScaleList, Destinations.Classes)
-        sut.push(ClassRoute("c1"))
-        sut.push(ClassRoute("c1"))
-        assertEquals(listOf(Destinations.GradeScaleList, Destinations.Classes, ClassRoute("c1")), sut.backStack.toList())
+    fun open_sameTop_addsOnce() = assertChange(
+        before = stateOf(Destinations.Classes),
+        after = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"))),
+    ) {
+        open(ClassRoute("c1"))
+        open(ClassRoute("c1"))
+    }
+
+    /** Class → evaluation → "Edit class" opens the class again above the evaluation. */
+    @Test
+    fun open_sameRouteFurtherDownOrWithOtherId_isAdded() = assertChange(
+        before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
+        after = stateOf(
+            Destinations.Classes,
+            classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"), ClassRoute("c2")),
+        ),
+    ) {
+        open(ClassRoute("c1"))
+        open(ClassRoute("c2"))
+    }
+
+    /** A second tap in the frame in which the first one already chose the calculator. */
+    @Test
+    fun open_onATabWithoutStack_doesNothing() {
+        listOf(
+            Destinations.GradeScaleList,
+            Destinations.GradeScaleCalculator,
+            Destinations.WeightedGradeCalculator,
+            Destinations.GradeImporter,
+        ).forEach { tab ->
+            val state = stateOf(tab, rubrics = rubricsStack)
+            assertChange(state, state) { open(CreateRubricRoute) }
+        }
     }
 
     @Test
-    fun push_sameRouteWithOtherIdOrFurtherDown_isAdded() {
-        val sut = controllerOf(ClassRoute("c1"))
-        sut.push(EvaluationRoute("e1"))
-        sut.push(ClassRoute("c1"))
-        sut.push(ClassRoute("c2"))
+    fun back_goesUpOneByOneThenToGradesListAndStaysThere() {
+        val sut = AppNavControllerImpl(stateOf(Destinations.Rubrics, rubricsStack))
+        val places = List(rubricsStack.size + 2) {
+            sut.back()
+            sut.current
+        }
         assertEquals(
-            listOf<NavKey>(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"), ClassRoute("c2")),
-            sut.backStack.toList(),
+            rubricsStack.dropLast(1).reversed() + Destinations.Rubrics + Destinations.GradeScaleList + Destinations.GradeScaleList,
+            places,
         )
+    }
+
+    @Test
+    fun back_atEveryTab_goesToGradesListAndKeepsTheOtherStack() {
+        Destinations.entries.filter { it != Destinations.Rubrics }.forEach { tab ->
+            assertChange(stateOf(tab, rubricsStack), stateOf(Destinations.GradeScaleList, rubricsStack)) { back() }
+        }
+        assertChange(
+            before = stateOf(Destinations.Rubrics, classes = listOf(ClassRoute("c1"))),
+            after = stateOf(Destinations.GradeScaleList, classes = listOf(ClassRoute("c1"))),
+        ) { back() }
+    }
+
+    @Test
+    fun close_removesOnlyTheNamedRoute_onTopOrCovered() {
+        rubricsStack.forEach { route ->
+            assertChange(
+                before = stateOf(Destinations.Rubrics, rubricsStack),
+                after = stateOf(Destinations.Rubrics, rubricsStack - route),
+            ) { close(route) }
+        }
+    }
+
+    @Test
+    fun close_reachesAHiddenStackAndLeavesTheLitTab() {
+        assertChange(
+            before = stateOf(Destinations.GradeScaleCalculator, listOf(CreateRubricRoute), listOf(ClassRoute("c1"))),
+            after = stateOf(Destinations.GradeScaleCalculator, classes = listOf(ClassRoute("c1"))),
+        ) { close(CreateRubricRoute) }
+        assertChange(
+            before = stateOf(Destinations.Rubrics, listOf(CreateRubricRoute), listOf(ClassRoute("c1"))),
+            after = stateOf(Destinations.Rubrics, listOf(CreateRubricRoute)),
+        ) { close(ClassRoute("c1")) }
+    }
+
+    /** "Closed" arrives after the user came back: the first answer or the arrow has closed the screen already. */
+    @Test
+    fun close_goneRoute_doesNothing() {
+        assertChange(
+            before = stateOf(Destinations.Rubrics, rubricsStack.take(2)),
+            after = stateOf(Destinations.Rubrics, rubricsStack.take(1)),
+        ) {
+            close(EvaluationListRoute("r1"))
+            close(EvaluationListRoute("r1"))
+        }
+        val other = stateOf(Destinations.Classes, rubricsStack, listOf(ClassRoute("c1")))
+        assertChange(other, other) { close(ClassRoute("c2")) }
+    }
+
+    @Test
+    fun close_routeTwiceInTheStack_removesTheUpperOne() = assertChange(
+        before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"))),
+        after = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
+    ) { close(ClassRoute("c1")) }
+
+    @Test
+    fun close_routeInBothStacks_removesItFromTheLitTab() {
+        val evaluation = listOf(EvaluationRoute("e1"))
+        assertChange(
+            before = stateOf(Destinations.Classes, evaluation, evaluation),
+            after = stateOf(Destinations.Classes, rubrics = evaluation),
+        ) { close(EvaluationRoute("e1")) }
+    }
+
+    @Test
+    fun replace_swapsOnlyTheNamedRoute_onTopCoveredOrHidden() {
+        val covered = listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"))
+        val swapped = listOf(EditRubricRoute("r2"), EvaluationListRoute("r1"))
+        listOf(Destinations.Rubrics, Destinations.Classes, Destinations.GradeScaleList).forEach { tab ->
+            assertChange(stateOf(tab, covered), stateOf(tab, swapped)) { replace(EditRubricRoute("r1"), EditRubricRoute("r2")) }
+            assertChange(stateOf(tab, listOf(CreateRubricRoute)), stateOf(tab, listOf(EditRubricRoute("r1")))) {
+                replace(CreateRubricRoute, EditRubricRoute("r1"))
+            }
+        }
+    }
+
+    @Test
+    fun replace_goneRoute_doesNothing() {
+        val state = stateOf(Destinations.Rubrics, rubricsStack, listOf(ClassRoute("c1")))
+        assertChange(state, state) { replace(CreateRubricRoute, EditRubricRoute("r2")) }
     }
 }

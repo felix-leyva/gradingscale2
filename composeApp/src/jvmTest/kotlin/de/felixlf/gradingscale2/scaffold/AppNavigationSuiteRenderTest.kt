@@ -5,10 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.navigation3.runtime.NavBackStack
-import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
+import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
-import de.felixlf.gradingscale2.navigation.rememberAppNavController
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewOutputResolver
@@ -36,8 +35,8 @@ class AppNavigationSuiteRenderTest {
             renders.forEach { render ->
                 render(render.config) {
                     AppTheme(darkTheme = render.darkTheme) {
-                        val backStack = remember { NavBackStack<NavKey>(Destinations.GradeScaleList, render.selected) }
-                        AppNavigationSuite(rememberAppNavController(backStack)) {
+                        val controller = remember { AppNavControllerImpl(AppNavState.Start.copy(tab = render.selected)) }
+                        AppNavigationSuite(controller) {
                             Box(Modifier.fillMaxSize()) { Text("content") }
                         }
                     }

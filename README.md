@@ -103,52 +103,46 @@ Top-level navigation and adaptive chrome live in `:composeApp`, decoupled from f
 - **`PersistentScaffold` & `ScaffoldState`**: Each destination wraps its content in `PersistentScaffold`, combining Navigation 3's `LocalNavAnimatedContentScope` with `SharedTransitionScope` (via `AppState`) for shared element transitions.
 
 ```kotlin
-// :composeApp MainNavHost.kt
+// :composeApp NavSavedStateConfiguration.kt (shortened)
 internal val navSavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Destinations::class)
+            subclass(EditRubricRoute::class)
+            // ... every other route
         }
     }
 }
 
+// :composeApp MainNavHost.kt (shortened)
+val state = appNavController.state
+val entryProvider = remember(appNavController) { navEntryProvider(appNavController) }
+
+// One list of screens per stack, always composed: a hidden stack keeps its ViewModels and saved state
+val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithoutStack, entryProvider)
+val rubricsEntries = rememberStackEntries(Destinations.Rubrics, state.rubrics, entryProvider)
+val classesEntries = rememberStackEntries(Destinations.Classes, state.classes, entryProvider)
+
 NavDisplay(
-    backStack = appNavController.backStack,
-    entryDecorators = listOf(
-        rememberSaveableStateHolderNavEntryDecorator(),
-        rememberViewModelStoreNavEntryDecorator(),
-    ),
-    entryProvider = entryProvider {
-        entry<Destinations> { destination ->
-            when (destination) {
-                Destinations.GradeScaleList -> {
-                    val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
-                    PersistentScaffold { gradeScalesEntry(Modifier.padding(it)) }
-                }
-
-                Destinations.GradeScaleCalculator -> {
-                    val calculatorEntry = koinInject<CalculatorScreenEntry>()
-                    PersistentScaffold { calculatorEntry(Modifier.padding(it)) }
-                }
-
-                Destinations.WeightedGradeCalculator -> {
-                    val weightedCalculatorEntry = koinInject<WeightedCalculatorScreenEntry>()
-                    PersistentScaffold { weightedCalculatorEntry(Modifier.padding(it)) }
-                }
-
-                Destinations.GradeImporter -> {
-                    val importerEntry = koinInject<ImporterScreenEntry>()
-                    PersistentScaffold { importerEntry(Modifier.padding(it)) }
-                }
-            }
-        }
+    entries = gradeScaleListEntries + when (state.tab) {
+        Destinations.Rubrics -> rubricsEntries
+        Destinations.Classes -> classesEntries
+        else -> emptyList()
     },
+    onBack = appNavController::back,
 )
+
+// :composeApp NavEntryProvider.kt (shortened)
+internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> NavEntry<NavKey> = entryProvider {
+    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController) }
+    entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
+    // ... every other route
+}
 ```
 
 **Key Features:**
 - **Shared Element Transitions**: Smooth animations between screens using `SharedTransitionScope` (`AppState`)
-- **State Persistence**: Saveable back stack and entry-scoped `ViewModelStore` across destinations
+- **State Persistence**: One saveable `AppNavState` with a back stack each for Rubrics and Classes, and an entry-scoped `ViewModelStore` for every screen
 - **Adaptive Components**: Automatically switches between bottom bar and navigation rail based on window size class
 - **Strict Feature Isolation**: `:composeApp` depends only on `:feature:*:api` `*ScreenEntry` contracts inside `MainNavHost`
 
