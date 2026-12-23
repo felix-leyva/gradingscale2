@@ -6,6 +6,9 @@ import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 internal sealed interface EditorEffect {
     data object Save : EditorEffect
 
+    /** Writes the copy that is not saved yet, if any; nothing waits for it. */
+    data object SaveNow : EditorEffect
+
     data class AnnounceScaleChange(
         val gradeScaleName: String,
         val previousGradeScaleId: String?,

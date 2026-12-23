@@ -149,6 +149,20 @@ class RubricDraftTest {
         assertEquals(draft.rubric.descriptors, updated.rubric.descriptors)
     }
 
+    /** The scale was switched while the new one had no levels, so the texts still sit on the previous scale's grades. */
+    @Test
+    fun withLevels_previousScale_mapsFromItsLevels() {
+        val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "grade ${index + 1}") }
+        val suggested = presetFour.copy(suggestedForScaleId = nds.id)
+        val switched = draftWith(descriptors = texts).withGradeScale(nds, previousScale = null)
+
+        val mapped = switched.withLevels(suggested, nds, previousScale = grundschule)
+
+        val customTexts = mapped.rubric.descriptors.filter { it.levelKey.startsWith("L") }.map { it.levelKey to it.text }
+        assertEquals(listOf("L1" to "grade 2", "L2" to "grade 4", "L3" to "grade 5", "L4" to "grade 6"), customTexts)
+        assertEquals(texts, switched.withLevels(suggested, nds).rubric.descriptors)
+    }
+
     // endregion
 
     // region withGradeScale

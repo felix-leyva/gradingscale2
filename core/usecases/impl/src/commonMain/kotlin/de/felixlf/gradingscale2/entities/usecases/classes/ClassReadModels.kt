@@ -6,8 +6,8 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
-import de.felixlf.gradingscale2.entities.rubric.RosterOrder
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationProgress
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -35,17 +35,15 @@ internal object ClassReadModels {
         classes: ImmutableList<SchoolClass>,
     ): ImmutableList<StudentWithClasses> = StudentClassIndex.studentsWithClasses(studentsOf(schoolClass, students), classes)
 
-    /**
-     * Completed = roster students whose status is Complete; null without results, so no wrong "0 of 6" (OQ-8). The roster
-     * counts what the evaluation lists.
-     */
-    fun classEvaluation(evaluation: Evaluation, rubrics: ImmutableList<Rubric>, results: EvaluationResults?): ClassEvaluation =
-        ClassEvaluation(
-            evaluation = evaluation,
-            rubricName = rubricName(rubrics, evaluation.rubricId),
-            completedCount = results?.studentResults?.count { StudentGradingStatus.of(it.result) is StudentGradingStatus.Complete },
-            rosterCount = RosterOrder.of(evaluation.students, results?.gradedStudentIds).size,
-        )
+    fun classEvaluations(progress: ImmutableList<EvaluationProgress>): ImmutableList<ClassEvaluation> =
+        progress.map {
+            ClassEvaluation(
+                evaluation = it.evaluation,
+                rubricName = it.rubricName,
+                completedCount = it.doneCount,
+                rosterCount = it.studentCount,
+            )
+        }.toImmutableList()
 
     /** Evaluations whose roster lists the student: leavers (leftClass) and archived classes included (§5.2, §5.5). */
     fun evaluationsOfStudent(evaluations: ImmutableList<Evaluation>, studentId: String): ImmutableList<Evaluation> =

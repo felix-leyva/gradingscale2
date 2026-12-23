@@ -128,6 +128,7 @@ class EditRubricSessionReducerTest {
             EditRubricCommand.SelectGradeScale(kmk.id),
             EditRubricCommand.Duplicate("again"),
             EditRubricCommand.UseForEvaluation,
+            EditRubricCommand.SaveNow,
             EditRubricCommand.Back,
         ).forEach { command ->
             val result = reducer.reduce(busy, command, context())
@@ -154,6 +155,14 @@ class EditRubricSessionReducerTest {
         val use = reducer.reduce(session(), EditRubricCommand.UseForEvaluation, context())
         assertTrue(use.session.isBusy)
         assertEquals(persistentListOf<EditorEffect>(EditorEffect.OpenEvaluation), use.effects)
+    }
+
+    @Test
+    fun reducer_saveNowOnlyWrites() {
+        val start = session().copy(leaveFailed = true)
+        val result = reducer.reduce(start, EditRubricCommand.SaveNow, context())
+        assertSame(start, result.session)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.SaveNow), result.effects)
     }
 
     @Test

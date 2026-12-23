@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.wizard
 
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import kotlinx.collections.immutable.ImmutableList
 
@@ -18,14 +19,13 @@ internal object CreateRubricSessionReducer {
         if (session.isSaving) return ReduceResult(session)
         return when (command) {
             is CreateRubricCommand.SetName ->
-                session.editDraft { it.withBasics(name = command.name, subject = it.rubric.subject.orEmpty()) }
+                session.editDraft(effectiveScale) { it.withBasics(name = command.name, subject = it.rubric.subject.orEmpty()) }
             is CreateRubricCommand.SetSubject ->
-                session.editDraft { it.withBasics(name = it.rubric.name, subject = command.subject) }
+                session.editDraft(effectiveScale) { it.withBasics(name = it.rubric.name, subject = command.subject) }
             is CreateRubricCommand.SelectGradeScale -> selectGradeScale(session, command.gradeScaleId, scales, effectiveScale)
-            is CreateRubricCommand.UpdateCriteria -> session.editDraft { it.withCriteria(command.criteria) }
-            is CreateRubricCommand.UpdateLevels ->
-                effectiveScale?.let { scale -> session.editDraft { it.withLevels(command.levels, scale) } } ?: ReduceResult(session)
-            is CreateRubricCommand.EditDescriptor -> session.editDraft { it.withDescriptorEdit(command.edit) }
+            is CreateRubricCommand.UpdateCriteria -> session.editDraft(effectiveScale) { it.withCriteria(command.criteria) }
+            is CreateRubricCommand.UpdateLevels -> updateLevels(session, command.levels, effectiveScale)
+            is CreateRubricCommand.EditDescriptor -> session.editDraft(effectiveScale) { it.withDescriptorEdit(command.edit) }
             CreateRubricCommand.Next -> next(session, effectiveScale)
             CreateRubricCommand.Back -> back(session)
             is CreateRubricCommand.GoToStep -> goToStep(session, command.step, effectiveScale)
@@ -37,8 +37,15 @@ internal object CreateRubricSessionReducer {
         }
     }
 
-    private fun CreateRubricSession.editDraft(edit: (RubricDraft) -> RubricDraft): ReduceResult =
-        ReduceResult(copy(draft = edit(draft)))
+    /** The scales were loaded or changed. A deleted own scale leads back to step 1, where another one is chosen. */
+    fun reduceScales(session: CreateRubricSession, source: GradeScaleSource): CreateRubricSession {
+        val scale = GradeScaleResolver.resolve(source.scales, session.ownScaleId, session.fixedScale, source.lastSelectedId)
+        val isOwnScaleDeleted = scale == null && session.ownScaleId != null
+        return if (isOwnScaleDeleted) session.copy(step = WizardStep.Basics) else session.withFixedScale(scale)
+    }
+
+    private fun CreateRubricSession.editDraft(scale: GradeScale?, edit: (RubricDraft) -> RubricDraft): ReduceResult =
+        ReduceResult(copy(draft = edit(draft)).withFixedScale(scale))
 
     private fun selectGradeScale(
         session: CreateRubricSession,
@@ -47,8 +54,19 @@ internal object CreateRubricSessionReducer {
         effectiveScale: GradeScale?,
     ): ReduceResult {
         val selected = scales.firstOrNull { it.id == gradeScaleId } ?: return ReduceResult(session)
-        return session.editDraft { it.withGradeScale(selected, previousScale = effectiveScale) }
+        val previous = session.carryOverFrom ?: effectiveScale ?: session.fixedScale
+        return session.editDraft(selected) { it.withGradeScale(selected, previousScale = previous) }.carryingOver(previous, selected)
     }
+
+    private fun updateLevels(session: CreateRubricSession, levels: LevelsDraft, effectiveScale: GradeScale?): ReduceResult {
+        val scale = effectiveScale ?: return ReduceResult(session)
+        return session.editDraft(scale) { it.withLevels(levels, scale, previousScale = session.carryOverFrom ?: scale) }
+            .carryingOver(session.carryOverFrom, scale)
+    }
+
+    /** Remembers [previous] only while [scale] waits for its suggested levels: until then nothing can be carried over. */
+    private fun ReduceResult.carryingOver(previous: GradeScale?, scale: GradeScale): ReduceResult =
+        copy(session = session.copy(carryOverFrom = previous.takeIf { session.draft.levels.needsSuggestion(scale) }))
 
     /** Review with levels made invalid by a later scale change jumps back to Levels instead of saving. */
     private fun next(session: CreateRubricSession, effectiveScale: GradeScale?): ReduceResult {

@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.features.rubric.components.share.GradeSharePrevi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 
 /** The board's "Oral exam, year 9" on the shipped scales, for previews and renders only. */
@@ -79,6 +80,12 @@ internal object WizardPreviewData {
         )
         return CreateRubricUIStateBuilder.build(session, scales, lastSelectedId = null)
     }
+
+    /** The rubric was written for Grundschule, which no longer exists. */
+    fun scaleDeleted(): CreateRubricUIState = state(
+        step = WizardStep.Basics,
+        scales = scales.filterNot { it.id == LevelsPreviewData.grundschule.id }.toImmutableList(),
+    )
 
     private fun boardDescriptors(draft: RubricDraft, gradeScale: GradeScale, complete: Boolean): PersistentList<Descriptor> {
         val levels = draft.activeLevels(gradeScale)
