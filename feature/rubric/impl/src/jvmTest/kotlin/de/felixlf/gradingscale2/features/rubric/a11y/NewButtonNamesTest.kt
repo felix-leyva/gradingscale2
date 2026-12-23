@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_new
 import de.felixlf.gradingscale2.core.ui.resources.rubric_list_new
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
+import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListCallbacks
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListContent
 import de.felixlf.gradingscale2.features.rubric.list.RubricListContent
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -34,10 +35,7 @@ class NewButtonNamesTest {
             uiState = EvaluationListUIState(isLoading = false),
             layout = AdaptiveLayout.Phone,
             snackbarHostState = remember { SnackbarHostState() },
-            onBack = {},
-            onNewEvaluation = {},
-            onOpen = {},
-            onEdit = {},
+            callbacks = EvaluationListCallbacks(),
         )
     }
 

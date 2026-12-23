@@ -28,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Board 66: the whole dialog scrolls when the window is too short for it. */
 @Composable
 internal fun NewEvaluationDesktopForm(
-    rubricName: String,
+    rubricName: String?,
     canStart: Boolean,
     onStartGrading: () -> Unit,
     onClose: () -> Unit,

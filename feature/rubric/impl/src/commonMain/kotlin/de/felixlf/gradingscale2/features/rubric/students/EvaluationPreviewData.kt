@@ -1,8 +1,13 @@
 package de.felixlf.gradingscale2.features.rubric.students
 
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationFilter
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationFilterOption
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationGroup
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListItem
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListSection
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
+import de.felixlf.gradingscale2.entities.features.rubric.students.NextStudent
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.PointedGrade
@@ -73,15 +78,78 @@ internal object EvaluationPreviewData {
 
     val evaluationMissing = EvaluationUIState(isLoading = false, isMissing = true)
 
-    val listItems: ImmutableList<EvaluationListItem> = persistentListOf(
-        EvaluationListItem("e1", "Spanish oral exam", "9b", studentCount = 6, doneCount = 2, firstStudentId = "s1"),
-        EvaluationListItem("e2", "", "9c", studentCount = 0, doneCount = 0, firstStudentId = null),
-        EvaluationListItem("e3", "Presentation, second term", "", studentCount = 1, doneCount = 1, firstStudentId = "s9"),
-        EvaluationListItem("e4", "Oral exam retake", "10a", studentCount = 4, doneCount = null, firstStudentId = "s10"),
+    /** Every student finished. */
+    val allDone = evaluation(students = persistentListOf(students[0], students[2]))
+
+    /** The grading scale is gone. */
+    val unavailable = evaluation(students = students.map { it.copy(status = null) }.toImmutableList())
+
+    private fun item(id: String, name: String, className: String, group: EvaluationGroup, students: Int, done: Int?, next: String?) =
+        EvaluationListItem(
+            id = id,
+            name = name,
+            className = className,
+            group = group,
+            studentCount = students,
+            doneCount = done,
+            nextStudent = next?.let { NextStudent("next-$id", it) },
+        )
+
+    /** Every row once; "Oral exam retake" has unknown progress. */
+    val listSections: ImmutableList<EvaluationListSection> = persistentListOf(
+        EvaluationListSection(
+            EvaluationGroup.InProgress,
+            persistentListOf(
+                item("e1", "Term 1 oral", "9b", EvaluationGroup.InProgress, students = 11, done = 4, next = "Jonas Weber"),
+                item("e4", "Oral exam retake", "10a", EvaluationGroup.InProgress, students = 4, done = null, next = null),
+            ),
+        ),
+        EvaluationListSection(
+            EvaluationGroup.NotStarted,
+            persistentListOf(
+                item("e5", "Term 1 oral", "9a", EvaluationGroup.NotStarted, students = 7, done = 0, next = "Clara Neumann"),
+                item(
+                    "e6",
+                    "Presentation of the reading project, second term",
+                    LONG_CLASS_NAME,
+                    EvaluationGroup.NotStarted,
+                    students = 1,
+                    done = 0,
+                    next = "Mia Koch",
+                ),
+                item("e2", "", "9c", EvaluationGroup.NotStarted, students = 0, done = 0, next = null),
+            ),
+        ),
+        EvaluationListSection(
+            EvaluationGroup.Done,
+            persistentListOf(item("e3", "Vocabulary test", "9b", EvaluationGroup.Done, students = 11, done = 11, next = null)),
+        ),
     )
 
-    fun list(items: ImmutableList<EvaluationListItem> = listItems) =
-        EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9", items = items)
+    private fun filterOptions(selected: Int, hasArchived: Boolean, classNames: List<String>): ImmutableList<EvaluationFilterOption> =
+        (
+            listOf(EvaluationFilterOption(EvaluationFilter.All)) +
+                classNames.map { EvaluationFilterOption(EvaluationFilter.OfClass("class-$it"), it) } +
+                if (hasArchived) listOf(EvaluationFilterOption(EvaluationFilter.Archived)) else emptyList()
+            ).mapIndexed { index, option -> option.copy(isSelected = index == selected) }.toImmutableList()
+
+    val manyFilterOptions: ImmutableList<EvaluationFilterOption> = filterOptions(
+        selected = 0,
+        hasArchived = true,
+        classNames = listOf("5a", "5c", "6a", "6b", "7a", "7c", "8a", "9a", "9b", "9c", "10a", "", LONG_CLASS_NAME, "Spanish club"),
+    )
+
+    fun list(
+        sections: ImmutableList<EvaluationListSection> = listSections,
+        filterOptions: ImmutableList<EvaluationFilterOption> = filterOptions(0, hasArchived = false, listOf("9a", "9b", "9c", "10a")),
+    ) = EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9", sections = sections, filterOptions = filterOptions)
+
+    val listEmpty = EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9")
+
+    val listOnlyArchived = list(persistentListOf(), filterOptions(0, hasArchived = true, emptyList()))
+
+    /** "Archived" is chosen. */
+    val listArchived = list(persistentListOf(listSections.last()), filterOptions(3, hasArchived = true, listOf("9a", "9b")))
 
     val listMissing = EvaluationListUIState(isLoading = false, isMissing = true)
 }

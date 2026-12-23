@@ -8,11 +8,13 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_delete_title
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationDetailsContent
+import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListCallbacks
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListContent
 import de.felixlf.gradingscale2.features.rubric.list.RubricListContent
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationCallbacks
@@ -35,6 +37,9 @@ private val rubricList = RubricListUIState(
 internal fun rubricA11yEvaluationScreens(): List<RubricA11yScreen> = listOf(
     RubricA11yScreen.phone("rubric-list") { RubricListContent(uiState = rubricList, onCreateRubric = {}, onOpenRubric = {}) },
     RubricA11yScreen.phone("evaluation-list-phone") { EvaluationList(CriteriaTreeLayout.Phone) },
+    RubricA11yScreen.phone("evaluation-list-phone-archived") {
+        EvaluationList(CriteriaTreeLayout.Phone, EvaluationPreviewData.listArchived)
+    },
     RubricA11yScreen.desktop("evaluation-list-desktop") { EvaluationList(CriteriaTreeLayout.Desktop) },
     RubricA11yScreen.phone("evaluation-details-sheet", RubricA11yFrame.PhoneSheet) { EvaluationDetails(CriteriaTreeLayout.Phone) },
     RubricA11yScreen.phone("evaluation-delete-sheet", RubricA11yFrame.PhoneSheet) { DeleteEvaluation(CriteriaTreeLayout.Phone) },
@@ -50,6 +55,8 @@ private fun studentScreens(layout: CriteriaTreeLayout): List<RubricA11yScreen> =
         students("-empty", layout, evaluation(students = persistentListOf())),
         students("-long-class-name", layout, evaluation(className = LONG_CLASS_NAME)),
         students("-class-unnamed", layout, evaluation(className = "")),
+        students("-all-done", layout, allDone),
+        students("-unavailable", layout, unavailable),
         students("-leavers", layout, withLeavers()),
         students("-leavers-long-class-name", layout, withLeavers(className = LONG_CLASS_NAME)),
         students("-leavers-class-unnamed", layout, withLeavers(className = "")),
@@ -64,15 +71,12 @@ private fun students(state: String, layout: CriteriaTreeLayout, uiState: Evaluat
 }
 
 @Composable
-private fun EvaluationList(layout: CriteriaTreeLayout) {
+private fun EvaluationList(layout: CriteriaTreeLayout, uiState: EvaluationListUIState = EvaluationPreviewData.list()) {
     EvaluationListContent(
-        uiState = EvaluationPreviewData.list(),
+        uiState = uiState,
         layout = layout,
         snackbarHostState = remember { SnackbarHostState() },
-        onBack = {},
-        onNewEvaluation = {},
-        onOpen = {},
-        onEdit = {},
+        callbacks = EvaluationListCallbacks(),
     )
 }
 

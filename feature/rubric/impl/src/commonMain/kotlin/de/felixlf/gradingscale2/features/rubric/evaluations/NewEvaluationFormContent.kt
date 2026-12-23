@@ -10,38 +10,36 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_field
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_name_placeholder
-import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationClassOption
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextFieldContent
-import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Body of "New evaluation" (boards 60 / 66): name, class and why students are not asked for. [nameState] and the choice
- * live in the host, so they survive the switch to New class and back. [selectedClassId] may name a class the options do
- * not hold yet (just created), so "Start grading" asks only for an id and [canCreate] (EvaluationListUIState). A blank
+ * Body of "New evaluation" (boards 60 / 66): name, the rubric when the form is not for one, class and why students are
+ * not asked for. [nameState] and the choices live in the host, so they survive the switch to New class and back. A blank
  * name is allowed and marked in the list.
  */
 @Composable
 internal fun NewEvaluationFormContent(
     nameState: TextFieldState,
-    rubricName: String,
-    classOptions: ImmutableList<EvaluationClassOption>,
+    uiState: NewEvaluationUIState,
+    selectedRubricId: String?,
     selectedClassId: String?,
     layout: AdaptiveLayout,
-    canCreate: Boolean,
-    isNewClassEnabled: Boolean,
-    isClassMenuExpanded: Boolean,
-    onClassMenuExpandedChange: (Boolean) -> Unit,
+    openMenu: NewEvaluationMenu?,
+    onOpenMenuChange: (NewEvaluationMenu?) -> Unit,
+    onSelectRubric: (rubricId: String) -> Unit,
     onSelectClass: (classId: String) -> Unit,
     onNewClass: () -> Unit,
     onStartGrading: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canStart = selectedClassId != null && canCreate
+    val rubricName = uiState.fixedRubric?.name
+    val canStart = uiState.canCreate(chosenRubricId = selectedRubricId, classId = selectedClassId)
     val fields: @Composable () -> Unit = {
         LabeledTextFieldContent(
             state = nameState,
@@ -49,20 +47,29 @@ internal fun NewEvaluationFormContent(
             placeholder = stringResource(Res.string.rubric_evaluation_name_placeholder),
             containerColor = MaterialTheme.rubricColors.raisedCard,
         )
+        if (!uiState.isRubricFixed) {
+            RubricDropdown(
+                options = uiState.rubricOptions,
+                selectedRubricId = selectedRubricId,
+                isExpanded = openMenu == NewEvaluationMenu.Rubric,
+                onExpandedChange = { isOpen -> onOpenMenuChange(NewEvaluationMenu.Rubric.takeIf { isOpen }) },
+                onSelect = onSelectRubric,
+            )
+        }
         when (layout) {
             AdaptiveLayout.Phone -> EvaluationClassCards(
-                options = classOptions,
+                options = uiState.classOptions,
                 selectedClassId = selectedClassId,
-                isNewClassEnabled = isNewClassEnabled,
+                isNewClassEnabled = uiState.isNewClassEnabled,
                 onSelect = onSelectClass,
                 onNewClass = onNewClass,
             )
             AdaptiveLayout.Desktop -> EvaluationClassDropdown(
-                options = classOptions,
+                options = uiState.classOptions,
                 selectedClassId = selectedClassId,
-                isExpanded = isClassMenuExpanded,
-                isNewClassEnabled = isNewClassEnabled,
-                onExpandedChange = onClassMenuExpandedChange,
+                isExpanded = openMenu == NewEvaluationMenu.Class,
+                isNewClassEnabled = uiState.isNewClassEnabled,
+                onExpandedChange = { isOpen -> onOpenMenuChange(NewEvaluationMenu.Class.takeIf { isOpen }) },
                 onSelect = onSelectClass,
                 onNewClass = onNewClass,
             )
@@ -79,23 +86,22 @@ internal fun NewEvaluationFormContent(
 private fun NewEvaluationFormPreview(
     darkTheme: Boolean,
     layout: AdaptiveLayout,
-    options: ImmutableList<EvaluationClassOption> = NewEvaluationPreviewData.boardClasses,
+    uiState: NewEvaluationUIState = NewEvaluationPreviewData.fixedRubric(),
+    selectedRubricId: String? = null,
     selectedClassId: String? = "9b",
     name: String = "Spanish oral exam",
-    isCreating: Boolean = false,
 ) = AppTheme(darkTheme = darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(color = if (layout == AdaptiveLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
         NewEvaluationFormContent(
             nameState = rememberTextFieldState(name),
-            rubricName = NewEvaluationPreviewData.RUBRIC_NAME,
-            classOptions = options,
+            uiState = uiState,
+            selectedRubricId = selectedRubricId,
             selectedClassId = selectedClassId,
             layout = layout,
-            canCreate = !isCreating,
-            isNewClassEnabled = !isCreating,
-            isClassMenuExpanded = false,
-            onClassMenuExpandedChange = {},
+            openMenu = null,
+            onOpenMenuChange = {},
+            onSelectRubric = {},
             onSelectClass = {},
             onNewClass = {},
             onStartGrading = {},
@@ -114,20 +120,28 @@ private fun NewEvaluationFormPhoneDarkPreview() = NewEvaluationFormPreview(darkT
 
 @Preview(widthDp = 390, heightDp = 640)
 @Composable
-private fun NewEvaluationFormPhoneNothingChosenPreview() =
-    NewEvaluationFormPreview(darkTheme = false, layout = AdaptiveLayout.Phone, selectedClassId = null, name = "")
+private fun NewEvaluationFormPhoneNothingChosenPreview() = NewEvaluationFormPreview(
+    darkTheme = false,
+    layout = AdaptiveLayout.Phone,
+    uiState = NewEvaluationPreviewData.freeRubric(),
+    selectedClassId = null,
+    name = "",
+)
 
 @Preview(widthDp = 390, heightDp = 640)
 @Composable
-private fun NewEvaluationFormPhoneCreatingPreview() =
-    NewEvaluationFormPreview(darkTheme = false, layout = AdaptiveLayout.Phone, isCreating = true)
+private fun NewEvaluationFormPhoneCreatingPreview() = NewEvaluationFormPreview(
+    darkTheme = false,
+    layout = AdaptiveLayout.Phone,
+    uiState = NewEvaluationPreviewData.fixedRubric().copy(isCreating = true),
+)
 
 @Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
 @Composable
 private fun NewEvaluationFormPhoneHugeFontPreview() = NewEvaluationFormPreview(
     darkTheme = false,
     layout = AdaptiveLayout.Phone,
-    options = NewEvaluationPreviewData.markedClasses,
+    uiState = NewEvaluationPreviewData.fixedRubric(NewEvaluationPreviewData.markedClasses),
     selectedClassId = NewEvaluationPreviewData.LONG_NAME,
 )
 
@@ -137,4 +151,9 @@ private fun NewEvaluationFormDesktopLightPreview() = NewEvaluationFormPreview(da
 
 @Preview(widthDp = 560)
 @Composable
-private fun NewEvaluationFormDesktopDarkPreview() = NewEvaluationFormPreview(darkTheme = true, layout = AdaptiveLayout.Desktop)
+private fun NewEvaluationFormDesktopDarkPreview() = NewEvaluationFormPreview(
+    darkTheme = true,
+    layout = AdaptiveLayout.Desktop,
+    uiState = NewEvaluationPreviewData.freeRubric(),
+    selectedRubricId = NewEvaluationPreviewData.rubrics.first().rubricId,
+)

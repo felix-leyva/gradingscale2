@@ -34,12 +34,17 @@ import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCas
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationProgress
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
+import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
@@ -63,7 +68,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     val schoolClass = MutableStateFlow(SchoolClass(id = CLASS_ID, name = "9b", studentIds = students.map { it.id }.toPersistentList()))
 
     private val rubric = Rubric(
-        id = "r1",
+        id = RUBRIC_ID,
         name = "Oral exam",
         gradeScaleId = TestGradeScales.first.id,
         criteria = persistentListOf(Criterion(id = "c1", name = "Fluency", weight = 1.0)),
@@ -99,6 +104,16 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         evaluations = persistentListOf(ClassEvaluation(evaluationOf(stored), rubric.name, completedCount = 0)),
     )
 
+    private fun progressOf(evaluation: Evaluation) = EvaluationProgress(
+        evaluation = evaluation,
+        rubricName = rubric.name,
+        isClassArchived = false,
+        studentCount = evaluation.students.size,
+        doneCount = 0,
+        hasGrades = false,
+        nextStudentId = evaluation.students.firstOrNull()?.student?.id,
+    )
+
     private val storedData = module {
         single { SnackbarHostState() }
         single<DispatcherProvider> { MainDispatchers }
@@ -121,6 +136,10 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
 
         single { GetEvaluationUseCase { schoolClass.map(::evaluationOf) } }
         single { GetEvaluationResultsUseCase { schoolClass.map { resultsOf(evaluationOf(it)) } } }
+        single { GetEvaluationProgressUseCase { schoolClass.map { persistentListOf(progressOf(evaluationOf(it))) } } }
+        single { GetRubricUseCase { flowOf(rubric) } }
+        single { GetRubricsUseCase { flowOf(persistentListOf(rubric)) } }
+        single { UpsertEvaluationUseCase { None } }
         single { RenameEvaluationUseCase { _, _ -> None } }
         single { DeleteEvaluationUseCase { None } }
         single { SetCriterionGradeUseCase { None } }
@@ -134,6 +153,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     val modules = listOf(classesFeatureModule, rubricFeatureModule, storedData)
 
     companion object {
+        const val RUBRIC_ID = "r1"
         const val CLASS_ID = "c1"
         const val EVALUATION_ID = "e1"
         const val EVALUATION_NAME = "Term 1 oral"

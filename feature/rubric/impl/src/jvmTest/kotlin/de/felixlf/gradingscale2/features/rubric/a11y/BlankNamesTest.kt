@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.MissingDescripto
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.ReviewSummary
 import de.felixlf.gradingscale2.features.rubric.components.levels.CustomLevelRowItem
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewData
+import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListCallbacks
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListContent
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationTitle
 import de.felixlf.gradingscale2.features.rubric.grading.desktop.GradingDesktopPreviewData
@@ -90,10 +91,7 @@ class BlankNamesTest {
             uiState = EvaluationPreviewData.list().copy(rubricName = " "),
             layout = AdaptiveLayout.Phone,
             snackbarHostState = remember { SnackbarHostState() },
-            onBack = {},
-            onNewEvaluation = {},
-            onOpen = {},
-            onEdit = {},
+            callbacks = EvaluationListCallbacks(),
         )
     }) { onNodeWithText("Rubric “Name missing”").assertIsDisplayed() }
 

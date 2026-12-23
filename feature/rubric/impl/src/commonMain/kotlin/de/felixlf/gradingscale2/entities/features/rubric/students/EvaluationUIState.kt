@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.rubric.students
 
+import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -21,8 +22,20 @@ internal data class EvaluationUIState(
 
     /** null while any status is unknown (rubric or scale missing): "0 of 6 done" would be wrong, so only the count shows. */
     val doneCount: Int? = students.takeIf { list -> list.none { it.status == null } }?.count { it.isDone }
-    val firstStudentId: String? = students.firstOrNull()?.studentId
-    val canStartGrading: Boolean = firstStudentId != null && !isBusy
+
+    /** The rubric or its scale is gone: grading could only say so. */
+    val isUnavailable: Boolean = students.any { it.status == null }
+
+    /** The same student as "Start" / "Continue" in the list; null = all are done, nobody is there, or [isUnavailable]. */
+    val nextStudent: NextStudent? = students
+        .takeUnless { isUnavailable }
+        ?.firstOrNull { !it.isDone }
+        ?.let { NextStudent(studentId = it.studentId, name = it.name) }
+    val isStarted: Boolean = students.any { it.isDone || it.status is StudentGradingStatus.InProgress }
+
+    /** Without students it stays, switched off: it says what comes next. */
+    val showsGradingButton: Boolean = students.isEmpty() || nextStudent != null
+    val canStartGrading: Boolean = nextStudent != null && !isBusy
 
     companion object {
         val Loading = EvaluationUIState(isLoading = true)

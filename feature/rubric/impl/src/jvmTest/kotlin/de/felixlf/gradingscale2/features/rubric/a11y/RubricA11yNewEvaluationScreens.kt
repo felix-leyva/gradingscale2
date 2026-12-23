@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationClassOption
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationClassMenuItems
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationFormContent
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationPreviewData
@@ -39,6 +40,11 @@ internal fun rubricA11yNewEvaluationScreens(): List<RubricA11yScreen> = with(New
         desktop("name-missing", markedClasses, selectedClassId = UNNAMED_ID),
         desktop("long-name", markedClasses, selectedClassId = LONG_NAME),
         desktop("full-roster", manyClasses, selectedClassId = "Orchestra"),
+        RubricA11yScreen.phone("new-evaluation-sheet-free-rubric", RubricA11yFrame.PhoneSheet) { FreeRubricForm(AdaptiveLayout.Phone) },
+        RubricA11yScreen.desktopDialog(
+            "new-evaluation-dialog-free-rubric",
+            maxWidthDp = DIALOG_WIDTH,
+        ) { FreeRubricForm(AdaptiveLayout.Desktop) },
         menu("", isNewClassEnabled = true),
         menu("-creating", isNewClassEnabled = false),
     )
@@ -52,7 +58,13 @@ private fun phone(
     isCreating: Boolean = false,
 ) =
     RubricA11yScreen.phone("new-evaluation-sheet-$state", RubricA11yFrame.PhoneSheet) {
-        NewEvaluationForm(AdaptiveLayout.Phone, options, selectedClassId, name, isCreating)
+        NewEvaluationForm(
+            layout = AdaptiveLayout.Phone,
+            uiState = NewEvaluationPreviewData.fixedRubric(options).copy(isCreating = isCreating),
+            selectedRubricId = null,
+            selectedClassId = selectedClassId,
+            name = name,
+        )
     }
 
 private fun desktop(
@@ -62,7 +74,13 @@ private fun desktop(
     name: String = "Spanish oral exam",
 ) =
     RubricA11yScreen.desktopDialog("new-evaluation-dialog-$state", maxWidthDp = DIALOG_WIDTH) {
-        NewEvaluationForm(AdaptiveLayout.Desktop, options, selectedClassId, name)
+        NewEvaluationForm(
+            layout = AdaptiveLayout.Desktop,
+            uiState = NewEvaluationPreviewData.fixedRubric(options),
+            selectedRubricId = null,
+            selectedClassId = selectedClassId,
+            name = name,
+        )
     }
 
 private fun menu(state: String, isNewClassEnabled: Boolean) =
@@ -73,24 +91,32 @@ private fun menu(state: String, isNewClassEnabled: Boolean) =
 @Composable
 private fun NewEvaluationForm(
     layout: AdaptiveLayout,
-    options: ImmutableList<EvaluationClassOption>,
+    uiState: NewEvaluationUIState,
+    selectedRubricId: String?,
     selectedClassId: String?,
     name: String,
-    isCreating: Boolean = false,
 ) = NewEvaluationFormContent(
     nameState = rememberTextFieldState(name),
-    rubricName = NewEvaluationPreviewData.RUBRIC_NAME,
-    classOptions = options,
+    uiState = uiState,
+    selectedRubricId = selectedRubricId,
     selectedClassId = selectedClassId,
     layout = layout,
-    canCreate = !isCreating,
-    isNewClassEnabled = !isCreating,
-    isClassMenuExpanded = false,
-    onClassMenuExpandedChange = {},
+    openMenu = null,
+    onOpenMenuChange = {},
+    onSelectRubric = {},
     onSelectClass = {},
     onNewClass = {},
     onStartGrading = {},
     onClose = {},
+)
+
+@Composable
+private fun FreeRubricForm(layout: AdaptiveLayout) = NewEvaluationForm(
+    layout = layout,
+    uiState = NewEvaluationPreviewData.freeRubric(),
+    selectedRubricId = NewEvaluationPreviewData.rubrics.last().rubricId,
+    selectedClassId = "9b",
+    name = "Spanish oral exam",
 )
 
 /** The menu's rows on a menu surface as wide as the field: the popup itself does not render headlessly. */

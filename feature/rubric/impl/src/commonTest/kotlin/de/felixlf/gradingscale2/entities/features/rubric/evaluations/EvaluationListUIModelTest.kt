@@ -1,36 +1,23 @@
 package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 
 import app.cash.turbine.test
-import arrow.core.None
-import arrow.core.Option
-import arrow.core.Some
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_create_failed
-import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.anna
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
-import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.paul
-import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
-import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rosterOf
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rubric
-import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
-import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
-import de.felixlf.gradingscale2.entities.models.rubric.Student
-import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationProgress
+import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationSelection
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,45 +26,50 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class EvaluationListUIModelTest {
     private val storedRubric = MutableStateFlow<Rubric?>(rubric)
-    private val storedEvaluations = MutableStateFlow<ImmutableList<Evaluation>>(persistentListOf(evaluation))
-    private var rubricSubscriptions = 0
-    private val storedClasses =
-        MutableStateFlow(persistentListOf(summary("8b", "8b", archived = true, anna), summary("9b", "9b", archived = false, paul, anna)))
-    private var createdEvaluation: Flow<Evaluation?> = flowOf(evaluation.copy(id = "gen-1", students = rosterOf(paul, anna)))
-    private val creations = mutableListOf<Evaluation>()
-    private var upsertResult: Option<String> = Some("gen-1")
-    private var upsertGate: CompletableDeferred<Unit>? = null
-    private val snackbars = mutableListOf<StringResource>()
-    private val events = mutableListOf<EvaluationListUIEvent>()
+    private val e9a = progress("e9a", "9a")
+    private val e9b = progress("e9b", "9b")
+    private val storedProgress = MutableStateFlow<ImmutableList<EvaluationProgress>>(persistentListOf(e9a, e9b))
+    private val selections = mutableListOf<EvaluationSelection>()
+    private val savedFilters = mutableListOf<EvaluationFilter>()
+    private val of9b = EvaluationFilter.OfClass("9b")
 
-    private fun summary(id: String, name: String, archived: Boolean, vararg students: Student) =
-        ClassSummary(SchoolClass(id, name, archived), persistentListOf(*students), evaluationCount = 0)
+    private fun progress(id: String, className: String, isArchived: Boolean = false) = EvaluationProgress(
+        evaluation = evaluation.copy(id = id, classId = className, className = className),
+        rubricName = rubric.name,
+        isClassArchived = isArchived,
+        studentCount = 4,
+        doneCount = 2,
+        hasGrades = true,
+        nextStudentId = "s3",
+    )
 
-    private fun TestScope.createSut(keepSubscribed: Boolean = true): EvaluationListUIModelImpl {
+    private fun TestScope.createSut(
+        keepSubscribed: Boolean = true,
+        restoredFilter: EvaluationFilter = EvaluationFilter.All,
+        dispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+    ): EvaluationListUIModelImpl {
         val sut = EvaluationListUIModelImpl(
             scope = backgroundScope,
-            getRubric = { id ->
-                rubricSubscriptions++
-                if (id == rubric.id) storedRubric else flowOf(null)
+            backgroundDispatcher = dispatcher,
+            getRubric = { id -> if (id == rubric.id) storedRubric else flowOf(null) },
+            getEvaluationProgress = { selection ->
+                selections += selection
+                storedProgress
             },
-            getEvaluationsForRubric = { storedEvaluations },
-            getEvaluationResults = { id -> flowOf(if (id == evaluation.id) results() else null) },
-            getClasses = { storedClasses },
-            upsertEvaluation = { evaluation ->
-                upsertGate?.await()
-                creations += evaluation
-                upsertResult
-            },
-            getEvaluation = { createdEvaluation },
-            showSnackbar = { message, _, _ ->
-                snackbars += message
-                ShowSnackbarUseCase.SnackbarResult.Dismissed
-            },
+            restoredFilter = restoredFilter,
+            saveFilter = { savedFilters += it },
         )
-        if (keepSubscribed) backgroundScope.launch { sut.uiState.collect {} }
-        backgroundScope.launch { sut.eventFlow().collect { events += it } }
+        if (keepSubscribed) {
+            backgroundScope.launch { sut.uiState.collect {} }
+            sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+            runCurrent()
+        }
         return sut
     }
+
+    private fun EvaluationListUIModelImpl.shownIds() = uiState.value.sections.flatMap { it.items }.map { it.id }
+
+    private fun EvaluationListUIModelImpl.selected() = uiState.value.filterOptions.single { it.isSelected }.filter
 
     @Test
     fun list_loadsRubricAndItems() = runTest {
@@ -90,142 +82,85 @@ class EvaluationListUIModelTest {
             assertFalse(loaded.isMissing)
             assertFalse(loaded.isEmpty)
             assertEquals("Oral exam, year 9", loaded.rubricName)
-            assertEquals(listOf(EvaluationListItem("e1", "Spanish oral exam", "9b", 4, 2, "s1")), loaded.items)
+            assertEquals(listOf("e9b", "e9a"), loaded.sections.single().items.map { it.id })
+            assertEquals("Lena Hoffmann", loaded.sections.single().items.first().nextStudent?.name)
 
-            storedEvaluations.value = persistentListOf()
+            storedProgress.value = persistentListOf()
             assertTrue(awaitItem().isEmpty)
             cancelAndIgnoreRemainingEvents()
         }
+        assertEquals(listOf<EvaluationSelection>(EvaluationSelection.OfRubric(rubric.id)), selections)
     }
 
     @Test
     fun list_missingRubric_isMissing() = runTest {
         val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
-        runCurrent()
         storedRubric.value = null
         runCurrent()
         val state = sut.uiState.value
         assertTrue(state.isMissing)
         assertFalse(state.isLoading)
         assertFalse(state.isEmpty)
-        assertTrue(state.items.isEmpty())
+        assertTrue(state.sections.isEmpty())
+    }
+
+    /** One query for all rows, also after a filter was chosen. */
+    @Test
+    fun progress_isAskedForOnce() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+        sut.sendCommand(EvaluationListCommand.ChooseFilter(of9b))
+        runCurrent()
+        assertEquals(1, selections.size)
     }
 
     @Test
-    fun list_repeatedLoadWithSameId_doesNotResubscribe() = runTest {
+    fun filter_isUsedAndSavedWithTheTap() = runTest {
         val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+        sut.sendCommand(EvaluationListCommand.ChooseFilter(of9b))
+        assertEquals(listOf<EvaluationFilter>(of9b), savedFilters)
         runCurrent()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+        assertEquals(listOf("e9b"), sut.shownIds())
+
+        sut.sendCommand(EvaluationListCommand.ChooseFilter(EvaluationFilter.All))
         runCurrent()
-        assertEquals(1, rubricSubscriptions)
+        assertEquals(listOf("e9b", "e9a"), sut.shownIds())
+        assertEquals(listOf(of9b, EvaluationFilter.All), savedFilters)
     }
 
     @Test
-    fun create_storesTrimmedNameAndClass_emitsFirstStudentAtoZ() = runTest {
-        val gate = CompletableDeferred<Unit>().also { upsertGate = it }
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
-        runCurrent()
-        sut.sendCommand(EvaluationListCommand.Create("  Spanish oral exam ", "9b"))
-        runCurrent()
-        assertTrue(sut.uiState.value.isCreating)
-        assertFalse(sut.uiState.value.canCreate)
-
-        gate.complete(Unit)
-        runCurrent()
-        assertEquals(listOf(Evaluation(id = "", rubricId = "r1", name = "Spanish oral exam", classId = "9b")), creations)
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1", firstStudentId = "s1")), events)
-        assertFalse(sut.uiState.value.isCreating)
-        assertTrue(snackbars.isEmpty())
+    fun restoredFilter_isUsed() = runTest {
+        assertEquals(listOf("e9b"), createSut(restoredFilter = of9b).shownIds())
     }
 
     @Test
-    fun create_failure_showsSnackbar_andNoEvent() = runTest {
-        upsertResult = None
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+    fun filterOfAClassWithoutEvaluations_isAll_andDoesNotComeBack() = runTest {
+        val sut = createSut(restoredFilter = of9b)
+        storedProgress.value = persistentListOf(e9a)
         runCurrent()
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
-        runCurrent()
-        assertEquals(listOf(Res.string.rubric_evaluation_create_failed), snackbars)
-        assertTrue(events.isEmpty())
-        assertFalse(sut.uiState.value.isCreating)
+        assertEquals(EvaluationFilter.All, sut.selected())
+        assertEquals(listOf("e9a"), sut.shownIds())
 
-        upsertResult = Some("gen-2")
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
+        storedProgress.value = persistentListOf(e9a, e9b)
         runCurrent()
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-2", firstStudentId = "s1")), events)
+        assertEquals(EvaluationFilter.All, sut.selected())
+        assertEquals(listOf("e9b", "e9a"), sut.shownIds())
     }
 
     @Test
-    fun create_doubleTapInSameFrame_writesOnce() = runTest {
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
+    fun filterOfAClassThatIsArchived_isAll() = runTest {
+        val sut = createSut(restoredFilter = of9b)
+        storedProgress.value = persistentListOf(e9a, progress("e9b", "9b", isArchived = true))
         runCurrent()
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
+        assertEquals(EvaluationFilter.All, sut.selected())
+        assertEquals(listOf("e9a"), sut.shownIds())
+
+        sut.sendCommand(EvaluationListCommand.ChooseFilter(EvaluationFilter.Archived))
         runCurrent()
-        assertEquals(1, creations.size)
-        assertEquals(1, events.size)
+        assertEquals(listOf("e9b"), sut.shownIds())
     }
 
-    @Test
-    fun create_beforeLoad_isIgnored() = runTest {
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
-        runCurrent()
-        assertTrue(creations.isEmpty())
-        assertFalse(sut.uiState.value.isCreating)
-    }
-
-    @Test
-    fun create_emptyClass_hasNoFirstStudent() = runTest {
-        createdEvaluation = flowOf(evaluation.copy(id = "gen-1", students = persistentListOf()))
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
-        runCurrent()
-        sut.sendCommand(EvaluationListCommand.Create("", "9b"))
-        runCurrent()
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1", firstStudentId = null)), events)
-    }
-
-    @Test
-    fun create_rosterNeverArrives_opensTheEvaluationAfterFiveSeconds() = runTest {
-        createdEvaluation = MutableStateFlow(null)
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
-        runCurrent()
-        sut.sendCommand(EvaluationListCommand.Create("Spanish oral exam", "9b"))
-        advanceTimeBy(4_999)
-        assertTrue(events.isEmpty())
-        assertTrue(sut.uiState.value.isCreating)
-
-        advanceTimeBy(2)
-        assertEquals(listOf<EvaluationListUIEvent>(EvaluationListUIEvent.Created("gen-1", firstStudentId = null)), events)
-        assertFalse(sut.uiState.value.isCreating)
-    }
-
-    @Test
-    fun classOptions_dropArchived_keepOrder_andFollowTheClasses() = runTest {
-        val sut = createSut()
-        sut.sendCommand(EvaluationListCommand.Load(rubric.id))
-        runCurrent()
-        assertEquals(
-            listOf(EvaluationClassOption("9b", "9b", persistentListOf("Paul Schneider", "Anna Becker"))),
-            sut.uiState.value.classOptions,
-        )
-
-        storedClasses.value = persistentListOf(summary("blank", "", archived = false), summary("9b", "9b", archived = false, anna))
-        runCurrent()
-        val options = sut.uiState.value.classOptions
-        assertEquals(listOf("blank", "9b"), options.map { it.classId })
-        assertEquals(listOf(true, false), options.map { it.isNameMissing })
-        assertEquals(listOf(0, 1), options.map { it.studentCount })
-    }
-
-    /** The form is open over the list: an app switch of more than the 5 s stop timeout must not show Loading again. */
+    /** The list stays on screen under a window: an app switch of more than the 5 s stop timeout must not show Loading again. */
     @Test
     fun uiState_resubscribedAfterLongBackground_startsWithTheLastState() = runTest {
         val sut = createSut(keepSubscribed = false)
@@ -233,7 +168,7 @@ class EvaluationListUIModelTest {
         val firstVisit = backgroundScope.launch { sut.uiState.collect {} }
         runCurrent()
         val shown = sut.uiState.value
-        assertEquals(1, shown.classOptions.size)
+        assertFalse(shown.isLoading)
         firstVisit.cancel()
         advanceTimeBy(11_000)
         runCurrent()
@@ -242,5 +177,6 @@ class EvaluationListUIModelTest {
         backgroundScope.launch { sut.uiState.collect { seenAgain += it } }
         runCurrent()
         assertEquals(listOf(shown), seenAgain)
+        assertEquals(2, selections.size, "nothing is calculated while nobody looks")
     }
 }

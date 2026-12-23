@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Board 60: the fields scroll between the title and a fixed full-width button, however many classes there are. */
 @Composable
 internal fun NewEvaluationPhoneForm(
-    rubricName: String,
+    rubricName: String?,
     canStart: Boolean,
     onStartGrading: () -> Unit,
     onClose: () -> Unit,
