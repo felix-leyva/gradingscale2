@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.usecases.classes
 
+import de.felixlf.gradingscale2.entities.TestDispatcherProvider
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -27,12 +28,15 @@ import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.StudentRepository
 import de.felixlf.gradingscale2.entities.repositories.StudentRepositoryImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricIdGenerator
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCaseImpl
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 
 /**
@@ -58,9 +62,10 @@ internal class ClassesTestHarness(
     val studentRepository = wrapStudents(StudentRepositoryImpl(FakeStudentDao(state)))
     val classRepository = SchoolClassRepositoryImpl(classDao)
     val getResults = GetEvaluationResultsUseCaseImpl(evaluationRepository, rubricRepository, gradeScales, gradeRepository)
+    val getProgress = progressUseCase(TestDispatcherProvider(StandardTestDispatcher(scope.testScheduler)))
 
     val getClasses = GetClassesUseCaseImpl(classRepository, studentRepository, evaluationRepository)
-    val getClass = GetClassUseCaseImpl(classRepository, studentRepository, evaluationRepository, rubricRepository, getResults)
+    val getClass = GetClassUseCaseImpl(classRepository, studentRepository, getProgress)
     val getStudents = GetStudentsUseCaseImpl(studentRepository, classRepository)
     val getStudentDetails =
         GetStudentDetailsUseCaseImpl(
@@ -85,6 +90,15 @@ internal class ClassesTestHarness(
     val restoreStudent = RestoreStudentUseCaseImpl(studentRepository)
     val upsertEvaluation = UpsertEvaluationUseCaseImpl(evaluationRepository, idGenerator)
     val renameEvaluation = RenameEvaluationUseCaseImpl(evaluationRepository)
+
+    fun progressUseCase(dispatcherProvider: DispatcherProvider) = GetEvaluationProgressUseCaseImpl(
+        evaluationRepository,
+        rubricRepository,
+        gradeScales,
+        gradeRepository,
+        classRepository,
+        dispatcherProvider,
+    )
 
     fun schoolClass(id: String) = state.snapshot.value.classes.firstOrNull { it.id == id }
 

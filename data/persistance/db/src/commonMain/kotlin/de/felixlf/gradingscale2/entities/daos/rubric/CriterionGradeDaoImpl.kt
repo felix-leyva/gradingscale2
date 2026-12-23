@@ -13,6 +13,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -29,10 +30,13 @@ internal class CriterionGradeDaoImpl(
     override fun getGradesForEvaluation(evaluationId: String): Flow<ImmutableList<CriterionGrade>> =
         rubricQueries.selectGradesForEvaluation(evaluationId).observeGrades()
 
+    /** The ids are sorted before they are cut, so the joined blocks keep the evaluation_id order of a single query. */
     override fun getGradesForEvaluations(evaluationIds: Collection<String>): Flow<ImmutableList<CriterionGrade>> {
-        val distinctIds = evaluationIds.distinct()
-        if (distinctIds.isEmpty()) return flowOf(persistentListOf())
-        return rubricQueries.selectGradesForEvaluations(distinctIds).observeGrades()
+        val idBlocks = evaluationIds.distinct().sorted().chunked(MAX_IDS_PER_QUERY)
+        if (idBlocks.isEmpty()) return flowOf(persistentListOf())
+        return combine(idBlocks.map { ids -> rubricQueries.selectGradesForEvaluations(ids).observeGrades() }) { blocks ->
+            blocks.flatMap { it }.toImmutableList()
+        }
     }
 
     override fun getGradesForStudent(
@@ -116,4 +120,9 @@ internal class CriterionGradeDaoImpl(
                 Unit
             }
         }
+
+    private companion object {
+        /** SQLite before 3.32 (old Android versions) allows at most 999 values in one statement. */
+        const val MAX_IDS_PER_QUERY = 999
+    }
 }
