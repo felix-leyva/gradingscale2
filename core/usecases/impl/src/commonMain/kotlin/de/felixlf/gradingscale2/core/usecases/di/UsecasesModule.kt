@@ -116,6 +116,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUs
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriterionGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriterionGradeCountUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
@@ -200,6 +202,7 @@ val usecasesModule = module {
     single<DeleteEvaluationUseCaseImpl>() bind DeleteEvaluationUseCase::class
     single<RenameEvaluationUseCaseImpl>() bind RenameEvaluationUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
+    single<GetEvaluationProgressUseCaseImpl>() bind GetEvaluationProgressUseCase::class
 
     // Class and student use cases
     single<GetClassesUseCaseImpl>() bind GetClassesUseCase::class
