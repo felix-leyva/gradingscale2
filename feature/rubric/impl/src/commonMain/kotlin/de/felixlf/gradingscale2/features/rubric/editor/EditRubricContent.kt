@@ -4,8 +4,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.editor.SaveStatus
@@ -14,11 +12,12 @@ import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 
 /**
  * Stateless editor: routes to the phone or desktop layout and receives every view-state value and callback, so the
- * previews need no Koin. The desktop mode comes from the window width (#18 deviation 9): rubric routes hide the nav
- * suite, so the window is the screen.
+ * previews need no Koin. The desktop mode comes from the width beside the navigation (#68), so the two panes never get
+ * less than they need.
  */
 @Composable
 internal fun EditRubricContent(
@@ -45,20 +44,17 @@ internal fun EditRubricContent(
             treeState = treeState,
             modifier = modifier,
         )
-        CriteriaTreeLayout.Desktop -> {
-            val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-            DesktopEditRubricLayout(
-                uiState = uiState,
-                mode = EditRubricDesktopLayoutMode.forWindowWidth(windowWidth),
-                isEditingDescriptors = isEditingDescriptors,
-                isScalePickerOpen = isScalePickerOpen,
-                canUseForEvaluation = canUseForEvaluation,
-                callbacks = callbacks,
-                snackbarHostState = snackbarHostState,
-                treeState = treeState,
-                modifier = modifier,
-            )
-        }
+        CriteriaTreeLayout.Desktop -> DesktopEditRubricLayout(
+            uiState = uiState,
+            mode = EditRubricDesktopLayoutMode.forContentWidth(currentContentWidth()),
+            isEditingDescriptors = isEditingDescriptors,
+            isScalePickerOpen = isScalePickerOpen,
+            canUseForEvaluation = canUseForEvaluation,
+            callbacks = callbacks,
+            snackbarHostState = snackbarHostState,
+            treeState = treeState,
+            modifier = modifier,
+        )
     }
 }
 

@@ -11,8 +11,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_save_draft
@@ -20,11 +18,12 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricComm
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Desktop: header with "Save as draft", [rail | main | aside] and the end-aligned footer. The aside is hidden on
- * Descriptors and below [DesktopWizardWidths.THREE_PANE_MIN] window width; [body] gets `hasAside` to move its content inline.
+ * Descriptors and below [DesktopWizardWidths.THREE_PANE_MIN] content width; [body] gets `hasAside` to move its content inline.
  */
 @Composable
 internal fun DesktopWizardScaffold(
@@ -46,11 +45,9 @@ internal fun DesktopWizardScaffold(
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val showsAside = uiState.step != WizardStep.Descriptors
-        // Window width, not BoxWithConstraints (no subcomposition, compose-ui-previews §4.3): these routes hide the
-        // navigation suite, so the wizard spans the window; WizardDesktopRow applies the same threshold to its own
-        // constraints, which can only be narrower by the scaffold insets.
-        val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-        val hasAside = showsAside && windowWidth >= DesktopWizardWidths.THREE_PANE_MIN
+        // Content width, not BoxWithConstraints (no subcomposition, compose-ui-previews §4.3); WizardDesktopRow applies
+        // the same threshold to its own constraints, which without a rail can still be narrower by the scaffold insets.
+        val hasAside = showsAside && currentContentWidth() >= DesktopWizardWidths.THREE_PANE_MIN
         WizardDesktopRow(
             showsAside = hasAside,
             rail = { WizardStepRail(stepStates = uiState.stepStates, onStepClick = { onCommand(CreateRubricCommand.GoToStep(it)) }) },

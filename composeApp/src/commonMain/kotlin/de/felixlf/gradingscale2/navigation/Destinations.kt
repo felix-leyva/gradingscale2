@@ -19,7 +19,8 @@ import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_weighted_gra
 import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 
-@Serializable
+/** The main tabs in bar and rail order. The order is free to change: [DestinationsSerializer] does not depend on it. */
+@Serializable(with = DestinationsSerializer::class)
 enum class Destinations(
     val label: StringResource,
     val icon: ImageVector,
@@ -30,9 +31,9 @@ enum class Destinations(
 
     WeightedGradeCalculator(Res.string.destinations_menu_weighted_grade_calculator, Icons.AutoMirrored.Filled.Grading),
 
-    GradeImporter(Res.string.destinations_menu_grade_importerr, Icons.Default.Download),
-
     Rubrics(Res.string.destinations_menu_rubrics, Icons.Default.Checklist),
 
     Classes(Res.string.destinations_menu_classes, Icons.Default.Groups),
+
+    GradeImporter(Res.string.destinations_menu_grade_importerr, Icons.Default.Download),
 }

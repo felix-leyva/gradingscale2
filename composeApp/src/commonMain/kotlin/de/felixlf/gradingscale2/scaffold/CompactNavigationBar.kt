@@ -133,7 +133,7 @@ private fun SelectedItem(destination: Destinations, label: String, maxWidth: Dp,
  * fontScale would be wrong where font scaling is non-linear (Android 14+).
  */
 @Composable
-private fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp): TextStyle? {
+internal fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp): TextStyle? {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(label, style, maxWidth, density) {

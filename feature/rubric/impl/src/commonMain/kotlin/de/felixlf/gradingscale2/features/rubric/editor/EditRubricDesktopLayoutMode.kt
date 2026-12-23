@@ -19,6 +19,6 @@ internal enum class EditRubricDesktopLayoutMode {
         private val DESCRIPTOR_BASIS: Dp = 640.dp
         val TWO_PANE_MIN: Dp = PADDING * 2 + STRUCTURE_WIDTH + GAP + DESCRIPTOR_BASIS
 
-        fun forWindowWidth(windowWidth: Dp): EditRubricDesktopLayoutMode = if (windowWidth >= TWO_PANE_MIN) TwoPane else Wrapped
+        fun forContentWidth(contentWidth: Dp): EditRubricDesktopLayoutMode = if (contentWidth >= TWO_PANE_MIN) TwoPane else Wrapped
     }
 }
