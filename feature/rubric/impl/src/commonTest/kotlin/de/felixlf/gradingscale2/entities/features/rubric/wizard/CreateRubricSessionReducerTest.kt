@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.grundschule
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.invalidLevels
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.kmk
+import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.nds
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.oralExam
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures.writtenSession
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsTestFixtures
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -166,6 +168,84 @@ class CreateRubricSessionReducerTest {
         )
         val edited = reduce(suggested, CreateRubricCommand.UpdateLevels(renamed), scale = kmk).session
         assertTrue(reduce(edited, CreateRubricCommand.RequestClose, scale = kmk).session.isLeaveDialogOpen)
+    }
+
+    @Test
+    fun reduce_firstInputFixesTheEffectiveScale() {
+        val inputs = listOf(
+            CreateRubricCommand.SetName("Essay"),
+            CreateRubricCommand.SetSubject("Spanish"),
+            CreateRubricCommand.UpdateCriteria(oralExam),
+            CreateRubricCommand.UpdateLevels(invalidLevels),
+            CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", gradeKey(1), "Fluent")),
+        )
+        inputs.forEach { command ->
+            val start = CreateRubricSession.Initial.let {
+                if (command is CreateRubricCommand.EditDescriptor) it.copy(draft = it.draft.withCriteria(oralExam)) else it
+            }
+            assertEquals(kmk, reduce(start, command, scale = kmk).session.fixedScale, "$command")
+            assertNull(reduce(start, command, scale = null).session.fixedScale, "$command without a scale")
+        }
+    }
+
+    @Test
+    fun reduce_nothingEnteredFixesNoScale() {
+        val suggestion = LevelsDraft().withSuggestion(kmk, LevelsTestFixtures.names::presetLabel)
+        val commands = listOf(
+            CreateRubricCommand.Next,
+            CreateRubricCommand.SetName(""),
+            CreateRubricCommand.UpdateLevels(suggestion),
+            CreateRubricCommand.RequestClose,
+        )
+        commands.forEach { command ->
+            assertNull(reduce(CreateRubricSession.Initial, command, scale = kmk).session.fixedScale, "$command")
+        }
+    }
+
+    @Test
+    fun reduce_selectGradeScaleFixesTheSelectedOne() {
+        assertEquals(kmk, reduce(CreateRubricSession.Initial, CreateRubricCommand.SelectGradeScale(kmk.id)).session.fixedScale)
+        val fixed = CreateRubricSession.Initial.copy(fixedScale = grundschule)
+        assertEquals(kmk, reduce(fixed, CreateRubricCommand.SelectGradeScale(kmk.id)).session.fixedScale)
+    }
+
+    @Test
+    fun reduce_selectGradeScaleWithoutLevelsRemembersTheScaleOfTheDescriptors() {
+        val session = writtenSession(WizardStep.Basics).copy(fixedScale = grundschule)
+        val picked = reduce(session, CreateRubricCommand.SelectGradeScale(kmk.id)).session
+        assertEquals(grundschule, picked.carryOverFrom)
+        assertEquals(session.draft.rubric.descriptors, picked.draft.rubric.descriptors)
+
+        // Another pick before the suggestion: the texts are still on Grundschule, not on KMK.
+        val pickedAgain = reduce(picked, CreateRubricCommand.SelectGradeScale(nds.id), scale = kmk).session
+        assertNull(pickedAgain.carryOverFrom)
+        assertEquals("exec 2", pickedAgain.draft.rubric.descriptors.single { it.criterionId == "exec" && it.levelKey == "nds-2" }.text)
+
+        val suggestion = picked.draft.levels.withSuggestion(kmk, LevelsTestFixtures.names::presetLabel)
+        val suggested = reduce(picked, CreateRubricCommand.UpdateLevels(suggestion), scale = kmk).session
+        assertNull(suggested.carryOverFrom)
+        assertEquals("exec 2", suggested.draft.rubric.descriptors.single { it.criterionId == "exec" && it.levelKey == "L1" }.text)
+    }
+
+    @Test
+    fun reduceScales_deletedOwnScaleLeadsToBasicsAndKeepsTheDraftAndTheCopy() {
+        val session = writtenSession(WizardStep.Review).copy(fixedScale = grundschule)
+        val source = GradeScaleSource(persistentListOf(kmk, nds), lastSelectedId = nds.id)
+        assertEquals(session.copy(step = WizardStep.Basics), CreateRubricSessionReducer.reduceScales(session, source))
+    }
+
+    @Test
+    fun reduceScales_refreshesTheCopyAndFixesOnlyWhatHasInput() {
+        val changed = grundschule.copy(totalPoints = 50.0)
+        val source = GradeScaleSource(persistentListOf(kmk, changed), lastSelectedId = kmk.id)
+        val session = writtenSession(WizardStep.Review).copy(fixedScale = grundschule)
+        assertEquals(session.copy(fixedScale = changed), CreateRubricSessionReducer.reduceScales(session, source))
+
+        assertEquals(CreateRubricSession.Initial, CreateRubricSessionReducer.reduceScales(CreateRubricSession.Initial, source))
+        val named = CreateRubricSession.Initial.let { it.copy(draft = it.draft.withBasics("Essay", "")) }
+        assertEquals(named.copy(fixedScale = kmk), CreateRubricSessionReducer.reduceScales(named, source))
+        val noScales = GradeScaleSource(persistentListOf(), lastSelectedId = null)
+        assertEquals(named, CreateRubricSessionReducer.reduceScales(named, noScales))
     }
 
     @Test

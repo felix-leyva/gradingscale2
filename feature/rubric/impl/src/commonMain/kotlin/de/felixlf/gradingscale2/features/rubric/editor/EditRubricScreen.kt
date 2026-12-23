@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.OnRouteHidden
 import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.rememberCriteriaTreeState
@@ -46,6 +47,11 @@ internal fun EditRubricScreen(
     val snackbarHostState = koinInject<SnackbarHostState>()
     val scaleSnackbar = rememberScaleUndoSnackbar(snackbarHostState)
     LaunchedEffect(rubricId) { viewModel.sendCommand(EditRubricCommand.Load(rubricId)) }
+    // On return only a copy whose save failed meanwhile is still unsaved.
+    OnRouteHidden(
+        onHidden = { viewModel.sendCommand(EditRubricCommand.SaveNow) },
+        onShown = { viewModel.sendCommand(EditRubricCommand.SaveNow) },
+    )
     // The phone descriptor sheet does not exist on desktop: a resize closes it, so it never holds back or Esc there.
     LaunchedEffect(layout) { if (layout == CriteriaTreeLayout.Desktop) openCriterionId = null }
 

@@ -117,6 +117,7 @@ internal class EditRubricUIModelImpl(
     private fun run(effect: EditorEffect, rubricId: String) {
         when (effect) {
             EditorEffect.Save -> currentDraft()?.let { saver.submit(EditorSaveMapping.rubricForSave(it, scales.value)) }
+            EditorEffect.SaveNow -> scope.launch { saver.flush() }
             is EditorEffect.AnnounceScaleChange -> events.trySend(
                 EditRubricUIEvent.ScaleChanged(effect.gradeScaleName, effect.previousGradeScaleId, effect.outcome),
             )

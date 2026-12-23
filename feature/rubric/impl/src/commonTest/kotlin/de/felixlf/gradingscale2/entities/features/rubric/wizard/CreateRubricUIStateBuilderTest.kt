@@ -46,6 +46,26 @@ class CreateRubricUIStateBuilderTest {
     }
 
     @Test
+    fun build_ownScaleDeletedBlocksUntilAnotherOneIsChosen() {
+        val picked = writtenSession(step = WizardStep.Basics)
+        val proposed = CreateRubricSession.Initial.let { it.copy(draft = it.draft.withBasics("Essay", ""), fixedScale = grundschule) }
+        listOf(picked, proposed).forEach { session ->
+            assertFalse(CreateRubricUIStateBuilder.build(session, scales, lastSelectedId = kmk.id).isGradeScaleDeleted)
+            assertFalse(CreateRubricUIStateBuilder.build(session, scales = null, lastSelectedId = null).isGradeScaleDeleted)
+            listOf(persistentListOf(kmk), persistentListOf()).forEach { left ->
+                val state = CreateRubricUIStateBuilder.build(session, left, lastSelectedId = kmk.id)
+                assertTrue(state.isGradeScaleDeleted)
+                assertNull(state.gradeScale)
+                assertFalse(state.canProceed)
+                assertFalse(state.canSaveDraft)
+                assertEquals(listOf(true, false, false, false, false), state.stepStates.map { it.isEnabled })
+            }
+        }
+        val untouched = CreateRubricUIStateBuilder.build(CreateRubricSession.Initial, persistentListOf(), lastSelectedId = kmk.id)
+        assertFalse(untouched.isGradeScaleDeleted)
+    }
+
+    @Test
     fun build_copiesDraftAndCounts() {
         val session = writtenSession(step = WizardStep.Descriptors, missing = setOf("exec" to 6, "range" to 1))
         val state = CreateRubricUIStateBuilder.build(session, scales, lastSelectedId = kmk.id)

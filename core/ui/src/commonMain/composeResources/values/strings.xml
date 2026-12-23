@@ -302,6 +302,7 @@
     </plurals>
     <string name="rubric_wizard_scale_option_summary_many">%1$d grades · %2$s is the best</string>
     <string name="rubric_wizard_scale_empty">This grading scale has no grades yet.</string>
+    <string name="rubric_wizard_scale_deleted">The grading scale of this rubric was deleted. Choose another one.</string>
     <string name="rubric_wizard_no_scale">Add a grading scale first. You can create one under Grade scales.</string>
     <string name="rubric_wizard_criteria_title">Criteria and weights</string>
     <string name="rubric_wizard_criteria_help">What do you assess? Add main criteria and, where needed, split them into sub-criteria.</string>
