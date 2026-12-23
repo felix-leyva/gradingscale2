@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.classes.detail
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +38,6 @@ import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudent
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
-import de.felixlf.gradingscale2.features.classes.components.NameSaveStatusLabel
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
@@ -48,8 +46,9 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Desktop class header (board 61): name field, meta + save status, then the actions. Delete class is shown only while
- * no evaluation uses the class (spec §6). Two FlowRows, so the buttons wrap below the field in a narrow pane.
+ * Desktop class header (board 61): name field and meta, then the actions; the title above has the save status.
+ * Delete class is shown only while no evaluation uses the class (spec §6). Two FlowRows, so the buttons wrap below the
+ * field in a narrow pane.
  */
 @Composable
 internal fun ClassDesktopHeader(
@@ -73,10 +72,11 @@ internal fun ClassDesktopHeader(
             modifier = Modifier.widthIn(min = 220.dp, max = 320.dp),
             containerColor = MaterialTheme.rubricColors.raisedCard,
         )
-        Column(modifier = Modifier.padding(bottom = 8.dp)) {
-            Text(text = classMetaText(uiState, isDesktop = true), style = MaterialTheme.typography.bodyMedium)
-            NameSaveStatusLabel(status = uiState.saveStatus)
-        }
+        Text(
+            text = classMetaText(uiState, isDesktop = true),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(bottom = 18.dp),
+        )
         // The buttons keep one line: when they do not fit beside the name and meta, the whole row wraps below them
         // (right-aligned) instead of leaving "Add students" alone on a second line. widthIn is clamped to the pane.
         FlowRow(

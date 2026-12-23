@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
+import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
@@ -35,7 +36,7 @@ internal fun ClassesNavEntry(appNavController: AppNavController) {
 @Composable
 internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController) {
     val entry = koinInject<ClassScreenEntry>()
-    PersistentScaffold(snackbarHost = {}) {
+    EditingScaffold(snackbarHost = {}) {
         entry(
             route.classId,
             Modifier.padding(it),

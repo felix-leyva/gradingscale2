@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
+import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
@@ -90,7 +91,7 @@ fun MainNavHost(
             }
             entry<CreateRubricRoute> {
                 val createRubricEntry = koinInject<CreateRubricScreenEntry>()
-                PersistentScaffold {
+                EditingScaffold {
                     createRubricEntry(
                         Modifier.padding(it),
                         appNavController::pop,
@@ -103,7 +104,7 @@ fun MainNavHost(
                 // The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this
                 // entry shows none. onOpenRubric and onUseForEvaluation answer async UIModel events (Duplicate finished,
                 // flush before opening the evaluations), not taps: no resumed guard, like onRubricSaved above.
-                PersistentScaffold(snackbarHost = {}) {
+                EditingScaffold(snackbarHost = {}) {
                     editRubricEntry(
                         route.rubricId,
                         Modifier.padding(it),
@@ -114,9 +115,9 @@ fun MainNavHost(
                 }
             }
             entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
-            entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
-            entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
-            entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
+            entry<EvaluationRoute> { route -> WithBackTarget(route, appNavController) { EvaluationNavEntry(route, appNavController) } }
+            entry<GradeStudentRoute> { route -> WithBackTarget(route, appNavController) { GradeStudentNavEntry(route, appNavController) } }
+            entry<ClassRoute> { route -> WithBackTarget(route, appNavController) { ClassNavEntry(route, appNavController) } }
             entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
         },
     )

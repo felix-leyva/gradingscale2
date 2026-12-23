@@ -208,6 +208,24 @@ class RubricColorsTest {
         assertTrue(contrastRatio(darkRubricColors.onWarningContainer, darkRubricColors.warningContainer) >= 4.5f)
     }
 
+    @Test
+    fun editingRoleIsTheDarkAccentInBothModesAndMeetsWcagAaContrast() {
+        val expected = EditingColors(
+            container = Color(0xFF006A60),
+            onContainer = Color(0xFFFFFFFF),
+            selected = Color(0xFF8EF4E7),
+            onSelected = Color(0xFF00201D),
+        )
+        assertEquals(expected, lightRubricColors.editing)
+        assertEquals(expected, darkRubricColors.editing)
+
+        assertEquals(6.5f, contrastRatio(expected.container, expected.onContainer), absoluteTolerance = 0.05f)
+        assertEquals(13.3f, contrastRatio(expected.selected, expected.onSelected), absoluteTolerance = 0.05f)
+        // Clearly different from the neutral title of both modes.
+        assertTrue(contrastRatio(expected.container, backgroundLight) >= 3f)
+        assertTrue(contrastRatio(expected.container, backgroundDark) >= 2.5f)
+    }
+
     private fun assertColorChannelsNear(
         expectedRed: Float,
         expectedGreen: Float,

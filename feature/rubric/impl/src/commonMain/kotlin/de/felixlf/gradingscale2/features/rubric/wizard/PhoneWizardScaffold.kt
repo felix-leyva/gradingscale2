@@ -15,7 +15,9 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 
 /** Phone: header, 5-segment progress, the step body in a bounded slot (16 dp padding) and the footer. */
 @Composable
@@ -26,18 +28,24 @@ internal fun PhoneWizardScaffold(
     body: @Composable (Modifier) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        WizardHeader(step = uiState.step, onClose = { onCommand(CreateRubricCommand.RequestClose) })
-        WizardProgressBar(stepStates = uiState.stepStates)
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            body(Modifier.padding(16.dp))
-        }
-        WizardFooter(
+        WizardHeader(
             step = uiState.step,
-            canProceed = uiState.canProceed,
-            isDesktop = false,
-            onBack = { onCommand(CreateRubricCommand.Back) },
-            onNext = { onCommand(CreateRubricCommand.Next) },
+            layout = CriteriaTreeLayout.Phone,
+            onClose = { onCommand(CreateRubricCommand.RequestClose) },
         )
+        Column(modifier = Modifier.weight(1f).belowEditingTopBar()) {
+            WizardProgressBar(stepStates = uiState.stepStates)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                body(Modifier.padding(16.dp))
+            }
+            WizardFooter(
+                step = uiState.step,
+                canProceed = uiState.canProceed,
+                isDesktop = false,
+                onBack = { onCommand(CreateRubricCommand.Back) },
+                onNext = { onCommand(CreateRubricCommand.Next) },
+            )
+        }
     }
 }
 

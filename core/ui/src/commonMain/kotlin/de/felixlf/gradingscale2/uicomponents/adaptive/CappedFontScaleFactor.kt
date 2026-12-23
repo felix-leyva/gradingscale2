@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.rubric.components
+package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
@@ -10,7 +10,7 @@ import kotlin.math.min
  * otherwise break mid-word at 200 % (the same text is repeated, uncapped, elsewhere on the screen).
  */
 @Composable
-internal fun cappedFontScaleFactor(maxFontScale: Float): Float {
+fun cappedFontScaleFactor(maxFontScale: Float): Float {
     val fontScale = LocalDensity.current.fontScale
     return min(fontScale, maxFontScale) / fontScale
 }

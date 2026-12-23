@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -25,14 +27,19 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.detail.ClassActionsSheetContent
+import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassPhoneContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassRouteDesktopContent
+import de.felixlf.gradingscale2.features.classes.detail.EditingClassTopBar
 import de.felixlf.gradingscale2.features.classes.detail.EvaluationRow
 import de.felixlf.gradingscale2.features.classes.detail.NewStudentRow
 import de.felixlf.gradingscale2.features.classes.detail.SuggestionRow
 import de.felixlf.gradingscale2.features.classes.list.AllStudentsCard
 import de.felixlf.gradingscale2.features.classes.list.ClassCard
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.BackTarget
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalBackTarget
 import kotlin.test.Test
 
 /** What a screen reader hears on the class screens: roles, disabled states and descriptions. */
@@ -105,13 +112,13 @@ class ClassesSemanticsTest {
     }
 
     @Test
-    fun phoneBack_doesNotPromiseTheClassList() = runComposeUiTest {
+    fun phoneBack_saysItsTarget() = runComposeUiTest {
         showPhone(ClassesPreviewData.classNineB)
-        onNodeWithContentDescription("Back").assertHasClickAction()
+        onNodeWithContentDescription("Back to classes").assertHasClickAction()
     }
 
     @Test
-    fun desktopRouteBack_doesNotPromiseTheClassList() = runComposeUiTest {
+    fun desktopRouteBack_saysItsTarget() = runComposeUiTest {
         show {
             ClassRouteDesktopContent(
                 uiState = ClassesPreviewData.classNineB,
@@ -121,6 +128,50 @@ class ClassesSemanticsTest {
                 onOpenEvaluation = {},
             )
         }
-        onNodeWithContentDescription("Back").assertHasClickAction()
+        onNodeWithContentDescription("Back to classes").assertHasClickAction()
+    }
+
+    @Test
+    fun classOpenedFromAnEvaluation_backSaysTheEvaluation() = runComposeUiTest {
+        show {
+            CompositionLocalProvider(LocalBackTarget provides BackTarget.Evaluation) {
+                EditingClassTopBar(uiState = ClassesPreviewData.classNineB, layout = AdaptiveLayout.Phone, onBack = {})
+            }
+        }
+        onNodeWithContentDescription("Back to the evaluation").assertHasClickAction()
+    }
+
+    @Test
+    fun title_saysNameAndEditingClass() = runComposeUiTest {
+        showPhone(ClassesPreviewData.classNineB)
+
+        onAllNodes(hasText("9b") and isHeading()).assertCountEquals(1)
+        onNodeWithText("Editing class").assertExists()
+        onNodeWithText("· Saved").assertExists()
+    }
+
+    @Test
+    fun title_archivedAndMissingName() = runComposeUiTest {
+        showPhone(ClassesPreviewData.blankName.copy(isArchived = true))
+
+        onAllNodes(hasText("Name missing") and isHeading()).assertCountEquals(1)
+        onNodeWithText("Editing class · archived").assertExists()
+    }
+
+    @Test
+    fun title_whileLoading_hasNoNameAndNoStatus() = runComposeUiTest {
+        showPhone(ClassUIState.Loading)
+
+        onAllNodes(hasText("Editing class") and isHeading()).assertCountEquals(1)
+        onNodeWithText("Name missing").assertDoesNotExist()
+        onNodeWithText("· Saved").assertDoesNotExist()
+    }
+
+    @Test
+    fun pane_hasTheTitleButNoArrow() = runComposeUiTest {
+        show { ClassDesktopContent(uiState = ClassesPreviewData.classNineB, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {}) }
+
+        onAllNodes(hasText("9b") and isHeading()).assertCountEquals(1)
+        onAllNodesWithContentDescription("Back", substring = true).assertCountEquals(0)
     }
 }

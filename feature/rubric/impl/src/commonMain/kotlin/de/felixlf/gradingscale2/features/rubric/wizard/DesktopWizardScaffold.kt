@@ -4,10 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -19,7 +16,10 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_save_draft
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.EditingTitleButton
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -34,17 +34,19 @@ internal fun DesktopWizardScaffold(
     body: @Composable (modifier: Modifier, hasAside: Boolean) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        WizardHeader(step = uiState.step, onClose = { onCommand(CreateRubricCommand.RequestClose) }) {
+        WizardHeader(
+            step = uiState.step,
+            layout = CriteriaTreeLayout.Desktop,
+            onClose = { onCommand(CreateRubricCommand.RequestClose) },
+        ) {
             if (uiState.canSaveDraft) {
-                OutlinedButton(
+                EditingTitleButton(
+                    text = stringResource(Res.string.rubric_wizard_save_draft),
                     onClick = { onCommand(CreateRubricCommand.SaveDraft) },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                ) {
-                    Text(stringResource(Res.string.rubric_wizard_save_draft))
-                }
+                    isFilled = false,
+                )
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         val showsAside = uiState.step != WizardStep.Descriptors
         // Window width, not BoxWithConstraints (no subcomposition, compose-ui-previews §4.3): these routes hide the
         // navigation suite, so the wizard spans the window; WizardDesktopRow applies the same threshold to its own
@@ -56,7 +58,7 @@ internal fun DesktopWizardScaffold(
             rail = { WizardStepRail(stepStates = uiState.stepStates, onStepClick = { onCommand(CreateRubricCommand.GoToStep(it)) }) },
             main = { body(Modifier, hasAside) },
             aside = { WizardPreviewAside(uiState = uiState) },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.weight(1f).fillMaxWidth().belowEditingTopBar(),
         )
         WizardFooter(
             step = uiState.step,
@@ -64,6 +66,7 @@ internal fun DesktopWizardScaffold(
             isDesktop = true,
             onBack = { onCommand(CreateRubricCommand.Back) },
             onNext = { onCommand(CreateRubricCommand.Next) },
+            modifier = Modifier.belowEditingTopBar(),
         )
     }
 }

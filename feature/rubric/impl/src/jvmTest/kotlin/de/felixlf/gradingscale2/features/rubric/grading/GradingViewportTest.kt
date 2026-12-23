@@ -34,10 +34,13 @@ class GradingViewportTest {
         assertRoom(GradingTestWindow.SidewaysThreeButtons, fontScale = 2f, minRoom = 160.dp, maxBars = 152.dp)
 
     @Test
+    fun `Upright at 100 percent text`() = assertRoom(GradingTestWindow.UprightWider, fontScale = 1f, minRoom = 280.dp, maxBars = 184.dp)
+
+    @Test
     fun `At 100 percent text the header and the result keep their size`() {
         val room = measure(GradingTestWindow.UprightWider, fontScale = 1f, uiState = GradingPreviewData.lena)
 
-        assertEquals(77.dp, room.header)
+        assertEquals(65.dp, room.header)
         assertEquals(76.dp, room.result)
     }
 
@@ -69,6 +72,8 @@ class GradingViewportTest {
             "longest name, provisional" to GradingPreviewData.lena.copy(studentName = LONGEST_NAME),
             "longest name, final, 100 %, 15" to final.withResult(percentText = "100", gradeBadgeText = "15"),
             "longest name, final, 88.88 %, 15" to final.withResult(percentText = "88.88", gradeBadgeText = "15"),
+            "longest name, final, 88.88 %, G2+" to final.withResult(percentText = "88.88", gradeBadgeText = "G2+"),
+            "longest name, final, 100 %, G2+" to final.withResult(percentText = "100", gradeBadgeText = "G2+"),
             "longest name, final, 88.88 %, own grade name" to
                 final.withResult(percentText = "88.88", gradeBadgeText = "Outstanding-with-distinction"),
         )

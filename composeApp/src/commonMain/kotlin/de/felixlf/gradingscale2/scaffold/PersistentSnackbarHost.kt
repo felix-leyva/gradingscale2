@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import org.koin.compose.koinInject
 
 @Composable
-fun PersistentSnackbarHost() {
+fun PersistentSnackbarHost(modifier: Modifier = Modifier) {
     val snackbarHostState = koinInject<SnackbarHostState>()
-    SnackbarHost(hostState = snackbarHostState, modifier = Modifier)
+    SnackbarHost(hostState = snackbarHostState, modifier = modifier)
 }

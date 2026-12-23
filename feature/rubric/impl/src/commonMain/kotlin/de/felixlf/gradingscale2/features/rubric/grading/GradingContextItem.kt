@@ -44,7 +44,7 @@ internal fun GradingContextItem(
                     style = MaterialTheme.typography.titleMedium,
                     color = if (studentName.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
-                ContextLine(gradingSubtitle(uiState))
+                ContextLine(gradingContextText(uiState))
             }
             if (uiState.showsGrading) {
                 uiState.result?.let { ContextLine(gradingProgressText(it.gradedCount, it.totalCount, uiState.saveStatus)) }

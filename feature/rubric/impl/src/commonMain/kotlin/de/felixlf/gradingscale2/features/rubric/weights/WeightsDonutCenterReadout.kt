@@ -21,8 +21,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_percent_value
 import de.felixlf.gradingscale2.core.ui.resources.rubric_weights_total_100
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterionItem
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
-import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 

@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,36 +29,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_back_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_next
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_previous
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
+import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.gradingBackDescription
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
 import org.jetbrains.compose.resources.stringResource
 
 /** The field hugs the name between these bounds, then wraps it (OQ-6 A: student names are never truncated). */
 private val FIELD_MIN_WIDTH = 240.dp
 private val FIELD_MAX_WIDTH = 360.dp
-private val TITLE_MIN_WIDTH = 200.dp
-private val TITLE_MAX_WIDTH = 480.dp
-private const val TITLE_MAX_LINES = 2
+
+/** Where the title starts: the controls below line up with it. */
+private val CONTROLS_START = 64.dp
 
 /**
- * Sticky desktop header (board lines 21–74), wrapping like the board's flex-wrap: back, title and subtitle, the student
- * field with its dropdown, Previous / Next student (disabled with one student), the save status, then — pushed to the
- * end — the result chip, "Swap axes" and Export, shown disabled until export is designed (OQ-1).
+ * Sticky desktop header (board F6 of issue #68): back, evaluation name over its context line, the save status; below, the
+ * student field with its dropdown and Previous / Next student (disabled with one student), then — pushed to the end —
+ * the result chip, "Swap axes" and Export, shown disabled until export is designed (OQ-1). The controls wrap.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GradingDesktopHeader(
     uiState: GradeStudentUIState,
@@ -66,61 +64,66 @@ internal fun GradingDesktopHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val result = uiState.result?.takeIf { uiState.showsGrading }
     Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(Res.string.rubric_grading_back_cd),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            TitleBlock(uiState)
-            if (uiState.canOpenStudentSheet) {
-                GradingStudentField(
-                    uiState = uiState,
-                    onCommand = onCommand,
-                    modifier = Modifier.widthIn(min = FIELD_MIN_WIDTH, max = FIELD_MAX_WIDTH).width(IntrinsicSize.Max),
-                )
-            }
-            StudentStepButtons(uiState.canSwitchStudent, onCommand)
-            if (result != null) GradingSaveStatusLabel(uiState.saveStatus)
-            Spacer(modifier = Modifier.weight(1f))
-            if (result != null) {
-                GradingResultChip(result)
-                GradingSwapAxesButton(onClick = { onCommand(GradeStudentCommand.SetAxesSwapped(!uiState.axesSwapped)) })
-                GradingExportButton()
-            }
+            TitleRow(uiState, onBack)
+            ControlsRow(uiState, onCommand)
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
 @Composable
-private fun TitleBlock(uiState: GradeStudentUIState) {
+private fun TitleRow(uiState: GradeStudentUIState, onBack: () -> Unit) {
     val showsEvaluation = !uiState.isLoading && !uiState.isMissing
-    Column(modifier = Modifier.widthIn(min = TITLE_MIN_WIDTH, max = TITLE_MAX_WIDTH)) {
-        if (showsEvaluation) {
-            Text(
-                text = nameOrMissing(uiState.evaluationName),
-                style = desktopSerifStyle(24, 32),
-                color = if (uiState.isEvaluationNameMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                maxLines = TITLE_MAX_LINES,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = gradingBackDescription(uiState.evaluationName),
+                tint = MaterialTheme.colorScheme.onSurface,
             )
-            desktopSubtitle(uiState).takeIf { it.isNotEmpty() }?.let {
-                Text(text = it, style = desktopTextStyle(12, 16), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        }
+        TitleWithContext(
+            title = uiState.evaluationName.takeIf { showsEvaluation },
+            context = if (showsEvaluation) desktopSubtitle(uiState) else null,
+            layout = CriteriaTreeLayout.Desktop,
+            modifier = Modifier.weight(1f),
+        )
+        if (uiState.shownResult != null) GradingSaveStatusLabel(uiState.saveStatus)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ControlsRow(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(start = CONTROLS_START),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (uiState.canOpenStudentSheet) {
+            GradingStudentField(
+                uiState = uiState,
+                onCommand = onCommand,
+                modifier = Modifier.widthIn(min = FIELD_MIN_WIDTH, max = FIELD_MAX_WIDTH).width(IntrinsicSize.Max),
+            )
+        }
+        StudentStepButtons(uiState.canSwitchStudent, onCommand)
+        Spacer(modifier = Modifier.weight(1f))
+        uiState.shownResult?.let { result ->
+            GradingResultChip(result)
+            GradingSwapAxesButton(onClick = { onCommand(GradeStudentCommand.SetAxesSwapped(!uiState.axesSwapped)) })
+            GradingExportButton()
         }
     }
 }
+
+private val GradeStudentUIState.shownResult: GradingResultSummary? get() = result?.takeIf { showsGrading }
 
 @Composable
 private fun StudentStepButtons(enabled: Boolean, onCommand: (GradeStudentCommand) -> Unit) {

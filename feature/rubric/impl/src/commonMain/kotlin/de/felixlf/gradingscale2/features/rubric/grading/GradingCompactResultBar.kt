@@ -34,8 +34,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_see_calculation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
-import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
 import org.jetbrains.compose.resources.stringResource
 
 private const val GRADE_MAX_FONT_SCALE = 1.5f
