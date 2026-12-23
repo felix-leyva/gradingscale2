@@ -98,7 +98,7 @@ This keeps presentation state logic decoupled inside `:core:presentation` and en
 
 Top-level navigation and adaptive chrome live in `:composeApp`, decoupled from feature implementations through `:feature:*:api` contracts:
 
-- **`AppNavigationSuite`**: Wraps Material 3 `NavigationSuiteScaffold` using `currentWindowAdaptiveInfo()` to switch automatically between a bottom navigation bar (compact screens) and a navigation rail (landscape, tablet, and desktop).
+- **`AppNavigationSuite`**: Places the top-level navigation around the content. `NavigationLayout`, a pure function of the window size, picks a bottom bar (`CompactNavigationBar`, phones upright) or the app's own rail (`AppNavigationRail`): 80 dp with labels, 80 dp with icons in lower windows, 60 dp on a phone on its side. The rail has a fixed width, so the content learns through `LocalContentWidth` how much space is left and chooses its phone or desktop layout by that. Full-screen routes such as the rubric wizard show neither.
 - **`MainNavHost` (JetBrains Navigation 3)**: Uses `NavDisplay`, `entryProvider`, explicit polymorphic serialization of `Destinations : NavKey` in `SavedStateConfiguration` (required on non-JVM targets like iOS and WasmJS), and lazy Koin-injected `*ScreenEntry` interfaces from `:feature:*:api`.
 - **`PersistentScaffold` & `ScaffoldState`**: Each destination wraps its content in `PersistentScaffold`, combining Navigation 3's `LocalNavAnimatedContentScope` with `SharedTransitionScope` (via `AppState`) for shared element transitions.
 
