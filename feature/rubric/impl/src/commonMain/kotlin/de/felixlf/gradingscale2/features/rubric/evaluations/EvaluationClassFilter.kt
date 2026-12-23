@@ -42,28 +42,31 @@ import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationF
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
-import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Filter chips over the evaluation list, in the look of the class filter in "Add students". One line that scrolls on the
- * phone, so many classes never push the list away; wrapped on the desktop, where a mouse cannot scroll sideways.
+ * Filter chips over the evaluation list, in the look of the class filter in "Add students". One line that scrolls on a
+ * phone, so many classes never push the list away. [isWrapped] for wider content: a mouse wheel cannot move that line.
  * [contentPadding] is inside the scrolling line, so chips run to the edge of the screen.
  */
 @Composable
 internal fun EvaluationClassFilter(
     options: ImmutableList<EvaluationFilterOption>,
-    layout: AdaptiveLayout,
+    isWrapped: Boolean,
     onChoose: (EvaluationFilter) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val label = stringResource(Res.string.rubric_evaluations_filter_cd)
     val groupModifier = modifier.fillMaxWidth().semantics { contentDescription = label }.selectableGroup()
-    when (layout) {
-        AdaptiveLayout.Phone -> LazyRow(
+    if (isWrapped) {
+        FlowRow(modifier = groupModifier.padding(contentPadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { FilterOptionChip(it, onClick = { onChoose(it.filter) }) }
+        }
+    } else {
+        LazyRow(
             modifier = groupModifier,
             // A restored choice may lie far to the right; the chip before it shows that there is more on the left.
             state = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(0, options.indexOfFirst { it.isSelected } - 1)),
@@ -71,12 +74,6 @@ internal fun EvaluationClassFilter(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(options, key = { it.key }, contentType = { "chip" }) { FilterOptionChip(it, onClick = { onChoose(it.filter) }) }
-        }
-        AdaptiveLayout.Desktop -> FlowRow(
-            modifier = groupModifier.padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            options.forEach { FilterOptionChip(it, onClick = { onChoose(it.filter) }) }
         }
     }
 }
@@ -131,8 +128,8 @@ private fun filterText(option: EvaluationFilterOption): String = when (option.fi
 private fun EvaluationClassFilterPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.padding(16.dp)) {
-            AdaptiveLayout.entries.forEach { layout ->
-                EvaluationClassFilter(options = EvaluationPreviewData.manyFilterOptions, layout = layout, onChoose = {})
+            listOf(false, true).forEach { isWrapped ->
+                EvaluationClassFilter(options = EvaluationPreviewData.manyFilterOptions, isWrapped = isWrapped, onChoose = {})
             }
         }
     }

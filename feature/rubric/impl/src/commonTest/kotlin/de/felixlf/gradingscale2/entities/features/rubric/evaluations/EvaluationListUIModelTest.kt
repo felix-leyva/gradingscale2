@@ -145,6 +145,7 @@ class EvaluationListUIModelTest {
         runCurrent()
         assertEquals(EvaluationFilter.All, sut.selected())
         assertEquals(listOf("e9b", "e9a"), sut.shownIds())
+        assertEquals(listOf<EvaluationFilter>(EvaluationFilter.All), savedFilters, "once, so it is not back after the app was ended")
     }
 
     @Test
@@ -158,6 +159,52 @@ class EvaluationListUIModelTest {
         sut.sendCommand(EvaluationListCommand.ChooseFilter(EvaluationFilter.Archived))
         runCurrent()
         assertEquals(listOf("e9b"), sut.shownIds())
+    }
+
+    @Test
+    fun newEvaluation_isShown_byItsClass_whenAnotherFilterWouldHideIt() = runTest {
+        storedProgress.value = persistentListOf(e9a, e9b, progress("old", "8b", isArchived = true))
+        listOf(EvaluationFilter.OfClass("9a"), EvaluationFilter.Archived).forEach { hidingFilter ->
+            savedFilters.clear()
+            val sut = createSut(restoredFilter = hidingFilter)
+            sut.sendCommand(EvaluationListCommand.ShowNewEvaluation("9b"))
+            runCurrent()
+            assertEquals(of9b, sut.selected())
+            assertEquals(listOf<EvaluationFilter>(of9b), savedFilters)
+        }
+    }
+
+    @Test
+    fun newEvaluation_keepsAFilterThatShowsIt() = runTest {
+        listOf(EvaluationFilter.All, of9b).forEach { filter ->
+            val sut = createSut(restoredFilter = filter)
+            sut.sendCommand(EvaluationListCommand.ShowNewEvaluation("9b"))
+            runCurrent()
+            assertEquals(filter, sut.selected())
+        }
+        assertTrue(savedFilters.isEmpty())
+    }
+
+    /** The first evaluation of a class: the event may be faster than the list, which then has no such class yet. */
+    @Test
+    fun newEvaluation_thatTheListDoesNotHaveYet_isShownWhenItComes_andLaterForgottenAsUsual() = runTest {
+        storedProgress.value = persistentListOf(e9a)
+        val sut = createSut(restoredFilter = EvaluationFilter.OfClass("9a"))
+        sut.sendCommand(EvaluationListCommand.ShowNewEvaluation("9b"))
+        runCurrent()
+        assertEquals(EvaluationFilter.All, sut.selected())
+
+        storedProgress.value = persistentListOf(e9a, e9b)
+        runCurrent()
+        assertEquals(of9b, sut.selected())
+        assertEquals(listOf("e9b"), sut.shownIds())
+
+        storedProgress.value = persistentListOf(e9a)
+        runCurrent()
+        storedProgress.value = persistentListOf(e9a, e9b)
+        runCurrent()
+        assertEquals(EvaluationFilter.All, sut.selected())
+        assertEquals(listOf(of9b, EvaluationFilter.All), savedFilters)
     }
 
     /** The list stays on screen under a window: an app switch of more than the 5 s stop timeout must not show Loading again. */

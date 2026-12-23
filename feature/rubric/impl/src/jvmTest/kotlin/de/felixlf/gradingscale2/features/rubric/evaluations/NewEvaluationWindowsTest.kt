@@ -115,13 +115,13 @@ class NewEvaluationWindowsTest {
 
     @Test
     fun `A created evaluation closes the form and opens the first student or the evaluation`() = runWindows("r1", AdaptiveLayout.Phone) {
-        model.events.trySend(NewEvaluationUIEvent.Created("e1", firstStudentId = "s1"))
+        model.events.trySend(NewEvaluationUIEvent.Created("e1", "9b", firstStudentId = "s1"))
         waitForIdle()
         assertEquals(null, overlay)
 
-        model.events.trySend(NewEvaluationUIEvent.Created("e2", firstStudentId = null))
+        model.events.trySend(NewEvaluationUIEvent.Created("e2", "9a", firstStudentId = null))
         waitForIdle()
-        assertEquals(listOf("grade e1 s1", "open e2"), opened)
+        assertEquals(listOf("created for 9b", "grade e1 s1", "created for 9a", "open e2"), opened)
     }
 
     private fun ComposeUiTest.chooseClass() {
@@ -155,6 +155,7 @@ class NewEvaluationWindowsTest {
                         overlay = overlay,
                         layout = layout,
                         onOverlayChange = { overlay = it },
+                        onCreated = { classId -> opened += "created for $classId" },
                         onOpenEvaluation = { opened += "open $it" },
                         onStartGrading = { evaluationId, studentId -> opened += "grade $evaluationId $studentId" },
                         newClassWindow = { onCreated, _ -> TextButton(onClick = { onCreated("9a") }) { Text("Create 9a") } },

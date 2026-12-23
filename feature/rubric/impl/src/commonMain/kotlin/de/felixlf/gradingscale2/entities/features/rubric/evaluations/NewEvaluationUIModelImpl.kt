@@ -98,7 +98,7 @@ internal class NewEvaluationUIModelImpl(
                 upsertEvaluation(Evaluation(id = "", rubricId = rubricId, name = command.name.trim(), classId = command.classId))
             }.getOrElse { null }
             if (createdId != null) {
-                events.send(NewEvaluationUIEvent.Created(createdId, firstStudentId = firstStudentIdOf(createdId)))
+                events.send(NewEvaluationUIEvent.Created(createdId, command.classId, firstStudentId = firstStudentIdOf(createdId)))
             } else {
                 launchCreateFailedSnackbar()
             }

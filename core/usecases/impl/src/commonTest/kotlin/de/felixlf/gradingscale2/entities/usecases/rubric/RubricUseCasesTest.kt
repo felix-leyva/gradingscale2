@@ -61,7 +61,6 @@ class RubricUseCasesTest {
         val getCriterionGradeCount = GetCriterionGradeCountUseCaseImpl(rubricRepo, getCriteriaGradeCount)
         val setCriterionGrade = SetCriterionGradeUseCaseImpl(gradeRepo)
         val clearCriterionGrade = ClearCriterionGradeUseCaseImpl(gradeRepo)
-        val getEvaluationsForRubric = GetEvaluationsForRubricUseCaseImpl(evalRepo)
         val getEvaluation = GetEvaluationUseCaseImpl(evalRepo)
         val upsertEvaluation = UpsertEvaluationUseCaseImpl(evalRepo, idGenerator)
         val deleteEvaluation = DeleteEvaluationUseCaseImpl(evalRepo)
@@ -305,8 +304,8 @@ class RubricUseCasesTest {
         val eval2Id = harness.upsertEvaluation(
             Evaluation("ev-2", "r-1", "Class 9b", classId = "class-9b"),
         ).getOrNull()!!
-        assertEquals(2, harness.getEvaluationsForRubric("r-1").first().size)
-        assertTrue(harness.getEvaluationsForRubric("unknown").first().isEmpty())
+        assertEquals(2, harness.evalRepo.getEvaluationsByRubricId("r-1").first().size)
+        assertTrue(harness.evalRepo.getEvaluationsByRubricId("unknown").first().isEmpty())
         assertNotNull(harness.getEvaluation(eval1Id).first())
         assertNull(harness.getEvaluation("unknown").first())
 

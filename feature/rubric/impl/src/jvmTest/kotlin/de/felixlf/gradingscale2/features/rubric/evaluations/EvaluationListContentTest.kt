@@ -17,13 +17,16 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -90,6 +93,61 @@ class EvaluationListContentTest {
         runList { onNodeWithText("Archived").assertIsDisplayed().assertIsSelected() }
     }
 
+    /** A mouse wheel cannot move a line sideways, so from 600 dp on every chip has to be there without scrolling. */
+    @Test
+    fun `The chips are one line below 600 dp and wrap from there on`() {
+        uiState = EvaluationPreviewData.list(filterOptions = EvaluationPreviewData.manyFilterOptions)
+        runList(width = 599) { onNodeWithText("Archived").assertDoesNotExist() }
+        listOf(600, 919).forEach { width ->
+            runList(width = width) {
+                onNodeWithText("Archived").assertIsDisplayed()
+                val chips = onAllNodes(isSelectable()).fetchSemanticsNodes().sortedWith(
+                    compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }),
+                )
+                assertEquals(EvaluationPreviewData.manyFilterOptions.size, chips.size)
+                assertEquals("Archived", chips.last().config[SemanticsProperties.Text].single().text)
+            }
+        }
+    }
+
+    @Test
+    fun `The list stays where it was when its topmost row is finished`() {
+        uiState = listWithDone()
+        runList {
+            list().performScrollToIndex(TOP_INDEX)
+            val top = topOf(4)
+            uiState = listWithDone(4)
+            waitForIdle()
+            assertEquals(top, topOf(5))
+            onNodeWithText("Evaluation 4").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `The list stays where it was when another row is finished`() {
+        uiState = listWithDone()
+        runList {
+            list().performScrollToIndex(TOP_INDEX)
+            val top = topOf(4)
+            uiState = listWithDone(6)
+            waitForIdle()
+            assertEquals(top, topOf(4))
+            onNodeWithText("Evaluation 6").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `The list stays at its very top when the first row is finished`() {
+        uiState = listWithDone()
+        runList {
+            val top = topOf(0)
+            uiState = listWithDone(0)
+            waitForIdle()
+            assertEquals(top, topOf(1))
+            onNodeWithText("All").assertIsDisplayed()
+        }
+    }
+
     @Test
     fun `Only archived evaluations are not an empty list`() {
         uiState = EvaluationPreviewData.listOnlyArchived
@@ -118,6 +176,23 @@ class EvaluationListContentTest {
                 .performScrollToNode(hasText("Evaluation Done 332"))
             onNodeWithText("Evaluation Done 332").assertIsDisplayed()
         }
+    }
+
+    private fun ComposeUiTest.list() = onNode(hasScrollToIndexAction() and !hasContentDescription("Filter by class"))
+
+    private fun ComposeUiTest.topOf(number: Int) = onNodeWithText("Evaluation $number").assertIsDisplayed().getBoundsInRoot().top
+
+    /** 40 evaluations in progress; those in [doneNumbers] are in "Done", behind the others. */
+    private fun listWithDone(vararg doneNumbers: Int): EvaluationListUIState {
+        val sections = (0 until 40)
+            .map { number ->
+                val group = if (number in doneNumbers) EvaluationGroup.Done else EvaluationGroup.InProgress
+                EvaluationListItem("e$number", "Evaluation $number", "9b", group, 30, 3, NextStudent("s", "Anna"))
+            }
+            .groupBy { it.group }
+            .map { (group, items) -> EvaluationListSection(group, items.toImmutableList()) }
+            .sortedBy { it.group }
+        return EvaluationPreviewData.list(sections.toImmutableList())
     }
 
     private fun largeList(count: Int): EvaluationListUIState {
@@ -153,4 +228,9 @@ class EvaluationListContentTest {
             waitForIdle()
             block()
         }
+
+    private companion object {
+        /** Chips, title of the group, evaluations 0 to 3: evaluation 4 is the topmost row. */
+        const val TOP_INDEX = 6
+    }
 }

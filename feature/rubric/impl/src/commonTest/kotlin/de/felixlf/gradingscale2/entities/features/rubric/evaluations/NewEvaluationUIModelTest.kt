@@ -159,7 +159,7 @@ class NewEvaluationUIModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf(Evaluation(id = "", rubricId = "r1", name = "Spanish oral exam", classId = "9b")), creations)
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = "s1")), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = "s1")), events)
         assertFalse(sut.uiState.value.isCreating)
         assertTrue(snackbars.isEmpty())
     }
@@ -179,7 +179,7 @@ class NewEvaluationUIModelTest {
         upsertResult = Some("gen-2")
         sut.sendCommand(NewEvaluationCommand.Create("Spanish oral exam", "9b"))
         runCurrent()
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-2", firstStudentId = "s1")), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-2", "9b", firstStudentId = "s1")), events)
     }
 
     @Test
@@ -211,7 +211,7 @@ class NewEvaluationUIModelTest {
         runCurrent()
         sut.sendCommand(NewEvaluationCommand.Create("", "9b"))
         runCurrent()
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = null)), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = null)), events)
     }
 
     @Test
@@ -226,7 +226,7 @@ class NewEvaluationUIModelTest {
         assertTrue(sut.uiState.value.isCreating)
 
         advanceTimeBy(2)
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = null)), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = null)), events)
         assertFalse(sut.uiState.value.isCreating)
     }
 

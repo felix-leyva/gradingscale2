@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowSizeClass
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_empty
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_empty_body
@@ -29,12 +30,15 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_only_archiv
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationGroup
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListSection
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
-import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import org.jetbrains.compose.resources.stringResource
 
 private val MAX_CONTENT_WIDTH = 840.dp
 private val SIDE_PADDING = 16.dp
+
+/** Medium windows are often used with a mouse. */
+private val WRAPPED_FILTER_MIN_WIDTH = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
 
 /** Above this "evaluations" breaks in the middle of the word on a 320 dp phone. */
 private const val MESSAGE_TITLE_MAX_FONT_SCALE = 1.5f
@@ -43,7 +47,6 @@ private const val MESSAGE_TITLE_MAX_FONT_SCALE = 1.5f
 @Composable
 internal fun EvaluationListColumn(
     uiState: EvaluationListUIState,
-    layout: AdaptiveLayout,
     callbacks: EvaluationListCallbacks,
     modifier: Modifier,
 ) {
@@ -55,7 +58,7 @@ internal fun EvaluationListColumn(
         item(key = "filter", contentType = "filter") {
             EvaluationClassFilter(
                 options = uiState.filterOptions,
-                layout = layout,
+                isWrapped = currentContentWidth() >= WRAPPED_FILTER_MIN_WIDTH,
                 onChoose = callbacks.onChooseFilter,
                 contentPadding = PaddingValues(horizontal = SIDE_PADDING),
             )
@@ -73,6 +76,10 @@ internal fun EvaluationListColumn(
     }
 }
 
+/**
+ * The key of a row has its group: the list holds on to its topmost row by the key, and would follow a finished evaluation
+ * into "Done". With a new key it stays where it was.
+ */
 private fun LazyListScope.section(section: EvaluationListSection, callbacks: EvaluationListCallbacks) {
     item(key = section.group.name, contentType = "group") {
         Text(
@@ -85,7 +92,7 @@ private fun LazyListScope.section(section: EvaluationListSection, callbacks: Eva
                 .semantics { heading() },
         )
     }
-    items(section.items, key = { it.id }, contentType = { "evaluation" }) { item ->
+    items(section.items, key = { "${section.group.name}-${it.id}" }, contentType = { "evaluation" }) { item ->
         EvaluationListRow(
             item = item,
             onOpen = { callbacks.onOpen(item.id) },

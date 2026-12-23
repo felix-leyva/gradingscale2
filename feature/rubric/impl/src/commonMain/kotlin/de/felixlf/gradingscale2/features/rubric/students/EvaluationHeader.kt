@@ -48,7 +48,7 @@ internal fun EvaluationHeader(uiState: EvaluationUIState, layout: CriteriaTreeLa
                     onClick = callbacks.onStartGrading,
                     enabled = uiState.canStartGrading,
                     modifier = Modifier.heightIn(min = 40.dp).widthIn(max = MAX_BUTTON_WIDTH),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                 ) {
                     GradingButtonText(uiState)
                 }

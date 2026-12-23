@@ -104,10 +104,19 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         evaluations = persistentListOf(ClassEvaluation(evaluationOf(stored), rubric.name, completedCount = 0)),
     )
 
-    private fun progressOf(evaluation: Evaluation) = EvaluationProgress(
+    /** One evaluation of an archived class, for the list only. */
+    var hasArchivedEvaluation = false
+
+    private fun allProgress(stored: SchoolClass) = listOfNotNull(
+        progressOf(Evaluation(id = "old", rubricId = rubric.id, name = "Last year", classId = "c0", className = "8b"), isArchived = true)
+            .takeIf { hasArchivedEvaluation },
+        progressOf(evaluationOf(stored), isArchived = false),
+    ).toImmutableList()
+
+    private fun progressOf(evaluation: Evaluation, isArchived: Boolean) = EvaluationProgress(
         evaluation = evaluation,
         rubricName = rubric.name,
-        isClassArchived = false,
+        isClassArchived = isArchived,
         studentCount = evaluation.students.size,
         doneCount = 0,
         hasGrades = false,
@@ -136,10 +145,10 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
 
         single { GetEvaluationUseCase { schoolClass.map(::evaluationOf) } }
         single { GetEvaluationResultsUseCase { schoolClass.map { resultsOf(evaluationOf(it)) } } }
-        single { GetEvaluationProgressUseCase { schoolClass.map { persistentListOf(progressOf(evaluationOf(it))) } } }
+        single { GetEvaluationProgressUseCase { schoolClass.map(::allProgress) } }
         single { GetRubricUseCase { flowOf(rubric) } }
         single { GetRubricsUseCase { flowOf(persistentListOf(rubric)) } }
-        single { UpsertEvaluationUseCase { None } }
+        single { UpsertEvaluationUseCase { Some(EVALUATION_ID) } }
         single { RenameEvaluationUseCase { _, _ -> None } }
         single { DeleteEvaluationUseCase { None } }
         single { SetCriterionGradeUseCase { None } }

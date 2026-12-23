@@ -84,7 +84,7 @@ internal fun EvaluationListContent(
                     modifier = Modifier.padding(16.dp),
                 )
                 uiState.isEmpty -> EvaluationListEmptyState(modifier = Modifier.align(Alignment.Center))
-                else -> EvaluationListColumn(uiState, layout, callbacks, Modifier.align(Alignment.TopCenter))
+                else -> EvaluationListColumn(uiState, callbacks, Modifier.align(Alignment.TopCenter))
             }
         }
     }

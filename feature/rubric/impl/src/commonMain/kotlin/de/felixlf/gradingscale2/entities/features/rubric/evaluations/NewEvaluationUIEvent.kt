@@ -6,5 +6,5 @@ internal sealed interface NewEvaluationUIEvent {
      * no students (or the new evaluation could not be read in time): the evaluation itself is opened. A failed create
      * keeps the form open (snackbar).
      */
-    data class Created(val evaluationId: String, val firstStudentId: String?) : NewEvaluationUIEvent
+    data class Created(val evaluationId: String, val classId: String, val firstStudentId: String?) : NewEvaluationUIEvent
 }

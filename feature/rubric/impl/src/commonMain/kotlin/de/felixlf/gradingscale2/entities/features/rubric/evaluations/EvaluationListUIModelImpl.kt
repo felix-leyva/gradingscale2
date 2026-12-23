@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * Pure-Kotlin list UIModel (injected scope, no Molecule). Grouping and sorting run on [backgroundDispatcher], because
@@ -33,7 +34,7 @@ internal class EvaluationListUIModelImpl(
     private val saveFilter: (EvaluationFilter) -> Unit,
 ) : EvaluationListUIModel {
     private val rubricId = MutableStateFlow<String?>(null)
-    private val chosenFilter = MutableStateFlow(restoredFilter)
+    private val chosenFilter = MutableStateFlow(ChosenEvaluationFilter(restoredFilter))
 
     override val uiState: StateFlow<EvaluationListUIState> = rubricId
         .filterNotNull()
@@ -46,25 +47,45 @@ internal class EvaluationListUIModelImpl(
     override fun sendCommand(command: EvaluationListCommand) {
         when (command) {
             is EvaluationListCommand.Load -> rubricId.value = command.rubricId
-            is EvaluationListCommand.ChooseFilter -> {
-                chosenFilter.value = command.filter
-                saveFilter(command.filter)
-            }
+            is EvaluationListCommand.ChooseFilter -> choose(ChosenEvaluationFilter(command.filter))
+            is EvaluationListCommand.ShowNewEvaluation -> showNewEvaluation(command.classId)
         }
     }
 
-    private fun stateOf(rubric: Rubric?, progress: ImmutableList<EvaluationProgress>, filter: EvaluationFilter): EvaluationListUIState {
+    private fun showNewEvaluation(classId: String) {
+        val classFilter = EvaluationFilter.OfClass(classId)
+        if (chosenFilter.value.filter !in setOf(EvaluationFilter.All, classFilter)) {
+            choose(ChosenEvaluationFilter(classFilter, awaitsEvaluation = true))
+        }
+    }
+
+    private fun choose(chosen: ChosenEvaluationFilter) {
+        chosenFilter.value = chosen
+        saveFilter(chosen.filter)
+    }
+
+    private fun stateOf(
+        rubric: Rubric?,
+        progress: ImmutableList<EvaluationProgress>,
+        chosen: ChosenEvaluationFilter,
+    ): EvaluationListUIState {
         if (rubric == null) return EvaluationListUIState(isLoading = false, isMissing = true)
-        forgetUnusableFilter(progress, filter)
-        return EvaluationListBuilder.build(rubric.name, progress, filter)
+        forgetUnusableFilter(progress, chosen)
+        return EvaluationListBuilder.build(rubric.name, progress, chosen.filter)
     }
 
     /**
      * Else the list would jump back to a class the teacher left long ago, as soon as that class has an evaluation again.
-     * Compared first, so a tap in between wins.
+     * Compared first, so a tap in between wins. Saved on [scope], where the taps are saved too, and with the value of then.
      */
-    private fun forgetUnusableFilter(progress: ImmutableList<EvaluationProgress>, filter: EvaluationFilter) {
-        chosenFilter.compareAndSet(expect = filter, update = EvaluationListBuilder.usableFilter(progress, filter))
+    private fun forgetUnusableFilter(progress: ImmutableList<EvaluationProgress>, chosen: ChosenEvaluationFilter) {
+        val usable = EvaluationListBuilder.usableFilter(progress, chosen.filter)
+        when {
+            usable == chosen.filter -> chosenFilter.compareAndSet(expect = chosen, update = ChosenEvaluationFilter(usable))
+            chosen.awaitsEvaluation -> Unit
+            chosenFilter.compareAndSet(expect = chosen, update = ChosenEvaluationFilter(usable)) ->
+                scope.launch { saveFilter(chosenFilter.value.filter) }
+        }
     }
 
     private companion object {

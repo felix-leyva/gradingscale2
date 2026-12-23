@@ -55,6 +55,7 @@ internal fun EvaluationListScreen(
         overlay = overlay,
         layout = layout,
         onOverlayChange = { overlay = it },
+        onCreated = { classId -> viewModel.sendCommand(EvaluationListCommand.ShowNewEvaluation(classId)) },
         onOpenEvaluation = onOpenEvaluation,
         onStartGrading = onStartGrading,
         newClassWindow = newClassWindow,
