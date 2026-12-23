@@ -2,12 +2,15 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -23,11 +26,14 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCom
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 
+private const val CONTEXT_KEY = "context"
+
 /**
  * Stateless phone grading screen (boards 3 and 32): header, one grey card per main criterion, the result bar, and the
  * app's single snackbar host above the bar. Insets as in EvaluationContent: the entry's scaffold padding already holds
  * the system bars, so neither this Scaffold nor the bar adds them again. Loading, deleted evaluation, unknown student,
- * missing rubric or scale and a rubric without criteria show one centred message under the header and no bar.
+ * missing rubric or scale and a rubric without criteria show one centred message under the header and no bar. In a
+ * compact [GradingPhoneForm] the header and the bar shrink, and what they leave out is the first item of the list.
  */
 @Composable
 internal fun GradeStudentPhoneContent(
@@ -37,15 +43,17 @@ internal fun GradeStudentPhoneContent(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
+    val form = currentGradingPhoneForm()
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { GradingPhoneHeader(uiState = uiState, onCommand = onCommand, onBack = onBack) },
-        bottomBar = {
-            val result = uiState.result
-            if (uiState.showsGrading && result != null) {
-                GradingResultBar(result, uiState.saveStatus, onOpen = { onCommand(GradeStudentCommand.OpenCalculationSheet) })
+        topBar = {
+            if (form.isCompact) {
+                GradingCompactHeader(uiState = uiState, onCommand = onCommand, onBack = onBack)
+            } else {
+                GradingPhoneHeader(uiState = uiState, onCommand = onCommand, onBack = onBack)
             }
         },
+        bottomBar = { ResultBar(uiState, form, onOpen = { onCommand(GradeStudentCommand.OpenCalculationSheet) }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
@@ -53,7 +61,8 @@ internal fun GradeStudentPhoneContent(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when {
                 uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                uiState.showsGrading -> CriteriaList(uiState, onCommand)
+                uiState.showsGrading -> CriteriaList(uiState, form, onCommand)
+                form.isCompact -> CompactStateMessage(uiState, onCommand)
                 else -> GradingStateMessage(uiState, Modifier.align(Alignment.Center))
             }
         }
@@ -62,11 +71,37 @@ internal fun GradeStudentPhoneContent(
 }
 
 @Composable
-private fun CriteriaList(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+private fun ResultBar(uiState: GradeStudentUIState, form: GradingPhoneForm, onOpen: () -> Unit) {
+    val result = uiState.result?.takeIf { uiState.showsGrading } ?: return
+    if (form.isCompact) {
+        GradingCompactResultBar(result, uiState.saveStatus, isLowWindow = form == GradingPhoneForm.CompactLow, onOpen = onOpen)
+    } else {
+        GradingResultBar(result, uiState.saveStatus, onOpen = onOpen)
+    }
+}
+
+/** Scrolls, because the message and what the compact header leaves out can be taller than a low window. */
+@Composable
+private fun CompactStateMessage(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (uiState.studentName != null || uiState.canSwitchStudent) GradingContextItem(uiState, onCommand)
+        GradingStateMessage(uiState)
+    }
+}
+
+@Composable
+private fun CriteriaList(uiState: GradeStudentUIState, form: GradingPhoneForm, onCommand: (GradeStudentCommand) -> Unit) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Always there, empty in the normal form: a list at its top then stays there when turning the phone adds the context.
+        item(key = CONTEXT_KEY, contentType = CONTEXT_KEY) {
+            if (form.isCompact) GradingContextItem(uiState, onCommand, Modifier.padding(top = 12.dp))
+        }
         items(uiState.criteria, key = { it.criterionId }, contentType = { "criterion" }) { item ->
             GradingCriterionCard(item = item, onOpenLeaf = { onCommand(GradeStudentCommand.OpenLevelSheet(it)) })
         }
@@ -116,3 +151,11 @@ private fun GradeStudentPhoneStudentMissingPreview() =
 @Preview(widthDp = 390, heightDp = 844, fontScale = 1.3f)
 @Composable
 private fun GradeStudentPhoneLargeFontPreview() = GradeStudentPhoneContentPreview(darkTheme = false, uiState = GradingPreviewData.lena)
+
+@Preview(widthDp = 320, heightDp = 640, fontScale = 2f)
+@Composable
+private fun GradeStudentPhoneHugeFontPreview() = GradeStudentPhoneContentPreview(darkTheme = false, uiState = GradingPreviewData.lena)
+
+@Preview(widthDp = 640, heightDp = 360)
+@Composable
+private fun GradeStudentPhoneLowWindowDarkPreview() = GradeStudentPhoneContentPreview(darkTheme = true, uiState = GradingPreviewData.lena)

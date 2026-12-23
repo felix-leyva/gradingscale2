@@ -49,7 +49,7 @@ private val LABEL_MIN_WIDTH = 140.dp
  * Bottom result bar (board lines 87–98) on primaryContainer: "PROVISIONAL" / "FINAL RESULT", "3 of 6 graded · saved",
  * "See calculation", then the percent ("91%", "–"), the grade in big serif and a chevron. The whole bar opens the
  * calculation sheet. No inset padding: the entry's scaffold padding already ends above the navigation bar. A FlowRow
- * (spec §11): at 320 dp × 200 % the values wrap right-aligned under the labels instead of squeezing them; a polite live
+ * (spec §11): at 320 dp the values wrap right-aligned under the labels instead of squeezing them; a polite live
  * region so a screen reader hears the new result after each grade.
  */
 @Composable
@@ -152,10 +152,6 @@ private fun GradingResultBarLightPreview() = GradingResultBarsPreview(darkTheme 
 @Composable
 private fun GradingResultBarDarkPreview() = GradingResultBarsPreview(darkTheme = true)
 
-@Preview(widthDp = 360, fontScale = 1.3f)
+@Preview(widthDp = 320, fontScale = 1.15f)
 @Composable
 private fun GradingResultBarLargeFontPreview() = GradingResultBarsPreview(darkTheme = false)
-
-@Preview(widthDp = 360, fontScale = 2f)
-@Composable
-private fun GradingResultBarHugeFontPreview() = GradingResultBarsPreview(darkTheme = false)
