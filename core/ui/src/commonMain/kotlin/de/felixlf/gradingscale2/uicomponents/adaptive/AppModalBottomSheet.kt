@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
+import de.felixlf.gradingscale2.theme.StatusBarIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -32,7 +33,8 @@ private const val HEIGHT_SETTLED_MILLIS = 100L
  * previewable, and must scroll themselves (or be a lazy list). [topInset] is clamped to at least 24 dp; boards that
  * stop lower (descriptor sheet, 40 dp) pass more. [containerColor] and [dragHandle] stay explicit because sheets
  * differ on purpose (weights: surfaceContainer; share: M3's default handle over pie gaps painted in
- * surfaceContainerLow). Windows do not render in previews.
+ * surfaceContainerLow). The status bar icons follow the screen behind the sheet ([StatusBarIcons]). Windows do not render
+ * in previews.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +57,10 @@ fun AppModalBottomSheet(
         sheetState = sheetState,
         containerColor = containerColor,
         dragHandle = dragHandle,
-        content = content,
-    )
+    ) {
+        StatusBarIcons()
+        content()
+    }
 }
 
 /**

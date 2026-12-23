@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,7 +47,9 @@ internal class CreateRubricUIModelImpl(
         getAllGradeScales(),
         flow { emit(getLastSelectedGradeScaleId()) },
         ::GradeScaleSource,
-    ).stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
+    ).onEach { source ->
+        session.update { CreateRubricSessionReducer.reduceScales(it, source) }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
 
     override val uiState: StateFlow<CreateRubricUIState> = combine(session, scaleSource) { currentSession, source ->
         CreateRubricUIStateBuilder.build(currentSession, source?.scales, source?.lastSelectedId)
@@ -62,7 +65,7 @@ internal class CreateRubricUIModelImpl(
         val source = scaleSource.value
         val scales = source?.scales ?: persistentListOf()
         val current = session.value
-        val effectiveScale = GradeScaleResolver.resolve(scales, current.draft.rubric.gradeScaleId, source?.lastSelectedId)
+        val effectiveScale = GradeScaleResolver.resolve(scales, current.ownScaleId, current.fixedScale, source?.lastSelectedId)
         val result = CreateRubricSessionReducer.reduce(current, command, scales, effectiveScale)
         session.value = result.session
         when (val effect = result.effect) {

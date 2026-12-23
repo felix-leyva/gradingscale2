@@ -19,8 +19,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_share_center_final_grad
 import de.felixlf.gradingscale2.core.ui.resources.rubric_share_main_count
 import de.felixlf.gradingscale2.entities.rubric.CriterionShare
 import de.felixlf.gradingscale2.entities.rubric.GradeShareBreakdown
-import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

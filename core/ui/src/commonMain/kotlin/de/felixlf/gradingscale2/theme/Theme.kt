@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -283,9 +284,40 @@ fun AppTheme(
     mediumContrastMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val dynamicColorScheme = getDynamicColorScheme(darkTheme)
+    val colorScheme = appColorScheme(darkTheme, dynamicColor, highContrastMode, mediumContrastMode)
+    val editingColors = appColorScheme(darkTheme = false, dynamicColor, highContrastMode, mediumContrastMode).toEditingColors()
 
-    val colorScheme = when {
+    val gradeColors = if (darkTheme) darkGradeColors else lightGradeColors
+    val baseRubricColors = if (darkTheme) darkRubricColors else lightRubricColors
+    val raisedCard = if (darkTheme) colorScheme.surfaceBright else colorScheme.surfaceContainerLowest
+    val rubricColors = remember(baseRubricColors, raisedCard, editingColors) {
+        baseRubricColors.copy(raisedCard = raisedCard, editing = editingColors)
+    }
+    val hazeState = rememberHazeState()
+    CompositionLocalProvider(
+        LocalHazeState provides hazeState,
+        LocalGradeScaleColors provides gradeColors,
+        LocalRubricColors provides rubricColors,
+        LocalDarkTitles provides remember { DarkTitles() },
+    ) {
+        StatusBarIcons()
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AppTypography,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun appColorScheme(
+    darkTheme: Boolean,
+    dynamicColor: Boolean,
+    highContrastMode: Boolean,
+    mediumContrastMode: Boolean,
+): ColorScheme {
+    val dynamicColorScheme = getDynamicColorScheme(darkTheme)
+    return when {
         dynamicColor && dynamicColorScheme != null -> dynamicColorScheme
         darkTheme && highContrastMode -> highContrastDarkColorScheme
         darkTheme && mediumContrastMode -> mediumContrastDarkColorScheme
@@ -293,29 +325,6 @@ fun AppTheme(
         highContrastMode -> highContrastLightColorScheme
         mediumContrastMode -> mediumContrastLightColorScheme
         else -> lightScheme
-    }
-
-    val gradeColors = if (darkTheme) darkGradeColors else lightGradeColors
-    val baseRubricColors = if (darkTheme) darkRubricColors else lightRubricColors
-    val raisedCard = if (darkTheme) colorScheme.surfaceBright else colorScheme.surfaceContainerLowest
-    val rubricColors = remember(baseRubricColors, raisedCard) {
-        if (baseRubricColors.raisedCard == raisedCard) {
-            baseRubricColors
-        } else {
-            baseRubricColors.copy(raisedCard = raisedCard)
-        }
-    }
-    val hazeState = rememberHazeState()
-    CompositionLocalProvider(
-        LocalHazeState provides hazeState,
-        LocalGradeScaleColors provides gradeColors,
-        LocalRubricColors provides rubricColors,
-    ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = AppTypography,
-            content = content,
-        )
     }
 }
 
@@ -331,4 +340,3 @@ fun transparentHaze(
     blurRadius = 20.dp,
     noiseFactor = -1f,
 )
-

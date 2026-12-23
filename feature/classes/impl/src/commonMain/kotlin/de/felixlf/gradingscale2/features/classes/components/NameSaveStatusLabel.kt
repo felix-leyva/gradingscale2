@@ -29,8 +29,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "✓ Saved" / "Saving…" / "Not saved" next to an auto-saving name (12 sp, polite live region). Classes' own label
- * because rubric's SaveStatusLabel is tied to its editor enum.
+ * "✓ Saved" / "Saving…" / "Not saved" next to an auto-saving name (12 sp, polite live region). The class page
+ * says it in its title instead ([nameSaveStatusText]).
  */
 @Composable
 internal fun NameSaveStatusLabel(status: NameSaveStatus, modifier: Modifier = Modifier) {
@@ -51,19 +51,22 @@ internal fun NameSaveStatusLabel(status: NameSaveStatus, modifier: Modifier = Mo
             NameSaveStatus.Pending -> Unit
         }
         Text(
-            text = stringResource(
-                when (status) {
-                    NameSaveStatus.Saved -> Res.string.rubric_editor_saved
-                    NameSaveStatus.Pending -> Res.string.rubric_editor_saving
-                    NameSaveStatus.Failed -> Res.string.rubric_editor_not_saved
-                },
-            ),
+            text = nameSaveStatusText(status),
             style = MaterialTheme.typography.bodySmall,
             color = color,
             maxLines = 1,
         )
     }
 }
+
+@Composable
+internal fun nameSaveStatusText(status: NameSaveStatus): String = stringResource(
+    when (status) {
+        NameSaveStatus.Saved -> Res.string.rubric_editor_saved
+        NameSaveStatus.Pending -> Res.string.rubric_editor_saving
+        NameSaveStatus.Failed -> Res.string.rubric_editor_not_saved
+    },
+)
 
 @Composable
 private fun NameSaveStatusLabelPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {

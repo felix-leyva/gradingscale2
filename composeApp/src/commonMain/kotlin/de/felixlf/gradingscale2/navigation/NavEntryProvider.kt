@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
+import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
@@ -32,9 +33,9 @@ internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> N
     entry<CreateRubricRoute> { CreateRubricNavEntry(appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
     entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
-    entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
-    entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
-    entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
+    entry<EvaluationRoute> { route -> WithBackTarget(route, appNavController) { EvaluationNavEntry(route, appNavController) } }
+    entry<GradeStudentRoute> { route -> WithBackTarget(route, appNavController) { GradeStudentNavEntry(route, appNavController) } }
+    entry<ClassRoute> { route -> WithBackTarget(route, appNavController) { ClassNavEntry(route, appNavController) } }
     entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
 }
 
@@ -84,7 +85,7 @@ private fun RubricsNavEntry(appNavController: AppNavController) {
 @Composable
 private fun CreateRubricNavEntry(appNavController: AppNavController) {
     val createRubricEntry = koinInject<CreateRubricScreenEntry>()
-    PersistentScaffold {
+    EditingScaffold {
         createRubricEntry(
             Modifier.padding(it),
             { appNavController.close(CreateRubricRoute) },
@@ -101,7 +102,7 @@ private fun CreateRubricNavEntry(appNavController: AppNavController) {
 @Composable
 private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavController) {
     val editRubricEntry = koinInject<EditRubricScreenEntry>()
-    PersistentScaffold(snackbarHost = {}) {
+    EditingScaffold(snackbarHost = {}) {
         editRubricEntry(
             route.rubricId,
             Modifier.padding(it),

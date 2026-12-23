@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.editor
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +24,7 @@ import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditorModelBuilder
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import org.jetbrains.compose.resources.stringResource
 
 private val GAP = 16.dp
@@ -44,32 +46,42 @@ internal fun PhoneEditRubricLayout(
     modifier: Modifier = Modifier,
 ) {
     val showsBody = !uiState.isLoading && !uiState.isMissing
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = { EditRubricPhoneHeader(saveStatus = uiState.saveStatus.takeIf { showsBody }, onBack = callbacks.onBack) },
-        bottomBar = {
-            if (showsBody) {
-                EditRubricFooter(
-                    canUseForEvaluation = canUseForEvaluation,
-                    evaluationBlocker = uiState.evaluationBlocker,
-                    isBusy = uiState.isBusy,
-                    onDuplicate = callbacks.onDuplicate,
-                    onUseForEvaluation = callbacks.onUseForEvaluation,
+    Column(modifier = modifier.fillMaxSize()) {
+        EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Phone, onBack = callbacks.onBack)
+        Scaffold(
+            modifier = Modifier.weight(1f).belowEditingTopBar(),
+            bottomBar = {
+                if (showsBody) {
+                    EditRubricFooter(
+                        canUseForEvaluation = canUseForEvaluation,
+                        evaluationBlocker = uiState.evaluationBlocker,
+                        isBusy = uiState.isBusy,
+                        onDuplicate = callbacks.onDuplicate,
+                        onUseForEvaluation = callbacks.onUseForEvaluation,
+                    )
+                }
+            },
+            snackbarHost = { AppSnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0),
+        ) { innerPadding ->
+            when {
+                uiState.isMissing -> Text(
+                    text = stringResource(Res.string.rubric_editor_not_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(innerPadding).padding(GAP),
+                )
+                showsBody -> PhoneEditorBody(
+                    uiState,
+                    isDescriptorMode,
+                    openCriterionId,
+                    callbacks,
+                    snackbarHostState,
+                    treeState,
+                    innerPadding,
                 )
             }
-        },
-        snackbarHost = { AppSnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0),
-    ) { innerPadding ->
-        when {
-            uiState.isMissing -> Text(
-                text = stringResource(Res.string.rubric_editor_not_found),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(innerPadding).padding(GAP),
-            )
-            showsBody -> PhoneEditorBody(uiState, isDescriptorMode, openCriterionId, callbacks, snackbarHostState, treeState, innerPadding)
         }
     }
 }

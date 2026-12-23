@@ -13,7 +13,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Continuous screen state. Derived values are stored vals so the builder tests cover them synchronously.
- * [gradeScale] null with [isLoading] false = the user has no grading scale (only then Basics cannot proceed).
+ * [gradeScale] null with [isLoading] false = the user has no grading scale, or [isGradeScaleDeleted]: the one of this
+ * rubric is gone (only then Basics cannot proceed).
  */
 internal data class CreateRubricUIState(
     val isLoading: Boolean,
@@ -22,6 +23,7 @@ internal data class CreateRubricUIState(
     val subject: String,
     val gradeScales: ImmutableList<GradeScale>,
     val gradeScale: GradeScale?,
+    val isGradeScaleDeleted: Boolean,
     val criteria: PersistentList<Criterion>,
     val levelsDraft: LevelsDraft,
     val levels: ImmutableList<RubricLevel>,

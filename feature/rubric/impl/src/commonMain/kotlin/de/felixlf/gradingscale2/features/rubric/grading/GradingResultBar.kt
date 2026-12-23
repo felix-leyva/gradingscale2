@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,17 +40,13 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_see_calculation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
-
-/** Below this the label column would break "PROVISIONAL" mid-word; scaled with the font like the text inside. */
-private val LABEL_MIN_WIDTH = 140.dp
 
 /**
  * Bottom result bar (board lines 87–98) on primaryContainer: "PROVISIONAL" / "FINAL RESULT", "3 of 6 graded · saved",
  * "See calculation", then the percent ("91%", "–"), the grade in big serif and a chevron. The whole bar opens the
  * calculation sheet. No inset padding: the entry's scaffold padding already ends above the navigation bar. A FlowRow
- * (spec §11): at 320 dp × 200 % the values wrap right-aligned under the labels instead of squeezing them; a polite live
+ * (spec §11): at 320 dp the values wrap right-aligned under the labels instead of squeezing them; a polite live
  * region so a screen reader hears the new result after each grade.
  */
 @Composable
@@ -59,6 +56,7 @@ internal fun GradingResultBar(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sizes = gradingResultSizes(result)
     Surface(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth().semantics {
@@ -74,7 +72,7 @@ internal fun GradingResultBar(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(LABEL_MIN_WIDTH))) {
+            Column(modifier = Modifier.weight(1f).widthIn(min = sizes.labelMinWidth)) {
                 Text(text = resultLabel(result.isFinal), style = resultLabelStyle())
                 Text(text = gradingProgressText(result.gradedCount, result.totalCount, saveStatus), style = smallStyle())
                 Text(
@@ -82,21 +80,22 @@ internal fun GradingResultBar(
                     style = smallStyle().merge(TextStyle(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
                 )
             }
-            ResultValues(result)
+            ResultValues(result, sizes)
         }
     }
 }
 
 @Composable
-private fun ResultValues(result: GradingResultSummary) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = resultPercentText(result.percentText), style = resultPercentStyle())
+private fun ResultValues(result: GradingResultSummary, sizes: GradingResultSizes) {
+    Row(horizontalArrangement = Arrangement.spacedBy(sizes.valueSpacing), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = resultPercentText(result.percentText), style = sizes.percentStyle)
         Text(
             text = result.gradeBadgeText ?: stringResource(Res.string.rubric_grading_no_value),
-            style = bigGradeStyle(),
+            style = sizes.gradeStyle,
             textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.widthIn(min = 36.dp),
+            maxLines = sizes.gradeMaxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(min = 36.dp, max = sizes.gradeMaxWidth),
         )
         Icon(imageVector = Icons.Rounded.KeyboardArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
     }
@@ -139,6 +138,10 @@ private fun GradingResultBarsPreview(darkTheme: Boolean) = AppTheme(darkTheme = 
         listOf(GradingPreviewData.lena, GradingPreviewData.anna, GradingPreviewData.paul, GradingPreviewData.annaKmk).forEach { state ->
             state.result?.let { GradingResultBar(result = it, saveStatus = state.saveStatus, onOpen = {}) }
         }
+        listOf("15", "G2+", "Very good", "Outstanding-with-distinction").forEach { grade ->
+            GradingPreviewData.anna.result?.copy(percentText = "88.88", gradeBadgeText = grade)
+                ?.let { GradingResultBar(result = it, saveStatus = GradingSaveStatus.Saved, onOpen = {}) }
+        }
         GradingPreviewData.lena.result?.let { GradingResultBar(result = it, saveStatus = GradingSaveStatus.Saving, onOpen = {}) }
         GradingPreviewData.lena.result?.let { GradingResultBar(result = it, saveStatus = GradingSaveStatus.Failed, onOpen = {}) }
     }
@@ -152,10 +155,6 @@ private fun GradingResultBarLightPreview() = GradingResultBarsPreview(darkTheme 
 @Composable
 private fun GradingResultBarDarkPreview() = GradingResultBarsPreview(darkTheme = true)
 
-@Preview(widthDp = 360, fontScale = 1.3f)
+@Preview(widthDp = 320, fontScale = 1.15f)
 @Composable
 private fun GradingResultBarLargeFontPreview() = GradingResultBarsPreview(darkTheme = false)
-
-@Preview(widthDp = 360, fontScale = 2f)
-@Composable
-private fun GradingResultBarHugeFontPreview() = GradingResultBarsPreview(darkTheme = false)

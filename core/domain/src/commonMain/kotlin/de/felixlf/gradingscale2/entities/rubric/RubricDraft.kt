@@ -83,11 +83,13 @@ data class RubricDraft(
     /**
      * Stores [newLevels] and maps descriptors only when the active level keys change (mode switch, preset, add or
      * remove). Typing a name or a start keeps the keys, so the per-keystroke path is a plain copy.
+     * [previousScale] differs from [gradeScale] only when the scale was switched while its levels did not exist yet
+     * (custom levels still to be suggested): [withGradeScale] had no target then, so the descriptors are mapped here.
      */
-    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale): RubricDraft {
+    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale, previousScale: GradeScale = gradeScale): RubricDraft {
         val updated = copy(levels = newLevels)
         return updated.withRemappedDescriptors(
-            sourceLevels = activeLevels(gradeScale),
+            sourceLevels = activeLevels(previousScale),
             targetLevels = updated.activeLevels(gradeScale),
         )
     }

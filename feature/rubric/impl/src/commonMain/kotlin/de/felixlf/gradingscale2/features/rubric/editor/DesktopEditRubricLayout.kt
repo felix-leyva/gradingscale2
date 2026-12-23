@@ -36,6 +36,7 @@ import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMo
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.PADDING
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.STRUCTURE_WIDTH
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -59,17 +60,15 @@ internal fun DesktopEditRubricLayout(
     val showsBody = !uiState.isLoading && !uiState.isMissing
     // A Surface (not Box.background) so content colour, e.g. the back arrow, follows the theme in dark mode.
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                EditRubricDesktopHeader(
-                    canUseForEvaluation = canUseForEvaluation,
-                    evaluationBlocker = uiState.evaluationBlocker,
-                    isBusy = uiState.isBusy,
-                    onBack = callbacks.onBack,
-                    onDuplicate = callbacks.onDuplicate,
-                    onUseForEvaluation = callbacks.onUseForEvaluation,
-                    showsActions = showsBody,
-                )
+        Column(modifier = Modifier.fillMaxSize()) {
+            EditRubricDesktopHeader(
+                uiState = uiState,
+                canUseForEvaluation = canUseForEvaluation,
+                onBack = callbacks.onBack,
+                onDuplicate = callbacks.onDuplicate,
+                onUseForEvaluation = callbacks.onUseForEvaluation,
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().belowEditingTopBar()) {
                 val structure: @Composable (Modifier) -> Unit = { paneModifier ->
                     StructurePane(uiState, isScalePickerOpen, callbacks, snackbarHostState, treeState, paneModifier)
                 }
@@ -106,12 +105,12 @@ internal fun DesktopEditRubricLayout(
                         item(key = "descriptors", contentType = "descriptors") { descriptors(Modifier.fillParentMaxHeight()) }
                     }
                 }
+                AppSnackbarHost(
+                    layout = CriteriaTreeLayout.Desktop,
+                    snackbarHostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(PADDING - 16.dp),
+                )
             }
-            AppSnackbarHost(
-                layout = CriteriaTreeLayout.Desktop,
-                snackbarHostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomStart).padding(PADDING - 16.dp),
-            )
         }
     }
 }

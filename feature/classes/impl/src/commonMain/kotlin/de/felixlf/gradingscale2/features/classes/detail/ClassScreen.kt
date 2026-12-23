@@ -19,6 +19,7 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.features.classes.addstudents.AddStudentsWindow
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.rememberIsResumed
 import org.koin.compose.koinInject
@@ -72,7 +73,11 @@ internal fun ClassScreen(
                     onCopyToNewClass = { overlay = ClassOverlay.CopyToNewClass },
                     onOpenEvaluation = openEvaluation,
                 )
-                AppSnackbarHost(layout = layout, snackbarHostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomStart))
+                AppSnackbarHost(
+                    layout = layout,
+                    snackbarHostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomStart).belowEditingTopBar(),
+                )
             }
         }
     }

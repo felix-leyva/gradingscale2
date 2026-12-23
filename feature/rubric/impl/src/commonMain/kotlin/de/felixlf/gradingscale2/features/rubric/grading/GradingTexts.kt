@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_saving
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_subtotal
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
+import de.felixlf.gradingscale2.core.ui.resources.title_grading
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafChoice
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
@@ -38,12 +39,21 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
 
-/** Header subtitle "Spanish oral exam · 9b · 3 of 6" (board): blank name or class parts are dropped. */
+/** "Grading · 9b · 4 of 6" under the student; the arrow and [gradingContextText] name the evaluation. */
 @Composable
-internal fun gradingSubtitle(uiState: GradeStudentUIState): String {
-    val position = uiState.position.takeIf { it > 0 }?.let { stringResource(Res.string.rubric_grading_position, it, uiState.studentCount) }
-    return listOfNotNull(uiState.evaluationName.ifBlank { null }, uiState.className.ifBlank { null }, position).joinToString(SEPARATOR)
-}
+internal fun gradingSubtitle(uiState: GradeStudentUIState): String =
+    joinParts(stringResource(Res.string.title_grading), uiState.className, positionText(uiState))
+
+/** "Grading · Spanish oral exam · 9b · 4 of 6", where there is room for all of it. */
+@Composable
+internal fun gradingContextText(uiState: GradeStudentUIState): String =
+    joinParts(stringResource(Res.string.title_grading), uiState.evaluationName, uiState.className, positionText(uiState))
+
+@Composable
+private fun positionText(uiState: GradeStudentUIState): String =
+    if (uiState.position > 0) stringResource(Res.string.rubric_grading_position, uiState.position, uiState.studentCount) else ""
+
+private fun joinParts(vararg parts: String): String = parts.filter { it.isNotBlank() }.joinToString(SEPARATOR)
 
 /** "3 of 6 graded · saved" in the result bar. */
 @Composable
