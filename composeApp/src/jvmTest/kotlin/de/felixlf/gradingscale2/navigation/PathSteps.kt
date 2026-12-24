@@ -54,6 +54,8 @@ internal class PathSteps(private val app: NavTestApp, val test: ComposeUiTest) {
 
     fun letPass(millis: Long) = with(app) { test.letPass(millis) }
 
+    fun resizeWindow(widthDp: Int, heightDp: Int) = with(app) { test.resizeWindow(widthDp, heightDp) }
+
     fun assertTitle(title: String) {
         test.onNode(hasText(title) and isHeading()).assertIsDisplayed()
     }

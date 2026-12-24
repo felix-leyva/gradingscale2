@@ -15,12 +15,18 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.PlatformInsets
 import androidx.compose.ui.platform.PlatformWindowInsets
+import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -59,11 +65,14 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
     /** An open keyboard covers this much of the bottom, the system's bar included. */
     var keyboardHeight by mutableStateOf(0)
 
+    private var windowSize by mutableStateOf(IntSize.Zero)
+
     /** Of the running process. */
     lateinit var controller: AppNavController
         private set
 
     fun run(widthDp: Int = 400, heightDp: Int = 900, fontScale: Float = 1f, block: ComposeUiTest.() -> Unit) {
+        windowSize = IntSize(widthDp, heightDp)
         Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
         try {
             runDesktopComposeUiTest(width = widthDp, height = heightDp) {
@@ -88,6 +97,15 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
     /** Lets time pass for the UIModels: the pause after typing, and the stop of what nobody looks at. */
     fun ComposeUiTest.letPass(millis: Long) {
         runOnIdle { scheduler.advanceTimeBy(millis) }
+        waitForIdle()
+    }
+
+    /** Turning the phone: Android only gives the running activity another window, see configChanges in its manifest. */
+    fun ComposeUiTest.resizeWindow(widthDp: Int, heightDp: Int) {
+        runOnIdle {
+            windowSize = IntSize(widthDp, heightDp)
+            (this as SkikoComposeUiTest).scene.size = windowSize
+        }
         waitForIdle()
     }
 
@@ -120,7 +138,13 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
                 )
             }
         }
+        // The scene of a test keeps telling its first size.
+        val windowInfo = object : WindowInfo by LocalWindowInfo.current {
+            override val containerSize get() = windowSize
+            override val containerDpSize get() = DpSize(windowSize.width.dp, windowSize.height.dp)
+        }
         CompositionLocalProvider(
+            LocalWindowInfo provides windowInfo,
             LocalLifecycleOwner provides process,
             LocalViewModelStoreOwner provides process,
             LocalSavedStateRegistryOwner provides process,

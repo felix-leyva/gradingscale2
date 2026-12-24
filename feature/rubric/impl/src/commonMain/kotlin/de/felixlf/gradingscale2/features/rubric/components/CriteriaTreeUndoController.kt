@@ -19,68 +19,70 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 
+/** Offers Undo after a deletion or a split. [pending] outlives a tab change, this controller and its snackbar do not. */
 @Stable
 internal class CriteriaTreeUndoController(
     private val state: CriteriaTreeState,
     private val snackbarHostState: SnackbarHostState,
     private val coroutineScope: CoroutineScope,
+    private val pending: PendingUndos,
     private val getLatestCallbacks: () -> CriteriaTreeCallbacks,
 ) {
     private var undoSnackbarJob: Job? = null
-    private var pendingUndoCriteria: PersistentList<Criterion>? = null
 
     fun dismissIfExternalEdit(criteria: PersistentList<Criterion>) {
-        val pending = pendingUndoCriteria
-        if (pending != null && criteria !== pending) {
-            pendingUndoCriteria = null
-            undoSnackbarJob?.cancel()
-            snackbarHostState.currentSnackbarData?.dismiss()
-        }
+        val undo = pending.criteria
+        if (undo != null && criteria != undo.updated) dismiss()
+    }
+
+    /** For the screen that comes back: its snackbar went with it, before it had ended. */
+    fun offerAgain() {
+        pending.criteria?.let(::offer)
+    }
+
+    /** While the screen was hidden, grades can have been given that Undo would delete without a question. */
+    fun dismissIfItDeletesGrades() {
+        if (pending.criteria?.removesGradableCriteria == true) dismiss()
     }
 
     fun handleDeleteResult(result: DeleteResult) = changeWithUndo(
-        updatedCriteria = result.updatedCriteria,
         updatedCollapsedIds = result.updatedCollapsedIds,
-        resolveMessage = { deletedMessage(result.snapshot.target) },
-        undo = {
-            state.collapsedIds = result.snapshot.previousCollapsedIds
-            getLatestCallbacks().onCriteriaChange(result.snapshot.previousCriteria)
+        undo = CriteriaUndo(result.updatedCriteria, result.snapshot.previousCriteria, result.snapshot.previousCollapsedIds) {
+            deletedMessage(result.snapshot.target)
         },
     )
 
     fun handleSplitResult(result: SplitResult) = changeWithUndo(
-        updatedCriteria = result.updatedCriteria,
         updatedCollapsedIds = result.updatedCollapsedIds,
-        resolveMessage = { getString(Res.string.rubric_criteria_split_snackbar, displayNameOf(result.splitCriterion)) },
-        undo = {
-            state.collapsedIds = result.previousCollapsedIds
-            getLatestCallbacks().onCriteriaChange(result.previousCriteria)
+        undo = CriteriaUndo(result.updatedCriteria, result.previousCriteria, result.previousCollapsedIds) {
+            getString(Res.string.rubric_criteria_split_snackbar, displayNameOf(result.splitCriterion))
         },
     )
 
-    private fun changeWithUndo(
-        updatedCriteria: PersistentList<Criterion>,
-        updatedCollapsedIds: PersistentSet<String>,
-        resolveMessage: suspend () -> String,
-        undo: () -> Unit,
-    ) {
+    private fun changeWithUndo(updatedCollapsedIds: PersistentSet<String>, undo: CriteriaUndo) {
         state.collapsedIds = updatedCollapsedIds
-        pendingUndoCriteria = updatedCriteria
-        getLatestCallbacks().onCriteriaChange(updatedCriteria)
+        pending.criteria = undo
+        getLatestCallbacks().onCriteriaChange(undo.updated)
 
         undoSnackbarJob?.cancel()
         snackbarHostState.currentSnackbarData?.dismiss()
+        offer(undo)
+    }
+
+    /** Only our own message, also while it waits: the one that is showing can be of another screen. */
+    fun dismiss() {
+        pending.criteria = null
+        undoSnackbarJob?.cancel()
+    }
+
+    /** When the screen goes away, the job is cancelled at showUndoSnackbar, and [undo] stays pending. */
+    private fun offer(undo: CriteriaUndo) {
         undoSnackbarJob = coroutineScope.launch {
-            try {
-                val snackbarResult = showUndoSnackbar(snackbarHostState, resolveMessage())
-                if (snackbarResult == SnackbarResult.ActionPerformed) {
-                    pendingUndoCriteria = null
-                    undo()
-                }
-            } finally {
-                if (pendingUndoCriteria === updatedCriteria) {
-                    pendingUndoCriteria = null
-                }
+            val snackbarResult = showUndoSnackbar(snackbarHostState, undo.resolveMessage())
+            if (pending.criteria === undo) pending.criteria = null
+            if (snackbarResult == SnackbarResult.ActionPerformed) {
+                state.collapsedIds = undo.previousCollapsedIds
+                getLatestCallbacks().onCriteriaChange(undo.previous)
             }
         }
     }
