@@ -59,6 +59,43 @@ class LateEventsTest {
         }
     }
 
+    /**
+     * The answer that leads to another screen ("evaluation created") arrives in the frame of the tap on another part or tab,
+     * before the screen is gone.
+     */
+    @Test
+    fun `No late answer pulls the user out of another part or tab`() = app.run {
+        val leading = listOf(
+            RubricPart.Evaluations to listOf("onOpenEvaluation", "onStartGrading", "onNewRubric"),
+            RubricPart.Classes to listOf("onOpenClass", "onOpenAllStudents", "onOpenEvaluation"),
+            evaluation to listOf("onStartGrading"),
+            EditRubricRoute("r1") to listOf("onStartGrading", "onStartGradingWithoutStudents"),
+            ClassRoute("c1") to listOf("onOpenEvaluation"),
+        )
+        leading.forEach { (screen, callbackNames) ->
+            val owner = screen as? RubricPart ?: part(screen)
+            callbackNames.forEach { callbackName ->
+                listOf<AppNavController.() -> Unit>(
+                    { selectTab(Destinations.GradeScaleCalculator) },
+                    { selectPart(RubricPart.entries.first { it != owner }) },
+                ).forEach { hide ->
+                    go { selectTab(Destinations.RubricsAndClasses) }
+                    go { if (screen is RubricPart) selectPart(screen) else open(screen) }
+                    val lateAnswer = probes.callback(callbackName)
+
+                    runOnIdle {
+                        app.controller.hide()
+                        val elsewhere = app.controller.state
+                        lateAnswer("late")
+                        assertEquals(elsewhere, app.controller.state, "$callbackName of $screen")
+                    }
+                    waitForIdle()
+                    go { close(screen) }
+                }
+            }
+        }
+    }
+
     /** "Evaluation deleted" while its student is open: the arrow of the student would name something that is gone. */
     @Test
     fun `A deleted evaluation takes its student with it`() = app.run {

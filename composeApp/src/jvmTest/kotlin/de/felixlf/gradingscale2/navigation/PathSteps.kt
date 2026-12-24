@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -21,14 +22,14 @@ import androidx.compose.ui.test.performMouseInput
 
 /** What a user taps in the real app, as steps for the tests that follow a way through it. */
 @OptIn(ExperimentalTestApi::class)
-internal class PathSteps(private val app: NavTestApp, private val test: ComposeUiTest) {
+internal class PathSteps(private val app: NavTestApp, val test: ComposeUiTest) {
     val state: AppNavState get() = app.controller.state
 
-    /** The mouse leaves again: over an icon it would show a tooltip, which can lie on the next thing to tap. */
+    /** The mouse goes to the upper right corner: over an icon of a rail or bar its tooltip could cover the next thing to tap. */
     fun tap(node: SemanticsNodeInteraction) {
         node.performClick()
         test.waitForIdle()
-        test.onAllNodes(isRoot()).onFirst().performMouseInput { moveTo(Offset.Zero) }
+        test.onAllNodes(isRoot()).onFirst().performMouseInput { moveTo(Offset(width - 1f, 0f)) }
         test.waitForIdle()
     }
 
@@ -43,25 +44,37 @@ internal class PathSteps(private val app: NavTestApp, private val test: ComposeU
     fun tapTab(name: String) = tap(tabNode(name))
 
     /** The system's Back. */
-    fun back() = with(app) { test.navigate { back() } }
+    fun back() = with(app.systemKeys) { test.pressBack() }
+
+    /** Esc on a desktop; true when the screen took it itself instead of the window turning it into Back. */
+    fun escape(): Boolean = with(app.systemKeys) { test.pressEscape() }
+
+    /** Changes the place without a tap, where the way there is not what is tested. */
+    fun go(change: AppNavController.() -> Unit) = with(app) { test.navigate(change) }
+
+    fun letPass(millis: Long) = with(app) { test.letPass(millis) }
 
     fun assertTitle(title: String) {
         test.onNode(hasText(title) and isHeading()).assertIsDisplayed()
     }
 
-    /** The list of a part, with both bars. */
+    /** The list of a part. */
     fun assertAtList(part: RubricPart) {
         assertTitle(part.name)
-        tabNode("Rubrics & Classes").assertIsSelected()
-        tabNode(part.name).assertIsSelected()
+        assertLit(part)
     }
 
-    /** A deeper screen hides the bars. */
-    fun assertNoBars() {
-        test.onNode(isSelectable() and hasContentDescription("Grade Importer")).assertDoesNotExist()
+    /** The navigation is on every screen. */
+    fun assertLit(part: RubricPart) {
+        tabNode("Rubrics & Classes").assertIsDisplayed().assertIsSelected()
+        RubricPart.entries.forEach { if (it == part) tabNode(it.name).assertIsSelected() else tabNode(it.name).assertIsNotSelected() }
     }
 }
 
 @OptIn(ExperimentalTestApi::class)
-internal fun NavTestApp.walk(widthDp: Int = 400, heightDp: Int = 900, steps: PathSteps.(ComposeUiTest) -> Unit) =
-    run(widthDp, heightDp) { PathSteps(this@walk, this).steps(this) }
+internal fun NavTestApp.walk(
+    widthDp: Int = 400,
+    heightDp: Int = 900,
+    fontScale: Float = 1f,
+    steps: PathSteps.(ComposeUiTest) -> Unit,
+) = run(widthDp, heightDp, fontScale) { PathSteps(this@walk, this).steps(this) }

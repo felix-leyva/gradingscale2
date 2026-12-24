@@ -43,7 +43,7 @@ class EvaluationListPathTest {
         onNodeWithContentDescription("Back to evaluations").performClick()
         waitForIdle()
         assertStack()
-        onNodeWithText("Evaluations").assertIsDisplayed()
+        onNode(hasText("Evaluations") and isHeading()).assertIsDisplayed()
     }
 
     @Test

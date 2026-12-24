@@ -26,21 +26,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.RubricPart
+import de.felixlf.gradingscale2.navigation.isEditing
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
 
 private const val SURFACE_ELEVATION_DP = 3
 
 /**
- * Hosts the app content and the top-level navigation UI: bars at the bottom or rails, by [NavigationLayout]. In "Rubrics &
- * Classes" its three parts are there too: in a second bar, inside the rail, or in a second rail. Tells the content how
- * much width the rails leave ([LocalContentWidth]).
+ * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
+ * [NavigationLayout]. In "Rubrics & Classes" its three parts are there too: in a second bar, inside the rail, or in a
+ * second rail, coloured while something is edited ([isEditing]). Only windows and the open keyboard may cover them. Tells
+ * the content how much width the rails leave ([LocalContentWidth]).
  */
 @Composable
 internal fun AppNavigationSuite(
@@ -50,9 +52,7 @@ internal fun AppNavigationSuite(
 ) {
     val state = appNavController.state
     val litPart = state.part.takeIf { state.tab == Destinations.RubricsAndClasses }
-    // Routes above a main tab or above the list of a part (wizard, editor, grading) show no bar / rail.
-    val isRoot = appNavController.current is Destinations || appNavController.current is RubricPart
-    val layout = if (isRoot) currentNavigationLayout() else NavigationLayout.None
+    val layout = currentNavigationLayout()
     val showsBars = layout == NavigationLayout.BottomBar
     var barsHeight by remember { mutableIntStateOf(0) }
     Column(modifier = modifier) {
@@ -96,6 +96,7 @@ internal fun AppNavigationSuite(
 private fun NavigationRails(layout: NavigationLayout, litTab: Destinations, litPart: RubricPart?, appNavController: AppNavController) {
     if (layout.railWidth == null) return
     val partsRailWidth = layout.partsRailWidth
+    val isEditing = isEditing(appNavController.current)
     AppNavigationRail(
         layout = layout,
         selected = litTab,
@@ -104,12 +105,13 @@ private fun NavigationRails(layout: NavigationLayout, litTab: Destinations, litP
         colors = compactNavigationBarColors(),
         belowSelected = {
             if (litPart != null && partsRailWidth == null) {
-                RailPartsGroup(layout, litPart, appNavController::selectPart, neutralRailPartsColors())
+                val colors = if (isEditing) editingPartsColors() else neutralRailPartsColors()
+                RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors)
             }
         },
     )
     if (litPart != null && partsRailWidth != null) {
-        PartsSideRail(partsRailWidth, litPart, appNavController::selectPart, neutralPartsColors())
+        PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing))
     }
 }
 
@@ -120,10 +122,17 @@ private fun NavigationBars(litTab: Destinations, litPart: RubricPart?, appNavCon
     if (litPart == null) {
         CompactNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     } else {
-        PartsBar(litPart, appNavController::selectPart, neutralPartsColors())
+        PartsBar(litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing(appNavController.current)))
         IconNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     }
 }
+
+/** [litPart] as drawn, when the user tapped. Of two taps in one frame the second is no tap on the lit part and closes nothing. */
+private fun AppNavController.tapPart(part: RubricPart, litPart: RubricPart) =
+    if (part == litPart && part == state.part) tapOnLitPart() else selectPart(part)
+
+@Composable
+private fun partsColors(isEditing: Boolean): PartsNavigationColors = if (isEditing) editingPartsColors() else neutralPartsColors()
 
 @Composable
 private fun mainNavigationColor(): Color = MaterialTheme.colorScheme.surfaceColorAtElevation(SURFACE_ELEVATION_DP.dp)
@@ -131,7 +140,7 @@ private fun mainNavigationColor(): Color = MaterialTheme.colorScheme.surfaceColo
 @Composable
 private fun currentNavigationLayout(): NavigationLayout = NavigationLayout.forWindow(
     width = currentWindowWidth(),
-    height = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() },
+    height = currentWindowHeight(),
     isTabletop = currentWindowAdaptiveInfoV2().windowPosture.isTabletop,
 )
 

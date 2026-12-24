@@ -28,9 +28,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A pushed AllStudentsRoute at desktop width (opened in a narrow window that was then widened): the rail is hidden on
- * deeper routes, so this Back + title above the desktop body is the route's only way back. The list's pane
- * (board 65) has neither.
+ * A pushed AllStudentsRoute at desktop width (opened in a narrow window that was then widened): it is a screen above the
+ * list, so it has a Back and a title above the desktop body. The list's pane (board 65) has neither.
  */
 @Composable
 internal fun AllStudentsRouteDesktopContent(

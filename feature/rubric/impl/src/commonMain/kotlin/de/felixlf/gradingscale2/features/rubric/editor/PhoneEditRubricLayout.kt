@@ -21,6 +21,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIStat
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTree
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
+import de.felixlf.gradingscale2.features.rubric.components.currentPhoneForm
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditorModelBuilder
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
@@ -31,8 +32,9 @@ private val GAP = 16.dp
 
 /**
  * Phone editor (< 840 dp; screens 27, 29, 43, 46): header, one LazyColumn (banner, basics, tree or descriptor card,
- * mode toggle) and the footer, in a Scaffold so the app's single snackbar host sits above the footer. Every item adds
- * its own top gap instead of spacedBy, so the descriptor card's slices stay joined.
+ * mode toggle) and the footer, in a Scaffold so the app's single snackbar host sits above the footer. In a low window the
+ * footer's buttons can be the last item of the list instead ([isEditorFooterFixed]). Every item adds its own top gap
+ * instead of spacedBy, so the descriptor card's slices stay joined.
  */
 @Composable
 internal fun PhoneEditRubricLayout(
@@ -46,19 +48,25 @@ internal fun PhoneEditRubricLayout(
     modifier: Modifier = Modifier,
 ) {
     val showsBody = !uiState.isLoading && !uiState.isMissing
+    val form = currentPhoneForm()
+    val hasFixedFooter = isEditorFooterFixed(form)
+    val actions: @Composable (Modifier) -> Unit = { actionsModifier ->
+        EditRubricActions(
+            canUseForEvaluation = canUseForEvaluation,
+            evaluationBlocker = uiState.evaluationBlocker,
+            isBusy = uiState.isBusy,
+            onDuplicate = callbacks.onDuplicate,
+            onUseForEvaluation = callbacks.onUseForEvaluation,
+            modifier = actionsModifier,
+        )
+    }
     Column(modifier = modifier.fillMaxSize()) {
         EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Phone, onBack = callbacks.onBack)
         Scaffold(
             modifier = Modifier.weight(1f).belowEditingTopBar(),
             bottomBar = {
-                if (showsBody) {
-                    EditRubricFooter(
-                        canUseForEvaluation = canUseForEvaluation,
-                        evaluationBlocker = uiState.evaluationBlocker,
-                        isBusy = uiState.isBusy,
-                        onDuplicate = callbacks.onDuplicate,
-                        onUseForEvaluation = callbacks.onUseForEvaluation,
-                    )
+                if (showsBody && hasFixedFooter) {
+                    EditRubricFooter(form = form, actions = actions)
                 }
             },
             snackbarHost = { AppSnackbarHost(layout = CriteriaTreeLayout.Phone, snackbarHostState = snackbarHostState) },
@@ -80,6 +88,7 @@ internal fun PhoneEditRubricLayout(
                     snackbarHostState,
                     treeState,
                     innerPadding,
+                    lastItem = actions.takeUnless { hasFixedFooter },
                 )
             }
         }
@@ -95,6 +104,7 @@ private fun PhoneEditorBody(
     snackbarHostState: SnackbarHostState,
     treeState: CriteriaTreeState,
     innerPadding: PaddingValues,
+    lastItem: (@Composable (Modifier) -> Unit)?,
 ) {
     val treeCallbacks = remember(callbacks) { callbacks.toTreeCallbacks() }
     val model = remember(uiState.criteria, uiState.levels, uiState.descriptors) {
@@ -131,6 +141,9 @@ private fun PhoneEditorBody(
         }
         item(key = "mode-toggle", contentType = "mode-toggle") {
             DescriptorModeToggle(isDescriptorMode, callbacks.onToggleDescriptorMode, modifier = itemModifier)
+        }
+        if (lastItem != null) {
+            item(key = "actions", contentType = "actions") { lastItem(itemModifier) }
         }
     }
 }

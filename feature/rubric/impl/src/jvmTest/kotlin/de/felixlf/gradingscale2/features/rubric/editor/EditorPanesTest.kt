@@ -7,8 +7,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToKeyAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Dp
@@ -18,14 +27,33 @@ import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLa
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 /** The editor gets its two panes from the width beside the navigation, whatever the window is. */
 @OptIn(ExperimentalTestApi::class)
 class EditorPanesTest {
     @Test
     fun `Two panes from 1152 dp beside the rail`() = runEditor(contentWidth = 1152.dp) {
-        onNodeWithText(EDIT_DESCRIPTORS).assertExists()
-        onNode(hasScrollToKeyAction()).assertDoesNotExist()
+        val name = onNode(hasSetTextAction() and hasText("Oral exam", substring = true)).getUnclippedBoundsInRoot()
+        val descriptors = onNodeWithText("Level descriptors").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(descriptors.left > name.right, "$descriptors beside $name")
+    }
+
+    /** With six grades: narrower columns would break every longer word. */
+    @Test
+    fun `Beside the criteria the table starts at 1328 dp and is a list below`() {
+        runEditor(contentWidth = 1328.dp) {
+            onNodeWithText(EDIT_DESCRIPTORS).assertIsDisplayed()
+            onAllNodes(LIST_ROW).assertCountEquals(0)
+        }
+        runEditor(contentWidth = 1327.dp) {
+            onNodeWithText(EDIT_DESCRIPTORS).assertDoesNotExist()
+            onNodeWithText("Level descriptors").assertIsDisplayed()
+            onAllNodes(LIST_ROW).onFirst().performClick()
+            waitForIdle()
+            onNode(isDialog()).assertExists()
+            onNodeWithText("Done").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -66,8 +94,11 @@ class EditorPanesTest {
         }
 
     private companion object {
-        const val WINDOW_WIDTH = 1280
+        const val WINDOW_WIDTH = 1400
         const val EDIT_DESCRIPTORS = "Edit descriptors"
+
+        /** One criterion of the list that replaces a too narrow table. */
+        val LIST_ROW = hasContentDescription("Edit level descriptors of", substring = true)
 
         /** The footer button's phone text; desktop says "Use for an evaluation". */
         const val PHONE_ONLY = "Use for evaluation"

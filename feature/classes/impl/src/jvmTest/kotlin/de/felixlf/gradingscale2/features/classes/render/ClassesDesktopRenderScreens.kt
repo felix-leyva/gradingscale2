@@ -85,7 +85,7 @@ private fun Desktop(
     }
 }
 
-/** A ClassRoute pushed at phone width, then shown at desktop width: no rail, so the body has its own Back. */
+/** A ClassRoute pushed at phone width, then shown at desktop width: a screen above the list, so it has its own Back. */
 @Composable
 private fun ClassRoute(uiState: ClassUIState) = Surface(color = MaterialTheme.colorScheme.background) {
     ClassRouteDesktopContent(uiState = uiState, onBack = {}, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})

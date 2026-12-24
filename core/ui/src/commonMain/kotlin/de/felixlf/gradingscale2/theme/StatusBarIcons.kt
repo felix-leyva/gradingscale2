@@ -14,7 +14,7 @@ internal fun StatusBarIcons() = StatusBarIconsEffect(isLight = areStatusBarIcons
 
 /** The one decision for all windows. */
 @Composable
-internal fun areStatusBarIconsLight(): Boolean = MaterialTheme.rubricColors.isDark || LocalDarkTitles.current.isAnyShown
+internal fun areStatusBarIconsLight(): Boolean = MaterialTheme.rubricColors.isDark || isDarkTitleShown()
 
 /** Does nothing where the app draws no status bar (desktop, web). */
 @Composable

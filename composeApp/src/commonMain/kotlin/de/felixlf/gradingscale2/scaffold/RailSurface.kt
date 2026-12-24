@@ -15,9 +15,12 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.theme.isDarkTitleShown
+import de.felixlf.gradingscale2.theme.rubricColors
 
 internal val RailBorderWidth = 1.dp
 
@@ -33,11 +36,26 @@ internal fun RailSurface(
 ) {
     val verticalInsets = NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Vertical)
     Surface(color = containerColor, contentColor = contentColor, modifier = modifier.fillMaxHeight()) {
-        Row(modifier = Modifier.windowInsetsPadding(startInsets).width(width)) {
+        Row(modifier = Modifier.titleColorUnderStatusBar().windowInsetsPadding(startInsets).width(width)) {
             Box(modifier = Modifier.width(width - RailBorderWidth).windowInsetsPadding(verticalInsets)) {
                 content()
             }
             VerticalDivider(thickness = RailBorderWidth, color = MaterialTheme.colorScheme.outlineVariant)
         }
+    }
+}
+
+/**
+ * While an editing title is shown, the system's icons are light in the whole window, so the clock over a light rail could
+ * not be read. The strip under the status bar then continues the title. Without a status bar it has no height.
+ */
+@Composable
+private fun Modifier.titleColorUnderStatusBar(): Modifier {
+    if (!isDarkTitleShown()) return this
+    val color = MaterialTheme.rubricColors.editing.container
+    val systemBars = NavigationRailDefaults.windowInsets
+    return drawWithContent {
+        drawContent()
+        drawRect(color = color, size = size.copy(height = systemBars.getTop(this).toFloat()))
     }
 }

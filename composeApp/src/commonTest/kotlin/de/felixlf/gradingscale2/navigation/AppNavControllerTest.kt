@@ -69,7 +69,7 @@ class AppNavControllerTest {
         }
     }
 
-    /** Table 2.2 without its last column: the arrow (close) and system Back (back) of each screen lead to the same place. */
+    /** Table 2.2: the arrow (close) and system Back (back) of each screen lead to the same place. */
     @Test
     fun arrowAndBack_goOneLevelUpInsideThePart() {
         val rows = listOf(
@@ -88,6 +88,50 @@ class AppNavControllerTest {
             assertChange(before, expected) { close(stack.last()) }
             assertChange(before, expected) { back() }
         }
+    }
+
+    /** Table 2.2, last column. */
+    @Test
+    fun tapOnLitPart_goesToTheList_butNeverClosesAWizardOrEditor() {
+        val rows = listOf(
+            listOf(evaluation) to emptyList(),
+            listOf(evaluation, student) to emptyList(),
+            listOf(CreateRubricRoute) to listOf(CreateRubricRoute),
+            listOf(editor) to listOf(editor),
+            listOf(schoolClass) to emptyList(),
+            listOf(AllStudentsRoute) to emptyList(),
+        )
+        assertEquals(allRoutes.map { it::class }.toSet(), rows.map { (stack, _) -> stack.last()::class }.toSet())
+        rows.forEach { (stack, stackAfter) ->
+            val part = checkNotNull(partOf(stack.last()))
+            val before = deep.copy(part = part).withStack(part, stack.toPersistentList())
+            assertChange(before, before.withStack(part, stackAfter.toPersistentList())) { tapOnLitPart() }
+        }
+    }
+
+    @Test
+    fun tapOnLitPart_atAList_doesNothing() = RubricPart.entries.forEach { part ->
+        val list = deep.copy(part = part).withStack(part, emptyList<NavKey>().toPersistentList())
+        assertChange(list, list) { tapOnLitPart() }
+    }
+
+    /** The other tab was tapped in the same frame: the part is not lit any more. */
+    @Test
+    fun tapOnLitPart_whileAnotherTabIsLit_doesNothing() = otherTabs.forEach { tab ->
+        RubricPart.entries.forEach { part ->
+            assertChange(
+                deep.copy(tab = tab, part = part),
+                deep.copy(tab = tab, part = part),
+            ) { tapOnLitPart() }
+        }
+    }
+
+    @Test
+    fun whileOnTop_changesOnlyFromTheShownScreen() {
+        assertChange(deep, deep.withStack(RubricPart.Evaluations, persistentStack(evaluation))) { whileOnTop(student) { back() } }
+        assertChange(deep, deep) { whileOnTop(evaluation) { back() } }
+        assertChange(deep.copy(part = RubricPart.Classes), deep.copy(part = RubricPart.Classes)) { whileOnTop(student) { back() } }
+        otherTabs.forEach { tab -> assertChange(deep.copy(tab = tab), deep.copy(tab = tab)) { whileOnTop(student) { back() } } }
     }
 
     @Test

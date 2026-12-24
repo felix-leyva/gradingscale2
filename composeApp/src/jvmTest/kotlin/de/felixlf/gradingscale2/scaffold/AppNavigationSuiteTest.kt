@@ -146,12 +146,6 @@ class AppNavigationSuiteTest {
         resizeTo(599, 800)
         assertEquals(Dp.Unspecified, localWidth)
         assertEquals(599.dp, contentWidth)
-
-        resizeTo(1280, 800)
-        openWizard()
-        waitForIdle()
-        onNodeWithTag(CONTENT).assertLeftPositionInRootIsEqualTo(0.dp).assertWidthIsEqualTo(1280.dp)
-        assertEquals(1280.dp, contentWidth)
     }
 
     @Test
@@ -226,7 +220,6 @@ class AppNavigationSuiteTest {
         assertEquals(AppNavState.Start.copy(tab = Destinations.GradeImporter), controller.state)
     }
 
-    /** Any route above the list of a part: the bars are hidden there. */
     private fun openWizard() {
         controller.selectTab(Destinations.RubricsAndClasses)
         controller.open(CreateRubricRoute)

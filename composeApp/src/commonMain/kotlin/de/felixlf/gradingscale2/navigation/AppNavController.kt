@@ -7,6 +7,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import kotlinx.collections.immutable.PersistentList
@@ -26,6 +28,12 @@ internal interface AppNavController {
 
     /** Never changes a stack: a wizard may be open there. Nor the lit tab: that was another tap in the same frame. */
     fun selectPart(part: RubricPart)
+
+    /**
+     * Back to the list of the lit part. Does nothing while a wizard or editor is open: only their own arrow or × knows
+     * whether something would be lost. Nor while another main tab is lit: that was another tap in the same frame.
+     */
+    fun tapOnLitPart()
 
     /**
      * Shows [route] in the part that owns it ([partOf]) and lights that part, so Back never depends on where the tap
@@ -61,6 +69,14 @@ internal interface AppNavController {
     fun back()
 }
 
+/**
+ * For callbacks of [screen] that lead to another one. They can come late: the answer ("evaluation created") or the second
+ * tap may arrive in the frame in which the user already went to another part, and must not pull them out of it.
+ */
+internal fun AppNavController.whileOnTop(screen: NavKey, change: AppNavController.() -> Unit) {
+    if (current == screen) change()
+}
+
 @Composable
 internal fun rememberAppNavController(): AppNavController =
     rememberSaveable(saver = AppNavControllerSaver) { AppNavControllerImpl(AppNavState.Start) }
@@ -86,6 +102,11 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
 
     override fun selectPart(part: RubricPart) {
         state = state.copy(part = part)
+    }
+
+    override fun tapOnLitPart() {
+        if (!isInRubricsAndClasses || current == CreateRubricRoute || current is EditRubricRoute) return
+        state = state.withStack(state.part, persistentListOf())
     }
 
     override fun open(route: NavKey) {

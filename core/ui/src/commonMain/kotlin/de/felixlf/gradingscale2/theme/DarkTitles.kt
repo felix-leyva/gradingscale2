@@ -29,6 +29,13 @@ internal class DarkTitles {
 
 internal val LocalDarkTitles = staticCompositionLocalOf { DarkTitles() }
 
+/**
+ * True while an editing title fills the status bar, so the system's icons are light. What else lies under the status bar,
+ * as a navigation rail beside the title, must then be as dark as the title.
+ */
+@Composable
+fun isDarkTitleShown(): Boolean = LocalDarkTitles.current.isAnyShown
+
 /** Keeps the clock and battery icons light while the caller is on screen. For titles whose colour fills the status bar. */
 @Composable
 internal fun DarkTitleBehindStatusBar() {

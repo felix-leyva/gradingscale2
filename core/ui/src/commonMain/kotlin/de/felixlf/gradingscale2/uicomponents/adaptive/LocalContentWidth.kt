@@ -25,3 +25,7 @@ fun currentContentWidth(): Dp {
 /** For the navigation, which subtracts itself from it; screens use [currentContentWidth]. */
 @Composable
 fun currentWindowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+/** The whole window, also what the bars of the system and of the app take of it. */
+@Composable
+fun currentWindowHeight(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }

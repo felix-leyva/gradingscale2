@@ -25,6 +25,8 @@ import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.utils.onPreviewTab
 import org.jetbrains.compose.resources.stringResource
 
+internal val DescriptorTableCellMargin = 6.dp
+
 /**
  * One cell: view text / italic fallback, or DescriptorTextArea(style = Cell) with Modifier.onPreviewTab(), so Tab moves
  * focus (row-major composition order → next cell; Shift+Tab → previous) instead of inserting '\t'.
@@ -49,7 +51,7 @@ internal fun DescriptorTableCell(
             placeholder = descriptorPlaceholderText(column),
             style = DescriptorTextAreaStyle.Cell,
             contentDescription = contentDescription,
-            modifier = modifier.padding(6.dp).onPreviewTab(),
+            modifier = modifier.padding(DescriptorTableCellMargin).onPreviewTab(),
             focusRequested = focusRequested,
             onFocusRequested = onFocusRequested,
         )
@@ -57,7 +59,9 @@ internal fun DescriptorTableCell(
         ViewCell(
             text = text,
             levelName = column.name,
-            modifier = modifier.padding(6.dp).semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
+            modifier = modifier
+                .padding(DescriptorTableCellMargin)
+                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription },
         )
     }
 }

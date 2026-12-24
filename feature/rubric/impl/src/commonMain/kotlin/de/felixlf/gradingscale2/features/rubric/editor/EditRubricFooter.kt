@@ -30,7 +30,9 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicate
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_for_evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlocker
+import de.felixlf.gradingscale2.features.rubric.components.PhoneForm
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
 
@@ -40,15 +42,36 @@ private val PILL_PADDING = PaddingValues(horizontal = 12.dp)
 /** Below this "evaluation" breaks mid-word; the pills then stack full width instead (spec §11). */
 private val PILL_MIN_WIDTH = 140.dp
 
+private val PILL_SPACING = 8.dp
+private val SIDE_PADDING = 16.dp
+
 /**
- * Phone footer: two equal 48 dp pills, "Duplicate" (outlined) and "Use for evaluation" (filled), with the reason above
- * them when the rubric cannot be used ([evaluationBlocker]). An open keyboard hides the reason: on a small phone with
- * large text it would leave no room for the field being typed in. Both pills are disabled while an action runs. Disabled
- * filled uses surfaceContainerHighest like the wizard footer, so it reads as unavailable in both themes. A FlowRow: at
- * large font scales they stack.
+ * Whether the footer may stay in view: always upright. In a low window ([PhoneForm.CompactLow]) only while its pills
+ * share one row; stacked they would leave room for hardly more than one field, so they are then the last thing in the
+ * scrolling content instead.
  */
 @Composable
-internal fun EditRubricFooter(
+internal fun isEditorFooterFixed(form: PhoneForm): Boolean =
+    form != PhoneForm.CompactLow || currentContentWidth() >= fontScaledSize(PILL_MIN_WIDTH) * 2 + PILL_SPACING + SIDE_PADDING * 2
+
+/** Phone footer: the [actions] ([EditRubricActions]) under a line. In a low window it gives its margins to the content. */
+@Composable
+internal fun EditRubricFooter(form: PhoneForm, modifier: Modifier = Modifier, actions: @Composable (Modifier) -> Unit) {
+    Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+        actions(Modifier.padding(horizontal = SIDE_PADDING, vertical = if (form == PhoneForm.CompactLow) 4.dp else 12.dp))
+    }
+}
+
+/**
+ * Two equal 48 dp pills, "Duplicate" (outlined) and "Use for evaluation" (filled), with the reason above them when the
+ * rubric cannot be used ([evaluationBlocker]). An open keyboard hides the reason: on a small phone with large text it
+ * would leave no room for the field being typed in. Both pills are disabled while an action runs. Disabled filled uses
+ * surfaceContainerHighest like the wizard footer, so it reads as unavailable in both themes. A FlowRow: at large font
+ * scales they stack.
+ */
+@Composable
+internal fun EditRubricActions(
     canUseForEvaluation: Boolean,
     evaluationBlocker: EvaluationBlocker?,
     isBusy: Boolean,
@@ -56,14 +79,13 @@ internal fun EditRubricFooter(
     onUseForEvaluation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+    Column(modifier = modifier.fillMaxWidth()) {
         if (evaluationBlocker != null && !isKeyboardOpen()) {
-            EvaluationBlockerText(evaluationBlocker, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            EvaluationBlockerText(evaluationBlocker, Modifier.fillMaxWidth().padding(bottom = 12.dp))
         }
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PILL_SPACING),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val pillModifier = Modifier.weight(1f).widthIn(min = fontScaledSize(PILL_MIN_WIDTH)).heightIn(min = 48.dp)
@@ -101,38 +123,43 @@ private fun isKeyboardOpen(): Boolean {
     return isOpen
 }
 
-@Preview(widthDp = 390)
 @Composable
-private fun EditRubricFooterLightPreview() = AppTheme(darkTheme = false) {
-    EditRubricFooter(canUseForEvaluation = true, evaluationBlocker = null, isBusy = false, onDuplicate = {}, onUseForEvaluation = {})
+private fun EditRubricFooterPreview(
+    darkTheme: Boolean,
+    evaluationBlocker: EvaluationBlocker? = null,
+    isBusy: Boolean = false,
+    form: PhoneForm = PhoneForm.Normal,
+) = AppTheme(darkTheme = darkTheme) {
+    EditRubricFooter(form = form) { modifier ->
+        EditRubricActions(
+            canUseForEvaluation = evaluationBlocker == null,
+            evaluationBlocker = evaluationBlocker,
+            isBusy = isBusy,
+            onDuplicate = {},
+            onUseForEvaluation = {},
+            modifier = modifier,
+        )
+    }
 }
 
 @Preview(widthDp = 390)
 @Composable
-private fun EditRubricFooterUnavailableDarkPreview() = AppTheme(darkTheme = true) {
-    EditRubricFooter(
-        canUseForEvaluation = false,
-        evaluationBlocker = EvaluationBlocker.NoValidLevels,
-        isBusy = false,
-        onDuplicate = {},
-        onUseForEvaluation = {},
-    )
-}
+private fun EditRubricFooterLightPreview() = EditRubricFooterPreview(darkTheme = false)
 
 @Preview(widthDp = 390)
 @Composable
-private fun EditRubricFooterNoScaleLightPreview() = AppTheme(darkTheme = false) {
-    EditRubricFooter(
-        canUseForEvaluation = false,
-        evaluationBlocker = EvaluationBlocker.NoGradeScale,
-        isBusy = false,
-        onDuplicate = {},
-        onUseForEvaluation = {},
-    )
-}
+private fun EditRubricFooterUnavailableDarkPreview() =
+    EditRubricFooterPreview(darkTheme = true, evaluationBlocker = EvaluationBlocker.NoValidLevels)
+
+@Preview(widthDp = 390)
+@Composable
+private fun EditRubricFooterNoScaleLightPreview() =
+    EditRubricFooterPreview(darkTheme = false, evaluationBlocker = EvaluationBlocker.NoGradeScale)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
-private fun EditRubricFooterLargeFontPreview() = AppTheme(darkTheme = false) {
-    EditRubricFooter(canUseForEvaluation = true, evaluationBlocker = null, isBusy = true, onDuplicate = {}, onUseForEvaluation = {})
-}
+private fun EditRubricFooterLargeFontPreview() = EditRubricFooterPreview(darkTheme = false, isBusy = true)
+
+@Preview(widthDp = 520)
+@Composable
+private fun EditRubricFooterLowWindowPreview() = EditRubricFooterPreview(darkTheme = false, form = PhoneForm.CompactLow)
