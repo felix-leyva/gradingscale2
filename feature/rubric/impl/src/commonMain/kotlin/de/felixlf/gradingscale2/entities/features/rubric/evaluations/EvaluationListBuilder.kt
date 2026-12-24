@@ -21,13 +21,17 @@ internal object EvaluationListBuilder {
         hasUsableRubric = hasUsableRubric,
     )
 
-    /** [chosen] while it shows [newEvaluation] and at least one evaluation; else the class of the new one, or All. */
+    /**
+     * [chosen] while it shows all [newEvaluations] and at least one evaluation; else the class of the new ones, or All
+     * when they are of several classes.
+     */
     fun filterShowing(
-        newEvaluation: EvaluationProgress?,
+        newEvaluations: List<EvaluationProgress>,
         progress: ImmutableList<EvaluationProgress>,
         chosen: EvaluationFilter,
     ): EvaluationFilter = when {
-        newEvaluation != null && !newEvaluation.isShownBy(chosen) -> groupFilterOf(newEvaluation)
+        newEvaluations.any { !it.isShownBy(chosen) } ->
+            newEvaluations.map(::groupFilterOf).distinct().singleOrNull() ?: EvaluationFilter.All
         progress.any { it.isShownBy(chosen) } -> chosen
         else -> EvaluationFilter.All
     }

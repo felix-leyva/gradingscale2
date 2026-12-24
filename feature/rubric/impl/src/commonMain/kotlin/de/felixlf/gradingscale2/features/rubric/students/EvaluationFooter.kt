@@ -44,7 +44,7 @@ internal fun EvaluationFooter(
                 disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         ) {
-            GradingButtonText(uiState, form)
+            GradingButtonText(uiState, maxLines = if (form == PhoneForm.CompactLow) 1 else 2)
         }
     }
 }

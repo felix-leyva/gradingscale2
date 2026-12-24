@@ -20,10 +20,14 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUISt
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.EvaluationTopBar
 import de.felixlf.gradingscale2.features.rubric.components.PhoneForm
+import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import org.jetbrains.compose.resources.stringResource
 
 /** A long student name leaves room for the title of the evaluation. */
 private val MAX_BUTTON_WIDTH = 320.dp
+
+/** In a low window the title has one line and all of it is in the list, so with large text the button may be wider. */
+private val MAX_BUTTON_WIDTH_LOW = 480.dp
 
 /**
  * Evaluation top bar: name, class, rubric and progress; pencil for the details; on desktop also the grading button
@@ -54,13 +58,14 @@ internal fun EvaluationHeader(
                 )
             }
             if (layout == CriteriaTreeLayout.Desktop && uiState.showsGradingButton) {
+                val maxWidth = if (form.isCompact) fontScaledSize(MAX_BUTTON_WIDTH).coerceAtMost(MAX_BUTTON_WIDTH_LOW) else MAX_BUTTON_WIDTH
                 Button(
                     onClick = callbacks.onStartGrading,
                     enabled = uiState.canStartGrading,
-                    modifier = Modifier.heightIn(min = 40.dp).widthIn(max = MAX_BUTTON_WIDTH),
+                    modifier = Modifier.heightIn(min = 40.dp).widthIn(max = maxWidth),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
                 ) {
-                    GradingButtonText(uiState, form)
+                    GradingButtonText(uiState)
                 }
             }
         }

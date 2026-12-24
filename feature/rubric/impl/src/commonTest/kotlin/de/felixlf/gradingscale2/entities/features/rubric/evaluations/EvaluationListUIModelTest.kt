@@ -284,6 +284,25 @@ class EvaluationListUIModelTest {
         assertEquals(SavedEvaluationFilter(EvaluationFilter.All, knownIds = null), saved.last())
     }
 
+    /** The older one is hidden by the filter, the newest is not. */
+    @Test
+    fun severalNewEvaluations_whileTheListWasHidden_areAllShown() = runTest {
+        storedProgress.value = persistentListOf(e9a)
+        val sut = createSut(keepSubscribed = false, restoredFilter = EvaluationFilter.OfClass("9a"))
+        val firstVisit = backgroundScope.launch { sut.uiState.collect {} }
+        runCurrent()
+        firstVisit.cancel()
+        advanceTimeBy(11_000)
+        storedProgress.value = persistentListOf(e9a, e9b, progress("new9a", "9a"))
+
+        backgroundScope.launch { sut.uiState.collect {} }
+        runCurrent()
+
+        assertEquals(EvaluationFilter.All, sut.selected())
+        assertEquals(listOf("new9a", "e9b", "e9a"), sut.shownIds())
+        assertEquals(SavedEvaluationFilter(EvaluationFilter.All), saved.last())
+    }
+
     /** The teacher has seen it: a filter chosen afterwards stays, also when a grade is written. */
     @Test
     fun newEvaluation_isNewOnlyOnce() = runTest {

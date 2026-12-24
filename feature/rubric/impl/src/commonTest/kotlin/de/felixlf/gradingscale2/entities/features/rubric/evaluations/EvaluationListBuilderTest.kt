@@ -40,7 +40,7 @@ class EvaluationListBuilderTest {
     private fun build(vararg progress: EvaluationProgress, filter: EvaluationFilter = EvaluationFilter.All) =
         EvaluationListBuilder.build(persistentListOf(*progress), filter, hasUsableRubric = true)
 
-    private fun filterShowing(new: EvaluationProgress?, vararg progress: EvaluationProgress, chosen: EvaluationFilter) =
+    private fun filterShowing(new: List<EvaluationProgress>, vararg progress: EvaluationProgress, chosen: EvaluationFilter) =
         EvaluationListBuilder.filterShowing(new, persistentListOf(*progress), chosen)
 
     private fun EvaluationListUIState.ids() = sections.associate { section -> section.group to section.items.map { it.id } }
@@ -197,11 +197,15 @@ class EvaluationListBuilderTest {
     fun filterShowing_keepsAFilterWithEvaluations_elseAll() {
         val of9b = EvaluationFilter.OfClass("class-9b")
         val other = progress("1", "9a")
-        assertEquals(of9b, filterShowing(null, other, progress("2", "9b"), chosen = of9b))
-        assertEquals(EvaluationFilter.All, filterShowing(null, other, chosen = of9b), "class is gone")
-        assertEquals(EvaluationFilter.All, filterShowing(null, other, progress("2", "9b", isArchived = true), chosen = of9b), "archived")
-        assertEquals(EvaluationFilter.All, filterShowing(null, other, chosen = EvaluationFilter.Archived))
-        assertEquals(EvaluationFilter.All, filterShowing(null, chosen = of9b))
+        assertEquals(of9b, filterShowing(emptyList(), other, progress("2", "9b"), chosen = of9b))
+        assertEquals(EvaluationFilter.All, filterShowing(emptyList(), other, chosen = of9b), "class is gone")
+        assertEquals(
+            EvaluationFilter.All,
+            filterShowing(emptyList(), other, progress("2", "9b", isArchived = true), chosen = of9b),
+            "archived",
+        )
+        assertEquals(EvaluationFilter.All, filterShowing(emptyList(), other, chosen = EvaluationFilter.Archived))
+        assertEquals(EvaluationFilter.All, filterShowing(emptyList(), chosen = of9b))
     }
 
     @Test
@@ -209,11 +213,28 @@ class EvaluationListBuilderTest {
         val old = progress("1", "9a")
         val new = progress("2", "9b")
         val of9b = EvaluationFilter.OfClass("class-9b")
-        assertEquals(of9b, filterShowing(new, old, new, chosen = EvaluationFilter.OfClass("class-9a")))
-        assertEquals(of9b, filterShowing(new, old, new, chosen = EvaluationFilter.Archived))
-        assertEquals(of9b, filterShowing(new, old, new, chosen = of9b))
-        assertEquals(EvaluationFilter.All, filterShowing(new, old, new, chosen = EvaluationFilter.All))
+        assertEquals(of9b, filterShowing(listOf(new), old, new, chosen = EvaluationFilter.OfClass("class-9a")))
+        assertEquals(of9b, filterShowing(listOf(new), old, new, chosen = EvaluationFilter.Archived))
+        assertEquals(of9b, filterShowing(listOf(new), old, new, chosen = of9b))
+        assertEquals(EvaluationFilter.All, filterShowing(listOf(new), old, new, chosen = EvaluationFilter.All))
         val newArchived = progress("3", "8b", isArchived = true)
-        assertEquals(EvaluationFilter.Archived, filterShowing(newArchived, old, newArchived, chosen = of9b))
+        assertEquals(EvaluationFilter.Archived, filterShowing(listOf(newArchived), old, newArchived, chosen = of9b))
+    }
+
+    /** One class would hide the other new evaluation. */
+    @Test
+    fun filterShowing_newEvaluationsOfSeveralClasses_isAll_unlessOneFilterShowsThem() {
+        val old = progress("1", "9a")
+        val new9a = progress("2", "9a")
+        val new9b = progress("3", "9b")
+        val alsoNew9b = progress("4", "9b")
+        val new9c = progress("5", "9c")
+        val of9a = EvaluationFilter.OfClass("class-9a")
+        val of9b = EvaluationFilter.OfClass("class-9b")
+        assertEquals(EvaluationFilter.All, filterShowing(listOf(new9b, new9c), old, new9b, new9c, chosen = of9a))
+        assertEquals(EvaluationFilter.All, filterShowing(listOf(new9a, new9b), old, new9a, new9b, chosen = of9a), "one is hidden")
+        assertEquals(EvaluationFilter.All, filterShowing(listOf(new9b, new9a), old, new9b, new9a, chosen = of9a), "the older one is hidden")
+        assertEquals(of9b, filterShowing(listOf(new9b, alsoNew9b), old, new9b, alsoNew9b, chosen = of9a))
+        assertEquals(of9a, filterShowing(listOf(new9a), old, new9a, chosen = of9a))
     }
 }

@@ -64,7 +64,7 @@ internal class EvaluationListUIModelImpl(
         chosen: EvaluationFilter,
     ): EvaluationListUIState {
         val known = knownIds.getAndUpdate { progress.map { it.evaluation.id }.toSet() }
-        val filter = EvaluationListBuilder.filterShowing(newestUnknown(progress, known), progress, chosen)
+        val filter = EvaluationListBuilder.filterShowing(unknownOnes(progress, known), progress, chosen)
         // Compared first, so a tap in between wins.
         if (filter != chosen) chosenFilter.compareAndSet(expect = chosen, update = filter)
         val mustRememberIds = filter != EvaluationFilter.All && known != knownIds.value
@@ -74,8 +74,8 @@ internal class EvaluationListUIModelImpl(
     }
 
     /** The teacher must see what was just created, also when that was in another part of the app. */
-    private fun newestUnknown(progress: ImmutableList<EvaluationProgress>, known: Set<String>?): EvaluationProgress? =
-        known?.let { progress.lastOrNull { it.evaluation.id !in known } }
+    private fun unknownOnes(progress: ImmutableList<EvaluationProgress>, known: Set<String>?): List<EvaluationProgress> =
+        if (known == null) emptyList() else progress.filter { it.evaluation.id !in known }
 
     /**
      * Also a filter that the list changed itself: else it would jump back to a class the teacher left long ago, as soon
