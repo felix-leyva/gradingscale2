@@ -119,9 +119,9 @@ class TitlesTest {
     }
 
     @Test
-    fun `The student's arrow without a name, and when the list is below`() {
-        assertStudentArrow("Back to the evaluation", evaluationName = "", target = BackTarget.Evaluation)
-        assertStudentArrow("Back to evaluations", evaluationName = "Term 1 oral", target = BackTarget.Evaluations)
+    fun `The student's arrow always says the evaluation`() {
+        assertStudentArrow("Back to Term 1 oral", evaluationName = "Term 1 oral")
+        assertStudentArrow("Back to the evaluation", evaluationName = "")
     }
 
     @Test
@@ -133,10 +133,8 @@ class TitlesTest {
         assertEvaluationArrow("Back to classes", target = BackTarget.Classes)
     }
 
-    private fun assertStudentArrow(description: String, evaluationName: String, target: BackTarget) = runWith({
-        CompositionLocalProvider(LocalBackTarget provides target) {
-            GradingPhoneHeader(uiState = GradingPreviewData.lena.copy(evaluationName = evaluationName), onCommand = {}, onBack = {})
-        }
+    private fun assertStudentArrow(description: String, evaluationName: String) = runWith({
+        GradingPhoneHeader(uiState = GradingPreviewData.lena.copy(evaluationName = evaluationName), onCommand = {}, onBack = {})
     }) { onNodeWithContentDescription(description).assertHasClickAction() }
 
     private fun assertEvaluationArrow(description: String, target: BackTarget?, className: String = "9b") = runWith({

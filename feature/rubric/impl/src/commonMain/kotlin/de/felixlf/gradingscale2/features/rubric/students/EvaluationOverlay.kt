@@ -8,4 +8,7 @@ internal sealed interface EvaluationOverlay {
     data object Details : EvaluationOverlay
 
     data object ConfirmDelete : EvaluationOverlay
+
+    /** The window of the classes feature. */
+    data object EditClass : EvaluationOverlay
 }

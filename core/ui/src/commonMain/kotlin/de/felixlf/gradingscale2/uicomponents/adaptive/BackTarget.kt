@@ -2,10 +2,9 @@ package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.runtime.compositionLocalOf
 
-/** What lies below a screen that can be opened from more than one place. */
+/** What lies below an evaluation, the one screen that can be opened from more than one place. */
 enum class BackTarget {
     Evaluations,
-    Evaluation,
     Classes,
     Class,
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_no_members
+import de.felixlf.gradingscale2.core.ui.resources.classes_no_members_window
 import de.felixlf.gradingscale2.core.ui.resources.classes_students_heading
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
@@ -26,9 +27,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The phone Students card (boards 52/53/56) as lazy items: heading, one item per member, then the quick add. The
  * card and the raised list inside it are drawn per item (cardSegment), so every member stays its own lazy item. Member
- * keys are prefixed ("member-").
+ * keys are prefixed ("member-"). Without the quick add ("Edit class" window) the last member ends the card.
  */
-internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit) {
+internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit, showsQuickAdd: Boolean = true) {
     item(key = "students-header", contentType = "section-header") {
         SectionHeading(
             title = stringResource(Res.string.classes_students_heading),
@@ -41,15 +42,24 @@ internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (
         key = { _, member -> "member-" + member.studentId },
         contentType = { _, _ -> "member" },
     ) { index, member ->
-        InnerSegment(innerPosition = if (index == 0) SegmentPosition.Top else SegmentPosition.Middle, showsDivider = index > 0) {
+        val endsCard = !showsQuickAdd && index == uiState.members.lastIndex
+        InnerSegment(
+            innerPosition = SegmentPosition.of(index, count = uiState.members.size + if (showsQuickAdd) 1 else 0),
+            showsDivider = index > 0,
+            outerPosition = if (endsCard) SegmentPosition.Bottom else SegmentPosition.Middle,
+        ) {
             MemberRow(item = member, className = uiState.name, onRemove = { onCommand(ClassCommand.RemoveMember(member.studentId)) })
         }
     }
     if (uiState.members.isEmpty()) {
         item(key = "members-empty", contentType = "empty") {
-            InnerSegment(innerPosition = SegmentPosition.Top, showsDivider = false) {
+            InnerSegment(
+                innerPosition = if (showsQuickAdd) SegmentPosition.Top else SegmentPosition.Single,
+                showsDivider = false,
+                outerPosition = if (showsQuickAdd) SegmentPosition.Middle else SegmentPosition.Bottom,
+            ) {
                 Text(
-                    text = stringResource(Res.string.classes_no_members),
+                    text = stringResource(if (showsQuickAdd) Res.string.classes_no_members else Res.string.classes_no_members_window),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -58,7 +68,9 @@ internal fun LazyListScope.studentsCardItems(uiState: ClassUIState, onCommand: (
         }
     }
     // One item, not one per part: the field and its suggestions scroll into view together (QuickAddGroup).
-    item(key = "quick-add", contentType = "quick-add") { QuickAddGroup(uiState = uiState, onCommand = onCommand) }
+    if (showsQuickAdd) {
+        item(key = "quick-add", contentType = "quick-add") { QuickAddGroup(uiState = uiState, onCommand = onCommand) }
+    }
 }
 
 @Composable

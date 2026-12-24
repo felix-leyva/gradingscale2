@@ -3,7 +3,7 @@ package de.felixlf.gradingscale2.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
@@ -19,7 +19,8 @@ import org.koin.compose.koinInject
  * calls: onOpenEvaluation also answers the async Created event, which a resumed guard could drop, so the screens guard
  * their taps themselves. All three screens render the app's single snackbar host in their own Scaffold (above the FAB,
  * the phone footer and the grading result bar), so their entries show none. onBack also answers "deleted", so a screen
- * always closes its own route.
+ * always closes its own route. The windows of the classes feature come in here, so that the two features do not depend on
+ * each other.
  */
 
 @Composable
@@ -32,7 +33,7 @@ internal fun EvaluationListNavEntry(route: EvaluationListRoute, appNavController
             Modifier.padding(it),
             { appNavController.close(route) },
             { evaluationId -> appNavController.open(EvaluationRoute(evaluationId)) },
-            { evaluationId, studentId -> appNavController.open(GradeStudentRoute(evaluationId, studentId)) },
+            appNavController::openGrading,
             { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
         )
     }
@@ -41,13 +42,14 @@ internal fun EvaluationListNavEntry(route: EvaluationListRoute, appNavController
 @Composable
 internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNavController) {
     val entry = koinInject<EvaluationScreenEntry>()
+    val editClassWindow = koinInject<EditClassWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
         entry(
             route.evaluationId,
             Modifier.padding(it),
             { appNavController.close(route) },
-            { evaluationId, studentId -> appNavController.open(GradeStudentRoute(evaluationId, studentId)) },
-            { classId -> appNavController.open(ClassRoute(classId)) },
+            appNavController::openGrading,
+            { classId, onDismiss -> editClassWindow(classId, onDismiss) },
         )
     }
 }

@@ -33,7 +33,7 @@ private val MAX_CONTENT_WIDTH = 840.dp
 /**
  * Stateless evaluation screen (no board; header and footer follow the editor, rows follow boards 03 / 06).
  * Its own Scaffold puts the app's single snackbar host above the phone "Start grading" footer; on desktop the button
- * moves into the header, like "Use for an evaluation" on board 07.
+ * moves into the header, like "Use for an evaluation" on board 07. [showsSnackbars] is off while a window shows them.
  */
 @Composable
 internal fun EvaluationContent(
@@ -42,6 +42,7 @@ internal fun EvaluationContent(
     callbacks: EvaluationCallbacks,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    showsSnackbars: Boolean = true,
 ) {
     val showsBody = !uiState.isLoading && !uiState.isMissing
     val isDesktop = layout == CriteriaTreeLayout.Desktop
@@ -49,7 +50,7 @@ internal fun EvaluationContent(
         modifier = modifier.fillMaxSize(),
         topBar = { EvaluationHeader(uiState, layout, showsBody, callbacks) },
         bottomBar = { if (showsBody && !isDesktop) EvaluationFooter(uiState.canStartGrading, callbacks.onStartGrading) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { if (showsSnackbars) SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->

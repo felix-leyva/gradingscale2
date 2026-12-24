@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.students
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,17 @@ class EvaluationOverlaysTest {
         nameField().assertTextContains(STORED)
     }
 
+    @Test
+    fun `Edit class shows the window it was given for the class of the evaluation`() {
+        overlay = EvaluationOverlay.EditClass
+        runOverlays {
+            onNodeWithText("Window of class ${EvaluationPreviewData.evaluation().classId}").performClick()
+            waitForIdle()
+            assertEquals(null, overlay)
+            assertEquals(emptyList(), commands)
+        }
+    }
+
     private fun keepsTypedName(before: CriteriaTreeLayout, after: CriteriaTreeLayout) {
         layout = before
         runOverlays {
@@ -100,6 +113,9 @@ class EvaluationOverlaysTest {
                             layout = layout,
                             onCommand = { commands += it },
                             onOverlayChange = { overlay = it },
+                            editClassWindow = { classId, onDismiss ->
+                                TextButton(onClick = onDismiss) { Text("Window of class $classId") }
+                            },
                         )
                     }
                 }

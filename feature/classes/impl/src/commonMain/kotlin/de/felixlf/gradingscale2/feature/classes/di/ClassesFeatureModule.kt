@@ -21,10 +21,12 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.features.classes.components.ComposeClassesTexts
 import de.felixlf.gradingscale2.features.classes.detail.ClassScreen
 import de.felixlf.gradingscale2.features.classes.detail.ClassViewModel
+import de.felixlf.gradingscale2.features.classes.detail.EditClassWindow
 import de.felixlf.gradingscale2.features.classes.list.ClassesScreen
 import de.felixlf.gradingscale2.features.classes.list.ClassesViewModel
 import de.felixlf.gradingscale2.features.classes.newclass.NewClassWindow
@@ -78,6 +80,9 @@ val classesFeatureModule = module {
     }
     single<NewClassWindowEntry> {
         NewClassWindowEntry { onCreated, onDismiss -> NewClassWindow(onCreated = onCreated, onDismiss = onDismiss) }
+    }
+    single<EditClassWindowEntry> {
+        EditClassWindowEntry { classId, onDismiss -> EditClassWindow(classId = classId, onDismiss = onDismiss) }
     }
 }
 

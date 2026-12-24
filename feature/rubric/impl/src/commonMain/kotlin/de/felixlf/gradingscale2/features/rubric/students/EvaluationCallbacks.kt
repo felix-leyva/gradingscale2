@@ -11,6 +11,6 @@ internal data class EvaluationCallbacks(
     val onStartGrading: () -> Unit = {},
     /** A tapped student row opens grading for that student. */
     val onOpenStudent: (studentId: String) -> Unit = {},
-    /** "Edit class": the students belong to the class, so they are added, renamed and removed there. */
+    /** "Edit class": the students belong to the class, so its window adds and removes them. */
     val onEditClass: () -> Unit = {},
 )
