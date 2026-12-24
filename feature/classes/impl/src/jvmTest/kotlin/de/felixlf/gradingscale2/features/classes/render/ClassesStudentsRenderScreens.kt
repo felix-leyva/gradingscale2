@@ -130,7 +130,7 @@ private fun Sheet(student: SelectedStudentState, isAddToExpanded: Boolean = fals
 private fun Confirm(student: SelectedStudentState, layout: AdaptiveLayout) =
     DeleteStudentConfirm(confirmation = student.deleteConfirmation!!, layout = layout, isDeleting = false, onConfirm = {}, onCancel = {})
 
-/** The Classes tab with All students selected and its stateless pane (board 65 layout, no Koin). */
+/** The list of classes with All students selected and its stateless pane (board 65 layout, no Koin). */
 @Composable
 private fun DesktopTab(uiState: AllStudentsUIState, isAddToExpanded: Boolean = false) = ClassesDesktopContent(
     uiState = ClassesPreviewData.classes.copy(selection = ClassesSelection.AllStudents),

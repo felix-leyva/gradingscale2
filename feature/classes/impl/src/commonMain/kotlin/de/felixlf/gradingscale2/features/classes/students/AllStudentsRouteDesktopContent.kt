@@ -16,20 +16,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_all_students
 import de.felixlf.gradingscale2.core.ui.resources.classes_back_cd
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIState
-import de.felixlf.gradingscale2.features.classes.components.SerifTitle
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A pushed AllStudentsRoute at desktop width (opened in a narrow window that was then widened): the rail is hidden on
- * non-tab routes, so this Back + title above the desktop body is the route's only way back. The Classes tab's pane
+ * deeper routes, so this Back + title above the desktop body is the route's only way back. The list's pane
  * (board 65) has neither.
  */
 @Composable
@@ -47,10 +47,10 @@ internal fun AllStudentsRouteDesktopContent(
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.classes_back_cd))
             }
-            SerifTitle(
-                text = stringResource(Res.string.classes_all_students),
-                fontSize = 24.sp,
-                lineHeight = 32.sp,
+            TitleWithContext(
+                title = stringResource(Res.string.classes_all_students),
+                context = null,
+                layout = AdaptiveLayout.Desktop,
                 modifier = Modifier.padding(start = 4.dp),
             )
         }

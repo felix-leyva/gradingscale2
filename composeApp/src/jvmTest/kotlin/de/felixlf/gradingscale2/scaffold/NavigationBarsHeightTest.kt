@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.scaffold
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.math.ceil
 import kotlin.test.Test
@@ -51,7 +53,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class NavigationBarsHeightTest {
     private var fontScale by mutableStateOf(1f)
-    private var selectedPart by mutableStateOf(NavigationPart.Evaluations)
+    private var selectedPart by mutableStateOf(RubricPart.Evaluations)
 
     @Test
     fun `Both bars together are 104 dp high`() = runNavigation(width = 320, height = 640, content = { PhoneBars() }) {
@@ -79,7 +81,7 @@ class NavigationBarsHeightTest {
         runNavigation(width = 360, height = 640, systemBars = insets, content = { PhoneBars() }) {
             forEveryTextSizeAndPart {
                 val tabs = onAllNodes(isSelectable())
-                assertEquals(NavigationPart.entries.size + Destinations.entries.size, tabs.fetchSemanticsNodes().size)
+                assertEquals(RubricPart.entries.size + Destinations.entries.size, tabs.fetchSemanticsNodes().size)
                 tabs.fetchSemanticsNodes().indices.forEach { index ->
                     val bounds = tabs[index].getUnclippedBoundsInRoot()
                     assertTrue(bounds.left >= room.start && bounds.right <= room.endInclusive, "tab $index: $bounds, room $room")
@@ -176,7 +178,7 @@ class NavigationBarsHeightTest {
     }
 
     private fun ComposeUiTest.forEveryTextSizeAndPart(check: () -> Unit) = listOf(1f, 1.3f, 1.49f, 1.5f, 2f).forEach { scale ->
-        NavigationPart.entries.forEach { part ->
+        RubricPart.entries.forEach { part ->
             fontScale = scale
             selectedPart = part
             waitForIdle()
@@ -203,7 +205,7 @@ class NavigationBarsHeightTest {
     private fun PhoneBars() = Column(Modifier.testTag(NAVIGATION)) {
         PartsBar(selected = selectedPart, onSelect = {}, colors = neutralPartsColors())
         IconNavigationBar(
-            selected = Destinations.Rubrics,
+            selected = Destinations.RubricsAndClasses,
             onSelect = {},
             containerColor = Color.White,
             colors = compactNavigationBarColors(),
@@ -211,16 +213,21 @@ class NavigationBarsHeightTest {
     }
 
     @Composable
-    private fun SideRails() = PhoneSideRails(
-        selected = Destinations.Rubrics,
-        onSelect = {},
-        containerColor = Color.White,
-        colors = compactNavigationBarColors(),
-        selectedPart = selectedPart,
-        onSelectPart = {},
-        partsColors = neutralPartsColors(),
-        modifier = Modifier.testTag(NAVIGATION),
-    )
+    private fun SideRails() = Row(Modifier.testTag(NAVIGATION)) {
+        AppNavigationRail(
+            layout = NavigationLayout.LowRail,
+            selected = Destinations.RubricsAndClasses,
+            onSelect = {},
+            containerColor = Color.White,
+            colors = compactNavigationBarColors(),
+        )
+        PartsSideRail(
+            width = checkNotNull(NavigationLayout.LowRail.partsRailWidth),
+            selected = selectedPart,
+            onSelect = {},
+            colors = neutralPartsColors(),
+        )
+    }
 
     /** [width] and [height] in pixels, which are dp as long as [pixelsPerDp] is 1. */
     private fun runNavigation(

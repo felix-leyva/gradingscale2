@@ -15,6 +15,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,8 +31,8 @@ private val GroupShape = RoundedCornerShape(16.dp)
 @Composable
 internal fun RailPartsGroup(
     layout: NavigationLayout,
-    selected: NavigationPart,
-    onSelect: (NavigationPart) -> Unit,
+    selected: RubricPart,
+    onSelect: (RubricPart) -> Unit,
     colors: PartsNavigationColors,
     modifier: Modifier = Modifier,
 ) {
@@ -45,7 +46,7 @@ internal fun RailPartsGroup(
         CappedLabelScale {
             val labelStyle = if (layout.showsRailLabels) {
                 railLabelStyle(
-                    labels = NavigationPart.entries.map { stringResource(it.label) },
+                    labels = RubricPart.entries.map { stringResource(it.label) },
                     maxWidth = railWidth - RailBorderWidth - (GroupMargin + LabelPadding) * 2,
                     // "Evaluations" fills the whole width: letters set apart would not fit with a wide font.
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp),
@@ -57,7 +58,7 @@ internal fun RailPartsGroup(
                 modifier = Modifier.padding(vertical = GroupPadding).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(railItemSpacing(labelStyle)),
             ) {
-                NavigationPart.entries.forEach { part ->
+                RubricPart.entries.forEach { part ->
                     AppNavigationRailItem(
                         icon = part.icon,
                         label = stringResource(part.label),
@@ -72,19 +73,19 @@ internal fun RailPartsGroup(
     }
 }
 
-/** Inside the rail, under the item that "Rubrics & Classes" replaces. */
+/** Inside the rail, under the item it belongs to. */
 @Composable
 private fun RailPartsGroupPreview(layout: NavigationLayout, darkTheme: Boolean, isEditing: Boolean) = AppTheme(darkTheme = darkTheme) {
     AppNavigationRail(
         layout = layout,
-        selected = Destinations.Rubrics,
+        selected = Destinations.RubricsAndClasses,
         onSelect = {},
         containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
         colors = compactNavigationBarColors(),
         belowSelected = {
             RailPartsGroup(
                 layout = layout,
-                selected = NavigationPart.Rubrics,
+                selected = RubricPart.Rubrics,
                 onSelect = {},
                 colors = if (isEditing) editingPartsColors() else neutralRailPartsColors(),
             )

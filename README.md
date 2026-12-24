@@ -98,8 +98,8 @@ This keeps presentation state logic decoupled inside `:core:presentation` and en
 
 Top-level navigation and adaptive chrome live in `:composeApp`, decoupled from feature implementations through `:feature:*:api` contracts:
 
-- **`AppNavigationSuite`**: Places the top-level navigation around the content. `NavigationLayout`, a pure function of the window size, picks a bottom bar (`CompactNavigationBar`, phones upright) or the app's own rail (`AppNavigationRail`): 80 dp with labels, 80 dp with icons in lower windows, 60 dp on a phone on its side. The rail has a fixed width, so the content learns through `LocalContentWidth` how much space is left and chooses its phone or desktop layout by that. Full-screen routes such as the rubric wizard show neither.
-- **`MainNavHost` (JetBrains Navigation 3)**: Uses `NavDisplay`, `entryProvider`, explicit polymorphic serialization of `Destinations : NavKey` in `SavedStateConfiguration` (required on non-JVM targets like iOS and WasmJS), and lazy Koin-injected `*ScreenEntry` interfaces from `:feature:*:api`.
+- **`AppNavigationSuite`**: Places the top-level navigation around the content. `NavigationLayout`, a pure function of the window size, picks a bottom bar (`CompactNavigationBar`, phones upright) or the app's own rail (`AppNavigationRail`): 80 dp with labels, 80 dp with icons in lower windows, 60 dp on a phone on its side. "Rubrics & Classes" has three parts (Evaluations, Rubrics, Classes): on a phone they are in a second bar above the main one (`PartsBar`), beside it inside the rail under their tab (`RailPartsGroup`), and on a phone on its side in a second rail (`PartsSideRail`). The rails have a fixed width, so the content learns through `LocalContentWidth` how much space is left and chooses its phone or desktop layout by that. Deeper screens such as the rubric wizard, the editor or grading show no navigation.
+- **`MainNavHost` (JetBrains Navigation 3)**: Uses `NavDisplay`, `entryProvider`, explicit polymorphic serialization of every `NavKey` (`Destinations`, `RubricPart` and the routes) in `SavedStateConfiguration` (required on non-JVM targets like iOS and WasmJS), and lazy Koin-injected `*ScreenEntry` interfaces from `:feature:*:api`.
 - **`PersistentScaffold` & `ScaffoldState`**: Each destination wraps its content in `PersistentScaffold`, combining Navigation 3's `LocalNavAnimatedContentScope` with `SharedTransitionScope` (via `AppState`) for shared element transitions.
 
 ```kotlin
@@ -108,6 +108,7 @@ internal val navSavedStateConfiguration = SavedStateConfiguration {
     serializersModule = SerializersModule {
         polymorphic(NavKey::class) {
             subclass(Destinations::class)
+            subclass(RubricPart::class)
             subclass(EditRubricRoute::class)
             // ... every other route
         }
@@ -118,23 +119,23 @@ internal val navSavedStateConfiguration = SavedStateConfiguration {
 val state = appNavController.state
 val entryProvider = remember(appNavController) { navEntryProvider(appNavController) }
 
-// One list of screens per stack, always composed: a hidden stack keeps its ViewModels and saved state
-val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithoutStack, entryProvider)
-val rubricsEntries = rememberStackEntries(Destinations.Rubrics, state.rubrics, entryProvider)
-val classesEntries = rememberStackEntries(Destinations.Classes, state.classes, entryProvider)
+// One list of screens per part, always composed: a hidden part keeps its ViewModels and saved state
+val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithScreen, entryProvider)
+val partEntries = RubricPart.entries.associateWith { rememberStackEntries(it, state.stackOf(it), entryProvider) }
 
 NavDisplay(
-    entries = gradeScaleListEntries + when (state.tab) {
-        Destinations.Rubrics -> rubricsEntries
-        Destinations.Classes -> classesEntries
-        else -> emptyList()
+    entries = if (state.tab == Destinations.RubricsAndClasses) {
+        gradeScaleListEntries + partEntries.getValue(state.part)
+    } else {
+        gradeScaleListEntries
     },
     onBack = appNavController::back,
 )
 
 // :composeApp NavEntryProvider.kt (shortened)
 internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController) }
+    entry<Destinations> { destination -> DestinationNavEntry(destination) }
+    entry<RubricPart> { part -> RubricPartNavEntry(part, appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
     // ... every other route
 }
@@ -142,8 +143,9 @@ internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> N
 
 **Key Features:**
 - **Shared Element Transitions**: Smooth animations between screens using `SharedTransitionScope` (`AppState`)
-- **State Persistence**: One saveable `AppNavState` with a back stack each for Rubrics and Classes, and an entry-scoped `ViewModelStore` for every screen
-- **Adaptive Components**: Automatically switches between bottom bar and navigation rail based on window size class
+- **State Persistence**: One saveable `AppNavState` with a back stack for each part of "Rubrics & Classes", and an entry-scoped `ViewModelStore` for every screen
+- **Adaptive Components**: Automatically switches between bottom bars and navigation rails based on window size class
+- **One Owner per Screen**: `partOf(route)` says which part a screen belongs to. An evaluation opened from a class or from the rubric editor opens in Evaluations, the class or rubric stays open in its own part, and Back always goes one level up inside the part
 - **Strict Feature Isolation**: `:composeApp` depends only on `:feature:*:api` `*ScreenEntry` contracts inside `MainNavHost`
 
 #### Immutability with PersistentList

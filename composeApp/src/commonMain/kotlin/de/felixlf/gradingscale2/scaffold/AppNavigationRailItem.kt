@@ -22,7 +22,7 @@ import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** Also the touch target of an item without a label; six of them fit a phone on its side. */
+/** Also the touch target of an item without a label; five of them fit a phone on its side. */
 private val ItemMinHeight = 48.dp
 private val IndicatorWidth = 52.dp
 

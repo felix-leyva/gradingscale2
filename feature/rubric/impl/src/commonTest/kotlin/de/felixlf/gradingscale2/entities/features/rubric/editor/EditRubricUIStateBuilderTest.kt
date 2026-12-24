@@ -138,7 +138,7 @@ class EditRubricUIStateBuilderTest {
         val emptyScale = persistentListOf(kmk, grundschule.copy(grades = persistentListOf()))
 
         assertBlocked(EvaluationBlocker.NoValidLevels, build(usage = notUsed, gradeScales = emptyScale))
-        assertBlocked(null, build(usage = notInUse, gradeScales = emptyScale))
+        assertBlocked(EvaluationBlocker.NoValidLevels, build(usage = notInUse, gradeScales = emptyScale))
     }
 
     @Test
@@ -147,14 +147,35 @@ class EditRubricUIStateBuilderTest {
         assertBlocked(EvaluationBlocker.NoGradeScale, build(noLevels.copy(gradeScaleId = "deleted"), usage = notUsed))
     }
 
-    /** The button opens the list of the rubric's evaluations, so one without a single grade is enough. */
+    /** The button creates one more evaluation, so the evaluations that exist, graded or not, do not help. */
     @Test
-    fun canUseForEvaluation_withAnEvaluation_isAlwaysPossible() {
+    fun canUseForEvaluation_withAnEvaluation_followsTheSameRule() {
         assertFalse(notInUse.isInUse)
         assertEquals(1, notInUse.totalEvaluationCount)
-        assertBlocked(null, build(noLevels, usage = notInUse))
-        assertBlocked(null, build(storedRubric(gradeScaleId = "deleted"), usage = notInUse))
-        assertBlocked(null, build(noLevels, usage = inUse))
+        listOf(notInUse, inUse).forEach { usage ->
+            assertBlocked(null, build(usage = usage))
+            assertBlocked(EvaluationBlocker.NoValidLevels, build(noLevels, usage = usage))
+            assertBlocked(EvaluationBlocker.NoGradeScale, build(noLevels.copy(gradeScaleId = "deleted"), usage = usage))
+        }
+        assertBlocked(EvaluationBlocker.NoGradeScale, build(storedRubric(gradeScaleId = "deleted"), usage = notInUse))
+    }
+
+    /** "Choose a grading scale first" would be impossible to follow. */
+    @Test
+    fun canUseForEvaluation_deletedScaleThatIsLocked_hasItsOwnReason() =
+        assertBlocked(EvaluationBlocker.LockedScaleDeleted, build(storedRubric(gradeScaleId = "deleted"), usage = inUse))
+
+    @Test
+    fun isGradeScaleDeleted_onlyWhenTheScalesAreKnownAndMissThisOne() {
+        assertFalse(build().isGradeScaleDeleted)
+        assertFalse(build(storedRubric(gradeScaleId = kmk.id)).isGradeScaleDeleted)
+        assertFalse(build(storedRubric(gradeScaleId = "")).isGradeScaleDeleted, "none was ever chosen")
+        listOf(notUsed, notInUse, inUse).forEach { usage ->
+            assertTrue(build(storedRubric(gradeScaleId = "deleted"), usage = usage).isGradeScaleDeleted)
+        }
+        val loading = EditorLoad.Loaded(RUBRIC_ID, session(storedRubric(gradeScaleId = "deleted")))
+        val scalesUnknown = EditRubricUIStateBuilder.build(loading, null, UsageInputs(notInUse, persistentMapOf()), SaveStatus.Saved)
+        assertFalse(scalesUnknown.isGradeScaleDeleted)
     }
 
     private fun assertBlocked(expected: EvaluationBlocker?, state: EditRubricUIState) {

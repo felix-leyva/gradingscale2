@@ -10,16 +10,20 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -34,6 +38,7 @@ internal class EvaluationUIModelImpl(
     override val scope: CoroutineScope,
     private val getEvaluation: GetEvaluationUseCase,
     private val getEvaluationResults: GetEvaluationResultsUseCase,
+    private val getRubric: GetRubricUseCase,
     private val renameEvaluation: RenameEvaluationUseCase,
     private val deleteEvaluation: DeleteEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
@@ -50,9 +55,16 @@ internal class EvaluationUIModelImpl(
         .flatMapLatest { id -> getEvaluation(id).map { evaluation -> evaluation?.let(Stored::Found) ?: Stored.Missing } }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), Stored.Loading)
 
+    /** Not from the results: without the grade scale there are none, and then the name says which rubric to repair. */
+    private val rubricName: Flow<String?> = stored
+        .map { (it as? Stored.Found)?.evaluation?.rubricId }
+        .distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(null) else getRubric(id).map { it?.name } }
+
     override val uiState: StateFlow<EvaluationUIState> = combine(
         stored,
         evaluationId.filterNotNull().flatMapLatest { id -> getEvaluationResults(id) },
+        rubricName,
         isBusy,
         ::stateOf,
     ).stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EvaluationUIState.Loading)
@@ -75,7 +87,12 @@ internal class EvaluationUIModelImpl(
         evaluationId.value = id
     }
 
-    private fun stateOf(stored: Stored, results: EvaluationResults?, busy: Boolean): EvaluationUIState = when (stored) {
+    private fun stateOf(
+        stored: Stored,
+        results: EvaluationResults?,
+        rubricName: String?,
+        busy: Boolean,
+    ): EvaluationUIState = when (stored) {
         Stored.Loading -> EvaluationUIState.Loading
         Stored.Missing -> EvaluationUIState(isLoading = false, isMissing = true, isBusy = busy)
         is Stored.Found -> EvaluationUIState(
@@ -84,6 +101,7 @@ internal class EvaluationUIModelImpl(
             name = stored.evaluation.name,
             classId = stored.evaluation.classId,
             className = stored.evaluation.className,
+            rubricName = rubricName,
             students = StudentStatusItems.of(stored.evaluation, results),
             isBusy = busy,
         )

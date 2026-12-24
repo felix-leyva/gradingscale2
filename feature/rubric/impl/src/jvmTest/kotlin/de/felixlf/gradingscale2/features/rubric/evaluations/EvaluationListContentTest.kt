@@ -26,6 +26,7 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -49,10 +50,11 @@ import kotlin.test.assertEquals
 class EvaluationListContentTest {
     private val log = mutableListOf<String>()
     private var uiState by mutableStateOf(EvaluationPreviewData.list())
+    private var isRubricOpen by mutableStateOf(false)
 
     @Test
     fun `The card opens the evaluation and its button the next student`() = runList {
-        onNode(hasText("Class 9b · 4 of 11 students done", substring = true)).performClick()
+        onNode(hasText("Class 9b · Oral exam · 4 of 11 students done", substring = true)).performClick()
         onNodeWithContentDescription("Continue Term 1 oral, 9b, with Jonas Weber").performClick()
         onNodeWithContentDescription("Start Term 1 oral, 9a, with Clara Neumann").performClick()
 
@@ -160,6 +162,64 @@ class EvaluationListContentTest {
     }
 
     @Test
+    fun `It is the first screen of its part, so it has a title and no arrow`() = AdaptiveLayout.entries.forEach { layout ->
+        runList(layout = layout) {
+            onNodeWithText("Evaluations").assert(isHeading()).assertIsDisplayed()
+            onNode(hasContentDescription("Back", substring = true)).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun `With a rubric the empty list offers a new evaluation`() {
+        uiState = EvaluationPreviewData.listEmpty
+        runList {
+            onNodeWithText("No evaluations yet").assertIsDisplayed()
+            onNodeWithText("New rubric").assertDoesNotExist()
+            onNodeWithContentDescription("New evaluation").performClick()
+            assertEquals(listOf("new evaluation"), log)
+        }
+    }
+
+    /** The form would offer no rubric. */
+    @Test
+    fun `Without a usable rubric the empty list offers only a new rubric`() {
+        uiState = EvaluationPreviewData.listWithoutRubric
+        runList {
+            onNodeWithText("No evaluations yet").assertIsDisplayed()
+            onNodeWithContentDescription("New evaluation").assertDoesNotExist()
+            onNodeWithText("New rubric").performClick()
+
+            isRubricOpen = true
+            waitForIdle()
+            onNodeWithText("New rubric").assertDoesNotExist()
+            onNodeWithText("Continue in Rubrics").performClick()
+
+            assertEquals(listOf("new rubric", "new rubric"), log)
+        }
+    }
+
+    /** What is left of a small phone upright, on its side, and of split screen. */
+    @Test
+    fun `At 200 percent text the button of the empty list can be reached`() {
+        uiState = EvaluationPreviewData.listWithoutRubric
+        isRubricOpen = true
+        listOf(320 to 464, 520 to 312, 300 to 352).forEach { (width, height) ->
+            runList(width = width, height = height, fontScale = 2f) {
+                onNodeWithText("Continue in Rubrics").performScrollTo().assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
+    fun `While loading there is nothing to tap`() {
+        uiState = EvaluationListUIState.Loading
+        runList {
+            onNodeWithContentDescription("New evaluation").assertDoesNotExist()
+            onNodeWithText("New rubric").assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun `At 200 percent text every button is still there`() = runList(width = 320, height = 640, fontScale = 2f) {
         onNode(hasScrollToIndexAction() and !hasContentDescription("Filter by class"))
             .performScrollToNode(hasContentDescription("Start Term 1 oral, 9a, with Clara Neumann"))
@@ -187,7 +247,7 @@ class EvaluationListContentTest {
         val sections = (0 until 40)
             .map { number ->
                 val group = if (number in doneNumbers) EvaluationGroup.Done else EvaluationGroup.InProgress
-                EvaluationListItem("e$number", "Evaluation $number", "9b", group, 30, 3, NextStudent("s", "Anna"))
+                item("e$number", "Evaluation $number", group)
             }
             .groupBy { it.group }
             .map { (group, items) -> EvaluationListSection(group, items.toImmutableList()) }
@@ -195,39 +255,58 @@ class EvaluationListContentTest {
         return EvaluationPreviewData.list(sections.toImmutableList())
     }
 
+    private fun item(id: String, name: String, group: EvaluationGroup) = EvaluationListItem(
+        id = id,
+        name = name,
+        className = "9b",
+        rubricName = "Oral exam",
+        group = group,
+        studentCount = 30,
+        doneCount = 3,
+        nextStudent = NextStudent("s", "Anna"),
+    )
+
     private fun largeList(count: Int): EvaluationListUIState {
         val sections = EvaluationGroup.entries.map { group ->
             EvaluationListSection(
                 group,
                 List(count / EvaluationGroup.entries.size) {
-                    EvaluationListItem("$group-$it", "Evaluation $group $it", "9b", group, 30, 3, NextStudent("s", "Anna"))
+                    item("$group-$it", "Evaluation $group $it", group)
                 }.toImmutableList(),
             )
         }.toImmutableList()
         return EvaluationPreviewData.list(sections, persistentListOf(EvaluationFilterOption(EvaluationFilter.All, isSelected = true)))
     }
 
-    private fun runList(width: Int = 400, height: Int = 800, fontScale: Float = 1f, block: ComposeUiTest.() -> Unit) =
-        runDesktopComposeUiTest(width = width, height = height) {
-            setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
-                    AppTheme {
-                        EvaluationListContent(
-                            uiState = uiState,
-                            layout = AdaptiveLayout.Phone,
-                            snackbarHostState = remember { SnackbarHostState() },
-                            callbacks = EvaluationListCallbacks(
-                                onOpen = { log += "open $it" },
-                                onStartGrading = { evaluationId, studentId -> log += "grade $evaluationId $studentId" },
-                                onChooseFilter = { log += "choose $it" },
-                            ),
-                        )
-                    }
+    private fun runList(
+        width: Int = 400,
+        height: Int = 800,
+        fontScale: Float = 1f,
+        layout: AdaptiveLayout = AdaptiveLayout.Phone,
+        block: ComposeUiTest.() -> Unit,
+    ) = runDesktopComposeUiTest(width = width, height = height) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+                AppTheme {
+                    EvaluationListContent(
+                        uiState = uiState,
+                        isRubricOpen = isRubricOpen,
+                        layout = layout,
+                        snackbarHostState = remember { SnackbarHostState() },
+                        callbacks = EvaluationListCallbacks(
+                            onNewEvaluation = { log += "new evaluation" },
+                            onNewRubric = { log += "new rubric" },
+                            onOpen = { log += "open $it" },
+                            onStartGrading = { evaluationId, studentId -> log += "grade $evaluationId $studentId" },
+                            onChooseFilter = { log += "choose $it" },
+                        ),
+                    )
                 }
             }
-            waitForIdle()
-            block()
         }
+        waitForIdle()
+        block()
+    }
 
     private companion object {
         /** Chips, title of the group, evaluations 0 to 3: evaluation 4 is the topmost row. */

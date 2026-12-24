@@ -8,44 +8,41 @@ import kotlinx.serialization.Serializable
 
 /**
  * The whole place in the app as one value, so it is saved, restored and tested as one thing, and a later web history
- * can turn it into an address. Only the tabs that can be deep have a list; it holds the routes above the tab's own
- * screen, so an empty list means that screen.
+ * can turn it into an address. [part] is the part of [Destinations.RubricsAndClasses] that was used last, also while
+ * another [tab] is lit. Each part has the list of the routes above its own list screen; empty means that screen.
+ *
+ * No field has a default: with one, a text of an older version would come back for some places and not for others.
  */
 @Serializable
 internal data class AppNavState(
     val tab: Destinations,
+    val part: RubricPart,
+    @Serializable(with = PersistentListSerializer::class)
+    val evaluations: PersistentList<NavKey>,
     @Serializable(with = PersistentListSerializer::class)
     val rubrics: PersistentList<NavKey>,
     @Serializable(with = PersistentListSerializer::class)
     val classes: PersistentList<NavKey>,
 ) {
-    /** Null for a tab that has only its own screen. */
-    fun stackOf(tab: Destinations): PersistentList<NavKey>? = when (tab) {
-        Destinations.Rubrics -> rubrics
-
-        Destinations.Classes -> classes
-
-        Destinations.GradeScaleList,
-        Destinations.GradeScaleCalculator,
-        Destinations.WeightedGradeCalculator,
-        Destinations.GradeImporter,
-        -> null
+    fun stackOf(part: RubricPart): PersistentList<NavKey> = when (part) {
+        RubricPart.Evaluations -> evaluations
+        RubricPart.Rubrics -> rubrics
+        RubricPart.Classes -> classes
     }
 
-    /** Changes nothing for a tab without a stack. */
-    fun withStack(tab: Destinations, stack: PersistentList<NavKey>): AppNavState = when (tab) {
-        Destinations.Rubrics -> copy(rubrics = stack)
-
-        Destinations.Classes -> copy(classes = stack)
-
-        Destinations.GradeScaleList,
-        Destinations.GradeScaleCalculator,
-        Destinations.WeightedGradeCalculator,
-        Destinations.GradeImporter,
-        -> this
+    fun withStack(part: RubricPart, stack: PersistentList<NavKey>): AppNavState = when (part) {
+        RubricPart.Evaluations -> copy(evaluations = stack)
+        RubricPart.Rubrics -> copy(rubrics = stack)
+        RubricPart.Classes -> copy(classes = stack)
     }
 
     companion object {
-        val Start = AppNavState(tab = Destinations.GradeScaleList, rubrics = persistentListOf(), classes = persistentListOf())
+        val Start = AppNavState(
+            tab = Destinations.GradeScaleList,
+            part = RubricPart.Evaluations,
+            evaluations = persistentListOf(),
+            rubrics = persistentListOf(),
+            classes = persistentListOf(),
+        )
     }
 }

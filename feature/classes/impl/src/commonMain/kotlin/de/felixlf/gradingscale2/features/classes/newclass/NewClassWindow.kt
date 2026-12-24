@@ -22,7 +22,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private const val NEW_CLASS_WINDOW_KEY = "new-class-window"
 
 /**
- * New class for other features: the Classes tab's create path and window, without its success snackbar.
+ * New class for other features: the list's create path and window, without its success snackbar.
  *
  * A dismiss hides the window at once (the phone sheet has already hidden itself) but is answered only when no create is
  * running. A class that was still being created is then reported instead of dropped: its event would otherwise stay

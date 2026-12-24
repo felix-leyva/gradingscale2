@@ -9,8 +9,10 @@ internal data class NewEvaluationUIState(
     val isRubricFixed: Boolean = true,
     /** That rubric; null while loading and when it was deleted. */
     val fixedRubric: EvaluationRubricOption? = null,
-    /** Saved rubrics A–Z, no drafts. */
+    /** Saved rubrics A–Z that can be used for an evaluation, no drafts. */
     val rubricOptions: ImmutableList<EvaluationRubricOption> = persistentListOf(),
+    /** Also true when none of them can be used: "no rubrics yet" would then be wrong. */
+    val hasSavedRubrics: Boolean = false,
     /** Active classes A–Z. */
     val classOptions: ImmutableList<EvaluationClassOption> = persistentListOf(),
     /** The write of a new evaluation runs. */

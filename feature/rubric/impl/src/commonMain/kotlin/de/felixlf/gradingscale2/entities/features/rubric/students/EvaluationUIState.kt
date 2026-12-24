@@ -13,6 +13,8 @@ internal data class EvaluationUIState(
     /** Target of "Edit class"; [className] names it in the subtitle and the roster header. */
     val classId: String = "",
     val className: String = "",
+    /** null = the rubric is gone. */
+    val rubricName: String? = null,
     /** Read-only: the roster follows the class (§5.5). In RosterOrder, leavers without a grade left out. */
     val students: ImmutableList<StudentStatusItem> = persistentListOf(),
     /** Delete running (and kept after success, while the entry pops). */

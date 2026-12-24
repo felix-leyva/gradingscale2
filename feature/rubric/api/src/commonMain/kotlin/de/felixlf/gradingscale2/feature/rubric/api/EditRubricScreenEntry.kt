@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 /**
  * The editor route's screen. Navigation stays router-owned: the screen reports outcomes and composeApp changes the
  * back stack. [onOpenRubric] opens another rubric in place of this one (Duplicate → the copy), so Back still returns
- * to the list. [onUseForEvaluation] opens the rubric's evaluations.
+ * to the list.
  */
 fun interface EditRubricScreenEntry {
     @Composable
@@ -15,6 +15,12 @@ fun interface EditRubricScreenEntry {
         modifier: Modifier,
         onBack: () -> Unit,
         onOpenRubric: (rubricId: String) -> Unit,
-        onUseForEvaluation: (rubricId: String) -> Unit,
+        /**
+         * A new evaluation was created with the form over the editor; its first student, or null for a class without
+         * students: then the evaluation itself is opened.
+         */
+        onStartGrading: (evaluationId: String, studentId: String?) -> Unit,
+        /** The New class window of the classes feature, see [EvaluationListScreenEntry]. */
+        newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
     )
 }

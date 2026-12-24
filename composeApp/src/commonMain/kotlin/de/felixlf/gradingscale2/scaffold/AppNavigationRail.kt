@@ -28,7 +28,7 @@ private val LabelledItemSpacing = 4.dp
 @Composable
 internal fun AppNavigationRail(
     layout: NavigationLayout,
-    selected: Destinations?,
+    selected: Destinations,
     onSelect: (Destinations) -> Unit,
     containerColor: Color,
     colors: CompactNavigationBarColors,
@@ -106,9 +106,9 @@ private fun LabelRailHugeFontDarkPreview() =
 @Preview(heightDp = 560)
 @Composable
 private fun IconRailDarkPreview() =
-    AppNavigationRailPreview(NavigationLayout.IconRail, darkTheme = true, selected = Destinations.Classes)
+    AppNavigationRailPreview(NavigationLayout.IconRail, darkTheme = true, selected = Destinations.RubricsAndClasses)
 
 @Preview(heightDp = 312)
 @Composable
 private fun LowRailLightPreview() =
-    AppNavigationRailPreview(NavigationLayout.LowRail, darkTheme = false, selected = Destinations.Rubrics)
+    AppNavigationRailPreview(NavigationLayout.LowRail, darkTheme = false, selected = Destinations.RubricsAndClasses)

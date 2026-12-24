@@ -23,17 +23,22 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_missing
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
+import de.felixlf.gradingscale2.features.rubric.components.PhoneForm
+import de.felixlf.gradingscale2.features.rubric.components.currentPhoneForm
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 private val MAX_CONTENT_WIDTH = 840.dp
+private const val CONTEXT_KEY = "context"
 
 /**
  * Stateless evaluation screen (no board; header and footer follow the editor, rows follow boards 03 / 06).
  * Its own Scaffold puts the app's single snackbar host above the phone footer with the grading button; on desktop the button
  * moves into the header, like "Use for an evaluation" on board 07. [showsSnackbars] is off while a window shows them.
+ * With large text on a phone and in every low window, title and button shrink, and what the title leaves out is the first
+ * item of the list: long names would leave no room for the students.
  */
 @Composable
 internal fun EvaluationContent(
@@ -46,10 +51,14 @@ internal fun EvaluationContent(
 ) {
     val showsBody = !uiState.isLoading && !uiState.isMissing
     val isDesktop = layout == CriteriaTreeLayout.Desktop
+    val phoneForm = currentPhoneForm()
+    val form = if (isDesktop && phoneForm != PhoneForm.CompactLow) PhoneForm.Normal else phoneForm
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { EvaluationHeader(uiState, layout, showsBody, callbacks) },
-        bottomBar = { if (showsBody && !isDesktop && uiState.showsGradingButton) EvaluationFooter(uiState, callbacks.onStartGrading) },
+        topBar = { EvaluationHeader(uiState, layout, showsBody, callbacks, form) },
+        bottomBar = {
+            if (showsBody && !isDesktop && uiState.showsGradingButton) EvaluationFooter(uiState, callbacks.onStartGrading, form = form)
+        },
         snackbarHost = { if (showsSnackbars) SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
@@ -67,6 +76,8 @@ internal fun EvaluationContent(
                     modifier = Modifier.align(Alignment.TopCenter).widthIn(max = MAX_CONTENT_WIDTH),
                     contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 24.dp),
                 ) {
+                    // Always there, empty in the normal form, as in grading: a list at its top stays there when the phone is turned.
+                    item(key = CONTEXT_KEY, contentType = CONTEXT_KEY) { if (form.isCompact) EvaluationContextItem(uiState) }
                     rosterRows(uiState, callbacks)
                 }
             }

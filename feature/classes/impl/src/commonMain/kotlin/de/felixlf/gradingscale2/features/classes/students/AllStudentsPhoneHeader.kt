@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,9 +22,10 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_all_students
 import de.felixlf.gradingscale2.core.ui.resources.classes_back_cd
 import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIState
-import de.felixlf.gradingscale2.features.classes.components.SerifTitle
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
 import org.jetbrains.compose.resources.stringResource
 
 /** ← · serif "All students" over "14 students in 3 classes" (board 58). */
@@ -36,16 +36,12 @@ internal fun AllStudentsPhoneHeader(uiState: AllStudentsUIState, onBack: () -> U
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.classes_back_cd))
             }
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
-                SerifTitle(text = stringResource(Res.string.classes_all_students))
-                if (!uiState.isLoading) {
-                    Text(
-                        text = allStudentsMetaText(uiState.totalCount, uiState.activeClassCount),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            TitleWithContext(
+                title = stringResource(Res.string.classes_all_students),
+                context = if (uiState.isLoading) null else allStudentsMetaText(uiState.totalCount, uiState.activeClassCount),
+                layout = AdaptiveLayout.Phone,
+                modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp),
+            )
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }

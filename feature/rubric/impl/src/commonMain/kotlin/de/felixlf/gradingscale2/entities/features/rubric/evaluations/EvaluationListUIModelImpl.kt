@@ -1,91 +1,89 @@
 package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 
-import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlockerRule
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationProgress
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationSelection
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
  * Pure-Kotlin list UIModel (injected scope, no Molecule). Grouping and sorting run on [backgroundDispatcher], because
- * every written grade builds the whole list again. [saveFilter] is called with the tap: a screen that is hidden behind
- * another tab is not asked for its state any more.
+ * every written grade builds the whole list again. [save] is called at every change: a screen that is hidden behind
+ * another tab or part is not asked for its state any more.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 internal class EvaluationListUIModelImpl(
     override val scope: CoroutineScope,
     backgroundDispatcher: CoroutineDispatcher,
-    private val getRubric: GetRubricUseCase,
-    private val getEvaluationProgress: GetEvaluationProgressUseCase,
-    restoredFilter: EvaluationFilter,
-    private val saveFilter: (EvaluationFilter) -> Unit,
+    getEvaluationProgress: GetEvaluationProgressUseCase,
+    getRubrics: GetRubricsUseCase,
+    getAllGradeScales: GetAllGradeScalesUseCase,
+    restored: SavedEvaluationFilter,
+    private val save: (SavedEvaluationFilter) -> Unit,
 ) : EvaluationListUIModel {
-    private val rubricId = MutableStateFlow<String?>(null)
-    private val chosenFilter = MutableStateFlow(ChosenEvaluationFilter(restoredFilter))
+    private val chosenFilter = MutableStateFlow(restored.filter)
 
-    override val uiState: StateFlow<EvaluationListUIState> = rubricId
-        .filterNotNull()
-        .flatMapLatest { id ->
-            combine(getRubric(id), getEvaluationProgress(EvaluationSelection.OfRubric(id)), chosenFilter, ::stateOf)
-        }
-        .flowOn(backgroundDispatcher)
-        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EvaluationListUIState.Loading)
+    /** Null until anything is known: nothing in the first list is new. Kept while hidden, so it sees what came meanwhile. */
+    private val knownIds = MutableStateFlow(restored.knownIds)
+
+    /** Distinct, because every text typed in the editor emits all rubrics. */
+    private val hasUsableRubric: Flow<Boolean> = combine(getRubrics(), getAllGradeScales()) { rubrics, gradeScales ->
+        rubrics.any { EvaluationBlockerRule.isUsable(it, gradeScales) }
+    }.distinctUntilChanged()
+
+    override val uiState: StateFlow<EvaluationListUIState> =
+        combine(getEvaluationProgress(EvaluationSelection.All), hasUsableRubric, chosenFilter, ::stateOf)
+            .flowOn(backgroundDispatcher)
+            .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), EvaluationListUIState.Loading)
 
     override fun sendCommand(command: EvaluationListCommand) {
         when (command) {
-            is EvaluationListCommand.Load -> rubricId.value = command.rubricId
-            is EvaluationListCommand.ChooseFilter -> choose(ChosenEvaluationFilter(command.filter))
-            is EvaluationListCommand.ShowNewEvaluation -> showNewEvaluation(command.classId)
+            is EvaluationListCommand.ChooseFilter -> {
+                chosenFilter.value = command.filter
+                saveState()
+            }
         }
-    }
-
-    private fun showNewEvaluation(classId: String) {
-        val classFilter = EvaluationFilter.OfClass(classId)
-        if (chosenFilter.value.filter !in setOf(EvaluationFilter.All, classFilter)) {
-            choose(ChosenEvaluationFilter(classFilter, awaitsEvaluation = true))
-        }
-    }
-
-    private fun choose(chosen: ChosenEvaluationFilter) {
-        chosenFilter.value = chosen
-        saveFilter(chosen.filter)
     }
 
     private fun stateOf(
-        rubric: Rubric?,
         progress: ImmutableList<EvaluationProgress>,
-        chosen: ChosenEvaluationFilter,
+        hasUsableRubric: Boolean,
+        chosen: EvaluationFilter,
     ): EvaluationListUIState {
-        if (rubric == null) return EvaluationListUIState(isLoading = false, isMissing = true)
-        forgetUnusableFilter(progress, chosen)
-        return EvaluationListBuilder.build(rubric.name, progress, chosen.filter)
+        val known = knownIds.getAndUpdate { progress.map { it.evaluation.id }.toSet() }
+        val filter = EvaluationListBuilder.filterShowing(newestUnknown(progress, known), progress, chosen)
+        // Compared first, so a tap in between wins.
+        if (filter != chosen) chosenFilter.compareAndSet(expect = chosen, update = filter)
+        val mustRememberIds = filter != EvaluationFilter.All && known != knownIds.value
+        // On the scope of the taps, which save too, and with the values of then.
+        if (filter != chosen || mustRememberIds) scope.launch { saveState() }
+        return EvaluationListBuilder.build(progress, filter, hasUsableRubric)
     }
 
+    /** The teacher must see what was just created, also when that was in another part of the app. */
+    private fun newestUnknown(progress: ImmutableList<EvaluationProgress>, known: Set<String>?): EvaluationProgress? =
+        known?.let { progress.lastOrNull { it.evaluation.id !in known } }
+
     /**
-     * Else the list would jump back to a class the teacher left long ago, as soon as that class has an evaluation again.
-     * Compared first, so a tap in between wins. Saved on [scope], where the taps are saved too, and with the value of then.
+     * Also a filter that the list changed itself: else it would jump back to a class the teacher left long ago, as soon
+     * as that class has an evaluation again.
      */
-    private fun forgetUnusableFilter(progress: ImmutableList<EvaluationProgress>, chosen: ChosenEvaluationFilter) {
-        val usable = EvaluationListBuilder.usableFilter(progress, chosen.filter)
-        when {
-            usable == chosen.filter -> chosenFilter.compareAndSet(expect = chosen, update = ChosenEvaluationFilter(usable))
-            chosen.awaitsEvaluation -> Unit
-            chosenFilter.compareAndSet(expect = chosen, update = ChosenEvaluationFilter(usable)) ->
-                scope.launch { saveFilter(chosenFilter.value.filter) }
-        }
+    private fun saveState() {
+        val filter = chosenFilter.value
+        save(SavedEvaluationFilter(filter, knownIds.value.takeIf { filter != EvaluationFilter.All }))
     }
 
     private companion object {

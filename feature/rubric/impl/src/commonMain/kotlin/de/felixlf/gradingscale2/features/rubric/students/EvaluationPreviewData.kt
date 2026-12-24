@@ -57,12 +57,14 @@ internal object EvaluationPreviewData {
         name: String = "Spanish oral exam",
         className: String = "9b",
         students: ImmutableList<StudentStatusItem> = this.students,
+        rubricName: String? = "Oral exam, year 9",
     ) = EvaluationUIState(
         isLoading = false,
         evaluationId = "e1",
         name = name,
         classId = "class-9b",
         className = className,
+        rubricName = rubricName,
         students = students,
     )
 
@@ -89,6 +91,7 @@ internal object EvaluationPreviewData {
             id = id,
             name = name,
             className = className,
+            rubricName = if (group == EvaluationGroup.Done) "Vocabulary" else "Oral exam",
             group = group,
             studentCount = students,
             doneCount = done,
@@ -142,14 +145,14 @@ internal object EvaluationPreviewData {
     fun list(
         sections: ImmutableList<EvaluationListSection> = listSections,
         filterOptions: ImmutableList<EvaluationFilterOption> = filterOptions(0, hasArchived = false, listOf("9a", "9b", "9c", "10a")),
-    ) = EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9", sections = sections, filterOptions = filterOptions)
+    ) = EvaluationListUIState(isLoading = false, sections = sections, filterOptions = filterOptions, hasUsableRubric = true)
 
-    val listEmpty = EvaluationListUIState(isLoading = false, rubricName = "Oral exam, year 9")
+    val listEmpty = EvaluationListUIState(isLoading = false, hasUsableRubric = true)
+
+    val listWithoutRubric = EvaluationListUIState(isLoading = false)
 
     val listOnlyArchived = list(persistentListOf(), filterOptions(0, hasArchived = true, emptyList()))
 
     /** "Archived" is chosen. */
     val listArchived = list(persistentListOf(listSections.last()), filterOptions(3, hasArchived = true, listOf("9a", "9b")))
-
-    val listMissing = EvaluationListUIState(isLoading = false, isMissing = true)
 }

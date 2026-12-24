@@ -122,7 +122,7 @@ internal class EditRubricUIModelImpl(
                 EditRubricUIEvent.ScaleChanged(effect.gradeScaleName, effect.previousGradeScaleId, effect.outcome),
             )
             is EditorEffect.Duplicate -> scope.launch { duplicate(rubricId, effect.copyName) }
-            EditorEffect.OpenEvaluation -> scope.launch { flushThen(EditRubricUIEvent.OpenEvaluation(rubricId), staysBusy = false) }
+            EditorEffect.OpenNewEvaluation -> scope.launch { flushThen(EditRubricUIEvent.OpenNewEvaluation, staysBusy = false) }
             EditorEffect.Leave -> scope.launch { flushThen(EditRubricUIEvent.Closed, staysBusy = true) }
             EditorEffect.Close -> events.trySend(EditRubricUIEvent.Closed)
         }

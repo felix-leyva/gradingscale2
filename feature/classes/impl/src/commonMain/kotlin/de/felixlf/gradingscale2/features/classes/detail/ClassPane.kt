@@ -13,9 +13,9 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The class as the desktop pane of the Classes tab. Unkeyed ViewModel: one instance reused across class switches,
- * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the tab's
- * screen does). Copy goes to the tab's New class window ([onCopyToNewClass]); Archive / Delete → [onClosed] with the id of
+ * The class as the desktop pane of the list of classes. Unkeyed ViewModel: one instance reused across class switches,
+ * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the list's
+ * screen does). Copy goes to the list's New class window ([onCopyToNewClass]); Archive / Delete → [onClosed] with the id of
  * the closed class, which is not always [classId] (the event waits while the pane is off screen).
  */
 @Composable

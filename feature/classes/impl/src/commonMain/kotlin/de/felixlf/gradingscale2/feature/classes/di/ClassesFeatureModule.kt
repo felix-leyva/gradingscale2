@@ -41,7 +41,7 @@ import org.koin.plugin.module.dsl.factory
 import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
 
-/** Classes tab (#46): list + desktop panes, class route, All students route. */
+/** The part Classes (#46): list + desktop panes, class route, All students route. */
 val classesFeatureModule = module {
     single<ComposeClassesTexts>() bind ClassesTexts::class
     factory<ClassCreator>()

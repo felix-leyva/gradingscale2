@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
@@ -24,16 +24,17 @@ import org.koin.compose.koinInject
  */
 
 @Composable
-internal fun EvaluationListNavEntry(route: EvaluationListRoute, appNavController: AppNavController) {
+internal fun EvaluationListNavEntry(appNavController: AppNavController) {
     val entry = koinInject<EvaluationListScreenEntry>()
     val newClassWindow = koinInject<NewClassWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
         entry(
-            route.rubricId,
             Modifier.padding(it),
-            { appNavController.close(route) },
             { evaluationId -> appNavController.open(EvaluationRoute(evaluationId)) },
             appNavController::openGrading,
+            appNavController.state.rubrics.isNotEmpty(),
+            // Shows what is open in Rubrics instead of a second wizard: open() never closes something there.
+            { appNavController.open(CreateRubricRoute) },
             { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
         )
     }

@@ -14,7 +14,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTest
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.lena
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rosterOf
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
@@ -36,6 +38,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class EvaluationUIModelTest {
     private val db = MutableStateFlow<Evaluation?>(evaluation)
+    private val storedRubric = MutableStateFlow<Rubric?>(rubric)
     private val shownResults = MutableStateFlow<EvaluationResults?>(results())
 
     private data class RenameCall(val evaluationId: String, val name: String)
@@ -56,6 +59,7 @@ class EvaluationUIModelTest {
             scope = backgroundScope,
             getEvaluation = { id -> if (id == EVALUATION_ID) db else flowOf(null) },
             getEvaluationResults = { id -> if (id == EVALUATION_ID) shownResults else flowOf(null) },
+            getRubric = { id -> if (id == rubric.id) storedRubric else flowOf(null) },
             renameEvaluation = { id, name ->
                 renameGates.removeFirstOrNull()?.await()
                 renames += RenameCall(id, name)
@@ -98,6 +102,21 @@ class EvaluationUIModelTest {
         assertEquals("9b", state.className)
         assertEquals(listOf("s1", "s2", "s3", "s4"), state.students.map { it.studentId })
         assertEquals(2, state.doneCount)
+    }
+
+    /** Without its scale there are no results, but the name says which rubric needs a new one. */
+    @Test
+    fun rubricName_isKnownWithoutResults_andFollowsTheRubric() = runTest {
+        shownResults.value = null
+        val sut = createSut()
+        assertEquals("Oral exam, year 9", sut.uiState.value.rubricName)
+
+        storedRubric.value = rubric.copy(name = "Renamed")
+        runCurrent()
+        assertEquals("Renamed", sut.uiState.value.rubricName)
+        storedRubric.value = null
+        runCurrent()
+        assertEquals(null, sut.uiState.value.rubricName)
     }
 
     @Test

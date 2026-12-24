@@ -35,10 +35,15 @@ private val rubricList = RubricListUIState(
 
 /** Rubric list, evaluation list, the evaluation's read-only students, its details form and delete confirmation. */
 internal fun rubricA11yEvaluationScreens(): List<RubricA11yScreen> = listOf(
-    RubricA11yScreen.phone("rubric-list") { RubricListContent(uiState = rubricList, onCreateRubric = {}, onOpenRubric = {}) },
+    RubricA11yScreen.phone("rubric-list") { RubricList(CriteriaTreeLayout.Phone) },
+    RubricA11yScreen.desktop("rubric-list-desktop") { RubricList(CriteriaTreeLayout.Desktop) },
     RubricA11yScreen.phone("evaluation-list-phone") { EvaluationList(CriteriaTreeLayout.Phone) },
     RubricA11yScreen.phone("evaluation-list-phone-archived") {
         EvaluationList(CriteriaTreeLayout.Phone, EvaluationPreviewData.listArchived)
+    },
+    RubricA11yScreen.phone("evaluation-list-phone-empty") { EvaluationList(CriteriaTreeLayout.Phone, EvaluationPreviewData.listEmpty) },
+    RubricA11yScreen.phone("evaluation-list-phone-no-rubric") {
+        EvaluationList(CriteriaTreeLayout.Phone, EvaluationPreviewData.listWithoutRubric)
     },
     RubricA11yScreen.desktop("evaluation-list-desktop") { EvaluationList(CriteriaTreeLayout.Desktop) },
     RubricA11yScreen.phone("evaluation-details-sheet", RubricA11yFrame.PhoneSheet) { EvaluationDetails(CriteriaTreeLayout.Phone) },
@@ -71,9 +76,14 @@ private fun students(state: String, layout: CriteriaTreeLayout, uiState: Evaluat
 }
 
 @Composable
+private fun RubricList(layout: CriteriaTreeLayout) =
+    RubricListContent(uiState = rubricList, layout = layout, onCreateRubric = {}, onOpenRubric = {})
+
+@Composable
 private fun EvaluationList(layout: CriteriaTreeLayout, uiState: EvaluationListUIState = EvaluationPreviewData.list()) {
     EvaluationListContent(
         uiState = uiState,
+        isRubricOpen = false,
         layout = layout,
         snackbarHostState = remember { SnackbarHostState() },
         callbacks = EvaluationListCallbacks(),

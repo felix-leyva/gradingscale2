@@ -26,13 +26,14 @@ import kotlin.test.Test
 class NewButtonNamesTest {
     @Test
     fun `New rubric has a name`() = assertButtonIsNamed(Res.string.rubric_list_new) {
-        RubricListContent(uiState = RubricListUIState.Loading, onCreateRubric = {}, onOpenRubric = {})
+        RubricListContent(uiState = RubricListUIState.Loading, layout = AdaptiveLayout.Phone, onCreateRubric = {}, onOpenRubric = {})
     }
 
     @Test
     fun `New evaluation has a name`() = assertButtonIsNamed(Res.string.rubric_evaluations_new) {
         EvaluationListContent(
-            uiState = EvaluationListUIState(isLoading = false),
+            uiState = EvaluationListUIState(isLoading = false, hasUsableRubric = true),
+            isRubricOpen = false,
             layout = AdaptiveLayout.Phone,
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = EvaluationListCallbacks(),

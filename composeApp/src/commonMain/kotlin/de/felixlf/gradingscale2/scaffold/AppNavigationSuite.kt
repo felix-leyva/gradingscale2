@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -30,14 +31,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
 
 private const val SURFACE_ELEVATION_DP = 3
 
 /**
- * Hosts the app content and the top-level navigation UI: a bottom bar or a rail, by [NavigationLayout]. Tells the
- * content how much width the rail leaves ([LocalContentWidth]).
+ * Hosts the app content and the top-level navigation UI: bars at the bottom or rails, by [NavigationLayout]. In "Rubrics &
+ * Classes" its three parts are there too: in a second bar, inside the rail, or in a second rail. Tells the content how
+ * much width the rails leave ([LocalContentWidth]).
  */
 @Composable
 internal fun AppNavigationSuite(
@@ -45,28 +48,22 @@ internal fun AppNavigationSuite(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(SURFACE_ELEVATION_DP.dp)
-    // Full-screen routes (rubric wizard, rubric overview) show no bar / rail.
-    val layout = if (appNavController.current is Destinations) currentNavigationLayout() else NavigationLayout.None
-    val isCompactBar = layout == NavigationLayout.BottomBar
-    var compactBarHeight by remember { mutableIntStateOf(0) }
+    val state = appNavController.state
+    val litPart = state.part.takeIf { state.tab == Destinations.RubricsAndClasses }
+    // Routes above a main tab or above the list of a part (wizard, editor, grading) show no bar / rail.
+    val isRoot = appNavController.current is Destinations || appNavController.current is RubricPart
+    val layout = if (isRoot) currentNavigationLayout() else NavigationLayout.None
+    val showsBars = layout == NavigationLayout.BottomBar
+    var barsHeight by remember { mutableIntStateOf(0) }
     Column(modifier = modifier) {
         Surface(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.background) {
             Row {
-                if (layout.railWidth != null) {
-                    AppNavigationRail(
-                        layout = layout,
-                        selected = appNavController.current as? Destinations,
-                        onSelect = appNavController::selectTab,
-                        containerColor = containerColor,
-                        colors = compactNavigationBarColors(),
-                    )
-                }
-                // Same tree in every layout, so resizing the window never recreates the content. The compact bar
-                // already fills the bottom of the window, system navigation bar included, so the content does not pad
-                // for that part again: with the keyboard open it ends right above it, and the keyboard covers the bar.
-                // The rail does the same with the start side.
-                val coveredByBar = if (isCompactBar) with(LocalDensity.current) { compactBarHeight.toDp() } else 0.dp
+                NavigationRails(layout, state.tab, litPart, appNavController)
+                // Same tree in every layout, so resizing the window never recreates the content. The bars already fill
+                // the bottom of the window, system navigation bar included, so the content does not pad for that part
+                // again: with the keyboard open it ends right above it, and the keyboard covers the bars. The rail does
+                // the same with the start side.
+                val coveredByBars = if (showsBars) with(LocalDensity.current) { barsHeight.toDp() } else 0.dp
                 val coveredByRail = if (layout.railWidth != null) {
                     Modifier.consumeWindowInsets(NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start))
                 } else {
@@ -77,27 +74,59 @@ internal fun AppNavigationSuite(
                         .weight(1f)
                         .fillMaxHeight()
                         .then(coveredByRail)
-                        .consumeWindowInsets(PaddingValues(bottom = coveredByBar))
+                        .consumeWindowInsets(PaddingValues(bottom = coveredByBars))
                         .imePadding(),
                 ) {
-                    CompositionLocalProvider(
-                        LocalContentWidth provides layout.contentWidth(currentWindowWidth(), currentSideInsets()),
-                        content = content,
-                    )
+                    val contentWidth = layout.contentWidth(currentWindowWidth(), currentSideInsets(), showsParts = litPart != null)
+                    CompositionLocalProvider(LocalContentWidth provides contentWidth, content = content)
                 }
             }
         }
-        if (isCompactBar) {
-            CompactNavigationBar(
-                selected = appNavController.current as? Destinations,
-                onSelect = appNavController::selectTab,
-                containerColor = containerColor,
-                colors = compactNavigationBarColors(),
-                modifier = Modifier.onSizeChanged { compactBarHeight = it.height },
-            )
+        if (showsBars) {
+            // Measured together: the content must know how much of the bottom both bars cover.
+            Column(modifier = Modifier.onSizeChanged { barsHeight = it.height }) {
+                NavigationBars(state.tab, litPart, appNavController)
+            }
         }
     }
 }
+
+/** One call of the main rail for every layout and tab, so it keeps its focus and scroll place when the parts appear. */
+@Composable
+private fun NavigationRails(layout: NavigationLayout, litTab: Destinations, litPart: RubricPart?, appNavController: AppNavController) {
+    if (layout.railWidth == null) return
+    val partsRailWidth = layout.partsRailWidth
+    AppNavigationRail(
+        layout = layout,
+        selected = litTab,
+        onSelect = appNavController::selectTab,
+        containerColor = mainNavigationColor(),
+        colors = compactNavigationBarColors(),
+        belowSelected = {
+            if (litPart != null && partsRailWidth == null) {
+                RailPartsGroup(layout, litPart, appNavController::selectPart, neutralRailPartsColors())
+            }
+        },
+    )
+    if (litPart != null && partsRailWidth != null) {
+        PartsSideRail(partsRailWidth, litPart, appNavController::selectPart, neutralPartsColors())
+    }
+}
+
+/** The main bar gives up its labels for the second bar, so both together leave enough of a small phone. */
+@Composable
+private fun NavigationBars(litTab: Destinations, litPart: RubricPart?, appNavController: AppNavController) {
+    val containerColor = mainNavigationColor()
+    if (litPart == null) {
+        CompactNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
+    } else {
+        PartsBar(litPart, appNavController::selectPart, neutralPartsColors())
+        IconNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
+    }
+}
+
+@Composable
+private fun mainNavigationColor(): Color = MaterialTheme.colorScheme.surfaceColorAtElevation(SURFACE_ELEVATION_DP.dp)
 
 @Composable
 private fun currentNavigationLayout(): NavigationLayout = NavigationLayout.forWindow(

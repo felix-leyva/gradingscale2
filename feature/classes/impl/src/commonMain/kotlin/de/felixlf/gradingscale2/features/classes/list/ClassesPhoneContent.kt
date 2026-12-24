@@ -1,21 +1,15 @@
 package de.felixlf.gradingscale2.features.classes.list
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,8 +20,9 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_title
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.FooterActionButton
-import de.felixlf.gradingscale2.features.classes.components.SerifTitle
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -47,7 +42,7 @@ internal fun ClassesPhoneContent(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { ClassesPhoneHeader() },
+        topBar = { ListTopBar(title = stringResource(Res.string.classes_title), layout = AdaptiveLayout.Phone) },
         bottomBar = { FooterActionButton(text = stringResource(Res.string.classes_new_class), onClick = onNewClass) },
         snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.background,
@@ -96,20 +91,6 @@ private fun ClassesList(
                 ClassCard(item = item, onClick = { onOpenClass(item.classId) })
             }
         }
-    }
-}
-
-/** "Classes" in serif 22/28, min 64 dp, outlineVariant divider below. */
-@Composable
-private fun ClassesPhoneHeader() {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SerifTitle(text = stringResource(Res.string.classes_title))
-        }
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

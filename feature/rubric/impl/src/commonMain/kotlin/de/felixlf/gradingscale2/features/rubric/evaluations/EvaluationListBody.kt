@@ -20,8 +20,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_empty
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_empty_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_group_done
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_group_in_progress
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_group_not_started
@@ -111,16 +109,8 @@ private fun groupTitle(group: EvaluationGroup): String = stringResource(
     },
 )
 
-/** "No evaluations yet" with the hint to create one. */
 @Composable
-internal fun EvaluationListEmptyState(modifier: Modifier = Modifier) = EvaluationListMessage(
-    title = stringResource(Res.string.rubric_evaluations_empty),
-    body = stringResource(Res.string.rubric_evaluations_empty_body),
-    modifier = modifier,
-)
-
-@Composable
-private fun EvaluationListMessage(title: String, body: String, modifier: Modifier = Modifier) {
+internal fun EvaluationListMessage(title: String, body: String, modifier: Modifier = Modifier) {
     val titleSizeFactor = cappedFontScaleFactor(MESSAGE_TITLE_MAX_FONT_SCALE)
     Column(
         modifier = modifier.padding(32.dp),

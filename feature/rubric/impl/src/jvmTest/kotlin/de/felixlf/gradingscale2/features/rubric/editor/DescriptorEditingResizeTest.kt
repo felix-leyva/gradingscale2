@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.IntSize
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIEvent
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModel
+import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,8 +110,10 @@ class DescriptorEditingResizeTest {
                             rubricId = "oral-exam",
                             onBack = {},
                             onOpenRubric = {},
-                            onUseForEvaluation = {},
+                            onStartGrading = { _, _ -> },
+                            newClassWindow = { _, _ -> },
                             viewModel = viewModel,
+                            newEvaluationViewModel = NewEvaluationViewModel(FakeNewEvaluationUIModel()),
                         )
                     }
                 }

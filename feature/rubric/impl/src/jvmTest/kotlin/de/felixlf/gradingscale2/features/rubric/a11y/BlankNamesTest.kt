@@ -37,6 +37,10 @@ import kotlin.test.Test
 /** Blank names never block, so every text that is built from a name has to say that it is missing. */
 @OptIn(ExperimentalTestApi::class)
 class BlankNamesTest {
+    private val doneWithUnnamedRubric = EvaluationPreviewData.listSections.last().run {
+        copy(items = items.map { it.copy(rubricName = " ") }.toImmutableList())
+    }
+
     @Test
     fun `The review banner names a criterion without a name`() = runWith({
         ReviewMissingBanner(
@@ -88,12 +92,13 @@ class BlankNamesTest {
     @Test
     fun `The evaluation list names a rubric without a name`() = runWith({
         EvaluationListContent(
-            uiState = EvaluationPreviewData.list().copy(rubricName = " "),
+            uiState = EvaluationPreviewData.list(persistentListOf(doneWithUnnamedRubric)),
+            isRubricOpen = false,
             layout = AdaptiveLayout.Phone,
             snackbarHostState = remember { SnackbarHostState() },
             callbacks = EvaluationListCallbacks(),
         )
-    }) { onNodeWithText("Rubric “Name missing”").assertIsDisplayed() }
+    }) { onNodeWithText("Class 9b · Name missing · 11 of 11 students done", substring = true).assertExists() }
 
     @Test
     fun `A new evaluation names a rubric without a name`() =

@@ -51,23 +51,24 @@ internal class ProbeScreens {
             }
         }
         single {
-            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onUseForEvaluation ->
+            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _ ->
                 Probe(
                     "$EDITOR $id",
                     mapOf(
                         "onBack" to { _: String -> onBack() },
                         "onOpenRubric" to onOpenRubric,
-                        "onUseForEvaluation" to onUseForEvaluation,
+                        "onStartGrading" to { studentId: String -> onStartGrading("e1", studentId) },
+                        "onStartGradingWithoutStudents" to { evaluationId: String -> onStartGrading(evaluationId, null) },
                     ),
                 )
             }
         }
         single {
-            EvaluationListScreenEntry { id, _, onBack, onOpenEvaluation, onStartGrading, _ ->
+            EvaluationListScreenEntry { _, onOpenEvaluation, onStartGrading, isRubricOpen, onNewRubric, _ ->
                 Probe(
-                    "Evaluations $id",
+                    if (isRubricOpen) EVALUATIONS_WITH_OPEN_RUBRIC else EVALUATIONS,
                     mapOf(
-                        "onBack" to { _: String -> onBack() },
+                        "onNewRubric" to { _: String -> onNewRubric() },
                         "onOpenEvaluation" to onOpenEvaluation,
                         "onStartGrading" to { studentId: String -> onStartGrading("e1", studentId) },
                     ),
@@ -141,6 +142,8 @@ internal class ProbeScreens {
         const val CALCULATOR = "Calculator"
         const val WEIGHTED_CALCULATOR = "Weighted Calculator"
         const val IMPORTER = "Importer"
+        const val EVALUATIONS = "Evaluations"
+        const val EVALUATIONS_WITH_OPEN_RUBRIC = "Evaluations, continue in Rubrics"
         const val RUBRICS = "Rubrics"
         const val WIZARD = "Wizard"
         const val EDITOR = "Editor"

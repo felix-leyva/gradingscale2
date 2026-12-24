@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Route-level effects in one place so the screen stays thin: UIModel events (scale snackbar, navigation through the
- * entry callbacks) and the always-on back handler, routed through EditorBackResolver, so back never pops the editor
- * before its last write is flushed.
+ * Route-level effects in one place so the screen stays thin: UIModel events (scale snackbar, the "New evaluation"
+ * form, navigation through the entry callbacks) and the always-on back handler, routed through EditorBackResolver, so
+ * back never pops the editor before its last write is flushed.
  */
 @Composable
 internal fun EditRubricEffects(
@@ -26,11 +26,11 @@ internal fun EditRubricEffects(
     resolveBack: () -> EditorBackAction,
     onBack: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
-    onUseForEvaluation: (rubricId: String) -> Unit,
+    onOpenNewEvaluation: () -> Unit,
 ) {
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenRubric by rememberUpdatedState(onOpenRubric)
-    val currentOnUseForEvaluation by rememberUpdatedState(onUseForEvaluation)
+    val currentOnOpenNewEvaluation by rememberUpdatedState(onOpenNewEvaluation)
     val currentResolveBack by rememberUpdatedState(resolveBack)
     val currentOnBackAction by rememberUpdatedState(onBackAction)
     val currentOnCommand by rememberUpdatedState(onCommand)
@@ -44,7 +44,7 @@ internal fun EditRubricEffects(
                 onUndo = { event.previousGradeScaleId?.let { currentOnCommand(EditRubricCommand.UndoScaleChange(it)) } },
             )
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
-            is EditRubricUIEvent.OpenEvaluation -> currentOnUseForEvaluation(event.rubricId)
+            EditRubricUIEvent.OpenNewEvaluation -> currentOnOpenNewEvaluation()
             EditRubricUIEvent.Closed -> currentOnBack()
         }
     }

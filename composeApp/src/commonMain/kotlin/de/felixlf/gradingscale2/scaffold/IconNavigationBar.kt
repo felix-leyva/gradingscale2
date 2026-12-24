@@ -33,7 +33,7 @@ private val IndicatorWidth = 56.dp
  */
 @Composable
 internal fun IconNavigationBar(
-    selected: Destinations?,
+    selected: Destinations,
     onSelect: (Destinations) -> Unit,
     containerColor: Color,
     colors: CompactNavigationBarColors,
@@ -92,7 +92,7 @@ private fun IconBarItem(
 @Composable
 private fun IconNavigationBarPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     IconNavigationBar(
-        selected = Destinations.Rubrics,
+        selected = Destinations.RubricsAndClasses,
         onSelect = {},
         containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp),
         colors = compactNavigationBarColors(),

@@ -16,7 +16,8 @@ internal sealed interface EditRubricUIEvent {
 
     data class OpenRubric(val rubricId: String) : EditRubricUIEvent
 
-    data class OpenEvaluation(val rubricId: String) : EditRubricUIEvent
+    /** Every edit is stored: the "New evaluation" form may open over the editor. */
+    data object OpenNewEvaluation : EditRubricUIEvent
 
     data object Closed : EditRubricUIEvent
 }

@@ -55,7 +55,7 @@ private val IndicatorHeight = 32.dp
 private val UnselectedMinWidth = 44.dp
 
 /**
- * The phone bottom bar (#46, OQ-7 follow-up "selected label only"): six destinations do not fit six labels, so only the
+ * The phone bottom bar (#46, OQ-7 follow-up "selected label only"): five destinations do not fit five labels, so only the
  * selected item shows its label and is as wide as that label needs; the others are icons sharing the rest. Every item
  * keeps its label as its accessibility description. The label wraps only between words (at most 2 lines) and is never
  * ellipsized: when its widest word does not fit at the user's font scale it shrinks, at most down to the unscaled size
@@ -64,7 +64,7 @@ private val UnselectedMinWidth = 44.dp
  */
 @Composable
 internal fun CompactNavigationBar(
-    selected: Destinations?,
+    selected: Destinations,
     onSelect: (Destinations) -> Unit,
     containerColor: Color,
     colors: CompactNavigationBarColors,
@@ -174,7 +174,7 @@ private fun CompactNavigationBarLightPreview() = CompactNavigationBarPreview(
 
 @Preview(widthDp = 360)
 @Composable
-private fun CompactNavigationBarDarkPreview() = CompactNavigationBarPreview(darkTheme = true, selected = Destinations.Classes)
+private fun CompactNavigationBarDarkPreview() = CompactNavigationBarPreview(darkTheme = true, selected = Destinations.RubricsAndClasses)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable

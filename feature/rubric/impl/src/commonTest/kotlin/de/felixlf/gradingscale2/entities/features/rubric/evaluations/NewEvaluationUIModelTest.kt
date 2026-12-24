@@ -8,10 +8,13 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_create_failed
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.anna
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
+import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.germanScale
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.paul
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rosterOf
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.rubric
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -19,6 +22,7 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +44,7 @@ import kotlin.test.assertTrue
 class NewEvaluationUIModelTest {
     private val storedRubric = MutableStateFlow<Rubric?>(rubric)
     private val storedRubrics = MutableStateFlow<ImmutableList<Rubric>>(persistentListOf(rubric))
+    private val storedScales = MutableStateFlow<ImmutableList<GradeScale>>(persistentListOf(germanScale))
     private val storedClasses =
         MutableStateFlow(persistentListOf(summary("8b", "8b", archived = true, anna), summary("9b", "9b", archived = false, paul, anna)))
     private var createdEvaluation: Flow<Evaluation?> = flowOf(evaluation.copy(id = "gen-1", students = rosterOf(paul, anna)))
@@ -57,6 +62,7 @@ class NewEvaluationUIModelTest {
             scope = backgroundScope,
             getRubric = { id -> if (id == rubric.id) storedRubric else flowOf(null) },
             getRubrics = { storedRubrics },
+            getAllGradeScales = { storedScales },
             getClasses = { storedClasses },
             upsertEvaluation = { evaluation ->
                 upsertGate?.await()
@@ -122,6 +128,31 @@ class NewEvaluationUIModelTest {
         assertFalse(sut.uiState.value.isLoading)
     }
 
+    /** One without scale or levels could never be graded. The usable one is not the first. */
+    @Test
+    fun freeRubric_offersOnlyRubricsThatCanBeUsed() = runTest {
+        val unusable = listOf(
+            rubric.copy(id = "no-scale", name = "A", gradeScaleId = "deleted"),
+            rubric.copy(id = "no-levels", name = "B", levelMode = LevelMode.Custom(persistentListOf())),
+        )
+        storedRubrics.value = (unusable + rubric + rubric.copy(id = "no-scale-2", gradeScaleId = "")).toImmutableList()
+        val sut = createSut()
+        sut.sendCommand(NewEvaluationCommand.Load(rubricId = null))
+        runCurrent()
+        assertEquals(listOf("r1"), sut.uiState.value.rubricOptions.map { it.rubricId })
+        assertTrue(sut.uiState.value.canCreate(chosenRubricId = "r1", classId = "9b"))
+
+        storedScales.value = persistentListOf()
+        runCurrent()
+        assertTrue(sut.uiState.value.rubricOptions.isEmpty())
+        assertFalse(sut.uiState.value.canCreate(chosenRubricId = "r1", classId = "9b"), "its scale was deleted while the form was open")
+        assertTrue(sut.uiState.value.hasSavedRubrics)
+
+        storedRubrics.value = persistentListOf(rubric.copy(isDraft = true))
+        runCurrent()
+        assertFalse(sut.uiState.value.hasSavedRubrics)
+    }
+
     @Test
     fun create_usesTheChosenRubric_onlyWhenNoneIsFixed() = runTest {
         val sut = createSut()
@@ -159,7 +190,7 @@ class NewEvaluationUIModelTest {
         gate.complete(Unit)
         runCurrent()
         assertEquals(listOf(Evaluation(id = "", rubricId = "r1", name = "Spanish oral exam", classId = "9b")), creations)
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = "s1")), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = "s1")), events)
         assertFalse(sut.uiState.value.isCreating)
         assertTrue(snackbars.isEmpty())
     }
@@ -179,7 +210,7 @@ class NewEvaluationUIModelTest {
         upsertResult = Some("gen-2")
         sut.sendCommand(NewEvaluationCommand.Create("Spanish oral exam", "9b"))
         runCurrent()
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-2", "9b", firstStudentId = "s1")), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-2", firstStudentId = "s1")), events)
     }
 
     @Test
@@ -211,7 +242,7 @@ class NewEvaluationUIModelTest {
         runCurrent()
         sut.sendCommand(NewEvaluationCommand.Create("", "9b"))
         runCurrent()
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = null)), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = null)), events)
     }
 
     @Test
@@ -226,7 +257,7 @@ class NewEvaluationUIModelTest {
         assertTrue(sut.uiState.value.isCreating)
 
         advanceTimeBy(2)
-        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", "9b", firstStudentId = null)), events)
+        assertEquals(listOf<NewEvaluationUIEvent>(NewEvaluationUIEvent.Created("gen-1", firstStudentId = null)), events)
         assertFalse(sut.uiState.value.isCreating)
     }
 

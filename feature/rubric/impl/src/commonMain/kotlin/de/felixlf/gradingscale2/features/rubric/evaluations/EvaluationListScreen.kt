@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.features.rubric.evaluations
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,28 +21,28 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun EvaluationListScreen(
-    rubricId: String,
-    onBack: () -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     onStartGrading: (evaluationId: String, studentId: String) -> Unit,
+    isRubricOpen: Boolean,
+    onNewRubric: () -> Unit,
     newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: EvaluationListViewModel = koinViewModel(key = rubricId),
+    viewModel: EvaluationListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layout = currentCriteriaTreeLayout()
     val isResumed = rememberIsResumed()
     var overlay by rememberSaveable { mutableStateOf<NewEvaluationOverlay?>(null) }
-    LaunchedEffect(rubricId) { viewModel.sendCommand(EvaluationListCommand.Load(rubricId)) }
 
     EvaluationListContent(
         uiState = uiState,
+        isRubricOpen = isRubricOpen,
         layout = layout,
         snackbarHostState = koinInject<SnackbarHostState>(),
         callbacks = EvaluationListCallbacks(
-            onBack = dropUnlessResumed(block = onBack),
             // Only from closed: a dismissed New class window may still wait for its running create.
             onNewEvaluation = { if (overlay == null) overlay = NewEvaluationOverlay.Form },
+            onNewRubric = dropUnlessResumed(block = onNewRubric),
             onChooseFilter = { viewModel.sendCommand(EvaluationListCommand.ChooseFilter(it)) },
             onOpen = { evaluationId -> if (isResumed()) onOpenEvaluation(evaluationId) },
             onStartGrading = { evaluationId, studentId -> if (isResumed()) onStartGrading(evaluationId, studentId) },
@@ -51,11 +50,10 @@ internal fun EvaluationListScreen(
         modifier = modifier,
     )
     NewEvaluationWindows(
-        rubricId = rubricId,
+        rubricId = null,
         overlay = overlay,
         layout = layout,
         onOverlayChange = { overlay = it },
-        onCreated = { classId -> viewModel.sendCommand(EvaluationListCommand.ShowNewEvaluation(classId)) },
         onOpenEvaluation = onOpenEvaluation,
         onStartGrading = onStartGrading,
         newClassWindow = newClassWindow,

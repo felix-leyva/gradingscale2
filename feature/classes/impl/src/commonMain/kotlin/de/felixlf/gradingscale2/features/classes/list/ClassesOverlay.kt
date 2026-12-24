@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.features.classes.list
 
 /**
- * View-only window state of the Classes tab, held by the stateful screen, never in UIState (EvaluationOverlay
+ * View-only window state of the list of classes, held by the stateful screen, never in UIState (EvaluationOverlay
  * precedent: an open form is lost on rotation).
  */
 internal sealed interface ClassesOverlay {

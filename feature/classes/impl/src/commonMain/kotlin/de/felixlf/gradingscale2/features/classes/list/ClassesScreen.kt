@@ -25,9 +25,9 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The Classes tab. Phone: the class cards, taps push routes (guarded). Desktop: left navigation + the stateful pane
- * of the selection. Owns the tab's only snackbar host and the New class window; ClassCreated (async, not guarded)
- * closes the window and, on the phone, opens the new class.
+ * The list of classes, first screen of the part Classes. Phone: the class cards, taps push routes (guarded). Desktop:
+ * left navigation + the stateful pane of the selection. Owns the part's only snackbar host and the New class window;
+ * ClassCreated (async, not guarded) closes the window and, on the phone, opens the new class.
  */
 @Composable
 internal fun ClassesScreen(

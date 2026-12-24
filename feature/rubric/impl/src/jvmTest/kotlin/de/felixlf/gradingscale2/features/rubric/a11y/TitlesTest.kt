@@ -32,8 +32,6 @@ import de.felixlf.gradingscale2.features.rubric.students.EvaluationHeader
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardHeader
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.adaptive.BackTarget
-import de.felixlf.gradingscale2.uicomponents.adaptive.LocalBackTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -125,27 +123,32 @@ class TitlesTest {
     }
 
     @Test
-    fun `The evaluation's arrow says the list, the class or the classes`() {
-        assertEvaluationArrow("Back to evaluations", target = null)
-        assertEvaluationArrow("Back to evaluations", target = BackTarget.Evaluations)
-        assertEvaluationArrow("Back to 9b", target = BackTarget.Class)
-        assertEvaluationArrow("Back to the class", target = BackTarget.Class, className = "")
-        assertEvaluationArrow("Back to classes", target = BackTarget.Classes)
-    }
-
-    private fun assertStudentArrow(description: String, evaluationName: String) = runWith({
-        GradingPhoneHeader(uiState = GradingPreviewData.lena.copy(evaluationName = evaluationName), onCommand = {}, onBack = {})
-    }) { onNodeWithContentDescription(description).assertHasClickAction() }
-
-    private fun assertEvaluationArrow(description: String, target: BackTarget?, className: String = "9b") = runWith({
-        CompositionLocalProvider(LocalBackTarget provides target) {
+    fun `The evaluation's arrow says the list and its second line the rubric`() = CriteriaTreeLayout.entries.forEach { layout ->
+        runWith({
             EvaluationHeader(
-                uiState = EvaluationPreviewData.evaluation().copy(className = className),
-                layout = CriteriaTreeLayout.Phone,
+                uiState = EvaluationPreviewData.evaluation(),
+                layout = layout,
                 showsBody = true,
                 callbacks = EvaluationCallbacks(),
             )
+        }, width = if (layout == CriteriaTreeLayout.Phone) 360 else 1200) {
+            onNodeWithContentDescription("Back to evaluations").assertHasClickAction()
+            onNodeWithText("Class 9b · Oral exam, year 9 · 2 of 6 students done").assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun `An evaluation whose rubric is gone names none`() = runWith({
+        EvaluationHeader(
+            uiState = EvaluationPreviewData.unavailable.copy(rubricName = null),
+            layout = CriteriaTreeLayout.Phone,
+            showsBody = true,
+            callbacks = EvaluationCallbacks(),
+        )
+    }) { onNodeWithText("Class 9b · 6 students").assertIsDisplayed() }
+
+    private fun assertStudentArrow(description: String, evaluationName: String) = runWith({
+        GradingPhoneHeader(uiState = GradingPreviewData.lena.copy(evaluationName = evaluationName), onCommand = {}, onBack = {})
     }) { onNodeWithContentDescription(description).assertHasClickAction() }
 
     @Composable

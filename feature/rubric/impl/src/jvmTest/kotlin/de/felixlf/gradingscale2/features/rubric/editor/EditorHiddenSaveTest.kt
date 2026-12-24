@@ -23,6 +23,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
+import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
@@ -134,8 +136,10 @@ class EditorHiddenSaveTest {
                                 rubricId = EditorTestFixtures.RUBRIC_ID,
                                 onBack = {},
                                 onOpenRubric = {},
-                                onUseForEvaluation = {},
+                                onStartGrading = { _, _ -> },
+                                newClassWindow = { _, _ -> },
                                 viewModel = viewModel,
+                                newEvaluationViewModel = NewEvaluationViewModel(FakeNewEvaluationUIModel()),
                             )
                         }
                     }

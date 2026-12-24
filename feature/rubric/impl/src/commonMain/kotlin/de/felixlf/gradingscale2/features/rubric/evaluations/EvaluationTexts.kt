@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_not_star
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
+import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -37,12 +38,16 @@ internal fun studentsDoneText(doneCount: Int, totalCount: Int): String =
     pluralStringResource(Res.plurals.rubric_evaluation_students_done, totalCount, doneCount, totalCount)
 
 /**
- * Subtitle of a list row and of the evaluation header: "Class 9b · 2 of 6 students done"; unknown results show the
- * count only ("Class 9b · 6 students"), no students "Class 9b · No students yet".
+ * Subtitle of a list row and of the evaluation header: "Class 9b · Oral exam · 2 of 6 students done"; unknown results
+ * show the count only ("Class 9b · Oral exam · 6 students"), no students "Class 9b · Oral exam · No students yet". A
+ * [rubricName] of null = the rubric is gone.
  */
 @Composable
-internal fun evaluationSubtitle(className: String, studentCount: Int, doneCount: Int?): String =
-    listOfNotNull(classText(className), evaluationProgressText(studentCount, doneCount)).joinToString(SEPARATOR)
+internal fun evaluationSubtitle(className: String, rubricName: String?, studentCount: Int, doneCount: Int?): String = listOfNotNull(
+    classText(className),
+    rubricName?.let { nameOrMissing(it) },
+    evaluationProgressText(studentCount, doneCount),
+).joinToString(SEPARATOR)
 
 /** "2 of 6 students done"; "6 students" while any result is unknown (doneCount null), "No students yet" without any. */
 @Composable

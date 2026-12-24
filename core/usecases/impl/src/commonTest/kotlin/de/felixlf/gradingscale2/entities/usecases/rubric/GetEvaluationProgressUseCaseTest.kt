@@ -220,9 +220,7 @@ class GetEvaluationProgressUseCaseTest {
 
         assertEquals(listOf("e0", "e9", "e2", "e1"), ids(EvaluationSelection.All))
         assertEquals(listOf("e9", "e1"), ids(EvaluationSelection.OfClass(nineB.id)))
-        assertEquals(listOf("e2", "e1"), ids(EvaluationSelection.OfRubric(oralRubric.id)))
         assertEquals(emptyList(), ids(EvaluationSelection.OfClass("missing")))
-        assertEquals(emptyList(), ids(EvaluationSelection.OfRubric("missing")))
     }
 
     @Test

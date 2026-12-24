@@ -19,6 +19,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIMode
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
+import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineScope
@@ -136,8 +138,10 @@ class SplitGradedCriterionTest {
                         rubricId = "oral-exam",
                         onBack = {},
                         onOpenRubric = {},
-                        onUseForEvaluation = {},
+                        onStartGrading = { _, _ -> },
+                        newClassWindow = { _, _ -> },
                         viewModel = EditRubricViewModel(uiModel),
+                        newEvaluationViewModel = NewEvaluationViewModel(FakeNewEvaluationUIModel()),
                     )
                 }
             }

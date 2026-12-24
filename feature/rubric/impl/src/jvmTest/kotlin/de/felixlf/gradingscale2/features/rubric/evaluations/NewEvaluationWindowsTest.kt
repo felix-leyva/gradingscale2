@@ -21,16 +21,11 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationCommand
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIEvent
-import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIModel
-import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -96,6 +91,15 @@ class NewEvaluationWindowsTest {
     }
 
     @Test
+    fun `Rubrics that cannot be used are not called missing`() = runWindows(rubricId = null, AdaptiveLayout.Phone) {
+        model.uiState.value = NewEvaluationPreviewData.freeRubric(persistentListOf()).copy(hasSavedRubrics = true)
+        waitForIdle()
+
+        onNodeWithText("None of your rubrics can be used yet. Open one under Rubrics to see why.").assertExists()
+        onNodeWithText("No saved rubrics yet", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun `Name and rubric are still there after a new class`() = runWindows(rubricId = null, AdaptiveLayout.Desktop) {
         onNode(hasSetTextAction() and hasText("")).performTextReplacement("Term 1 oral")
         onNodeWithContentDescription("Rubric").performClick()
@@ -115,13 +119,13 @@ class NewEvaluationWindowsTest {
 
     @Test
     fun `A created evaluation closes the form and opens the first student or the evaluation`() = runWindows("r1", AdaptiveLayout.Phone) {
-        model.events.trySend(NewEvaluationUIEvent.Created("e1", "9b", firstStudentId = "s1"))
+        model.events.trySend(NewEvaluationUIEvent.Created("e1", firstStudentId = "s1"))
         waitForIdle()
         assertEquals(null, overlay)
 
-        model.events.trySend(NewEvaluationUIEvent.Created("e2", "9a", firstStudentId = null))
+        model.events.trySend(NewEvaluationUIEvent.Created("e2", firstStudentId = null))
         waitForIdle()
-        assertEquals(listOf("created for 9b", "grade e1 s1", "created for 9a", "open e2"), opened)
+        assertEquals(listOf("grade e1 s1", "open e2"), opened)
     }
 
     private fun ComposeUiTest.chooseClass() {
@@ -155,7 +159,6 @@ class NewEvaluationWindowsTest {
                         overlay = overlay,
                         layout = layout,
                         onOverlayChange = { overlay = it },
-                        onCreated = { classId -> opened += "created for $classId" },
                         onOpenEvaluation = { opened += "open $it" },
                         onStartGrading = { evaluationId, studentId -> opened += "grade $evaluationId $studentId" },
                         newClassWindow = { onCreated, _ -> TextButton(onClick = { onCreated("9a") }) { Text("Create 9a") } },
@@ -166,15 +169,4 @@ class NewEvaluationWindowsTest {
             waitForIdle()
             block()
         }
-
-    private class FakeNewEvaluationUIModel : NewEvaluationUIModel {
-        override val scope = CoroutineScope(Dispatchers.Unconfined)
-        override val events = Channel<NewEvaluationUIEvent>(Channel.BUFFERED)
-        override val uiState = MutableStateFlow(NewEvaluationUIState.Loading)
-        val commands = mutableListOf<NewEvaluationCommand>()
-
-        override fun sendCommand(command: NewEvaluationCommand) {
-            commands += command
-        }
-    }
 }

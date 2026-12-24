@@ -24,6 +24,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.features.rubric.components.PhoneForm
+import de.felixlf.gradingscale2.features.rubric.components.currentPhoneForm
 import de.felixlf.gradingscale2.theme.AppTheme
 
 private const val CONTEXT_KEY = "context"
@@ -33,7 +35,7 @@ private const val CONTEXT_KEY = "context"
  * app's single snackbar host above the bar. Insets as in EvaluationContent: the entry's scaffold padding already holds
  * the system bars, so neither this Scaffold nor the bar adds them again. Loading, deleted evaluation, unknown student,
  * missing rubric or scale and a rubric without criteria show one centred message under the header and no bar. In a
- * compact [GradingPhoneForm] the header and the bar shrink, and what they leave out is the first item of the list.
+ * compact [PhoneForm] the header and the bar shrink, and what they leave out is the first item of the list.
  */
 @Composable
 internal fun GradeStudentPhoneContent(
@@ -43,7 +45,7 @@ internal fun GradeStudentPhoneContent(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    val form = currentGradingPhoneForm()
+    val form = currentPhoneForm()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -71,10 +73,10 @@ internal fun GradeStudentPhoneContent(
 }
 
 @Composable
-private fun ResultBar(uiState: GradeStudentUIState, form: GradingPhoneForm, onOpen: () -> Unit) {
+private fun ResultBar(uiState: GradeStudentUIState, form: PhoneForm, onOpen: () -> Unit) {
     val result = uiState.result?.takeIf { uiState.showsGrading } ?: return
     if (form.isCompact) {
-        GradingCompactResultBar(result, uiState.saveStatus, isLowWindow = form == GradingPhoneForm.CompactLow, onOpen = onOpen)
+        GradingCompactResultBar(result, uiState.saveStatus, isLowWindow = form == PhoneForm.CompactLow, onOpen = onOpen)
     } else {
         GradingResultBar(result, uiState.saveStatus, onOpen = onOpen)
     }
@@ -93,7 +95,7 @@ private fun CompactStateMessage(uiState: GradeStudentUIState, onCommand: (GradeS
 }
 
 @Composable
-private fun CriteriaList(uiState: GradeStudentUIState, form: GradingPhoneForm, onCommand: (GradeStudentCommand) -> Unit) {
+private fun CriteriaList(uiState: GradeStudentUIState, form: PhoneForm, onCommand: (GradeStudentCommand) -> Unit) {
     LazyColumn(
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

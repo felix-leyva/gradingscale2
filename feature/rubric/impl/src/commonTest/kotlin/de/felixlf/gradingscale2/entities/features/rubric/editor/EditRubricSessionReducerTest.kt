@@ -154,7 +154,7 @@ class EditRubricSessionReducerTest {
 
         val use = reducer.reduce(session(), EditRubricCommand.UseForEvaluation, context())
         assertTrue(use.session.isBusy)
-        assertEquals(persistentListOf<EditorEffect>(EditorEffect.OpenEvaluation), use.effects)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.OpenNewEvaluation), use.effects)
     }
 
     @Test

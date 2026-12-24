@@ -26,9 +26,10 @@ class EvaluationListBuilderTest {
         hasGrades: Boolean = (done ?: 0) > 0,
         next: String? = "s2",
         isArchived: Boolean = false,
+        rubricName: String? = "Oral exam",
     ) = EvaluationProgress(
         evaluation = Evaluation(id, "r1", name, classId, className, roster.take(students).map(::RosterStudent).toPersistentList()),
-        rubricName = "Oral exam",
+        rubricName = rubricName,
         isClassArchived = isArchived,
         studentCount = students,
         doneCount = done,
@@ -37,7 +38,10 @@ class EvaluationListBuilderTest {
     )
 
     private fun build(vararg progress: EvaluationProgress, filter: EvaluationFilter = EvaluationFilter.All) =
-        EvaluationListBuilder.build("Oral exam", persistentListOf(*progress), filter)
+        EvaluationListBuilder.build(persistentListOf(*progress), filter, hasUsableRubric = true)
+
+    private fun filterShowing(new: EvaluationProgress?, vararg progress: EvaluationProgress, chosen: EvaluationFilter) =
+        EvaluationListBuilder.filterShowing(new, persistentListOf(*progress), chosen)
 
     private fun EvaluationListUIState.ids() = sections.associate { section -> section.group to section.items.map { it.id } }
 
@@ -96,12 +100,29 @@ class EvaluationListBuilderTest {
     fun item_hasAllItsValues_andTheNextStudentIsNotTheFirstOfTheRoster() {
         val item = build(progress("e", done = 1)).sections.single().items.single()
         assertEquals(
-            EvaluationListItem("e", "Term 1 oral", "9b", EvaluationGroup.InProgress, 3, 1, NextStudent("s2", "Anna")),
+            EvaluationListItem(
+                id = "e",
+                name = "Term 1 oral",
+                className = "9b",
+                rubricName = "Oral exam",
+                group = EvaluationGroup.InProgress,
+                studentCount = 3,
+                doneCount = 1,
+                nextStudent = NextStudent("s2", "Anna"),
+            ),
             item,
         )
         assertFalse(item.isNameMissing)
         assertTrue(item.copy(name = " ").isNameMissing)
         assertNull(build(progress("e", done = 3, next = null)).sections.single().items.single().nextStudent)
+    }
+
+    /** The rubric tells two evaluations with the same name and class apart. */
+    @Test
+    fun items_haveTheNameOfTheirOwnRubric() {
+        val state =
+            build(progress("1"), progress("2", rubricName = "Essay"), progress("3", rubricName = ""), progress("4", rubricName = null))
+        assertEquals(listOf(null, "", "Essay", "Oral exam"), state.sections.single().items.map { it.rubricName })
     }
 
     @Test
@@ -152,7 +173,17 @@ class EvaluationListBuilderTest {
         assertTrue(state.isEmpty)
         assertTrue(state.filterOptions.isEmpty())
         assertFalse(EvaluationListUIState.Loading.isEmpty)
-        assertFalse(EvaluationListUIState(isLoading = false, isMissing = true).isEmpty)
+    }
+
+    @Test
+    fun needsRubricFirst_onlyInAnEmptyListWithoutAUsableRubric() {
+        fun state(hasUsableRubric: Boolean, vararg progress: EvaluationProgress) =
+            EvaluationListBuilder.build(persistentListOf(*progress), EvaluationFilter.All, hasUsableRubric)
+        assertTrue(state(hasUsableRubric = false).needsRubricFirst)
+        assertFalse(state(hasUsableRubric = true).needsRubricFirst)
+        assertFalse(state(hasUsableRubric = false, progress("1")).needsRubricFirst)
+        assertFalse(state(hasUsableRubric = false, progress("1", isArchived = true)).needsRubricFirst)
+        assertFalse(EvaluationListUIState.Loading.needsRubricFirst)
     }
 
     @Test
@@ -163,16 +194,26 @@ class EvaluationListBuilderTest {
     }
 
     @Test
-    fun filterWithoutEvaluations_isAll() {
+    fun filterShowing_keepsAFilterWithEvaluations_elseAll() {
+        val of9b = EvaluationFilter.OfClass("class-9b")
         val other = progress("1", "9a")
-        val archivedClass = progress("2", "9b", isArchived = true)
-        assertEquals(EvaluationFilter.All, build(other, filter = EvaluationFilter.OfClass("class-9b")).selected(), "class is gone")
-        assertEquals(
-            EvaluationFilter.All,
-            build(other, archivedClass, filter = EvaluationFilter.OfClass("class-9b")).selected(),
-            "archived",
-        )
-        assertEquals(EvaluationFilter.All, build(other, filter = EvaluationFilter.Archived).selected())
-        assertEquals(listOf("1"), build(other, filter = EvaluationFilter.Archived).sections.single().items.map { it.id })
+        assertEquals(of9b, filterShowing(null, other, progress("2", "9b"), chosen = of9b))
+        assertEquals(EvaluationFilter.All, filterShowing(null, other, chosen = of9b), "class is gone")
+        assertEquals(EvaluationFilter.All, filterShowing(null, other, progress("2", "9b", isArchived = true), chosen = of9b), "archived")
+        assertEquals(EvaluationFilter.All, filterShowing(null, other, chosen = EvaluationFilter.Archived))
+        assertEquals(EvaluationFilter.All, filterShowing(null, chosen = of9b))
+    }
+
+    @Test
+    fun filterShowing_changesToTheClassOfANewEvaluationThatItWouldHide() {
+        val old = progress("1", "9a")
+        val new = progress("2", "9b")
+        val of9b = EvaluationFilter.OfClass("class-9b")
+        assertEquals(of9b, filterShowing(new, old, new, chosen = EvaluationFilter.OfClass("class-9a")))
+        assertEquals(of9b, filterShowing(new, old, new, chosen = EvaluationFilter.Archived))
+        assertEquals(of9b, filterShowing(new, old, new, chosen = of9b))
+        assertEquals(EvaluationFilter.All, filterShowing(new, old, new, chosen = EvaluationFilter.All))
+        val newArchived = progress("3", "8b", isArchived = true)
+        assertEquals(EvaluationFilter.Archived, filterShowing(newArchived, old, newArchived, chosen = of9b))
     }
 }

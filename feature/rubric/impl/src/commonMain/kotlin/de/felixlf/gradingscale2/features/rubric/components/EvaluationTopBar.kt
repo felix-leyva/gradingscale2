@@ -24,10 +24,11 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
 
 /**
- * Header of the evaluation list, evaluation and grading screens, in the editor header's look (boards 27 / 07): back
+ * Header of an evaluation, in the editor header's look (boards 27 / 07): back
  * arrow, serif title (22/28 phone, 24/32 desktop) with an optional subtitle, trailing [actions], bottom divider.
  * A blank [title] reads "Name missing" in the error colour (OQ-12); null shows none (loading, or the item is gone).
- * Drawn on the background so the arrow keeps its contrast in dark mode.
+ * Drawn on the background so the arrow keeps its contrast in dark mode. In a compact [form] it is only as high as one or
+ * two lines of the title; a longer one is cut, and the screen shows all of it elsewhere.
  */
 @Composable
 internal fun EvaluationTopBar(
@@ -37,6 +38,7 @@ internal fun EvaluationTopBar(
     onBack: () -> Unit,
     layout: CriteriaTreeLayout,
     modifier: Modifier = Modifier,
+    form: PhoneForm = PhoneForm.Normal,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val isDesktop = layout == CriteriaTreeLayout.Desktop
@@ -44,8 +46,14 @@ internal fun EvaluationTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (isDesktop) 72.dp else 64.dp)
-                .padding(horizontal = if (isDesktop) 16.dp else 4.dp, vertical = 8.dp),
+                .heightIn(
+                    min = when {
+                        form.isCompact -> 0.dp
+                        isDesktop -> 72.dp
+                        else -> 64.dp
+                    },
+                )
+                .padding(horizontal = if (isDesktop) 16.dp else 4.dp, vertical = if (form.isCompact) 2.dp else 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -56,7 +64,12 @@ internal fun EvaluationTopBar(
                     tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
-            TitleWithContext(title = title, context = subtitle, layout = layout, modifier = Modifier.weight(1f))
+            val titleModifier = Modifier.weight(1f)
+            when (form) {
+                PhoneForm.Normal -> TitleWithContext(title, subtitle, layout, titleModifier)
+                PhoneForm.Compact -> TitleWithContext(title, subtitle, layout, titleModifier, titleMaxLines = 2)
+                PhoneForm.CompactLow -> TitleWithContext(title, subtitle, layout, titleModifier, titleMaxLines = 1)
+            }
             actions()
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)

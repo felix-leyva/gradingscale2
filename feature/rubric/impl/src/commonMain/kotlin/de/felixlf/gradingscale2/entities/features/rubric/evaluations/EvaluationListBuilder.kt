@@ -10,19 +10,30 @@ import kotlinx.collections.immutable.toImmutableList
 /** Groups, order and class filter of the evaluation list. */
 internal object EvaluationListBuilder {
     /** [progress] in storage order, which is the order of creation: evaluations have no date to sort by. */
-    fun build(rubricName: String, progress: ImmutableList<EvaluationProgress>, chosenFilter: EvaluationFilter): EvaluationListUIState {
-        val filter = usableFilter(progress, chosenFilter)
-        return EvaluationListUIState(
-            isLoading = false,
-            rubricName = rubricName,
-            sections = sectionsOf(progress.filter { it.isShownBy(filter) }),
-            filterOptions = filterOptionsOf(progress, filter),
-        )
+    fun build(
+        progress: ImmutableList<EvaluationProgress>,
+        filter: EvaluationFilter,
+        hasUsableRubric: Boolean,
+    ): EvaluationListUIState = EvaluationListUIState(
+        isLoading = false,
+        sections = sectionsOf(progress.filter { it.isShownBy(filter) }),
+        filterOptions = filterOptionsOf(progress, filter),
+        hasUsableRubric = hasUsableRubric,
+    )
+
+    /** [chosen] while it shows [newEvaluation] and at least one evaluation; else the class of the new one, or All. */
+    fun filterShowing(
+        newEvaluation: EvaluationProgress?,
+        progress: ImmutableList<EvaluationProgress>,
+        chosen: EvaluationFilter,
+    ): EvaluationFilter = when {
+        newEvaluation != null && !newEvaluation.isShownBy(chosen) -> groupFilterOf(newEvaluation)
+        progress.any { it.isShownBy(chosen) } -> chosen
+        else -> EvaluationFilter.All
     }
 
-    /** [chosenFilter] while it shows at least one evaluation, else All. */
-    fun usableFilter(progress: ImmutableList<EvaluationProgress>, chosenFilter: EvaluationFilter): EvaluationFilter =
-        if (progress.any { it.isShownBy(chosenFilter) }) chosenFilter else EvaluationFilter.All
+    private fun groupFilterOf(progress: EvaluationProgress): EvaluationFilter =
+        if (progress.isClassArchived) EvaluationFilter.Archived else EvaluationFilter.OfClass(progress.evaluation.classId)
 
     private fun EvaluationProgress.isShownBy(filter: EvaluationFilter): Boolean = when (filter) {
         EvaluationFilter.All -> !isClassArchived
@@ -41,6 +52,7 @@ internal object EvaluationListBuilder {
         id = progress.evaluation.id,
         name = progress.evaluation.name,
         className = progress.evaluation.className,
+        rubricName = progress.rubricName,
         group = groupOf(progress),
         studentCount = progress.studentCount,
         doneCount = progress.doneCount,
