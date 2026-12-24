@@ -43,10 +43,10 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Desktop editor (≥ 840 dp; screens 7, 10, 47): header with the actions, the in-use banner across the full width, the
- * 440 dp structure pane (basics + tree) and #17's descriptor editor. [mode] TwoPane puts them side by side; Wrapped
- * (840–1151 dp) stacks them in one LazyColumn, the descriptor pane bounded to the viewport (it scrolls itself).
- * The app's single snackbar host sits bottom-start with a 24 dp inset.
+ * Desktop editor (≥ 840 dp, but never in a window lower than 480 dp; screens 7, 10, 47): header with the actions, the
+ * in-use banner across the full width, the 440 dp structure pane (basics + tree) and #17's descriptor editor. [mode]
+ * TwoPane puts them side by side; Wrapped (840–1151 dp) stacks them in one LazyColumn, the descriptor pane bounded to the
+ * viewport (it scrolls itself). The app's single snackbar host sits bottom-start with a 24 dp inset.
  */
 @Composable
 internal fun DesktopEditRubricLayout(
@@ -172,7 +172,7 @@ private fun DescriptorPane(
         editor(modifier)
     } else {
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DescriptorsIntro(isTable = false, isGradeMode = uiState.isGradeMode)
+            DescriptorsIntro(isTable = false, isDesktop = true, isGradeMode = uiState.isGradeMode)
             editor(Modifier.weight(1f, fill = false))
         }
     }

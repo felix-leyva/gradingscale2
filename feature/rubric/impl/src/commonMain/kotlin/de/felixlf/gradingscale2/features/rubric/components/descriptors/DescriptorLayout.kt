@@ -10,8 +10,9 @@ import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 private val CELL_PADDINGS: Dp = (DescriptorTableCellMargin + DescriptorTextAreaStyle.Cell.horizontalPadding) * 2
 
 /**
- * Room for the usual words of up to 12 letters. Measured at 13 sp: "satisfactory" needs 69 to 79 dp and "vocabulary" 65 to
- * 74 dp, the most with the desktop's widest font. Narrower columns break them ("vocabula / ry").
+ * Room for words of about 9 to 10 letters with the desktop's widest font. Measured at 13 sp, narrowest to widest font:
+ * "vocabulary" needs 65 to 74 dp, "satisfactory" 69 to 79 dp because of its narrow letters. Longer or wider words still
+ * break there ("communicate", 80 to 91 dp). Narrower columns would break the usual words too ("vocabula / ry").
  */
 private val USUAL_WORD_WIDTH: Dp = 80.dp
 

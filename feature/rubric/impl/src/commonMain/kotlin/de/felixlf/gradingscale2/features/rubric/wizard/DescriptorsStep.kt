@@ -70,7 +70,7 @@ internal fun DescriptorsStep(
     }
     if (editorLayout == CriteriaTreeLayout.Desktop) {
         Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            DescriptorsIntro(isTable = true, isGradeMode = isGradeMode)
+            DescriptorsIntro(isTable = true, isDesktop = true, isGradeMode = isGradeMode)
             editor(Modifier.fillMaxWidth().weight(1f, fill = false))
             Text(
                 text = stringResource(Res.string.rubric_descriptors_list_total, uiState.descriptorsWritten, uiState.descriptorTotal),
@@ -82,7 +82,7 @@ internal fun DescriptorsStep(
         MinHeightSlotLayout(
             minSlotHeight = PHONE_EDITOR_MIN_HEIGHT,
             gap = 12.dp,
-            header = { DescriptorsIntro(isTable = false, isGradeMode = isGradeMode) },
+            header = { DescriptorsIntro(isTable = false, isDesktop = layout == CriteriaTreeLayout.Desktop, isGradeMode = isGradeMode) },
             slot = { editor(Modifier.fillMaxWidth()) },
             modifier = modifier.fillMaxSize(),
         )

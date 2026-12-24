@@ -67,6 +67,7 @@ class LateEventsTest {
     fun `No late answer pulls the user out of another part or tab`() = app.run {
         val leading = listOf(
             RubricPart.Evaluations to listOf("onOpenEvaluation", "onStartGrading", "onNewRubric"),
+            RubricPart.Rubrics to listOf("onNewRubric", "onOpenRubric"),
             RubricPart.Classes to listOf("onOpenClass", "onOpenAllStudents", "onOpenEvaluation"),
             evaluation to listOf("onStartGrading"),
             EditRubricRoute("r1") to listOf("onStartGrading", "onStartGradingWithoutStudents"),

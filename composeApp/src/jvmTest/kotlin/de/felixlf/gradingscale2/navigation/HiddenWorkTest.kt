@@ -3,9 +3,11 @@ package de.felixlf.gradingscale2.navigation
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -47,10 +49,13 @@ class HiddenWorkTest {
     }
 
     /** On a phone, where the descriptor is typed in a sheet, and on a desktop, where it is typed in the table. */
-    private fun onPhoneAndDesktop(steps: PathSteps.(NavTestApp) -> Unit) = listOf(400 to 900, 1280 to 800).forEach { (width, height) ->
+    private fun onPhoneAndDesktop(steps: PathSteps.(NavTestApp) -> Unit) =
+        listOf(400 to 900, 1280 to 800).forEach { onWindow(it, steps) }
+
+    private fun onWindow(window: Pair<Int, Int>, steps: PathSteps.(NavTestApp) -> Unit) {
         world = EvaluationTestWorld("Anna", "Ben").apply { lastSelectedScaleId = TestGradeScales.first.id }
         val app = NavTestApp(world.modules + listOf(presentationModule, gradeScalesFeatureModule, gradesListModule()))
-        app.walk(width, height) { steps(app) }
+        app.walk(window.first, window.second) { steps(app) }
     }
 
     private fun onPhone(steps: PathSteps.() -> Unit) {
@@ -140,6 +145,26 @@ class HiddenWorkTest {
             repeat(3) { tap(test.onNode(hasText("Next", substring = true) and hasClickAction())) }
             saveAndCheck(TestGradeScales.second.id)
         }
+    }
+
+    /** The way of the teacher on the phone: the menu of the scale, and the question. */
+    @Test
+    fun `The scale of a hidden wizard is deleted in Grades List`() = onWindow(400 to 900) {
+        writeOneDescriptorAtStepFour()
+        tapTab("Grades List")
+        tapNamed("Grade scale options")
+        tapText("Delete Grade Scale")
+        tap(test.onNode(hasText("Delete") and hasClickAction() and hasAnyAncestor(isDialog())))
+        assertEquals(listOf(TestGradeScales.second.id), world.gradeScales.value.map { it.id })
+        letPass(11_000)
+
+        tapTab("Rubrics & Classes")
+
+        assertWizardStep(1)
+        test.onNodeWithText(SCALE_DELETED).assertIsDisplayed()
+        chooseScale("Scale second")
+        repeat(3) { tap(test.onNode(hasText("Next", substring = true) and hasClickAction())) }
+        saveAndCheck(TestGradeScales.second.id)
     }
 
     private fun PathSteps.chooseScale(name: String) {

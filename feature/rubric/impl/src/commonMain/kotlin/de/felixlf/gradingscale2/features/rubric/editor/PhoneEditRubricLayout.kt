@@ -31,10 +31,10 @@ import org.jetbrains.compose.resources.stringResource
 private val GAP = 16.dp
 
 /**
- * Phone editor (< 840 dp; screens 27, 29, 43, 46): header, one LazyColumn (banner, basics, tree or descriptor card,
- * mode toggle) and the footer, in a Scaffold so the app's single snackbar host sits above the footer. In a low window the
- * footer's buttons can be the last item of the list instead ([isEditorFooterFixed]). Every item adds its own top gap
- * instead of spacedBy, so the descriptor card's slices stay joined.
+ * Phone editor (< 840 dp, or a window lower than 480 dp; screens 27, 29, 43, 46): header, one LazyColumn (banner, basics,
+ * tree or descriptor card, mode toggle) and the footer, in a Scaffold so the app's single snackbar host sits above the
+ * footer. In a low window the footer's buttons can be the last item of the list instead ([isEditorFooterFixed]). Every
+ * item adds its own top gap instead of spacedBy, so the descriptor card's slices stay joined.
  */
 @Composable
 internal fun PhoneEditRubricLayout(

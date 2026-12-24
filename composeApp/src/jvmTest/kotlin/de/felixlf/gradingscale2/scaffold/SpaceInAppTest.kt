@@ -198,12 +198,26 @@ class SpaceInAppTest {
                 test.onNodeWithText("Save as draft").assertIsDisplayed()
                 test.onNodeWithText("Next: Review").assertIsDisplayed()
                 assertCount(LIST_ROW, if (isTable) 0 else 1)
+                assertCount(hasText(HELP_WITH_MOUSE, substring = true), if (isTable) 0 else 1)
+                assertCount(hasText(HELP_WITH_FINGER, substring = true), 0)
                 writeDescriptor()
                 tapText("Next: Review")
                 tapText("Save rubric")
                 assertEquals(listOf(WIZARD_DESCRIPTOR), world.createdRubrics.single().descriptors.map { it.text })
             }
         }
+
+    @Test
+    fun `The editor in the desktop frame says click where it has the list of the phone`() {
+        val world = EvaluationTestWorld("Anna", "Ben").apply { gradeScales.value = persistentListOf(sixGrades()) }
+        NavTestApp(world.modules).walk(widthDp = 1280, heightDp = 800) {
+            go { selectTab(Destinations.RubricsAndClasses) }
+            go { open(EditRubricRoute(RUBRIC_ID)) }
+            assertCount(LIST_ROW, 1)
+            assertCount(hasText(HELP_WITH_MOUSE, substring = true), 1)
+            assertCount(hasText(HELP_WITH_FINGER, substring = true), 0)
+        }
+    }
 
     private fun sixGrades(): GradeScale {
         val grade = TestGradeScales.first.grades.first()
@@ -219,6 +233,8 @@ class SpaceInAppTest {
             openWizard()
             fillWizardUpTo(step = 4)
             assertCount(LIST_ROW, if (isPhone) 1 else 0)
+            assertCount(hasText(HELP_WITH_FINGER, substring = true), if (isPhone) 1 else 0)
+            assertCount(hasText(HELP_WITH_MOUSE, substring = true), 0)
             tapTab("Evaluations")
             go { openGrading(EVALUATION_ID, "Anna") }
             assertCount(hasText("Swap axes"), if (isPhone) 0 else 1)
@@ -245,6 +261,8 @@ class SpaceInAppTest {
     private companion object {
         /** One criterion of the descriptors step as on the phone. */
         val LIST_ROW = hasContentDescription("Edit level descriptors of", substring = true)
+        const val HELP_WITH_MOUSE = "Click a criterion to write what each grade means"
+        const val HELP_WITH_FINGER = "Tap a criterion to write what each grade means"
         const val LONGEST_NAME = "Maximilian Alexander von Hohenstein-Liebenfels"
     }
 }
