@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,12 +32,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_choose_student_cd
@@ -52,23 +50,23 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
-private val TITLE_MIN_WIDTH = 180.dp
-private val NAME_SIZE = 22.sp
-private val LONG_NAME_SIZE = 14.sp
-
-/** 28 sp at the full size. */
-private val NAME_LINE_HEIGHT = (28f / 22f).em
-private const val NAME_MAX_LINES_AT_FULL_SIZE = 2
 private const val COMPACT_NAME_MAX_FONT_SCALE = 1.3f
 private const val COMPACT_NAME_MAX_LINES = 2
+private val longNameAutoSize = LongNameTextAutoSize(
+    normalSize = GradingNameFit.Normal.fontSize,
+    longNameSize = GradingNameFit.WideWord.fontSize,
+    maxLinesAtNormalSize = 2,
+)
 
 /**
  * Board header: back, a full-height tappable title (student name serif 22/28, "Grading · 9b · 3 of 6",
  * chevron) that opens the student sheet, previous / next (wrapping, disabled with one student) and a bottom divider.
  * Without a known student the title is the evaluation name and nothing opens; while loading or missing it is empty.
  * The name is never truncated here (spec §11; only [GradingCompactHeader] may cut it): it wraps and the header grows,
- * in smaller letters from the third line on ([LongNameTextAutoSize]).
- * When back + title would be narrower than [TITLE_MIN_WIDTH], previous / next move to a second line, right-aligned.
+ * in smaller letters when it would take too much height ([GradingNameFit]).
+ * When back + title would be narrower than [TITLE_MIN_WIDTH] or than a word that is too wide in small letters too, previous /
+ * next move to a second line, right-aligned. Not for a name that also needs a fourth line: a small phone has no height for
+ * both, so previous / next stay beside it and a word that is too wide even in the smallest letters is split.
  */
 @Composable
 internal fun GradingPhoneHeader(
@@ -77,14 +75,19 @@ internal fun GradingPhoneHeader(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val nameFit = uiState.studentName?.let { gradingNameFit(it) } ?: GradingNameFit.Normal
+    val titleMinWidth = fontScaledSize(TITLE_MIN_WIDTH)
     Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
         FlowRow(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                .padding(horizontal = 4.dp, vertical = if (nameFit == GradingNameFit.VeryLong) 4.dp else 8.dp),
             horizontalArrangement = Arrangement.End,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.weight(1f).widthIn(min = fontScaledSize(TITLE_MIN_WIDTH)),
+                // A fixed width hides the words of the name from the FlowRow: in small letters they need no row of their own.
+                modifier = Modifier.weight(1f)
+                    .then(if (nameFit == GradingNameFit.Normal) Modifier.widthIn(min = titleMinWidth) else Modifier.width(titleMinWidth)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 GradingHeaderIconButton(
@@ -97,6 +100,7 @@ internal fun GradingPhoneHeader(
                     uiState = uiState,
                     onClick = { onCommand(GradeStudentCommand.OpenStudentSheet) },
                     isCompact = false,
+                    nameFit = nameFit,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -133,10 +137,16 @@ internal fun GradingHeaderIconButton(icon: ImageVector, contentDescription: Stri
 
 /**
  * The student menu's button, shared by both headers. [isCompact] keeps only the name, on at most [COMPACT_NAME_MAX_LINES]
- * lines whose growth stops at [COMPACT_NAME_MAX_FONT_SCALE].
+ * lines whose growth stops at [COMPACT_NAME_MAX_FONT_SCALE]. [nameFit] is for a name that is not compact.
  */
 @Composable
-internal fun GradingHeaderTitle(uiState: GradeStudentUIState, onClick: () -> Unit, isCompact: Boolean, modifier: Modifier = Modifier) {
+internal fun GradingHeaderTitle(
+    uiState: GradeStudentUIState,
+    onClick: () -> Unit,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier,
+    nameFit: GradingNameFit = GradingNameFit.Normal,
+) {
     val showsEvaluation = !uiState.isLoading && !uiState.isMissing
     val title = uiState.studentName ?: uiState.evaluationName.takeIf { showsEvaluation }
     val canOpen = uiState.canOpenStudentSheet
@@ -155,7 +165,7 @@ internal fun GradingHeaderTitle(uiState: GradeStudentUIState, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            if (title != null) NameText(title, isCompact)
+            if (title != null) NameText(title, isCompact, nameFit)
             if (!isCompact && uiState.studentName != null) {
                 Text(
                     text = gradingSubtitle(uiState),
@@ -176,22 +186,15 @@ internal fun GradingHeaderTitle(uiState: GradeStudentUIState, onClick: () -> Uni
 }
 
 @Composable
-private fun NameText(name: String, isCompact: Boolean) {
-    val size = NAME_SIZE * if (isCompact) cappedFontScaleFactor(COMPACT_NAME_MAX_FONT_SCALE) else 1f
+private fun NameText(name: String, isCompact: Boolean, nameFit: GradingNameFit) {
+    val size = nameFit.fontSize * if (isCompact) cappedFontScaleFactor(COMPACT_NAME_MAX_FONT_SCALE) else 1f
     Text(
         text = nameOrMissing(name),
-        style = MaterialTheme.typography.titleLarge.merge(
-            TextStyle(
-                fontFamily = FontFamily.Serif,
-                fontSize = size,
-                lineHeight = NAME_LINE_HEIGHT,
-                fontWeight = FontWeight.Normal,
-            ),
-        ),
+        style = gradingNameStyle(size),
         color = if (name.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         maxLines = if (isCompact) COMPACT_NAME_MAX_LINES else Int.MAX_VALUE,
         overflow = if (isCompact) TextOverflow.Ellipsis else TextOverflow.Clip,
-        autoSize = if (isCompact) null else LongNameTextAutoSize(NAME_SIZE, LONG_NAME_SIZE, NAME_MAX_LINES_AT_FULL_SIZE),
+        autoSize = if (isCompact || nameFit != GradingNameFit.Normal) null else longNameAutoSize,
         modifier = Modifier.semantics { heading() },
     )
 }
@@ -214,6 +217,13 @@ private fun GradingPhoneHeaderDarkPreview() = GradingPhoneHeaderPreview(darkThem
 private fun GradingPhoneHeaderLongNamePreview() = GradingPhoneHeaderPreview(
     darkTheme = false,
     uiState = GradingPreviewData.lena.copy(studentName = "Maximilian Alexander von Hohenstein-Liebenfels"),
+)
+
+@Preview(widthDp = 360)
+@Composable
+private fun GradingPhoneHeaderVeryLongNamePreview() = GradingPhoneHeaderPreview(
+    darkTheme = false,
+    uiState = GradingPreviewData.lena.copy(studentName = "Maximiliane Konstantinopoulos-Schwarzenberger Von Und Zu Hohenlohe"),
 )
 
 @Preview(widthDp = 360)

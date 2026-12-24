@@ -1,7 +1,10 @@
 package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +34,11 @@ private const val HEIGHT_SETTLED_MILLIS = 100L
  * The one phone sheet window of the app. Exists so the §11 rule "max. height = screen − 24 dp, scroll inside" is
  * enforced in one place instead of copies of ModalBottomSheet arguments in every feature; bodies stay Stateless and
  * previewable, and must scroll themselves (or be a lazy list). [topInset] is clamped to at least 24 dp; boards that
- * stop lower (descriptor sheet, 40 dp) pass more. [containerColor] and [dragHandle] stay explicit because sheets
- * differ on purpose (weights: surfaceContainer; share: M3's default handle over pie gaps painted in
- * surfaceContainerLow). The status bar icons follow the screen behind the sheet ([StatusBarIcons]). Windows do not render
- * in previews.
+ * stop lower (descriptor sheet, 40 dp) pass more. The sheet also stays below a status bar that is higher than that (camera
+ * cutout): the clock must never lie on the sheet, whose colour can be the opposite of the title behind it.
+ * [containerColor] and [dragHandle] stay explicit because sheets differ on purpose (weights: surfaceContainer; share: M3's
+ * default handle over pie gaps painted in surfaceContainerLow). The status bar icons follow the screen behind the
+ * sheet ([StatusBarIcons]). Windows do not render in previews.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +56,7 @@ fun AppModalBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier
-            .padding(top = maxOf(topInset, AppSheetDefaults.MinTopInset))
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets(top = maxOf(topInset, AppSheetDefaults.MinTopInset))))
             .onSizeChanged { height = it.height },
         sheetState = sheetState,
         containerColor = containerColor,
