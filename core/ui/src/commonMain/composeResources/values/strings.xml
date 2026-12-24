@@ -370,7 +370,15 @@
     <string name="rubric_list_rubrics">Rubrics</string>
     <string name="rubric_list_empty">No rubrics yet</string>
     <string name="rubric_list_empty_body">Create your first rubric with “New rubric”.</string>
-    <string name="rubric_editor_title">Edit rubric</string>
+    <!-- Titles: the name, below it what is being done with it (#68) -->
+    <string name="title_editing_rubric">Editing rubric</string>
+    <string name="title_editing_class">Editing class</string>
+    <string name="title_grading">Grading</string>
+    <string name="title_status">· %1$s</string>
+    <string name="title_path">%1$s › %2$s</string>
+    <string name="back_to_named_cd">Back to %1$s</string>
+    <string name="back_to_evaluation_cd">Back to the evaluation</string>
+    <string name="back_to_class_cd">Back to the class</string>
     <string name="rubric_editor_back_cd">Back to rubrics</string>
     <string name="rubric_editor_saved">Saved</string>
     <string name="rubric_editor_saving">Saving…</string>
@@ -572,7 +580,6 @@
     <string name="classes_nav_section">CLASSES</string>
     <string name="classes_empty">No classes yet. Create one with New class.</string>
     <string name="classes_back_cd">Back to classes</string>
-    <string name="classes_class_back_cd">Back</string>
     <string name="classes_more_actions_cd">More actions for %1$s</string>
     <string name="classes_class_name_label">Class name</string>
     <string name="classes_archived_lower">archived</string>

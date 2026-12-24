@@ -15,11 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_edit_details_cd
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_back_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_students_start_grading
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.EvaluationTopBar
+import de.felixlf.gradingscale2.features.rubric.components.evaluationBackDescription
 import de.felixlf.gradingscale2.features.rubric.evaluations.evaluationSubtitle
 import org.jetbrains.compose.resources.stringResource
 
@@ -29,7 +29,7 @@ internal fun EvaluationHeader(uiState: EvaluationUIState, layout: CriteriaTreeLa
     EvaluationTopBar(
         title = uiState.name.takeIf { showsBody },
         subtitle = if (showsBody) evaluationSubtitle(uiState.className, uiState.students.size, uiState.doneCount) else null,
-        backContentDescription = stringResource(Res.string.rubric_grading_back_cd),
+        backContentDescription = evaluationBackDescription(uiState.className),
         onBack = callbacks.onBack,
         layout = layout,
     ) {

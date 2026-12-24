@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.classes.detail
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +30,7 @@ import de.felixlf.gradingscale2.features.classes.components.FooterActionButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
+import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,35 +50,37 @@ internal fun ClassPhoneContent(
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
 ) {
-    Scaffold(
-        modifier = modifier,
-        topBar = { ClassPhoneHeader(uiState = uiState, onBack = onBack, onMoreActions = onMoreActions) },
-        bottomBar = {
-            // A missing class has nobody to add students to: no footer rather than a dead one.
-            if (!uiState.isMissing) {
-                FooterActionButton(
-                    text = stringResource(Res.string.classes_add_students),
-                    onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
-                    enabled = !uiState.isLoading,
-                    // Without the class there is no name to say yet: the plain label is read.
-                    contentDescription = if (uiState.isLoading) {
-                        null
-                    } else {
-                        stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name))
-                    },
-                )
+    Column(modifier = modifier.fillMaxSize()) {
+        ClassPhoneHeader(uiState = uiState, onBack = onBack, onMoreActions = onMoreActions)
+        Scaffold(
+            modifier = Modifier.weight(1f).belowEditingTopBar(),
+            bottomBar = {
+                // A missing class has nobody to add students to: no footer rather than a dead one.
+                if (!uiState.isMissing) {
+                    FooterActionButton(
+                        text = stringResource(Res.string.classes_add_students),
+                        onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
+                        enabled = !uiState.isLoading,
+                        // Without the class there is no name to say yet: the plain label is read.
+                        contentDescription = if (uiState.isLoading) {
+                            null
+                        } else {
+                            stringResource(Res.string.classes_add_students_cd, nameOrMissing(uiState.name))
+                        },
+                    )
+                }
+            },
+            snackbarHost = snackbarHost,
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0),
+        ) { innerPadding ->
+            when {
+                uiState.isLoading -> Unit
+                uiState.isMissing -> Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+                    Text(text = stringResource(Res.string.classes_class_missing), style = MaterialTheme.typography.bodyLarge)
+                }
+                else -> ClassBody(uiState, onCommand, onOpenEvaluation, innerPadding)
             }
-        },
-        snackbarHost = snackbarHost,
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0),
-    ) { innerPadding ->
-        when {
-            uiState.isLoading -> Unit
-            uiState.isMissing -> Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
-                Text(text = stringResource(Res.string.classes_class_missing), style = MaterialTheme.typography.bodyLarge)
-            }
-            else -> ClassBody(uiState, onCommand, onOpenEvaluation, innerPadding)
         }
     }
 }

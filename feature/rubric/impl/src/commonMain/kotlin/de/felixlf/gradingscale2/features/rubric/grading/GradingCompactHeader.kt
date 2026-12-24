@@ -14,12 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_back_cd
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.features.rubric.components.gradingBackDescription
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * Header of the compact forms: only back and the student menu, so its height is one or two lines of the name whatever
@@ -36,7 +34,7 @@ internal fun GradingCompactHeader(
         Row(modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             GradingHeaderIconButton(
                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(Res.string.rubric_grading_back_cd),
+                contentDescription = gradingBackDescription(uiState.evaluationName),
                 enabled = true,
                 onClick = onBack,
             )

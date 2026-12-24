@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_close_cd
-import de.felixlf.gradingscale2.features.rubric.components.cappedFontScaleFactor
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
 import org.jetbrains.compose.resources.stringResource
 
 /** Beyond this a one-word criterion title ("Conjugation") breaks mid-word next to the close button at 320 dp. */

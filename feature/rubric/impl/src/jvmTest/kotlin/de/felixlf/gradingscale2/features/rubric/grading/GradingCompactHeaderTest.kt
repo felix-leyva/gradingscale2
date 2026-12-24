@@ -38,7 +38,7 @@ class GradingCompactHeaderTest {
     fun `A cut name is whole for a screen reader and in the list`() = runScreen(longName) {
         assertTrue(headerName(LONG_NAME).layout().hasVisualOverflow)
         assertFalse(listText(LONG_NAME).assertIsDisplayed().layout().hasVisualOverflow)
-        listText("Spanish oral exam · 9b · 4 of 6").assertExists()
+        listText("Grading · Spanish oral exam · 9b · 4 of 6").assertExists()
         listText("3 of 6 graded · saved").assertExists()
     }
 
@@ -51,7 +51,7 @@ class GradingCompactHeaderTest {
 
     @Test
     fun `Back, the student menu, Previous, Next and the calculation still work`() = runScreen(longName) {
-        onNodeWithContentDescription("Back to evaluations").performClick()
+        onNodeWithContentDescription("Back to Spanish oral exam").performClick()
         headerName(LONG_NAME).performClick()
         onNodeWithContentDescription("Previous student").performClick()
         onNodeWithContentDescription("Next student").performClick()

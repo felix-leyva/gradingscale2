@@ -119,6 +119,7 @@ data class RubricColors(
     val subCriterionTintTarget: Color,
     val criterionPalette: ImmutableList<Color>,
     val levelRamp: ImmutableList<LevelRampColor>,
+    val editing: EditingColors,
 ) {
     /**
      * Returns the categorical criterion colour assigned by [siblingIndex] among siblings.
@@ -190,6 +191,14 @@ internal fun mixSrgb(
     )
 }
 
+/** Of the app's own scheme; [AppTheme] replaces it when another scheme is on. */
+private val defaultEditingColors = EditingColors(
+    container = primaryLight,
+    onContainer = onPrimaryLight,
+    selected = primaryContainerLight,
+    onSelected = onPrimaryContainerLight,
+)
+
 val lightRubricColors = RubricColors(
     isDark = false,
     raisedCard = surfaceContainerLowestLight,
@@ -206,6 +215,7 @@ val lightRubricColors = RubricColors(
         LevelRampColor(container = Color(0xFFB9E6DF), onContainer = Color(0xFF00201D)),
         LevelRampColor(container = Color(0xFFDFF3EF), onContainer = Color(0xFF00201D)),
     ),
+    editing = defaultEditingColors,
 )
 
 val darkRubricColors = RubricColors(
@@ -224,4 +234,5 @@ val darkRubricColors = RubricColors(
         LevelRampColor(container = Color(0xFF1D554E), onContainer = Color(0xFFC8F5EE)),
         LevelRampColor(container = Color(0xFF173A36), onContainer = Color(0xFFA0F2E5)),
     ),
+    editing = defaultEditingColors,
 )
