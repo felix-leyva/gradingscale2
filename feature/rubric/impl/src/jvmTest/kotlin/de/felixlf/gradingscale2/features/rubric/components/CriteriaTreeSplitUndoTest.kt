@@ -44,7 +44,9 @@ class CriteriaTreeSplitUndoTest {
         setContent {
             val scope = rememberCoroutineScope()
             val snackbarHostState = remember { SnackbarHostState() }
-            undoController = remember { CriteriaTreeUndoController(state, snackbarHostState, scope, getLatestCallbacks = { callbacks }) }
+            undoController = remember {
+                CriteriaTreeUndoController(state, snackbarHostState, scope, PendingUndos(), getLatestCallbacks = { callbacks })
+            }
             AppTheme { SnackbarHost(snackbarHostState) }
         }
         val coordinator = CriteriaSplitCoordinator(
