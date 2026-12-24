@@ -12,6 +12,12 @@ internal enum class EditRubricDesktopLayoutMode {
     Wrapped,
     ;
 
+    /** Width of the descriptor pane when the whole editor is [contentWidth] wide. */
+    fun descriptorWidth(contentWidth: Dp): Dp = when (this) {
+        TwoPane -> contentWidth - PADDING * 2 - STRUCTURE_WIDTH - GAP
+        Wrapped -> contentWidth - PADDING * 2
+    }
+
     companion object {
         val PADDING: Dp = 24.dp
         val GAP: Dp = 24.dp

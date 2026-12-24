@@ -134,7 +134,9 @@ class DescriptorEditingResizeTest {
 
     private companion object {
         const val WINDOW_HEIGHT = 1000
-        const val TWO_PANE_WIDTH = 1300
+
+        /** The table has room beside the criteria from 1328 dp. */
+        const val TWO_PANE_WIDTH = 1400
         const val WRAPPED_WIDTH = 1100
         const val PHONE_WIDTH = 700
         const val EDIT = "Edit descriptors"

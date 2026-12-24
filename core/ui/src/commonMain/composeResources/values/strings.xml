@@ -312,6 +312,8 @@
     <string name="rubric_wizard_descriptors_help_phone_level">Tap a criterion to write what each level means for it. Empty ones are fine: grading then shows the level’s name.</string>
     <string name="rubric_wizard_descriptors_help_desktop_grade">One row per criterion, one column per grade. Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the scale’s name.</string>
     <string name="rubric_wizard_descriptors_help_desktop_level">One row per criterion, one column per level. Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the level’s name.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_grade">Click a criterion to write what each grade means for it. Empty ones are fine: grading then shows the scale’s name.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_level">Click a criterion to write what each level means for it. Empty ones are fine: grading then shows the level’s name.</string>
     <string name="rubric_wizard_review_title">Review</string>
     <string name="rubric_wizard_review_subject_line">%1$s · %2$s</string>
     <string name="rubric_wizard_review_structure">%1$s · %2$s</string>

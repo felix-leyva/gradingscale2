@@ -70,15 +70,13 @@ class NavigationLayoutTest {
         assertEquals(300.dp, contentWidth(NavigationLayout.LowNarrowRail, 360.dp, showsParts = true))
     }
 
-    /** With two rails a list turns into its desktop layout 40 dp later than beside one of 80 dp. */
     @Test
-    fun desktopLayout_startsAt960InALowWindowWithParts() {
-        fun layout(window: Dp) =
-            AdaptiveLayout.forContentWidth(
-                NavigationLayout.forWindow(window, height = 479.dp).contentWidth(window, 0.dp, showsParts = true),
-            )
-        assertEquals(AdaptiveLayout.Phone, layout(959.dp))
-        assertEquals(AdaptiveLayout.Desktop, layout(960.dp))
+    fun desktopLayout_startsAt920_butNeverInALowWindow() {
+        fun layout(window: Dp, height: Dp) =
+            AdaptiveLayout.of(NavigationLayout.forWindow(window, height).contentWidth(window, 0.dp, showsParts = true), height)
+        assertEquals(AdaptiveLayout.Phone, layout(919.dp, height = 480.dp))
+        assertEquals(AdaptiveLayout.Desktop, layout(920.dp, height = 480.dp))
+        listOf(960.dp, 1280.dp, 2560.dp).forEach { assertEquals(AdaptiveLayout.Phone, layout(it, height = 479.dp), "$it") }
     }
 
     @Test
@@ -90,7 +88,6 @@ class NavigationLayoutTest {
     @Test
     fun contentWidth_isUnspecifiedWithoutARail() {
         assertEquals(Dp.Unspecified, NavigationLayout.BottomBar.contentWidth(windowWidth = 360.dp, sideInsets = 48.dp, showsParts = true))
-        assertEquals(Dp.Unspecified, NavigationLayout.None.contentWidth(windowWidth = 1280.dp, sideInsets = 0.dp, showsParts = true))
     }
 
     @Test

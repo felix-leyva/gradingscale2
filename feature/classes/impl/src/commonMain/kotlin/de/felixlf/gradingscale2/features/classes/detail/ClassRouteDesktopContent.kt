@@ -11,10 +11,9 @@ import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 
 /**
- * A pushed ClassRoute at desktop width. This is the normal case in windows of 840 to 919 dp: beside the rail the
- * list has the phone layout and pushes the class, and without the rail the class has room for the desktop layout.
- * It also appears when a narrower window was widened. The rail is hidden on deeper routes, so the Back in the title
- * is the route's only way back, also when the class is missing. The list's pane (ClassPane, board 61) has no Back.
+ * A pushed ClassRoute at desktop width: it was opened in a narrower window that was then widened. It is a screen above
+ * the list and not its pane, so its title has a Back, also when the class is missing. The list's pane (ClassPane, board
+ * 61) has none.
  */
 @Composable
 internal fun ClassRouteDesktopContent(

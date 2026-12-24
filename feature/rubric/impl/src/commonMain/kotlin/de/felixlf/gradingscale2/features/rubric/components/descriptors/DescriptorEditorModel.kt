@@ -18,7 +18,7 @@ internal data class DescriptorEditorModel(
     val cellTotal: Int = leaves.size * columns.size
 
     /** > 7 levels → fixed-width cells + horizontal scroll (design: editor, grading and wizard all switch at 7). */
-    val scrollsHorizontally: Boolean = columns.size > MAX_FILL_COLUMNS
+    val scrollsHorizontally: Boolean = scrollsHorizontally(columns.size)
 
     /** > 8 levels → 10 dp bars instead of 18 dp, so 16 levels (16×10 + 15×3 = 205 dp) fit a phone row (RubricTree). */
     val usesCompactBars: Boolean = columns.size > MAX_WIDE_BAR_LEVELS
@@ -35,8 +35,10 @@ internal data class DescriptorEditorModel(
         return if (index < 0) null else leafOrder[(index + 1) % leafOrder.size]
     }
 
-    private companion object {
-        const val MAX_FILL_COLUMNS = 7
-        const val MAX_WIDE_BAR_LEVELS = 8
+    companion object {
+        private const val MAX_FILL_COLUMNS = 7
+        private const val MAX_WIDE_BAR_LEVELS = 8
+
+        fun scrollsHorizontally(levelCount: Int): Boolean = levelCount > MAX_FILL_COLUMNS
     }
 }

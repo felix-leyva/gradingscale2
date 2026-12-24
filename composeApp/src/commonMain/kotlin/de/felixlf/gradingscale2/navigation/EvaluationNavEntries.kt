@@ -15,12 +15,12 @@ import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
 /*
- * The evaluation entries (#21), out of MainNavHost to keep it near the ~140-line target. The callbacks are plain open
- * calls: onOpenEvaluation also answers the async Created event, which a resumed guard could drop, so the screens guard
- * their taps themselves. All three screens render the app's single snackbar host in their own Scaffold (above the FAB,
- * the phone footer and the grading result bar), so their entries show none. onBack also answers "deleted", so a screen
- * always closes its own route. The windows of the classes feature come in here, so that the two features do not depend on
- * each other.
+ * The evaluation entries (#21), out of MainNavHost to keep it near the ~140-line target. The callbacks only check
+ * that their screen is still on top ([whileOnTop]): onOpenEvaluation also answers the async Created event, which a resumed
+ * guard could drop, so the screens guard their taps themselves. All three screens render the app's single snackbar host in
+ * their own Scaffold (above the FAB, the phone footer and the grading result bar), so their entries show none. onBack also
+ * answers "deleted", so a screen always closes its own route. The windows of the classes feature come in here, so that the
+ * two features do not depend on each other.
  */
 
 @Composable
@@ -30,11 +30,13 @@ internal fun EvaluationListNavEntry(appNavController: AppNavController) {
     PersistentScaffold(snackbarHost = {}) {
         entry(
             Modifier.padding(it),
-            { evaluationId -> appNavController.open(EvaluationRoute(evaluationId)) },
-            appNavController::openGrading,
+            { evaluationId -> appNavController.whileOnTop(RubricPart.Evaluations) { open(EvaluationRoute(evaluationId)) } },
+            { evaluationId, studentId ->
+                appNavController.whileOnTop(RubricPart.Evaluations) { openGrading(evaluationId, studentId) }
+            },
             appNavController.state.rubrics.isNotEmpty(),
             // Shows what is open in Rubrics instead of a second wizard: open() never closes something there.
-            { appNavController.open(CreateRubricRoute) },
+            { appNavController.whileOnTop(RubricPart.Evaluations) { open(CreateRubricRoute) } },
             { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
         )
     }
@@ -49,7 +51,7 @@ internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNav
             route.evaluationId,
             Modifier.padding(it),
             { appNavController.close(route) },
-            appNavController::openGrading,
+            { evaluationId, studentId -> appNavController.whileOnTop(route) { openGrading(evaluationId, studentId) } },
             { classId, onDismiss -> editClassWindow(classId, onDismiss) },
         )
     }

@@ -30,13 +30,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The ways of a teacher through Rubrics & Classes (#68, plan 1.1: "Is 9a a complete app for a user?"), by taps only, with
+ * The ways of a teacher through Rubrics & Classes (#68), by taps only, with
  * the real screens inside the real bars and rails.
  */
 @OptIn(ExperimentalTestApi::class)
 class CompleteAppPathsTest {
     private val world = EvaluationTestWorld("Anna", "Ben")
-    private val app = NavTestApp(world.modules, showsBars = true)
+    private val app = NavTestApp(world.modules)
     private val evaluation = EvaluationRoute(EVALUATION_ID)
 
     private fun stackOf(part: RubricPart): List<NavKey> = app.controller.state.stackOf(part)
@@ -44,7 +44,7 @@ class CompleteAppPathsTest {
     /** A phone upright, with a rail, a phone on its side, split screen and a desktop. */
     private fun onEveryNavigation(steps: PathSteps.(ComposeUiTest) -> Unit) =
         listOf(400 to 900, 700 to 900, 640 to 360, 360 to 400, 1280 to 800, 1280 to 560).forEach { (width, height) ->
-            NavTestApp(world.modules, showsBars = true).walk(width, height, steps)
+            NavTestApp(world.modules).walk(width, height, steps = steps)
         }
 
     @Test
@@ -78,11 +78,11 @@ class CompleteAppPathsTest {
         tapTab("Rubrics & Classes")
         tapTab("Classes")
         tap(test.onNode(hasText("9b", substring = true) and hasClickAction()))
-        assertNoBars()
+        assertLit(RubricPart.Classes)
 
         tapText(EVALUATION_NAME)
         assertTitle(EVALUATION_NAME)
-        assertNoBars()
+        assertLit(RubricPart.Evaluations)
         assertEquals(listOf<NavKey>(ClassRoute(CLASS_ID)), stackOf(RubricPart.Classes))
 
         tapNamed("Back to evaluations")
@@ -109,11 +109,11 @@ class CompleteAppPathsTest {
     fun `Editor, Start grading, Back, Back is the list, and the editor is still open`() = listOf(400 to 900, 1280 to 800)
         .forEach { (width, height) ->
             world.evaluations.value = mapOf(EVALUATION_ID to EVALUATION_NAME)
-            NavTestApp(world.modules, showsBars = true).walk(width, height) { test ->
+            NavTestApp(world.modules).walk(width, height) { test ->
                 tapTab("Rubrics & Classes")
                 tapTab("Rubrics")
                 tapText("Oral exam")
-                assertNoBars()
+                assertLit(RubricPart.Rubrics)
                 startGradingFromTheEditor(test)
 
                 assertEquals(
@@ -272,7 +272,7 @@ class CompleteAppPathsTest {
         assertEquals(listOf<NavKey>(evaluation), state.evaluations.toList())
         tapText("Start grading")
         assertTitle("Anna")
-        assertNoBars()
+        assertLit(RubricPart.Evaluations)
         tapNamed("Next student")
         assertTitle("Ben")
         tapNamed("Back to $EVALUATION_NAME")

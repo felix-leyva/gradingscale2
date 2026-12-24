@@ -10,8 +10,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -36,6 +39,15 @@ class GradingResultBarTest {
         }
     }
 
+    /** A window of 700 dp has the rail beside the bar. */
+    @Test
+    fun `The width beside the navigation counts, not the window`() {
+        assertEquals(16f, bar(width = 700, grade = "15", contentWidth = 389.dp).percentSize)
+        assertEquals(22f, bar(width = 700, grade = "15", contentWidth = 390.dp).percentSize)
+        assertEquals(14f, bar(width = 700, grade = LONGEST_NAME, contentWidth = 411.dp).gradeSize)
+        assertEquals(45f, bar(width = 839, grade = LONGEST_NAME, contentWidth = 839.dp).gradeSize)
+    }
+
     @Test
     fun `An own grade name is big where it fits and small where it does not`() {
         assertEquals(45f, bar(width = 411, grade = "Very good").gradeSize)
@@ -58,12 +70,18 @@ class GradingResultBarTest {
 
     private data class Bar(val percentSize: Float, val gradeSize: Float, val rows: Int, val isGradeCut: Boolean = false)
 
-    private fun bar(width: Int, percent: String = "88.88", grade: String, fontScale: Float = 1f): Bar {
+    private fun bar(
+        width: Int,
+        percent: String = "88.88",
+        grade: String,
+        fontScale: Float = 1f,
+        contentWidth: Dp = Dp.Unspecified,
+    ): Bar {
         var bar: Bar? = null
         runDesktopComposeUiTest(width = width, height = 300) {
             val result = checkNotNull(GradingPreviewData.anna.result).copy(percentText = percent, gradeBadgeText = grade)
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+                CompositionLocalProvider(LocalDensity provides Density(1f, fontScale), LocalContentWidth provides contentWidth) {
                     AppTheme { GradingResultBar(result, GradingSaveStatus.Saved, onOpen = {}) }
                 }
             }

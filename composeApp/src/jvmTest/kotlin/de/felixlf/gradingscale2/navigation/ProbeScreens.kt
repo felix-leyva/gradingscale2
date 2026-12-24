@@ -44,7 +44,11 @@ internal class ProbeScreens {
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { ImporterScreenEntry { Probe(IMPORTER) } }
-        single { RubricListScreenEntry { _, _, _ -> Probe(RUBRICS) } }
+        single {
+            RubricListScreenEntry { _, onCreateRubric, onOpenRubric ->
+                Probe(RUBRICS, mapOf("onNewRubric" to { _: String -> onCreateRubric() }, "onOpenRubric" to onOpenRubric))
+            }
+        }
         single {
             CreateRubricScreenEntry { _, onClose, onRubricSaved ->
                 Probe(WIZARD, mapOf("onClose" to { _: String -> onClose() }, "onRubricSaved" to onRubricSaved))

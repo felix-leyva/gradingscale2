@@ -2,19 +2,19 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 
 /** Measured at normal text: from 386 dp "88.88% 15" fits beside the labels in full size, with the desktop's wider fonts. */
-private val FULL_SIZE_MIN_WINDOW_WIDTH = 390.dp
+private val FULL_SIZE_MIN_WIDTH = 390.dp
 
-/** In a narrower window: "88.88" + "2" and "88.8" + "15" still fit in full size. */
+/** In less width: "88.88" + "2" and "88.8" + "15" still fit in full size. */
 private const val FULL_SIZE_MAX_CHARS = 6
 
 /** The shipped scales have grades of at most three characters ("G2+"); anything longer is an own name. */
@@ -43,11 +43,11 @@ internal data class GradingResultSizes(
  */
 @Composable
 internal fun gradingResultSizes(result: GradingResultSummary): GradingResultSizes {
-    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val contentWidth = currentContentWidth()
     val full = fullSizes()
     return when {
-        windowWidth < FULL_SIZE_MIN_WINDOW_WIDTH -> narrowSizes(result, full)
-        result.hasOwnGradeName && valuesWidth(result, full) > windowWidth -> full.withSmallGradeName()
+        contentWidth < FULL_SIZE_MIN_WIDTH -> narrowSizes(result, full)
+        result.hasOwnGradeName && valuesWidth(result, full) > contentWidth -> full.withSmallGradeName()
         else -> full
     }
 }

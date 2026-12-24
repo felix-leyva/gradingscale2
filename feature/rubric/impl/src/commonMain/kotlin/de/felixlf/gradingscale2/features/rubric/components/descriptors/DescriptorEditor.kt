@@ -37,6 +37,7 @@ import kotlinx.collections.immutable.ImmutableList
  * focuses the level's field; desktop: switches to editing, brings the cell into view in both scroll directions and
  * focuses it. [onFocusRequestHandled] is called after focusing, so the host clears its one-shot request; an unknown cell
  * (criterion or level gone) requests no focus but still reports handled, so the host's request can never stick.
+ * [layout] comes from [descriptorLayout]: a desktop screen can also be too narrow for the table.
  * [widths] lets the wizard pass DescriptorTableWidths.Wizard.
  */
 @Composable

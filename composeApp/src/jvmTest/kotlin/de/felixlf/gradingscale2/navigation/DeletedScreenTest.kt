@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class DeletedScreenTest {
     private val world = EvaluationTestWorld("Anna", "Ben")
-    private var app = NavTestApp(world.modules, showsBars = true)
+    private var app = NavTestApp(world.modules)
 
     private fun ComposeUiTest.go(change: AppNavController.() -> Unit) = with(app) { navigate(change) }
 
@@ -38,7 +38,7 @@ class DeletedScreenTest {
     }
 
     private fun assertBackLeadsToTheList(part: RubricPart, arrow: String) = listOf(false, true).forEach { usesSystemBack ->
-        app = NavTestApp(world.modules, showsBars = true)
+        app = NavTestApp(world.modules)
         app.walk { test ->
             test.openEveryPart(last = part)
             if (part == RubricPart.Rubrics) with(app) { test.endProcessAndReopen() }

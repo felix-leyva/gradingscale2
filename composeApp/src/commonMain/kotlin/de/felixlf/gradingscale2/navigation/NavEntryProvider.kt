@@ -77,12 +77,12 @@ private fun RubricPartNavEntry(part: RubricPart, appNavController: AppNavControl
 @Composable
 private fun RubricsNavEntry(appNavController: AppNavController) {
     val rubricListEntry = koinInject<RubricListScreenEntry>()
-    val onCreateRubric = dropUnlessResumed { appNavController.open(CreateRubricRoute) }
+    val onCreateRubric = dropUnlessResumed { appNavController.whileOnTop(RubricPart.Rubrics) { open(CreateRubricRoute) } }
     val lifecycleOwner = LocalLifecycleOwner.current
     val onOpenRubric: (String) -> Unit = { rubricId ->
         // Same guard as dropUnlessResumed, which only wraps parameterless callbacks.
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            appNavController.open(EditRubricRoute(rubricId))
+            appNavController.whileOnTop(RubricPart.Rubrics) { open(EditRubricRoute(rubricId)) }
         }
     }
     PersistentScaffold { rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric) }
@@ -116,10 +116,8 @@ private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavC
             { appNavController.close(route) },
             { rubricId -> appNavController.replace(route, EditRubricRoute(rubricId)) },
             { evaluationId, studentId ->
-                if (studentId == null) {
-                    appNavController.open(EvaluationRoute(evaluationId))
-                } else {
-                    appNavController.openGrading(evaluationId, studentId)
+                appNavController.whileOnTop(route) {
+                    if (studentId == null) open(EvaluationRoute(evaluationId)) else openGrading(evaluationId, studentId)
                 }
             },
             { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },

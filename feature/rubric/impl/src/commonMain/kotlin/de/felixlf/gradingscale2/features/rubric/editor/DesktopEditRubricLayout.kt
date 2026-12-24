@@ -32,18 +32,21 @@ import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeState
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditor
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableMode
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableWidths
+import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorsIntro
+import de.felixlf.gradingscale2.features.rubric.components.descriptors.descriptorLayout
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.GAP
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.PADDING
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricDesktopLayoutMode.Companion.STRUCTURE_WIDTH
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Desktop editor (≥ 840 dp; screens 7, 10, 47): header with the actions, the in-use banner across the full width, the
- * 440 dp structure pane (basics + tree) and #17's descriptor editor. [mode] TwoPane puts them side by side; Wrapped
- * (840–1151 dp) stacks them in one LazyColumn, the descriptor pane bounded to the viewport (it scrolls itself).
- * The app's single snackbar host sits bottom-start with a 24 dp inset.
+ * Desktop editor (≥ 840 dp, but never in a window lower than 480 dp; screens 7, 10, 47): header with the actions, the
+ * in-use banner across the full width, the 440 dp structure pane (basics + tree) and #17's descriptor editor. [mode]
+ * TwoPane puts them side by side; Wrapped (840–1151 dp) stacks them in one LazyColumn, the descriptor pane bounded to the
+ * viewport (it scrolls itself). The app's single snackbar host sits bottom-start with a 24 dp inset.
  */
 @Composable
 internal fun DesktopEditRubricLayout(
@@ -73,7 +76,7 @@ internal fun DesktopEditRubricLayout(
                     StructurePane(uiState, isScalePickerOpen, callbacks, snackbarHostState, treeState, paneModifier)
                 }
                 val descriptors: @Composable (Modifier) -> Unit = { paneModifier ->
-                    DescriptorPane(uiState, isEditingDescriptors, callbacks, paneModifier)
+                    DescriptorPane(uiState, mode, isEditingDescriptors, callbacks, paneModifier)
                 }
                 when {
                     uiState.isMissing -> Text(
@@ -139,20 +142,38 @@ private fun StructurePane(
 @Composable
 private fun DescriptorPane(
     uiState: EditRubricUIState,
+    mode: EditRubricDesktopLayoutMode,
     isEditing: Boolean,
     callbacks: EditRubricCallbacks,
     modifier: Modifier,
 ) {
-    DescriptorEditor(
-        criteria = uiState.criteria,
-        levels = uiState.levels,
-        descriptors = uiState.descriptors,
-        isEditing = isEditing,
-        onEditingChange = callbacks.onEditingDescriptorsChange,
-        onDescriptorChange = { callbacks.onCommand(EditRubricCommand.EditDescriptor(it)) },
-        modifier = modifier,
-        tableMode = DescriptorTableMode.EditorToggle,
-        layout = CriteriaTreeLayout.Desktop,
-        widths = DescriptorTableWidths.Editor,
+    val widths = DescriptorTableWidths.Editor
+    val layout = descriptorLayout(
+        screenLayout = CriteriaTreeLayout.Desktop,
+        width = mode.descriptorWidth(currentContentWidth()),
+        levelCount = uiState.levels.size,
+        widths = widths,
     )
+    val editor: @Composable (Modifier) -> Unit = { editorModifier ->
+        DescriptorEditor(
+            criteria = uiState.criteria,
+            levels = uiState.levels,
+            descriptors = uiState.descriptors,
+            isEditing = isEditing,
+            onEditingChange = callbacks.onEditingDescriptorsChange,
+            onDescriptorChange = { callbacks.onCommand(EditRubricCommand.EditDescriptor(it)) },
+            modifier = editorModifier,
+            tableMode = DescriptorTableMode.EditorToggle,
+            layout = layout,
+            widths = widths,
+        )
+    }
+    if (layout == CriteriaTreeLayout.Desktop) {
+        editor(modifier)
+    } else {
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            DescriptorsIntro(isTable = false, isDesktop = true, isGradeMode = uiState.isGradeMode)
+            editor(Modifier.weight(1f, fill = false))
+        }
+    }
 }

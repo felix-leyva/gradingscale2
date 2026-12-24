@@ -67,14 +67,14 @@ class EvaluationViewportTest {
         }
     }
 
-    /** A wide low window has the button in the title: a usual name must not be cut there, nor the title of the evaluation. */
+    /** A large phone on its side: a usual name must not be cut, nor the title of the evaluation. */
     @Test
     fun `In a wide low window at 200 percent text the button shows a usual name`() =
         listOf("Emre Yilmaz", "Christopher Weissmann").forEach { name ->
             val state = usualNames.copy(
                 students = usualNames.students.map { if (it.studentId == "s6") it.copy(name = name) else it }.toImmutableList(),
             )
-            runPage(width = 1000, height = 400, contentHeight = 352, CriteriaTreeLayout.Desktop, fontScale = 2f, state) {
+            runPage(width = 1000, height = 400, contentHeight = 352, fontScale = 2f, state) {
                 assertFalse(isCut(hasText("Continue with $name")), name)
                 assertFalse(isCut(hasText("Term 1 oral") and isHeading()), "title beside $name")
             }
@@ -85,9 +85,8 @@ class EvaluationViewportTest {
         840 to 312,
         1000 to 352,
     ).forEach { (width, height) ->
-        runPage(width, height = 400, contentHeight = height, CriteriaTreeLayout.Desktop, fontScale = 2f, longNames) {
+        runPage(width, height = 400, contentHeight = height, fontScale = 2f, longNames) {
             assertTrue(listBounds().height >= 160.dp, "$width x $height: ${listBounds()}")
-            assertEquals(height.dp, listBounds().bottom, "no button below the list")
         }
     }
 
@@ -128,7 +127,7 @@ class EvaluationViewportTest {
 
     private fun runPage(window: GradingTestWindow, fontScale: Float, uiState: EvaluationUIState, block: ComposeUiTest.() -> Unit) =
         runDesktopComposeUiTest(width = window.windowWidth, height = window.windowHeight) {
-            setContent { Page(window.contentWidth, window.contentHeight, CriteriaTreeLayout.Phone, fontScale, uiState) }
+            setContent { Page(window.contentWidth, window.contentHeight, fontScale, uiState) }
             waitForIdle()
             block()
         }
@@ -137,22 +136,21 @@ class EvaluationViewportTest {
         width: Int,
         height: Int,
         contentHeight: Int,
-        layout: CriteriaTreeLayout,
         fontScale: Float,
         uiState: EvaluationUIState,
         block: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = width, height = height) {
-        setContent { Page(width, contentHeight, layout, fontScale, uiState) }
+        setContent { Page(width, contentHeight, fontScale, uiState) }
         waitForIdle()
         block()
     }
 
     @Composable
-    private fun Page(width: Int, height: Int, layout: CriteriaTreeLayout, fontScale: Float, uiState: EvaluationUIState) =
+    private fun Page(width: Int, height: Int, fontScale: Float, uiState: EvaluationUIState) =
         CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
             AppTheme {
                 Box(Modifier.size(width.dp, height.dp)) {
-                    EvaluationContent(uiState, layout, EvaluationCallbacks(), remember { SnackbarHostState() })
+                    EvaluationContent(uiState, CriteriaTreeLayout.Phone, EvaluationCallbacks(), remember { SnackbarHostState() })
                 }
             }
         }

@@ -5,7 +5,9 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
@@ -27,13 +29,17 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassEvaluation
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
@@ -58,13 +64,17 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
+import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -95,8 +105,23 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     )
     val gradeScales = MutableStateFlow<ImmutableList<GradeScale>>(persistentListOf(TestGradeScales.second, TestGradeScales.first))
 
-    /** What the editor wrote, in order. */
+    /** What the editor tried to write, in order, also when it failed. */
     val savedRubrics = mutableListOf<Rubric>()
+
+    /** What the wizard stored, in order. */
+    val createdRubrics = mutableListOf<Rubric>()
+
+    /** Of rubrics and grades. */
+    var failsToSave = false
+
+    /** The write of a rubric waits for it: a slow phone. */
+    var slowSave: CompletableDeferred<Unit>? = null
+    val grades = MutableStateFlow<List<CriterionGrade>>(emptyList())
+
+    val snackbarHostState = SnackbarHostState()
+
+    /** The scale that was looked at last in Grades List. */
+    var lastSelectedScaleId: String? = null
 
     /** Name by id, in the order of creation; all of them are for [schoolClass]. */
     val evaluations = MutableStateFlow(mapOf(EVALUATION_ID to EVALUATION_NAME))
@@ -119,23 +144,24 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
 
     private fun membersOf(stored: SchoolClass) = students.filter { it.id in stored.studentIds }
 
-    private fun resultsOf(evaluation: Evaluation, rubric: Rubric, gradeScale: GradeScale) = EvaluationResults(
+    private fun resultsOf(evaluation: Evaluation, rubric: Rubric, gradeScale: GradeScale, grades: List<CriterionGrade>) = EvaluationResults(
         evaluation = evaluation,
         rubric = rubric,
         gradeScale = gradeScale,
-        studentResults = evaluation.students.map {
-            StudentEvaluationResult(it.student, persistentListOf(), RubricCalculator.calculate(rubric, gradeScale, persistentListOf()))
+        studentResults = evaluation.students.map { (student) ->
+            val studentGrades = grades.filter { it.evaluationId == evaluation.id && it.studentId == student.id }.toImmutableList()
+            StudentEvaluationResult(student, studentGrades, RubricCalculator.calculate(rubric, gradeScale, studentGrades))
         }.toImmutableList(),
     )
 
     private fun rubric(id: String): Flow<Rubric?> = rubrics.map { stored -> stored.firstOrNull { it.id == id } }
 
     private fun results(evaluationId: String): Flow<EvaluationResults?> =
-        combine(storedEvaluations, rubrics, gradeScales) { evaluations, rubrics, scales ->
+        combine(storedEvaluations, rubrics, gradeScales, grades) { evaluations, rubrics, scales, grades ->
             val evaluation = evaluations.firstOrNull { it.id == evaluationId }
             val rubric = rubrics.firstOrNull { it.id == evaluation?.rubricId }
             val scale = scales.firstOrNull { it.id == rubric?.gradeScaleId }
-            if (evaluation == null || rubric == null || scale == null) null else resultsOf(evaluation, rubric, scale)
+            if (evaluation == null || rubric == null || scale == null) null else resultsOf(evaluation, rubric, scale, grades)
         }
 
     private val classDetails = combine(schoolClass, storedEvaluations, isClassDeleted) { stored, evaluations, isDeleted ->
@@ -171,22 +197,55 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         return Some(NEW_EVALUATION_ID)
     }
 
-    private fun save(rubric: Rubric): Option<EditedRubricSave> {
+    private suspend fun save(rubric: Rubric): Option<EditedRubricSave> {
         savedRubrics += rubric
+        slowSave?.await()
+        if (failsToSave) return None
         rubrics.update { stored -> stored.map { if (it.id == rubric.id) rubric else it }.toImmutableList() }
         return Some(EditedRubricSave(removed = persistentListOf(), notRestored = persistentListOf()))
     }
 
+    private suspend fun create(rubric: Rubric): Option<String> {
+        createdRubrics += rubric
+        slowSave?.await()
+        if (failsToSave) return None
+        rubrics.update { (it + rubric.copy(id = NEW_RUBRIC_ID)).toImmutableList() }
+        return Some(NEW_RUBRIC_ID)
+    }
+
+    private fun grade(grade: CriterionGrade): Option<Unit> {
+        if (failsToSave) return None
+        return Some(grades.update { stored -> stored.filterNot { it.isFor(grade) } + grade })
+    }
+
+    private fun CriterionGrade.isFor(other: CriterionGrade) =
+        evaluationId == other.evaluationId && studentId == other.studentId && criterionId == other.criterionId
+
     private val storedData = module {
-        single { SnackbarHostState() }
+        single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
         single { GradeScalesScreenEntry {} }
+        single { CalculatorScreenEntry {} }
+        single { WeightedCalculatorScreenEntry {} }
+        single { ImporterScreenEntry {} }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }
 
         single { GetClassUseCase { classDetails } }
         single { GetClassesUseCase { classes } }
-        single { GetStudentsUseCase { flowOf(persistentListOf()) } }
+        single {
+            GetStudentsUseCase {
+                flowOf(
+                    students.map {
+                        StudentWithClasses(it, persistentListOf(ClassRef(CLASS_ID, schoolClass.value.name, archived = false)))
+                    }.toImmutableList(),
+                )
+            }
+        }
+        single { GetStudentDetailsUseCase { flowOf(null) } }
+        single { RenameStudentUseCase { _, _ -> None } }
+        single { DeleteStudentUseCase { _, _ -> error("not used") } }
+        single { RestoreStudentUseCase { None } }
         single { RenameClassUseCase { _, name -> Some(schoolClass.update { it.copy(name = name) }) } }
         single { AddClassMembersUseCase { _, _, _ -> None } }
         single { UndoAddClassMembersUseCase { None } }
@@ -203,7 +262,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetRubricUseCase(::rubric) }
         single { GetRubricsUseCase { rubrics } }
         single { GetAllGradeScalesUseCase { gradeScales } }
-        single { GetLastSelectedGradeScaleIdUseCase { null } }
+        single { GetLastSelectedGradeScaleIdUseCase { lastSelectedScaleId } }
         single {
             GetRubricUsageUseCase {
                 evaluations.map { RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = it.size) }
@@ -212,11 +271,11 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetCriteriaGradeCountUseCase { flowOf(CriterionGradeCount(0, 0, 0)) } }
         single { SaveEditedRubricUseCase { rubric, _ -> save(rubric) } }
         single { DuplicateRubricUseCase { _, _ -> None } }
-        single { UpsertRubricUseCase { _, _ -> None } }
+        single { UpsertRubricUseCase { rubric, _ -> create(rubric) } }
         single { UpsertEvaluationUseCase { create(it) } }
         single { RenameEvaluationUseCase { _, _ -> None } }
         single { DeleteEvaluationUseCase { id -> Some(evaluations.update { it - id }) } }
-        single { SetCriterionGradeUseCase { None } }
+        single { SetCriterionGradeUseCase(::grade) }
         single { ClearCriterionGradeUseCase { _, _, _ -> None } }
         single { GetGradingAutoAdvanceUseCase { flowOf(true) } }
         single { SetGradingAutoAdvanceUseCase { Some(Unit) } }
@@ -228,6 +287,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
 
     companion object {
         const val RUBRIC_ID = "r1"
+        const val NEW_RUBRIC_ID = "r2"
         const val CLASS_ID = "c1"
         const val EVALUATION_ID = "e1"
         const val NEW_EVALUATION_ID = "e2"

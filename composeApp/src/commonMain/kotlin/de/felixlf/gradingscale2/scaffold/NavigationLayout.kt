@@ -13,7 +13,6 @@ internal enum class NavigationLayout(
     val partsRailWidth: Dp? = null,
     val showsRailLabels: Boolean = false,
 ) {
-    None(railWidth = null),
     BottomBar(railWidth = null),
 
     /** A phone on its side: labels do not fit the height, and neither do the main tabs together with the parts. */

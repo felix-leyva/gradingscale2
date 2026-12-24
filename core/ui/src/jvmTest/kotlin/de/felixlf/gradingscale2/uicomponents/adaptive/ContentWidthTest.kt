@@ -30,11 +30,20 @@ class ContentWidthTest {
         assertEquals(Measured(840.dp, AdaptiveLayout.Desktop), measure(windowWidth = 840, provided = Dp.Unspecified))
     }
 
+    /** A large phone on its side, and a desktop window made very low. */
+    @Test
+    fun `A window lower than 480 dp has the phone layout at any width`() {
+        listOf(840, 997, 2560).forEach { width ->
+            assertEquals(AdaptiveLayout.Phone, measure(width, provided = null, windowHeight = 479).layout, "$width")
+            assertEquals(AdaptiveLayout.Desktop, measure(width, provided = null, windowHeight = 480).layout, "$width")
+        }
+    }
+
     @OptIn(ExperimentalTestApi::class)
-    private fun measure(windowWidth: Int, provided: Dp?): Measured {
+    private fun measure(windowWidth: Int, provided: Dp?, windowHeight: Int = 800): Measured {
         val windowInfo = object : WindowInfo {
             override val isWindowFocused = true
-            override val containerSize = IntSize(windowWidth, 800)
+            override val containerSize = IntSize(windowWidth, windowHeight)
         }
         var measured: Measured? = null
         runDesktopComposeUiTest(width = 1280, height = 800) {

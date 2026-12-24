@@ -37,8 +37,8 @@ private const val CONTEXT_KEY = "context"
  * Stateless evaluation screen (no board; header and footer follow the editor, rows follow boards 03 / 06).
  * Its own Scaffold puts the app's single snackbar host above the phone footer with the grading button; on desktop the button
  * moves into the header, like "Use for an evaluation" on board 07. [showsSnackbars] is off while a window shows them.
- * With large text on a phone and in every low window, title and button shrink, and what the title leaves out is the first
- * item of the list: long names would leave no room for the students.
+ * On a phone with large text or on its side, title and button shrink, and what the title leaves out is the first item of
+ * the list: long names would leave no room for the students.
  */
 @Composable
 internal fun EvaluationContent(
@@ -51,8 +51,7 @@ internal fun EvaluationContent(
 ) {
     val showsBody = !uiState.isLoading && !uiState.isMissing
     val isDesktop = layout == CriteriaTreeLayout.Desktop
-    val phoneForm = currentPhoneForm()
-    val form = if (isDesktop && phoneForm != PhoneForm.CompactLow) PhoneForm.Normal else phoneForm
+    val form = if (isDesktop) PhoneForm.Normal else currentPhoneForm()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = { EvaluationHeader(uiState, layout, showsBody, callbacks, form) },
