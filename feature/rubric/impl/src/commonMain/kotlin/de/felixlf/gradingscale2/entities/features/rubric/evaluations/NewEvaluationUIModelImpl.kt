@@ -3,10 +3,13 @@ package de.felixlf.gradingscale2.entities.features.rubric.evaluations
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_create_failed
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlockerRule
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.NameOrder
 import de.felixlf.gradingscale2.entities.rubric.RosterOrder
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassSummary
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
@@ -44,6 +47,7 @@ internal class NewEvaluationUIModelImpl(
     override val scope: CoroutineScope,
     private val getRubric: GetRubricUseCase,
     private val getRubrics: GetRubricsUseCase,
+    private val getAllGradeScales: GetAllGradeScalesUseCase,
     private val getClasses: GetClassesUseCase,
     private val upsertEvaluation: UpsertEvaluationUseCase,
     private val getEvaluation: GetEvaluationUseCase,
@@ -69,13 +73,20 @@ internal class NewEvaluationUIModelImpl(
     }
 
     private fun observeRubrics(fixedRubricId: String?): Flow<NewEvaluationUIState> = if (fixedRubricId == null) {
-        getRubrics().map { NewEvaluationUIState(isLoading = false, isRubricFixed = false, rubricOptions = savedOptions(it)) }
+        combine(getRubrics(), getAllGradeScales(), ::freeChoiceOf)
     } else {
         getRubric(fixedRubricId).map { NewEvaluationUIState(isLoading = false, fixedRubric = it?.let(::optionOf)) }
     }
 
-    private fun savedOptions(rubrics: ImmutableList<Rubric>): ImmutableList<EvaluationRubricOption> =
-        rubrics.filterNot { it.isDraft }.sortedWith(compareBy(NameOrder) { it.name }).map(::optionOf).toImmutableList()
+    private fun freeChoiceOf(rubrics: ImmutableList<Rubric>, gradeScales: ImmutableList<GradeScale>) = NewEvaluationUIState(
+        isLoading = false,
+        isRubricFixed = false,
+        rubricOptions = rubrics.filter { EvaluationBlockerRule.isUsable(it, gradeScales) }
+            .sortedWith(compareBy(NameOrder) { it.name })
+            .map(::optionOf)
+            .toImmutableList(),
+        hasSavedRubrics = rubrics.any { !it.isDraft },
+    )
 
     private fun optionOf(rubric: Rubric) = EvaluationRubricOption(rubricId = rubric.id, name = rubric.name, subject = rubric.subject)
 
@@ -98,7 +109,7 @@ internal class NewEvaluationUIModelImpl(
                 upsertEvaluation(Evaluation(id = "", rubricId = rubricId, name = command.name.trim(), classId = command.classId))
             }.getOrElse { null }
             if (createdId != null) {
-                events.send(NewEvaluationUIEvent.Created(createdId, command.classId, firstStudentId = firstStudentIdOf(createdId)))
+                events.send(NewEvaluationUIEvent.Created(createdId, firstStudentIdOf(createdId)))
             } else {
                 launchCreateFailedSnackbar()
             }

@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 class NavSavedStateConfigurationTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
 
-    /** Array polymorphism, because the `Destinations` enum cannot carry a JSON class discriminator. */
+    /** Array polymorphism, because an enum cannot carry a JSON class discriminator. */
     private val json = Json {
         serializersModule = navSavedStateConfiguration.serializersModule
         useArrayPolymorphism = true
@@ -28,12 +28,12 @@ class NavSavedStateConfigurationTest {
     fun navSavedState_roundTripsClassRoutes() {
         assertEquals(ClassRoute("9b"), roundTrip(ClassRoute("9b")))
         assertEquals(AllStudentsRoute, roundTrip(AllStudentsRoute))
-        assertEquals(Destinations.Classes, roundTrip(Destinations.Classes))
+        assertEquals(RubricPart.Classes, roundTrip(RubricPart.Classes))
     }
 
     @Test
     fun navSavedState_existingRoutesStillRoundTrip() {
         assertEquals(EvaluationRoute("e1"), roundTrip(EvaluationRoute("e1")))
-        assertEquals(Destinations.Rubrics, roundTrip(Destinations.Rubrics))
+        assertEquals(Destinations.RubricsAndClasses, roundTrip(Destinations.RubricsAndClasses))
     }
 }

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Pure-Kotlin UIModel of the Classes tab. Command handlers read [stored] and [local], never uiState, which lags one
+ * Pure-Kotlin UIModel of the list of classes. Command handlers read [stored] and [local], never uiState, which lags one
  * combine behind (and stays at its initial value without a subscriber).
  */
 internal class ClassesUIModelImpl(

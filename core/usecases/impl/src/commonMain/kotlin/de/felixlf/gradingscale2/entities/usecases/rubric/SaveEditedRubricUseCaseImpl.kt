@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Reads the grades that the write is about to prune, writes, then restores grade by grade. The reads and the write are
- * separate transactions: a grade added in between would be pruned without being returned. Inside one editor session
- * no grade can be entered yet (grading is #22), which must revisit this if grading and editing run side by side.
+ * separate transactions: a grade added in between would be pruned without being returned. The editor stays open
+ * while the teacher is grading, but hiding it saves at once, so only a grade added within that one write could be lost.
  */
 internal class SaveEditedRubricUseCaseImpl(
     private val rubricRepository: RubricRepository,

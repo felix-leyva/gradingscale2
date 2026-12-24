@@ -27,7 +27,6 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_evaluations_heading
 import de.felixlf.gradingscale2.core.ui.resources.classes_evaluations_none
 import de.felixlf.gradingscale2.core.ui.resources.classes_evaluations_note_unused
-import de.felixlf.gradingscale2.core.ui.resources.classes_evaluations_note_unused_desktop
 import de.felixlf.gradingscale2.core.ui.resources.classes_evaluations_note_used
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
@@ -57,7 +56,6 @@ internal fun LazyListScope.evaluationsCardItems(uiState: ClassUIState, onOpenEva
     item(key = "evaluations-note", contentType = "note") {
         EvaluationsNote(
             uiState = uiState,
-            isDesktop = false,
             modifier = Modifier.fillMaxWidth().outerSegment(SegmentPosition.Bottom).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
     }
@@ -93,7 +91,7 @@ internal fun EvaluationsCard(uiState: ClassUIState, onOpenEvaluation: (evaluatio
             )
         }
         uiState.evaluations.forEach { item -> EvaluationRow(item = item, onOpen = { onOpenEvaluation(item.evaluationId) }) }
-        EvaluationsNote(uiState = uiState, isDesktop = true, modifier = Modifier.padding(horizontal = 8.dp))
+        EvaluationsNote(uiState = uiState, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -102,11 +100,11 @@ private fun evaluationCount(uiState: ClassUIState): String =
     if (uiState.isUsed) uiState.evaluationCount.toString() else stringResource(Res.string.classes_evaluations_none)
 
 @Composable
-private fun EvaluationsNote(uiState: ClassUIState, isDesktop: Boolean, modifier: Modifier = Modifier) {
-    val text = when {
-        uiState.isUsed -> stringResource(Res.string.classes_evaluations_note_used, nameOrMissing(uiState.name))
-        isDesktop -> stringResource(Res.string.classes_evaluations_note_unused_desktop)
-        else -> stringResource(Res.string.classes_evaluations_note_unused)
+private fun EvaluationsNote(uiState: ClassUIState, modifier: Modifier = Modifier) {
+    val text = if (uiState.isUsed) {
+        stringResource(Res.string.classes_evaluations_note_used, nameOrMissing(uiState.name))
+    } else {
+        stringResource(Res.string.classes_evaluations_note_unused)
     }
     Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }

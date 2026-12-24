@@ -74,6 +74,7 @@ private fun NameAndProgress(item: EvaluationListItem, modifier: Modifier = Modif
             // "0 of 7 students done" would only repeat the title of the group.
             text = evaluationSubtitle(
                 className = item.className,
+                rubricName = item.rubricName,
                 studentCount = item.studentCount,
                 doneCount = item.doneCount.takeIf { item.group != EvaluationGroup.NotStarted },
             ),

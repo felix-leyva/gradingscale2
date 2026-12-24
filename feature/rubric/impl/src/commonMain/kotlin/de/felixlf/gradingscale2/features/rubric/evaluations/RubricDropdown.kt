@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_choose_rubric
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_no_rubrics
+import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_no_usable_rubrics
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_rubric_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_rubric_option
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationRubricOption
@@ -29,6 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RubricDropdown(
     options: ImmutableList<EvaluationRubricOption>,
+    hasSavedRubrics: Boolean,
     selectedRubricId: String?,
     isExpanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
@@ -40,7 +42,7 @@ internal fun RubricDropdown(
         label = stringResource(Res.string.rubric_evaluation_rubric_label),
         value = selected?.let { rubricOptionText(it) },
         placeholder = stringResource(Res.string.rubric_evaluation_choose_rubric),
-        supportingText = if (options.isEmpty()) stringResource(Res.string.rubric_evaluation_no_rubrics) else null,
+        supportingText = if (options.isEmpty()) noOptionsText(hasSavedRubrics) else null,
         isExpanded = isExpanded && options.isNotEmpty(),
         onExpandedChange = onExpandedChange,
         modifier = modifier,
@@ -55,6 +57,10 @@ internal fun RubricDropdown(
         )
     }
 }
+
+@Composable
+private fun noOptionsText(hasSavedRubrics: Boolean): String =
+    stringResource(if (hasSavedRubrics) Res.string.rubric_evaluation_no_usable_rubrics else Res.string.rubric_evaluation_no_rubrics)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,9 +90,11 @@ private fun RubricDropdownPreview(darkTheme: Boolean) = AppTheme(darkTheme = dar
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(modifier = Modifier.padding(24.dp)) {
             listOf(null, NewEvaluationPreviewData.rubrics.first().rubricId).forEach { selectedRubricId ->
-                RubricDropdown(NewEvaluationPreviewData.rubrics, selectedRubricId, isExpanded = false, onExpandedChange = {}, onSelect = {})
+                RubricDropdown(NewEvaluationPreviewData.rubrics, true, selectedRubricId, isExpanded = false, {}, onSelect = {})
             }
-            RubricDropdown(persistentListOf(), selectedRubricId = null, isExpanded = false, onExpandedChange = {}, onSelect = {})
+            listOf(false, true).forEach { hasSavedRubrics ->
+                RubricDropdown(persistentListOf(), hasSavedRubrics, selectedRubricId = null, isExpanded = false, {}, onSelect = {})
+            }
             RubricMenuItems(NewEvaluationPreviewData.rubrics, onSelect = {})
         }
     }

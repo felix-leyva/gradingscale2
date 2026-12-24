@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
 import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewOutputResolver
@@ -19,12 +20,12 @@ import kotlin.test.assertTrue
 
 /**
  * Issue #46 OQ-7 evidence: the real phone bottom bar (selected label only, shrink-to-fit) with every destination
- * selected, at 320, 360 and 411 dp and 100–200 % font scale in light, plus 320 dp at every scale in dark.
+ * and part selected, at 320, 360 and 411 dp and 100–200 % font scale in light, plus 320 dp at every scale in dark.
  * Opt-in like every render test: without `PREVIEW_OUTPUT_DIR` it renders nothing.
  */
 class AppNavigationSuiteRenderTest {
 
-    private class BarRender(val selected: Destinations, val darkTheme: Boolean, val config: PreviewRenderConfig)
+    private class BarRender(val place: AppNavState, val darkTheme: Boolean, val config: PreviewRenderConfig)
 
     @Test
     fun renderPhoneBar() {
@@ -35,7 +36,7 @@ class AppNavigationSuiteRenderTest {
             renders.forEach { render ->
                 render(render.config) {
                     AppTheme(darkTheme = render.darkTheme) {
-                        val controller = remember { AppNavControllerImpl(AppNavState.Start.copy(tab = render.selected)) }
+                        val controller = remember { AppNavControllerImpl(render.place) }
                         AppNavigationSuite(controller) {
                             Box(Modifier.fillMaxSize()) { Text("content") }
                         }
@@ -52,14 +53,14 @@ class AppNavigationSuiteRenderTest {
         }
     }
 
-    private fun barRenders(widthDp: Int, darkTheme: Boolean): List<BarRender> = Destinations.entries.flatMap { selected ->
+    private fun barRenders(widthDp: Int, darkTheme: Boolean): List<BarRender> = places.flatMap { place ->
         FONT_SCALES.map { fontScale ->
             val theme = if (darkTheme) "dark" else "light"
             BarRender(
-                selected = selected,
+                place = place,
                 darkTheme = darkTheme,
                 config = PreviewRenderConfig(
-                    filename = "navbar-${selected.name}-${widthDp}dp-${(fontScale * 100).roundToInt()}-$theme.png",
+                    filename = "navbar-${nameOf(place)}-${widthDp}dp-${(fontScale * 100).roundToInt()}-$theme.png",
                     widthDp = widthDp,
                     heightDp = BAR_RENDER_HEIGHT_DP,
                     density = 1.5f,
@@ -68,6 +69,14 @@ class AppNavigationSuiteRenderTest {
             )
         }
     }
+
+    /** Every tab, and every part of the one that has some. */
+    private val places: List<AppNavState> = Destinations.entries.flatMap { tab ->
+        val parts = if (tab == Destinations.RubricsAndClasses) RubricPart.entries else listOf(AppNavState.Start.part)
+        parts.map { AppNavState.Start.copy(tab = tab, part = it) }
+    }
+
+    private fun nameOf(place: AppNavState): String = if (place.tab == Destinations.RubricsAndClasses) place.part.name else place.tab.name
 
     private companion object {
         val FONT_SCALES = listOf(1f, 1.3f, 1.5f, 1.8f, 2f)

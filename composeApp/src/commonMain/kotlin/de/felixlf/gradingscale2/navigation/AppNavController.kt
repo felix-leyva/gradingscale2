@@ -10,45 +10,54 @@ import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 
 /** The only place that changes where the user is. Every change is one new [AppNavState], never a step in between. */
 internal interface AppNavController {
-    /** The whole place, for the host that keeps the screens of every stack alive. */
+    /** The whole place, for the host that keeps the screens of every part alive, and for the lit tab and part. */
     val state: AppNavState
 
-    /** What is on top, for the lit tab and whether the bar shows. */
+    /** What is on top: a main tab, the list of a part, or a route above it. */
     val current: NavKey
 
     /** Never changes a stack: the tab comes back as it was left. */
     fun selectTab(tab: Destinations)
 
+    /** Never changes a stack: a wizard may be open there. Nor the lit tab: that was another tap in the same frame. */
+    fun selectPart(part: RubricPart)
+
     /**
-     * Puts [route] on top of the lit tab. A second call for the [current] one is ignored: two taps in the same frame
-     * both arrive before the screen is left. So is a call while a tab without a stack is lit: the screen that asked for
-     * it is gone.
+     * Shows [route] in the part that owns it ([partOf]) and lights that part, so Back never depends on where the tap
+     * was. It takes the place of what was open there, because each part has one screen above its list. Only in Rubrics
+     * an open screen stays and is just shown: a wizard or editor can hold work that is not finished.
+     *
+     * Does nothing while another main tab is lit: this is then a second tap or a late answer in the frame of the tab
+     * change, and must not pull the user back.
      */
     fun open(route: NavKey)
 
     /**
-     * Opens a student for grading in the lit tab and always puts the evaluation under them, so Back from a student is the
-     * evaluation wherever the tap was.
+     * Opens a student for grading and always puts the evaluation under them, so Back from a student is the evaluation
+     * wherever the tap was (the list, the evaluation, the form for a new one over the editor).
      *
-     * Every link to it is on a screen that has no student above it (the list of evaluations, an evaluation). While a
-     * student is open it does nothing: that is the second tap in the frame of the first one. So the same student is never
-     * opened twice, which would show the one reached with Next instead.
+     * None of these screens is above an open student. So while a student is on top this is the second tap in the frame
+     * of the first one, and does nothing. The same student is therefore never opened twice, which would show the one
+     * reached with Next instead. Like [open] it does nothing while another main tab is lit.
      */
     fun openGrading(evaluationId: String, studentId: String)
 
     /**
      * For late answers ("deleted", "saved as draft"): the screen may be hidden or covered, so it names its own route
-     * instead of "the top one". Does nothing when the route is gone.
+     * instead of "the top one". What is above it goes too: without the evaluation the arrow of its student would lie.
+     * Never changes the lit tab or part. Does nothing when the route is gone.
      */
     fun close(route: NavKey)
 
-    /** Like [close], but puts [newRoute] in its place (wizard → editor after saving, rubric → its duplicate). */
+    /** Puts [newRoute] in the place of [route] (wizard → editor after saving, rubric → its duplicate). Else like [close]. */
     fun replace(route: NavKey, newRoute: NavKey)
 
-    /** One level up in the lit tab, then to Grades List. There it does nothing: the system leaves the app. */
+    /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
 }
 
@@ -66,43 +75,54 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
     override var state: AppNavState by mutableStateOf(initialState)
         private set
 
-    override val current: NavKey get() = state.stackOf(state.tab)?.lastOrNull() ?: state.tab
+    private val isInRubricsAndClasses: Boolean get() = state.tab == Destinations.RubricsAndClasses
+
+    override val current: NavKey
+        get() = if (isInRubricsAndClasses) state.stackOf(state.part).lastOrNull() ?: state.part else state.tab
 
     override fun selectTab(tab: Destinations) {
         state = state.copy(tab = tab)
     }
 
+    override fun selectPart(part: RubricPart) {
+        state = state.copy(part = part)
+    }
+
     override fun open(route: NavKey) {
-        val stack = state.stackOf(state.tab) ?: return
-        if (current != route) state = state.withStack(state.tab, stack.adding(route))
+        val owner = partOf(route) ?: return
+        if (!isInRubricsAndClasses) return
+        val keepsOpenScreen = owner == RubricPart.Rubrics && state.rubrics.isNotEmpty()
+        val shown = if (keepsOpenScreen) state else state.withStack(owner, persistentListOf(route))
+        state = shown.copy(part = owner)
     }
 
     override fun openGrading(evaluationId: String, studentId: String) {
-        val stack = state.stackOf(state.tab) ?: return
-        if (current is GradeStudentRoute) return
-        val evaluation = EvaluationRoute(evaluationId)
-        val stackWithEvaluation = if (current == evaluation) stack else stack.adding(evaluation)
-        state = state.withStack(state.tab, stackWithEvaluation.adding(GradeStudentRoute(evaluationId, studentId)))
+        if (!isInRubricsAndClasses || current is GradeStudentRoute) return
+        state = state.copy(
+            part = RubricPart.Evaluations,
+            evaluations = persistentListOf(EvaluationRoute(evaluationId), GradeStudentRoute(evaluationId, studentId)),
+        )
     }
 
-    override fun close(route: NavKey) = changeStackWith(route) { stack, index -> stack.removingAt(index) }
+    override fun close(route: NavKey) =
+        changeStackWith(route) { stack, index -> stack.take(index).toPersistentList() }
 
     override fun replace(route: NavKey, newRoute: NavKey) =
         changeStackWith(route) { stack, index -> stack.replacingAt(index, newRoute) }
 
     override fun back() {
-        val stack = state.stackOf(state.tab)
-        state = if (stack.isNullOrEmpty()) {
-            state.copy(tab = Destinations.GradeScaleList)
+        val stack = state.stackOf(state.part)
+        state = if (isInRubricsAndClasses && stack.isNotEmpty()) {
+            state.withStack(state.part, stack.removingAt(stack.lastIndex))
         } else {
-            state.withStack(state.tab, stack.removingAt(stack.lastIndex))
+            state.copy(tab = Destinations.GradeScaleList)
         }
     }
 
-    /** The lit tab first, and the topmost of equal routes: that is the one the user looks at. */
     private fun changeStackWith(route: NavKey, change: (stack: PersistentList<NavKey>, index: Int) -> PersistentList<NavKey>) {
-        val owner = (listOf(state.tab) + Destinations.entries).firstOrNull { route in state.stackOf(it).orEmpty() } ?: return
-        val stack = state.stackOf(owner) ?: return
-        state = state.withStack(owner, change(stack, stack.lastIndexOf(route)))
+        val owner = partOf(route) ?: return
+        val stack = state.stackOf(owner)
+        val index = stack.indexOf(route)
+        if (index >= 0) state = state.withStack(owner, change(stack, index))
     }
 }

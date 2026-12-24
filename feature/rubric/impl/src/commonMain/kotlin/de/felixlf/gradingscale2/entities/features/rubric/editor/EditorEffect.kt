@@ -17,7 +17,7 @@ internal sealed interface EditorEffect {
 
     data class Duplicate(val copyName: String) : EditorEffect
 
-    data object OpenEvaluation : EditorEffect
+    data object OpenNewEvaluation : EditorEffect
 
     /** Flush, then Closed; on failure stay, not busy, leaveFailed. */
     data object Leave : EditorEffect

@@ -19,49 +19,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_not_found
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_back_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_new
-import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_subtitle
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_title
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
-import de.felixlf.gradingscale2.features.rubric.components.EvaluationTopBar
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
-import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Stateless list screen (board F1). Its own Scaffold hosts the app's
- * single snackbar host, so snackbars sit above the "New evaluation" FAB. Desktop = the same column centred.
+ * Stateless list screen (board F1), without an arrow: it is the first screen of its part. Its own Scaffold hosts the
+ * app's single snackbar host, so snackbars sit above the "New evaluation" FAB. Desktop = the same column centred.
+ * [isRubricOpen] = a wizard or editor is open in Rubrics, so the button there does not start a new rubric.
  */
 @Composable
 internal fun EvaluationListContent(
     uiState: EvaluationListUIState,
+    isRubricOpen: Boolean,
     layout: CriteriaTreeLayout,
     snackbarHostState: SnackbarHostState,
     callbacks: EvaluationListCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val showsList = !uiState.isLoading && !uiState.isMissing
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = {
-            EvaluationTopBar(
-                title = stringResource(Res.string.rubric_evaluations_title),
-                subtitle = uiState.rubricName.takeIf { showsList }
-                    ?.let { stringResource(Res.string.rubric_evaluations_subtitle, nameOrMissing(it)) },
-                backContentDescription = stringResource(Res.string.rubric_evaluations_back_cd),
-                onBack = callbacks.onBack,
-                layout = layout,
-            )
-        },
+        topBar = { ListTopBar(title = stringResource(Res.string.rubric_evaluations_title), layout = layout) },
         floatingActionButton = {
-            if (showsList) {
+            if (!uiState.isLoading && !uiState.needsRubricFirst) {
                 ExtendedFloatingActionButton(
                     onClick = callbacks.onNewEvaluation,
                     // The button hides its text from screen readers, so the icon carries the name.
@@ -77,13 +64,7 @@ internal fun EvaluationListContent(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when {
                 uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                uiState.isMissing -> Text(
-                    text = stringResource(Res.string.rubric_editor_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-                uiState.isEmpty -> EvaluationListEmptyState(modifier = Modifier.align(Alignment.Center))
+                uiState.isEmpty -> EvaluationListEmptyState(uiState.needsRubricFirst, isRubricOpen, callbacks.onNewRubric)
                 else -> EvaluationListColumn(uiState, callbacks, Modifier.align(Alignment.TopCenter))
             }
         }
@@ -91,15 +72,20 @@ internal fun EvaluationListContent(
 }
 
 @Composable
-private fun EvaluationListContentPreview(darkTheme: Boolean, uiState: EvaluationListUIState, layout: CriteriaTreeLayout) =
-    AppTheme(darkTheme = darkTheme) {
-        EvaluationListContent(
-            uiState = uiState,
-            layout = layout,
-            snackbarHostState = remember { SnackbarHostState() },
-            callbacks = EvaluationListCallbacks(),
-        )
-    }
+private fun EvaluationListContentPreview(
+    darkTheme: Boolean,
+    uiState: EvaluationListUIState,
+    layout: CriteriaTreeLayout,
+    isRubricOpen: Boolean = false,
+) = AppTheme(darkTheme = darkTheme) {
+    EvaluationListContent(
+        uiState = uiState,
+        isRubricOpen = isRubricOpen,
+        layout = layout,
+        snackbarHostState = remember { SnackbarHostState() },
+        callbacks = EvaluationListCallbacks(),
+    )
+}
 
 @FormFactorPreviews
 @Composable
@@ -131,5 +117,14 @@ private fun EvaluationListContentOnlyArchivedPreview() =
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-private fun EvaluationListContentMissingDarkPreview() =
-    EvaluationListContentPreview(darkTheme = true, uiState = EvaluationPreviewData.listMissing, layout = CriteriaTreeLayout.Phone)
+private fun EvaluationListContentWithoutRubricDarkPreview() =
+    EvaluationListContentPreview(darkTheme = true, uiState = EvaluationPreviewData.listWithoutRubric, layout = CriteriaTreeLayout.Phone)
+
+@Preview(widthDp = 520, heightDp = 312, fontScale = 2f)
+@Composable
+private fun EvaluationListContentContinueInRubricsPreview() = EvaluationListContentPreview(
+    darkTheme = false,
+    uiState = EvaluationPreviewData.listWithoutRubric,
+    layout = CriteriaTreeLayout.Phone,
+    isRubricOpen = true,
+)

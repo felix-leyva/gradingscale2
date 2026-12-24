@@ -13,7 +13,7 @@ internal object EditRubricUIStateBuilder {
     /**
      * Loading until the rubric, the scales AND the usage are known: before usage arrives the tree is not shown, so a
      * graded criterion can never be deleted without its confirmation. The scale resolves by exact id only (no wizard
-     * fallback): a deleted scale shows as "no grading scale".
+     * fallback): a deleted scale shows as "no grading scale", and [EditRubricUIState.isGradeScaleDeleted] says why.
      */
     fun build(
         load: EditorLoad,
@@ -55,15 +55,13 @@ internal object EditRubricUIStateBuilder {
             saveStatus = saveStatus,
             isBusy = load.session.isBusy,
             evaluationBlocker = evaluationBlocker(usage, draft, gradeScale),
+            isGradeScaleDeleted = gradeScale == null && draft.rubric.gradeScaleId.isNotEmpty(),
         )
     }
 
-    /** Not isInUse: without valid levels a rubric can have evaluations, but never a grade in them. */
-    private fun evaluationBlocker(usage: RubricUsage, draft: RubricDraft, gradeScale: GradeScale?): EvaluationBlocker? = when {
-        usage.totalEvaluationCount > 0 -> null
-        gradeScale == null -> EvaluationBlocker.NoGradeScale
-        !draft.levels.canProceed(gradeScale) || draft.activeLevels(gradeScale).isEmpty() -> EvaluationBlocker.NoValidLevels
-        else -> null
+    private fun evaluationBlocker(usage: RubricUsage, draft: RubricDraft, gradeScale: GradeScale?): EvaluationBlocker? {
+        val isLocked = ScaleLockRule.isLocked(usage, ScaleLockRule.levelsComeFromScale(draft.levels))
+        return if (gradeScale == null && isLocked) EvaluationBlocker.LockedScaleDeleted else EvaluationBlockerRule.of(draft, gradeScale)
     }
 
     /** Without a scale only stored custom levels can be shown; one-per-grade levels need their scale. */

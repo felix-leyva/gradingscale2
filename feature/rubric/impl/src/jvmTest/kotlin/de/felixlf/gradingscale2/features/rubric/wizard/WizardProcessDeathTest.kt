@@ -35,7 +35,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -216,7 +216,7 @@ class WizardProcessDeathTest {
                 rememberViewModelStoreNavEntryDecorator(),
             ),
             entryProvider = entryProvider {
-                entry<EvaluationListRoute> {
+                entry<EvaluationRoute> {
                     TextButton(onClick = { backStack.add(CreateRubricRoute) }) { Text(NEW_WIZARD) }
                 }
                 entry<CreateRubricRoute> {
@@ -234,12 +234,12 @@ class WizardProcessDeathTest {
         val NEXT = hasText("Next", substring = true) and hasClickAction()
         val ADD_CRITERION = hasText("Add criterion") or hasText("Add main criterion")
         const val STEP_2 = "Step 2 of 5 · Criteria"
-        val HOME = EvaluationListRoute(rubricId = "home")
+        val HOME = EvaluationRoute(evaluationId = "home")
         val navConfiguration = SavedStateConfiguration {
             serializersModule = SerializersModule {
                 polymorphic(NavKey::class) {
                     subclass(CreateRubricRoute::class)
-                    subclass(EvaluationListRoute::class)
+                    subclass(EvaluationRoute::class)
                 }
             }
         }

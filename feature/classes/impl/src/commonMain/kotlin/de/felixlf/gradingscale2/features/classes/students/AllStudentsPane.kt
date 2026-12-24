@@ -11,8 +11,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * All students as the desktop pane of the Classes tab (board 65). Unkeyed ViewModel in the tab's store, so the search
- * and the open student survive switching to a class and back. Never hosts a snackbar (the tab's screen does) and has
+ * All students as the desktop pane of the list of classes (board 65). Unkeyed ViewModel in the list's store, so the search
+ * and the open student survive switching to a class and back. Never hosts a snackbar (the list's screen does) and has
  * no Back (the left navigation is beside it).
  */
 @Composable

@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_locked
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
+import de.felixlf.gradingscale2.features.rubric.components.ScaleDeletedMessage
 import de.felixlf.gradingscale2.features.rubric.wizard.GradeScaleField
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
@@ -23,7 +24,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Name (marked, never blocking, when blank: screen 46) and grading scale with its lock (AC-9). Phone opens the scale
- * sheet through [EditRubricCallbacks.onScalePickerChange]; desktop shows the dropdown ([showsMenu]).
+ * sheet through [EditRubricCallbacks.onScalePickerChange]; desktop shows the dropdown ([showsMenu]). Why the scale is
+ * locked is said once: the message about a deleted scale says it too.
  */
 @Composable
 internal fun EditRubricBasics(
@@ -33,7 +35,9 @@ internal fun EditRubricBasics(
     callbacks: EditRubricCallbacks,
     modifier: Modifier = Modifier,
 ) {
+    val lockedNote = if (uiState.isGradeScaleDeleted) null else stringResource(Res.string.rubric_editor_scale_locked)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (uiState.isGradeScaleDeleted) ScaleDeletedMessage(isScaleLocked = uiState.isScaleLocked)
         LabeledTextField(
             value = uiState.name,
             onValueChange = { callbacks.onCommand(EditRubricCommand.SetName(it)) },
@@ -48,7 +52,7 @@ internal fun EditRubricBasics(
             onExpandedChange = callbacks.onScalePickerChange,
             onSelect = { callbacks.onCommand(EditRubricCommand.SelectGradeScale(it)) },
             isLocked = uiState.isScaleLocked,
-            lockedNote = stringResource(Res.string.rubric_editor_scale_locked).takeIf { uiState.isScaleLocked },
+            lockedNote = lockedNote,
             enabled = uiState.canChangeScale,
         )
     }

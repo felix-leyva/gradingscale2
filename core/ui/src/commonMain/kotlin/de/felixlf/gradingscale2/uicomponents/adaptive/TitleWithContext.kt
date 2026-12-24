@@ -43,7 +43,8 @@ private const val TITLE_MAX_FONT_SCALE = 1.5f
  *
  * A blank [title] reads "Name missing"; null shows none (loading, or the item is gone), then [context] is the heading.
  * A name longer than two lines (three above 130 % text) is cut, because the title stays while its screen scrolls;
- * screen readers get all of it. [status] is the save state behind the context, spoken when it changes.
+ * screen readers get all of it. [titleMaxLines] sets another limit, where the room is scarce. [status] is the save state
+ * behind the context, spoken when it changes.
  */
 @Composable
 fun TitleWithContext(
@@ -56,9 +57,10 @@ fun TitleWithContext(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     missingTitleColor: Color = MaterialTheme.colorScheme.error,
     contextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    titleMaxLines: Int = defaultTitleMaxLines(),
 ) {
     Column(modifier = modifier) {
-        if (title != null) TitleText(title, layout, if (title.isBlank()) missingTitleColor else titleColor)
+        if (title != null) TitleText(title, layout, if (title.isBlank()) missingTitleColor else titleColor, titleMaxLines)
         if (context != null) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ContextText(context, contextColor, if (title == null) Modifier.semantics { heading() } else Modifier)
@@ -76,7 +78,11 @@ fun TitleWithContext(
 }
 
 @Composable
-private fun TitleText(title: String, layout: AdaptiveLayout, color: Color) {
+private fun defaultTitleMaxLines(): Int =
+    if (LocalDensity.current.fontScale > LARGE_TITLE_FONT_SCALE) TITLE_MAX_LINES_LARGE_FONT else TITLE_MAX_LINES
+
+@Composable
+private fun TitleText(title: String, layout: AdaptiveLayout, color: Color, maxLines: Int) {
     val isDesktop = layout == AdaptiveLayout.Desktop
     val sizeFactor = cappedFontScaleFactor(TITLE_MAX_FONT_SCALE)
     Text(
@@ -93,7 +99,7 @@ private fun TitleText(title: String, layout: AdaptiveLayout, color: Color) {
             ),
         ),
         color = color,
-        maxLines = if (LocalDensity.current.fontScale > LARGE_TITLE_FONT_SCALE) TITLE_MAX_LINES_LARGE_FONT else TITLE_MAX_LINES,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.semantics { heading() },
     )

@@ -18,12 +18,12 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_basics_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_name_label
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_no_scale
-import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_scale_deleted
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_subject_label
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.GradeScaleSummaryBuilder
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
+import de.felixlf.gradingscale2.features.rubric.components.ScaleDeletedMessage
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewData
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.state
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -93,14 +93,6 @@ private fun ScaleHelpLine(uiState: CreateRubricUIState) {
         )
     }
 }
-
-/** Above the fields, not at the scale: it explains why the wizard is back at step 1, also on screens that must scroll. */
-@Composable
-private fun ScaleDeletedMessage() = Text(
-    text = stringResource(Res.string.rubric_wizard_scale_deleted),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.error,
-)
 
 @Composable
 private fun BasicsStepPreview(

@@ -9,12 +9,12 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.ui.NavDisplay
 
 /**
- * Shows Grades List, and above it the lit tab with its stack, so Back at every tab leads to Grades List and the list of
- * screens is never empty (NavDisplay crashes on that).
+ * Shows Grades List, and above it the lit tab or the lit part with its stack, so Back at every root leads to Grades List
+ * and the list of screens is never empty (NavDisplay crashes on that).
  *
- * The stacks of Rubrics and Classes are always composed, also while hidden: that keeps their screens alive. The other
- * tabs share one stack with Grades List and are dropped when they are left. They must be: the calculators read the scale
- * chosen in Grades List only when they are created.
+ * The stacks of all three parts are always composed, also while hidden: that keeps their screens alive. The other tabs
+ * share one stack with Grades List and are dropped when they are left. They must be: the calculators read the scale chosen
+ * in Grades List only when they are created.
  */
 @Composable
 internal fun MainNavHost(
@@ -24,16 +24,15 @@ internal fun MainNavHost(
     val state = appNavController.state
     val entryProvider = remember(appNavController) { navEntryProvider(appNavController) }
 
-    val litTabWithoutStack = listOf(state.tab).filter { it != Destinations.GradeScaleList && state.stackOf(it) == null }
-    val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithoutStack, entryProvider)
-    val rubricsEntries = rememberStackEntries(Destinations.Rubrics, state.rubrics, entryProvider)
-    val classesEntries = rememberStackEntries(Destinations.Classes, state.classes, entryProvider)
+    val litTabWithScreen = listOf(state.tab) - setOf(Destinations.GradeScaleList, Destinations.RubricsAndClasses)
+    val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithScreen, entryProvider)
+    val partEntries = RubricPart.entries.associateWith { rememberStackEntries(it, state.stackOf(it), entryProvider) }
 
     NavDisplay(
-        entries = gradeScaleListEntries + when (state.tab) {
-            Destinations.Rubrics -> rubricsEntries
-            Destinations.Classes -> classesEntries
-            else -> emptyList()
+        entries = if (state.tab == Destinations.RubricsAndClasses) {
+            gradeScaleListEntries + partEntries.getValue(state.part)
+        } else {
+            gradeScaleListEntries
         },
         modifier = modifier,
         onBack = appNavController::back,

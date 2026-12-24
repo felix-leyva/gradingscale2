@@ -18,10 +18,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Continue with Jonas Weber" once something is graded, else "Start grading": the words of the list. A very long name is
- * cut after two lines, so the button never takes the room of the students; screen readers get all of it.
+ * cut after [maxLines], so the button never takes the room of the students; screen readers get all of it.
  */
 @Composable
-internal fun GradingButtonText(uiState: EvaluationUIState) {
+internal fun GradingButtonText(uiState: EvaluationUIState, maxLines: Int = 2) {
     val nextStudent = uiState.nextStudent
     Text(
         text = if (uiState.isStarted && nextStudent != null) {
@@ -30,7 +30,7 @@ internal fun GradingButtonText(uiState: EvaluationUIState) {
             stringResource(Res.string.rubric_students_start_grading)
         },
         textAlign = TextAlign.Center,
-        maxLines = 2,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
 }

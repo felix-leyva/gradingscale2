@@ -12,13 +12,13 @@ import androidx.navigation3.runtime.entryProvider
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
@@ -27,20 +27,20 @@ import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
-/** The screen of every tab and route, the same for all stacks. */
+/** The screen of every tab, part and route, the same for all stacks. */
 internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController) }
+    entry<Destinations> { destination -> DestinationNavEntry(destination) }
+    entry<RubricPart> { part -> RubricPartNavEntry(part, appNavController) }
     entry<CreateRubricRoute> { CreateRubricNavEntry(appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
-    entry<EvaluationListRoute> { route -> EvaluationListNavEntry(route, appNavController) }
-    entry<EvaluationRoute> { route -> WithBackTarget(route, appNavController) { EvaluationNavEntry(route, appNavController) } }
+    entry<EvaluationRoute> { route -> EvaluationNavEntry(route, appNavController) }
     entry<GradeStudentRoute> { route -> GradeStudentNavEntry(route, appNavController) }
     entry<ClassRoute> { route -> ClassNavEntry(route, appNavController) }
     entry<AllStudentsRoute> { AllStudentsNavEntry(appNavController) }
 }
 
 @Composable
-private fun DestinationNavEntry(destination: Destinations, appNavController: AppNavController) {
+private fun DestinationNavEntry(destination: Destinations) {
     when (destination) {
         Destinations.GradeScaleList -> {
             val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
@@ -62,10 +62,16 @@ private fun DestinationNavEntry(destination: Destinations, appNavController: App
             PersistentScaffold { importerEntry(Modifier.padding(it)) }
         }
 
-        Destinations.Rubrics -> RubricsNavEntry(appNavController)
-
-        Destinations.Classes -> ClassesNavEntry(appNavController)
+        // MainNavHost shows the lit part instead. Not an empty screen: that would hide the mistake.
+        Destinations.RubricsAndClasses -> error("Rubrics & Classes has no screen of its own")
     }
+}
+
+@Composable
+private fun RubricPartNavEntry(part: RubricPart, appNavController: AppNavController) = when (part) {
+    RubricPart.Evaluations -> EvaluationListNavEntry(appNavController)
+    RubricPart.Rubrics -> RubricsNavEntry(appNavController)
+    RubricPart.Classes -> ClassesNavEntry(appNavController)
 }
 
 @Composable
@@ -96,19 +102,27 @@ private fun CreateRubricNavEntry(appNavController: AppNavController) {
 
 /**
  * The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this entry shows
- * none. onOpenRubric and onUseForEvaluation answer async UIModel events (Duplicate finished, flush before opening the
- * evaluations), not taps: no resumed guard.
+ * none. onOpenRubric and onStartGrading answer async UIModel events (Duplicate finished, the new evaluation is stored),
+ * not taps: no resumed guard. A class without students has nobody to grade, so its evaluation opens instead.
  */
 @Composable
 private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavController) {
     val editRubricEntry = koinInject<EditRubricScreenEntry>()
+    val newClassWindow = koinInject<NewClassWindowEntry>()
     EditingScaffold(snackbarHost = {}) {
         editRubricEntry(
             route.rubricId,
             Modifier.padding(it),
             { appNavController.close(route) },
             { rubricId -> appNavController.replace(route, EditRubricRoute(rubricId)) },
-            { rubricId -> appNavController.open(EvaluationListRoute(rubricId)) },
+            { evaluationId, studentId ->
+                if (studentId == null) {
+                    appNavController.open(EvaluationRoute(evaluationId))
+                } else {
+                    appNavController.openGrading(evaluationId, studentId)
+                }
+            },
+            { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
         )
     }
 }

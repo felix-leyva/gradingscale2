@@ -50,7 +50,13 @@ internal object NewEvaluationPreviewData {
         NewEvaluationUIState(isLoading = false, fixedRubric = EvaluationRubricOption("r1", RUBRIC_NAME), classOptions = classes)
 
     fun freeRubric(rubrics: ImmutableList<EvaluationRubricOption> = this.rubrics) =
-        NewEvaluationUIState(isLoading = false, isRubricFixed = false, rubricOptions = rubrics, classOptions = boardClasses)
+        NewEvaluationUIState(
+            isLoading = false,
+            isRubricFixed = false,
+            rubricOptions = rubrics,
+            hasSavedRubrics = rubrics.isNotEmpty(),
+            classOptions = boardClasses,
+        )
 
     private fun option(name: String, studentNames: List<String>) =
         EvaluationClassOption(classId = name, name = name, studentNames = studentNames.toImmutableList())

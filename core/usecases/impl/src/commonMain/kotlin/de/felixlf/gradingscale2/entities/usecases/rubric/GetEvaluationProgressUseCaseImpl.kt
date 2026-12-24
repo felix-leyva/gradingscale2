@@ -43,7 +43,6 @@ internal class GetEvaluationProgressUseCaseImpl(
     private fun Evaluation.isIn(selection: EvaluationSelection): Boolean = when (selection) {
         EvaluationSelection.All -> true
         is EvaluationSelection.OfClass -> classId == selection.classId
-        is EvaluationSelection.OfRubric -> rubricId == selection.rubricId
     }
 
     private fun progressOf(evaluations: ImmutableList<Evaluation>): Flow<ImmutableList<EvaluationProgress>> = combine(

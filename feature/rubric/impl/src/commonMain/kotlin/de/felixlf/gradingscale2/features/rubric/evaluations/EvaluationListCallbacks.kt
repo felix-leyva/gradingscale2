@@ -6,8 +6,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationF
 /** What can be tapped in the evaluation list. */
 @Immutable
 internal data class EvaluationListCallbacks(
-    val onBack: () -> Unit = {},
     val onNewEvaluation: () -> Unit = {},
+    /** The empty list while no rubric can be used. */
+    val onNewRubric: () -> Unit = {},
     val onChooseFilter: (EvaluationFilter) -> Unit = {},
     /** The card. */
     val onOpen: (evaluationId: String) -> Unit = {},

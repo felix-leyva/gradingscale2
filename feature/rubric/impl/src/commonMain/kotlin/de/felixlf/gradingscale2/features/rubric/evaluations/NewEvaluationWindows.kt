@@ -17,8 +17,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * while no window is open, so the form opens filled, and an evaluation whose form was closed during the write still opens.
  * Created is an async answer, so it is not guarded by the resumed state.
  *
- * [rubricId] = the form is for this rubric; null = the teacher chooses one. [onCreated] comes before the navigation, so that a list
- * can show the new evaluation when the teacher is back.
+ * [rubricId] = the form is for this rubric; null = the teacher chooses one.
  */
 @Composable
 internal fun NewEvaluationWindows(
@@ -26,15 +25,13 @@ internal fun NewEvaluationWindows(
     overlay: NewEvaluationOverlay?,
     layout: AdaptiveLayout,
     onOverlayChange: (NewEvaluationOverlay?) -> Unit,
-    onCreated: (classId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     onStartGrading: (evaluationId: String, studentId: String) -> Unit,
     newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
-    viewModel: NewEvaluationViewModel = koinViewModel(key = "new-evaluation-$rubricId"),
+    viewModel: NewEvaluationViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnOverlayChange by rememberUpdatedState(onOverlayChange)
-    val currentOnCreated by rememberUpdatedState(onCreated)
     val currentOnOpenEvaluation by rememberUpdatedState(onOpenEvaluation)
     val currentOnStartGrading by rememberUpdatedState(onStartGrading)
     LaunchedEffect(rubricId) { viewModel.sendCommand(NewEvaluationCommand.Load(rubricId)) }
@@ -43,7 +40,6 @@ internal fun NewEvaluationWindows(
         when (event) {
             is NewEvaluationUIEvent.Created -> {
                 currentOnOverlayChange(null)
-                currentOnCreated(event.classId)
                 event.firstStudentId?.let { currentOnStartGrading(event.evaluationId, it) } ?: currentOnOpenEvaluation(event.evaluationId)
             }
         }

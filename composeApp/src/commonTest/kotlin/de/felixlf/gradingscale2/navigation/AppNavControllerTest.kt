@@ -5,255 +5,325 @@ import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
-import kotlinx.collections.immutable.persistentListOf
+import de.felixlf.gradingscale2.navigation.Destinations.RubricsAndClasses
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AppNavControllerTest {
-    private val rubricsStack = listOf(
-        EditRubricRoute("r1"),
-        EvaluationListRoute("r1"),
-        EvaluationRoute("e1"),
-        GradeStudentRoute("e1", "s1"),
-    )
+    private val evaluation = EvaluationRoute("e1")
+    private val student = GradeStudentRoute("e1", "s1")
+    private val editor = EditRubricRoute("r1")
+    private val schoolClass = ClassRoute("c1")
+    private val otherTabs = Destinations.entries - RubricsAndClasses
+
+    /** Every part is deep, so a change in the wrong stack is never missed. */
+    private val deep = stateOf(RubricPart.Evaluations, listOf(evaluation, student), listOf(editor), listOf(schoolClass))
 
     private fun stateOf(
-        tab: Destinations,
-        rubrics: List<NavKey> = persistentListOf(),
-        classes: List<NavKey> = persistentListOf(),
-    ) = AppNavState(tab, rubrics.toPersistentList(), classes.toPersistentList())
+        part: RubricPart,
+        evaluations: List<NavKey> = emptyList(),
+        rubrics: List<NavKey> = emptyList(),
+        classes: List<NavKey> = emptyList(),
+        tab: Destinations = RubricsAndClasses,
+    ) = AppNavState(tab, part, evaluations.toPersistentList(), rubrics.toPersistentList(), classes.toPersistentList())
 
-    /** Runs [change] on [before] and checks the whole place, so a change of the other stack is never missed. */
-    private fun assertChange(before: AppNavState, after: AppNavState, change: AppNavController.() -> Unit) {
-        val sut = AppNavControllerImpl(before)
-        sut.change()
-        assertEquals(after, sut.state)
+    private fun after(before: AppNavState, change: AppNavController.() -> Unit): AppNavState =
+        AppNavControllerImpl(before).apply(change).state
+
+    private fun assertChange(before: AppNavState, after: AppNavState, change: AppNavController.() -> Unit) =
+        assertEquals(after, after(before, change))
+
+    @Test
+    fun start_isGradesList_andTheFirstPartIsEvaluations() {
+        assertEquals(stateOf(RubricPart.Evaluations, tab = Destinations.GradeScaleList), AppNavState.Start)
+        val sut = AppNavControllerImpl(AppNavState.Start)
+        assertEquals(Destinations.GradeScaleList, sut.current)
+        sut.selectTab(RubricsAndClasses)
+        assertEquals(RubricPart.Evaluations, sut.current)
     }
 
     @Test
-    fun start_isGradesListWithEmptyStacks() {
-        assertEquals(stateOf(Destinations.GradeScaleList), AppNavState.Start)
-        assertEquals(Destinations.GradeScaleList, AppNavControllerImpl(AppNavState.Start).current)
+    fun current_isTheTopOfTheLitPart_orTheLitTab() {
+        fun current(state: AppNavState) = AppNavControllerImpl(state).current
+        assertEquals(student, current(deep))
+        assertEquals(editor, current(deep.copy(part = RubricPart.Rubrics)))
+        assertEquals(schoolClass, current(deep.copy(part = RubricPart.Classes)))
+        RubricPart.entries.forEach { part -> assertEquals(part, current(stateOf(part))) }
+        otherTabs.forEach { tab -> assertEquals(tab, current(deep.copy(tab = tab))) }
     }
 
     @Test
-    fun current_isTheTopRouteOfTheLitTabOnly() {
-        val classes = listOf(ClassRoute("c1"))
-        assertEquals(rubricsStack.last(), AppNavControllerImpl(stateOf(Destinations.Rubrics, rubricsStack, classes)).current)
-        assertEquals(ClassRoute("c1"), AppNavControllerImpl(stateOf(Destinations.Classes, rubricsStack, classes)).current)
-        assertEquals(Destinations.Classes, AppNavControllerImpl(stateOf(Destinations.Classes, rubricsStack)).current)
-        assertEquals(Destinations.GradeImporter, AppNavControllerImpl(stateOf(Destinations.GradeImporter, rubricsStack, classes)).current)
+    fun selectTab_changesOnlyTheTab() = Destinations.entries.forEach { from ->
+        Destinations.entries.forEach { to -> assertChange(deep.copy(tab = from), deep.copy(tab = to)) { selectTab(to) } }
     }
 
     @Test
-    fun selectTab_neverChangesAStack() = Destinations.entries.forEach { from ->
-        Destinations.entries.forEach { to ->
-            val before = stateOf(from, rubricsStack, listOf(AllStudentsRoute))
-            assertChange(before, before.copy(tab = to)) { selectTab(to) }
+    fun selectPart_changesOnlyThePart() = Destinations.entries.forEach { tab ->
+        RubricPart.entries.forEach { from ->
+            RubricPart.entries.forEach { to ->
+                assertChange(deep.copy(tab = tab, part = from), deep.copy(tab = tab, part = to)) { selectPart(to) }
+            }
+        }
+    }
+
+    /** Table 2.2 without its last column: the arrow (close) and system Back (back) of each screen lead to the same place. */
+    @Test
+    fun arrowAndBack_goOneLevelUpInsideThePart() {
+        val rows = listOf(
+            listOf(evaluation) to emptyList(),
+            listOf(evaluation, student) to listOf(evaluation),
+            listOf(CreateRubricRoute) to emptyList(),
+            listOf(editor) to emptyList(),
+            listOf(schoolClass) to emptyList(),
+            listOf(AllStudentsRoute) to emptyList(),
+        )
+        assertEquals(allRoutes.map { it::class }.toSet(), rows.map { (stack, _) -> stack.last()::class }.toSet())
+        rows.forEach { (stack, stackAfter) ->
+            val part = checkNotNull(partOf(stack.last()))
+            val before = deep.copy(part = part).withStack(part, stack.toPersistentList())
+            val expected = before.withStack(part, stackAfter.toPersistentList())
+            assertChange(before, expected) { close(stack.last()) }
+            assertChange(before, expected) { back() }
         }
     }
 
     @Test
-    fun open_goesOnTopOfTheLitTab() {
-        assertChange(
-            before = stateOf(Destinations.Rubrics, rubrics = rubricsStack.take(1), classes = listOf(ClassRoute("c1"))),
-            after = stateOf(Destinations.Rubrics, rubrics = rubricsStack.take(2), classes = listOf(ClassRoute("c1"))),
-        ) { open(EvaluationListRoute("r1")) }
-        assertChange(
-            before = stateOf(Destinations.Classes, rubrics = rubricsStack),
-            after = stateOf(Destinations.Classes, rubrics = rubricsStack, classes = listOf(ClassRoute("c1"))),
-        ) { open(ClassRoute("c1")) }
+    fun back_atEveryRoot_goesToGradesList_keepsPartAndStacks_andStaysThere() {
+        RubricPart.entries.forEach { part ->
+            val list = deep.copy(part = part).withStack(part, emptyList<NavKey>().toPersistentList())
+            assertChange(list, list.copy(tab = Destinations.GradeScaleList)) { back() }
+        }
+        Destinations.entries.filter { it != RubricsAndClasses }.forEach { tab ->
+            assertChange(deep.copy(tab = tab), deep.copy(tab = Destinations.GradeScaleList)) { back() }
+        }
     }
 
-    /** A double tap in one frame gets past the isResumed guard of the screens. */
     @Test
-    fun open_sameTop_addsOnce() = assertChange(
-        before = stateOf(Destinations.Classes),
-        after = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"))),
-    ) {
-        open(ClassRoute("c1"))
-        open(ClassRoute("c1"))
+    fun open_fromEveryPart_landsInTheOwnerAndLeavesTheOthers() = RubricPart.entries.forEach { from ->
+        val otherEvaluation = EvaluationRoute("e2")
+        assertChange(
+            deep.copy(part = from),
+            deep.copy(part = RubricPart.Evaluations).withStack(RubricPart.Evaluations, persistentStack(otherEvaluation)),
+        ) { open(otherEvaluation) }
+        assertChange(
+            deep.copy(part = from),
+            deep.copy(part = RubricPart.Classes).withStack(RubricPart.Classes, persistentStack(AllStudentsRoute)),
+        ) { open(AllStudentsRoute) }
+        val noRubricOpen = deep.copy(part = from).withStack(RubricPart.Rubrics, persistentStack())
+        assertChange(
+            noRubricOpen,
+            noRubricOpen.copy(part = RubricPart.Rubrics).withStack(RubricPart.Rubrics, persistentStack(CreateRubricRoute)),
+        ) { open(CreateRubricRoute) }
     }
 
-    /** No link of the app does this; it only must not get lost or merged. */
     @Test
-    fun open_sameRouteFurtherDownOrWithOtherId_isAdded() = assertChange(
-        before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
-        after = stateOf(
-            Destinations.Classes,
-            classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"), ClassRoute("c2")),
-        ),
-    ) {
-        open(ClassRoute("c1"))
-        open(ClassRoute("c2"))
+    fun open_theSameEvaluationAgain_goesBackToIt() =
+        assertChange(deep, deep.withStack(RubricPart.Evaluations, persistentStack(evaluation))) { open(evaluation) }
+
+    /** "New rubric" of the empty list of evaluations: a wizard or editor may hold work, so it is only shown. */
+    @Test
+    fun open_whileARubricIsOpen_onlyShowsIt() = listOf(CreateRubricRoute, editor).forEach { openRoute ->
+        listOf(CreateRubricRoute, EditRubricRoute("r2")).forEach { route ->
+            val before = stateOf(RubricPart.Evaluations, rubrics = listOf(openRoute), classes = listOf(schoolClass))
+            assertChange(before, before.copy(part = RubricPart.Rubrics)) { open(route) }
+        }
     }
+
+    /** A second tap or a late answer in the frame in which the first tap already chose the calculator. */
+    @Test
+    fun open_whileAnotherTabIsLit_doesNothing() = otherTabs.forEach { tab ->
+        val before = deep.copy(tab = tab)
+        allRoutes.forEach { route -> assertChange(before, before) { open(route) } }
+        assertChange(before.copy(part = RubricPart.Rubrics), before.copy(part = RubricPart.Rubrics)) { openGrading("e2", "s2") }
+    }
+
+    /** They are no routes: nobody owns them. */
+    @Test
+    fun open_aTabOrAPart_doesNothing() =
+        (Destinations.entries + RubricPart.entries).forEach { root -> assertChange(deep, deep) { open(root) } }
 
     /**
-     * Every link to a student: "Start grading" of a new evaluation in the list, and an evaluation page that was opened
-     * from that list, from a class, or from the wide Classes tab. None of them is above an open student.
+     * Every link to a student: a row of the list, an evaluation (opened from the list or from a class), and the form for
+     * a new evaluation in the list and over the editor. None of them is above an open student.
      */
     @Test
-    fun openGrading_everyPath_endsWithTheEvaluationUnderTheStudent() {
-        val list = listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"))
-        val evaluation = EvaluationRoute("e1")
-        val student = GradeStudentRoute("e1", "s1")
-        listOf(
-            GradingPath(Destinations.Rubrics, list, list + evaluation + student),
-            GradingPath(Destinations.Rubrics, list + evaluation, list + evaluation + student),
-            GradingPath(Destinations.Classes, listOf(ClassRoute("c1"), evaluation), listOf(ClassRoute("c1"), evaluation, student)),
-            GradingPath(Destinations.Classes, listOf(evaluation), listOf(evaluation, student)),
-        ).forEach { (tab, stackBefore, stackAfter) ->
-            val other = Destinations.entries.first { it != tab && AppNavState.Start.stackOf(it) != null }
-            val otherStack = persistentListOf<NavKey>(EvaluationRoute("e1"))
-            fun state(stack: List<NavKey>) = AppNavState.Start.copy(tab = tab)
-                .withStack(tab, stack.toPersistentList())
-                .withStack(other, otherStack)
-            assertChange(state(stackBefore), state(stackAfter)) { openGrading("e1", "s1") }
-
-            val sut = AppNavControllerImpl(state(stackAfter))
-            sut.back()
-            assertEquals(evaluation, sut.current)
-        }
-    }
-
-    @Test
-    fun openGrading_overAnotherEvaluation_putsItsOwnUnderTheStudent() = assertChange(
-        before = stateOf(Destinations.Rubrics, listOf(EvaluationRoute("e1"), EvaluationRoute("e2"))),
-        after = stateOf(
-            Destinations.Rubrics,
-            listOf(EvaluationRoute("e1"), EvaluationRoute("e2"), EvaluationRoute("e1"), GradeStudentRoute("e1", "s1")),
+    fun openGrading_everyPath_endsWithTheEvaluationUnderTheStudent() = listOf(
+        stateOf(RubricPart.Evaluations, rubrics = listOf(CreateRubricRoute)),
+        stateOf(RubricPart.Evaluations, evaluations = listOf(evaluation), classes = listOf(schoolClass)),
+        stateOf(RubricPart.Rubrics, rubrics = listOf(editor)),
+        // From the editor, over another evaluation that was open, and over a student who was left there.
+        stateOf(RubricPart.Rubrics, evaluations = listOf(EvaluationRoute("e2")), rubrics = listOf(editor)),
+        stateOf(
+            RubricPart.Rubrics,
+            evaluations = listOf(EvaluationRoute("e2"), GradeStudentRoute("e2", "s2")),
+            rubrics = listOf(editor),
         ),
-    ) { openGrading("e1", "s1") }
+    ).forEach { before ->
+        val expected = before.copy(part = RubricPart.Evaluations)
+            .withStack(RubricPart.Evaluations, persistentStack(evaluation, student))
+        assertChange(before, expected) { openGrading("e1", "s1") }
+    }
 
-    /** Two rows tapped in one frame, or one row twice: the first tap wins. */
+    /** Class → evaluation → Back → Classes, and editor → grading → Back, Back → Rubrics: what was open there still is. */
     @Test
-    fun openGrading_secondTapInTheSameFrame_doesNothing() = assertChange(
-        before = stateOf(Destinations.Classes, classes = listOf(EvaluationRoute("e1"))),
-        after = stateOf(Destinations.Classes, classes = listOf(EvaluationRoute("e1"), GradeStudentRoute("e1", "s1"))),
-    ) {
-        openGrading("e1", "s1")
-        openGrading("e1", "s1")
-        openGrading("e1", "s2")
-        openGrading("e2", "s1")
+    fun linksBetweenParts_keepWhatWasOpen() {
+        val sut = AppNavControllerImpl(stateOf(RubricPart.Classes, classes = listOf(schoolClass)))
+        sut.open(evaluation)
+        sut.back()
+        assertEquals(RubricPart.Evaluations, sut.current)
+        sut.selectPart(RubricPart.Classes)
+        assertEquals(schoolClass, sut.current)
+
+        sut.selectPart(RubricPart.Rubrics)
+        sut.open(editor)
+        sut.openGrading("e1", "s1")
+        sut.back()
+        assertEquals(evaluation, sut.current)
+        sut.back()
+        assertEquals(RubricPart.Evaluations, sut.current)
+        sut.selectPart(RubricPart.Rubrics)
+        assertEquals(editor, sut.current)
+        assertEquals(stateOf(RubricPart.Rubrics, rubrics = listOf(editor), classes = listOf(schoolClass)), sut.state)
     }
 
     @Test
-    fun openGrading_onATabWithoutStack_doesNothing() {
-        val state = stateOf(Destinations.GradeScaleCalculator, rubrics = rubricsStack.take(2))
-        assertChange(state, state) { openGrading("e1", "s1") }
-    }
-
-    /** A second tap in the frame in which the first one already chose the calculator. */
-    @Test
-    fun open_onATabWithoutStack_doesNothing() {
-        listOf(
-            Destinations.GradeScaleList,
-            Destinations.GradeScaleCalculator,
-            Destinations.WeightedGradeCalculator,
-            Destinations.GradeImporter,
-        ).forEach { tab ->
-            val state = stateOf(tab, rubrics = rubricsStack)
-            assertChange(state, state) { open(CreateRubricRoute) }
+    fun close_reachesAHiddenRouteAndKeepsTabAndPart() = listOf(
+        RubricPart.Evaluations to evaluation,
+        RubricPart.Rubrics to editor,
+        RubricPart.Classes to schoolClass,
+    ).forEach { (owner, route) ->
+        Destinations.entries.forEach { tab ->
+            RubricPart.entries.forEach { lit ->
+                val before = deep.copy(tab = tab, part = lit)
+                assertChange(before, before.withStack(owner, persistentStack())) { close(route) }
+            }
         }
     }
 
+    /** "Delete evaluation" while its student is open: alone, the arrow of the student would name an evaluation that is gone. */
     @Test
-    fun back_goesUpOneByOneThenToGradesListAndStaysThere() {
-        val sut = AppNavControllerImpl(stateOf(Destinations.Rubrics, rubricsStack))
-        val places = List(rubricsStack.size + 2) {
-            sut.back()
-            sut.current
-        }
-        assertEquals(
-            rubricsStack.dropLast(1).reversed() + Destinations.Rubrics + Destinations.GradeScaleList + Destinations.GradeScaleList,
-            places,
-        )
-    }
+    fun close_aCoveredRoute_removesWhatIsAboveItToo() =
+        assertChange(deep, deep.withStack(RubricPart.Evaluations, persistentStack())) { close(evaluation) }
 
-    @Test
-    fun back_atEveryTab_goesToGradesListAndKeepsTheOtherStack() {
-        Destinations.entries.filter { it != Destinations.Rubrics }.forEach { tab ->
-            assertChange(stateOf(tab, rubricsStack), stateOf(Destinations.GradeScaleList, rubricsStack)) { back() }
-        }
-        assertChange(
-            before = stateOf(Destinations.Rubrics, classes = listOf(ClassRoute("c1"))),
-            after = stateOf(Destinations.GradeScaleList, classes = listOf(ClassRoute("c1"))),
-        ) { back() }
-    }
-
-    @Test
-    fun close_removesOnlyTheNamedRoute_onTopOrCovered() {
-        rubricsStack.forEach { route ->
-            assertChange(
-                before = stateOf(Destinations.Rubrics, rubricsStack),
-                after = stateOf(Destinations.Rubrics, rubricsStack - route),
-            ) { close(route) }
-        }
-    }
-
-    @Test
-    fun close_reachesAHiddenStackAndLeavesTheLitTab() {
-        assertChange(
-            before = stateOf(Destinations.GradeScaleCalculator, listOf(CreateRubricRoute), listOf(ClassRoute("c1"))),
-            after = stateOf(Destinations.GradeScaleCalculator, classes = listOf(ClassRoute("c1"))),
-        ) { close(CreateRubricRoute) }
-        assertChange(
-            before = stateOf(Destinations.Rubrics, listOf(CreateRubricRoute), listOf(ClassRoute("c1"))),
-            after = stateOf(Destinations.Rubrics, listOf(CreateRubricRoute)),
-        ) { close(ClassRoute("c1")) }
-    }
-
-    /** "Closed" arrives after the user came back: the first answer or the arrow has closed the screen already. */
+    /** "Closed" arrives after the user came back and opened another one: the arrow has closed the first one already. */
     @Test
     fun close_goneRoute_doesNothing() {
-        assertChange(
-            before = stateOf(Destinations.Rubrics, rubricsStack.take(2)),
-            after = stateOf(Destinations.Rubrics, rubricsStack.take(1)),
-        ) {
-            close(EvaluationListRoute("r1"))
-            close(EvaluationListRoute("r1"))
+        assertChange(deep, deep) {
+            close(EvaluationRoute("e2"))
+            close(GradeStudentRoute("e1", "s2"))
+            close(EditRubricRoute("r2"))
+            close(CreateRubricRoute)
+            close(AllStudentsRoute)
         }
-        val other = stateOf(Destinations.Classes, rubricsStack, listOf(ClassRoute("c1")))
-        assertChange(other, other) { close(ClassRoute("c2")) }
-    }
-
-    @Test
-    fun close_routeTwiceInTheStack_removesTheUpperOne() = assertChange(
-        before = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"), ClassRoute("c1"))),
-        after = stateOf(Destinations.Classes, classes = listOf(ClassRoute("c1"), EvaluationRoute("e1"))),
-    ) { close(ClassRoute("c1")) }
-
-    @Test
-    fun close_routeInBothStacks_removesItFromTheLitTab() {
-        val evaluation = listOf(EvaluationRoute("e1"))
         assertChange(
-            before = stateOf(Destinations.Classes, evaluation, evaluation),
-            after = stateOf(Destinations.Classes, rubrics = evaluation),
-        ) { close(EvaluationRoute("e1")) }
+            stateOf(RubricPart.Rubrics, rubrics = listOf(CreateRubricRoute)),
+            stateOf(RubricPart.Rubrics, rubrics = listOf(editor)),
+        ) {
+            close(CreateRubricRoute)
+            open(editor)
+            close(CreateRubricRoute)
+        }
     }
 
     @Test
-    fun replace_swapsOnlyTheNamedRoute_onTopCoveredOrHidden() {
-        val covered = listOf(EditRubricRoute("r1"), EvaluationListRoute("r1"))
-        val swapped = listOf(EditRubricRoute("r2"), EvaluationListRoute("r1"))
-        listOf(Destinations.Rubrics, Destinations.Classes, Destinations.GradeScaleList).forEach { tab ->
-            assertChange(stateOf(tab, covered), stateOf(tab, swapped)) { replace(EditRubricRoute("r1"), EditRubricRoute("r2")) }
-            assertChange(stateOf(tab, listOf(CreateRubricRoute)), stateOf(tab, listOf(EditRubricRoute("r1")))) {
-                replace(CreateRubricRoute, EditRubricRoute("r1"))
+    fun replace_swapsTheNamedRoute_onTopOrHidden() = Destinations.entries.forEach { tab ->
+        RubricPart.entries.forEach { lit ->
+            val wizard = stateOf(lit, listOf(evaluation, student), listOf(CreateRubricRoute), listOf(schoolClass), tab)
+            assertChange(wizard, wizard.withStack(RubricPart.Rubrics, persistentStack(editor))) { replace(CreateRubricRoute, editor) }
+            assertChange(wizard, wizard.withStack(RubricPart.Classes, persistentStack(ClassRoute("copy")))) {
+                replace(schoolClass, ClassRoute("copy"))
             }
         }
     }
 
     @Test
-    fun replace_goneRoute_doesNothing() {
-        val state = stateOf(Destinations.Rubrics, rubricsStack, listOf(ClassRoute("c1")))
-        assertChange(state, state) { replace(CreateRubricRoute, EditRubricRoute("r2")) }
+    fun replace_goneRoute_doesNothing() = assertChange(deep, deep) { replace(CreateRubricRoute, EditRubricRoute("r2")) }
+
+    /** Two fingers, or a double tap: both taps get past the resumed guard of the screen. Each pair in both orders. */
+    @Test
+    fun twoTapsInOneFrame_neverMixTwoWays() {
+        val list = stateOf(RubricPart.Evaluations, rubrics = listOf(editor))
+        val openFirst = list.copy(evaluations = persistentStack(evaluation))
+        val gradingFirst = list.copy(evaluations = persistentStack(evaluation, student))
+        val second = EvaluationRoute("e2")
+        val calculator = Destinations.GradeScaleCalculator
+
+        assertChange(list, openFirst.copy(tab = calculator)) {
+            open(evaluation)
+            selectTab(calculator)
+        }
+        assertChange(list, list.copy(tab = calculator)) {
+            selectTab(calculator)
+            open(evaluation)
+        }
+        assertChange(list, openFirst.copy(part = RubricPart.Classes)) {
+            open(evaluation)
+            selectPart(RubricPart.Classes)
+        }
+        assertChange(list, openFirst) {
+            selectPart(RubricPart.Classes)
+            open(evaluation)
+        }
+        assertChange(list, list.copy(tab = calculator, part = RubricPart.Classes)) {
+            selectTab(calculator)
+            selectPart(RubricPart.Classes)
+        }
+        assertChange(list, list.copy(tab = calculator, part = RubricPart.Classes)) {
+            selectPart(RubricPart.Classes)
+            selectTab(calculator)
+        }
+
+        assertChange(list, openFirst) {
+            open(evaluation)
+            open(evaluation)
+        }
+        assertChange(list, openFirst) {
+            open(second)
+            open(evaluation)
+        }
+        assertChange(list, gradingFirst) {
+            openGrading("e1", "s1")
+            openGrading("e1", "s1")
+        }
+        assertChange(list, gradingFirst) {
+            openGrading("e1", "s1")
+            openGrading("e2", "s2")
+        }
+        assertChange(list, gradingFirst) {
+            open(second)
+            openGrading("e1", "s1")
+        }
+        assertChange(list, list.copy(evaluations = persistentStack(second))) {
+            openGrading("e1", "s1")
+            open(second)
+        }
+
+        assertChange(openFirst, list) {
+            openGrading("e1", "s1")
+            close(evaluation)
+        }
+        assertChange(openFirst, gradingFirst) {
+            close(evaluation)
+            openGrading("e1", "s1")
+        }
+        assertChange(gradingFirst, openFirst) {
+            close(student)
+            close(student)
+        }
+
+        val rubrics = stateOf(RubricPart.Rubrics)
+        assertChange(rubrics, stateOf(RubricPart.Rubrics, rubrics = listOf(CreateRubricRoute))) {
+            open(CreateRubricRoute)
+            open(editor)
+        }
+        assertChange(rubrics, stateOf(RubricPart.Rubrics, rubrics = listOf(editor))) {
+            open(editor)
+            open(CreateRubricRoute)
+        }
     }
 
-    /** A link to a student: the stack of [tab] when it is tapped, and what it must be then. */
-    private data class GradingPath(val tab: Destinations, val stackBefore: List<NavKey>, val stackAfter: List<NavKey>)
+    private fun persistentStack(vararg routes: NavKey) = routes.toList().toPersistentList()
 }

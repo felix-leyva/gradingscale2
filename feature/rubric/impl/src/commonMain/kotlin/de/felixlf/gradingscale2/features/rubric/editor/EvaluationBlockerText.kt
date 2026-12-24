@@ -9,7 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EvaluationBlocker
 import de.felixlf.gradingscale2.theme.AppTheme
 
-/** Why "Use for evaluation" is off, next to the button in the phone footer and in the desktop header. */
+/** Why "Use for an evaluation" is off, next to the button in the phone footer and in the desktop header. */
 @Composable
 internal fun EvaluationBlockerText(blocker: EvaluationBlocker, modifier: Modifier = Modifier) {
     Text(

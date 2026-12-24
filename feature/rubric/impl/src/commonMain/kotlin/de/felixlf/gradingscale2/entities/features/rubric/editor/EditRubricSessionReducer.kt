@@ -19,7 +19,7 @@ internal object EditRubricSessionReducer {
             is EditRubricCommand.UndoScaleChange -> switchScale(session, command.previousGradeScaleId, context, announce = false)
             is EditRubricCommand.Duplicate -> busy(session, EditorEffect.Duplicate(command.copyName))
             EditRubricCommand.SaveNow -> EditReduceResult(session, persistentListOf(EditorEffect.SaveNow))
-            EditRubricCommand.UseForEvaluation -> busy(session, EditorEffect.OpenEvaluation)
+            EditRubricCommand.UseForEvaluation -> busy(session, EditorEffect.OpenNewEvaluation)
             EditRubricCommand.Back -> busy(session, if (session.leaveFailed) EditorEffect.Close else EditorEffect.Leave)
         }
     }

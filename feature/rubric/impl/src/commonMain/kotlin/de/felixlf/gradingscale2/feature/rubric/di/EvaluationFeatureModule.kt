@@ -6,10 +6,12 @@ import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationL
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.SavedEvaluationFilter
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModelImpl
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
@@ -53,12 +55,12 @@ internal val evaluationFeatureModule = module {
     viewModel<EvaluationViewModel>()
     viewModel<GradeStudentViewModel>()
     single<EvaluationListScreenEntry> {
-        EvaluationListScreenEntry { rubricId, modifier, onBack, onOpenEvaluation, onStartGrading, newClassWindow ->
+        EvaluationListScreenEntry { modifier, onOpenEvaluation, onStartGrading, isRubricOpen, onNewRubric, newClassWindow ->
             EvaluationListScreen(
-                rubricId = rubricId,
-                onBack = onBack,
                 onOpenEvaluation = onOpenEvaluation,
                 onStartGrading = onStartGrading,
+                isRubricOpen = isRubricOpen,
+                onNewRubric = onNewRubric,
                 newClassWindow = newClassWindow,
                 modifier = modifier,
             )
@@ -83,26 +85,37 @@ internal val evaluationFeatureModule = module {
 }
 
 private const val EVALUATION_FILTER_KEY = "evaluationFilter"
+private const val KNOWN_EVALUATIONS_KEY = "knownEvaluations"
 
 /** Saved with the tap, as the student below. */
 private fun provideEvaluationListUIModel(
     savedStateHandle: SavedStateHandle,
     dispatcherProvider: DispatcherProvider,
-    getRubric: GetRubricUseCase,
     getEvaluationProgress: GetEvaluationProgressUseCase,
+    getRubrics: GetRubricsUseCase,
+    getAllGradeScales: GetAllGradeScalesUseCase,
 ): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     backgroundDispatcher = dispatcherProvider.io,
-    getRubric = getRubric,
     getEvaluationProgress = getEvaluationProgress,
-    restoredFilter = EvaluationFilterCodec.decode(savedStateHandle[EVALUATION_FILTER_KEY]),
-    saveFilter = { savedStateHandle[EVALUATION_FILTER_KEY] = EvaluationFilterCodec.encode(it) },
+    getRubrics = getRubrics,
+    getAllGradeScales = getAllGradeScales,
+    restored = SavedEvaluationFilter(
+        filter = EvaluationFilterCodec.decode(savedStateHandle[EVALUATION_FILTER_KEY]),
+        knownIds = savedStateHandle.get<ArrayList<String>>(KNOWN_EVALUATIONS_KEY)?.toSet(),
+    ),
+    save = {
+        savedStateHandle[EVALUATION_FILTER_KEY] = EvaluationFilterCodec.encode(it.filter)
+        // An ArrayList, because Android saves no Set.
+        savedStateHandle[KNOWN_EVALUATIONS_KEY] = it.knownIds?.let(::ArrayList)
+    },
 )
 
 private fun provideNewEvaluationUIModel(
     dispatcherProvider: DispatcherProvider,
     getRubric: GetRubricUseCase,
     getRubrics: GetRubricsUseCase,
+    getAllGradeScales: GetAllGradeScalesUseCase,
     getClasses: GetClassesUseCase,
     upsertEvaluation: UpsertEvaluationUseCase,
     getEvaluation: GetEvaluationUseCase,
@@ -111,6 +124,7 @@ private fun provideNewEvaluationUIModel(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
     getRubrics = getRubrics,
+    getAllGradeScales = getAllGradeScales,
     getClasses = getClasses,
     upsertEvaluation = upsertEvaluation,
     getEvaluation = getEvaluation,
@@ -121,6 +135,7 @@ private fun provideEvaluationUIModel(
     dispatcherProvider: DispatcherProvider,
     getEvaluation: GetEvaluationUseCase,
     getEvaluationResults: GetEvaluationResultsUseCase,
+    getRubric: GetRubricUseCase,
     renameEvaluation: RenameEvaluationUseCase,
     deleteEvaluation: DeleteEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
@@ -128,6 +143,7 @@ private fun provideEvaluationUIModel(
     scope = uiModelScope(dispatcherProvider),
     getEvaluation = getEvaluation,
     getEvaluationResults = getEvaluationResults,
+    getRubric = getRubric,
     renameEvaluation = renameEvaluation,
     deleteEvaluation = deleteEvaluation,
     showSnackbar = showSnackbar,

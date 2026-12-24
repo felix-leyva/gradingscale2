@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
 import kotlin.test.Test
 
-/** The Classes tab comes back as it was left (#68), with the real Classes screen on a wide window. */
+/** The part Classes comes back as it was left (#68), with the real Classes screen on a wide window. */
 @OptIn(ExperimentalTestApi::class)
 class ClassesTabTest {
     private val classes = listOf(
@@ -72,7 +72,12 @@ class ClassesTabTest {
 
     @Test
     fun `Classes keeps the chosen class and the open archive after a tab change`() = app.run(widthDp = 1300) {
-        with(app) { navigate { selectTab(Destinations.Classes) } }
+        with(app) {
+            navigate {
+                selectTab(Destinations.RubricsAndClasses)
+                selectPart(RubricPart.Classes)
+            }
+        }
         onNode(isSelectable() and hasText("9a")).assertIsSelected()
         onNode(isSelectable() and hasText("8c")).assertDoesNotExist()
         onNode(isSelectable() and hasText("9b")).performClick()
@@ -81,7 +86,7 @@ class ClassesTabTest {
 
         with(app) { navigate { selectTab(Destinations.GradeScaleList) } }
         onNode(isSelectable() and hasText("9b")).assertDoesNotExist()
-        with(app) { navigate { selectTab(Destinations.Classes) } }
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
 
         onNode(isSelectable() and hasText("9b")).assertIsSelected()
         onNode(isSelectable() and hasText("9a")).assertIsNotSelected()

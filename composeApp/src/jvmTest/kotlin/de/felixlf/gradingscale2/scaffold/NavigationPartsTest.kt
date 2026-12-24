@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.scaffold
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.math.abs
 import kotlin.test.Test
@@ -56,8 +58,8 @@ import kotlin.test.assertTrue
 /** The parts of "Rubrics & Classes" in bar and rail: which one is lit, what it says and what a tap does. */
 @OptIn(ExperimentalTestApi::class)
 class NavigationPartsTest {
-    private var selectedTab by mutableStateOf(Destinations.Rubrics)
-    private var selectedPart by mutableStateOf(NavigationPart.Evaluations)
+    private var selectedTab by mutableStateOf(Destinations.RubricsAndClasses)
+    private var selectedPart by mutableStateOf(RubricPart.Evaluations)
     private var isEditing by mutableStateOf(false)
     private var testColors: PartsNavigationColors? = null
     private var surfaceContainerHighest = Color.Unspecified
@@ -69,19 +71,19 @@ class NavigationPartsTest {
         (1280 to 560) to { RailWithParts(NavigationLayout.IconRail) },
         (640 to 360) to { SideRails() },
     ).forEach { (window, content) ->
-        selectedPart = NavigationPart.Evaluations
+        selectedPart = RubricPart.Evaluations
         runNavigation(window.first, window.second, content = content) {
-            NavigationPart.entries.reversed().forEach { tapped ->
+            RubricPart.entries.reversed().forEach { tapped ->
                 part(tapped).performClick()
                 waitForIdle()
 
                 assertEquals(tapped, selectedPart)
-                NavigationPart.entries.forEach { part ->
+                RubricPart.entries.forEach { part ->
                     part(part).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
                     if (part == tapped) part(part).assertIsSelected() else part(part).assertIsNotSelected()
                 }
             }
-            assertEquals(Destinations.Rubrics, selectedTab)
+            assertEquals(Destinations.RubricsAndClasses, selectedTab)
         }
     }
 
@@ -90,7 +92,7 @@ class NavigationPartsTest {
         var iconOffset = 0f
         fun ComposeUiTest.measureIconOffset() {
             val word = onNodeWithText("Classes", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val item = part(NavigationPart.Classes).getUnclippedBoundsInRoot()
+            val item = part(RubricPart.Classes).getUnclippedBoundsInRoot()
             iconOffset = ((word.left + word.right) / 2 - (item.left + item.right) / 2).value
         }
         listOf(320 to 1f, 360 to 1f, 411 to 1.3f).forEach { (width, fontScale) ->
@@ -110,12 +112,12 @@ class NavigationPartsTest {
             onNodeWithText(name).assertDoesNotExist()
             tab(name).assertHeightIsAtLeast(56.dp)
         }
-        tab("Rubrics").assertIsSelected()
+        tab("Rubrics & Classes").assertIsSelected()
 
         tab("Grade Importer").performClick().assertIsSelected()
 
         assertEquals(Destinations.GradeImporter, selectedTab)
-        tab("Rubrics").assertIsNotSelected()
+        tab("Rubrics & Classes").assertIsNotSelected()
     }
 
     @Test
@@ -135,8 +137,8 @@ class NavigationPartsTest {
         runNavigation(1280, height, content = { RailWithParts(layout) }) {
             val group = onNodeWithTag(PARTS).getUnclippedBoundsInRoot()
             val tabs = onAllNodes(isSelectable() and !hasAnyAncestor(hasTestTag(PARTS)))
-            val lit = tabs[Destinations.Rubrics.ordinal].assertIsSelected().getUnclippedBoundsInRoot()
-            val next = tabs[Destinations.Rubrics.ordinal + 1].getUnclippedBoundsInRoot()
+            val lit = tabs[Destinations.RubricsAndClasses.ordinal].assertIsSelected().getUnclippedBoundsInRoot()
+            val next = tabs[Destinations.RubricsAndClasses.ordinal + 1].getUnclippedBoundsInRoot()
 
             assertTrue(lit.bottom <= group.top && group.bottom <= next.top, "$lit $group $next")
             assertTrue(group.width <= 79.dp, "wider than the rail: ${group.width}")
@@ -144,7 +146,7 @@ class NavigationPartsTest {
             selectedTab = Destinations.GradeScaleList
             waitForIdle()
             onNodeWithTag(PARTS).assertDoesNotExist()
-            selectedTab = Destinations.Rubrics
+            selectedTab = Destinations.RubricsAndClasses
         }
     }
 
@@ -163,7 +165,7 @@ class NavigationPartsTest {
     @Test
     fun `In a rail without labels the parts are icons that still say their name`() =
         runNavigation(1280, 560, content = { RailWithParts(NavigationLayout.IconRail) }) {
-            NavigationPart.entries.forEach { part ->
+            RubricPart.entries.forEach { part ->
                 onNodeWithText(part.name, useUnmergedTree = true).assertDoesNotExist()
                 part(part).assert(hasContentDescription(part.name))
             }
@@ -174,7 +176,7 @@ class NavigationPartsTest {
     fun `The lit label in the rail is as light as the others while editing`() {
         isEditing = true
         runNavigation(1280, 800, content = { RailWithParts(NavigationLayout.LabelRail) }) {
-            val colors = NavigationPart.entries.map { part ->
+            val colors = RubricPart.entries.map { part ->
                 val results = mutableListOf<TextLayoutResult>()
                 onNode(hasText(part.name) and hasAnyAncestor(hasTestTag(PARTS)), useUnmergedTree = true)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
@@ -184,29 +186,29 @@ class NavigationPartsTest {
         }
     }
 
-    /** 312 dp do not hold the group and what stands above it. */
+    /** Split screen: 250 dp do not hold the group and what stands above it. */
     @Test
     fun `A low rail scrolls the lit item and all its parts into view`() {
-        selectedTab = Destinations.Classes
-        runNavigation(1280, 312, content = { RailWithParts(NavigationLayout.IconRail) }) {
+        runNavigation(360, 250, content = { RailWithParts(NavigationLayout.LowNarrowRail) }) {
             tab("Grades List").assertIsNotDisplayedAtAll()
-            NavigationPart.entries.forEach { part -> part(part).assertIsFullyDisplayed(windowHeight = 312) }
+            tab("Rubrics & Classes").assertIsFullyDisplayed(windowHeight = 250)
+            RubricPart.entries.forEach { part -> part(part).assertIsFullyDisplayed(windowHeight = 250) }
 
             selectedTab = Destinations.GradeScaleList
             waitForIdle()
-            tab("Grades List").assertIsFullyDisplayed(windowHeight = 312)
+            tab("Grades List").assertIsFullyDisplayed(windowHeight = 250)
         }
     }
 
     @Test
     fun `The side rails keep a touch target of 48 dp and scroll in a very low window`() {
         runNavigation(640, 312, fontScale = 2f, content = { SideRails() }) {
-            assertEquals(Destinations.entries.size + NavigationPart.entries.size, onAllNodes(isSelectable()).fetchSemanticsNodes().size)
-            NavigationPart.entries.forEach { part(it).assertHeightIsAtLeast(48.dp).assertIsFullyDisplayed(windowHeight = 312) }
+            assertEquals(Destinations.entries.size + RubricPart.entries.size, onAllNodes(isSelectable()).fetchSemanticsNodes().size)
+            RubricPart.entries.forEach { part(it).assertHeightIsAtLeast(48.dp).assertIsFullyDisplayed(windowHeight = 312) }
         }
-        selectedPart = NavigationPart.Classes
+        selectedPart = RubricPart.Classes
         runNavigation(640, 100, content = { SideRails() }) {
-            part(NavigationPart.Classes).assertIsFullyDisplayed(windowHeight = 100)
+            part(RubricPart.Classes).assertIsFullyDisplayed(windowHeight = 100)
         }
     }
 
@@ -219,12 +221,12 @@ class NavigationPartsTest {
         isEditing = false
         runNavigation(window.first, window.second, content = content) {
             val neutralMain = mainTab().edgeColor()
-            NavigationPart.entries.forEach { assertNotEquals(EDITING_CONTAINER, part(it).edgeColor(), "$window $it") }
+            RubricPart.entries.forEach { assertNotEquals(EDITING_CONTAINER, part(it).edgeColor(), "$window $it") }
 
             isEditing = true
             waitForIdle()
 
-            NavigationPart.entries.forEach { assertEquals(EDITING_CONTAINER, part(it).edgeColor(), "$window $it") }
+            RubricPart.entries.forEach { assertEquals(EDITING_CONTAINER, part(it).edgeColor(), "$window $it") }
             assertEquals(neutralMain, mainTab().edgeColor(), "$window main")
         }
     }
@@ -235,7 +237,7 @@ class NavigationPartsTest {
         height = 800,
         content = { RailWithParts(NavigationLayout.LabelRail) },
     ) {
-        val background = NavigationPart.entries.map { part(it).edgeColor() }.distinct().single()
+        val background = RubricPart.entries.map { part(it).edgeColor() }.distinct().single()
 
         assertEquals(surfaceContainerHighest, background)
     }
@@ -249,10 +251,10 @@ class NavigationPartsTest {
             (640 to 360) to { SideRails() },
         ).forEach { (window, content) ->
             runNavigation(window.first, window.second, content = content, pixelsPerDp = 2f) {
-                NavigationPart.entries.forEach { lit ->
+                RubricPart.entries.forEach { lit ->
                     selectedPart = lit
                     waitForIdle()
-                    NavigationPart.entries.forEach { assertSignalColors(part(it), isLit = it == lit, name = "$window: $it, lit $lit") }
+                    RubricPart.entries.forEach { assertSignalColors(part(it), isLit = it == lit, name = "$window: $it, lit $lit") }
                 }
             }
         }
@@ -281,7 +283,7 @@ class NavigationPartsTest {
                 .fetchSemanticsNodes()
                 .groupingBy { tab -> tab.nearestTabGroup()?.id }
                 .eachCount()
-            assertEquals(listOf(NavigationPart.entries.size, Destinations.entries.size), tabsPerGroup.values.sorted(), "$window")
+            assertEquals(listOf(RubricPart.entries.size, Destinations.entries.size), tabsPerGroup.values.sorted(), "$window")
             assertTrue(null !in tabsPerGroup, "$window: a tab without a group")
         }
     }
@@ -302,12 +304,8 @@ class NavigationPartsTest {
     private fun ComposeUiTest.mainTab(): SemanticsNodeInteraction =
         onNode(isSelectable() and (hasText("Calculator") or hasContentDescription("Calculator")))
 
-    /** Counted from "Evaluations", because until part 9a "Rubrics" and "Classes" are also names of main tabs. */
-    private fun ComposeUiTest.part(part: NavigationPart): SemanticsNodeInteraction {
-        val tabs = onAllNodes(isSelectable())
-        val evaluations = hasText("Evaluations") or hasContentDescription("Evaluations")
-        return tabs[tabs.fetchSemanticsNodes().indexOfFirst(evaluations::matches) + part.ordinal]
-    }
+    private fun ComposeUiTest.part(part: RubricPart): SemanticsNodeInteraction =
+        onNode(isSelectable() and (hasText(part.name) or hasContentDescription(part.name)))
 
     private fun ComposeUiTest.tab(name: String): SemanticsNodeInteraction = onNode(isSelectable() and hasContentDescription(name))
 
@@ -345,7 +343,7 @@ class NavigationPartsTest {
         containerColor = Color.White,
         colors = compactNavigationBarColors(),
         belowSelected = {
-            if (selectedTab == Destinations.Rubrics || selectedTab == Destinations.Classes) {
+            if (selectedTab == Destinations.RubricsAndClasses) {
                 RailPartsGroup(
                     layout = layout,
                     selected = selectedPart,
@@ -358,15 +356,16 @@ class NavigationPartsTest {
     )
 
     @Composable
-    private fun SideRails() = PhoneSideRails(
-        selected = selectedTab,
-        onSelect = { selectedTab = it },
-        containerColor = Color.White,
-        colors = compactNavigationBarColors(),
-        selectedPart = selectedPart,
-        onSelectPart = { selectedPart = it },
-        partsColors = partsColors(),
-    )
+    private fun SideRails() = Row {
+        AppNavigationRail(
+            layout = NavigationLayout.LowRail,
+            selected = selectedTab,
+            onSelect = { selectedTab = it },
+            containerColor = Color.White,
+            colors = compactNavigationBarColors(),
+        )
+        PartsSideRail(width = 60.dp, selected = selectedPart, onSelect = { selectedPart = it }, colors = partsColors())
+    }
 
     @Composable
     private fun partsColors(neutral: PartsNavigationColors = neutralPartsColors()): PartsNavigationColors =
@@ -404,6 +403,6 @@ class NavigationPartsTest {
             unselected = Color.Green,
             selectedLabel = Color.Magenta,
         )
-        val TAB_NAMES = listOf("Grades List", "Calculator", "Weighted Calculator", "Rubrics", "Classes", "Grade Importer")
+        val TAB_NAMES = listOf("Grades List", "Calculator", "Weighted Calculator", "Rubrics & Classes", "Grade Importer")
     }
 }

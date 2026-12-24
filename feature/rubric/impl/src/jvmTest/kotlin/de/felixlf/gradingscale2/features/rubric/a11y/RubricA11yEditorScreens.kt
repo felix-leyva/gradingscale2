@@ -38,6 +38,12 @@ private fun editorScreens(): List<RubricA11yScreen> = listOf(
     RubricA11yScreen.phone("editor-phone-name-missing") {
         EditorScreen(EditRubricPreviewData.state(name = "", isInUse = true), CriteriaTreeLayout.Phone)
     },
+    RubricA11yScreen.phone("editor-phone-scale-deleted") {
+        EditorScreen(EditRubricPreviewData.scaleDeleted(isInUse = false), CriteriaTreeLayout.Phone)
+    },
+    RubricA11yScreen.phone("editor-phone-scale-deleted-locked") {
+        EditorScreen(EditRubricPreviewData.scaleDeleted(isInUse = true), CriteriaTreeLayout.Phone)
+    },
     RubricA11yScreen.phone("editor-phone-descriptors") {
         EditorScreen(EditRubricPreviewData.state(), CriteriaTreeLayout.Phone, isDescriptorMode = true)
     },

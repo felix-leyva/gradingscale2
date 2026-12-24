@@ -25,7 +25,7 @@ class SavedStateOfOlderVersionTest {
         assertIsNot<String>(oldValue)
 
         app.run {
-            openEvaluationInRubrics()
+            openEvaluation()
             reopenWith(oldValue)
             assertStartState()
         }
@@ -33,18 +33,26 @@ class SavedStateOfOlderVersionTest {
 
     @Test
     fun `Broken text opens Grades List and own text the same place`() = app.run {
-        openEvaluationInRubrics()
+        openEvaluation()
         reopenWith("{broken")
         assertStartState()
 
-        openEvaluationInRubrics()
+        openEvaluation()
         with(app) { endProcessAndReopen() }
         assertEquals("Evaluation e1", probes.shown.name)
     }
 
-    private fun ComposeUiTest.openEvaluationInRubrics() = with(app) {
+    /** Text, but of part 3 to 8 of #68: Rubrics and Classes were main tabs. */
+    @Test
+    fun `The text of an older version opens Grades List`() = app.run {
+        openEvaluation()
+        reopenWith("""{"tab":"Rubrics","rubrics":[],"classes":[]}""")
+        assertStartState()
+    }
+
+    private fun ComposeUiTest.openEvaluation() = with(app) {
         navigate {
-            selectTab(Destinations.Rubrics)
+            selectTab(Destinations.RubricsAndClasses)
             open(EvaluationRoute("e1"))
         }
     }
@@ -73,7 +81,7 @@ class SavedStateOfOlderVersionTest {
                     rememberNavBackStack(
                         navSavedStateConfiguration,
                         Destinations.GradeScaleList,
-                        Destinations.Rubrics,
+                        Destinations.GradeImporter,
                         EvaluationRoute("e1"),
                     )
                 }

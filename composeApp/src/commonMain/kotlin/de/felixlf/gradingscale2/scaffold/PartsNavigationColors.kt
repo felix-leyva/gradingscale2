@@ -16,7 +16,7 @@ internal data class PartsNavigationColors(
     val items: CompactNavigationBarColors,
 )
 
-/** For [PartsBar] and [PhoneSideRails]. */
+/** For [PartsBar] and [PartsSideRail]. */
 @Composable
 internal fun neutralPartsColors(): PartsNavigationColors =
     PartsNavigationColors(container = MaterialTheme.colorScheme.surfaceContainer, items = compactNavigationBarColors())

@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.LocalAppState
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
@@ -65,10 +66,11 @@ class EditingScreenInsetsTest {
     private val fakeScreens = module {
         single { snackbarHostState }
         single { CreateRubricScreenEntry { modifier, _, _ -> Screen(modifier) } }
-        single { EditRubricScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
+        single { EditRubricScreenEntry { _, modifier, _, _, _, _ -> Screen(modifier) } }
         single { ClassScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EvaluationScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EditClassWindowEntry { _, _ -> } }
+        single { NewClassWindowEntry { _, _ -> } }
     }
 
     @Test
@@ -106,7 +108,9 @@ class EditingScreenInsetsTest {
         }
     }
 
-    private fun stateWith(route: NavKey) = AppNavState.Start.copy(tab = Destinations.Rubrics, rubrics = persistentListOf(route))
+    private fun stateWith(route: NavKey) = checkNotNull(partOf(route)).let { part ->
+        AppNavState.Start.copy(tab = Destinations.RubricsAndClasses, part = part).withStack(part, persistentListOf(route))
+    }
 
     private fun runRoute(route: NavKey, message: String? = null, check: ComposeUiTest.() -> Unit) {
         // loadModules, not modules(): the compiler plugin would ask for fakes of the whole app.

@@ -8,7 +8,7 @@ class DestinationsTest {
     @Test
     fun importerIsTheLastTab() {
         assertEquals(
-            listOf("GradeScaleList", "GradeScaleCalculator", "WeightedGradeCalculator", "Rubrics", "Classes", "GradeImporter"),
+            listOf("GradeScaleList", "GradeScaleCalculator", "WeightedGradeCalculator", "RubricsAndClasses", "GradeImporter"),
             Destinations.entries.map { it.name },
         )
     }
@@ -22,18 +22,12 @@ class DestinationsTest {
         }
     }
 
-    /** The order of the first release, because Android's saved state stores the position. */
+    /** A part and a tab with one name would share the key their screens are saved with. */
     @Test
-    fun savedPositionsNeverChange() {
-        assertEquals(
-            listOf("GradeScaleList", "GradeScaleCalculator", "WeightedGradeCalculator", "GradeImporter", "Rubrics", "Classes"),
-            SavedDestination.entries.map { it.name },
-        )
+    fun noTabHasTheNameOfAPart() {
+        assertEquals(emptySet(), Destinations.entries.map { it.name }.toSet() intersect RubricPart.entries.map { it.name }.toSet())
     }
 
     @Test
-    fun storedTypeNameIsTheOneOfOlderVersions() {
-        @Suppress("OPT_IN_USAGE")
-        assertEquals("de.felixlf.gradingscale2.navigation.Destinations", Destinations.serializer().descriptor.serialName)
-    }
+    fun partsInBarOrder() = assertEquals(listOf("Evaluations", "Rubrics", "Classes"), RubricPart.entries.map { it.name })
 }

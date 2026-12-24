@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_re
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_add
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_move
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_scale_deleted
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_levels
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_scale
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_weights_in_use
@@ -94,6 +95,7 @@ private fun criterionNameOrMissing(name: String): String = nameOrMissing(name.tr
 @Composable
 internal fun evaluationBlockerText(blocker: EvaluationBlocker): String = when (blocker) {
     EvaluationBlocker.NoGradeScale -> stringResource(Res.string.rubric_editor_use_without_scale)
+    EvaluationBlocker.LockedScaleDeleted -> stringResource(Res.string.rubric_editor_use_scale_deleted)
     EvaluationBlocker.NoValidLevels -> stringResource(Res.string.rubric_editor_use_without_levels)
 }
 

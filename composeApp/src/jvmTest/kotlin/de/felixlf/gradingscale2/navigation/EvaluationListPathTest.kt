@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isHeading
@@ -12,13 +13,13 @@ import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation3.runtime.NavKey
-import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUATION_ID
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUATION_NAME
-import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.RUBRIC_ID
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.NEW_EVALUATION_ID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,7 +28,6 @@ import kotlin.test.assertEquals
 class EvaluationListPathTest {
     private val world = EvaluationTestWorld("Anna", "Ben")
     private val app = NavTestApp(world.modules)
-    private val list = EvaluationListRoute(RUBRIC_ID)
     private val evaluation = EvaluationRoute(EVALUATION_ID)
 
     @Test
@@ -35,14 +35,15 @@ class EvaluationListPathTest {
         openList()
         onNodeWithContentDescription("Start $EVALUATION_NAME, 9b, with Anna").performClick()
         waitForIdle()
-        assertStack(list, evaluation, GradeStudentRoute(EVALUATION_ID, "Anna"))
+        assertStack(evaluation, GradeStudentRoute(EVALUATION_ID, "Anna"))
         onNode(hasText("Anna") and isHeading()).assertIsDisplayed()
 
         onNodeWithContentDescription("Back to $EVALUATION_NAME").performClick()
         waitForIdle()
         onNodeWithContentDescription("Back to evaluations").performClick()
         waitForIdle()
-        assertStack(list)
+        assertStack()
+        onNodeWithText("Evaluations").assertIsDisplayed()
     }
 
     @Test
@@ -50,7 +51,7 @@ class EvaluationListPathTest {
         openList()
         onNodeWithText(EVALUATION_NAME).performClick()
         waitForIdle()
-        assertStack(list, evaluation)
+        assertStack(evaluation)
         onNodeWithText("Students of 9b").assertIsDisplayed()
     }
 
@@ -62,7 +63,7 @@ class EvaluationListPathTest {
         with(app) { navigate { selectTab(Destinations.GradeScaleList) } }
 
         with(app) { repeat(2) { endProcessAndReopen() } }
-        with(app) { navigate { selectTab(Destinations.Rubrics) } }
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
 
         onNode(hasText("9b") and isSelectable()).assertIsSelected()
     }
@@ -78,23 +79,23 @@ class EvaluationListPathTest {
 
             onNodeWithContentDescription("New evaluation").performClick()
             waitForIdle()
+            onNode(hasSetTextAction() and hasAnyAncestor(isDialog())).performTextReplacement("Term 2 oral")
+            onNodeWithContentDescription("Rubric").performClick()
+            waitForIdle()
+            onNodeWithText("Oral exam").performClick()
+            waitForIdle()
             onNode(hasText("9b") and isSelectable() and hasAnyAncestor(isDialog())).performClick()
             onNodeWithText("Start grading").performClick()
             waitForIdle()
-            assertStack(list, evaluation, GradeStudentRoute(EVALUATION_ID, "Anna"))
+            assertStack(EvaluationRoute(NEW_EVALUATION_ID), GradeStudentRoute(NEW_EVALUATION_ID, "Anna"))
 
             with(app) { repeat(2) { navigate { back() } } }
-            onNodeWithText(EVALUATION_NAME).assertIsDisplayed()
+            onNodeWithText("Term 2 oral").assertIsDisplayed()
             onNode(hasText("9b") and isSelectable()).assertIsSelected()
         }
     }
 
-    private fun assertStack(vararg routes: NavKey) = assertEquals(routes.toList(), app.controller.state.rubrics.toList())
+    private fun assertStack(vararg routes: NavKey) = assertEquals(routes.toList(), app.controller.state.evaluations.toList())
 
-    private fun ComposeUiTest.openList() = with(app) {
-        navigate {
-            selectTab(Destinations.Rubrics)
-            open(list)
-        }
-    }
+    private fun ComposeUiTest.openList() = with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
 }

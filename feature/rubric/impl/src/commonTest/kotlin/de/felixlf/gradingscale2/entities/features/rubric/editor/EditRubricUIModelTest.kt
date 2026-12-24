@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeOperations
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +61,7 @@ class EditRubricUIModelTest {
 
     private val db = MutableStateFlow<Rubric?>(storedRubric(isDraft = true))
     private val usage = MutableStateFlow<RubricUsage>(notInUse)
+    private val storedScales = MutableStateFlow(scales)
 
     /** Simulates an asynchronous database read of the usage. */
     private var usageDelayMillis = 0L
@@ -94,7 +96,7 @@ class EditRubricUIModelTest {
                     else -> flowOf(null)
                 }
             },
-            getAllGradeScales = { flowOf(scales) },
+            getAllGradeScales = { storedScales },
             getRubricUsage = { usage.onStart { delay(usageDelayMillis) } },
             getCriteriaGradeCount = { ids -> flowOf(CriterionGradeCount(gradeCount = ids.size, studentCount = 34, evaluationCount = 2)) },
             saveEditedRubric = { rubric, restore ->
@@ -335,6 +337,64 @@ class EditRubricUIModelTest {
         assertEquals(orphan.copy(name = "Renamed"), saves.single().rubric)
     }
 
+    /** #68: the editor is hidden behind the evaluation that was started from it, longer than its flows run on. */
+    @Test
+    fun uiModel_scaleDeletedWhileHidden_isSaidOnReturn_andNothingIsWrittenWithAWrongScale() = runTest {
+        listOf(notInUse, inUse).forEach { rubricUsage ->
+            saves.clear()
+            storedScales.value = scales
+            usage.value = rubricUsage
+            db.value = storedRubric()
+            val sut = createSut(keepSubscribed = false)
+            val firstVisit = backgroundScope.launch { sut.uiState.collect {} }
+            runCurrent()
+            assertFalse(sut.uiState.value.isGradeScaleDeleted)
+            sut.sendCommand(EditRubricCommand.SaveNow)
+            firstVisit.cancel()
+            advanceTimeBy(11_000)
+
+            storedScales.value = scales.filter { it.id != grundschule.id }.toImmutableList()
+            runCurrent()
+            backgroundScope.launch { sut.uiState.collect {} }
+            sut.sendCommand(EditRubricCommand.SaveNow)
+            settle()
+
+            assertTrue(sut.uiState.value.isGradeScaleDeleted)
+            assertEquals(rubricUsage == inUse, sut.uiState.value.isScaleLocked)
+            assertFalse(sut.uiState.value.canUseForEvaluation)
+            assertTrue(saves.isEmpty(), "nothing was changed")
+
+            sut.sendCommand(EditRubricCommand.SetName("Renamed"))
+            settle()
+            assertEquals(storedRubric(name = "Renamed"), saves.single().rubric, "its own scale, all descriptors")
+        }
+    }
+
+    /** The write failed when the editor was left, so it is made again on return, when the scale is gone already. */
+    @Test
+    fun uiModel_unsavedCopyAndScaleDeletedWhileHidden_isWrittenWithItsOwnScale() = runTest {
+        saveResults.addLast(None)
+        val sut = createSut(keepSubscribed = false)
+        val firstVisit = backgroundScope.launch { sut.uiState.collect {} }
+        runCurrent()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        firstVisit.cancel()
+        advanceTimeBy(11_000)
+        storedScales.value = scales.filter { it.id != grundschule.id }.toImmutableList()
+        saves.clear()
+
+        backgroundScope.launch { sut.uiState.collect {} }
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        settle()
+
+        assertTrue(sut.uiState.value.isGradeScaleDeleted)
+        val written = saves.single().rubric
+        assertEquals(storedRubric().descriptors.toSet(), written.descriptors.toSet())
+        assertEquals(storedRubric(name = "Typed", isDraft = true), written.copy(descriptors = storedRubric().descriptors))
+    }
+
     @Test
     fun uiModel_backFlushesBeforeClosed() = runTest {
         val sut = createSut()
@@ -440,7 +500,7 @@ class EditRubricUIModelTest {
         sut.sendCommand(EditRubricCommand.SetName("Ready"))
         sut.sendCommand(EditRubricCommand.UseForEvaluation)
         runCurrent()
-        assertEquals(listOf("save:Ready", "event:OpenEvaluation"), log)
+        assertEquals(listOf("save:Ready", "event:OpenNewEvaluation"), log)
         assertFalse(sut.uiState.value.isBusy)
 
         saveResults.addLast(None)

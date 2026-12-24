@@ -47,7 +47,7 @@ internal fun NavigationIndicator(
 @Composable
 private fun NavigationIndicatorPreview() = AppTheme {
     NavigationIndicator(
-        icon = Destinations.Rubrics.icon,
+        icon = Destinations.RubricsAndClasses.icon,
         contentDescription = null,
         isSelected = true,
         width = 56.dp,

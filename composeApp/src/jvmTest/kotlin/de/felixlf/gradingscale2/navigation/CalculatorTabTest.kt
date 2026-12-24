@@ -17,7 +17,9 @@ import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUse
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
@@ -41,6 +43,8 @@ class CalculatorTabTest {
                 single { GetLastSelectedGradeScaleIdUseCase { lastSelectedId } }
                 single { SetLastSelectedGradeScaleIdUseCase { id -> Some(Unit).also { lastSelectedId = id } } }
                 single { DeleteGradeScaleUseCase { Some(Unit) } }
+                single { EvaluationListScreenEntry { _, _, _, _, _, _ -> } }
+                single { NewClassWindowEntry { _, _ -> } }
             },
         ),
     )
@@ -52,6 +56,7 @@ class CalculatorTabTest {
 
         select(Destinations.GradeScaleList)
         chooseScale(from = FIRST, to = SECOND)
+        select(Destinations.RubricsAndClasses)
         select(Destinations.GradeScaleCalculator)
 
         assertShown(SECOND)

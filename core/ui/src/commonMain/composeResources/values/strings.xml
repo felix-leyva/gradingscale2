@@ -10,6 +10,7 @@
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
     <string name="destinations_menu_grade_importerr">Grade Importer</string>
     <string name="destinations_menu_evaluations">Evaluations</string>
+    <string name="destinations_menu_rubrics_and_classes">Rubrics &amp; Classes</string>
     <string name="destinations_menu_rubrics">Rubrics</string>
     <string name="destinations_menu_classes">Classes</string>
     <string name="calculator_screen_total_points_input">Total points</string>
@@ -303,7 +304,7 @@
     </plurals>
     <string name="rubric_wizard_scale_option_summary_many">%1$d grades · %2$s is the best</string>
     <string name="rubric_wizard_scale_empty">This grading scale has no grades yet.</string>
-    <string name="rubric_wizard_scale_deleted">The grading scale of this rubric was deleted. Choose another one.</string>
+    <string name="rubric_scale_deleted">The grading scale of this rubric was deleted. Choose another one.</string>
     <string name="rubric_wizard_no_scale">Add a grading scale first. You can create one under Grade scales.</string>
     <string name="rubric_wizard_criteria_title">Criteria and weights</string>
     <string name="rubric_wizard_criteria_help">What do you assess? Add main criteria and, where needed, split them into sub-criteria.</string>
@@ -366,9 +367,10 @@
     <string name="rubric_wizard_saved_snackbar">Rubric saved. You can now use it for an evaluation.</string>
     <string name="rubric_wizard_draft_saved_snackbar">Draft saved. Find it under Rubrics › Drafts.</string>
     <string name="rubric_wizard_save_failed_snackbar">Couldn't save the rubric. Try again.</string>
+    <string name="rubric_list_title">Rubrics</string>
     <string name="rubric_list_new">New rubric</string>
-    <string name="rubric_list_drafts">Drafts</string>
-    <string name="rubric_list_rubrics">Rubrics</string>
+    <string name="rubric_list_drafts">DRAFTS</string>
+    <string name="rubric_list_rubrics">RUBRICS</string>
     <string name="rubric_list_empty">No rubrics yet</string>
     <string name="rubric_list_empty_body">Create your first rubric with “New rubric”.</string>
     <!-- Titles: the name, below it what is being done with it (#68) -->
@@ -379,7 +381,6 @@
     <string name="title_path">%1$s › %2$s</string>
     <string name="back_to_named_cd">Back to %1$s</string>
     <string name="back_to_evaluation_cd">Back to the evaluation</string>
-    <string name="back_to_class_cd">Back to the class</string>
     <string name="rubric_editor_back_cd">Back to rubrics</string>
     <string name="rubric_editor_saved">Saved</string>
     <string name="rubric_editor_saving">Saving…</string>
@@ -397,6 +398,7 @@
     <string name="rubric_editor_in_use_body">Changing weights or deleting criteria recalculates their grades. You are asked before anything changes.</string>
     <string name="rubric_editor_weights_in_use">In use: applying recalculates the final grades of %1$s in %2$s.</string>
     <string name="rubric_editor_scale_locked">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</string>
+    <string name="rubric_editor_scale_deleted_locked">The grading scale of this rubric was deleted, and grades already use it. To use another scale, duplicate the rubric.</string>
     <string name="rubric_editor_scale_changed">Scale is now %1$s.</string>
     <string name="rubric_editor_scale_changed_copied">Scale is now %1$s. Each descriptor was copied to the grades it covers. Check them.</string>
     <string name="rubric_editor_scale_changed_restored">Scale is now %1$s. Your descriptors for it are back.</string>
@@ -417,6 +419,7 @@
     <string name="rubric_editor_use_for_evaluation">Use for evaluation</string>
     <string name="rubric_editor_use_for_an_evaluation">Use for an evaluation</string>
     <string name="rubric_editor_use_without_scale">Choose a grading scale first.</string>
+    <string name="rubric_editor_use_scale_deleted">Its grading scale was deleted, so this rubric cannot be used for an evaluation.</string>
     <string name="rubric_editor_use_without_levels">This rubric has no valid levels, so it cannot be used for an evaluation.</string>
     <string name="rubric_editor_copy_name">%1$s (copy)</string>
     <string name="rubric_editor_duplicated_snackbar">You are now editing the copy.</string>
@@ -424,10 +427,11 @@
     <string name="rubric_editor_not_found">This rubric no longer exists.</string>
     <string name="rubric_evaluations_title">Evaluations</string>
     <string name="rubric_evaluations_subtitle">Rubric “%1$s”</string>
-    <string name="rubric_evaluations_back_cd">Back to rubric</string>
     <string name="rubric_evaluations_new">New evaluation</string>
     <string name="rubric_evaluations_empty">No evaluations yet</string>
-    <string name="rubric_evaluations_empty_body">Create one for a class to start grading with this rubric.</string>
+    <string name="rubric_evaluations_empty_body">Create one for a class to start grading.</string>
+    <string name="rubric_evaluations_no_rubric_body">First you need a saved rubric with a grading scale and levels. Then you can grade a class with it.</string>
+    <string name="rubric_evaluations_continue_in_rubrics">Continue in Rubrics</string>
     <string name="rubric_evaluations_only_archived">No evaluations of current classes</string>
     <string name="rubric_evaluations_only_archived_body">You find those of archived classes under “Archived”.</string>
     <string name="rubric_evaluations_filter_cd">Filter by class</string>
@@ -463,6 +467,7 @@
     <string name="rubric_evaluation_choose_rubric">Choose a rubric</string>
     <string name="rubric_evaluation_rubric_option">%1$s · %2$s</string>
     <string name="rubric_evaluation_no_rubrics">No saved rubrics yet. Create one under Rubrics first.</string>
+    <string name="rubric_evaluation_no_usable_rubrics">None of your rubrics can be used yet. Open one under Rubrics to see why.</string>
     <string name="rubric_evaluation_class_label">Class</string>
     <string name="rubric_evaluation_choose_class">Choose a class</string>
     <string name="rubric_evaluation_new_class_item">+ New class…</string>
@@ -631,8 +636,7 @@
     <string name="classes_rubric_missing">Rubric missing</string>
     <string name="classes_evaluation_done">%1$d of %2$d done</string>
     <string name="classes_evaluations_note_used">Students you add to %1$s show up in these evaluations as “Not started”. Removing a student keeps their grades.</string>
-    <string name="classes_evaluations_note_unused">Use this class from a rubric: Use for evaluation.</string>
-    <string name="classes_evaluations_note_unused_desktop">Use this class from a rubric with “Use for an evaluation”.</string>
+    <string name="classes_evaluations_note_unused">Create an evaluation for this class under Evaluations.</string>
     <string name="classes_add_students">Add students</string>
     <string name="classes_add_students_cd">Add students to %1$s</string>
     <string name="classes_copy_to_new">Copy to a new class</string>

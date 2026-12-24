@@ -24,11 +24,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -46,11 +48,13 @@ import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
 import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
 class AppNavigationSuiteTest {
@@ -76,6 +80,62 @@ class AppNavigationSuiteTest {
         assertEquals(580.dp, contentWidth)
     }
 
+    /** Else a list would lay itself out for room that the second rail takes. */
+    @Test
+    fun `Two rails leave exactly the width they announce, also between side insets`() = LayoutDirection.entries.forEach { layoutDirection ->
+        listOf(PlatformInsets.Zero to 520.dp, PlatformInsets(left = 30, right = 48) to 442.dp).forEach { (insets, content) ->
+            controller.selectTab(Destinations.RubricsAndClasses)
+            runSuite(sideInsets = insets, layoutDirection = layoutDirection) {
+                resizeTo(640, 360)
+                onNodeWithTag(CONTENT).assertWidthIsEqualTo(content)
+                assertEquals(content, contentWidth)
+                if (insets == PlatformInsets.Zero && layoutDirection == LayoutDirection.Ltr) {
+                    onNodeWithTag(CONTENT).assertLeftPositionInRootIsEqualTo(120.dp)
+                }
+
+                controller.selectTab(Destinations.GradeScaleCalculator)
+                waitForIdle()
+                assertEquals(content + 60.dp, contentWidth)
+                controller.selectTab(Destinations.RubricsAndClasses)
+            }
+        }
+    }
+
+    @Test
+    fun `Split screen has one rail of 60 dp also with the parts`() = runSuite {
+        controller.selectTab(Destinations.RubricsAndClasses)
+        resizeTo(360, 400)
+        onNodeWithTag(CONTENT).assertLeftPositionInRootIsEqualTo(60.dp).assertWidthIsEqualTo(300.dp)
+        assertEquals(300.dp, contentWidth)
+    }
+
+    @Test
+    fun `The bars take 104 dp with the parts and 80 dp without`() = listOf(0, 48).forEach { systemBar ->
+        listOf(1f, 2f).forEach { fontScale ->
+            runSuite(fontScale = fontScale, sideInsets = PlatformInsets(bottom = systemBar)) {
+                resizeTo(320, 640)
+                controller.selectTab(Destinations.GradeScaleCalculator)
+                waitForIdle()
+                // One bar with a label, which may grow with the text.
+                if (fontScale == 1f) onNodeWithTag(CONTENT).assertHeightIsEqualTo((640 - 80 - systemBar).dp)
+
+                controller.selectTab(Destinations.RubricsAndClasses)
+                waitForIdle()
+                onNodeWithTag(CONTENT).assertHeightIsEqualTo((640 - 104 - systemBar).dp)
+            }
+        }
+    }
+
+    /** Bars above the keyboard would take 104 dp from the field that is typed in. */
+    @Test
+    fun `The open keyboard covers both bars`() = runSuite(sideInsets = PlatformInsets(bottom = 48), keyboardHeight = 300) {
+        listOf(Destinations.GradeScaleCalculator, Destinations.RubricsAndClasses).forEach { tab ->
+            controller.selectTab(tab)
+            resizeTo(360, 640)
+            onNodeWithTag(CONTENT).assertHeightIsEqualTo(340.dp)
+        }
+    }
+
     @Test
     fun `The rail does not grow with the text`() = runSuite(fontScale = 2f) {
         onNodeWithTag(CONTENT).assertLeftPositionInRootIsEqualTo(80.dp).assertWidthIsEqualTo(1200.dp)
@@ -99,6 +159,10 @@ class AppNavigationSuiteTest {
         listOf(1280 to 800, 1280 to 560, 640 to 360, 400 to 800, 700 to 900).forEach { (width, height) ->
             resizeTo(width, height)
             onNodeWithTag(CONTENT).assertIsDisplayed()
+            Destinations.entries.forEach { tab ->
+                controller.selectTab(tab)
+                waitForIdle()
+            }
         }
         openWizard()
         waitForIdle()
@@ -127,8 +191,26 @@ class AppNavigationSuiteTest {
     }
 
     @Test
+    fun `All tabs and parts fit without scrolling at every size and at 200 percent text`() = runSuite(fontScale = 2f) {
+        controller.selectTab(Destinations.RubricsAndClasses)
+        listOf(1280 to 640, 1280 to 480, 640 to 312).forEach { (width, height) ->
+            resizeTo(width, height)
+            RubricPart.entries.forEach { part ->
+                controller.selectPart(part)
+                waitForIdle()
+                val tabs = onAllNodes(isSelectable())
+                assertEquals(Destinations.entries.size + RubricPart.entries.size, tabs.fetchSemanticsNodes().size)
+                tabs.fetchSemanticsNodes().indices.forEach { index ->
+                    val bounds = tabs[index].assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+                    assertTrue(bounds.top >= 0.dp && bounds.bottom <= height.dp, "$width x $height, $part, tab $index: $bounds")
+                }
+            }
+        }
+    }
+
+    @Test
     fun `In a very low window the selected tab is scrolled into view`() = runSuite {
-        resizeTo(640, 200)
+        resizeTo(640, 150)
         onNode(isSelectable() and hasContentDescription(IMPORTER)).assertIsNotDisplayed()
 
         controller.selectTab(Destinations.GradeImporter)
@@ -144,9 +226,9 @@ class AppNavigationSuiteTest {
         assertEquals(AppNavState.Start.copy(tab = Destinations.GradeImporter), controller.state)
     }
 
-    /** Any route above a tab: the bar is hidden there. */
+    /** Any route above the list of a part: the bars are hidden there. */
     private fun openWizard() {
-        controller.selectTab(Destinations.Rubrics)
+        controller.selectTab(Destinations.RubricsAndClasses)
         controller.open(CreateRubricRoute)
     }
 
@@ -180,6 +262,7 @@ class AppNavigationSuiteTest {
     private fun runSuite(
         fontScale: Float = 1f,
         sideInsets: PlatformInsets = PlatformInsets.Zero,
+        keyboardHeight: Int = 0,
         layoutDirection: LayoutDirection = LayoutDirection.Ltr,
         block: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = 1280, height = 900) {
@@ -196,7 +279,7 @@ class AppNavigationSuiteTest {
                 AppTheme {
                     AppNavigationSuite(
                         appNavController = controller,
-                        modifier = Modifier.requiredSize(windowSize.width.dp, windowSize.height.dp),
+                        modifier = Modifier.testKeyboard(keyboardHeight).requiredSize(windowSize.width.dp, windowSize.height.dp),
                     ) {
                         remember { createdContents++ }
                         localWidth = LocalContentWidth.current
@@ -215,7 +298,7 @@ class AppNavigationSuiteTest {
 
     private companion object {
         const val CONTENT = "content"
-        const val RUBRICS = "Rubrics"
+        const val RUBRICS = "Rubrics & Classes"
         const val IMPORTER = "Grade Importer"
     }
 }

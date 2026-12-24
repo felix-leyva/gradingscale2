@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.isLargeFontScale
 import org.jetbrains.compose.resources.stringResource
@@ -53,8 +54,8 @@ private val IconSpacing = 6.dp
  */
 @Composable
 internal fun PartsBar(
-    selected: NavigationPart,
-    onSelect: (NavigationPart) -> Unit,
+    selected: RubricPart,
+    onSelect: (RubricPart) -> Unit,
     colors: PartsNavigationColors,
     modifier: Modifier = Modifier,
 ) {
@@ -69,7 +70,7 @@ internal fun PartsBar(
                 // Rounded one by one, as the modifiers below do it: a sum rounded once can be too small and cut a word.
                 val text = with(LocalDensity.current) {
                     rememberPartsBarText(
-                        words = NavigationPart.entries.map { stringResource(it.label) },
+                        words = RubricPart.entries.map { stringResource(it.label) },
                         barWidthPx = constraints.maxWidth - BarPadding.roundToPx() * 2,
                         itemPaddingPx = (PillMargin.roundToPx() + PillPadding.roundToPx()) * 2,
                         iconWidthPx = IconSize.roundToPx() + IconSpacing.roundToPx(),
@@ -77,7 +78,7 @@ internal fun PartsBar(
                     )
                 }
                 Row(modifier = Modifier.fillMaxWidth().height(BarHeight).padding(horizontal = BarPadding).selectableGroup()) {
-                    NavigationPart.entries.forEachIndexed { index, part ->
+                    RubricPart.entries.forEachIndexed { index, part ->
                         PartsBarItem(
                             part = part,
                             isSelected = part == selected,
@@ -96,7 +97,7 @@ internal fun PartsBar(
 
 @Composable
 private fun PartsBarItem(
-    part: NavigationPart,
+    part: RubricPart,
     isSelected: Boolean,
     showsIcon: Boolean,
     style: TextStyle,
@@ -130,11 +131,11 @@ private fun PartsBarItem(
 
 /** With the main bar below, as on a phone. */
 @Composable
-private fun PartsBarPreview(darkTheme: Boolean, selected: NavigationPart, isEditing: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun PartsBarPreview(darkTheme: Boolean, selected: RubricPart, isEditing: Boolean) = AppTheme(darkTheme = darkTheme) {
     Column {
         PartsBar(selected = selected, onSelect = {}, colors = if (isEditing) editingPartsColors() else neutralPartsColors())
         IconNavigationBar(
-            selected = Destinations.Rubrics,
+            selected = Destinations.RubricsAndClasses,
             onSelect = {},
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             colors = compactNavigationBarColors(),
@@ -144,16 +145,16 @@ private fun PartsBarPreview(darkTheme: Boolean, selected: NavigationPart, isEdit
 
 @Preview(widthDp = 360)
 @Composable
-private fun PartsBarLightPreview() = PartsBarPreview(darkTheme = false, selected = NavigationPart.Evaluations, isEditing = false)
+private fun PartsBarLightPreview() = PartsBarPreview(darkTheme = false, selected = RubricPart.Evaluations, isEditing = false)
 
 @Preview(widthDp = 360)
 @Composable
-private fun PartsBarEditingDarkPreview() = PartsBarPreview(darkTheme = true, selected = NavigationPart.Rubrics, isEditing = true)
+private fun PartsBarEditingDarkPreview() = PartsBarPreview(darkTheme = true, selected = RubricPart.Rubrics, isEditing = true)
 
 @Preview(widthDp = 320, fontScale = 1.3f)
 @Composable
-private fun PartsBarLargeFontPreview() = PartsBarPreview(darkTheme = false, selected = NavigationPart.Classes, isEditing = true)
+private fun PartsBarLargeFontPreview() = PartsBarPreview(darkTheme = false, selected = RubricPart.Classes, isEditing = true)
 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
-private fun PartsBarHugeFontDarkPreview() = PartsBarPreview(darkTheme = true, selected = NavigationPart.Evaluations, isEditing = false)
+private fun PartsBarHugeFontDarkPreview() = PartsBarPreview(darkTheme = true, selected = RubricPart.Evaluations, isEditing = false)

@@ -24,7 +24,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Class name over "Editing class · Saved" ("Editing class · archived · Saved"), for the class route (← with [onBack]) and
- * for the pane of the wide Classes tab ([onBack] = null). Name and status only once the class is loaded, so a blank
+ * for the pane of the wide list of classes ([onBack] = null). Name and status only once the class is loaded, so a blank
  * title never flashes "Name missing".
  */
 @Composable

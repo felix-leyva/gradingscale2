@@ -1,0 +1,114 @@
+package de.felixlf.gradingscale2.navigation
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
+import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.CLASS_ID
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUATION_ID
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.RUBRIC_ID
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** A remembered screen whose data was deleted meanwhile: it says so, and Back leads to the list of its part. */
+@OptIn(ExperimentalTestApi::class)
+class DeletedScreenTest {
+    private val world = EvaluationTestWorld("Anna", "Ben")
+    private var app = NavTestApp(world.modules, showsBars = true)
+
+    private fun ComposeUiTest.go(change: AppNavController.() -> Unit) = with(app) { navigate(change) }
+
+    /** All three parts are deep, so a change of another stack is never missed. */
+    private fun ComposeUiTest.openEveryPart(last: RubricPart) {
+        go { selectTab(Destinations.RubricsAndClasses) }
+        go { open(EditRubricRoute(RUBRIC_ID)) }
+        go { open(ClassRoute(CLASS_ID)) }
+        go { openGrading(EVALUATION_ID, "Anna") }
+        go { selectPart(last) }
+        go { selectTab(Destinations.GradeScaleList) }
+    }
+
+    private fun assertBackLeadsToTheList(part: RubricPart, arrow: String) = listOf(false, true).forEach { usesSystemBack ->
+        app = NavTestApp(world.modules, showsBars = true)
+        app.walk { test ->
+            test.openEveryPart(last = part)
+            if (part == RubricPart.Rubrics) with(app) { test.endProcessAndReopen() }
+            val before = state
+            tapTab("Rubrics & Classes")
+            test.onNodeWithText(MESSAGES.getValue(part)).assertIsDisplayed()
+
+            if (usesSystemBack) back() else tapNamed(arrow)
+
+            assertAtList(part)
+            RubricPart.entries.filter { it != part }.forEach { assertEquals(before.stackOf(it), state.stackOf(it)) }
+        }
+    }
+
+    @Test
+    fun `A deleted class`() {
+        world.isClassDeleted.value = true
+        assertBackLeadsToTheList(RubricPart.Classes, arrow = "Back to classes")
+    }
+
+    /** An open editor reads its rubric once, so only one that starts again can miss it. No screen deletes rubrics yet. */
+    @Test
+    fun `A deleted rubric`() {
+        world.rubrics.value = persistentListOf()
+        assertBackLeadsToTheList(RubricPart.Rubrics, arrow = "Back to rubrics")
+    }
+
+    @Test
+    fun `A deleted evaluation, from its student and from itself`() = app.walk { test ->
+        test.openEveryPart(last = RubricPart.Evaluations)
+        world.evaluations.value = emptyMap()
+        tapTab("Rubrics & Classes")
+        test.onNodeWithText(MESSAGES.getValue(RubricPart.Evaluations)).assertIsDisplayed()
+
+        tapNamed("Back to the evaluation")
+        assertEquals(listOf<NavKey>(EvaluationRoute(EVALUATION_ID)), state.evaluations.toList())
+        test.onNodeWithText(MESSAGES.getValue(RubricPart.Evaluations)).assertIsDisplayed()
+
+        tapNamed("Back to evaluations")
+        assertAtList(RubricPart.Evaluations)
+        assertEquals(listOf<NavKey>(ClassRoute(CLASS_ID)), state.classes.toList())
+        assertEquals(listOf<NavKey>(EditRubricRoute(RUBRIC_ID)), state.rubrics.toList())
+    }
+
+    /** The editor is hidden behind the student that was opened from it while the scale is deleted in Grades List. */
+    @Test
+    fun `The scale of a hidden editor is deleted`() = app.walk { test ->
+        val scaleId = world.rubrics.value.single().gradeScaleId
+        test.openEveryPart(last = RubricPart.Rubrics)
+        world.savedRubrics.clear()
+        world.gradeScales.value = world.gradeScales.value.filter { it.id != scaleId }.toImmutableList()
+
+        tapTab("Rubrics & Classes")
+
+        assertTitle("Oral exam")
+        test.onNodeWithText("The grading scale of this rubric was deleted. Choose another one.").assertIsDisplayed()
+        assertEquals(emptyList(), world.savedRubrics.toList(), "nothing was changed")
+
+        test.onNode(hasSetTextAction() and hasText("Oral exam")).performTextReplacement("Oral exam 2")
+        tapNamed("Back to rubrics")
+
+        assertAtList(RubricPart.Rubrics)
+        assertEquals(listOf("Oral exam 2" to scaleId), world.savedRubrics.map { it.name to it.gradeScaleId })
+    }
+
+    private companion object {
+        val MESSAGES = mapOf(
+            RubricPart.Evaluations to "This evaluation no longer exists.",
+            RubricPart.Rubrics to "This rubric no longer exists.",
+            RubricPart.Classes to "This class no longer exists.",
+        )
+    }
+}

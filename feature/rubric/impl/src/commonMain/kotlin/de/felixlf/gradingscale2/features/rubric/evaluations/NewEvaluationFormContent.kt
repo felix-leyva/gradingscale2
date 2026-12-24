@@ -50,6 +50,7 @@ internal fun NewEvaluationFormContent(
         if (!uiState.isRubricFixed) {
             RubricDropdown(
                 options = uiState.rubricOptions,
+                hasSavedRubrics = uiState.hasSavedRubrics,
                 selectedRubricId = selectedRubricId,
                 isExpanded = openMenu == NewEvaluationMenu.Rubric,
                 onExpandedChange = { isOpen -> onOpenMenuChange(NewEvaluationMenu.Rubric.takeIf { isOpen }) },

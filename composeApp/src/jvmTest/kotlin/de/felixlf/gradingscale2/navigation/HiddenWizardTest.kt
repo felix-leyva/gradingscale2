@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
@@ -51,6 +52,7 @@ class HiddenWizardTest {
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
                 single { GradeScalesScreenEntry {} }
                 single { ClassesScreenEntry { _, _, _, _ -> } }
+                single { NewClassWindowEntry { _, _ -> } }
             },
         ),
     )
@@ -98,17 +100,17 @@ class HiddenWizardTest {
 
     private fun ComposeUiTest.openWizard() = with(app) {
         navigate {
-            selectTab(Destinations.Rubrics)
+            selectTab(Destinations.RubricsAndClasses)
             open(CreateRubricRoute)
         }
     }
 
     private fun ComposeUiTest.hide() {
-        with(app) { navigate { selectTab(Destinations.Classes) } }
+        with(app) { navigate { selectPart(RubricPart.Classes) } }
         onNodeWithText(STEP_2).assertDoesNotExist()
     }
 
-    private fun ComposeUiTest.show() = with(app) { navigate { selectTab(Destinations.Rubrics) } }
+    private fun ComposeUiTest.show() = with(app) { navigate { selectPart(RubricPart.Rubrics) } }
 
     private fun ComposeUiTest.enterNameAndOneCriterion() {
         openWizard()
@@ -131,7 +133,7 @@ class HiddenWizardTest {
         waitForIdle()
         assertEquals("Essay", savedRubrics.single().name)
         assertEquals(listOf("Structure"), savedRubrics.single().criteria.map { it.name })
-        assertEquals(Destinations.Rubrics, app.controller.current)
+        assertEquals(RubricPart.Rubrics, app.controller.current)
     }
 
     private companion object {

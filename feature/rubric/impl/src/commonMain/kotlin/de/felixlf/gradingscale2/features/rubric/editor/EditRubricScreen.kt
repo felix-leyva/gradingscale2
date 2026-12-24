@@ -19,29 +19,34 @@ import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.rememberCriteriaTreeState
 import de.felixlf.gradingscale2.features.rubric.components.routeEscapeKey
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationOverlay
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Thin stateful route: ViewModel, uiState and the view-only state (open overlay; descriptor mode, descriptor editing on
- * desktop and the open descriptor survive rotation; the tree state is hoisted so collapsed groups survive the mode
- * toggle), then EditRubricEffects + EditRubricContent + EditRubricOverlays. The snackbar host is the app's single one
- * (AC-1).
+ * desktop, the open descriptor and the "New evaluation" form survive rotation; the tree state is hoisted so collapsed
+ * groups survive the mode toggle), then EditRubricEffects + EditRubricContent + EditRubricOverlays + EditorNewEvaluation.
+ * The snackbar host is the app's single one (AC-1).
  */
 @Composable
 internal fun EditRubricScreen(
     rubricId: String,
     onBack: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
-    onUseForEvaluation: (rubricId: String) -> Unit,
+    onStartGrading: (evaluationId: String, studentId: String?) -> Unit,
+    newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EditRubricViewModel = koinViewModel(key = rubricId),
+    newEvaluationViewModel: NewEvaluationViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val layout = currentCriteriaTreeLayout()
     var overlay by remember { mutableStateOf<EditorOverlay?>(null) }
     var isDescriptorMode by rememberSaveable { mutableStateOf(false) }
     var isEditingDescriptors by rememberSaveable { mutableStateOf(false) }
+    var evaluationOverlay by rememberSaveable { mutableStateOf<NewEvaluationOverlay?>(null) }
     var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
     val treeState = rememberCriteriaTreeState()
     val snackbarHostState = koinInject<SnackbarHostState>()
@@ -60,12 +65,14 @@ internal fun EditRubricScreen(
         if (command is EditRubricCommand.UpdateCriteria) scaleSnackbar.clear()
         viewModel.sendCommand(command)
     }
-    val resolveBack = { EditorBackResolver.resolve(overlay != null || openCriterionId != null, isDescriptorMode, layout) }
+    val hasOverlay = overlay != null || openCriterionId != null || evaluationOverlay != null
+    val resolveBack = { EditorBackResolver.resolve(hasOverlay, isDescriptorMode, layout) }
     val onBackAction: (EditorBackAction) -> Unit = { action ->
         when (action) {
             EditorBackAction.CloseOverlay -> {
                 overlay = null
                 openCriterionId = null
+                evaluationOverlay = null
             }
             EditorBackAction.LeaveDescriptorMode -> isDescriptorMode = false
             EditorBackAction.SendBack -> viewModel.sendCommand(EditRubricCommand.Back)
@@ -85,27 +92,21 @@ internal fun EditRubricScreen(
         resolveBack,
         onBack,
         onOpenRubric,
-        onUseForEvaluation,
+        onOpenNewEvaluation = {
+            // Its Undo would lie under the form.
+            scaleSnackbar.clear()
+            evaluationOverlay = evaluationOverlay ?: NewEvaluationOverlay.Form
+        },
     )
 
     val copyName = copyNameOf(uiState.name)
-    val callbacks = EditRubricCallbacks(
+    val callbacks = editorOverlayCallbacks(uiState, openOverlay = { overlay = it }).copy(
         onCommand = onCommand,
         // Labelled "Back to rubrics": leaves the editor also from descriptor mode (the toggle returns to criteria).
         onBack = dropUnlessResumed { viewModel.sendCommand(EditRubricCommand.Back) },
         onScalePickerChange = { open ->
             if (open) scaleSnackbar.clear()
             overlay = EditorOverlay.ScalePicker.takeIf { open }
-        },
-        onWeightClick = { overlay = EditorOverlay.Weights(it) },
-        onPieClick = { overlay = EditorOverlay.SharePie },
-        confirmDelete = { target, proceed ->
-            uiState.deleteImpactFor(target.criterion.id)?.let { overlay = EditorOverlay.ConfirmDelete(target, it, proceed) } ?: proceed()
-        },
-        confirmSplit = { split, proceed ->
-            val impact = uiState.deleteImpactFor(split.criterion.id)
-            if (impact != null) overlay = EditorOverlay.ConfirmSplit(split, impact, proceed)
-            impact != null
         },
         onToggleDescriptorMode = { isDescriptorMode = !isDescriptorMode },
         onEditingDescriptorsChange = { isEditingDescriptors = it },
@@ -138,5 +139,14 @@ internal fun EditRubricScreen(
         onCommand = onCommand,
         onDismissOverlay = { overlay = null },
         onOpenCriterion = openCriterion,
+    )
+    EditorNewEvaluation(
+        rubricId = rubricId,
+        overlay = evaluationOverlay,
+        layout = layout,
+        onOverlayChange = { evaluationOverlay = it },
+        onStartGrading = onStartGrading,
+        newClassWindow = newClassWindow,
+        viewModel = newEvaluationViewModel,
     )
 }
