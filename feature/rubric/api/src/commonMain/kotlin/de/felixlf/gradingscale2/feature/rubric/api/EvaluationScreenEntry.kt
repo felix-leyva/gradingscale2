@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 
 /**
  * One evaluation's details and students. [onBack] is also used after "Delete evaluation" succeeded;
- * [onStartGrading] answers "Start grading" (first student) and a tapped student row.
+ * [onStartGrading] answers "Start grading" / "Continue with …" (next student who is not finished) and a tapped student row.
  */
 fun interface EvaluationScreenEntry {
     @Composable

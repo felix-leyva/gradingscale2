@@ -20,14 +20,18 @@ class EvaluationUIStateTest {
         val items = StudentStatusItems.of(evaluation, results())
         val loaded = state(items)
         assertEquals(2, loaded.doneCount)
-        assertEquals("s1", loaded.firstStudentId)
+        assertEquals(NextStudent("s3", "Lena Hoffmann"), loaded.nextStudent, "Anna and Jonas are done")
+        assertTrue(loaded.isStarted)
+        assertFalse(loaded.isUnavailable)
         assertTrue(loaded.canStartGrading)
         assertFalse(loaded.isNameMissing)
 
         assertFalse(state(items, isBusy = true).canStartGrading)
 
         val empty = state(persistentListOf())
-        assertNull(empty.firstStudentId)
+        assertNull(empty.nextStudent)
+        assertTrue(empty.showsGradingButton)
+        assertFalse(empty.isStarted)
         assertFalse(empty.canStartGrading)
         assertEquals(0, empty.doneCount)
 
@@ -35,9 +39,37 @@ class EvaluationUIStateTest {
     }
 
     @Test
-    fun uiState_unknownStatus_hasNoDoneCount() {
+    fun uiState_unknownStatus_hasNoDoneCount_andNothingToContinue() {
         val unknown = state(StudentStatusItems.of(evaluation, results = null))
         assertNull(unknown.doneCount)
-        assertTrue(unknown.canStartGrading)
+        assertTrue(unknown.isUnavailable)
+        assertNull(unknown.nextStudent)
+        assertFalse(unknown.showsGradingButton)
+        assertFalse(unknown.canStartGrading)
+        assertFalse(unknown.isStarted)
+    }
+
+    @Test
+    fun uiState_nothingGraded_startsWithTheFirstStudent() {
+        val untouched = state(StudentStatusItems.of(evaluation, results(grades = emptyList())))
+        assertFalse(untouched.isStarted)
+        assertEquals("s1", untouched.nextStudent?.studentId)
+    }
+
+    @Test
+    fun uiState_oneGrade_isStarted_andContinuesWithThatStudent() {
+        val grades = listOf(EvaluationTestFixtures.grade("s1", "speaking", 0.9))
+        val started = state(StudentStatusItems.of(evaluation, results(grades = grades)))
+        assertTrue(started.isStarted)
+        assertEquals("s1", started.nextStudent?.studentId)
+    }
+
+    @Test
+    fun uiState_allDone_hasNoButton() {
+        val allDone = state(StudentStatusItems.of(evaluation, results()).filter { it.isDone })
+        assertTrue(allDone.isStarted)
+        assertNull(allDone.nextStudent)
+        assertFalse(allDone.showsGradingButton)
+        assertFalse(allDone.canStartGrading)
     }
 }

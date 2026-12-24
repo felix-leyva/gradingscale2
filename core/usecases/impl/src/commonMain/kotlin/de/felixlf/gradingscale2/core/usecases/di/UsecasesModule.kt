@@ -122,8 +122,6 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUse
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
@@ -196,7 +194,6 @@ val usecasesModule = module {
     single<GetCriterionGradeCountUseCaseImpl>() bind GetCriterionGradeCountUseCase::class
     single<SetCriterionGradeUseCaseImpl>() bind SetCriterionGradeUseCase::class
     single<ClearCriterionGradeUseCaseImpl>() bind ClearCriterionGradeUseCase::class
-    single<GetEvaluationsForRubricUseCaseImpl>() bind GetEvaluationsForRubricUseCase::class
     single<GetEvaluationUseCaseImpl>() bind GetEvaluationUseCase::class
     single<UpsertEvaluationUseCaseImpl>() bind UpsertEvaluationUseCase::class
     single<DeleteEvaluationUseCaseImpl>() bind DeleteEvaluationUseCase::class

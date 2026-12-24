@@ -427,7 +427,21 @@
     <string name="rubric_evaluations_new">New evaluation</string>
     <string name="rubric_evaluations_empty">No evaluations yet</string>
     <string name="rubric_evaluations_empty_body">Create one for a class to start grading with this rubric.</string>
-    <string name="rubric_evaluations_edit_cd">Edit %1$s</string>
+    <string name="rubric_evaluations_only_archived">No evaluations of current classes</string>
+    <string name="rubric_evaluations_only_archived_body">You find those of archived classes under “Archived”.</string>
+    <string name="rubric_evaluations_filter_cd">Filter by class</string>
+    <string name="rubric_evaluations_filter_all">All</string>
+    <string name="rubric_evaluations_filter_archived">Archived</string>
+    <string name="rubric_evaluations_group_in_progress">IN PROGRESS</string>
+    <string name="rubric_evaluations_group_not_started">NOT STARTED</string>
+    <string name="rubric_evaluations_group_done">DONE</string>
+    <string name="rubric_evaluations_continue">Continue</string>
+    <string name="rubric_evaluations_start">Start</string>
+    <!-- 1: evaluation and class, 2: student -->
+    <string name="rubric_evaluations_continue_cd">Continue %1$s, with %2$s</string>
+    <string name="rubric_evaluations_start_cd">Start %1$s, with %2$s</string>
+    <string name="rubric_evaluations_name_and_class">%1$s, %2$s</string>
+    <string name="rubric_evaluation_continue_with">Continue with %1$s</string>
     <string name="rubric_evaluation_class_named">Class %1$s</string>
     <plurals name="rubric_evaluation_students_done">
         <item quantity="one">%1$d of %2$d student done</item>
@@ -444,6 +458,10 @@
     <string name="rubric_evaluation_name_label">Name</string>
     <string name="rubric_evaluation_name_placeholder">e.g. Spanish oral exam</string>
     <string name="rubric_evaluation_name_field">Evaluation name</string>
+    <string name="rubric_evaluation_rubric_label">Rubric</string>
+    <string name="rubric_evaluation_choose_rubric">Choose a rubric</string>
+    <string name="rubric_evaluation_rubric_option">%1$s · %2$s</string>
+    <string name="rubric_evaluation_no_rubrics">No saved rubrics yet. Create one under Rubrics first.</string>
     <string name="rubric_evaluation_class_label">Class</string>
     <string name="rubric_evaluation_choose_class">Choose a class</string>
     <string name="rubric_evaluation_new_class_item">+ New class…</string>

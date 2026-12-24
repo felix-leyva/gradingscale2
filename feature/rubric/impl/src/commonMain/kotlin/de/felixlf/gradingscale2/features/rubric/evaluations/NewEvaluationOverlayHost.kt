@@ -10,7 +10,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationCommand
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIState
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.SelectedClass
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.SelectedClassRule
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
@@ -24,22 +25,23 @@ private val SelectedClassSaver = listSaver<SelectedClass, Any?>(
 )
 
 /**
- * Stateful host of the "New evaluation" windows. It keeps the typed name and the chosen class while New class replaces
- * the form, and shows one window at a time. No class is chosen at first: the class of an evaluation cannot be changed
+ * Stateful host of the "New evaluation" windows. It keeps the typed name and the choices while New class replaces the
+ * form, and shows one window at a time. Nothing is chosen at first: class and rubric of an evaluation cannot be changed
  * later, so the choice is explicit.
  */
 @Composable
 internal fun NewEvaluationOverlayHost(
     overlay: NewEvaluationOverlay,
-    uiState: EvaluationListUIState,
+    uiState: NewEvaluationUIState,
     layout: AdaptiveLayout,
     onOverlayChange: (NewEvaluationOverlay?) -> Unit,
-    onStartGrading: (name: String, classId: String) -> Unit,
+    onCreate: (NewEvaluationCommand.Create) -> Unit,
     newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
 ) {
     val nameState = rememberTextFieldState()
     var selected by rememberSaveable(stateSaver = SelectedClassSaver) { mutableStateOf(SelectedClass()) }
-    var isClassMenuExpanded by remember { mutableStateOf(false) }
+    var selectedRubricId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openMenu by remember { mutableStateOf<NewEvaluationMenu?>(null) }
     // Keyed on the chosen id too: a class chosen from options that do not change afterwards must still count as seen.
     LaunchedEffect(uiState.classOptions, uiState.isLoading, selected.classId) {
         if (!uiState.isLoading) selected = SelectedClassRule.next(selected, uiState.classOptions)
@@ -52,17 +54,18 @@ internal fun NewEvaluationOverlayHost(
         ) {
             NewEvaluationFormContent(
                 nameState = nameState,
-                rubricName = uiState.rubricName,
-                classOptions = uiState.classOptions,
+                uiState = uiState,
+                selectedRubricId = selectedRubricId,
                 selectedClassId = selected.classId,
                 layout = layout,
-                canCreate = uiState.canCreate,
-                isNewClassEnabled = uiState.isNewClassEnabled,
-                isClassMenuExpanded = isClassMenuExpanded,
-                onClassMenuExpandedChange = { isClassMenuExpanded = it },
+                openMenu = openMenu,
+                onOpenMenuChange = { openMenu = it },
+                onSelectRubric = { selectedRubricId = it },
                 onSelectClass = { selected = SelectedClass(it) },
                 onNewClass = { onOverlayChange(NewEvaluationOverlay.NewClass) },
-                onStartGrading = { selected.classId?.let { onStartGrading(nameState.text.toString(), it) } },
+                onStartGrading = {
+                    selected.classId?.let { onCreate(NewEvaluationCommand.Create(nameState.text.toString(), it, selectedRubricId)) }
+                },
                 onClose = { onOverlayChange(null) },
             )
         }

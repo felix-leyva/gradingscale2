@@ -8,18 +8,12 @@ internal data class EvaluationListUIState(
     /** The rubric was deleted: the screen shows "This rubric no longer exists." and only the back arrow. */
     val isMissing: Boolean = false,
     val rubricName: String = "",
-    val items: ImmutableList<EvaluationListItem> = persistentListOf(),
-    /** Active classes A–Z for the "New evaluation" form; loaded with the list, so the form opens filled. */
-    val classOptions: ImmutableList<EvaluationClassOption> = persistentListOf(),
-    /** The write of a new evaluation runs. */
-    val isCreating: Boolean = false,
+    /** The filtered evaluations. Empty with [filterOptions] = there are only evaluations of archived classes. */
+    val sections: ImmutableList<EvaluationListSection> = persistentListOf(),
+    /** All, the active classes with evaluations A–Z, Archived if there are any. Empty without evaluations. */
+    val filterOptions: ImmutableList<EvaluationFilterOption> = persistentListOf(),
 ) {
-    /** The "New evaluation" form may start grading once a class is chosen; while loading, that class may be gone. */
-    val canCreate: Boolean = !isLoading && !isCreating
-
-    /** Off while the write runs: New class would replace the form under it. */
-    val isNewClassEnabled: Boolean = !isCreating
-    val isEmpty: Boolean = !isLoading && !isMissing && items.isEmpty()
+    val isEmpty: Boolean = !isLoading && !isMissing && filterOptions.isEmpty()
 
     companion object {
         val Loading = EvaluationListUIState(isLoading = true)

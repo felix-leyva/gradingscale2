@@ -107,7 +107,7 @@ class EvaluationUIModelTest {
         val state = createSut().uiState.value
         assertEquals(RosterTestFixtures.listedIds, state.students.map { it.studentId })
         assertEquals(2, state.doneCount)
-        assertEquals(RosterTestFixtures.ANNA, state.firstStudentId)
+        assertEquals(NextStudent(RosterTestFixtures.EMRE, "emre Yilmaz"), state.nextStudent, "Anna is done")
     }
 
     /** Only a leaver without grades is stored: "No students yet" and nothing to grade, until they rejoin. */
@@ -123,7 +123,7 @@ class EvaluationUIModelTest {
         db.value = rejoined
         shownResults.value = RosterTestFixtures.results(rejoined)
         runCurrent()
-        assertEquals(RosterTestFixtures.BEN, sut.uiState.value.firstStudentId)
+        assertEquals(RosterTestFixtures.BEN, sut.uiState.value.nextStudent?.studentId)
         assertTrue(sut.uiState.value.canStartGrading)
     }
 

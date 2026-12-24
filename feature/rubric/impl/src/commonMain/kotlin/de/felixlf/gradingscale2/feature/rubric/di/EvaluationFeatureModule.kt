@@ -1,8 +1,11 @@
 package de.felixlf.gradingscale2.feature.rubric.di
 
 import androidx.lifecycle.SavedStateHandle
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationFilterCodec
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIModel
+import de.felixlf.gradingscale2.entities.features.rubric.evaluations.NewEvaluationUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
@@ -15,10 +18,11 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationProgressUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationsForRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
@@ -28,6 +32,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListScreen
 import de.felixlf.gradingscale2.features.rubric.evaluations.EvaluationListViewModel
+import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.features.rubric.grading.GradeStudentScreen
 import de.felixlf.gradingscale2.features.rubric.grading.GradeStudentViewModel
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationScreen
@@ -40,9 +45,11 @@ import org.koin.plugin.module.dsl.viewModel
 /** Evaluations (#21): list, evaluation with its students, grading (#22). Own file: RubricFeatureModule is full. */
 internal val evaluationFeatureModule = module {
     factory { create(::provideEvaluationListUIModel) } bind EvaluationListUIModel::class
+    factory { create(::provideNewEvaluationUIModel) } bind NewEvaluationUIModel::class
     factory { create(::provideEvaluationUIModel) } bind EvaluationUIModel::class
     factory { create(::provideGradeStudentUIModel) } bind GradeStudentUIModel::class
     viewModel<EvaluationListViewModel>()
+    viewModel<NewEvaluationViewModel>()
     viewModel<EvaluationViewModel>()
     viewModel<GradeStudentViewModel>()
     single<EvaluationListScreenEntry> {
@@ -75,20 +82,35 @@ internal val evaluationFeatureModule = module {
     }
 }
 
+private const val EVALUATION_FILTER_KEY = "evaluationFilter"
+
+/** Saved with the tap, as the student below. */
 private fun provideEvaluationListUIModel(
+    savedStateHandle: SavedStateHandle,
     dispatcherProvider: DispatcherProvider,
     getRubric: GetRubricUseCase,
-    getEvaluationsForRubric: GetEvaluationsForRubricUseCase,
-    getEvaluationResults: GetEvaluationResultsUseCase,
+    getEvaluationProgress: GetEvaluationProgressUseCase,
+): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    backgroundDispatcher = dispatcherProvider.io,
+    getRubric = getRubric,
+    getEvaluationProgress = getEvaluationProgress,
+    restoredFilter = EvaluationFilterCodec.decode(savedStateHandle[EVALUATION_FILTER_KEY]),
+    saveFilter = { savedStateHandle[EVALUATION_FILTER_KEY] = EvaluationFilterCodec.encode(it) },
+)
+
+private fun provideNewEvaluationUIModel(
+    dispatcherProvider: DispatcherProvider,
+    getRubric: GetRubricUseCase,
+    getRubrics: GetRubricsUseCase,
     getClasses: GetClassesUseCase,
     upsertEvaluation: UpsertEvaluationUseCase,
     getEvaluation: GetEvaluationUseCase,
     showSnackbar: ShowSnackbarUseCase,
-): EvaluationListUIModelImpl = EvaluationListUIModelImpl(
+): NewEvaluationUIModelImpl = NewEvaluationUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
-    getEvaluationsForRubric = getEvaluationsForRubric,
-    getEvaluationResults = getEvaluationResults,
+    getRubrics = getRubrics,
     getClasses = getClasses,
     upsertEvaluation = upsertEvaluation,
     getEvaluation = getEvaluation,

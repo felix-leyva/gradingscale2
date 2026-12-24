@@ -43,7 +43,7 @@ internal fun EvaluationScreen(
     val callbacks = EvaluationCallbacks(
         onBack = dropUnlessResumed(block = onBack),
         onEditDetails = { overlay = EvaluationOverlay.Details },
-        onStartGrading = { uiState.firstStudentId?.let(openGrading) },
+        onStartGrading = { uiState.nextStudent?.let { openGrading(it.studentId) } },
         onOpenStudent = openGrading,
         onEditClass = { overlay = EvaluationOverlay.EditClass },
     )
