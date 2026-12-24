@@ -149,7 +149,7 @@ internal fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp): Te
 }
 
 /** The style at [sizeSp] with em-based line height and letter spacing, so both shrink with the text (§2.8). */
-private fun TextStyle.atSize(sizeSp: Float): TextStyle {
+internal fun TextStyle.atSize(sizeSp: Float): TextStyle {
     val baseSp = fontSize.value
     fun TextUnit.relative(): TextUnit = if (isSp) (value / baseSp).em else this
     return copy(fontSize = sizeSp.sp, lineHeight = lineHeight.relative(), letterSpacing = letterSpacing.relative())

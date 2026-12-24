@@ -5,12 +5,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-/** The item colours of the navigation bar and the rail. */
+/**
+ * The item colours of the navigation bar and the rail. [selected] is for what lies on the [indicator]; [selectedLabel]
+ * for the lit label below it, which lies on the container.
+ */
 @Immutable
 internal data class CompactNavigationBarColors(
     val selected: Color,
     val indicator: Color,
     val unselected: Color,
+    val selectedLabel: Color = selected,
 )
 
 @Composable
