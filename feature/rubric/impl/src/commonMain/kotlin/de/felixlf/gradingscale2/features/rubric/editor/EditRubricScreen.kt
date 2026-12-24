@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.features.rubric.components.OnRouteHidden
 import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.rememberCriteriaTreeState
+import de.felixlf.gradingscale2.features.rubric.components.rememberPendingUndos
 import de.felixlf.gradingscale2.features.rubric.components.routeEscapeKey
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationOverlay
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
@@ -50,7 +51,8 @@ internal fun EditRubricScreen(
     var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
     val treeState = rememberCriteriaTreeState()
     val snackbarHostState = koinInject<SnackbarHostState>()
-    val scaleSnackbar = rememberScaleUndoSnackbar(snackbarHostState)
+    val pendingUndos = rememberPendingUndos()
+    val scaleSnackbar = rememberScaleUndoSnackbar(snackbarHostState, pendingUndos)
     LaunchedEffect(rubricId) { viewModel.sendCommand(EditRubricCommand.Load(rubricId)) }
     // On return only a copy whose save failed meanwhile is still unsaved.
     OnRouteHidden(
@@ -87,6 +89,8 @@ internal fun EditRubricScreen(
     EditRubricEffects(
         events,
         scaleSnackbar,
+        pendingUndos,
+        canUndoScaleChange = !uiState.isScaleLocked && uiState.gradeScales.any { it.id == pendingUndos.gradeScale?.previousGradeScaleId },
         viewModel::sendCommand,
         onBackAction,
         resolveBack,

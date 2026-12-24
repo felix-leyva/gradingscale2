@@ -136,6 +136,7 @@ private fun PhoneEditorBody(
                     state = treeState,
                     layout = CriteriaTreeLayout.Phone,
                     snackbarHostState = snackbarHostState,
+                    hasGrades = uiState.isInUse,
                 )
             }
         }

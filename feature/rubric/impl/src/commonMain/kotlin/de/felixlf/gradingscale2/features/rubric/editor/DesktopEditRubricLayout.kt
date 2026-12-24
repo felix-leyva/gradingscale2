@@ -135,6 +135,7 @@ private fun StructurePane(
             state = treeState,
             layout = CriteriaTreeLayout.Desktop,
             snackbarHostState = snackbarHostState,
+            hasGrades = uiState.isInUse,
         )
     }
 }

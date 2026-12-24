@@ -197,12 +197,15 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         return Some(NEW_EVALUATION_ID)
     }
 
-    private suspend fun save(rubric: Rubric): Option<EditedRubricSave> {
+    /** Like the real one: a removed criterion takes its grades along, and Undo brings them back unchanged. */
+    private suspend fun save(rubric: Rubric, restoreGrades: List<CriterionGrade>): Option<EditedRubricSave> {
         savedRubrics += rubric
         slowSave?.await()
         if (failsToSave) return None
         rubrics.update { stored -> stored.map { if (it.id == rubric.id) rubric else it }.toImmutableList() }
-        return Some(EditedRubricSave(removed = persistentListOf(), notRestored = persistentListOf()))
+        val (kept, removed) = grades.value.partition { it.criterionId in rubric.leafCriterionIds }
+        grades.value = restoreGrades.filter { it.criterionId in rubric.leafCriterionIds }.fold(kept) { stored, grade -> stored.with(grade) }
+        return Some(EditedRubricSave(removed = removed.toImmutableList(), notRestored = persistentListOf()))
     }
 
     private suspend fun create(rubric: Rubric): Option<String> {
@@ -215,11 +218,22 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
 
     private fun grade(grade: CriterionGrade): Option<Unit> {
         if (failsToSave) return None
-        return Some(grades.update { stored -> stored.filterNot { it.isFor(grade) } + grade })
+        return Some(grades.update { it.with(grade) })
     }
 
-    private fun CriterionGrade.isFor(other: CriterionGrade) =
-        evaluationId == other.evaluationId && studentId == other.studentId && criterionId == other.criterionId
+    /** One grade per evaluation, student and criterion: a new one replaces it. */
+    private fun List<CriterionGrade>.with(grade: CriterionGrade) = filterNot {
+        it.evaluationId == grade.evaluationId && it.studentId == grade.studentId && it.criterionId == grade.criterionId
+    } + grade
+
+    private fun gradeCount(criterionIds: List<String>): Flow<CriterionGradeCount> = grades.map { stored ->
+        val counted = stored.filter { it.criterionId in criterionIds }
+        CriterionGradeCount(
+            gradeCount = counted.size,
+            studentCount = counted.distinctBy { it.evaluationId to it.studentId }.size,
+            evaluationCount = counted.distinctBy { it.evaluationId }.size,
+        )
+    }
 
     private val storedData = module {
         single { snackbarHostState }
@@ -265,11 +279,17 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetLastSelectedGradeScaleIdUseCase { lastSelectedScaleId } }
         single {
             GetRubricUsageUseCase {
-                evaluations.map { RubricUsage(gradedEvaluationCount = 0, gradedStudentCount = 0, totalEvaluationCount = it.size) }
+                combine(evaluations, grades) { evaluations, grades ->
+                    RubricUsage(
+                        gradedEvaluationCount = grades.distinctBy { it.evaluationId }.size,
+                        gradedStudentCount = grades.distinctBy { it.evaluationId to it.studentId }.size,
+                        totalEvaluationCount = evaluations.size,
+                    )
+                }
             }
         }
-        single { GetCriteriaGradeCountUseCase { flowOf(CriterionGradeCount(0, 0, 0)) } }
-        single { SaveEditedRubricUseCase { rubric, _ -> save(rubric) } }
+        single { GetCriteriaGradeCountUseCase(::gradeCount) }
+        single { SaveEditedRubricUseCase(::save) }
         single { DuplicateRubricUseCase { _, _ -> None } }
         single { UpsertRubricUseCase { rubric, _ -> create(rubric) } }
         single { UpsertEvaluationUseCase { create(it) } }

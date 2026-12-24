@@ -46,7 +46,7 @@ import kotlin.uuid.Uuid
 /**
  * Stateful shared hierarchical criteria editor used by both the Create Rubric wizard and Edit Rubric screen.
  * Keeps sibling weights (`0.0..1.0` fractions) summing to `1.0` via [WeightMath], coordinates
- * drag/keyboard reordering, and shows an Undo snackbar on deletion.
+ * drag/keyboard reordering, and shows an Undo snackbar on deletion. [hasGrades] = students are graded with these criteria.
  */
 @Composable
 internal fun CriteriaTree(
@@ -56,6 +56,7 @@ internal fun CriteriaTree(
     state: CriteriaTreeState = rememberCriteriaTreeState(),
     layout: CriteriaTreeLayout = currentCriteriaTreeLayout(),
     snackbarHostState: SnackbarHostState? = null,
+    hasGrades: Boolean = false,
     createId: () -> String = { Uuid.random().toString() },
 ) {
     val metrics = remember(layout) { CriteriaTreeMetrics.forLayout(layout) }
@@ -81,11 +82,13 @@ internal fun CriteriaTree(
     val hasAnySubCriteria = remember(criteria) { criteria.any { it.subCriteria.isNotEmpty() } }
     val totalWeight = remember(criteria) { criteria.sumOf { it.weight } }
 
-    val undoController = remember(state, activeSnackbarHostState, coroutineScope) {
+    val pendingUndos = rememberPendingUndos()
+    val undoController = remember(state, activeSnackbarHostState, coroutineScope, pendingUndos) {
         CriteriaTreeUndoController(
             state = state,
             snackbarHostState = activeSnackbarHostState,
             coroutineScope = coroutineScope,
+            pending = pendingUndos,
             getLatestCallbacks = { latestCallbacks },
         )
     }
@@ -103,6 +106,11 @@ internal fun CriteriaTree(
     }
 
     LaunchedEffect(criteria) { undoController.dismissIfExternalEdit(criteria) }
+    LaunchedEffect(hasGrades) { if (hasGrades) undoController.dismissIfItDeletesGrades() }
+    // Something else ended it, such as a new grading scale.
+    LaunchedEffect(pendingUndos.criteria) { if (pendingUndos.criteria == null) undoController.dismiss() }
+    // After those above, so only what is still valid is offered again.
+    LaunchedEffect(undoController) { undoController.offerAgain() }
     LaunchedEffect(visibleRows) { state.clearStaleDragIfRemoved(visibleRows) }
 
     Box(modifier = modifier) {
