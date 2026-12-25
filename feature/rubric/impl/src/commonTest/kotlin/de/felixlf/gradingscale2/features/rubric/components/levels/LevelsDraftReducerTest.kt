@@ -14,6 +14,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
@@ -45,6 +46,29 @@ class LevelsDraftReducerTest {
 
         val backToCustom = reduce(onePerGrade, LevelsStepCommand.SelectMode(LevelModeChoice.Custom))
         assertEquals(renamed.copy(modeChoice = LevelModeChoice.Custom), backToCustom)
+    }
+
+    @Test
+    fun reduce_selectCustom_bringsTheSuggestionInTheSameStep() {
+        val selectCustom = LevelsStepCommand.SelectMode(LevelModeChoice.Custom)
+
+        val first = reduce(LevelsDraft(), selectCustom, scale = grundschule)
+        assertEquals(custom.withSuggestion(grundschule, names::presetLabel), first)
+        assertFalse(first.needsSuggestion(grundschule))
+
+        val ofAnotherScale = LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade).withSuggestion(kmk, names::presetLabel)
+        assertEquals(first, reduce(ofAnotherScale, selectCustom, scale = grundschule), "an untouched suggestion follows the scale")
+
+        val emptied = LevelsDraft.StartEmpty.copy(modeChoice = LevelModeChoice.OnePerGrade)
+        assertEquals(LevelsDraft.StartEmpty, reduce(emptied, selectCustom), "an empty list is the teacher's own")
+        assertEquals(0, idCalls)
+    }
+
+    @Test
+    fun reduce_selectOnePerGrade_makesNoLevels() {
+        val selected = reduce(LevelsDraft(), LevelsStepCommand.SelectMode(LevelModeChoice.OnePerGrade))
+
+        assertEquals(LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade), selected)
     }
 
     @Test

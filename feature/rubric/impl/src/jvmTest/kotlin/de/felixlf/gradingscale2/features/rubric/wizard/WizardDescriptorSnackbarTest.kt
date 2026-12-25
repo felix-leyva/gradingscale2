@@ -26,20 +26,27 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import arrow.core.None
+import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardSnapshot
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtures
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -50,6 +57,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -60,6 +68,7 @@ class WizardDescriptorSnackbarTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val snackbarHostState = SnackbarHostState()
     private var closedCount = 0
+    private val storedScales = MutableStateFlow<ImmutableList<GradeScale>>(WizardTestFixtures.scales)
 
     @BeforeTest
     fun setMain() = Dispatchers.setMain(dispatcher)
@@ -162,6 +171,73 @@ class WizardDescriptorSnackbarTest {
         assertNull(message())
     }
 
+    /** The reproduction of #77 on the real screen, on the phone and on a wide window. */
+    @Test
+    fun `Custom levels in step 3 keep the descriptors of the grades`() = listOf(400, 1300).forEach { width ->
+        runWizard(width) { viewModel ->
+            repeat(2) { viewModel.sendCommand(CreateRubricCommand.Next) }
+            waitForIdle()
+
+            onNodeWithText("Custom levels").performClick()
+            waitForIdle()
+
+            assertEquals("12 descriptors had no level of their own and were joined with others. Check them in step 4.", message())
+            onNode(hasText("Next", substring = true) and hasClickAction()).performClick()
+            waitForIdle()
+            assertEquals(WizardStep.Descriptors, viewModel.uiState.value.step)
+            assertTrue(viewModel.uiState.value.emptyDescriptorCells.isEmpty(), "all 4 levels of the 6 criteria have a text")
+            assertEquals(4, viewModel.uiState.value.levels.size)
+        }
+    }
+
+    /** With the 8th grade the wizard changes to custom levels by itself, whatever step is shown. */
+    @Test
+    fun `A grade added in Grades List moves the descriptors and says so`() {
+        listOf(0, 2, 3, 4).forEach { stepsAhead ->
+            storedScales.value = persistentListOf(grundschuleWith(0.1))
+            runWizard { viewModel ->
+                repeat(stepsAhead) { viewModel.sendCommand(CreateRubricCommand.Next) }
+                waitForIdle()
+                assertNull(message())
+
+                storedScales.value = persistentListOf(grundschuleWith(0.1, 0.05))
+                waitForIdle()
+
+                assertEquals("12 descriptors had no level of their own and were joined with others. Check them in step 4.", message())
+                assertFalse(viewModel.uiState.value.isGradeMode)
+                assertTrue(viewModel.uiState.value.emptyDescriptorCells.isEmpty())
+            }
+        }
+    }
+
+    /** While saving the wizard ignores every command, also the one that brings the levels. */
+    @Test
+    fun `A grade added during a save that fails still brings the levels`() {
+        val failure = CompletableDeferred<Option<String>>()
+        saveResult = failure
+        storedScales.value = persistentListOf(grundschuleWith(0.1))
+        runWizard { viewModel ->
+            repeat(2) { viewModel.sendCommand(CreateRubricCommand.Next) }
+            viewModel.sendCommand(CreateRubricCommand.SaveDraft)
+            waitForIdle()
+            storedScales.value = persistentListOf(grundschuleWith(0.1, 0.05))
+            waitForIdle()
+            assertTrue(viewModel.uiState.value.isSaving)
+            assertTrue(viewModel.uiState.value.levels.isEmpty())
+
+            failure.complete(None)
+            waitForIdle()
+
+            assertFalse(viewModel.uiState.value.isSaving)
+            assertEquals(4, viewModel.uiState.value.levels.size)
+            assertEquals("12 descriptors had no level of their own and were joined with others. Check them in step 4.", message())
+            onNode(hasText("Next", substring = true) and hasClickAction()).performClick()
+            waitForIdle()
+            assertEquals(WizardStep.Descriptors, viewModel.uiState.value.step)
+            assertTrue(viewModel.uiState.value.emptyDescriptorCells.isEmpty())
+        }
+    }
+
     /** On a phone on its side the message would lie over the only field; in a high window there is room for both. */
     @Test
     fun `In a low window the message waits until the keyboard is closed`() = listOf(true to 360, false to 800).forEach { (waits, height) ->
@@ -180,6 +256,15 @@ class WizardDescriptorSnackbarTest {
     private fun message(): String? = snackbarHostState.currentSnackbarData?.visuals?.message
 
     private var keyboardHeight by mutableStateOf(0)
+
+    private var saveResult: Deferred<Option<String>> = CompletableDeferred(Some("r1"))
+
+    /** Grundschule, which has 6 grades, with one more for each of the [percentages]. */
+    private fun grundschuleWith(vararg percentages: Double): GradeScale {
+        val six = WizardTestFixtures.grundschule
+        val added = percentages.map { six.grades[0].copy(namedGrade = "$it", percentage = it, uuid = "added-$it") }
+        return six.copy(grades = six.grades.addingAll(added))
+    }
 
     private fun runWizard(
         width: Int = 400,
@@ -213,9 +298,9 @@ class WizardDescriptorSnackbarTest {
     /** Grundschule with a descriptor for every grade of the 6 leaf criteria. */
     private fun createUIModel() = CreateRubricUIModelImpl(
         scope = CoroutineScope(dispatcher),
-        getAllGradeScales = { flowOf(WizardTestFixtures.scales) },
+        getAllGradeScales = { storedScales },
         getLastSelectedGradeScaleId = { null },
-        upsertRubric = { _, _ -> Some("r1") },
+        upsertRubric = { _, _ -> saveResult.await() },
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
         restored = WizardSnapshot(
             draft = WizardTestFixtures.writtenSession().draft,

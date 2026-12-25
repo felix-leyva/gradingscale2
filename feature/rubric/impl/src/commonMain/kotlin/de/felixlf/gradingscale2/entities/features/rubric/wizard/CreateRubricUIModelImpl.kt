@@ -48,7 +48,7 @@ internal class CreateRubricUIModelImpl(
         flow { emit(getLastSelectedGradeScaleId()) },
         ::GradeScaleSource,
     ).onEach { source ->
-        session.update { CreateRubricSessionReducer.reduceScales(it, source) }
+        accept(CreateRubricSessionReducer.reduceScales(session.value, source))
     }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
 
     override val uiState: StateFlow<CreateRubricUIState> = combine(session, scaleSource) { currentSession, source ->
@@ -66,7 +66,10 @@ internal class CreateRubricUIModelImpl(
         val scales = source?.scales ?: persistentListOf()
         val current = session.value
         val effectiveScale = GradeScaleResolver.resolve(scales, current.ownScaleId, current.fixedScale, source?.lastSelectedId)
-        val result = CreateRubricSessionReducer.reduce(current, command, scales, effectiveScale)
+        accept(CreateRubricSessionReducer.reduce(current, command, scales, effectiveScale))
+    }
+
+    private fun accept(result: ReduceResult) {
         session.value = result.session
         when (val effect = result.effect) {
             is WizardEffect.Save -> save(effect.gradeScale, effect.isDraft)

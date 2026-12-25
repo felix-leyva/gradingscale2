@@ -38,11 +38,18 @@ internal object CreateRubricSessionReducer {
         }
     }
 
-    /** The scales were loaded or changed. A deleted own scale leads back to step 1, where another one is chosen. */
-    fun reduceScales(session: CreateRubricSession, source: GradeScaleSource): CreateRubricSession {
+    /**
+     * The scales were loaded or changed. A deleted own scale leads back to step 1, where another one is chosen. When the own
+     * scale got or lost so many grades that the other level mode is the default now, the descriptors move as if the teacher
+     * had picked that scale.
+     */
+    fun reduceScales(session: CreateRubricSession, source: GradeScaleSource): ReduceResult {
         val scale = GradeScaleResolver.resolve(source.scales, session.ownScaleId, session.fixedScale, source.lastSelectedId)
-        val isOwnScaleDeleted = scale == null && session.ownScaleId != null
-        return if (isOwnScaleDeleted) session.copy(step = WizardStep.Basics) else session.withFixedScale(scale)
+        return when {
+            scale == null && session.ownScaleId != null -> ReduceResult(session.copy(step = WizardStep.Basics))
+            scale != null && session.changesModeWith(scale) -> pickScale(session, scale, previous = session.fixedScale)
+            else -> ReduceResult(session.withFixedScale(scale))
+        }
     }
 
     private fun CreateRubricSession.editDraft(scale: GradeScale?, edit: (RubricDraft) -> RubricDraft): ReduceResult =
@@ -55,8 +62,13 @@ internal object CreateRubricSessionReducer {
         effectiveScale: GradeScale?,
     ): ReduceResult {
         val selected = scales.firstOrNull { it.id == gradeScaleId } ?: return ReduceResult(session)
-        val previous = session.carryOverFrom ?: effectiveScale ?: session.fixedScale
-        return session.moveDescriptors(selected) { it.withGradeScale(selected, previousScale = previous) }.carryingOver(previous, selected)
+        return pickScale(session, selected, previous = effectiveScale ?: session.fixedScale)
+    }
+
+    /** [previous] is the scale before, but the descriptors can still be on an older one ([CreateRubricSession.carryOverFrom]). */
+    private fun pickScale(session: CreateRubricSession, scale: GradeScale, previous: GradeScale?): ReduceResult {
+        val written = session.carryOverFrom ?: previous
+        return session.moveDescriptors(scale) { it.withGradeScale(scale, previousScale = written) }.carryingOver(written, scale)
     }
 
     private fun updateLevels(session: CreateRubricSession, levels: LevelsDraft, effectiveScale: GradeScale?): ReduceResult {
@@ -123,7 +135,4 @@ internal object CreateRubricSessionReducer {
             effect = WizardEffect.Save(isDraft = isDraft, gradeScale = scale),
         )
     }
-
-    private fun CreateRubricSession.levelsValid(effectiveScale: GradeScale?): Boolean =
-        effectiveScale?.let { draft.levels.canProceed(it) } ?: false
 }
