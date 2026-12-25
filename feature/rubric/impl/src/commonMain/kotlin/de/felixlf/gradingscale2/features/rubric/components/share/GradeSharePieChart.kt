@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -25,8 +24,9 @@ import de.felixlf.gradingscale2.theme.rubricColors
 
 private val GAP_WIDTH = 2.dp
 
-// Keeps the centre text slightly inside the hole so long names never touch the inner ring.
-private const val CENTER_LABEL_WIDTH_FRACTION = 0.85f
+// The label's box inside the round hole. Its corners must stay inside the circle: width² + height² < 1.
+private const val CENTER_LABEL_WIDTH_FRACTION = 0.78f
+private const val CENTER_LABEL_HEIGHT_FRACTION = 0.58f
 
 /**
  * Two-ring share pie: mains inside, sub-criteria outside tinted from their parent (spec §5.3).
@@ -49,6 +49,7 @@ internal fun GradeSharePieChart(
     // callback (which closes over the current selection) and hit-test the latest breakdown.
     val currentOnSliceClick by rememberUpdatedState(onSliceClick)
     val currentBreakdown by rememberUpdatedState(breakdown)
+    val holeDiameter = chartSize * GradeShareRings.HOLE_FRACTION
 
     Box(modifier = modifier.size(chartSize), contentAlignment = Alignment.Center) {
         Canvas(
@@ -73,7 +74,7 @@ internal fun GradeSharePieChart(
         GradeShareCenterLabel(
             breakdown = breakdown,
             selection = selection,
-            modifier = Modifier.widthIn(max = chartSize * GradeShareRings.HOLE_FRACTION * CENTER_LABEL_WIDTH_FRACTION),
+            modifier = Modifier.size(holeDiameter * CENTER_LABEL_WIDTH_FRACTION, holeDiameter * CENTER_LABEL_HEIGHT_FRACTION),
         )
     }
 }
@@ -83,6 +84,7 @@ private fun GradeSharePieChartPreview(
     darkTheme: Boolean,
     breakdown: GradeShareBreakdown = GradeSharePreviewData.oralExam,
     selectedId: String? = null,
+    chartSize: Dp = 200.dp,
 ) = AppTheme(darkTheme = darkTheme) {
     val background = MaterialTheme.colorScheme.surfaceContainerLow
     Surface(color = background) {
@@ -90,6 +92,7 @@ private fun GradeSharePieChartPreview(
             breakdown = breakdown,
             selection = GradeShareSelection.resolve(breakdown, selectedId),
             gapColor = background,
+            chartSize = chartSize,
         )
     }
 }
@@ -118,3 +121,12 @@ private fun GradeSharePieChartGradedDirectlyPreview() =
 @Preview(name = "Pie All Zero Weights")
 @Composable
 private fun GradeSharePieChartAllZeroPreview() = GradeSharePieChartPreview(darkTheme = false, breakdown = GradeSharePreviewData.allZero)
+
+@Preview(name = "Pie Smallest")
+@Composable
+private fun GradeSharePieChartSmallestPreview() = GradeSharePieChartPreview(darkTheme = false, chartSize = 160.dp)
+
+@Preview(name = "Pie Smallest Selected Huge Font Dark", fontScale = 2f)
+@Composable
+private fun GradeSharePieChartSmallestHugeFontPreview() =
+    GradeSharePieChartPreview(darkTheme = true, selectedId = "structure", chartSize = 160.dp)
