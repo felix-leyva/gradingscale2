@@ -25,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,6 +33,7 @@ import kotlin.test.assertEquals
 private const val FOOTER = "footer"
 private const val CONTENT = "content"
 private val ABOVE_NAVIGATION_BAR = 640.dp - 48.dp
+private const val STATUS_BAR = 24
 private const val FRAME_MILLIS = 16L
 private const val SETTLING_MILLIS = 2_000L
 
@@ -109,7 +111,8 @@ class AppModalBottomSheetTest {
             waitForIdle()
             assertEquals(expectedTop, sheetTop(), "status bar of $statusBarHeight dp")
             assertEquals(expectedTop, contentTop(), "the status bar must not be added again inside the sheet")
-            assertEquals(ABOVE_NAVIGATION_BAR, contentBottom(), "a tall sheet ends above the navigation bar")
+            assertEquals(ABOVE_NAVIGATION_BAR, contentBottom(), "the content of a tall sheet ends above the navigation bar")
+            assertEquals(640.dp, sheetBounds().bottom, "the sheet itself also fills the space behind the navigation bar")
         }
         topInset = 40.dp
         waitForIdle()
@@ -123,9 +126,72 @@ class AppModalBottomSheetTest {
         assertEquals(ABOVE_NAVIGATION_BAR, contentBottom())
     }
 
+    /** The buttons take the taps, so a × under them would leave the app. The insets change while the sheet is open. */
+    @Test
+    fun `On a phone on its side a sheet stays clear of the system buttons and the cutout`() = runSheetWithSides(width = 640, height = 320) {
+        assertSheetBetween(0.dp, 592.dp, SideInsets(buttonsRight = 48))
+        assertSheetBetween(48.dp, 640.dp, SideInsets(buttonsLeft = 48))
+        assertSheetBetween(40.dp, 640.dp, SideInsets(cutoutLeft = 40))
+        assertSheetBetween(0.dp, 600.dp, SideInsets(cutoutRight = 40))
+        assertSheetBetween(40.dp, 592.dp, SideInsets(cutoutLeft = 40, buttonsRight = 48))
+        assertSheetBetween(48.dp, 600.dp, SideInsets(buttonsLeft = 48, cutoutRight = 40))
+        assertSheetBetween(0.dp, 592.dp, SideInsets(buttonsRight = 48, cutoutRight = 40))
+        assertSheetBetween(0.dp, 640.dp, SideInsets())
+    }
+
+    @Test
+    fun `In a wide window the sheet stands in the middle of the free area`() = runSheetWithSides(width = 914, height = 411) {
+        assertSheetBetween(113.dp, 753.dp, SideInsets(buttonsRight = 48))
+        assertSheetBetween(161.dp, 801.dp, SideInsets(buttonsLeft = 48))
+        assertSheetBetween(137.dp, 777.dp, SideInsets())
+    }
+
+    @Test
+    fun `Upright a sheet is as wide as the window`() = runSheetWithSides(width = 360, height = 640) {
+        assertSheetBetween(0.dp, 360.dp, SideInsets())
+    }
+
+    private data class SideInsets(
+        val buttonsLeft: Int = 0,
+        val buttonsRight: Int = 0,
+        val cutoutLeft: Int = 0,
+        val cutoutRight: Int = 0,
+    ) : PlatformWindowInsets {
+        override val statusBars = PlatformInsets(top = STATUS_BAR)
+        override val systemBars = PlatformInsets(left = buttonsLeft, top = STATUS_BAR, right = buttonsRight)
+        override val displayCutout = PlatformInsets(left = cutoutLeft, right = cutoutRight)
+    }
+
+    private var sideInsets by mutableStateOf(SideInsets())
+
+    private fun runSheetWithSides(width: Int, height: Int, check: ComposeUiTest.() -> Unit) =
+        runDesktopComposeUiTest(width = width, height = height) {
+            setContent {
+                CompositionLocalProvider(LocalPlatformWindowInsets provides sideInsets, LocalDensity provides Density(1f)) {
+                    AppModalBottomSheet(onDismissRequest = {}, dragHandle = null) {
+                        Spacer(modifier = Modifier.fillMaxWidth().height(2_000.dp).testTag(CONTENT))
+                    }
+                }
+            }
+            check()
+        }
+
+    /** The content fills the sheet: the side insets must not be added again inside it. */
+    private fun ComposeUiTest.assertSheetBetween(left: Dp, right: Dp, insets: SideInsets) {
+        sideInsets = insets
+        waitForIdle()
+        listOf(sheetBounds(), onNodeWithTag(CONTENT).getUnclippedBoundsInRoot()).forEach { bounds ->
+            assertEquals(left, bounds.left, "$insets")
+            assertEquals(right, bounds.right, "$insets")
+            assertEquals(STATUS_BAR.dp, bounds.top, "$insets")
+        }
+    }
+
     /** The coloured surface: Material names it for screen readers. */
-    private fun ComposeUiTest.sheetTop() =
-        onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).getUnclippedBoundsInRoot().top
+    private fun ComposeUiTest.sheetBounds() =
+        onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).getUnclippedBoundsInRoot()
+
+    private fun ComposeUiTest.sheetTop() = sheetBounds().top
 
     private fun ComposeUiTest.contentBottom() = onNodeWithTag(CONTENT).getUnclippedBoundsInRoot().bottom
 

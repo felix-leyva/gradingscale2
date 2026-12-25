@@ -2,6 +2,9 @@ package de.felixlf.gradingscale2.uicomponents.adaptive
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -35,7 +38,9 @@ private const val HEIGHT_SETTLED_MILLIS = 100L
  * enforced in one place instead of copies of ModalBottomSheet arguments in every feature; bodies stay Stateless and
  * previewable, and must scroll themselves (or be a lazy list). [topInset] is clamped to at least 24 dp; boards that
  * stop lower (descriptor sheet, 40 dp) pass more. The sheet also stays below a status bar that is higher than that (camera
- * cutout): the clock must never lie on the sheet, whose colour can be the opposite of the title behind it.
+ * cutout): the clock must never lie on the sheet, whose colour can be the opposite of the title behind it. On a phone on
+ * its side it also stays beside the system buttons and the cutout: Material only cares for top and bottom, and the buttons
+ * take the taps, so × would leave the app.
  * [containerColor] and [dragHandle] stay explicit because sheets differ on purpose (weights: surfaceContainer; share: M3's
  * default handle over pie gaps painted in surfaceContainerLow). The status bar icons follow the screen behind the
  * sheet ([StatusBarIcons]). Windows do not render in previews.
@@ -56,7 +61,7 @@ fun AppModalBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier
-            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets(top = maxOf(topInset, AppSheetDefaults.MinTopInset))))
+            .windowInsetsPadding(sheetInsets(topInset))
             .onSizeChanged { height = it.height },
         sheetState = sheetState,
         containerColor = containerColor,
@@ -66,6 +71,12 @@ fun AppModalBottomSheet(
         content()
     }
 }
+
+/** Around the sheet, not inside it: where a wide window leaves room beside the sheet, its content needs no empty strip. */
+@Composable
+private fun sheetInsets(topInset: Dp): WindowInsets = WindowInsets.statusBars
+    .union(WindowInsets(top = maxOf(topInset, AppSheetDefaults.MinTopInset)))
+    .union(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
 
 /**
  * Material 3 drops a change of height that arrives in the moment its opening animation ends: the sheet stays where it
