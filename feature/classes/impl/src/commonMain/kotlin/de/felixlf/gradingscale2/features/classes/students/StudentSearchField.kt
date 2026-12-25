@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_search_placeholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,7 +42,7 @@ internal fun StudentSearchField(
     val textFieldState = rememberSyncedTextFieldState(query, onQueryChange)
     OutlinedTextField(
         state = textFieldState,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().keepAboveKeyboard(),
         lineLimits = TextFieldLineLimits.SingleLine,
         readOnly = readOnly,
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },

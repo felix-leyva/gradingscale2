@@ -46,6 +46,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightFieldFeed
 import de.felixlf.gradingscale2.features.rubric.components.SingleParagraphInputTransformation
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.onPreviewTab
 import org.jetbrains.compose.resources.stringResource
 
@@ -105,6 +106,7 @@ internal fun WeightsPercentageFieldContent(
             modifier = Modifier
                 .width(FIELD_BASE_WIDTH * fontScale)
                 .defaultMinSize(minHeight = FIELD_MIN_HEIGHT)
+                .keepAboveKeyboard()
                 .onPreviewTab()
                 .onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type == KeyEventType.KeyDown &&

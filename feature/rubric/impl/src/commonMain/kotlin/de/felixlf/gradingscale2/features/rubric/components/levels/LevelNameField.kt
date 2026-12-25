@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_name_cd
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,7 +54,7 @@ internal fun LevelNameField(
 
     BasicTextField(
         state = textFieldState,
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = modifier.keepAboveKeyboard().semantics { contentDescription = description },
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         lineLimits = TextFieldLineLimits.SingleLine,

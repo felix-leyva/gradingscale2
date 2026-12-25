@@ -35,10 +35,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Edit class", the save state and ×, in the sizes of the Add students header. Neutral on purpose: a window has no
- * editing colour (#68).
+ * editing colour (#68). Without [showsStatus] it is one line, where the keyboard leaves little room.
  */
 @Composable
-internal fun EditClassWindowHeader(uiState: ClassUIState, layout: AdaptiveLayout, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EditClassWindowHeader(
+    uiState: ClassUIState,
+    layout: AdaptiveLayout,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    showsStatus: Boolean = true,
+) {
     val isDesktop = layout == AdaptiveLayout.Desktop
     Row(
         modifier = modifier.fillMaxWidth().padding(
@@ -60,7 +66,7 @@ internal fun EditClassWindowHeader(uiState: ClassUIState, layout: AdaptiveLayout
                 ),
                 modifier = Modifier.semantics { heading() },
             )
-            if (!uiState.isLoading && !uiState.isMissing) NameSaveStatusLabel(status = uiState.saveStatus)
+            if (showsStatus && !uiState.isLoading && !uiState.isMissing) NameSaveStatusLabel(status = uiState.saveStatus)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.classes_close_cd))

@@ -45,6 +45,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.onPreviewTab
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
@@ -111,6 +112,7 @@ internal fun CriterionNameFieldContent(
         state = textFieldState,
         modifier = modifier
             .fillMaxWidth()
+            .keepAboveKeyboard()
             .onPreviewTab()
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.type == KeyEventType.KeyDown &&

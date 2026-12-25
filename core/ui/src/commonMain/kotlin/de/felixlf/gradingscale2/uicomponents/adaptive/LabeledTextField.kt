@@ -76,6 +76,7 @@ fun LabeledTextFieldContent(
             state = state,
             modifier = Modifier
                 .fillMaxWidth()
+                .keepAboveKeyboard()
                 .onPreviewTab()
                 .semantics { missingPlaceholder?.takeIf { isMissing }?.let { error(it) } },
             lineLimits = TextFieldLineLimits.SingleLine,

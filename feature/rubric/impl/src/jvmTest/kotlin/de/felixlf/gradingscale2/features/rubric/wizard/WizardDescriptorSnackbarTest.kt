@@ -247,6 +247,11 @@ class WizardDescriptorSnackbarTest {
             val text = checkNotNull(message())
             if (waits) onNodeWithText(text).assertDoesNotExist() else onNodeWithText(text).assertIsDisplayed()
 
+            // Only the suggestion strip of a hardware keyboard.
+            keyboardHeight = 64
+            mainClock.advanceTimeBy(500)
+            onNodeWithText(text).assertIsDisplayed()
+
             keyboardHeight = 0
             mainClock.advanceTimeBy(500)
             onNodeWithText(text).assertIsDisplayed()

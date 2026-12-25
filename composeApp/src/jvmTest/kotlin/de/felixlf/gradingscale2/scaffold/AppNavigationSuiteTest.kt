@@ -272,7 +272,7 @@ class AppNavigationSuiteTest {
                 AppTheme {
                     AppNavigationSuite(
                         appNavController = controller,
-                        modifier = Modifier.testKeyboard(keyboardHeight).requiredSize(windowSize.width.dp, windowSize.height.dp),
+                        modifier = Modifier.testKeyboard { keyboardHeight }.requiredSize(windowSize.width.dp, windowSize.height.dp),
                     ) {
                         remember { createdContents++ }
                         localWidth = LocalContentWidth.current

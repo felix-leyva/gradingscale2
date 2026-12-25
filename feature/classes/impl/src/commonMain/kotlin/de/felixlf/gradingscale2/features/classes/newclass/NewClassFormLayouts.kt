@@ -36,11 +36,14 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_close_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_new_class_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_cancel
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import org.jetbrains.compose.resources.stringResource
 
 /*
  * The two windows of the New class body (boards 51 / 64), out of NewClassFormContent to keep it short: the phone sheet
- * scrolls its fields above a fixed full-width Create button; the desktop dialog ends with Cancel + Create.
+ * scrolls its fields above a fixed full-width Create button, which gives way to them while the keyboard leaves no room;
+ * the desktop dialog ends with Cancel + Create.
  */
 
 @Composable
@@ -51,14 +54,10 @@ internal fun NewClassPhoneForm(
     onClose: () -> Unit,
     modifier: Modifier,
     fields: @Composable () -> Unit,
+    room: KeyboardRoom = currentKeyboardRoom(),
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FormTitle(modifier = Modifier.weight(1f))
-            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.classes_close_cd))
-            }
-        }
+        if (room != KeyboardRoom.FieldOnly) PhoneTitleRow(onClose = onClose)
         Column(
             modifier = Modifier.weight(
                 1f,
@@ -66,12 +65,24 @@ internal fun NewClassPhoneForm(
             ).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) { fields() }
-        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-        Button(
-            onClick = onCreate,
-            enabled = canCreate,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(text = createLabel, textAlign = TextAlign.Center) }
+        if (room == KeyboardRoom.Full) {
+            HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            Button(
+                onClick = onCreate,
+                enabled = canCreate,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(text = createLabel, textAlign = TextAlign.Center) }
+        }
+    }
+}
+
+@Composable
+private fun PhoneTitleRow(onClose: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        FormTitle(modifier = Modifier.weight(1f))
+        IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.classes_close_cd))
+        }
     }
 }
 
@@ -121,7 +132,11 @@ private fun FormTitle(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NewClassFormLayoutPreview(darkTheme: Boolean, isDesktop: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun NewClassFormLayoutPreview(
+    darkTheme: Boolean,
+    isDesktop: Boolean,
+    room: KeyboardRoom = KeyboardRoom.Full,
+) = AppTheme(darkTheme = darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(color = if (isDesktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
         val fields: @Composable () -> Unit = { Text(text = "Fields", style = MaterialTheme.typography.bodyLarge) }
@@ -136,7 +151,7 @@ private fun NewClassFormLayoutPreview(darkTheme: Boolean, isDesktop: Boolean) = 
             )
         } else {
             NewClassPhoneForm(createLabel = "Create with 6 students", canCreate = false, onCreate = {
-            }, onClose = {}, modifier = Modifier, fields = fields)
+            }, onClose = {}, modifier = Modifier, room = room, fields = fields)
         }
     }
 }
@@ -144,6 +159,11 @@ private fun NewClassFormLayoutPreview(darkTheme: Boolean, isDesktop: Boolean) = 
 @Preview(widthDp = 360)
 @Composable
 private fun NewClassPhoneFormPreview() = NewClassFormLayoutPreview(darkTheme = false, isDesktop = false)
+
+@Preview(widthDp = 592)
+@Composable
+private fun NewClassPhoneFormShortPreview() =
+    NewClassFormLayoutPreview(darkTheme = false, isDesktop = false, room = KeyboardRoom.Short)
 
 @Preview(widthDp = 560)
 @Composable

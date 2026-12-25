@@ -17,9 +17,15 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUISt
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardStep
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
+import de.felixlf.gradingscale2.uicomponents.adaptive.closeKeyboardOnTap
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 
-/** Phone: header, 5-segment progress, the step body in a bounded slot (16 dp padding) and the footer. */
+/**
+ * Phone: header, 5-segment progress, the step body in a bounded slot (16 dp padding) and the footer. While the keyboard
+ * leaves no room ([KeyboardRoom]), only the body stays, always in its place in the tree: its field keeps focus and text.
+ */
 @Composable
 internal fun PhoneWizardScaffold(
     uiState: CreateRubricUIState,
@@ -27,6 +33,8 @@ internal fun PhoneWizardScaffold(
     modifier: Modifier = Modifier,
     body: @Composable (Modifier) -> Unit,
 ) {
+    val room = currentKeyboardRoom()
+    val isFull = room == KeyboardRoom.Full
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         WizardHeader(
             step = uiState.step,
@@ -34,17 +42,19 @@ internal fun PhoneWizardScaffold(
             onClose = { onCommand(CreateRubricCommand.RequestClose) },
         )
         Column(modifier = Modifier.weight(1f).belowEditingTopBar()) {
-            WizardProgressBar(stepStates = uiState.stepStates)
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                body(Modifier.padding(16.dp))
+            if (isFull) WizardProgressBar(stepStates = uiState.stepStates)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().closeKeyboardOnTap(room)) {
+                body(Modifier.padding(horizontal = 16.dp, vertical = if (isFull) 16.dp else 4.dp))
             }
-            WizardFooter(
-                step = uiState.step,
-                canProceed = uiState.canProceed,
-                isDesktop = false,
-                onBack = { onCommand(CreateRubricCommand.Back) },
-                onNext = { onCommand(CreateRubricCommand.Next) },
-            )
+            if (isFull) {
+                WizardFooter(
+                    step = uiState.step,
+                    canProceed = uiState.canProceed,
+                    isDesktop = false,
+                    onBack = { onCommand(CreateRubricCommand.Back) },
+                    onNext = { onCommand(CreateRubricCommand.Next) },
+                )
+            }
         }
     }
 }

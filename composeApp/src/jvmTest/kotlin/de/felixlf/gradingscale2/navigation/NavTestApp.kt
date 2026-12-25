@@ -16,8 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalPlatformWindowInsets
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.PlatformInsets
-import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -128,16 +126,7 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
 
     @Composable
     private fun Content(process: NavTestProcess) = KoinIsolatedContext(process.koin) {
-        val insets = object : PlatformWindowInsets {
-            override val systemBars = this@NavTestApp.systemBars.run {
-                PlatformInsets(
-                    left = left,
-                    top = top,
-                    right = right,
-                    bottom = bottom,
-                )
-            }
-        }
+        val insets = remember { TestAppInsets(systemBars) { keyboardHeight } }
         // The scene of a test keeps telling its first size.
         val windowInfo = object : WindowInfo by LocalWindowInfo.current {
             override val containerSize get() = windowSize
@@ -155,7 +144,7 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
             val appNavController = rememberAppNavController()
             controller = appNavController
             AppTheme {
-                SharedTransitionLayout(modifier = Modifier.then(systemKeys.keyEvents).testKeyboard(keyboardHeight)) {
+                SharedTransitionLayout(modifier = Modifier.then(systemKeys.keyEvents).testKeyboard { keyboardHeight }) {
                     val appState = remember(this) { AppState(sharedTransitionScope = this) }
                     // Without ripples: each tap would otherwise draw their whole fading, which took a quarter of the time of these tests.
                     CompositionLocalProvider(LocalAppState provides appState, LocalRippleConfiguration provides null) {
