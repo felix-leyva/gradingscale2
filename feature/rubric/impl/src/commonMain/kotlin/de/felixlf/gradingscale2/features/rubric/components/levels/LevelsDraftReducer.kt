@@ -14,8 +14,9 @@ internal object LevelsDraftReducer {
     /**
      * Every list edit first materialises the untouched suggestion (when needsSuggestion holds), then delegates to
      * [CustomLevelEdits] and clears suggestedForScaleId, so the edited list no longer follows scale changes.
-     * AddLevel calls [createId] only when a level is really added; SelectMode never touches the custom levels, so
-     * they survive a round trip through one-per-grade.
+     * AddLevel calls [createId] only when a level is really added. SelectMode brings the suggestion along when custom
+     * levels are still missing: with old and new levels in one step the descriptors can move, and a save right after it
+     * has levels (#77). Edited custom levels are never touched by it, so they survive a round trip through one-per-grade.
      */
     fun reduce(
         draft: LevelsDraft,
@@ -24,7 +25,7 @@ internal object LevelsDraftReducer {
         names: LevelDefaultNames,
         createId: () -> String,
     ): LevelsDraft = when (command) {
-        is LevelsStepCommand.SelectMode -> draft.copy(modeChoice = command.choice)
+        is LevelsStepCommand.SelectMode -> draft.copy(modeChoice = command.choice).withLevelsFor(gradeScale, names)
         is LevelsStepCommand.Rename -> draft.edited(gradeScale, names) { CustomLevelEdits.renameLevel(it, command.levelId, command.name) }
         is LevelsStepCommand.SetStart -> draft.edited(gradeScale, names) {
             CustomLevelEdits.setLevelStart(it, command.levelId, (command.percent ?: 0) / PERCENT)
@@ -45,6 +46,9 @@ internal object LevelsDraftReducer {
         names: LevelDefaultNames,
         edit: (PersistentList<CustomLevel>) -> PersistentList<CustomLevel>,
     ): LevelsDraft = withLevels(edit(currentLevels(gradeScale, names)))
+
+    private fun LevelsDraft.withLevelsFor(gradeScale: GradeScale, names: LevelDefaultNames): LevelsDraft =
+        if (needsSuggestion(gradeScale)) withSuggestion(gradeScale, names::presetLabel) else this
 
     /** The list the teacher sees: the suggestion while it still needs materialising, else the stored list. */
     private fun LevelsDraft.currentLevels(gradeScale: GradeScale, names: LevelDefaultNames): PersistentList<CustomLevel> =

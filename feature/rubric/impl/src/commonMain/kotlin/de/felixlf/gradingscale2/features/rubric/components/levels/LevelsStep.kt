@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.components.levels
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -16,8 +15,8 @@ import kotlin.uuid.Uuid
  * Host contract:
  * - Store [draft] **synchronously** in the onDraftChange handler, as in #17: a late echo would overwrite a "starts
  *   at" value mid-typing.
- * - Expect one onDraftChange without user input when custom levels must be materialised (OQ-8 A): it carries the
- *   localised 4-level suggestion, so the pure UIModel never needs strings.
+ * - Materialise a missing suggestion in the host (OQ-8 A), for every step and once: CreateRubricScreen does it. Until the
+ *   draft comes back with it, the rows already show the same levels.
  * - Read Next enablement from draft.canProceed(gradeScale); on save, write draft.toLevelMode(gradeScale).
  * - Give the step a bounded-height slot and never put it inside another verticalScroll: it is a LazyColumn.
  */
@@ -36,14 +35,6 @@ internal fun LevelsStep(
     val currentGradeScale by rememberUpdatedState(gradeScale)
     val currentOnDraftChange by rememberUpdatedState(onDraftChange)
     val currentCreateId by rememberUpdatedState(createId)
-
-    LaunchedEffect(gradeScale.id, draft.needsSuggestion(gradeScale)) {
-        // Re-check on the latest draft: a user edit landing between launch and first run must not be overwritten.
-        val latest = currentDraft
-        if (latest.needsSuggestion(currentGradeScale)) {
-            currentOnDraftChange(latest.withSuggestion(currentGradeScale, currentNames::presetLabel))
-        }
-    }
 
     LevelsStepContent(
         model = model,

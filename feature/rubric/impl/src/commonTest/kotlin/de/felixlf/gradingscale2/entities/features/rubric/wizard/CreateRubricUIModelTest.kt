@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtur
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
@@ -24,6 +25,9 @@ import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsDraftReducer
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsStepCommand
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsTestFixtures
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -637,6 +641,242 @@ class CreateRubricUIModelTest {
     private fun CreateRubricUIModelImpl.describeEveryGrade() {
         describeOnTheProposedScale()
         (1..6).forEach { grade -> sendCommand(CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", gradeKey(grade), "Text $grade"))) }
+    }
+
+    /** The switch of step 3, and what the screen does by itself when the levels are still missing then. */
+    private fun TestScope.chooseMode(sut: CreateRubricUIModelImpl, mode: LevelModeChoice) {
+        val state = sut.uiState.value
+        val levels = LevelsDraftReducer.reduce(
+            draft = state.levelsDraft,
+            command = LevelsStepCommand.SelectMode(mode),
+            gradeScale = assertNotNull(state.gradeScale),
+            names = LevelsTestFixtures.names,
+            createId = { error("no level is added") },
+        )
+        sut.sendCommand(CreateRubricCommand.UpdateLevels(levels))
+        suggestMissingLevels(sut)
+    }
+
+    private fun TestScope.suggestMissingLevels(sut: CreateRubricUIModelImpl) {
+        runCurrent()
+        val state = sut.uiState.value
+        if (state.levelsDraft.needsSuggestion(assertNotNull(state.gradeScale))) suggestLevels(sut)
+        runCurrent()
+    }
+
+    /** What the descriptor step shows for Execution, from the best level to the weakest one. */
+    private fun CreateRubricUIModelImpl.shownTexts(): List<String> = uiState.value.let { state ->
+        state.levels.map { level ->
+            state.descriptors.firstOrNull { it.criterionId == "exec" && it.levelKey == level.key }?.text.orEmpty()
+        }
+    }
+
+    private fun CreateRubricUIModelImpl.write(levelKey: String, text: String) =
+        sendCommand(CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", levelKey, text)))
+
+    private val grades1To6 = (1..6).map { "Text $it" }
+
+    /** The suggested levels of Grundschule are its grades 1 and 2, 3 and 4, 5, and 6. */
+    private val onFourLevels = listOf("Text 1\n\nText 2", "Text 3\n\nText 4", "Text 5", "Text 6")
+
+    /** #77 as in the ticket, with the message that some texts are together now. */
+    @Test
+    fun onePerGradeToCustomLevels_movesTheTexts_andSaysThatSomeWereJoined() = runTest {
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+
+        sut.eventFlow().test {
+            chooseMode(sut, LevelModeChoice.Custom)
+            val moved = CreateRubricUIEvent.DescriptorsMoved(ScaleChangeOutcome.DescriptorsJoined(2))
+            assertEquals(moved, awaitItem())
+            expectNoEvents()
+        }
+
+        assertEquals(onFourLevels, sut.shownTexts())
+    }
+
+    @Test
+    fun onePerGradeToCustomLevels_savingKeepsTheTexts() = runTest {
+        listOf(CreateRubricCommand.SaveDraft, CreateRubricCommand.Next).forEach { saveCommand ->
+            upserts.clear()
+            val sut = createSut(lastSelectedId = grundschule.id)
+            sut.describeEveryGrade()
+            chooseMode(sut, LevelModeChoice.Custom)
+            sut.sendCommand(CreateRubricCommand.GoToStep(WizardStep.Review))
+
+            sut.sendCommand(saveCommand)
+            runCurrent()
+
+            val saved = upserts.single().rubric
+            assertEquals(listOf("L1", "L2", "L3", "L4"), (saved.levelMode as LevelMode.Custom).levels.map { it.id })
+            assertEquals(listOf("L1", "L2", "L3", "L4").zip(onFourLevels), saved.descriptors.map { it.levelKey to it.text })
+        }
+    }
+
+    @Test
+    fun customLevelsBackToOnePerGrade_bringsTheOriginalsBack() = runTest {
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+        chooseMode(sut, LevelModeChoice.Custom)
+        assertEquals(onFourLevels, sut.shownTexts())
+
+        chooseMode(sut, LevelModeChoice.OnePerGrade)
+
+        assertEquals(grades1To6, sut.shownTexts())
+        sut.sendCommand(CreateRubricCommand.SaveDraft)
+        runCurrent()
+        assertEquals((1..6).map { gradeKey(it) to "Text $it" }, upserts.single().rubric.descriptors.map { it.levelKey to it.text })
+    }
+
+    @Test
+    fun onePerGradeToCustomAndBack_withEditsInBetween_keepsEveryText() = runTest {
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+
+        // Edited here, so these texts are kept beside the originals.
+        chooseMode(sut, LevelModeChoice.Custom)
+        sut.write("L3", "Edited")
+        chooseMode(sut, LevelModeChoice.OnePerGrade)
+        assertEquals(grades1To6, sut.shownTexts())
+        chooseMode(sut, LevelModeChoice.Custom)
+        assertEquals(onFourLevels.take(2) + "Edited" + "Text 6", sut.shownTexts())
+    }
+
+    /** Nobody edited the custom levels, so they are made again from the texts as they are now. */
+    @Test
+    fun onePerGradeEditedBetweenTwoVisitsOfCustomLevels_showsTheNewText() = runTest {
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+        chooseMode(sut, LevelModeChoice.Custom)
+        chooseMode(sut, LevelModeChoice.OnePerGrade)
+        sut.write(gradeKey(5), "New 5")
+
+        chooseMode(sut, LevelModeChoice.Custom)
+
+        assertEquals(onFourLevels.take(2) + "New 5" + "Text 6", sut.shownTexts())
+    }
+
+    /** Two grades more, both above the 6: with 7 grades one per grade is still the default, with 8 it is custom levels. */
+    private fun GradeScale.withGrade(id: String, percentage: Double) = copy(
+        grades = grades.adding(grades[0].copy(namedGrade = id, percentage = percentage, uuid = id)),
+    )
+
+    private val sevenGrades = grundschule.withGrade(id = "7th", percentage = 0.1)
+    private val eightGrades = sevenGrades.withGrade(id = "8th", percentage = 0.05)
+
+    private fun showScale(scale: GradeScale) {
+        storedScales.value = persistentListOf(kmk, scale, nds)
+    }
+
+    /** The wizard is open behind another tab, or the grade is added and the wizard then shown again. */
+    @Test
+    fun eighthGradeAddedInGradesList_movesTheTextsLikeTheTeachersOwnChange() = runTest {
+        listOf(0L, 11_000L).forEach { hiddenMillis ->
+            showScale(sevenGrades)
+            val sut = createSut(lastSelectedId = grundschule.id)
+            sut.describeEveryGrade()
+            sut.write("7th", "Text 7")
+
+            sut.eventFlow().test {
+                if (hiddenMillis > 0) hideFor(hiddenMillis) { showScale(eightGrades) } else showScale(eightGrades)
+                if (hiddenMillis > 0) show(sut)
+                suggestMissingLevels(sut)
+                val moved = awaitItem() as CreateRubricUIEvent.DescriptorsMoved
+                assertEquals(ScaleChangeOutcome.DescriptorsJoined(3), moved.outcome)
+                expectNoEvents()
+            }
+
+            val chosen = createSut(lastSelectedId = grundschule.id)
+            chosen.sendCommand(CreateRubricCommand.UpdateCriteria(oralExam))
+            chooseMode(chosen, LevelModeChoice.OnePerGrade)
+            chosen.describeEveryGrade()
+            chosen.write("7th", "Text 7")
+            chooseMode(chosen, LevelModeChoice.Custom)
+            assertEquals(chosen.shownTexts(), sut.shownTexts(), "hidden for $hiddenMillis")
+            assertEquals((1..5).map { "Text $it" } + "Text 7" + "Text 6", sut.shownTexts().flatMap { it.split("\n\n") })
+        }
+    }
+
+    @Test
+    fun eighthGradeAdded_savingKeepsTheTexts_alsoBeforeTheLevelsAreSuggested() = runTest {
+        listOf(false, true).forEach { hasLevels ->
+            upserts.clear()
+            showScale(sevenGrades)
+            val sut = createSut(lastSelectedId = grundschule.id)
+            sut.describeEveryGrade()
+            showScale(eightGrades)
+            runCurrent()
+            if (hasLevels) suggestMissingLevels(sut)
+
+            sut.sendCommand(CreateRubricCommand.SaveDraft)
+            runCurrent()
+
+            val saved = upserts.single().rubric
+            assertEquals(hasLevels, saved.levelMode is LevelMode.Custom)
+            assertEquals(grades1To6, saved.descriptors.flatMap { it.text.split("\n\n") }, "levels suggested: $hasLevels")
+        }
+    }
+
+    @Test
+    fun eighthGradeAddedAndRemovedAgain_bringsTheOriginalsBackAndLosesNoNewText() = runTest {
+        showScale(sevenGrades)
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+        showScale(eightGrades)
+        suggestMissingLevels(sut)
+        val onlyOnLevels = DescriptorEdit("range", "L4", "New on the lowest level")
+        sut.sendCommand(CreateRubricCommand.EditDescriptor(onlyOnLevels))
+
+        // The message of the first change.
+        sut.eventFlow().test {
+            assertEquals(ScaleChangeOutcome.DescriptorsJoined(2), (awaitItem() as CreateRubricUIEvent.DescriptorsMoved).outcome)
+        }
+        sut.eventFlow().test {
+            showScale(sevenGrades)
+            suggestMissingLevels(sut)
+            val moved = awaitItem() as CreateRubricUIEvent.DescriptorsMoved
+            assertEquals(ScaleChangeOutcome.DescriptorsRestored, moved.outcome)
+            expectNoEvents()
+        }
+
+        assertEquals((1..5).map { "Text $it" } + "" + "Text 6", sut.shownTexts())
+        val shownKeys = sut.uiState.value.levels.map { it.key }
+        val range = sut.uiState.value.descriptors.filter { it.criterionId == "range" && it.levelKey in shownKeys }
+        assertEquals(setOf(onlyOnLevels.text), range.map { it.text }.toSet())
+
+        // The levels of the first time are still there, so nothing is suggested, and the texts must move all the same.
+        showScale(eightGrades)
+        suggestMissingLevels(sut)
+        assertEquals(grades1To6, sut.shownTexts().flatMap { it.split("\n\n") })
+    }
+
+    /** What the teacher chose stays, however many grades the scale gets. */
+    @Test
+    fun eighthGradeAdded_modeChosenByHand_changesNothing() = runTest {
+        showScale(sevenGrades)
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+        chooseMode(sut, LevelModeChoice.OnePerGrade)
+
+        showScale(eightGrades)
+        suggestMissingLevels(sut)
+
+        assertEquals(8, sut.uiState.value.levels.size)
+        assertEquals(grades1To6, sut.shownTexts().filter { it.isNotEmpty() })
+    }
+
+    @Test
+    fun eighthGradeAddedWhileTheProcessWasEnded_movesTheTexts() = runTest {
+        showScale(sevenGrades)
+        val before = createSut(lastSelectedId = grundschule.id)
+        before.describeEveryGrade()
+        val text = assertNotNull(WizardSnapshotCodec.encode(assertNotNull(before.snapshot())))
+        showScale(eightGrades)
+
+        val after = createSut(lastSelectedId = grundschule.id, restored = WizardSnapshotCodec.decode(text))
+        suggestMissingLevels(after)
+
+        assertEquals(grades1To6, after.shownTexts().flatMap { it.split("\n\n") })
     }
 
     /** As in the app: the shipped scales come back one by one, with their old ids and new grade ids. */

@@ -112,6 +112,11 @@ private fun rememberDescriptorSnackbar(snackbarHostState: SnackbarHostState): Sc
     return remember(snackbarHostState, coroutineScope) { ScaleUndoSnackbar(snackbarHostState, coroutineScope, onEnded = {}) }
 }
 
+/**
+ * In every step, because a grade added in Grades List can make custom levels the default at any time. It carries localised
+ * names, so the pure UIModel never needs strings. The draft is checked again: an edit may land before the effect runs.
+ * While saving every command is ignored, so it runs again when a save has failed.
+ */
 @Composable
 private fun MaterialiseLevelSuggestion(
     uiState: CreateRubricUIState,
@@ -121,7 +126,7 @@ private fun MaterialiseLevelSuggestion(
     val names = rememberLevelDefaultNames()
     val currentDraft by rememberUpdatedState(uiState.levelsDraft)
     val needsSuggestion = uiState.levelsDraft.needsSuggestion(scale)
-    LaunchedEffect(scale.id, needsSuggestion) {
+    LaunchedEffect(scale.id, needsSuggestion, uiState.isSaving) {
         if (currentDraft.needsSuggestion(scale)) {
             onCommand(CreateRubricCommand.UpdateLevels(currentDraft.withSuggestion(scale, names::presetLabel)))
         }
