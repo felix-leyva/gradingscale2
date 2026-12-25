@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -41,6 +42,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_next_criter
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_title
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -51,7 +54,8 @@ private val SHEET_BADGE_SIZE = 36.dp
 /**
  * Stateless sheet body: path, title, one multi-line field per level, "Next criterion" and "Done". Fields are wrapped
  * in key(row.criterionId, column.levelKey) so "Next criterion" never shows the previous criterion's text. The ×
- * button closes like "Done". [focusLevelKey] is the field the host wants focused once (wizard "Fill in").
+ * button closes like "Done". [focusLevelKey] is the field the host wants focused once (wizard "Fill in"). Header and
+ * buttons give way to the fields while the keyboard leaves no [room].
  */
 @Composable
 internal fun DescriptorSheetContent(
@@ -64,9 +68,12 @@ internal fun DescriptorSheetContent(
     modifier: Modifier = Modifier,
     focusLevelKey: String? = null,
     onFocusRequested: () -> Unit = {},
+    room: KeyboardRoom = currentKeyboardRoom(),
 ) {
     Column(modifier = modifier.fillMaxHeight()) {
-        SheetHeader(row = row, isGradeMode = isGradeMode, onClose = onDone)
+        if (room != KeyboardRoom.FieldOnly) {
+            SheetHeader(row = row, isGradeMode = isGradeMode, isShort = room == KeyboardRoom.Short, onClose = onDone)
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -88,27 +95,38 @@ internal fun DescriptorSheetContent(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
-        SheetFooter(onNextCriterion = onNextCriterion, onDone = onDone)
+        if (room == KeyboardRoom.Full) SheetFooter(onNextCriterion = onNextCriterion, onDone = onDone)
     }
 }
 
 @Composable
-private fun SheetHeader(row: DescriptorLeafRow, isGradeMode: Boolean, onClose: () -> Unit) {
+private fun SheetHeader(row: DescriptorLeafRow, isGradeMode: Boolean, isShort: Boolean, onClose: () -> Unit) {
     val colorScheme = MaterialTheme.colorScheme
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 8.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, bottom = 8.dp),
+        verticalAlignment = if (isShort) Alignment.CenterVertically else Alignment.Top,
+    ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = row.path, style = MaterialTheme.typography.bodySmall, color = colorScheme.onSurfaceVariant)
             Text(
-                text = stringResource(Res.string.rubric_descriptors_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                text = descriptorSheetMetaText(row, isGradeMode),
+                text = row.path,
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
+                maxLines = if (isShort) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (!isShort) {
+                Text(
+                    text = stringResource(Res.string.rubric_descriptors_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = descriptorSheetMetaText(row, isGradeMode),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant,
+                )
+            }
         }
         IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
             Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(Res.string.rubric_descriptors_close))
@@ -206,15 +224,36 @@ private fun SheetFooter(onNextCriterion: () -> Unit, onDone: () -> Unit) {
 }
 
 @Composable
-private fun DescriptorSheetContentPreview(darkTheme: Boolean, model: DescriptorEditorModel) = AppTheme(darkTheme = darkTheme) {
+private fun DescriptorSheetContentPreview(
+    darkTheme: Boolean,
+    model: DescriptorEditorModel,
+    room: KeyboardRoom = KeyboardRoom.Full,
+) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         DescriptorSheetContent(
             row = requireNotNull(model.leafById(DescriptorPreviewData.ACCENTS_ID)),
             columns = model.columns,
             isGradeMode = model.isGradeMode,
+            room = room,
         )
     }
 }
+
+@Preview(widthDp = 592, heightDp = 154)
+@Composable
+private fun DescriptorSheetContentShortPreview() = DescriptorSheetContentPreview(
+    darkTheme = false,
+    model = DescriptorPreviewData.germanModel,
+    room = KeyboardRoom.Short,
+)
+
+@Preview(widthDp = 640, heightDp = 89)
+@Composable
+private fun DescriptorSheetContentFieldOnlyDarkPreview() = DescriptorSheetContentPreview(
+    darkTheme = true,
+    model = DescriptorPreviewData.germanModel,
+    room = KeyboardRoom.FieldOnly,
+)
 
 @Preview(widthDp = 390, heightDp = 804)
 @Composable

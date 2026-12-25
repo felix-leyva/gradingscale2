@@ -25,7 +25,10 @@ import de.felixlf.gradingscale2.features.rubric.components.currentPhoneForm
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorEditorModelBuilder
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
+import de.felixlf.gradingscale2.uicomponents.adaptive.closeKeyboardOnTap
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import org.jetbrains.compose.resources.stringResource
 
 private val GAP = 16.dp
@@ -34,7 +37,8 @@ private val GAP = 16.dp
  * Phone editor (< 840 dp, or a window lower than 480 dp; screens 27, 29, 43, 46): header, one LazyColumn (banner, basics,
  * tree or descriptor card, mode toggle) and the footer, in a Scaffold so the app's single snackbar host sits above the
  * footer. In a low window the footer's buttons can be the last item of the list instead ([isEditorFooterFixed]). Every
- * item adds its own top gap instead of spacedBy, so the descriptor card's slices stay joined.
+ * item adds its own top gap instead of spacedBy, so the descriptor card's slices stay joined. The fixed footer is hidden
+ * while the keyboard leaves no room ([KeyboardRoom]).
  */
 @Composable
 internal fun PhoneEditRubricLayout(
@@ -50,6 +54,7 @@ internal fun PhoneEditRubricLayout(
     val showsBody = !uiState.isLoading && !uiState.isMissing
     val form = currentPhoneForm()
     val hasFixedFooter = isEditorFooterFixed(form)
+    val room = currentKeyboardRoom()
     val actions: @Composable (Modifier) -> Unit = { actionsModifier ->
         EditRubricActions(
             canUseForEvaluation = canUseForEvaluation,
@@ -63,9 +68,9 @@ internal fun PhoneEditRubricLayout(
     Column(modifier = modifier.fillMaxSize()) {
         EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Phone, onBack = callbacks.onBack)
         Scaffold(
-            modifier = Modifier.weight(1f).belowEditingTopBar(),
+            modifier = Modifier.weight(1f).belowEditingTopBar().closeKeyboardOnTap(room),
             bottomBar = {
-                if (showsBody && hasFixedFooter) {
+                if (showsBody && hasFixedFooter && room == KeyboardRoom.Full) {
                     EditRubricFooter(form = form, actions = actions)
                 }
             },

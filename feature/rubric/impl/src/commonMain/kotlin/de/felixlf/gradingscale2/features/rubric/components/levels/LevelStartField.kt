@@ -41,6 +41,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_start_cd
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
@@ -83,7 +84,7 @@ internal fun LevelStartField(
     }
     BasicTextField(
         state = textFieldState,
-        modifier = modifier.semantics {
+        modifier = modifier.keepAboveKeyboard().semantics {
             contentDescription = description
             if (errorText != null) error(errorText)
         },

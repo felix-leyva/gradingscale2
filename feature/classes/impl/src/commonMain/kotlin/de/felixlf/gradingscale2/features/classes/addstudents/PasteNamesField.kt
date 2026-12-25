@@ -31,6 +31,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_paste_label
 import de.felixlf.gradingscale2.core.ui.resources.classes_paste_placeholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import org.jetbrains.compose.resources.stringResource
@@ -70,6 +71,7 @@ internal fun PasteNamesField(
             state = textFieldState,
             modifier = Modifier
                 .fillMaxWidth()
+                .keepAboveKeyboard()
                 .then(if (isDesktop) Modifier.heightIn(min = 300.dp) else Modifier)
                 .semantics { contentDescription = label },
             readOnly = readOnly,

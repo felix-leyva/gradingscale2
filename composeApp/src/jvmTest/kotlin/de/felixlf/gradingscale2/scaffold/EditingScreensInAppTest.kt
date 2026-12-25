@@ -9,10 +9,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
@@ -115,6 +119,50 @@ class EditingScreensInAppTest {
         val onBars = boundsWith(TestSystemBars.None, height = 640, route)
         val onKeyboard = boundsWith(TestSystemBars.UprightThreeButtons, height = 640, route, keyboardHeight = 300)
         assertEquals(640.dp - 104.dp - onBars.bottom, 640.dp - 300.dp - onKeyboard.bottom, "$route")
+    }
+
+    /** The keyboard measured on an emulator, with the strips above and below its keys. */
+    @Test
+    fun `Sideways the keyboard leaves the room to the field`() = listOf(1f, 2f).forEach { fontScale ->
+        mapOf(
+            CreateRubricRoute to listOf("Step 1 of 5", "Next"),
+            // At 200 % its buttons are the last item of the list.
+            EditRubricRoute(RUBRIC_ID) to listOf("Editing rubric", "Use for evaluation").take(if (fontScale == 1f) 2 else 1),
+            ClassRoute(CLASS_ID) to listOf("Editing class", "Add students"),
+            AllStudentsRoute to listOf("All students"),
+        ).forEach { (route, fixedParts) ->
+            val app = NavTestApp(world.modules, TestSystemBars.SidewaysThreeButtons)
+            app.walk(widthDp = 640, heightDp = 360, fontScale) {
+                show(route)
+                val field = test.onAllNodes(hasSetTextAction()).onFirst()
+                tap(field.performScrollTo())
+                assertEquals(fixedParts, fixedParts.filter { hasPart(it) }, "$route at $fontScale")
+
+                slideKeyboard(app, height = 235)
+                val focused = test.onNode(hasSetTextAction() and isFocused()).fetchSemanticsNode()
+                assertEquals(focused.size.height.toFloat(), focused.boundsInRoot.height, "$route at $fontScale")
+                assertTrue(focused.boundsInRoot.bottom <= 360 - 235, "$route at $fontScale: ${focused.boundsInRoot}")
+                assertEquals(emptyList(), fixedParts.filter { hasPart(it) }, "$route at $fontScale")
+
+                slideKeyboard(app, height = 0)
+                assertEquals(fixedParts, fixedParts.filter { hasPart(it) }, "$route at $fontScale")
+            }
+        }
+    }
+
+    private fun PathSteps.hasPart(text: String) = test.onAllNodes(
+        (hasText(text, substring = true) or hasContentDescription(text, substring = true)) and !isSelectable(),
+    ).fetchSemanticsNodes().isNotEmpty()
+
+    private fun PathSteps.slideKeyboard(app: NavTestApp, height: Int) {
+        while (app.keyboardHeight != height) {
+            app.keyboardHeight = (app.keyboardHeight + if (app.keyboardHeight < height) 17 else -17).coerceIn(0, 235)
+            test.mainClock.advanceTimeByFrame()
+            assertEquals(1, test.onAllNodes(hasSetTextAction() and isFocused()).fetchSemanticsNodes().size, "at ${app.keyboardHeight} dp")
+        }
+        // Longer than the wait for a keyboard that stands still.
+        test.mainClock.advanceTimeBy(1_000)
+        test.waitForIdle()
     }
 
     @Test

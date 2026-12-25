@@ -29,15 +29,19 @@ import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.FooterActionButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
 import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
+import de.felixlf.gradingscale2.uicomponents.adaptive.closeKeyboardOnTap
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Phone class screen (boards 52/53/56/67): header, then one LazyColumn with the name field, the Students card and the
  * Evaluations card as keyed items (the 16 dp gaps are spacer items: spacedBy would also split the card slices).
- * "Add students" opens the Add students sheet (#47), is off until the class is loaded and hidden for a missing class.
+ * "Add students" opens the Add students sheet (#47), is off until the class is loaded and hidden for a missing class,
+ * and while the keyboard leaves no room ([KeyboardRoom]).
  * [snackbarHost] is filled by ClassScreen only.
  */
 @Composable
@@ -50,13 +54,14 @@ internal fun ClassPhoneContent(
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
 ) {
+    val room = currentKeyboardRoom()
     Column(modifier = modifier.fillMaxSize()) {
         ClassPhoneHeader(uiState = uiState, onBack = onBack, onMoreActions = onMoreActions)
         Scaffold(
-            modifier = Modifier.weight(1f).belowEditingTopBar(),
+            modifier = Modifier.weight(1f).belowEditingTopBar().closeKeyboardOnTap(room),
             bottomBar = {
                 // A missing class has nobody to add students to: no footer rather than a dead one.
-                if (!uiState.isMissing) {
+                if (!uiState.isMissing && room == KeyboardRoom.Full) {
                     FooterActionButton(
                         text = stringResource(Res.string.classes_add_students),
                         onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },

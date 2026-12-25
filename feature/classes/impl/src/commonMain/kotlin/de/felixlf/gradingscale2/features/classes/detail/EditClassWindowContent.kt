@@ -37,7 +37,9 @@ import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
@@ -45,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
  * Body of the "Edit class" window: name, "Add students" and the members. Evaluations, copy, archive and delete stay on
  * the class page. Only the header is pinned: a phone on its side or an open keyboard leaves no room for a footer too,
  * and above the members the button is also near in a big class. [snackbarHost] (with the Undo of ×) covers the last rows.
+ * On a phone on its side the keyboard leaves the header no [room] either.
  */
 @Composable
 internal fun EditClassWindowContent(
@@ -54,10 +57,13 @@ internal fun EditClassWindowContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
+    room: KeyboardRoom = currentKeyboardRoom(),
 ) {
     val sidePadding = if (layout == AdaptiveLayout.Desktop) 24.dp else 16.dp
     Column(modifier = modifier.fillMaxWidth()) {
-        EditClassWindowHeader(uiState = uiState, layout = layout, onClose = onClose)
+        if (room != KeyboardRoom.FieldOnly) {
+            EditClassWindowHeader(uiState = uiState, layout = layout, onClose = onClose, showsStatus = room == KeyboardRoom.Full)
+        }
         Box(modifier = Modifier.weight(1f, fill = false)) {
             when {
                 uiState.isLoading -> Unit
@@ -113,10 +119,15 @@ private fun AddStudentsButton(className: String, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun EditClassWindowContentPreview(darkTheme: Boolean, layout: AdaptiveLayout, uiState: ClassUIState) = AppTheme(darkTheme) {
+private fun EditClassWindowContentPreview(
+    darkTheme: Boolean,
+    layout: AdaptiveLayout,
+    uiState: ClassUIState,
+    room: KeyboardRoom = KeyboardRoom.Full,
+) = AppTheme(darkTheme) {
     val colorScheme = MaterialTheme.colorScheme
     Surface(color = if (layout == AdaptiveLayout.Desktop) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainerLow) {
-        EditClassWindowContent(uiState = uiState, layout = layout, onCommand = {}, onClose = {})
+        EditClassWindowContent(uiState = uiState, layout = layout, onCommand = {}, onClose = {}, room = room)
     }
 }
 
@@ -134,6 +145,24 @@ private fun EditClassWindowContentHugeFontPreview() =
 @Composable
 private fun EditClassWindowContentSidewaysPreview() =
     EditClassWindowContentPreview(darkTheme = false, layout = AdaptiveLayout.Phone, uiState = ClassesPreviewData.noMembers)
+
+@Preview(widthDp = 592, heightDp = 154)
+@Composable
+private fun EditClassWindowContentShortPreview() = EditClassWindowContentPreview(
+    darkTheme = false,
+    layout = AdaptiveLayout.Phone,
+    uiState = ClassesPreviewData.classNineB,
+    room = KeyboardRoom.Short,
+)
+
+@Preview(widthDp = 640, heightDp = 89, fontScale = 2f)
+@Composable
+private fun EditClassWindowContentFieldOnlyDarkPreview() = EditClassWindowContentPreview(
+    darkTheme = true,
+    layout = AdaptiveLayout.Phone,
+    uiState = ClassesPreviewData.classNineB,
+    room = KeyboardRoom.FieldOnly,
+)
 
 @Preview(widthDp = 560, heightDp = 752)
 @Composable

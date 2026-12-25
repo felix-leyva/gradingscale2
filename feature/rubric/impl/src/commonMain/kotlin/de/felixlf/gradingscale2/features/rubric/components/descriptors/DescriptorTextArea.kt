@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 
 private val BORDER_WIDTH = 1.dp
@@ -91,6 +92,7 @@ internal fun DescriptorTextArea(
         modifier = modifier
             .fillMaxWidth()
             .bringIntoViewRequester(bringIntoViewRequester)
+            .keepAboveKeyboard()
             .focusRequester(focusRequester)
             .semantics { contentDescription?.let { this.contentDescription = it } },
         textStyle = textStyle,

@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.DarkTitleBehindStatusBar
@@ -34,6 +35,8 @@ import de.felixlf.gradingscale2.theme.rubricColors
  * Coloured title of everything that is edited: rubric, new rubric, class. As the top of a screen
  * ([isTopOfScreen]) its colour also fills the status bar, so it takes the top and side insets itself, and the
  * system's icons turn light. The screen below it uses [belowEditingTopBar]. As the title of a pane it does neither.
+ *
+ * While the keyboard leaves little [room], it is the name in one line or only the colour behind the status bar.
  */
 @Composable
 fun EditingTopBar(
@@ -44,37 +47,50 @@ fun EditingTopBar(
     status: String? = null,
     isStatusUrgent: Boolean = false,
     isTopOfScreen: Boolean = true,
+    room: KeyboardRoom = currentKeyboardRoom(),
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.rubricColors.editing
     val isDesktop = layout == AdaptiveLayout.Desktop
+    val isFull = room == KeyboardRoom.Full
     if (isTopOfScreen) DarkTitleBehindStatusBar()
     Surface(modifier = modifier.fillMaxWidth(), color = colors.container, contentColor = colors.onContainer) {
         Row(
             modifier = Modifier
                 .windowInsetsPadding(if (isTopOfScreen) topBarInsets() else WindowInsets(0))
-                .heightIn(min = 64.dp)
-                .padding(horizontal = if (isDesktop) 16.dp else 4.dp, vertical = 8.dp),
+                .heightIn(min = room.titleMinHeight())
+                .padding(horizontal = if (isDesktop) 16.dp else 4.dp, vertical = if (isFull) 8.dp else 0.dp),
             horizontalArrangement = Arrangement.spacedBy(if (isDesktop) 8.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            navigationIcon?.invoke()
-            TitleWithContext(
-                title = title,
-                context = context,
-                layout = layout,
-                status = status,
-                isStatusUrgent = isStatusUrgent,
-                titleColor = colors.onContainer,
-                missingTitleColor = colors.onContainer,
-                contextColor = colors.onContainer,
-                // Without an arrow the title starts at the pane's 24 dp content edge.
-                modifier = Modifier.weight(1f).padding(start = if (navigationIcon == null) 8.dp else 4.dp, end = 8.dp),
-            )
-            actions()
+            // The empty row still fills the status bar with the colour that its light icons need.
+            if (room != KeyboardRoom.FieldOnly) {
+                navigationIcon?.invoke()
+                TitleWithContext(
+                    title = title,
+                    // Without a name the context is the heading.
+                    context = context.takeIf { isFull || title == null },
+                    layout = layout,
+                    status = status,
+                    isStatusUrgent = isStatusUrgent,
+                    titleColor = colors.onContainer,
+                    missingTitleColor = colors.onContainer,
+                    contextColor = colors.onContainer,
+                    titleMaxLines = if (isFull) defaultTitleMaxLines() else 1,
+                    // Without an arrow the title starts at the pane's 24 dp content edge.
+                    modifier = Modifier.weight(1f).padding(start = if (navigationIcon == null) 8.dp else 4.dp, end = 8.dp),
+                )
+                actions()
+            }
         }
     }
+}
+
+private fun KeyboardRoom.titleMinHeight(): Dp = when (this) {
+    KeyboardRoom.Full -> 64.dp
+    KeyboardRoom.Short -> 48.dp
+    KeyboardRoom.FieldOnly -> 0.dp
 }
 
 /** 48 dp icon of a title, in the title's own content colour. */
@@ -95,7 +111,11 @@ private fun topBarInsets(): WindowInsets =
     ScaffoldDefaults.contentWindowInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
 
 @Composable
-private fun EditingTopBarPreview(darkTheme: Boolean, layout: AdaptiveLayout) = AppTheme(darkTheme = darkTheme) {
+private fun EditingTopBarPreview(
+    darkTheme: Boolean,
+    layout: AdaptiveLayout,
+    room: KeyboardRoom = KeyboardRoom.Full,
+) = AppTheme(darkTheme = darkTheme) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("Oral exam", "Spanish oral exam of the first term, all classes of year 9", "", null).forEach { title ->
             EditingTopBar(
@@ -104,6 +124,7 @@ private fun EditingTopBarPreview(darkTheme: Boolean, layout: AdaptiveLayout) = A
                 layout = layout,
                 status = if (title.isNullOrBlank()) "Not saved" else "Saved",
                 isStatusUrgent = title.isNullOrBlank(),
+                room = room,
                 navigationIcon = { TitleIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back to rubrics", onClick = {}) },
                 actions = { TitleIconButton(Icons.Rounded.MoreVert, "More actions", onClick = {}) },
             )
@@ -126,3 +147,8 @@ private fun EditingTopBarDesktopPreview() = EditingTopBarPreview(darkTheme = fal
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
 private fun EditingTopBarHugeFontPreview() = EditingTopBarPreview(darkTheme = false, layout = AdaptiveLayout.Phone)
+
+@Preview(widthDp = 640, fontScale = 2f)
+@Composable
+private fun EditingTopBarShortHugeFontPreview() =
+    EditingTopBarPreview(darkTheme = false, layout = AdaptiveLayout.Phone, room = KeyboardRoom.Short)

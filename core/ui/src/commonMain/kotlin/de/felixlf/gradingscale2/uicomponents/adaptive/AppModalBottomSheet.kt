@@ -1,9 +1,13 @@
 package de.felixlf.gradingscale2.uicomponents.adaptive
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
@@ -16,9 +20,12 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -26,12 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.StatusBarIcons
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 /** Longer than the gap between two frames, so a keyboard that slides in or out counts as one change of height. */
 private const val HEIGHT_SETTLED_MILLIS = 100L
+
+/** Instead of the handle, so that the content does not touch the round corners. */
+private val SPACE_WITHOUT_HANDLE = 8.dp
 
 /**
  * The one phone sheet window of the app. Exists so the §11 rule "max. height = screen − 24 dp, scroll inside" is
@@ -44,6 +55,9 @@ private const val HEIGHT_SETTLED_MILLIS = 100L
  * [containerColor] and [dragHandle] stay explicit because sheets differ on purpose (weights: surfaceContainer; share: M3's
  * default handle over pie gaps painted in surfaceContainerLow). The status bar icons follow the screen behind the
  * sheet ([StatusBarIcons]). Windows do not render in previews.
+ *
+ * While the keyboard leaves no room ([KeyboardRoom]) the handle goes, [topInset] is the minimum again, and a tap beside
+ * the fields closes the keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,17 +72,31 @@ fun AppModalBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var height by remember { mutableIntStateOf(0) }
     KeepSheetAtItsHeight(sheetState = sheetState, height = height)
+    val keyboardOfWindow = WindowInsets.ime
+    // Reported from inside the sheet, because the window behind may know nothing of a keyboard that belongs to the sheet.
+    var room by remember { mutableStateOf(KeyboardRoom.Full) }
+    val isFull = room == KeyboardRoom.Full
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier
-            .windowInsetsPadding(sheetInsets(topInset))
+            .windowInsetsPadding(sheetInsets(if (isFull) topInset else AppSheetDefaults.MinTopInset))
             .onSizeChanged { height = it.height },
         sheetState = sheetState,
         containerColor = containerColor,
-        dragHandle = dragHandle,
+        dragHandle = dragHandle.takeIf { isFull },
     ) {
         StatusBarIcons()
-        content()
+        CompositionLocalProvider(LocalKeyboardOfWindow provides keyboardOfWindow) {
+            val roomInSheet = currentKeyboardRoom()
+            SideEffect { room = roomInSheet }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .closeKeyboardOnTap(roomInSheet)
+                    .padding(top = if (dragHandle == null || isFull) 0.dp else SPACE_WITHOUT_HANDLE),
+                content = content,
+            )
+        }
     }
 }
 

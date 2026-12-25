@@ -22,16 +22,21 @@ import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudent
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsTab
 import de.felixlf.gradingscale2.features.classes.students.StudentSearchField
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Boards 54 / 55 / 68: header, one keyed lazy list (tabs, then the visible tab's parts) and the pinned footer. Rows
  * are keyed by their paste index, because a paste may hold the same name twice. Sections are 12 dp apart, rows 4 dp.
+ * Header and footer give way to the fields while the keyboard leaves no room: the title has two lines at 200 % text, too
+ * much for [KeyboardRoom.Short].
  */
 @Composable
 internal fun AddStudentsPhoneSheet(state: AddStudentsState, onCommand: (AddStudentsCommand) -> Unit, modifier: Modifier = Modifier) {
+    val isFull = currentKeyboardRoom() == KeyboardRoom.Full
     Column(modifier = modifier.fillMaxWidth()) {
-        AddStudentsHeader(state = state, isDesktop = false, onClose = { onCommand(AddStudentsCommand.Close) })
+        if (isFull) AddStudentsHeader(state = state, isDesktop = false, onClose = { onCommand(AddStudentsCommand.Close) })
         LazyColumn(
             modifier = Modifier.weight(1f, fill = false),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
@@ -45,9 +50,11 @@ internal fun AddStudentsPhoneSheet(state: AddStudentsState, onCommand: (AddStude
                 AddStudentsTab.OtherClasses -> otherClassesTabItems(state, onCommand)
             }
         }
-        AddStudentsFooter(state = state, isDesktop = false, onConfirm = { onCommand(AddStudentsCommand.Confirm) }, onCancel = {
-            onCommand(AddStudentsCommand.Close)
-        })
+        if (isFull) {
+            AddStudentsFooter(state = state, isDesktop = false, onConfirm = { onCommand(AddStudentsCommand.Confirm) }, onCancel = {
+                onCommand(AddStudentsCommand.Close)
+            })
+        }
     }
 }
 

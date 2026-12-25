@@ -22,11 +22,15 @@ import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
 import de.felixlf.gradingscale2.features.classes.components.cardSegment
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.KeyboardRoom
+import de.felixlf.gradingscale2.uicomponents.adaptive.closeKeyboardOnTap
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentKeyboardRoom
 
 /**
  * Phone All students (board 58): header, then one LazyColumn with the search field, the note and the students as
  * slices of one raised card (each row stays its own lazy item). A row opens the student sheet (StudentWindows).
- * [snackbarHost] is filled by AllStudentsScreen only (one host per visible screen).
+ * [snackbarHost] is filled by AllStudentsScreen only (one host per visible screen). The header gives way to the search
+ * field when the keyboard leaves no [room] for both.
  */
 @Composable
 internal fun AllStudentsPhoneContent(
@@ -35,10 +39,11 @@ internal fun AllStudentsPhoneContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHost: @Composable () -> Unit = {},
+    room: KeyboardRoom = currentKeyboardRoom(),
 ) {
     Scaffold(
-        modifier = modifier,
-        topBar = { AllStudentsPhoneHeader(uiState = uiState, onBack = onBack) },
+        modifier = modifier.closeKeyboardOnTap(room),
+        topBar = { if (room != KeyboardRoom.FieldOnly) AllStudentsPhoneHeader(uiState = uiState, onBack = onBack) },
         snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
@@ -122,6 +127,17 @@ private fun AllStudentsPhoneContentNoMatchPreview() = AllStudentsPhoneContentPre
     darkTheme = false,
     uiState = StudentsPreviewData.noMatch,
 )
+
+@Preview(widthDp = 472, heightDp = 97)
+@Composable
+private fun AllStudentsPhoneContentFieldOnlyPreview() = AppTheme {
+    AllStudentsPhoneContent(
+        uiState = StudentsPreviewData.allStudents,
+        onCommand = {},
+        onBack = {},
+        room = KeyboardRoom.FieldOnly,
+    )
+}
 
 @Preview(widthDp = 320, heightDp = 780, fontScale = 2f)
 @Composable

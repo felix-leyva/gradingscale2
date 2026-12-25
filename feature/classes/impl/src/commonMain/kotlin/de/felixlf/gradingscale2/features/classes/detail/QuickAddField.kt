@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.onPreviewTab
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 
@@ -56,7 +57,11 @@ internal fun QuickAddField(
     LaunchedEffect(query) { if (query.isEmpty()) sentText = query }
     OutlinedTextField(
         state = textFieldState,
-        modifier = modifier.fillMaxWidth().onPreviewTab().semantics { this.contentDescription = contentDescription },
+        modifier = modifier
+            .fillMaxWidth()
+            .keepAboveKeyboard()
+            .onPreviewTab()
+            .semantics { this.contentDescription = contentDescription },
         lineLimits = TextFieldLineLimits.SingleLine,
         leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         placeholder = { Text(text = placeholder, color = MaterialTheme.colorScheme.onSurfaceVariant) },

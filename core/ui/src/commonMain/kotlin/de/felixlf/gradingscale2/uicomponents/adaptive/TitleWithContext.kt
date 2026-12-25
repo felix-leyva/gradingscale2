@@ -78,7 +78,7 @@ fun TitleWithContext(
 }
 
 @Composable
-private fun defaultTitleMaxLines(): Int =
+internal fun defaultTitleMaxLines(): Int =
     if (LocalDensity.current.fontScale > LARGE_TITLE_FONT_SCALE) TITLE_MAX_LINES_LARGE_FONT else TITLE_MAX_LINES
 
 @Composable
