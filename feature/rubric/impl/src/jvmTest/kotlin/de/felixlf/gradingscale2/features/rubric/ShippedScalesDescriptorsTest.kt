@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.features.rubric
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
 import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
@@ -11,6 +12,9 @@ import de.felixlf.gradingscale2.entities.rubric.ScaleChange
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.entities.util.ResourceGradeScaleGenerator
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsDraftReducer
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsStepCommand
+import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsTestFixtures
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
@@ -127,17 +131,40 @@ class ShippedScalesDescriptorsTest {
         }
     }
 
-    /** Wizard step 3 on every scale, from one level per grade to its own 4 suggested levels. */
+    /** The switch of wizard step 3, which brings the suggested levels along. */
+    private fun RubricDraft.choose(mode: LevelModeChoice, scale: GradeScale): ScaleChange {
+        val command = LevelsStepCommand.SelectMode(mode)
+        val chosen = LevelsDraftReducer.reduce(levels, command, scale, LevelsTestFixtures.names) { error("no level is added") }
+        return withLevels(chosen, scale)
+    }
+
     @Test
-    fun onePerGradeToCustomLevels_noTextIsLost() {
-        val custom = LevelsDraft(modeChoice = LevelModeChoice.Custom)
+    fun onePerGradeToCustomLevels_noTextIsLost_andGoingBackGivesTheOriginals() {
         val joined = scales.map { scale ->
             val start = written(scale, onePerGrade)
-            val change = start.withLevels(custom.withSuggestion(scale) { it.name }, scale)
+            val change = start.choose(LevelModeChoice.Custom, scale)
             assertNothingLost(start.rubric.descriptors.size, change.draft, scale, scale.gradeScaleName)
+
+            val back = change.draft.choose(LevelModeChoice.OnePerGrade, scale)
+            assertEquals(start.rubric.descriptors, back.draft.rubric.descriptors, "${scale.gradeScaleName} and back")
+            assertEquals(ScaleChangeOutcome.DescriptorsRestored, back.outcome)
             joinedCount(change)
         }
         assertEquals(listOf(2, 12, 47, 2, 20, 12, 1, 9, 7, 6), joined)
+    }
+
+    /** The edited text stays on its level, and the originals stay on the grades. */
+    @Test
+    fun onePerGradeToCustomLevels_editedThereAndLeft_bothSetsStay() = scales.forEach { scale ->
+        val start = written(scale, onePerGrade)
+        val custom = start.choose(LevelModeChoice.Custom, scale).draft
+        val lowest = custom.activeLevels(scale).last().key
+        val edited = custom.withDescriptorEdit(DescriptorEdit(CRITERION, lowest, "Edited"))
+
+        val back = edited.choose(LevelModeChoice.OnePerGrade, scale).draft
+        assertEquals(start.cells(scale), back.cells(scale), scale.gradeScaleName)
+        val again = back.choose(LevelModeChoice.Custom, scale).draft
+        assertEquals(custom.cells(scale).dropLast(1) + listOf(listOf("Edited")), again.cells(scale), scale.gradeScaleName)
     }
 
     private object TestDispatchers : DispatcherProvider {

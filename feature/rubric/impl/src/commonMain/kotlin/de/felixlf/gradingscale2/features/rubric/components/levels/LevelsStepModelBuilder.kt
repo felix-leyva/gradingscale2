@@ -13,7 +13,7 @@ import kotlinx.collections.immutable.persistentListOf
 /** Orchestrates the sub-builders; uses only 04's public resolution and validation plus whole-percent rounding. */
 internal object LevelsStepModelBuilder {
     /**
-     * While the draft still needs a suggestion, the rows show the same withSuggestion result LevelsStep is about to
+     * While the draft still needs a suggestion, the rows show the same withSuggestion result the wizard is about to
      * emit, so nothing flickers; canProceed stays false until that draft comes back.
      */
     fun build(gradeScale: GradeScale, draft: LevelsDraft, names: LevelDefaultNames): LevelsStepModel {

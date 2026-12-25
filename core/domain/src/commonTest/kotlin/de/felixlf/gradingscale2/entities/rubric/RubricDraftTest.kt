@@ -172,6 +172,25 @@ class RubricDraftTest {
         assertEquals(texts, switched.draft.withLevels(suggested, kmk).draft.rubric.descriptors)
     }
 
+    /** All custom levels removed, one per grade written, custom levels chosen again (still none), then a preset. */
+    @Test
+    fun withLevels_presetAfterAnEmptyList_mapsFromTheGrades() {
+        val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "grade ${index + 1}") }
+        val onGrades = draftWith(descriptors = texts, levels = LevelsDraft.StartEmpty.copy(modeChoice = LevelModeChoice.OnePerGrade))
+
+        val empty = onGrades.withLevels(LevelsDraft.StartEmpty, grundschule)
+        assertEquals(ScaleChangeOutcome.NoDescriptors, empty.outcome)
+        assertEquals(texts, empty.draft.rubric.descriptors)
+
+        val preset = empty.draft.withLevels(presetFour, grundschule)
+        assertEquals(onGrades.withLevels(presetFour, grundschule), preset, "as if there had been no empty list")
+        assertEquals(ScaleChangeOutcome.DescriptorsJoined(2), preset.outcome)
+
+        val back = empty.draft.withLevels(onGrades.levels, grundschule)
+        assertEquals(ScaleChangeOutcome.DescriptorsRestored, back.outcome, "without a preset the texts of the grades are back")
+        assertEquals(onGrades, back.draft)
+    }
+
     // endregion
 
     // region withGradeScale

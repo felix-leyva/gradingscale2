@@ -19,7 +19,8 @@ internal data class CreateRubricSession(
     val fixedScale: GradeScale?,
     /**
      * The scale the descriptors are still written on, while the picked one has no levels yet: with more than 7 grades
-     * they are only suggested after the pick. Null as soon as the descriptors are carried over.
+     * they are only suggested after the pick, or after the 8th grade was added. Null as soon as the descriptors are
+     * carried over.
      */
     val carryOverFrom: GradeScale?,
 ) {
@@ -32,6 +33,16 @@ internal data class CreateRubricSession(
     /** Keeps [scale] once something is entered, and refreshes the copy when the scale was changed; null changes nothing. */
     fun withFixedScale(scale: GradeScale?): CreateRubricSession =
         if (scale == null || (isPristine && fixedScale == null)) this else copy(fixedScale = scale)
+
+    fun levelsValid(scale: GradeScale?): Boolean = scale?.let { draft.levels.canProceed(it) } ?: false
+
+    /**
+     * True when [scale], the own one with other grades, turns one level per grade into custom levels or back. Never after the
+     * teacher chose a mode, and without a descriptor there is nothing to move.
+     */
+    fun changesModeWith(scale: GradeScale): Boolean = fixedScale != null &&
+        draft.rubric.descriptors.isNotEmpty() &&
+        draft.levels.resolvedMode(fixedScale) != draft.levels.resolvedMode(scale)
 
     /**
      * Null while there is nothing to lose, so a wizard already finished when Android saves does not come back. While

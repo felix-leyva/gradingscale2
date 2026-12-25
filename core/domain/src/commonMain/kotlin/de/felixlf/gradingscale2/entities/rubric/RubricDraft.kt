@@ -77,9 +77,14 @@ data class RubricDraft(
      * remove). Typing a name or a start keeps the keys, so the per-keystroke path is a plain copy.
      * [previousScale] differs from [gradeScale] only when the scale was switched while its levels did not exist yet
      * (custom levels still to be suggested): [withGradeScale] had no target then, so the descriptors are mapped here.
+     * After an empty list of custom levels, the texts that can be moved are the ones on the grades: the teacher had removed
+     * all levels and then wrote one per grade.
      */
-    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale, previousScale: GradeScale = gradeScale): ScaleChange =
-        copy(levels = newLevels).withDescriptorsFrom(activeLevels(previousScale), gradeScale)
+    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale, previousScale: GradeScale = gradeScale): ScaleChange {
+        val hadEmptyList = levels.customLevels?.isEmpty() == true && newLevels.resolvedMode(gradeScale) == LevelModeChoice.Custom
+        val sourceLevels = if (hadEmptyList) Levels.forGradeScale(previousScale) else activeLevels(previousScale)
+        return copy(levels = newLevels).withDescriptorsFrom(sourceLevels, gradeScale)
+    }
 
     /** Delegates to DescriptorEdits.applyTo, so wizard and editor persist identical lists. Leaf-only (require). */
     fun withDescriptorEdit(edit: DescriptorEdit): RubricDraft = copy(rubric = DescriptorEdits.applyTo(rubric, edit))

@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsTestFixtures
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +34,9 @@ class CreateRubricSessionReducerTest {
         command: CreateRubricCommand,
         scale: GradeScale? = grundschule,
     ): ReduceResult = CreateRubricSessionReducer.reduce(session, command, scales, scale)
+
+    private fun reduceScales(session: CreateRubricSession, source: GradeScaleSource): CreateRubricSession =
+        CreateRubricSessionReducer.reduceScales(session, source).also { assertNull(it.effect) }.session
 
     private fun at(step: WizardStep, levels: LevelsDraft = LevelsDraft()) =
         writtenSession(step).let { it.copy(draft = it.draft.copy(levels = levels)) }
@@ -332,7 +336,7 @@ class CreateRubricSessionReducerTest {
     fun reduceScales_deletedOwnScaleLeadsToBasicsAndKeepsTheDraftAndTheCopy() {
         val session = writtenSession(WizardStep.Review).copy(fixedScale = grundschule)
         val source = GradeScaleSource(persistentListOf(kmk, nds), lastSelectedId = nds.id)
-        assertEquals(session.copy(step = WizardStep.Basics), CreateRubricSessionReducer.reduceScales(session, source))
+        assertEquals(session.copy(step = WizardStep.Basics), reduceScales(session, source))
     }
 
     @Test
@@ -340,13 +344,27 @@ class CreateRubricSessionReducerTest {
         val changed = grundschule.copy(totalPoints = 50.0)
         val source = GradeScaleSource(persistentListOf(kmk, changed), lastSelectedId = kmk.id)
         val session = writtenSession(WizardStep.Review).copy(fixedScale = grundschule)
-        assertEquals(session.copy(fixedScale = changed), CreateRubricSessionReducer.reduceScales(session, source))
+        assertEquals(session.copy(fixedScale = changed), reduceScales(session, source))
 
-        assertEquals(CreateRubricSession.Initial, CreateRubricSessionReducer.reduceScales(CreateRubricSession.Initial, source))
+        assertEquals(CreateRubricSession.Initial, reduceScales(CreateRubricSession.Initial, source))
         val named = CreateRubricSession.Initial.let { it.copy(draft = it.draft.withBasics("Essay", "")) }
-        assertEquals(named.copy(fixedScale = kmk), CreateRubricSessionReducer.reduceScales(named, source))
+        assertEquals(named.copy(fixedScale = kmk), reduceScales(named, source))
         val noScales = GradeScaleSource(persistentListOf(), lastSelectedId = null)
-        assertEquals(named, CreateRubricSessionReducer.reduceScales(named, noScales))
+        assertEquals(named, reduceScales(named, noScales))
+    }
+
+    /** With the 8th grade custom levels are the default, but without a descriptor there is nothing to move. */
+    @Test
+    fun reduceScales_eighthGradeWithoutDescriptors_changesOnlyTheCopy() {
+        fun scaleWith(gradeCount: Int) = kmk.copy(grades = kmk.grades.take(gradeCount).toPersistentList())
+        val eight = GradeScaleSource(persistentListOf(scaleWith(8)), lastSelectedId = null)
+        val nameCleared = CreateRubricSession.Initial.copy(fixedScale = scaleWith(7))
+        val named = nameCleared.copy(draft = nameCleared.draft.withBasics("Essay", "").withCriteria(oralExam))
+
+        listOf(nameCleared, named).forEach { session ->
+            assertEquals(session.copy(fixedScale = scaleWith(8)), reduceScales(session, eight))
+        }
+        assertTrue(reduceScales(nameCleared, eight).isPristine)
     }
 
     @Test
