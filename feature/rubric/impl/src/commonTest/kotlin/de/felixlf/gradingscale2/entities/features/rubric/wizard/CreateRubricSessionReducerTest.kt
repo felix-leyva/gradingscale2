@@ -11,7 +11,11 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.WizardTestFixtur
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
+import de.felixlf.gradingscale2.entities.rubric.LevelPreset
+import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
+import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsTestFixtures
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -21,6 +25,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CreateRubricSessionReducerTest {
+    private val oralExamLeafCount = WizardTestFixtures.leafIds.size
+    private val leavesWithoutExec = WizardTestFixtures.leafIds.filter { it != "exec" }.flatMap { leaf -> (1..6).map { leaf to it } }.toSet()
+
     private fun reduce(
         session: CreateRubricSession,
         command: CreateRubricCommand,
@@ -224,7 +231,101 @@ class CreateRubricSessionReducerTest {
         val suggestion = picked.draft.levels.withSuggestion(kmk, LevelsTestFixtures.names::presetLabel)
         val suggested = reduce(picked, CreateRubricCommand.UpdateLevels(suggestion), scale = kmk).session
         assertNull(suggested.carryOverFrom)
-        assertEquals("exec 2", suggested.draft.rubric.descriptors.single { it.criterionId == "exec" && it.levelKey == "L1" }.text)
+        val onTopLevel = suggested.draft.rubric.descriptors.single { it.criterionId == "exec" && it.levelKey == "L1" }.text
+        assertEquals("exec 1\n\nexec 2", onTopLevel)
+    }
+
+    private fun presetOf(preset: LevelPreset) = LevelsDraft(
+        modeChoice = LevelModeChoice.Custom,
+        customLevels = Levels.preset(grundschule, preset, LevelsTestFixtures.names::presetLabel),
+    )
+
+    private fun updateLevels(session: CreateRubricSession, levels: LevelsDraft) = reduce(session, CreateRubricCommand.UpdateLevels(levels))
+
+    /** Only the first of the two commands of a scale with many grades leaves the texts where they are, so it says nothing. */
+    @Test
+    fun reduce_scaleWithManyGrades_announcesTheJoinedTextsOnce() {
+        val session = writtenSession(WizardStep.Basics)
+        val picked = reduce(session, CreateRubricCommand.SelectGradeScale(kmk.id))
+        assertNull(picked.effect)
+
+        val suggestion = picked.session.draft.levels.withSuggestion(kmk, LevelsTestFixtures.names::presetLabel)
+        val suggested = reduce(picked.session, CreateRubricCommand.UpdateLevels(suggestion), scale = kmk)
+
+        assertEquals(
+            WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsJoined(2 * oralExamLeafCount)),
+            suggested.effect,
+        )
+    }
+
+    @Test
+    fun reduce_copiedTextsAndNoTexts_areNotAnnounced() {
+        assertNull(reduce(writtenSession(WizardStep.Basics), CreateRubricCommand.SelectGradeScale(nds.id)).effect)
+        assertNull(reduce(CreateRubricSession.Initial, CreateRubricCommand.SelectGradeScale(nds.id)).effect)
+        assertNull(updateLevels(CreateRubricSession.Initial, presetOf(LevelPreset.THREE)).effect)
+    }
+
+    @Test
+    fun reduce_scaleChosenAgain_announcesThatTheTextsAreBack() {
+        val onNds = reduce(writtenSession(WizardStep.Basics), CreateRubricCommand.SelectGradeScale(nds.id)).session
+
+        val back = reduce(onNds, CreateRubricCommand.SelectGradeScale(grundschule.id), scale = nds)
+
+        assertEquals(
+            WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsRestored),
+            back.effect,
+        )
+    }
+
+    /** Execution was edited on Niedersachsen, so its text there comes back and hides the new one. The others are copied. */
+    @Test
+    fun reduce_oneCriterionIsBackAndOthersAreCopied_announcesThatTheTextsAreBack() {
+        fun CreateRubricSession.pick(scale: GradeScale, from: GradeScale) =
+            reduce(this, CreateRubricCommand.SelectGradeScale(scale.id), scale = from)
+        fun CreateRubricSession.write(levelKey: String, text: String) =
+            reduce(this, CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", levelKey, text))).session
+
+        val onNds = writtenSession(WizardStep.Basics).pick(nds, from = grundschule).session.write("nds-1", "edited")
+        val onGrundschule = onNds.pick(grundschule, from = nds).session.write(gradeKey(2), "new")
+        val again = onGrundschule.pick(nds, from = grundschule)
+
+        assertEquals(WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsRestored), again.effect)
+        val execution = again.session.draft.toRubricForSave(nds, isDraft = true).descriptors.filter { it.criterionId == "exec" }
+        assertEquals(listOf("edited", "exec 2"), execution.take(2).map { it.text })
+    }
+
+    @Test
+    fun reduce_presetWithFewerLevels_announcesJoinedAndThenBack() {
+        val four = updateLevels(writtenSession(WizardStep.Levels, missing = leavesWithoutExec), presetOf(LevelPreset.FOUR)).session
+
+        val three = updateLevels(four, presetOf(LevelPreset.THREE))
+        assertEquals(WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsJoined(1)), three.effect)
+
+        val back = updateLevels(three.session, presetOf(LevelPreset.FOUR))
+        assertEquals(WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsRestored), back.effect)
+        assertEquals(four.draft, back.session.draft)
+    }
+
+    @Test
+    fun reduce_addRenameAndRemoveALevel_announcesNothing() {
+        val presetFour = presetOf(LevelPreset.FOUR)
+        val session = updateLevels(writtenSession(WizardStep.Levels), presetFour).session
+        val levels = checkNotNull(presetFour.customLevels)
+        listOf(
+            levels.addingAt(1, levels[0].copy(id = "new", startPercent = 0.8)),
+            levels.replacingAt(0, levels[0].copy(name = "Top")),
+            levels.removingAt(1),
+        ).forEach { changed -> assertNull(updateLevels(session, presetFour.copy(customLevels = changed)).effect) }
+    }
+
+    /** The saved wizard was too long to keep its scale, and that scale is gone. */
+    @Test
+    fun reduce_oldScaleUnknown_announcesThatTheTextsWereGathered() {
+        val session = writtenSession(WizardStep.Basics)
+
+        val picked = reduce(session, CreateRubricCommand.SelectGradeScale(nds.id), scale = null)
+
+        assertEquals(WizardEffect.AnnounceDescriptors(ScaleChangeOutcome.DescriptorsGathered("1")), picked.effect)
     }
 
     @Test

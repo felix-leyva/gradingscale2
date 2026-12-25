@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.features.rubric.wizard
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalPlatformWindowInsets
@@ -30,11 +33,11 @@ class WizardInsetsTest {
     }
 
     @Test
-    fun `On the phone cross, content and footer stay clear of the bars`() =
+    fun `On the phone cross, content, message and footer stay clear of the bars`() =
         assertClear(CriteriaTreeLayout.Phone, width = 640, firstContent = "Criteria and weights", lastButton = "Next")
 
     @Test
-    fun `On the desktop cross, content and footer stay clear of the bars`() =
+    fun `On the desktop cross, content, message and footer stay clear of the bars`() =
         assertClear(CriteriaTreeLayout.Desktop, width = 1000, firstContent = "Basics", lastButton = "Next: Levels")
 
     private fun assertClear(layout: CriteriaTreeLayout, width: Int, firstContent: String, lastButton: String) =
@@ -44,22 +47,31 @@ class WizardInsetsTest {
                 closeDescription = stringResource(Res.string.rubric_wizard_cancel_cd)
                 CompositionLocalProvider(LocalPlatformWindowInsets provides insets, LocalDensity provides Density(1f)) {
                     AppTheme {
+                        val snackbarHostState = remember { SnackbarHostState() }
+                        LaunchedEffect(Unit) { snackbarHostState.showSnackbar(MESSAGE) }
                         CreateRubricContent(
                             uiState = WizardPreviewData.state(WizardStep.Criteria),
                             layout = layout,
                             overlay = null,
                             onCommand = {},
                             onOverlayChange = {},
+                            snackbarHostState = snackbarHostState,
                         )
                     }
                 }
             }
-            waitForIdle()
+            mainClock.advanceTimeBy(500)
             val cross = onNodeWithContentDescription(closeDescription).getUnclippedBoundsInRoot()
             assertTrue(cross.left >= 48.dp && cross.top >= 24.dp, "The cross is at $cross")
             val contentLeft = onNodeWithText(firstContent).getUnclippedBoundsInRoot().left
             assertTrue(contentLeft >= (48 + 16).dp, "The content starts at $contentLeft")
+            val messageLeft = onNodeWithText(MESSAGE).getUnclippedBoundsInRoot().left
+            assertTrue(messageLeft >= (48 + 16).dp, "The message starts at $messageLeft")
             val footerRight = onNodeWithText(lastButton).getUnclippedBoundsInRoot().right
             assertTrue(footerRight <= (width - 48 - 16).dp, "The footer ends at $footerRight")
         }
+
+    private companion object {
+        const val MESSAGE = "Couldn't save"
+    }
 }

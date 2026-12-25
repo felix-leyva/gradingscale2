@@ -37,7 +37,7 @@ internal fun ClassesNavEntry(appNavController: AppNavController) {
 @Composable
 internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController) {
     val entry = koinInject<ClassScreenEntry>()
-    EditingScaffold(snackbarHost = {}) {
+    EditingScaffold {
         entry(
             route.classId,
             Modifier.padding(it),

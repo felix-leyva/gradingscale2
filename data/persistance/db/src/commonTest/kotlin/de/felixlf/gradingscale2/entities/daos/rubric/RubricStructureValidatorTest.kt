@@ -81,4 +81,13 @@ class RubricStructureValidatorTest {
         assertFalse(RubricStructureValidator.isValid(blankLevel))
         assertFalse(RubricStructureValidator.isValid(duplicateLevel))
     }
+
+    @Test
+    fun checks_the_level_ids_of_a_deleted_scale() {
+        val onePerGrade = validRubric.copy(levelMode = LevelMode.OnePerGrade)
+        val top = CustomLevel("grade-1", "1", 0.5)
+        assertTrue(RubricStructureValidator.isValid(onePerGrade.copy(deletedScaleLevels = persistentListOf(top, top.copy(id = "grade-2")))))
+        assertFalse(RubricStructureValidator.isValid(onePerGrade.copy(deletedScaleLevels = persistentListOf(top, top.copy(name = "2")))))
+        assertFalse(RubricStructureValidator.isValid(onePerGrade.copy(deletedScaleLevels = persistentListOf(top, top.copy(id = " ")))))
+    }
 }

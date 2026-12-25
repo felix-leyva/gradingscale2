@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,7 @@ internal fun WizardStepBody(
     overlay: WizardOverlay?,
     onCommand: (CreateRubricCommand) -> Unit,
     onOverlayChange: (WizardOverlay?) -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     focusRequest: DescriptorCell? = null,
     onFocusRequestHandled: () -> Unit = {},
@@ -51,6 +54,7 @@ internal fun WizardStepBody(
             onCommand = onCommand,
             onWeightClick = { onOverlayChange(WizardOverlay.Weights(it)) },
             onPieClick = { onOverlayChange(WizardOverlay.SharePie) },
+            snackbarHostState = snackbarHostState,
             modifier = modifier,
         )
 
@@ -92,6 +96,7 @@ private fun WizardStepBodyPreview(darkTheme: Boolean, step: WizardStep, layout: 
             overlay = null,
             onCommand = {},
             onOverlayChange = {},
+            snackbarHostState = remember { SnackbarHostState() },
             modifier = Modifier.padding(16.dp),
         )
     }

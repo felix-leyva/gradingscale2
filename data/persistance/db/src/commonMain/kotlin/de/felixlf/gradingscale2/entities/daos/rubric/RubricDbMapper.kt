@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import de.felixlf.gradingscale2.Criterion as DbCriterion
@@ -66,6 +67,7 @@ internal class RubricDbMapper {
                 criteria = toCriteriaTree(criteria),
                 descriptors = descriptors.map(::toDescriptor).toPersistentList(),
                 isDraft = rubric.is_draft != 0L,
+                deletedScaleLevels = toDeletedScaleLevels(levelMode, customLevels),
             )
         }
 
@@ -92,6 +94,16 @@ internal class RubricDbMapper {
         LEVEL_MODE_CUSTOM -> Some(LevelMode.Custom(levels = toCustomLevels(customLevels)))
         else -> None
     }
+
+    /**
+     * A "one per grade" rubric has no custom levels, so its rows can only be the levels of its deleted scale. They have the
+     * same columns, so no table and no schema version was added for them.
+     */
+    private fun toDeletedScaleLevels(levelMode: LevelMode, customLevels: List<DbCustomLevel>): PersistentList<CustomLevel> =
+        when (levelMode) {
+            LevelMode.OnePerGrade -> toCustomLevels(customLevels)
+            is LevelMode.Custom -> persistentListOf()
+        }
 
     private fun toCustomLevels(customLevels: List<DbCustomLevel>): PersistentList<CustomLevel> =
         customLevels

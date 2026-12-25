@@ -4,9 +4,12 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -103,12 +106,13 @@ class DescriptorMapperTest {
             Descriptor("r1", "c1", "pts-$p", "P$p")
         }.toImmutableList()
         val toDe = DescriptorMapper.mapToScale(ptsDescriptors, fromScale = pts, toScale = de).associate { it.levelKey to it.text }
-        assertEquals("P15", toDe["de-1"]) // midpoint 96% -> 15 (95..100)
-        assertEquals("P13", toDe["de-2"]) // midpoint 86% -> 13 (85..89)
-        assertEquals("P10", toDe["de-3"]) // midpoint 73.5% -> 10 (70..74)
-        assertEquals("P7", toDe["de-4"]) // midpoint 58% -> 7 (55..59)
-        assertEquals("P3", toDe["de-5"]) // midpoint 39.5% -> 3 (33..39)
-        assertEquals("P0", toDe["de-6"]) // midpoint 14.5% -> 0 (0..19)
+        // Each point goes to the grade that covers its middle, so all 16 texts are kept, from the better to the weaker one.
+        assertEquals("P15\n\nP14", toDe["de-1"]) // 14 is 92 % in the middle: exactly the start of grade 1
+        assertEquals("P13\n\nP12", toDe["de-2"])
+        assertEquals("P11\n\nP10\n\nP9", toDe["de-3"]) // 9 is 67 % in the middle: exactly the start of grade 3
+        assertEquals("P8\n\nP7\n\nP6", toDe["de-4"])
+        assertEquals("P5\n\nP4\n\nP3", toDe["de-5"])
+        assertEquals("P2\n\nP1\n\nP0", toDe["de-6"]) // 2 is 29.5 % in the middle, below the 30 % of grade 5
 
         // OnePerGrade -> Custom and blank descriptors skipped
         val deLevels = Levels.forGradeScale(de)
@@ -227,7 +231,7 @@ class DescriptorMapperTest {
         )
 
         // Switch 1-6 -> 0-15: keeps original 1-6 texts and adds mapped 0-15 texts
-        val afterSwitchToPts = DescriptorMapper.mergeMappedDescriptors(initialDe, deLevels, ptsLevels)
+        val afterSwitchToPts = DescriptorMapper.mergeMappedDescriptors(initialDe, deLevels, ptsLevels).descriptors
         assertEquals(22, afterSwitchToPts.size)
         assertEquals("Orig 1", afterSwitchToPts.first { it.levelKey == "de-1" }.text)
         assertEquals("Orig 1", afterSwitchToPts.first { it.levelKey == "pts-14" }.text)
@@ -239,7 +243,7 @@ class DescriptorMapperTest {
                 if (it.levelKey == "pts-14") it.copy(text = "Edited 14 pts") else it
             } + Descriptor("r1", "c2", "pts-15", "New criterion top")
             ).toImmutableList()
-        val afterSwitchBack = DescriptorMapper.mergeMappedDescriptors(editedWithNewCriterion, ptsLevels, deLevels)
+        val afterSwitchBack = DescriptorMapper.mergeMappedDescriptors(editedWithNewCriterion, ptsLevels, deLevels).descriptors
         assertEquals("Orig 1", afterSwitchBack.first { it.criterionId == "c1" && it.levelKey == "de-1" }.text)
         assertEquals("Edited 14 pts", afterSwitchBack.first { it.criterionId == "c1" && it.levelKey == "pts-14" }.text)
         assertEquals("New criterion top", afterSwitchBack.first { it.criterionId == "c2" && it.levelKey == "de-1" }.text)
@@ -249,8 +253,8 @@ class DescriptorMapperTest {
             Descriptor("r1", "c1", "pts-15", "Perfect"),
             Descriptor("r1", "c1", "pts-14", ""),
         )
-        val ptsToDe = DescriptorMapper.mergeMappedDescriptors(startOnPts, ptsLevels, deLevels)
-        val ptsRoundTrip = DescriptorMapper.mergeMappedDescriptors(ptsToDe, deLevels, ptsLevels)
+        val ptsToDe = DescriptorMapper.mergeMappedDescriptors(startOnPts, ptsLevels, deLevels).descriptors
+        val ptsRoundTrip = DescriptorMapper.mergeMappedDescriptors(ptsToDe, deLevels, ptsLevels).descriptors
         assertEquals("Perfect", ptsRoundTrip.first { it.levelKey == "pts-15" }.text)
         assertEquals("", ptsRoundTrip.first { it.levelKey == "pts-14" }.text)
 
@@ -270,15 +274,149 @@ class DescriptorMapperTest {
                 CustomLevel("L3", "Low", 0.0),
             ),
         )
-        val toCustom = DescriptorMapper.mergeMappedDescriptors(sentenceStructure, deLevels, customLevels)
-        val backToDe = DescriptorMapper.mergeMappedDescriptors(toCustom, customLevels, deLevels)
+        val toCustom = DescriptorMapper.mergeMappedDescriptors(sentenceStructure, deLevels, customLevels).descriptors
+        val backToDe = DescriptorMapper.mergeMappedDescriptors(toCustom, customLevels, deLevels).descriptors
         assertEquals("", backToDe.first { it.levelKey == "de-5" }.text)
         assertEquals("", backToDe.first { it.levelKey == "de-6" }.text)
 
         // When nothing maps (e.g. empty target levels), returns existing list unchanged
-        assertEquals(initialDe, DescriptorMapper.mergeMappedDescriptors(initialDe, deLevels, persistentListOf()))
+        val nothing = DescriptorMapper.mergeMappedDescriptors(initialDe, deLevels, persistentListOf())
+        assertEquals(DescriptorMerge(initialDe, persistentMapOf()), nothing)
 
-        // When all target levels already have entries, returns existing list unchanged
-        assertEquals(afterSwitchToPts, DescriptorMapper.mergeMappedDescriptors(afterSwitchToPts, deLevels, ptsLevels))
+        // When all target levels already have entries, the edited one included, returns existing list unchanged
+        val editedPts = afterSwitchToPts.map { if (it.levelKey == "pts-14") it.copy(text = "Edited") else it }.toImmutableList()
+        assertEquals(DescriptorMerge(editedPts, persistentMapOf()), DescriptorMapper.mergeMappedDescriptors(editedPts, deLevels, ptsLevels))
+        assertEquals(DescriptorMerge(editedPts, persistentMapOf()), DescriptorMapper.mergeMappedDescriptors(editedPts, ptsLevels, deLevels))
+
+        // Copies that nobody edited go when they are left; the originals stay.
+        val back = DescriptorMapper.mergeMappedDescriptors(afterSwitchToPts, ptsLevels, deLevels)
+        assertEquals(DescriptorMerge(initialDe, persistentMapOf()), back)
+    }
+
+    /** The scales of the app as they are: the suggested levels of KMK start at 80, 60 and 40 %. */
+    @Test
+    fun levelsThatNobodyTakes_goToTheLevelThatCoversTheirMiddle() {
+        val grundschule = Levels.forGradeScale(ShippedScaleFixtures.grundschule)
+        val kmk = Levels.forGradeScale(ShippedScaleFixtures.kmk)
+        val kmkSuggestion = Levels.forCustomLevels(Levels.preset(ShippedScaleFixtures.kmk) { it.name })
+        val ownSuggestion = Levels.forCustomLevels(Levels.preset(ShippedScaleFixtures.grundschule) { it.name })
+
+        assertEquals(
+            listOf("1\n\n2", "3", "4\n\n5", "6"),
+            mappedTexts(grundschule, kmkSuggestion),
+        )
+        assertEquals(
+            listOf(
+                "15 (1+)\n\n14 (1)",
+                "13 (1-)\n\n12 (2+)",
+                "11 (2)\n\n10 (2-)\n\n9 (3+)",
+                "8 (3)\n\n7 (3-)\n\n6 (4+)",
+                "5 (4)\n\n4 (4-)\n\n3 (5+)\n\n2 (5)\n\n1 (5-)",
+                "0 (6)",
+            ),
+            mappedTexts(kmk, grundschule),
+        )
+        assertEquals(listOf("1\n\n2", "3\n\n4", "5", "6"), mappedTexts(grundschule, ownSuggestion))
+    }
+
+    /** The name of every source level as its text; both lists and the descriptors come in any order. */
+    private fun mappedTexts(source: ImmutableList<RubricLevel>, target: ImmutableList<RubricLevel>): List<String?> {
+        val descriptors = source.map { Descriptor("r1", "c1", it.key, it.name) }
+        val inOrder = DescriptorMapper.mapDescriptors(descriptors.toImmutableList(), source, target).associate { it.levelKey to it.text }
+        val shuffled = DescriptorMapper.mapDescriptors(
+            descriptors.reversed().toImmutableList(),
+            source.shuffled(Random(5)).toImmutableList(),
+            target.reversed().toImmutableList(),
+        ).associate { it.levelKey to it.text }
+        assertEquals(inOrder, shuffled)
+        return target.map { inOrder[it.key] }
+    }
+
+    @Test
+    fun blankAndUnknownEntries_areNeverJoinedAndCriteriaStayApart() {
+        val grundschule = Levels.forGradeScale(ShippedScaleFixtures.grundschule)
+        val suggestion = Levels.forCustomLevels(Levels.preset(ShippedScaleFixtures.kmk) { it.name })
+        val descriptors = persistentListOf(
+            Descriptor("r0", "c1", "grundschule-1", "Other rubric"),
+            Descriptor("r1", "c0", "grundschule-2", "Other criterion"),
+            Descriptor("r1", "c1", "stale", "Stale"),
+            Descriptor("r1", "only stale", "stale", "Stale"),
+            Descriptor("r1", "c1", "grundschule-4", "4"),
+            Descriptor("r1", "c1", "grundschule-1", "1"),
+            Descriptor("r1", "c1", "grundschule-2", " "),
+        )
+
+        val merge = DescriptorMapper.mergeMappedDescriptors(descriptors, grundschule, suggestion)
+
+        // Grade 2 covers the middle of L1 but has no text, so the text of grade 1 fills the cell and nothing is joined.
+        assertEquals(
+            descriptors + listOf(
+                Descriptor("r0", "c1", "L1", "Other rubric"),
+                Descriptor("r1", "c0", "L1", "Other criterion"),
+                Descriptor("r1", "c1", "L1", "1"),
+                Descriptor("r1", "c1", "L3", "4"),
+            ),
+            merge.descriptors,
+        )
+        assertEquals(mapOf("c1" to 0, "c0" to 0), merge.joinedCounts)
+    }
+
+    @Test
+    fun joinedCounts_countTheAddedTextsOfEachCriterion() {
+        val kmk = Levels.forGradeScale(ShippedScaleFixtures.kmk)
+        val grundschule = Levels.forGradeScale(ShippedScaleFixtures.grundschule)
+        val descriptors = kmk.map { Descriptor("r1", "all", it.key, it.name) } +
+            Descriptor("r1", "one", kmk[0].key, "Top") +
+            Descriptor("r1", "done", kmk[0].key, "Top") +
+            Descriptor("r1", "done", grundschule[0].key, "Written before")
+
+        val merge = DescriptorMapper.mergeMappedDescriptors(descriptors.toImmutableList(), kmk, grundschule)
+
+        assertEquals(mapOf("all" to 10, "one" to 0), merge.joinedCounts)
+    }
+
+    /** Texts were written on Niedersachsen only; what the teacher typed and deleted on Grundschule is no text to restore. */
+    @Test
+    fun onlyBlankEntriesOnTheTarget_theCriterionGetsItsTextsAlsoWhenTheyWereClearedByHand() {
+        val grundschule = Levels.forGradeScale(ShippedScaleFixtures.grundschule)
+        val nds = Levels.forGradeScale(ShippedScaleFixtures.nds)
+        val written = listOf(Descriptor("r1", "c1", "nds-1", "Top"), Descriptor("r1", "c1", "nds-6", "Low"))
+        val restored = listOf(Descriptor("r1", "c2", "nds-1", "Copy"), Descriptor("r1", "c2", "grundschule-1", "Original"))
+        val emptyBeside = Descriptor("r1", "c2", "grundschule-2", "")
+        val cleared = listOf(Descriptor("r1", "c1", "grundschule-1", ""), Descriptor("r1", "c1", "grundschule-3", " "))
+        // Not on the levels that are shown now, so nobody cleared it there.
+        val blankElsewhere = Descriptor("r1", "c1", "nds-2", "")
+
+        val merge = DescriptorMapper.mergeMappedDescriptors(
+            (cleared + restored + emptyBeside + written + blankElsewhere).toImmutableList(),
+            sourceLevels = nds,
+            targetLevels = grundschule,
+        )
+
+        assertEquals(
+            restored + emptyBeside + written + blankElsewhere +
+                listOf(Descriptor("r1", "c1", "grundschule-1", "Top"), Descriptor("r1", "c1", "grundschule-6", "Low")),
+            merge.descriptors,
+        )
+        assertEquals(mapOf("c1" to 0), merge.joinedCounts)
+    }
+
+    /** With entries on both sides only the ones that were left and that nobody edited are removed, per criterion. */
+    @Test
+    fun untouchedCopies_areComparedPerCriterion() {
+        val grundschule = Levels.forGradeScale(ShippedScaleFixtures.grundschule)
+        val nds = Levels.forGradeScale(ShippedScaleFixtures.nds)
+        val originals = listOf("cleared", "added", "same").map { Descriptor("r1", it, "grundschule-1", "Top") } +
+            Descriptor("r1", "same", "grundschule-2", "")
+        val copies = listOf(
+            Descriptor("r1", "cleared", "nds-1", ""),
+            Descriptor("r1", "added", "nds-1", "Top"),
+            Descriptor("r1", "added", "nds-2", "New"),
+        )
+        val same = Descriptor("r1", "same", "nds-1", "Top")
+
+        val merge = DescriptorMapper.mergeMappedDescriptors((originals + copies + same).toImmutableList(), nds, grundschule)
+
+        assertEquals(DescriptorMerge((originals + copies).toImmutableList(), persistentMapOf()), merge)
     }
 }

@@ -616,6 +616,31 @@ class RubricSqlDaosTest {
         }
     }
 
+    /** The rows share the table with custom levels, so nothing of one mode may stay behind for the other. */
+    @Test
+    fun levels_of_a_deleted_scale_round_trip_and_are_cleared_again() = runBlocking {
+        createHarness().use { h ->
+            val stored = sampleRubric("r-1")
+            val deletedLevels = persistentListOf(CustomLevel("g2", "2+", 0.88), CustomLevel("g1", "3", 0.63), CustomLevel("g9", "6", 0.0))
+            val distractor = sampleRubric("r-2", prefix = "x-").copy(levelMode = LevelMode.Custom(deletedLevels))
+            assertTrue(h.rubricDao.upsertRubric(distractor).isSome())
+            assertTrue(h.rubricDao.upsertRubric(stored).isSome())
+            assertTrue(h.daos.seedClass("class-9b", "9b", Student("st-1", "Lena")).isSome())
+            assertTrue(h.evaluationDao.upsertEvaluation(Evaluation("ev-1", "r-1", "Exam", classId = "class-9b")).isSome())
+            val grade = CriterionGrade("ev-1", "st-1", "c-range", "g1", 0.7)
+            assertTrue(h.gradeDao.upsertCriterionGrade(grade).isSome())
+
+            assertTrue(h.rubricDao.upsertRubric(stored.copy(deletedScaleLevels = deletedLevels)).isSome())
+            assertEquals(stored.copy(deletedScaleLevels = deletedLevels), h.rubricDao.getRubricById("r-1").first())
+            assertEquals(listOf(distractor, stored.copy(deletedScaleLevels = deletedLevels)), h.rubricDao.getRubrics().first())
+            assertEquals(listOf(grade), h.gradeDao.getGradesForEvaluation("ev-1").first())
+
+            assertTrue(h.rubricDao.upsertRubric(stored).isSome())
+            assertEquals(stored, h.rubricDao.getRubricById("r-1").first())
+            assertEquals(distractor, h.rubricDao.getRubricById("r-2").first())
+        }
+    }
+
     @Test
     fun wizardShapedRubric_roundTrips() = runBlocking {
         createHarness().use { h ->

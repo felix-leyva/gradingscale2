@@ -71,6 +71,7 @@ internal class CreateRubricUIModelImpl(
         when (val effect = result.effect) {
             is WizardEffect.Save -> save(effect.gradeScale, effect.isDraft)
             is WizardEffect.FocusDescriptor -> events.trySend(CreateRubricUIEvent.FocusDescriptor(effect.cell))
+            is WizardEffect.AnnounceDescriptors -> events.trySend(CreateRubricUIEvent.DescriptorsMoved(effect.outcome))
             WizardEffect.Close -> finish(CreateRubricUIEvent.Closed)
             null -> Unit
         }

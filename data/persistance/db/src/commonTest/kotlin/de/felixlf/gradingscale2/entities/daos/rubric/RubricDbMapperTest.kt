@@ -79,6 +79,7 @@ class RubricDbMapperTest {
             mapped.levelMode,
         )
         assertEquals(listOf(DomainDescriptor("r-1", "s-1", "cl-0", "Great")), mapped.descriptors)
+        assertTrue(mapped.deletedScaleLevels.isEmpty())
     }
 
     @Test
@@ -145,12 +146,13 @@ class RubricDbMapperTest {
             level_mode_type = RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE,
             is_draft = 0L,
         )
-        // A stray custom-level row must not turn a ONE_PER_GRADE rubric into a custom one.
-        val strayLevel = Custom_level("r-2", "cl-x", "Stray", 0.1, 0L)
+        // The rows are the levels of its deleted scale and must not turn a ONE_PER_GRADE rubric into a custom one.
+        val levels = listOf(Custom_level("r-2", "grade-2", "2", 0.0, 1L), Custom_level("r-2", "grade-1", "1", 0.5, 0L))
 
-        val mapped = assertNotNull(sut.toRubric(dbRubric, emptyList(), listOf(strayLevel), emptyList()).getOrNull())
+        val mapped = assertNotNull(sut.toRubric(dbRubric, emptyList(), levels, emptyList()).getOrNull())
 
         assertEquals(LevelMode.OnePerGrade, mapped.levelMode)
+        assertEquals(listOf(CustomLevel("grade-1", "1", 0.5), CustomLevel("grade-2", "2", 0.0)), mapped.deletedScaleLevels)
         assertFalse(mapped.isDraft)
         assertNull(mapped.subject)
         assertTrue(mapped.criteria.isEmpty())

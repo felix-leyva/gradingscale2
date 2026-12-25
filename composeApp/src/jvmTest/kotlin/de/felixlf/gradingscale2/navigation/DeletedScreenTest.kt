@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
@@ -86,22 +87,24 @@ class DeletedScreenTest {
     /** The editor is hidden behind the student that was opened from it while the scale is deleted in Grades List. */
     @Test
     fun `The scale of a hidden editor is deleted`() = app.walk { test ->
-        val scaleId = world.rubrics.value.single().gradeScaleId
+        val stored = world.rubrics.value.single()
+        val scale = world.gradeScales.value.single { it.id == stored.gradeScaleId }
         test.openEveryPart(last = RubricPart.Rubrics)
         world.savedRubrics.clear()
-        world.gradeScales.value = world.gradeScales.value.filter { it.id != scaleId }.toImmutableList()
+        world.gradeScales.value = world.gradeScales.value.filter { it != scale }.toImmutableList()
 
         tapTab("Rubrics & Classes")
 
         assertTitle("Oral exam")
         test.onNodeWithText("The grading scale of this rubric was deleted. Choose another one.").assertIsDisplayed()
-        assertEquals(emptyList(), world.savedRubrics.toList(), "nothing was changed")
+        val withLevels = stored.copy(deletedScaleLevels = Levels.copyOf(scale))
+        assertEquals(listOf(withLevels), world.savedRubrics.toList(), "only the levels that its descriptors need were added")
 
         test.onNode(hasSetTextAction() and hasText("Oral exam")).performTextReplacement("Oral exam 2")
         tapNamed("Back to rubrics")
 
         assertAtList(RubricPart.Rubrics)
-        assertEquals(listOf("Oral exam 2" to scaleId), world.savedRubrics.map { it.name to it.gradeScaleId })
+        assertEquals(listOf(withLevels, withLevels.copy(name = "Oral exam 2")), world.savedRubrics.toList())
     }
 
     private companion object {

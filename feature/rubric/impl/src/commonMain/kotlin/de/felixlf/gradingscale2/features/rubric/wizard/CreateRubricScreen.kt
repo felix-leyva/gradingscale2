@@ -1,10 +1,12 @@
 package de.felixlf.gradingscale2.features.rubric.wizard
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -19,8 +21,10 @@ import de.felixlf.gradingscale2.features.rubric.components.RouteRootFocus
 import de.felixlf.gradingscale2.features.rubric.components.currentCriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.components.levels.rememberLevelDefaultNames
 import de.felixlf.gradingscale2.features.rubric.components.routeEscapeKey
+import de.felixlf.gradingscale2.features.rubric.editor.ScaleUndoSnackbar
 import de.felixlf.gradingscale2.features.rubric.weights.WeightsEditorModal
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -41,19 +45,34 @@ internal fun CreateRubricScreen(
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnRubricSaved by rememberUpdatedState(onRubricSaved)
 
+    val snackbarHostState = koinInject<SnackbarHostState>()
+    val descriptorSnackbar = rememberDescriptorSnackbar(snackbarHostState)
+
     // One Flow per ViewModel, so ObserveAsEvents does not restart on every recomposition (EditRubricScreen pattern).
     val events = remember(viewModel) { viewModel.eventFlow() }
     ObserveAsEvents(events) { event ->
         when (event) {
             is CreateRubricUIEvent.FocusDescriptor -> pendingFocus = event.cell
+            is CreateRubricUIEvent.DescriptorsMoved -> descriptorSnackbar.show(
+                isOfferedAgain = false,
+                resolveMessage = { wizardDescriptorMessage(event) },
+                undoLabel = null,
+                onUndo = {},
+            )
             is CreateRubricUIEvent.RubricSaved -> currentOnRubricSaved(event.rubricId)
             CreateRubricUIEvent.Closed -> currentOnClose()
         }
     }
 
+    // The message is about the scale and the levels as they were then, also when the next change says nothing.
+    val onCommand: (CreateRubricCommand) -> Unit = { command ->
+        if (command is CreateRubricCommand.SelectGradeScale || command is CreateRubricCommand.UpdateLevels) descriptorSnackbar.clear()
+        viewModel.sendCommand(command)
+    }
+
     RouteBackHandler(onBack = { viewModel.sendCommand(CreateRubricCommand.Back) })
 
-    MaterialiseLevelSuggestion(uiState = uiState, onCommand = viewModel::sendCommand)
+    MaterialiseLevelSuggestion(uiState = uiState, onCommand = onCommand)
 
     val rootFocus = remember { FocusRequester() }
     var hasFocusWithin by remember { mutableStateOf(false) }
@@ -63,13 +82,14 @@ internal fun CreateRubricScreen(
         uiState = uiState,
         layout = layout,
         overlay = overlay,
-        onCommand = viewModel::sendCommand,
+        onCommand = onCommand,
         onOverlayChange = { overlay = it },
         modifier = modifier.routeEscapeKey(rootFocus, onFocusWithinChange = { hasFocusWithin = it }) {
             if (overlay != null) overlay = null else viewModel.sendCommand(CreateRubricCommand.Back)
         },
         focusRequest = pendingFocus,
         onFocusRequestHandled = { pendingFocus = null },
+        snackbarHostState = snackbarHostState,
     )
 
     (overlay as? WizardOverlay.Weights)?.let { weights ->
@@ -83,6 +103,13 @@ internal fun CreateRubricScreen(
             onDismiss = { overlay = null },
         )
     }
+}
+
+/** The editor's scale message without Undo: the teacher is still on the field and can choose the old scale again. */
+@Composable
+private fun rememberDescriptorSnackbar(snackbarHostState: SnackbarHostState): ScaleUndoSnackbar {
+    val coroutineScope = rememberCoroutineScope()
+    return remember(snackbarHostState, coroutineScope) { ScaleUndoSnackbar(snackbarHostState, coroutineScope, onEnded = {}) }
 }
 
 @Composable

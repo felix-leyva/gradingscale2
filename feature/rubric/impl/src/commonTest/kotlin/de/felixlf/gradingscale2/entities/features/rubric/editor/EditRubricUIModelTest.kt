@@ -8,17 +8,24 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicate_failed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicated_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_save_failed_snackbar
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.RUBRIC_ID
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.customLevels
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.grade
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.grundschule
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.inUse
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.nds
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.notInUse
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.oralExam
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withNewGradeIds
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withoutGrammar
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
@@ -323,7 +330,141 @@ class EditRubricUIModelTest {
         val sut = createSut()
         sut.sendCommand(EditRubricCommand.SelectGradeScale(kmk.id))
         runCurrent()
-        assertEquals(EditRubricUIEvent.ScaleChanged(kmk.gradeScaleName, null, ScaleChangeOutcome.NoDescriptors), events.single())
+        assertEquals(
+            EditRubricUIEvent.ScaleChanged(kmk.gradeScaleName, null, ScaleChangeOutcome.DescriptorsGathered(kmk.grades.first().namedGrade)),
+            events.single(),
+        )
+    }
+
+    private val withoutGrundschule = scales.filter { it.id != grundschule.id }.toImmutableList()
+
+    private fun savedTexts(criterionId: String): List<String> = saves.last().rubric.descriptors
+        .filter { it.criterionId == criterionId }
+        .map { it.text }
+
+    /** #76, second way: every text of the deleted scale is on the grade of the new one that covers it. */
+    @Test
+    fun scaleDeletedWhileOpen_thenAnotherOneChosen_savesEveryDescriptor() = runTest {
+        db.value = storedRubric()
+        val sut = createSut()
+        storedScales.value = withoutGrundschule
+        settle()
+        assertEquals(storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule)), saves.single().rubric)
+
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        settle()
+
+        assertEquals(nds.id, saves.last().rubric.gradeScaleId)
+        assertEquals((1..6).map { "exec $it" }, savedTexts("exec"))
+        assertTrue(saves.last().rubric.deletedScaleLevels.isEmpty())
+        assertEquals(EditRubricUIEvent.ScaleChanged(nds.gradeScaleName, null, ScaleChangeOutcome.DescriptorsCopied), events.single())
+        assertEquals(2, saves.size)
+    }
+
+    /** The deletion left the levels in the rubric, so a later visit gives the same as an open editor. */
+    @Test
+    fun scaleDeletedBeforeOpening_thenAnotherOneChosen_savesEveryDescriptor() = runTest {
+        val stored = storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule))
+        db.value = stored
+        storedScales.value = withoutGrundschule
+        val sut = createSut()
+        settle()
+        assertTrue(saves.isEmpty(), "opening changes nothing")
+        sut.sendCommand(EditRubricCommand.SetName("Renamed"))
+        settle()
+        assertEquals(stored.copy(name = "Renamed"), saves.single().rubric)
+
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        settle()
+
+        assertEquals((1..6).map { "exec $it" }, savedTexts("exec"))
+        assertTrue(saves.last().rubric.deletedScaleLevels.isEmpty())
+    }
+
+    @Test
+    fun scaleChanged_thenTheNewOneDeleted_keepsItsLevels() = runTest {
+        db.value = storedRubric()
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        storedScales.value = scales.filter { it.id != nds.id }.toImmutableList()
+        settle()
+
+        assertTrue(sut.uiState.value.isGradeScaleDeleted)
+        assertEquals(nds.id, saves.last().rubric.gradeScaleId)
+        assertEquals(Levels.copyOf(nds), saves.last().rubric.deletedScaleLevels)
+    }
+
+    /**
+     * All scales were deleted and created again while the rubric had no text, so it kept the levels of a scale that nobody
+     * needs any more. They must not be taken for those of the new one when that is deleted too.
+     */
+    @Test
+    fun oldLevelsFromBefore_thenTextsOnTheRecreatedScale_thenDeleted_savesEveryDescriptor() = runTest {
+        val recreated = grundschule.withNewGradeIds()
+        db.value = storedRubric().copy(descriptors = persistentListOf(), deletedScaleLevels = Levels.copyOf(grundschule))
+        storedScales.value = persistentListOf(nds, recreated)
+        val sut = createSut()
+        settle()
+        assertEquals(recreated, sut.uiState.value.gradeScale)
+        assertTrue(saves.isEmpty(), "opening changes nothing")
+        recreated.grades.forEach { grade ->
+            sut.sendCommand(EditRubricCommand.EditDescriptor(DescriptorEdit("exec", grade.uuid, "exec ${grade.namedGrade}")))
+        }
+        settle()
+
+        storedScales.value = persistentListOf(nds)
+        settle()
+        assertEquals(Levels.copyOf(recreated), saves.last().rubric.deletedScaleLevels)
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        settle()
+
+        assertEquals((1..6).map { "exec $it" }, savedTexts("exec"))
+        assertEquals(listOf(null), events.map { (it as EditRubricUIEvent.ScaleChanged).previousGradeScaleId })
+    }
+
+    /** The copy of the first try does not know the grade that was added since. */
+    @Test
+    fun failedDeletionLeftACopy_thenAGradeWasAdded_thenDeletedWhileOpen_savesEveryDescriptor() = runTest {
+        val added = grundschule.grades[0].copy(namedGrade = "1-", percentage = 0.87, uuid = "added")
+        val grown = grundschule.copy(grades = grundschule.grades.addingAt(1, added))
+        val stored = storedRubric()
+        db.value = stored.copy(
+            descriptors = stored.descriptors.adding(Descriptor(RUBRIC_ID, "exec", "added", "exec 1-")),
+            deletedScaleLevels = Levels.copyOf(grundschule),
+        )
+        storedScales.value = persistentListOf(nds, grown)
+        val sut = createSut()
+
+        storedScales.value = persistentListOf(nds)
+        settle()
+        assertEquals(Levels.copyOf(grown), saves.single().rubric.deletedScaleLevels)
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        settle()
+
+        assertEquals(listOf("exec 1", "exec 1-", "exec 2"), savedTexts("exec").flatMap { it.split("\n\n") }.distinct().take(3))
+        assertEquals(7, savedTexts("exec").flatMap { it.split("\n\n") }.distinct().size)
+    }
+
+    @Test
+    fun scaleDeletedWhileOpen_customLevels_writesNothing() = runTest {
+        db.value = storedRubric(levelMode = LevelMode.Custom(customLevels))
+        createSut()
+        storedScales.value = withoutGrundschule
+        settle()
+        assertTrue(saves.isEmpty())
+    }
+
+    /** #76, second way, for a rubric that is opened later: nothing says which grade was better than which. */
+    @Test
+    fun scaleDeletedBeforeThisVersion_thenAnotherOneChosen_savesEveryDescriptor() = runTest {
+        db.value = storedRubric()
+        storedScales.value = withoutGrundschule
+        val sut = createSut()
+
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        settle()
+
+        assertEquals(listOf((1..6).joinToString("\n\n") { "exec $it" }), savedTexts("exec"))
     }
 
     /** Scale deleted: the stored levels and descriptors are written back unchanged until a scale is picked. */
@@ -339,7 +480,7 @@ class EditRubricUIModelTest {
 
     /** #68: the editor is hidden behind the evaluation that was started from it, longer than its flows run on. */
     @Test
-    fun uiModel_scaleDeletedWhileHidden_isSaidOnReturn_andNothingIsWrittenWithAWrongScale() = runTest {
+    fun uiModel_scaleDeletedWhileHidden_isSaidOnReturn_andItsLevelsAreWrittenOnce() = runTest {
         listOf(notInUse, inUse).forEach { rubricUsage ->
             saves.clear()
             storedScales.value = scales
@@ -355,18 +496,24 @@ class EditRubricUIModelTest {
 
             storedScales.value = scales.filter { it.id != grundschule.id }.toImmutableList()
             runCurrent()
-            backgroundScope.launch { sut.uiState.collect {} }
+            val secondVisit = backgroundScope.launch { sut.uiState.collect {} }
             sut.sendCommand(EditRubricCommand.SaveNow)
             settle()
 
             assertTrue(sut.uiState.value.isGradeScaleDeleted)
             assertEquals(rubricUsage == inUse, sut.uiState.value.isScaleLocked)
             assertFalse(sut.uiState.value.canUseForEvaluation)
-            assertTrue(saves.isEmpty(), "nothing was changed")
+            val withLevels = storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule))
+            assertEquals(withLevels, saves.single().rubric, "its own scale, all descriptors, and the levels they were written for")
 
             sut.sendCommand(EditRubricCommand.SetName("Renamed"))
             settle()
-            assertEquals(storedRubric(name = "Renamed"), saves.single().rubric, "its own scale, all descriptors")
+            assertEquals(2, saves.size)
+            assertEquals(withLevels.copy(name = "Renamed"), saves.last().rubric)
+
+            // Or this editor would see the scales of the next round too, and save its own rubric again.
+            secondVisit.cancel()
+            advanceTimeBy(11_000)
         }
     }
 
@@ -390,9 +537,13 @@ class EditRubricUIModelTest {
         settle()
 
         assertTrue(sut.uiState.value.isGradeScaleDeleted)
-        val written = saves.single().rubric
-        assertEquals(storedRubric().descriptors.toSet(), written.descriptors.toSet())
-        assertEquals(storedRubric(name = "Typed", isDraft = true), written.copy(descriptors = storedRubric().descriptors))
+        val typed = storedRubric(name = "Typed", isDraft = true)
+        // The copy that failed, then once more with the levels, which are only known to be needed when the scales are read.
+        assertEquals(
+            listOf(typed, typed.copy(deletedScaleLevels = Levels.copyOf(grundschule))),
+            saves.map { it.rubric.copy(descriptors = typed.descriptors) },
+        )
+        saves.forEach { assertEquals(typed.descriptors.toSet(), it.rubric.descriptors.toSet()) }
     }
 
     @Test

@@ -9,10 +9,10 @@ import kotlinx.collections.immutable.ImmutableList
 internal object EditorSaveMapping {
     /**
      * With a known scale, descriptors are pruned to leaf × active levels (toRubricForSave). Without one (the stored scale
-     * was deleted) the stored levels and descriptors are written back unchanged until the teacher picks a scale.
+     * was deleted, EditorScaleResolver) the stored levels and descriptors are written back unchanged until the teacher picks a scale.
      */
     fun rubricForSave(draft: RubricDraft, scales: ImmutableList<GradeScale>?): Rubric =
-        scales?.firstOrNull { it.id == draft.rubric.gradeScaleId }
+        scales?.let { EditorScaleResolver.resolve(it, draft) }
             ?.let { draft.toRubricForSave(it, isDraft = draft.rubric.isDraft) }
             ?: draft.rubric
 }

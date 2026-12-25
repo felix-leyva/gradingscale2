@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.rubric.DescriptorCell
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
+import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -579,6 +580,63 @@ class CreateRubricUIModelTest {
         suggestLevels(sut)
 
         assertSavesFluentOnSuggestedLevel(sut)
+    }
+
+    /** #76, first way: the texts of grades 1 and 4 reach no suggested level of KMK by themselves. */
+    @Test
+    fun scaleWithManyGradesPicked_savesEveryDescriptor() = runTest {
+        val sut = createSut(lastSelectedId = grundschule.id)
+        sut.describeEveryGrade()
+
+        sut.eventFlow().test {
+            sut.sendCommand(CreateRubricCommand.SelectGradeScale(kmk.id))
+            suggestLevels(sut)
+            assertEquals(CreateRubricUIEvent.DescriptorsMoved(ScaleChangeOutcome.DescriptorsJoined(2)), awaitItem())
+            expectNoEvents()
+        }
+        sut.sendCommand(CreateRubricCommand.SaveDraft)
+        runCurrent()
+
+        assertEquals(
+            listOf("L1" to "Text 1\n\nText 2", "L2" to "Text 3", "L3" to "Text 4\n\nText 5", "L4" to "Text 6"),
+            upserts.single().rubric.descriptors.filter { it.levelKey.startsWith("L") }.map { it.levelKey to it.text },
+        )
+    }
+
+    /** A scale with 1, 2 or 3 grades gives only as many levels; the texts of the others are joined, and that is said. */
+    @Test
+    fun customLevelsOnAScaleWithFewGrades_saveEveryDescriptor() = runTest {
+        listOf(1, 2, 3).forEach { gradeCount ->
+            upserts.clear()
+            val evenGrades = kmk.grades.take(gradeCount)
+                .mapIndexed { index, grade -> grade.copy(percentage = (gradeCount - 1 - index) / gradeCount.toDouble()) }
+            val small = kmk.copy(id = "small", gradeScaleName = "Small", grades = evenGrades.toPersistentList())
+            storedScales.value = persistentListOf(kmk, small)
+            val sut = createSut(lastSelectedId = kmk.id)
+            sut.sendCommand(CreateRubricCommand.UpdateCriteria(oralExam))
+            val custom = LevelsDraft(modeChoice = LevelModeChoice.Custom)
+            sut.sendCommand(CreateRubricCommand.UpdateLevels(custom.withSuggestion(kmk) { it.name }))
+            (1..4).forEach { sut.sendCommand(CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", "L$it", "Text $it"))) }
+
+            sut.eventFlow().test {
+                sut.sendCommand(CreateRubricCommand.SelectGradeScale(small.id))
+                suggestLevels(sut)
+                val joined = ScaleChangeOutcome.DescriptorsJoined(4 - gradeCount)
+                assertEquals(CreateRubricUIEvent.DescriptorsMoved(joined), awaitItem())
+                expectNoEvents()
+            }
+            sut.sendCommand(CreateRubricCommand.SaveDraft)
+            runCurrent()
+
+            val saved = upserts.single().rubric.descriptors
+            assertEquals(gradeCount, saved.size)
+            assertEquals((1..4).map { "Text $it" }, saved.flatMap { it.text.split("\n\n") }, "$gradeCount grades")
+        }
+    }
+
+    private fun CreateRubricUIModelImpl.describeEveryGrade() {
+        describeOnTheProposedScale()
+        (1..6).forEach { grade -> sendCommand(CreateRubricCommand.EditDescriptor(DescriptorEdit("exec", gradeKey(grade), "Text $grade"))) }
     }
 
     /** As in the app: the shipped scales come back one by one, with their old ids and new grade ids. */

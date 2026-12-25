@@ -11,10 +11,10 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
  */
 internal object RubricStructureValidator {
     fun isValid(rubric: Rubric): Boolean =
-        hasUniqueNonBlankIds(rubric.allCriteria.map { it.id }) && hasValidCustomLevelIds(rubric.levelMode)
+        hasUniqueNonBlankIds(rubric.allCriteria.map { it.id }) && hasValidLevelIds(rubric)
 
-    private fun hasValidCustomLevelIds(levelMode: LevelMode): Boolean = when (levelMode) {
-        LevelMode.OnePerGrade -> true
+    private fun hasValidLevelIds(rubric: Rubric): Boolean = when (val levelMode = rubric.levelMode) {
+        LevelMode.OnePerGrade -> hasUniqueNonBlankIds(rubric.deletedScaleLevels.map { it.id })
         is LevelMode.Custom -> hasUniqueNonBlankIds(levelMode.levels.map { it.id })
     }
 

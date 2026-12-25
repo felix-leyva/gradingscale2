@@ -86,6 +86,22 @@ class RubricDraftEditorTest {
         assertEquals(rubric, draft.toRubricForSave(grundschule, isDraft = false))
     }
 
+    /** Before #76 a scale with 3 grades gave these ids. The editor never makes a preset, so they stay what they are. */
+    @Test
+    fun fromRubric_storedWithTheOlderIdsOfASmallScale_keepsLevelsAndTexts() {
+        val small = ShippedScaleFixtures.scaleWithGrades(3)
+        val olderLevels = levels(67, 33, 0).mapIndexed { index, level -> level.copy(id = "L${index + 1}") }.toPersistentList()
+        val texts = (1..3).map { descriptor("accents", "L$it", "text $it") }
+        val rubric = storedRubric(levelMode = LevelMode.Custom(olderLevels), descriptors = texts, gradeScaleId = small.id)
+
+        val draft = RubricDraft.fromRubric(rubric)
+        assertEquals(rubric, draft.toRubricForSave(small, isDraft = false))
+        val change = draft.withGradeScale(kmk, small)
+
+        assertEquals(ScaleChangeOutcome.LevelsUnchanged, change.outcome)
+        assertEquals(rubric.copy(gradeScaleId = kmk.id), change.draft.toRubricForSave(kmk, isDraft = false))
+    }
+
     @Test
     fun fromRubric_customEmptyList_staysCustomWithoutSuggestion() {
         val rubric = storedRubric(levelMode = LevelMode.Custom(persistentListOf()), descriptors = emptyList())
@@ -99,16 +115,15 @@ class RubricDraftEditorTest {
 
     // endregion
 
-    // region withGradeScaleChange
+    // region withGradeScale
 
     @Test
-    fun withGradeScaleChange_grundschuleToKmk_copiesByMidpoint() {
+    fun withGradeScale_grundschuleToKmk_copiesByMidpoint() {
         val draft = RubricDraft.fromRubric(storedRubric())
 
-        val change = draft.withGradeScaleChange(kmk, grundschule)
+        val change = draft.withGradeScale(kmk, grundschule)
 
         assertEquals(ScaleChangeOutcome.DescriptorsCopied, change.outcome)
-        assertEquals(draft.withGradeScale(kmk, grundschule), change.draft)
         assertEquals(kmk.id, change.draft.rubric.gradeScaleId)
         val accentsByKmkKey = change.draft.toRubricForSave(kmk, isDraft = false).descriptors
             .filter { it.criterionId == "accents" }
@@ -128,39 +143,84 @@ class RubricDraftEditorTest {
     }
 
     @Test
-    fun withGradeScaleChange_back_restoresOriginalTexts() {
+    fun withGradeScale_back_restoresOriginalTexts() {
         val original = RubricDraft.fromRubric(storedRubric())
-        val onKmk = original.withGradeScaleChange(kmk, grundschule).draft
+        val onKmk = original.withGradeScale(kmk, grundschule).draft
 
-        val back = onKmk.withGradeScaleChange(grundschule, kmk)
+        val back = onKmk.withGradeScale(grundschule, kmk)
 
         assertEquals(ScaleChangeOutcome.DescriptorsRestored, back.outcome)
-        assertEquals(onKmk.withGradeScale(grundschule, kmk), back.draft)
         assertEquals(
             original.toRubricForSave(grundschule, isDraft = false),
             back.draft.toRubricForSave(grundschule, isDraft = false),
         )
     }
 
+    /** Deleted before the levels were kept: the texts have no order, so they are gathered in the best grade. */
     @Test
-    fun withGradeScaleChange_noPreviousScale_mapsNothingAndReportsTargetTexts() {
-        val withNewKeyText = RubricDraft.fromRubric(
+    fun withGradeScale_oldLevelsUnknown_gathersInTheBestLevel() {
+        val stored = RubricDraft.fromRubric(
             storedRubric(
-                descriptors = listOf(descriptor("accents", grundschuleKey(2), "Old"), descriptor("execution", "kmk-9 (3+)", "Kept")),
+                descriptors = listOf(
+                    descriptor("execution", "kmk-9 (3+)", "Kept"),
+                    descriptor("accents", "kmk-15 (1+)", " "),
+                    descriptor("accents", "old-b", "B"),
+                    descriptor("accents", "old-c", ""),
+                    descriptor("accents", "old-a", "A"),
+                    descriptor("execution", "old-a", "Of an older scale"),
+                ),
                 gradeScaleId = "deleted-scale",
             ),
         )
-        val change = withNewKeyText.withGradeScaleChange(kmk, previousScale = null)
-        assertEquals(ScaleChangeOutcome.DescriptorsRestored, change.outcome)
-        assertEquals(withNewKeyText.withGradeScale(kmk, null), change.draft)
-        assertEquals(kmk.id, change.draft.rubric.gradeScaleId)
-        assertEquals(withNewKeyText.rubric.descriptors, change.draft.rubric.descriptors)
 
-        val onlyOldKeys = RubricDraft.fromRubric(storedRubric(gradeScaleId = "deleted-scale"))
-        assertEquals(ScaleChangeOutcome.NoDescriptors, onlyOldKeys.withGradeScaleChange(kmk, previousScale = null).outcome)
+        val change = stored.withGradeScale(kmk, previousScale = null)
+
+        assertEquals(ScaleChangeOutcome.DescriptorsGathered("15 (1+)"), change.outcome)
+        assertEquals(kmk.id, change.draft.rubric.gradeScaleId)
+        assertEquals(
+            listOf(descriptor("execution", "kmk-9 (3+)", "Kept"), descriptor("accents", "kmk-15 (1+)", "B\n\nA")),
+            change.draft.toRubricForSave(kmk, isDraft = false).descriptors,
+        )
+    }
+
+    @Test
+    fun withGradeScale_oldLevelsUnknown_nothingToGather() {
+        val empty = RubricDraft.fromRubric(storedRubric(descriptors = emptyList(), gradeScaleId = "deleted-scale"))
+        assertEquals(ScaleChangeOutcome.NoDescriptors, empty.withGradeScale(kmk, previousScale = null).outcome)
+
+        val onNewLevels = RubricDraft.fromRubric(
+            storedRubric(descriptors = listOf(descriptor("accents", "old-a", "A"), descriptor("accents", "kmk-9 (3+)", "Kept"))),
+        )
+        val restored = onNewLevels.withGradeScale(kmk, previousScale = null)
+        assertEquals(ScaleChangeOutcome.DescriptorsRestored, restored.outcome)
+        assertEquals(onNewLevels.rubric.descriptors, restored.draft.rubric.descriptors)
 
         val custom = RubricDraft.fromRubric(storedRubric(levelMode = LevelMode.Custom(levels(80, 0)), gradeScaleId = "deleted-scale"))
-        assertEquals(ScaleChangeOutcome.LevelsUnchanged, custom.withGradeScaleChange(kmk, previousScale = null).outcome)
+        val customChange = custom.withGradeScale(kmk, previousScale = null)
+        assertEquals(ScaleChangeOutcome.LevelsUnchanged, customChange.outcome)
+        assertEquals(custom.rubric.descriptors, customChange.draft.rubric.descriptors)
+    }
+
+    @Test
+    fun withGradeScale_scaleWithoutGrades_gathersNothing() {
+        val stored = RubricDraft.fromRubric(storedRubric(gradeScaleId = "deleted-scale"))
+
+        val change = stored.withGradeScale(kmk.copy(grades = persistentListOf()), previousScale = null)
+
+        assertEquals(ScaleChangeOutcome.NoDescriptors, change.outcome)
+        assertEquals(stored.rubric.descriptors, change.draft.rubric.descriptors)
+    }
+
+    /** The copy that the deletion left behind stands for the scale, and is gone as soon as another one is chosen. */
+    @Test
+    fun withGradeScale_keptLevelsOfTheDeletedScale_giveTheSameAsTheScale() {
+        val live = RubricDraft.fromRubric(storedRubric())
+        val deleted = RubricDraft.fromRubric(storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule)))
+
+        val change = deleted.withGradeScale(kmk, previousScale = null)
+
+        assertEquals(live.withGradeScale(kmk, grundschule), change)
+        assertTrue(change.draft.rubric.deletedScaleLevels.isEmpty())
     }
 
     // endregion

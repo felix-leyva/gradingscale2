@@ -131,6 +131,11 @@ object Levels {
         gradeScale: GradeScale,
     ): ImmutableList<RubricLevel> = forLevelMode(rubric.levelMode, gradeScale)
 
+    /** The levels of [gradeScale] in the form that can be stored without it (Rubric.deletedScaleLevels). */
+    fun copyOf(gradeScale: GradeScale): PersistentList<CustomLevel> = forGradeScale(gradeScale)
+        .map { level -> CustomLevel(id = level.key, name = level.name, startPercent = level.startPercent) }
+        .toPersistentList()
+
     /**
      * Validates custom levels (spec §5.4) and identifies which grades from [gradeScale] each level
      * fully covers or splits.
@@ -169,7 +174,7 @@ object Levels {
         return (0 until levelCount).map { groupIndex ->
             val groupSize = baseGroupSize + if (groupIndex < remainderCount) 1 else 0
             val groupLastIndex = groupIndex * baseGroupSize + minOf(groupIndex, remainderCount) + groupSize - 1
-            val id = if (preset == LevelPreset.FOUR) "L${groupIndex + 1}" else "L${groupIndex + 1}-${preset.count}"
+            val id = presetLevelId(groupIndex + 1, levelCount)
             val label = if (groupIndex == levelCount - 1) preset.labels.last() else preset.labels[groupIndex]
             CustomLevel(
                 id = id,
@@ -178,4 +183,12 @@ object Levels {
             )
         }.toPersistentList()
     }
+
+    /**
+     * The real number of levels and not the preset's: a scale with fewer grades gives fewer levels, and only sets that are
+     * cut alike may share ids. Otherwise the texts of the lower levels would be dropped, as if their level was removed by
+     * hand. Four levels keep the plain ids of every rubric that is stored with them.
+     */
+    private fun presetLevelId(number: Int, levelCount: Int): String =
+        if (levelCount == LevelPreset.FOUR.count) "L$number" else "L$number-$levelCount"
 }

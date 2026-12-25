@@ -405,6 +405,25 @@ class RubricWebDaosTest {
         }
     }
 
+    /** The rows share the table with custom levels, so nothing of one mode may stay behind for the other. */
+    @Test
+    fun levels_of_a_deleted_scale_round_trip_and_are_cleared_again() = runTest {
+        val h = createHarness()
+        val stored = sampleRubric("r-1").copy(levelMode = LevelMode.OnePerGrade)
+        val deletedLevels = persistentListOf(CustomLevel("g2", "2+", 0.88), CustomLevel("g1", "3", 0.63), CustomLevel("g9", "6", 0.0))
+        val distractor = sampleRubric("r-2", prefix = "x-").copy(levelMode = LevelMode.Custom(deletedLevels))
+        assertTrue(h.rubricDao.upsertRubric(distractor).isSome())
+        assertTrue(h.rubricDao.upsertRubric(stored).isSome())
+
+        assertTrue(h.rubricDao.upsertRubric(stored.copy(deletedScaleLevels = deletedLevels)).isSome())
+        assertEquals(stored.copy(deletedScaleLevels = deletedLevels), h.rubricDao.getRubricById("r-1").first())
+        assertEquals(listOf(distractor, stored.copy(deletedScaleLevels = deletedLevels)), h.rubricDao.getRubrics().first())
+
+        assertTrue(h.rubricDao.upsertRubric(stored).isSome())
+        assertEquals(stored, h.rubricDao.getRubricById("r-1").first())
+        assertEquals(distractor, h.rubricDao.getRubricById("r-2").first())
+    }
+
     @Test
     fun wizardShapedRubric_roundTrips() = runTest {
         val h = createHarness()

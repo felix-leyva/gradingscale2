@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.rubric.wizard
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
+import de.felixlf.gradingscale2.entities.rubric.ScaleChange
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -55,13 +56,19 @@ internal object CreateRubricSessionReducer {
     ): ReduceResult {
         val selected = scales.firstOrNull { it.id == gradeScaleId } ?: return ReduceResult(session)
         val previous = session.carryOverFrom ?: effectiveScale ?: session.fixedScale
-        return session.editDraft(selected) { it.withGradeScale(selected, previousScale = previous) }.carryingOver(previous, selected)
+        return session.moveDescriptors(selected) { it.withGradeScale(selected, previousScale = previous) }.carryingOver(previous, selected)
     }
 
     private fun updateLevels(session: CreateRubricSession, levels: LevelsDraft, effectiveScale: GradeScale?): ReduceResult {
         val scale = effectiveScale ?: return ReduceResult(session)
-        return session.editDraft(scale) { it.withLevels(levels, scale, previousScale = session.carryOverFrom ?: scale) }
+        return session.moveDescriptors(scale) { it.withLevels(levels, scale, previousScale = session.carryOverFrom ?: scale) }
             .carryingOver(session.carryOverFrom, scale)
+    }
+
+    private fun CreateRubricSession.moveDescriptors(scale: GradeScale, move: (RubricDraft) -> ScaleChange): ReduceResult {
+        val change = move(draft)
+        val announcement = WizardEffect.AnnounceDescriptors(change.outcome)
+        return editDraft(scale) { change.draft }.copy(effect = announcement.takeIf { change.outcome.isAnnouncedInWizard() })
     }
 
     /** Remembers [previous] only while [scale] waits for its suggested levels: until then nothing can be carried over. */
