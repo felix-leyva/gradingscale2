@@ -27,6 +27,12 @@ data class Rubric(
     @Serializable(with = PersistentListSerializer::class)
     val descriptors: PersistentList<Descriptor> = persistentListOf(),
     val isDraft: Boolean = false,
+    /**
+     * Only for [LevelMode.OnePerGrade]: the levels of the deleted scale, because grades exist only in their scale and
+     * descriptors need their order. Ids are the grade ids. Empty while the scale exists and as soon as another one is chosen.
+     */
+    @Serializable(with = PersistentListSerializer::class)
+    val deletedScaleLevels: PersistentList<CustomLevel> = persistentListOf(),
 ) {
     init {
         if (criteria.isNotEmpty()) {

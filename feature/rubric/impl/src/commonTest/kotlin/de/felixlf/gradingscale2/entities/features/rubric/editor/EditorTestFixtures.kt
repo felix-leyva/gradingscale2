@@ -56,6 +56,17 @@ internal object EditorTestFixtures {
         isDraft = isDraft,
     )
 
+    /** The same rubric with its texts on KMK, one per grade and leaf. */
+    fun storedRubricOnKmk(): Rubric = storedRubric(gradeScaleId = kmk.id).let { rubric ->
+        val descriptors = WizardTestFixtures.leafIds.flatMap { leaf ->
+            kmk.grades.map { Descriptor(rubricId = RUBRIC_ID, criterionId = leaf, levelKey = it.uuid, text = "$leaf ${it.namedGrade}") }
+        }
+        rubric.copy(descriptors = descriptors.toPersistentList())
+    }
+
+    /** What the app creates after all scales were deleted: the same scale and id, but new grade ids. */
+    fun GradeScale.withNewGradeIds(): GradeScale = copy(grades = grades.map { it.copy(uuid = "new-${it.uuid}") }.toPersistentList())
+
     fun session(rubric: Rubric = storedRubric()): EditRubricSession = EditRubricSession(draft = RubricDraft.fromRubric(rubric))
 
     fun context(usage: RubricUsage? = notInUse, scales: ImmutableList<GradeScale> = this.scales): EditContext =

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +32,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Step 2 hosts #14's CriteriaTree. A new rubric has no grades yet, so deletes need no confirmation; the pie button only
- * appears where no preview aside shows the share already.
+ * appears where no preview aside shows the share already. The Undo of a delete goes to the wizard's [snackbarHostState]:
+ * a second host at the same edge would lie under its message.
  */
 @Composable
 internal fun CriteriaStep(
@@ -41,6 +43,7 @@ internal fun CriteriaStep(
     onCommand: (CreateRubricCommand) -> Unit,
     onWeightClick: (WeightEditRequest) -> Unit,
     onPieClick: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val callbacks = remember(onCommand, onWeightClick, onPieClick, showsPieButton) {
@@ -64,7 +67,7 @@ internal fun CriteriaStep(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        CriteriaTree(criteria = criteria, callbacks = callbacks, layout = layout)
+        CriteriaTree(criteria = criteria, callbacks = callbacks, layout = layout, snackbarHostState = snackbarHostState)
     }
 }
 
@@ -79,6 +82,7 @@ private fun CriteriaStepPreview(darkTheme: Boolean, criteria: PersistentList<Cri
                 onCommand = {},
                 onWeightClick = {},
                 onPieClick = {},
+                snackbarHostState = remember { SnackbarHostState() },
                 modifier = Modifier.padding(16.dp),
             )
         }

@@ -12,8 +12,8 @@ import kotlinx.collections.immutable.persistentListOf
 internal object EditRubricUIStateBuilder {
     /**
      * Loading until the rubric, the scales AND the usage are known: before usage arrives the tree is not shown, so a
-     * graded criterion can never be deleted without its confirmation. The scale resolves by exact id only (no wizard
-     * fallback): a deleted scale shows as "no grading scale", and [EditRubricUIState.isGradeScaleDeleted] says why.
+     * graded criterion can never be deleted without its confirmation. The scale is the rubric's own one only (no wizard
+     * fallback, [EditorScaleResolver]): a deleted scale shows as "no grading scale", and [EditRubricUIState.isGradeScaleDeleted] says why.
      */
     fun build(
         load: EditorLoad,
@@ -38,7 +38,7 @@ internal object EditRubricUIStateBuilder {
         saveStatus: SaveStatus,
     ): EditRubricUIState {
         val draft = load.session.draft
-        val gradeScale = scales.firstOrNull { it.id == draft.rubric.gradeScaleId }
+        val gradeScale = EditorScaleResolver.resolve(scales, draft)
         return EditRubricUIState(
             isLoading = false,
             isMissing = false,

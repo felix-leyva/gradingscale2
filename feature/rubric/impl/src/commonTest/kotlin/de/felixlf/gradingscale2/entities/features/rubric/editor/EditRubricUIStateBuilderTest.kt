@@ -11,6 +11,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.session
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubricOnKmk
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withNewGradeIds
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
@@ -22,6 +24,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -75,12 +78,26 @@ class EditRubricUIStateBuilderTest {
     @Test
     fun builder_resolvesScaleByExactId_neverFallsBack() {
         // kmk sits after the first scale (grundschule) in the list: the exact id wins over position.
-        val onKmk = build(storedRubric(gradeScaleId = kmk.id))
+        val onKmk = build(storedRubricOnKmk())
         assertEquals(kmk, onKmk.gradeScale)
         assertEquals(16, onKmk.levels.size)
         val deleted = build(storedRubric(gradeScaleId = "deleted"))
         assertNull(deleted.gradeScale)
         assertTrue(deleted.levels.isEmpty())
+    }
+
+    /** All scales were deleted and the shipped ones came back: same id, but the texts are on grades that are gone. */
+    @Test
+    fun builder_recreatedScale_isSaidToBeDeleted() {
+        val recreated = scales.map { it.withNewGradeIds() }.toImmutableList()
+
+        val state = build(gradeScales = recreated)
+        assertNull(state.gradeScale)
+        assertTrue(state.isGradeScaleDeleted)
+        assertEquals(EvaluationBlocker.NoGradeScale, state.evaluationBlocker)
+
+        val withoutTexts = build(storedRubric().copy(descriptors = persistentListOf()), gradeScales = recreated)
+        assertFalse(withoutTexts.isGradeScaleDeleted)
     }
 
     @Test
@@ -168,7 +185,7 @@ class EditRubricUIStateBuilderTest {
     @Test
     fun isGradeScaleDeleted_onlyWhenTheScalesAreKnownAndMissThisOne() {
         assertFalse(build().isGradeScaleDeleted)
-        assertFalse(build(storedRubric(gradeScaleId = kmk.id)).isGradeScaleDeleted)
+        assertFalse(build(storedRubricOnKmk()).isGradeScaleDeleted)
         assertFalse(build(storedRubric(gradeScaleId = "")).isGradeScaleDeleted, "none was ever chosen")
         listOf(notUsed, notInUse, inUse).forEach { usage ->
             assertTrue(build(storedRubric(gradeScaleId = "deleted"), usage = usage).isGradeScaleDeleted)

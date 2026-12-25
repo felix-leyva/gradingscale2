@@ -117,7 +117,12 @@ class CreateRubricUIStateBuilderTest {
     fun build_isGradeModeOnlyForOnePerGradeLevels() {
         assertTrue(CreateRubricUIStateBuilder.build(writtenSession(), scales, lastSelectedId = null).isGradeMode)
         val custom = writtenSession().let {
-            it.copy(draft = it.draft.withLevels(LevelsDraft(LevelModeChoice.Custom, LevelsTestFixtures.levels(85, 60, 40, 0)), grundschule))
+            it.copy(
+                draft = it.draft.withLevels(
+                    LevelsDraft(LevelModeChoice.Custom, LevelsTestFixtures.levels(85, 60, 40, 0)),
+                    grundschule,
+                ).draft,
+            )
         }
         assertFalse(CreateRubricUIStateBuilder.build(custom, scales, lastSelectedId = null).isGradeMode)
         assertFalse(CreateRubricUIStateBuilder.build(CreateRubricSession.Initial, scales = null, lastSelectedId = null).isGradeMode)

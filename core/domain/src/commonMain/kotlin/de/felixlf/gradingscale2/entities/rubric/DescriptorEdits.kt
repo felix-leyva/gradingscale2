@@ -11,8 +11,8 @@ object DescriptorEdits {
      *
      * All existing entries for that cell collapse into one at the first match's index (else appended), so a stale
      * duplicate cannot shadow the edit in [DescriptorResolver.resolve]. Text is stored verbatim. Blank text is kept,
-     * not removed, which preserves the "intentionally empty" scope that [DescriptorMapper.mergeMappedDescriptors]
-     * restores when a scale is switched back.
+     * not removed, which preserves the "intentionally empty" cell that [DescriptorMapper.mergeMappedDescriptors]
+     * restores with the other texts of its criterion when a scale is switched back.
      *
      * Only leaf criteria carry descriptors and the UI only offers leaf cells, so any other id is a programmer error.
      */

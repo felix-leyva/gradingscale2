@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -63,6 +64,7 @@ internal class EditRubricUIModelImpl(
     private val saver = RubricAutoSaver(scope, SAVE_DEBOUNCE_MILLIS, writer::write)
 
     private val scales: StateFlow<ImmutableList<GradeScale>?> = getAllGradeScales()
+        .onEach(::onScales)
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
 
     private val usageInputs: StateFlow<UsageInputs> = loadState
@@ -94,7 +96,7 @@ internal class EditRubricUIModelImpl(
         val context = EditContext(scales = scales.value ?: persistentListOf(), usage = usageInputs.value.usage)
         val result = EditRubricSessionReducer.reduce(loaded.session, command, context)
         loadState.value = loaded.copy(session = result.session)
-        result.effects.forEach { effect -> run(effect, loaded.rubricId) }
+        result.effects.forEach { effect -> run(effect, loaded.rubricId, scales.value) }
     }
 
     private fun load(rubricId: String) {
@@ -105,7 +107,16 @@ internal class EditRubricUIModelImpl(
             loadState.value = stored
                 ?.let { EditorLoad.Loaded(rubricId, EditRubricSession(RubricDraft.fromRubric(it))) }
                 ?: EditorLoad.Missing(rubricId)
+            scales.value?.let(::onScales)
         }
+    }
+
+    /** Saves with [emitted], because `scales` still has the list before it: there a deleted scale would look alive. */
+    private fun onScales(emitted: ImmutableList<GradeScale>) {
+        val loaded = loadState.value as? EditorLoad.Loaded ?: return
+        val result = EditRubricSessionReducer.reduceScales(loaded.session, emitted)
+        loadState.value = loaded.copy(session = result.session)
+        result.effects.forEach { effect -> run(effect, loaded.rubricId, emitted) }
     }
 
     private fun usageInputsOf(rubricId: String): Flow<UsageInputs> = combine(
@@ -114,9 +125,9 @@ internal class EditRubricUIModelImpl(
         ::UsageInputs,
     )
 
-    private fun run(effect: EditorEffect, rubricId: String) {
+    private fun run(effect: EditorEffect, rubricId: String, currentScales: ImmutableList<GradeScale>?) {
         when (effect) {
-            EditorEffect.Save -> currentDraft()?.let { saver.submit(EditorSaveMapping.rubricForSave(it, scales.value)) }
+            EditorEffect.Save -> currentDraft()?.let { saver.submit(EditorSaveMapping.rubricForSave(it, currentScales)) }
             EditorEffect.SaveNow -> scope.launch { saver.flush() }
             is EditorEffect.AnnounceScaleChange -> events.trySend(
                 EditRubricUIEvent.ScaleChanged(effect.gradeScaleName, effect.previousGradeScaleId, effect.outcome),

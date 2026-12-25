@@ -17,5 +17,8 @@ internal object EvaluationBlockerRule {
 
     /** Saved, so no draft, and nothing blocks it: one that a new evaluation can be created with from anywhere. */
     fun isUsable(rubric: Rubric, gradeScales: List<GradeScale>): Boolean =
-        !rubric.isDraft && of(RubricDraft.fromRubric(rubric), gradeScales.firstOrNull { it.id == rubric.gradeScaleId }) == null
+        !rubric.isDraft && blockerOf(RubricDraft.fromRubric(rubric), gradeScales) == null
+
+    private fun blockerOf(draft: RubricDraft, gradeScales: List<GradeScale>): EvaluationBlocker? =
+        of(draft, EditorScaleResolver.resolve(gradeScales, draft))
 }

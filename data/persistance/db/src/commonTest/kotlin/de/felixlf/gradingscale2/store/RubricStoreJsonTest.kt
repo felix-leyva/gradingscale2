@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.store
 
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -73,5 +75,17 @@ class RubricStoreJsonTest {
         assertFalse("students" in firstEvaluation)
         assertTrue("classId" in firstEvaluation && "roster" in firstEvaluation)
         assertTrue("\"schemaVersion\":2" in encoded)
+    }
+
+    /** The field is new and has a default value, so rubrics saved by an older version are read as they are. */
+    @Test
+    fun rubric_without_levels_of_a_deleted_scale_is_read_and_with_them_round_trips() {
+        val rubric = LegacyClassesFixture.rubric
+        val olderJson = storageJson.parseToJsonElement(rubricJson).jsonObject.filterKeys { it != "deletedScaleLevels" }
+        assertEquals(rubric, storageJson.decodeFromString(Rubric.serializer(), JsonObject(olderJson).toString()))
+
+        val withLevels = rubric.copy(deletedScaleLevels = persistentListOf(CustomLevel("g1", "1", 0.88), CustomLevel("g2", "2", 0.0)))
+        val encoded = storageJson.encodeToString(Rubric.serializer(), withLevels)
+        assertEquals(withLevels, storageJson.decodeFromString(Rubric.serializer(), encoded))
     }
 }

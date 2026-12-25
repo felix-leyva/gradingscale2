@@ -1,8 +1,10 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
 import de.felixlf.gradingscale2.RubricQueries
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Writes or deletes a whole rubric aggregate in a single transaction so readers never observe a rubric
@@ -59,18 +61,21 @@ internal class RubricSyncExecutor(
 
     private suspend fun replaceCustomLevels(rubric: Rubric) {
         rubricQueries.deleteCustomLevelsByRubricId(rubric.id)
-        val levelMode = rubric.levelMode
-        if (levelMode is LevelMode.Custom) {
-            levelMode.levels.forEachIndexed { index, level ->
-                rubricQueries.insertCustomLevel(
-                    rubric_id = rubric.id,
-                    id = level.id,
-                    name = level.name,
-                    start_percent = level.startPercent,
-                    position = index.toLong(),
-                )
-            }
+        storedLevels(rubric).forEachIndexed { index, level ->
+            rubricQueries.insertCustomLevel(
+                rubric_id = rubric.id,
+                id = level.id,
+                name = level.name,
+                start_percent = level.startPercent,
+                position = index.toLong(),
+            )
         }
+    }
+
+    /** One table for both, because a rubric never has both ([RubricDbMapper] tells them apart by the level mode). */
+    private fun storedLevels(rubric: Rubric): ImmutableList<CustomLevel> = when (val levelMode = rubric.levelMode) {
+        LevelMode.OnePerGrade -> rubric.deletedScaleLevels
+        is LevelMode.Custom -> levelMode.levels
     }
 
     private suspend fun insertDescriptors(rubric: Rubric) {

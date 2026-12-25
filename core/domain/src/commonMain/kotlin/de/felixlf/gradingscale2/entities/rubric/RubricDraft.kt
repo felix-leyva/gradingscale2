@@ -56,29 +56,21 @@ data class RubricDraft(
         copy(rubric = rubric.copy(name = name, subject = subject.takeUnless { it.isBlank() }))
 
     /**
-     * Switches the scale and carries descriptors over by level midpoint (DescriptorMapper.mergeMappedDescriptors)
-     * from [previousScale]'s active levels to the new ones; with no previous scale (first pick) nothing is mapped.
+     * Switches the scale and carries the descriptors over from [previousScale]'s active levels to the new ones
+     * (DescriptorMapper.mergeMappedDescriptors). The outcome says what happened to them, so the teacher can be told.
+     * [previousScale] is null when there was none (first pick) or when it was deleted. Then the rubric may have kept its
+     * levels (Rubric.deletedScaleLevels); without them the texts have no order any more and are gathered in one level.
      */
-    fun withGradeScale(gradeScale: GradeScale, previousScale: GradeScale?): RubricDraft {
-        val withScaleId = copy(rubric = rubric.copy(gradeScaleId = gradeScale.id))
-        if (previousScale == null) return withScaleId
-        return withScaleId.withRemappedDescriptors(
-            sourceLevels = activeLevels(previousScale),
-            targetLevels = activeLevels(gradeScale),
-        )
+    fun withGradeScale(gradeScale: GradeScale, previousScale: GradeScale?): ScaleChange {
+        val switched = copy(rubric = rubric.copy(gradeScaleId = gradeScale.id, deletedScaleLevels = persistentListOf()))
+        return when {
+            previousScale != null -> switched.withDescriptorsFrom(activeLevels(previousScale), gradeScale)
+            levels.resolvedMode(gradeScale) == LevelModeChoice.Custom -> ScaleChange(switched, ScaleChangeOutcome.LevelsUnchanged)
+            rubric.deletedScaleLevels.isNotEmpty() ->
+                switched.withDescriptorsFrom(Levels.forCustomLevels(rubric.deletedScaleLevels), gradeScale)
+            else -> switched.withGatheredDescriptors(gradeScale)
+        }
     }
-
-    /**
-     * [withGradeScale] plus what happened to the descriptors, so the editor can word its Undo snackbar ("copied" vs
-     * "are back"). The draft in the result equals withGradeScale(gradeScale, previousScale) exactly. [previousScale] is
-     * null when the stored scale was deleted: nothing can be remapped (its ranges are unknown), so descriptors on keys
-     * the new scale does not have are dropped at the next save, and the outcome only says whether texts for the new
-     * keys exist.
-     */
-    fun withGradeScaleChange(gradeScale: GradeScale, previousScale: GradeScale?): ScaleChange = ScaleChange(
-        draft = withGradeScale(gradeScale, previousScale),
-        outcome = ScaleChangeClassifier.classify(this, gradeScale, previousScale),
-    )
 
     /**
      * Stores [newLevels] and maps descriptors only when the active level keys change (mode switch, preset, add or
@@ -86,13 +78,8 @@ data class RubricDraft(
      * [previousScale] differs from [gradeScale] only when the scale was switched while its levels did not exist yet
      * (custom levels still to be suggested): [withGradeScale] had no target then, so the descriptors are mapped here.
      */
-    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale, previousScale: GradeScale = gradeScale): RubricDraft {
-        val updated = copy(levels = newLevels)
-        return updated.withRemappedDescriptors(
-            sourceLevels = activeLevels(previousScale),
-            targetLevels = updated.activeLevels(gradeScale),
-        )
-    }
+    fun withLevels(newLevels: LevelsDraft, gradeScale: GradeScale, previousScale: GradeScale = gradeScale): ScaleChange =
+        copy(levels = newLevels).withDescriptorsFrom(activeLevels(previousScale), gradeScale)
 
     /** Delegates to DescriptorEdits.applyTo, so wizard and editor persist identical lists. Leaf-only (require). */
     fun withDescriptorEdit(edit: DescriptorEdit): RubricDraft = copy(rubric = DescriptorEdits.applyTo(rubric, edit))
@@ -113,7 +100,8 @@ data class RubricDraft(
     /**
      * What is persisted: levelMode = levels.toLevelMode(scale) (falls back to the rubric's current mode while custom
      * levels are not materialised), gradeScaleId = [gradeScale].id, descriptors pruned to leaf × active level keys so
-     * the stored rubric equals what the wizard showed, isDraft as given.
+     * the stored rubric equals what the wizard showed, isDraft as given. The scale exists, so no levels of a deleted one
+     * are kept.
      */
     fun toRubricForSave(gradeScale: GradeScale, isDraft: Boolean): Rubric {
         val levelMode = levels.toLevelMode(gradeScale).getOrElse { rubric.levelMode }
@@ -125,17 +113,27 @@ data class RubricDraft(
                 .filter { it.criterionId in rubric.leafCriterionIds && it.levelKey in activeKeys }
                 .toPersistentList(),
             isDraft = isDraft,
+            deletedScaleLevels = persistentListOf(),
         )
     }
 
-    private fun withRemappedDescriptors(
-        sourceLevels: ImmutableList<RubricLevel>,
-        targetLevels: ImmutableList<RubricLevel>,
-    ): RubricDraft {
-        if (sourceLevels.map { it.key } == targetLevels.map { it.key }) return this
-        val merged = DescriptorMapper.mergeMappedDescriptors(rubric.descriptors, sourceLevels, targetLevels)
-        return copy(rubric = rubric.copy(descriptors = merged.toPersistentList()))
+    private fun withDescriptorsFrom(sourceLevels: ImmutableList<RubricLevel>, gradeScale: GradeScale): ScaleChange {
+        val targetLevels = activeLevels(gradeScale)
+        if (sourceLevels.map { it.key } == targetLevels.map { it.key }) return ScaleChange(this, ScaleChangeOutcome.LevelsUnchanged)
+        val merge = DescriptorMapper.mergeMappedDescriptors(rubric.descriptors, sourceLevels, targetLevels)
+        val outcome = ScaleChangeClassifier.classify(merge, sourceLevels, targetLevels, rubric.leafCriterionIds)
+        return ScaleChange(withDescriptors(merge), outcome)
     }
+
+    private fun withGatheredDescriptors(gradeScale: GradeScale): ScaleChange {
+        val targetLevels = activeLevels(gradeScale)
+        val merge = DescriptorGatherer.gather(rubric.descriptors, targetLevels)
+        val outcome = ScaleChangeClassifier.classifyGathered(merge, targetLevels, rubric.leafCriterionIds)
+        return ScaleChange(withDescriptors(merge), outcome)
+    }
+
+    private fun withDescriptors(merge: DescriptorMerge): RubricDraft =
+        copy(rubric = rubric.copy(descriptors = merge.descriptors.toPersistentList()))
 
     companion object {
         /** Blank id/name, no criteria, scale chosen later: the wizard's start state. */

@@ -100,11 +100,15 @@ class RubricDraftTest {
         val stale = descriptor("execution", "stale-key", "stale")
         val draft = draftWith(descriptors = listOf(stale) + texts)
 
-        val mapped = draft.withLevels(presetFour, grundschule)
+        val (mapped, outcome) = draft.withLevels(presetFour, grundschule)
 
         assertEquals(presetFour, mapped.levels)
         val customTexts = mapped.rubric.descriptors.filter { it.levelKey.startsWith("L") }.map { it.levelKey to it.text }
-        assertEquals(listOf("L1" to "grade 2", "L2" to "grade 4", "L3" to "grade 5", "L4" to "grade 6"), customTexts)
+        assertEquals(
+            listOf("L1" to "grade 1\n\ngrade 2", "L2" to "grade 3\n\ngrade 4", "L3" to "grade 5", "L4" to "grade 6"),
+            customTexts,
+        )
+        assertEquals(ScaleChangeOutcome.DescriptorsJoined(2), outcome)
         // The originals (and the unmapped distractor) stay so switching back restores them.
         assertEquals(listOf(stale) + texts, mapped.rubric.descriptors.take(7))
         assertEquals(11, mapped.rubric.descriptors.size)
@@ -116,8 +120,8 @@ class RubricDraftTest {
         val draft = draftWith(descriptors = texts)
 
         val roundTrip = draft
-            .withLevels(presetFour, grundschule)
-            .withLevels(presetFour.copy(modeChoice = LevelModeChoice.OnePerGrade), grundschule)
+            .withLevels(presetFour, grundschule).draft
+            .withLevels(presetFour.copy(modeChoice = LevelModeChoice.OnePerGrade), grundschule).draft
 
         val resolved = roundTrip.activeLevels(grundschule).map { level ->
             roundTrip.rubric.descriptors.first { it.criterionId == "execution" && it.levelKey == level.key }.text
@@ -133,7 +137,7 @@ class RubricDraftTest {
             suggestedForScaleId = null,
         )
 
-        val updated = draft.withLevels(renamed, grundschule)
+        val updated = draft.withLevels(renamed, grundschule).draft
 
         assertSame(draft.rubric.descriptors, updated.rubric.descriptors)
         assertEquals(renamed, updated.levels)
@@ -144,7 +148,7 @@ class RubricDraftTest {
         val unmaterialised = LevelsDraft(modeChoice = LevelModeChoice.Custom)
         val draft = draftWith(levels = unmaterialised, descriptors = listOf(descriptor("execution", "grundschule-2", "two")))
 
-        val updated = draft.withLevels(presetFour, grundschule)
+        val updated = draft.withLevels(presetFour, grundschule).draft
 
         assertEquals(draft.rubric.descriptors, updated.rubric.descriptors)
     }
@@ -153,14 +157,19 @@ class RubricDraftTest {
     @Test
     fun withLevels_previousScale_mapsFromItsLevels() {
         val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "grade ${index + 1}") }
-        val suggested = presetFour.copy(suggestedForScaleId = nds.id)
-        val switched = draftWith(descriptors = texts).withGradeScale(nds, previousScale = null)
+        val suggested = LevelsDraft().withSuggestion(kmk, labelName)
+        val switched = draftWith(descriptors = texts).withGradeScale(kmk, previousScale = grundschule)
+        assertEquals(ScaleChangeOutcome.NoDescriptors, switched.outcome, "nothing happened to them yet")
 
-        val mapped = switched.withLevels(suggested, nds, previousScale = grundschule)
+        val (mapped, outcome) = switched.draft.withLevels(suggested, kmk, previousScale = grundschule)
 
         val customTexts = mapped.rubric.descriptors.filter { it.levelKey.startsWith("L") }.map { it.levelKey to it.text }
-        assertEquals(listOf("L1" to "grade 2", "L2" to "grade 4", "L3" to "grade 5", "L4" to "grade 6"), customTexts)
-        assertEquals(texts, switched.withLevels(suggested, nds).rubric.descriptors)
+        assertEquals(
+            listOf("L1" to "grade 1\n\ngrade 2", "L2" to "grade 3", "L3" to "grade 4\n\ngrade 5", "L4" to "grade 6"),
+            customTexts,
+        )
+        assertEquals(ScaleChangeOutcome.DescriptorsJoined(2), outcome)
+        assertEquals(texts, switched.draft.withLevels(suggested, kmk).draft.rubric.descriptors)
     }
 
     // endregion
@@ -172,7 +181,7 @@ class RubricDraftTest {
         val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "text ${index + 1}") }
         val draft = draftWith(descriptors = texts)
 
-        val switched = draft.withGradeScale(nds, previousScale = grundschule)
+        val switched = draft.withGradeScale(nds, previousScale = grundschule).draft
 
         assertEquals(nds.id, switched.rubric.gradeScaleId)
         val ndsTexts = ndsKeys.map { key -> switched.rubric.descriptors.first { it.levelKey == key }.text }
@@ -180,14 +189,30 @@ class RubricDraftTest {
     }
 
     @Test
-    fun withGradeScale_withoutPreviousScale_onlySetsTheId() {
-        val draft = draftWith(descriptors = listOf(descriptor("execution", "grundschule-1", "one")))
+    fun withGradeScale_firstPick_onlySetsTheId() {
+        listOf(nds, kmk).forEach { scale ->
+            val draft = draftWith()
 
-        val switched = draft.withGradeScale(nds, previousScale = null)
+            val (switched, outcome) = draft.withGradeScale(scale, previousScale = null)
+
+            assertEquals(draft.copy(rubric = draft.rubric.copy(gradeScaleId = scale.id)), switched)
+            val expected = if (scale == nds) ScaleChangeOutcome.NoDescriptors else ScaleChangeOutcome.LevelsUnchanged
+            assertEquals(expected, outcome)
+        }
+    }
+
+    /** The wizard could not keep its scale, and it was deleted: the order of the old grades is unknown. */
+    @Test
+    fun withGradeScale_withoutPreviousScale_gathersTheTexts() {
+        val texts = listOf(descriptor("execution", "grundschule-1", "one"), descriptor("execution", "grundschule-4", "four"))
+        val draft = draftWith(descriptors = texts)
+
+        val (switched, outcome) = draft.withGradeScale(nds, previousScale = null)
 
         assertEquals("nds", switched.rubric.gradeScaleId)
-        assertEquals(draft.rubric.descriptors, switched.rubric.descriptors)
+        assertEquals(texts + descriptor("execution", "nds-1", "one\n\nfour"), switched.rubric.descriptors)
         assertEquals(draft.levels, switched.levels)
+        assertEquals(ScaleChangeOutcome.DescriptorsGathered("1"), outcome)
     }
 
     @Test
@@ -195,7 +220,7 @@ class RubricDraftTest {
         val edited = presetFour.copy(suggestedForScaleId = null)
         val draft = draftWith(levels = edited, descriptors = listOf(descriptor("execution", "L1", "top")))
 
-        val switched = draft.withGradeScale(nds, previousScale = grundschule)
+        val switched = draft.withGradeScale(nds, previousScale = grundschule).draft
 
         assertSame(draft.rubric.descriptors, switched.rubric.descriptors)
         assertEquals("nds", switched.rubric.gradeScaleId)
@@ -206,11 +231,109 @@ class RubricDraftTest {
         val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, if (index == 4) "" else "t$index") }
         val draft = draftWith(descriptors = texts)
 
-        val back = draft.withGradeScale(nds, grundschule).withGradeScale(grundschule, nds)
+        val back = draft.withGradeScale(nds, grundschule).draft.withGradeScale(grundschule, nds).draft
 
         val grundschuleTexts = gradeKeys.map { key -> back.rubric.descriptors.first { it.levelKey == key }.text }
         assertEquals(texts.map { it.text }, grundschuleTexts)
         assertEquals(texts, back.rubric.descriptors.filter { it.levelKey in gradeKeys })
+    }
+
+    /** Look at another scale, go back, write more, look again: the new text must be there. */
+    @Test
+    fun withGradeScale_untouchedCopies_followTheCurrentTexts() {
+        val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "t${index + 1}") }
+        val back = draftWith(descriptors = texts).withGradeScale(nds, grundschule).draft.withGradeScale(grundschule, nds).draft
+        assertEquals(texts, back.rubric.descriptors)
+
+        val again = back.withDescriptorEdit(DescriptorEdit("execution", "grundschule-2", "new")).withGradeScale(nds, grundschule).draft
+
+        assertEquals("new", again.rubric.descriptors.single { it.levelKey == "nds-2" }.text)
+    }
+
+    @Test
+    fun withGradeScale_editedCopies_areKept() {
+        val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "t${index + 1}") } +
+            descriptor("range", "grundschule-1", "range")
+        listOf("edited", "").forEach { edit ->
+            val onNds = draftWith(descriptors = texts).withGradeScale(nds, grundschule).draft
+                .withDescriptorEdit(DescriptorEdit("execution", "nds-3", edit))
+            val again = onNds.withGradeScale(grundschule, nds).draft
+                .withDescriptorEdit(DescriptorEdit("execution", "grundschule-2", "new"))
+                .withDescriptorEdit(DescriptorEdit("range", "grundschule-1", "new range"))
+                .withGradeScale(nds, grundschule).draft
+
+            val byCell = again.rubric.descriptors.associate { DescriptorCell(it.criterionId, it.levelKey) to it.text }
+            assertEquals(listOf("t1", "t2", edit, "t4", "t5", "t6"), ndsKeys.map { byCell[DescriptorCell("execution", it)] })
+            assertEquals("new range", byCell[DescriptorCell("range", "nds-1")], "another criterion that nobody edited")
+        }
+    }
+
+    /** Typed and deleted on A, written on B, back to A: the criterion must not be empty there. */
+    @Test
+    fun withGradeScale_cellTypedAndCleared_getsTheTextsOfTheOtherScale() {
+        val cleared = draftWith()
+            .withDescriptorEdit(DescriptorEdit("execution", "grundschule-1", "typed"))
+            .withDescriptorEdit(DescriptorEdit("execution", "grundschule-1", ""))
+        val onNds = cleared.withGradeScale(nds, grundschule).draft.withDescriptorEdit(DescriptorEdit("execution", "nds-1", "Top"))
+
+        val back = onNds.withGradeScale(grundschule, nds)
+
+        assertEquals(ScaleChangeOutcome.DescriptorsCopied, back.outcome)
+        val saved = back.draft.toRubricForSave(grundschule, isDraft = false)
+        assertEquals(listOf(descriptor("execution", "grundschule-1", "Top")), saved.descriptors)
+    }
+
+    /** From 4 levels to the 1, 2 or 3 that a small scale allows, and back. */
+    @Test
+    fun withLevels_suggestionOfAScaleWithFewGrades_losesNothing() {
+        val custom = LevelsDraft(modeChoice = LevelModeChoice.Custom)
+        val texts = (1..4).map { descriptor("execution", "L$it", "text $it") }
+        val start = draftWith(levels = custom.withSuggestion(kmk, labelName), descriptors = texts)
+        listOf(1, 2, 3).forEach { gradeCount ->
+            val small = ShippedScaleFixtures.scaleWithGrades(gradeCount)
+            val picked = start.withGradeScale(small, previousScale = kmk).draft
+
+            val change = picked.withLevels(picked.levels.withSuggestion(small, labelName), small, previousScale = kmk)
+
+            assertEquals(ScaleChangeOutcome.DescriptorsJoined(4 - gradeCount), change.outcome, "$gradeCount grades")
+            val saved = change.draft.toRubricForSave(small, isDraft = false).descriptors
+            assertEquals(gradeCount, saved.size)
+            assertEquals(texts.map { it.text }, saved.flatMap { it.text.split("\n\n") }, "$gradeCount grades")
+
+            val pickedBack = change.draft.withGradeScale(kmk, previousScale = small).draft
+            val back = pickedBack.withLevels(pickedBack.levels.withSuggestion(kmk, labelName), kmk, previousScale = small)
+            assertEquals(ScaleChangeOutcome.DescriptorsRestored, back.outcome)
+            assertEquals(texts, back.draft.toRubricForSave(kmk, isDraft = false).descriptors)
+        }
+    }
+
+    /** Known limit: the copies on Niedersachsen were left for KMK, where nothing compared them. */
+    @Test
+    fun withGradeScale_untouchedCopiesLeftForAThirdScale_areNotRenewed() {
+        val onePerGrade = LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade)
+        val texts = gradeKeys.mapIndexed { index, key -> descriptor("execution", key, "t${index + 1}") }
+        val again = draftWith(descriptors = texts, levels = onePerGrade)
+            .withGradeScale(nds, grundschule).draft
+            .withGradeScale(kmk, nds).draft
+            .withGradeScale(grundschule, kmk).draft
+            .withDescriptorEdit(DescriptorEdit("execution", "grundschule-2", "new"))
+            .withGradeScale(nds, grundschule).draft
+
+        assertEquals("t2", again.rubric.descriptors.single { it.levelKey == "nds-2" }.text)
+    }
+
+    /** Most levels stay, so their entries are the texts on the screen and no copies. */
+    @Test
+    fun withLevels_addedOrRemovedLevel_removesNothing() {
+        val edited = presetFour.copy(suggestedForScaleId = null)
+        val texts = (1..4).map { descriptor("execution", "L$it", "text $it") }
+        val levels = edited.customLevels!!
+        val added = levels.addingAt(1, levels[0].copy(id = "new", startPercent = 0.85))
+        listOf(added, levels.removingAt(2)).forEach { changed ->
+            val updated = draftWith(levels = edited, descriptors = texts).withLevels(edited.copy(customLevels = changed), grundschule)
+
+            assertEquals(texts, updated.draft.rubric.descriptors)
+        }
     }
 
     // endregion
@@ -370,6 +493,13 @@ class RubricDraftTest {
             ),
             saved,
         )
+    }
+
+    @Test
+    fun toRubricForSave_scaleExists_dropsTheCopyOfADeletedOne() {
+        val draft = draftWith().let { it.copy(rubric = it.rubric.copy(deletedScaleLevels = Levels.copyOf(nds))) }
+
+        assertTrue(draft.toRubricForSave(grundschule, isDraft = false).deletedScaleLevels.isEmpty())
     }
 
     @Test

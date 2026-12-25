@@ -744,4 +744,35 @@ class LevelsTest {
         val emptyScale = GradeScale(id = "e", gradeScaleName = "E", totalPoints = 10.0, grades = persistentListOf())
         assertTrue(Levels.preset(emptyScale, LevelPreset.FOUR) { it.name }.isEmpty())
     }
+
+    /** Same ids only for the same number of levels, whichever preset they come from. */
+    @Test
+    fun preset_idsNameTheRealNumberOfLevels() {
+        fun ids(gradeCount: Int, preset: LevelPreset) =
+            Levels.preset(ShippedScaleFixtures.scaleWithGrades(gradeCount), preset) { it.name }.map { it.id }
+
+        LevelPreset.entries.forEach { preset ->
+            assertEquals(listOf("L1-1"), ids(1, preset))
+            assertEquals(listOf("L1-2", "L2-2"), ids(2, preset))
+            assertEquals(listOf("L1-3", "L2-3", "L3-3"), ids(3, preset))
+        }
+        assertEquals(listOf("L1-3", "L2-3", "L3-3"), ids(4, LevelPreset.THREE))
+        listOf(LevelPreset.FOUR, LevelPreset.FIVE).forEach { assertEquals(listOf("L1", "L2", "L3", "L4"), ids(4, it)) }
+        assertEquals(listOf("L1", "L2", "L3", "L4"), ids(5, LevelPreset.FOUR))
+        assertEquals(listOf("L1-5", "L2-5", "L3-5", "L4-5", "L5-5"), ids(5, LevelPreset.FIVE))
+    }
+
+    /** The copy of a deleted scale stands for it: same keys, names and ranges, but no grades. */
+    @Test
+    fun copyOf_givesTheSameLevelsAsTheScale() {
+        listOf(ShippedScaleFixtures.grundschule, ShippedScaleFixtures.nds, ShippedScaleFixtures.kmk).forEach { scale ->
+            val original = Levels.forGradeScale(scale)
+            val copy = Levels.forCustomLevels(Levels.copyOf(scale))
+
+            assertEquals(original.map { it.key }, copy.map { it.key })
+            assertEquals(original.map { it.name }, copy.map { it.name })
+            assertEquals(original.map { it.startPercent }, copy.map { it.startPercent })
+        }
+        assertTrue(Levels.copyOf(ShippedScaleFixtures.grundschule.copy(grades = persistentListOf())).isEmpty())
+    }
 }

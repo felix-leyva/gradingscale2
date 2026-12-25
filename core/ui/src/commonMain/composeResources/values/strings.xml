@@ -314,6 +314,11 @@
     <string name="rubric_wizard_descriptors_help_desktop_level">One row per criterion, one column per level. Click a cell to write or change its descriptor. These are the texts you pick when grading; empty ones are fine, grading then shows the level’s name.</string>
     <string name="rubric_wizard_descriptors_help_desktop_list_grade">Click a criterion to write what each grade means for it. Empty ones are fine: grading then shows the scale’s name.</string>
     <string name="rubric_wizard_descriptors_help_desktop_list_level">Click a criterion to write what each level means for it. Empty ones are fine: grading then shows the level’s name.</string>
+    <plurals name="rubric_wizard_descriptors_joined">
+        <item quantity="one">%1$d descriptor had no level of its own and was joined with another one. Check it in step 4.</item>
+        <item quantity="other">%1$d descriptors had no level of their own and were joined with others. Check them in step 4.</item>
+    </plurals>
+    <string name="rubric_wizard_descriptors_restored">Descriptors you wrote earlier for these levels are back.</string>
     <string name="rubric_wizard_review_title">Review</string>
     <string name="rubric_wizard_review_subject_line">%1$s · %2$s</string>
     <string name="rubric_wizard_review_structure">%1$s · %2$s</string>
@@ -403,7 +408,12 @@
     <string name="rubric_editor_scale_deleted_locked">The grading scale of this rubric was deleted, and grades already use it. To use another scale, duplicate the rubric.</string>
     <string name="rubric_editor_scale_changed">Scale is now %1$s.</string>
     <string name="rubric_editor_scale_changed_copied">Scale is now %1$s. Each descriptor was copied to the grades it covers. Check them.</string>
-    <string name="rubric_editor_scale_changed_restored">Scale is now %1$s. Your descriptors for it are back.</string>
+    <string name="rubric_editor_scale_changed_restored">Scale is now %1$s. Descriptors you wrote earlier for it are back.</string>
+    <plurals name="rubric_editor_scale_changed_joined">
+        <item quantity="one">Scale is now %2$s. %1$d descriptor had no grade of its own and was joined with another one. Check it.</item>
+        <item quantity="other">Scale is now %2$s. %1$d descriptors had no grade of their own and were joined with others. Check them.</item>
+    </plurals>
+    <string name="rubric_editor_scale_changed_gathered">The order of the old grades is unknown. All texts of a criterion are now in “%1$s”.</string>
     <string name="rubric_editor_delete_title">Delete “%1$s”?</string>
     <plurals name="rubric_editor_delete_body_main">
         <item quantity="one">Its %1$d sub-criterion and the grades already given for it are deleted for %2$s in %3$s. Their final grades are recalculated.</item>

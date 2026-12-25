@@ -101,15 +101,14 @@ private fun CreateRubricNavEntry(appNavController: AppNavController) {
 }
 
 /**
- * The editor renders the app's single snackbar host inside its own Scaffold (above its footer), so this entry shows
- * none. onOpenRubric and onStartGrading answer async UIModel events (Duplicate finished, the new evaluation is stored),
+ * onOpenRubric and onStartGrading answer async UIModel events (Duplicate finished, the new evaluation is stored),
  * not taps: no resumed guard. A class without students has nobody to grade, so its evaluation opens instead.
  */
 @Composable
 private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavController) {
     val editRubricEntry = koinInject<EditRubricScreenEntry>()
     val newClassWindow = koinInject<NewClassWindowEntry>()
-    EditingScaffold(snackbarHost = {}) {
+    EditingScaffold {
         editRubricEntry(
             route.rubricId,
             Modifier.padding(it),

@@ -1,30 +1,55 @@
 package de.felixlf.gradingscale2.entities.rubric
 
-import de.felixlf.gradingscale2.entities.models.GradeScale
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Decides [ScaleChangeOutcome] on the draft *before* the switch, with the same merge RubricDraft.withGradeScale runs
- * (DescriptorMapper.mergeMappedDescriptors), so the outcome always describes the draft the editor ends up with.
- * A mix of restored and copied criteria counts as copied, because "check them" is the safer message.
+ * Decides [ScaleChangeOutcome] from the merge that made the new draft, so the outcome always describes that draft. Only
+ * leaf criteria count, because no other text is shown. In a mix restored comes first: only there a text goes out of sight,
+ * the one that was written on the levels that are left. Joined and copied texts are all still on the screen.
  */
 internal object ScaleChangeClassifier {
-    fun classify(draft: RubricDraft, gradeScale: GradeScale, previousScale: GradeScale?): ScaleChangeOutcome {
-        if (draft.levels.modeChoice == LevelModeChoice.Custom) return ScaleChangeOutcome.LevelsUnchanged
-        val targetLevels = draft.activeLevels(gradeScale)
-        val targetKeys = targetLevels.map { it.key }.toSet()
-        if (previousScale == null) return restoredOrNone(draft, targetKeys)
-        val sourceLevels = draft.activeLevels(previousScale)
-        if (sourceLevels.map { it.key } == targetLevels.map { it.key }) return ScaleChangeOutcome.LevelsUnchanged
-        val descriptors = draft.rubric.descriptors
-        val merged = DescriptorMapper.mergeMappedDescriptors(descriptors, sourceLevels, targetLevels)
-        return if (merged.size > descriptors.size) ScaleChangeOutcome.DescriptorsCopied else restoredOrNone(draft, targetKeys)
+    /** [sourceLevels] is empty when the old levels are not known or did not exist yet. */
+    fun classify(
+        merge: DescriptorMerge,
+        sourceLevels: ImmutableList<RubricLevel>,
+        targetLevels: ImmutableList<RubricLevel>,
+        leafIds: ImmutableSet<String>,
+    ): ScaleChangeOutcome {
+        val leafJoinedCounts = merge.joinedCounts.filterKeys { it in leafIds }.values
+        val joinedCount = leafJoinedCounts.sum()
+        return when {
+            hasEarlierTextOnNewKey(merge, sourceLevels, targetLevels, leafIds) -> ScaleChangeOutcome.DescriptorsRestored
+            joinedCount > 0 -> ScaleChangeOutcome.DescriptorsJoined(joinedCount)
+            leafJoinedCounts.isNotEmpty() -> ScaleChangeOutcome.DescriptorsCopied
+            else -> ScaleChangeOutcome.NoDescriptors
+        }
     }
 
-    private fun restoredOrNone(draft: RubricDraft, targetKeys: Set<String>): ScaleChangeOutcome {
-        val leafIds = draft.rubric.leafCriterionIds
-        val hasWrittenTargetText = draft.rubric.descriptors.any {
-            it.text.isNotBlank() && it.levelKey in targetKeys && it.criterionId in leafIds
-        }
-        return if (hasWrittenTargetText) ScaleChangeOutcome.DescriptorsRestored else ScaleChangeOutcome.NoDescriptors
+    /** For a merge of [DescriptorGatherer], which puts every text into the best, so the first, of the [targetLevels]. */
+    fun classifyGathered(
+        merge: DescriptorMerge,
+        targetLevels: ImmutableList<RubricLevel>,
+        leafIds: ImmutableSet<String>,
+    ): ScaleChangeOutcome = if (merge.joinedCounts.keys.any { it in leafIds }) {
+        ScaleChangeOutcome.DescriptorsGathered(targetLevels.first().name)
+    } else {
+        classify(merge, sourceLevels = persistentListOf(), targetLevels, leafIds)
+    }
+
+    /**
+     * Not the texts that this merge just wrote. Texts on a key that both sides have never went away (a level was added or
+     * removed), so they are not "back" either.
+     */
+    private fun hasEarlierTextOnNewKey(
+        merge: DescriptorMerge,
+        sourceLevels: ImmutableList<RubricLevel>,
+        targetLevels: ImmutableList<RubricLevel>,
+        leafIds: ImmutableSet<String>,
+    ): Boolean {
+        val newKeys = targetLevels.map { it.key }.toSet() - sourceLevels.map { it.key }.toSet()
+        val unmappedLeafIds = leafIds - merge.joinedCounts.keys
+        return merge.descriptors.any { it.text.isNotBlank() && it.levelKey in newKeys && it.criterionId in unmappedLeafIds }
     }
 }

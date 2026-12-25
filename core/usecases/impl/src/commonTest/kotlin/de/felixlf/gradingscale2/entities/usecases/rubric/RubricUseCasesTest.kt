@@ -4,6 +4,8 @@ import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
@@ -23,6 +25,7 @@ import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdits
+import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
@@ -210,6 +213,26 @@ class RubricUseCasesTest {
         assertEquals("Project Rubric", dupOne.name)
         assertFalse(dupOne.isDraft)
         assertEquals("grade-uuid-1", dupOne.descriptors.single().levelKey)
+
+        // The copy of a deleted scale goes with it, so the duplicate can still carry its texts to another scale
+        val deletedLevels = persistentListOf(CustomLevel("grade-uuid-1", "1", 0.5), CustomLevel("grade-uuid-2", "2", 0.0))
+        assertTrue(harness.upsertRubric(onePerGradeSource.copy(deletedScaleLevels = deletedLevels)).isSome())
+        val dupOfDeleted = assertNotNull(harness.duplicateRubric("src-one").getOrNull())
+        assertEquals(deletedLevels, dupOfDeleted.deletedScaleLevels)
+        val newScale = GradeScale(
+            id = "new",
+            gradeScaleName = "New",
+            totalPoints = 10.0,
+            grades = persistentListOf(
+                Grade(namedGrade = "A", percentage = 0.5, idOfGradeScale = "new", nameOfScale = "New", uuid = "new-a"),
+                Grade(namedGrade = "B", percentage = 0.0, idOfGradeScale = "new", nameOfScale = "New", uuid = "new-b"),
+            ),
+        )
+        val onNewScale = RubricDraft.fromRubric(dupOfDeleted).withGradeScale(newScale, previousScale = null).draft
+        assertEquals(
+            listOf("new-a" to "Top"),
+            onNewScale.toRubricForSave(newScale, isDraft = false).descriptors.map { it.levelKey to it.text },
+        )
 
         // Empty custom levels round-trip
         val emptyCustom =

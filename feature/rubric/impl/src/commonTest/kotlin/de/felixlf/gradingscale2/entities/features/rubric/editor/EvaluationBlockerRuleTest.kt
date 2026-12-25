@@ -5,6 +5,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubricOnKmk
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withNewGradeIds
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
@@ -38,15 +40,19 @@ class EvaluationBlockerRuleTest {
     @Test
     fun isUsable_needsItsOwnScaleAndLevelsAndNoDraft() {
         val kmkLast = scales.filter { it.id != kmk.id } + kmk
-        assertTrue(EvaluationBlockerRule.isUsable(storedRubric(gradeScaleId = kmk.id), kmkLast))
-        assertFalse(EvaluationBlockerRule.isUsable(storedRubric(gradeScaleId = kmk.id), kmkLast.dropLast(1)))
+        assertTrue(EvaluationBlockerRule.isUsable(storedRubricOnKmk(), kmkLast))
+        assertFalse(EvaluationBlockerRule.isUsable(storedRubricOnKmk(), kmkLast.dropLast(1)))
         assertFalse(EvaluationBlockerRule.isUsable(storedRubric(gradeScaleId = "deleted"), scales))
         assertFalse(EvaluationBlockerRule.isUsable(noLevels, scales))
         assertFalse(EvaluationBlockerRule.isUsable(storedRubric(isDraft = true), scales))
         assertFalse(EvaluationBlockerRule.isUsable(storedRubric(), emptyList()))
 
         val brokenKmk = scales.map { if (it.id == kmk.id) it.copy(grades = persistentListOf()) else it }
-        assertFalse(EvaluationBlockerRule.isUsable(storedRubric(gradeScaleId = kmk.id), brokenKmk))
+        assertFalse(EvaluationBlockerRule.isUsable(storedRubricOnKmk(), brokenKmk))
         assertTrue(EvaluationBlockerRule.isUsable(storedRubric(), brokenKmk))
+
+        val recreated = scales.map { it.withNewGradeIds() }
+        assertFalse(EvaluationBlockerRule.isUsable(storedRubric(), recreated), "its scale was deleted, this one has other grades")
+        assertTrue(EvaluationBlockerRule.isUsable(storedRubric(levelMode = LevelMode.Custom(customLevels)), recreated))
     }
 }

@@ -11,6 +11,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_students
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_copied
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_gathered
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_joined
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_restored
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_add
@@ -26,6 +28,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
 import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -109,6 +112,10 @@ internal fun copyNameOf(name: String): String = name.trim().takeIf { it.isNotEmp
 internal suspend fun scaleChangedMessage(gradeScaleName: String, outcome: ScaleChangeOutcome): String = when (outcome) {
     ScaleChangeOutcome.DescriptorsCopied -> getString(Res.string.rubric_editor_scale_changed_copied, gradeScaleName)
     ScaleChangeOutcome.DescriptorsRestored -> getString(Res.string.rubric_editor_scale_changed_restored, gradeScaleName)
+    is ScaleChangeOutcome.DescriptorsJoined ->
+        getPluralString(Res.plurals.rubric_editor_scale_changed_joined, outcome.joinedCount, outcome.joinedCount, gradeScaleName)
+    is ScaleChangeOutcome.DescriptorsGathered ->
+        getString(Res.string.rubric_editor_scale_changed_gathered, outcome.levelName)
     ScaleChangeOutcome.LevelsUnchanged,
     ScaleChangeOutcome.NoDescriptors,
     -> getString(Res.string.rubric_editor_scale_changed, gradeScaleName)

@@ -2,7 +2,10 @@ package de.felixlf.gradingscale2.features.rubric.wizard
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_wizard_scale_sheet_subtitle
@@ -19,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateless wizard: phone or desktop scaffold plus the leave sheet / dialog, the phone scale sheet and the pie
- * overlay. The weights modal needs Koin and is hosted by [CreateRubricScreen].
+ * overlay. The weights modal needs Koin and is hosted by [CreateRubricScreen]. [snackbarHostState] is the app's single one.
  */
 @Composable
 internal fun CreateRubricContent(
@@ -31,21 +34,27 @@ internal fun CreateRubricContent(
     modifier: Modifier = Modifier,
     focusRequest: DescriptorCell? = null,
     onFocusRequestHandled: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val isDesktop = layout == CriteriaTreeLayout.Desktop
     Box(modifier = modifier.fillMaxSize()) {
         val body: @Composable (Modifier, Boolean) -> Unit = { bodyModifier, hasAside ->
-            WizardStepBody(
-                uiState = uiState,
-                layout = layout,
-                hasAside = hasAside,
-                overlay = overlay,
-                onCommand = onCommand,
-                onOverlayChange = onOverlayChange,
-                modifier = bodyModifier,
-                focusRequest = focusRequest,
-                onFocusRequestHandled = onFocusRequestHandled,
-            )
+            Box(modifier = Modifier.fillMaxSize()) {
+                WizardStepBody(
+                    uiState = uiState,
+                    layout = layout,
+                    hasAside = hasAside,
+                    overlay = overlay,
+                    onCommand = onCommand,
+                    onOverlayChange = onOverlayChange,
+                    snackbarHostState = snackbarHostState,
+                    // The desktop's slot has a fixed size, which the Box does not pass on.
+                    modifier = if (isDesktop) bodyModifier.fillMaxSize() else bodyModifier,
+                    focusRequest = focusRequest,
+                    onFocusRequestHandled = onFocusRequestHandled,
+                )
+                WizardSnackbarHost(layout, snackbarHostState, Modifier.align(Alignment.BottomStart))
+            }
         }
         if (isDesktop) {
             DesktopWizardScaffold(uiState = uiState, onCommand = onCommand, body = body)

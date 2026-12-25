@@ -6,13 +6,18 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.inUse
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.nds
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.session
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubricOnKmk
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withNewGradeIds
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withoutGrammar
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
+import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -55,7 +60,7 @@ class EditRubricSessionReducerTest {
             ),
             result.effects,
         )
-        assertEquals(session().draft.withGradeScaleChange(kmk, grundschule).draft, result.session.draft)
+        assertEquals(session().draft.withGradeScale(kmk, grundschule).draft, result.session.draft)
     }
 
     @Test
@@ -102,7 +107,132 @@ class EditRubricSessionReducerTest {
         assertEquals(kmk.id, result.session.draft.rubric.gradeScaleId)
         val announce = result.effects[1] as EditorEffect.AnnounceScaleChange
         assertEquals(null, announce.previousGradeScaleId)
-        assertEquals(ScaleChangeOutcome.NoDescriptors, announce.outcome)
+        assertEquals(ScaleChangeOutcome.DescriptorsGathered(kmk.grades.first().namedGrade), announce.outcome)
+    }
+
+    /** 16 grades to 6: ten texts have no grade of their own, in each of the 6 leaves. */
+    @Test
+    fun reducer_scaleWithFewerGrades_joinsAndUndoBringsBackEveryText() {
+        val start = session(storedRubricOnKmk())
+        val joined = reducer.reduce(start, EditRubricCommand.SelectGradeScale(grundschule.id), context())
+        val announce = joined.effects[1] as EditorEffect.AnnounceScaleChange
+        assertEquals(kmk.id, announce.previousGradeScaleId)
+        assertEquals(ScaleChangeOutcome.DescriptorsJoined(60), announce.outcome)
+        val texts = joined.session.draft.toRubricForSave(grundschule, isDraft = false).descriptors.filter { it.criterionId == "exec" }
+        assertEquals("exec 15 (1+)\n\nexec 14 (1)", texts.first().text)
+
+        val undone = reducer.reduce(joined.session, EditRubricCommand.UndoScaleChange(kmk.id), context())
+        assertEquals(start.draft, undone.session.draft)
+    }
+
+    /** Execution was edited on Grundschule, so its texts there come back. The other five criteria are joined again. */
+    @Test
+    fun reducer_oneCriterionIsBackAndOthersAreJoined_announcesThatTheTextsAreBack() {
+        val edit = DescriptorEdit(criterionId = "exec", levelKey = "grundschule-1", text = "edited")
+        val start = session(storedRubricOnKmk())
+        val edited = listOf(EditRubricCommand.SelectGradeScale(grundschule.id), EditRubricCommand.EditDescriptor(edit))
+            .fold(start) { session, command -> reducer.reduce(session, command, context()).session }
+        val back = reducer.reduce(edited, EditRubricCommand.SelectGradeScale(kmk.id), context()).session
+
+        val again = reducer.reduce(back, EditRubricCommand.SelectGradeScale(grundschule.id), context())
+
+        assertEquals(ScaleChangeOutcome.DescriptorsRestored, (again.effects[1] as EditorEffect.AnnounceScaleChange).outcome)
+        val firstTexts = again.session.draft.rubric.descriptors
+            .filter { it.levelKey == "grundschule-1" }
+            .associate { it.criterionId to it.text }
+        assertEquals("edited", firstTexts["exec"])
+        assertEquals("range 15 (1+)\n\nrange 14 (1)", firstTexts["range"])
+    }
+
+    private fun withoutScale(id: String) = scales.filter { it.id != id }.toImmutableList()
+
+    @Test
+    fun reduceScales_scaleDeletedWhileOpen_keepsItsLevelsAndSavesOnce() {
+        val seen = reducer.reduceScales(session(), scales)
+        assertEquals(session().copy(lastScale = grundschule), seen.session)
+        assertTrue(seen.effects.isEmpty())
+
+        val deleted = reducer.reduceScales(seen.session, withoutScale(grundschule.id))
+        assertEquals(storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule)), deleted.session.draft.rubric)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.Save), deleted.effects)
+
+        val again = reducer.reduceScales(deleted.session, withoutScale(grundschule.id))
+        assertSame(deleted.session, again.session)
+        assertTrue(again.effects.isEmpty())
+
+        val onNds = reducer.reduce(
+            deleted.session,
+            EditRubricCommand.SelectGradeScale(nds.id),
+            context(scales = withoutScale(grundschule.id)),
+        )
+        assertEquals(session().draft.withGradeScale(nds, grundschule).draft, onNds.session.draft)
+        assertEquals(EditorEffect.AnnounceScaleChange(nds.gradeScaleName, null, ScaleChangeOutcome.DescriptorsCopied), onNds.effects[1])
+    }
+
+    @Test
+    fun reduceScales_usesTheLastLiveState() {
+        val changed = grundschule.copy(grades = grundschule.grades.replacingAt(1, grundschule.grades[1].copy(percentage = 0.75)))
+        val seen = listOf(scales, scales.map { if (it.id == changed.id) changed else it }.toImmutableList())
+            .fold(session()) { session, emitted -> reducer.reduceScales(session, emitted).session }
+
+        val deleted = reducer.reduceScales(seen, withoutScale(grundschule.id))
+
+        assertEquals(Levels.copyOf(changed), deleted.session.draft.rubric.deletedScaleLevels)
+    }
+
+    @Test
+    fun reduceScales_deletedBeforeItWasSeenOrCustomLevelsOrCopyThere_fillsNothing() {
+        val copy = Levels.copyOf(nds)
+        listOf(
+            session(),
+            session().copy(lastScale = nds),
+            session(storedRubric(levelMode = LevelMode.Custom(customLevels))).copy(lastScale = grundschule),
+            session(storedRubric().copy(deletedScaleLevels = copy)).copy(lastScale = grundschule),
+        ).forEach { start ->
+            val result = reducer.reduceScales(start, withoutScale(grundschule.id))
+            assertSame(start, result.session)
+            assertTrue(result.effects.isEmpty())
+        }
+    }
+
+    /** The scales are emitted later than the change, so the deletion of the new one must not find the old one. */
+    @Test
+    fun reducer_scaleChangedThenTheNewOneDeleted_keepsTheLevelsOfTheNewOne() {
+        val seen = reducer.reduceScales(session(), scales).session
+        val onNds = reducer.reduce(seen, EditRubricCommand.SelectGradeScale(nds.id), context()).session
+
+        val deleted = reducer.reduceScales(onNds, withoutScale(nds.id))
+
+        assertEquals(Levels.copyOf(nds), deleted.session.draft.rubric.deletedScaleLevels)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.Save), deleted.effects)
+    }
+
+    /** All scales were deleted and the shipped ones came back with their ids: choosing "the same one" is a change. */
+    @Test
+    fun reducer_recreatedScale_canBeChosenAndIsLiveThen() {
+        val recreated = scales.map { it.withNewGradeIds() }.toImmutableList()
+        val seen = reducer.reduceScales(session(), scales).session
+        val deleted = reducer.reduceScales(seen, recreated)
+        assertEquals(Levels.copyOf(grundschule), deleted.session.draft.rubric.deletedScaleLevels)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.Save), deleted.effects)
+
+        val chosen = reducer.reduce(deleted.session, EditRubricCommand.SelectGradeScale(grundschule.id), context(scales = recreated))
+        assertEquals(
+            EditorEffect.AnnounceScaleChange(grundschule.gradeScaleName, null, ScaleChangeOutcome.DescriptorsCopied),
+            chosen.effects[1],
+        )
+        assertEquals(
+            (1..6).map { "new-grundschule-$it" to "exec $it" },
+            chosen.session.draft.toRubricForSave(recreated[0], isDraft = false).descriptors
+                .filter { it.criterionId == "exec" }
+                .map { it.levelKey to it.text },
+        )
+
+        val emittedAgain = reducer.reduceScales(chosen.session, recreated)
+        assertEquals(chosen.session, emittedAgain.session)
+        assertTrue(emittedAgain.effects.isEmpty())
+        val sameAgain = reducer.reduce(chosen.session, EditRubricCommand.SelectGradeScale(grundschule.id), context(scales = recreated))
+        assertSame(chosen.session, sameAgain.session)
     }
 
     /** MINOR 2: the second pick remaps from the first pick's target, read from the session, not from a lagging uiState. */
@@ -112,7 +242,7 @@ class EditRubricSessionReducerTest {
         val second = reducer.reduce(first.session, EditRubricCommand.SelectGradeScale(nds.id), context())
         val announce = second.effects[1] as EditorEffect.AnnounceScaleChange
         assertEquals(kmk.id, announce.previousGradeScaleId)
-        assertEquals(first.session.draft.withGradeScaleChange(nds, kmk).draft, second.session.draft)
+        assertEquals(first.session.draft.withGradeScale(nds, kmk).draft, second.session.draft)
     }
 
     @Test
