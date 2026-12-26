@@ -378,7 +378,7 @@ GradingScale2/
 
 | Platform | Status | Min Version | Notes |
 |----------|--------|-------------|-------|
-| Android  | ✅ | API 26 (8.0) | `compileSdk` 37, `targetSdk` 36 |
+| Android  | ✅ | API 29 (10) | `compileSdk` 37, `targetSdk` 36 |
 | iOS      | ✅ | iOS 15.3 | Native SwiftUI integration (`iosArm64`, `iosSimulatorArm64`) |
 | Desktop  | ✅ | JVM 17 | Windows, macOS, Linux (packaged via Conveyor) |
 | Web      | ✅ | Modern browsers | WasmJS target |
