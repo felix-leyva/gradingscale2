@@ -28,6 +28,7 @@ internal object SdkFailureCodes {
         "user-not-found",
         "invalid-refresh-token",
         "invalid-user-token",
+        "token-expired",
     )
 
     fun failure(rawCode: String): SdkFailure = SdkFailure(

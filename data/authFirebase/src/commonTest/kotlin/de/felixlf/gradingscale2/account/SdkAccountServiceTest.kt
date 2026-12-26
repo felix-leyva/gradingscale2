@@ -93,6 +93,7 @@ class SdkAccountServiceTest {
             "user-not-found",
             "invalid-refresh-token",
             "invalid-user-token",
+            "token-expired",
         )
         val signedInCalls = listOf<suspend SdkAccountService.() -> Either<AccountError, Any>>(
             { idToken(forceRefresh = true) },

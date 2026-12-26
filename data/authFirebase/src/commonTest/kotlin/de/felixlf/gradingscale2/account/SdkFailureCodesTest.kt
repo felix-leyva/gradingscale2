@@ -39,6 +39,7 @@ class SdkFailureCodesTest {
             "auth/user-not-found", "17011",
             "auth/invalid-refresh-token", "ERROR_INVALID_REFRESH_TOKEN",
             "auth/invalid-user-token", "ERROR_INVALID_USER_TOKEN", "17017",
+            "TOKEN_EXPIRED",
         ).forEach { assertTrue(SdkFailureCodes.endsSession(SdkFailureCodes.failure(it)), it) }
         listOf("17010", "17020", "auth/internal-error", "auth/invalid-credential")
             .forEach { assertFalse(SdkFailureCodes.endsSession(SdkFailureCodes.failure(it)), it) }
