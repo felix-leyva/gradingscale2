@@ -1,0 +1,29 @@
+# :data:persistance:sharedprefs — user preferences
+
+## Purpose
+Persists the few user preferences as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
+
+## Public surface
+- `preferencesModule` — binds `PreferencesDao` (interface in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
+- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`.
+
+## How it works
+- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false).
+- `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
+- Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory if only that one exists).
+- Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
+- Android, iOS and desktop wrap the file codec in `ResilientCodec`: an undecodable file is cleared and the defaults are used, so a corrupt file cannot stop the app.
+- `preferencesJson` encodes defaults and ignores unknown keys, so files from older and newer versions still decode.
+
+## Depends on / used by
+- Depends on `:core:domain`, KStore (`kstore-file` except on web), AppDirs (JVM), `:data:persistance:wasmjs-storage` (Wasm).
+- Used by `:composeApp`. `PreferencesDao` is consumed by `PreferencesRepositoryImpl` in `:core:usecases:impl`.
+
+## Verify
+- `./gradlew :data:persistance:sharedprefs:jvmTest` — all tests are in `src/jvmTest`; the module has no `commonTest`.
+- `./gradlew :data:persistance:sharedprefs:compileKotlinWasmJs` — CI does not compile Wasm.
+
+## Gotchas and open work
+- Adding a preference: give the field a default in `AppPreferences` (old files have no key), add the methods to `PreferencesDao` in `:core:domain`, then to the repository in `:core:usecases:impl` and the fake DAO in its tests.
+- `ResilientCodec` keeps no backup of a cleared file, unlike the web codec.
+- The iOS provider is separate code from Android/desktop and has no test.
