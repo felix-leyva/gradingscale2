@@ -1,28 +1,48 @@
 // Builds the request bodies of sharing (sharing.md 3).
-import { NOW, newId } from './sync.mjs';
+import { randomBytes } from 'node:crypto';
+import { NOW } from './sync.mjs';
 
 export const SHARED = '/shared/v1';
 
-/** A publish as the app sends it: signed-in users into the search index, anonymous ones into `pending`. */
+/** A share id is the code of its link: 16 random bytes as 22 characters of base64url. */
+export const newShareId = () => randomBytes(16).toString('base64url');
+
+/** Every optional field of `meta`; both counts, so that an entry with the wrong one of them shows. */
+export const FULL_META = { city: 'Berlin', subject: 'History', sharedBy: 'A. Teacher', gradeCount: 6, criteriaCount: 4, levelCount: 5 };
+
+/**
+ * A publish as the app sends it: signed-in users into the search index, anonymous ones into `pending`.
+ * The entries copy what they show from `meta`; a field that is undefined is not sent.
+ */
 export function publication(client, role, options = {}) {
-  const { id = newId('share'), type = 'rubrics', anonymous = false, listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}', searchable = true, mine = true } = options;
+  const {
+    id = newShareId(), type = 'rubrics', anonymous = false, listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
+    meta: extra = {}, searchable = true, mine = true,
+  } = options;
   const uid = client.uid(role);
-  const meta = { country, name, language: 'de', ...(city === undefined ? {} : { city }) };
-  const entry = { country, name, createdAt: NOW };
+  const meta = { country, name, language: 'de', city, ...extra };
+  const listEntry = { country: meta.country, name: meta.name, city: meta.city, createdAt: NOW };
+  const entry = {
+    ...listEntry,
+    subject: meta.subject,
+    count: type === 'rubrics' ? meta.criteriaCount : meta.gradeCount,
+    levelCount: meta.levelCount,
+  };
   return {
     [`items/${id}`]: { type, meta, payload, v: 1, createdAt: NOW, listed },
     ...(searchable ? (anonymous ? { [`pending/${id}`]: { type, ...entry } } : { [`index/${type}/${id}`]: entry }) : {}),
     [`owners/${id}`]: uid,
-    ...(mine ? { [`byOwner/${uid}/${id}`]: { type, name } } : {}),
+    ...(mine ? { [`byOwner/${uid}/${id}`]: { type, ...listEntry } } : {}),
     [`rate/${uid}`]: { at: NOW, id },
   };
 }
 
-/** Stop sharing: one multi-path delete. */
-export function removal(ownerUid, id, type = 'rubrics') {
+/** Stop sharing: one multi-path delete. It names both index types, so the app needs no type for it. */
+export function removal(ownerUid, id) {
   return {
     [`items/${id}`]: null,
-    [`index/${type}/${id}`]: null,
+    [`index/gradeScales/${id}`]: null,
+    [`index/rubrics/${id}`]: null,
     [`pending/${id}`]: null,
     [`owners/${id}`]: null,
     [`byOwner/${ownerUid}/${id}`]: null,
@@ -33,8 +53,9 @@ export const share = (client, role, body, provider) =>
   client.send('PATCH', SHARED, { token: client.token(role, provider), body });
 
 /** What the review script does on approval (admin): search entry in, `listed` true, pending entry out. */
-export async function approve(client, id, type = 'rubrics') {
-  await client.seed(`${SHARED}/index/${type}/${id}`, { country: 'DE', name: 'Essay', createdAt: 1 });
+export async function approve(client, id) {
+  const { type, ...entry } = await client.peek(`${SHARED}/pending/${id}`);
+  await client.seed(`${SHARED}/index/${type}/${id}`, entry);
   await client.seed(`${SHARED}/items/${id}/listed`, true);
   await client.seed(`${SHARED}/pending/${id}`, null);
 }
@@ -44,9 +65,23 @@ export const allowPublish = (client, role) => client.seed(`${SHARED}/rate/${clie
 
 /** An accepted publish a case builds on; returns the item's id. */
 export async function published(client, role, options = {}) {
-  const id = options.id ?? newId('share');
+  const id = options.id ?? newShareId();
   await allowPublish(client, role);
   const response = await share(client, role, publication(client, role, { ...options, id }), options.anonymous ? 'anonymous' : 'signed');
   if (response.status !== 200) throw new Error(`Arranging a publish failed: ${response.status} ${JSON.stringify(response.body)}`);
   return id;
 }
+
+/** Hands the shares `ids` over: each list entry is copied as it is read. */
+export async function handOver(client, from, to, ids) {
+  const [oldOwner, newOwner] = [client.uid(from), client.uid(to)];
+  const bodies = await Promise.all(ids.map(async (id) => ({
+    [`owners/${id}`]: newOwner,
+    [`byOwner/${oldOwner}/${id}`]: null,
+    [`byOwner/${newOwner}/${id}`]: await client.peek(`${SHARED}/byOwner/${oldOwner}/${id}`),
+  })));
+  return Object.assign({}, ...bodies);
+}
+
+export const report = (client, role, id, body = { reason: 'person', at: NOW }) =>
+  client.send('PUT', `${SHARED}/reports/${id}/${client.uid(role)}`, { token: client.token(role), body });

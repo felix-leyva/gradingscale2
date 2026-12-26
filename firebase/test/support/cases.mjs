@@ -21,6 +21,7 @@ import { switches } from './cases/switches.mjs';
 import { foreign } from './cases/foreign.mjs';
 import { shape } from './cases/shape.mjs';
 import { bypass } from './cases/bypass.mjs';
+import { entries } from './cases/entries.mjs';
 import { queries } from './cases/queries.mjs';
 
 export const cases = [
@@ -38,5 +39,6 @@ export const cases = [
   ...foreign,
   ...shape,
   ...bypass,
+  ...entries,
   ...queries,
 ];
