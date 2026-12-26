@@ -2,10 +2,16 @@ package de.felixlf.gradingscale2.db
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import arrow.core.getOrElse
+import arrow.core.right
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.store.LegacyClassesFixture
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -50,6 +56,45 @@ class ClassesMigrationSqlTest {
             assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
     }
+
+    /** Migrated student ids contain `/`, which the server does not allow in a key. */
+    @Test
+    fun migrated_ids_become_server_keys_and_back() = runBlocking {
+        SqlClassesDaosFactory.inMemoryDriver().use { driver ->
+            createLegacyDatabase(driver)
+            driver.execute(null, "PRAGMA user_version = 4", 0).await()
+            DatabaseSchemaInitializer(driver).initSchema()
+            val daos = SqlClassesDaosFactory.create(driver, initializeSchema = false)
+            val students = daos.studentDao.getAllStudents().first()
+            val evaluations = daos.evaluationDao.getAllEvaluations().first()
+            val grades = daos.gradeDao.getGradesForEvaluations(evaluations.map { it.id }).first()
+
+            val studentKeys = students.map { RowKey(SyncCollectionType.Students, persistentListOf(it.id)) }
+            val memberKeys = daos.classDao.getAllClasses().first().flatMap { schoolClass ->
+                schoolClass.studentIds.map { RowKey(SyncCollectionType.ClassMembers, persistentListOf(schoolClass.id, it)) }
+            }
+            val rosterKeys = evaluations.flatMap { evaluation ->
+                evaluation.students.map { RowKey(SyncCollectionType.RosterRows, persistentListOf(evaluation.id, it.student.id)) }
+            }
+            val gradeKeys = grades.map {
+                RowKey(SyncCollectionType.CriterionGrades, persistentListOf(it.evaluationId, it.studentId, it.criterionId))
+            }
+
+            assertEquals(
+                listOf("e1!2Fs0", "e1!2Fs1", "e1!2Fs2", "e1!2Fs3", "e2!2Ft2", "e3!2Fu1", "e4!2Fv1", "e6!2Fw3")
+                    .map { "students~$it" },
+                studentKeys.map(::encoded),
+            )
+            assertEquals("classMembers~class-e1~e1!2Fs0", encoded(memberKeys.first()))
+            assertEquals("rosterRows~e1~e1!2Fs0", encoded(rosterKeys.first()))
+            assertEquals("criterionGrades~e1~e1!2Fs0~c1", encoded(gradeKeys.first()))
+            (studentKeys + memberKeys + rosterKeys + gradeKeys).forEach {
+                assertEquals(it.right(), RowKeyCodec.decode(encoded(it)))
+            }
+        }
+    }
+
+    private fun encoded(key: RowKey): String = RowKeyCodec.encode(key).getOrElse { error("not encodable: $it") }
 
     @Test
     fun sql_migrated_schema_equals_fresh_schema() = runBlocking {
