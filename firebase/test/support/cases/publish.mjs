@@ -45,6 +45,47 @@ export const publish = [
   },
   {
     group: 'publish',
+    name: 'an email account with an unconfirmed address publishes to review only',
+    real: null,
+    refused: async (client) => {
+      const results = [];
+      for (const session of ['unconfirmed', 'passwordWithoutClaim']) {
+        // Each request has one fault: `listed` is right beside the search entry, the entry right beside `listed`.
+        for (const [fault, options] of [['search entry', { anonymous: false, listed: false }], ['listed: true', { listed: true }]]) {
+          await allowPublish(client, 'A');
+          results.push(refusal(`${session}: ${fault}`, await share(client, 'A', publication(client, 'A', { session, ...options }), session)));
+        }
+      }
+      return results;
+    },
+    control: async (client) => {
+      const results = [];
+      for (const [what, session] of [['into pending', 'unconfirmed'], ['into pending without the claim', 'passwordWithoutClaim'], ['into search once the address is confirmed', 'confirmed']]) {
+        await allowPublish(client, 'A');
+        results.push(acceptance(what, await share(client, 'A', publication(client, 'A', { session }), session)));
+      }
+      return results;
+    },
+  },
+  {
+    group: 'publish',
+    name: 'a Google or Apple account publishes directly, whatever its email claim says',
+    real: null,
+    refused: async (client) => {
+      await allowPublish(client, 'A');
+      return [refusal('the same request of an unconfirmed email account', await share(client, 'A', publication(client, 'A'), 'unconfirmed'))];
+    },
+    control: async (client) => {
+      const results = [];
+      for (const [what, session] of [['Google without the claim', 'signed'], ['Google, not verified', 'googleUnverified'], ['Apple without the claim', 'apple']]) {
+        await allowPublish(client, 'A');
+        results.push(acceptance(what, await share(client, 'A', publication(client, 'A'), session)));
+      }
+      return results;
+    },
+  },
+  {
+    group: 'publish',
     name: 'an item is readable without signing in, not without a session',
     real: null,
     arrange: async (client) => ({ id: await published(client, 'A') }),

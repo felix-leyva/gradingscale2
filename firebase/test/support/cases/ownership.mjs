@@ -179,6 +179,27 @@ export const ownership = [
   },
   {
     group: 'ownership',
+    name: 'an unconfirmed address does not limit hand-over and stop sharing',
+    real: null,
+    arrange: async (client) => ({
+      queued: await published(client, 'A', { anonymous: true }),
+      // In search since a time when the address was confirmed; a changed address is unconfirmed again.
+      searchable: await published(client, 'B', { session: 'confirmed' }),
+      given: await published(client, 'B', { session: 'confirmed' }),
+    }),
+    refused: async (client, { searchable }) => [
+      refusal('stop sharing by another user', await share(client, 'C', removal(client.uid('B'), searchable), 'unconfirmed')),
+      refusal('hand-over by another user', await share(client, 'C', await handOver(client, 'B', 'C', [searchable]), 'unconfirmed')),
+    ],
+    control: async (client, { queued, searchable, given }) => [
+      acceptance('an anonymous share handed over to it', await share(client, 'A', await handOver(client, 'A', 'B', [queued]), 'anonymous')),
+      acceptance('it stops sharing the pending item', await share(client, 'B', removal(client.uid('B'), queued), 'unconfirmed')),
+      acceptance('it stops sharing an item in search', await share(client, 'B', removal(client.uid('B'), searchable), 'unconfirmed')),
+      acceptance('it hands an item in search over', await share(client, 'B', await handOver(client, 'B', 'C', [given]), 'unconfirmed')),
+    ],
+  },
+  {
+    group: 'ownership',
     name: 'a hand-over leaves out entries without an item',
     real: null,
     arrange: async (client) => {
