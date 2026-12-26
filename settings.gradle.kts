@@ -70,3 +70,7 @@ include(":data:persistance:db")
 include(":data:persistance:wasmjs-storage")
 include(":data:diagnostics")
 include(":tools:preview-renderer")
+
+// Throwaway probe of spike S0 (issue #94). Removed before the pull request is opened.
+include(":spike:s0")
+project(":spike:s0").projectDir = file("spike/s0/probe")
