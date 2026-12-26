@@ -18,11 +18,11 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - All percentages and weights are `0.0..1.0` fractions; percent text is a UI concern. Constructors `require(...)` the invariants: scale `totalPoints > 0`, sibling weights sum to 1 within `WeightMath.EPSILON`, criteria at most 2 levels deep.
 - Only leaf criteria (`Criterion.leaves()`) carry grades and descriptors.
 - `RubricCalculator`: a leaf value is `exactPercent`, else the level midpoint. A main subtotal stays null until all its leaves are graded; the final value is normalised over graded weight only (provisional). Results are computed, never stored.
-- Grades are looked up with `gradedPercentage(x)` (adds `1e-9`) so float underflow does not drop a grade. `GradeScale.gradeByPercentageOrNull` returns the lowest grade below all thresholds, null only for an empty scale.
+- Rubric code looks grades up with `gradedPercentage(x)` (adds `1e-9`) so float underflow does not drop a grade. `GradeScale.gradeByPercentageOrNull` returns the lowest grade below all thresholds, null only for an empty scale.
 - `Levels`: `OnePerGrade` levels are keyed by grade uuid, thresholds rounded to whole percents. `Custom` levels are best first and end 0.01 below the one above; validation returns typed errors, it does not throw. More than 7 grades defaults to custom.
 - Descriptors are keyed by (criterion, level key). On a scale or level change `DescriptorMapper` moves texts by level midpoint and joins rather than drops; `ScaleChangeOutcome` tells the UI what happened.
 - `Rubric.deletedScaleLevels` keeps the level order of a deleted scale; without it `DescriptorGatherer` puts the texts in the best level.
-- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
+- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). Damaged stored items are left out of reads; `GradeScaleDao.getStoredGradeScaleIds` still names them. KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
 - `@Serializable` `PersistentList` fields use `PersistentListSerializer` (WasmJS).
 
 ## Depends on / used by
@@ -35,7 +35,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Mutation: `./gradlew :core:domain:pitestJvm` (defaults to `entities.rubric.*`; override `-Ppitest.targetClasses` / `-Ppitest.targetTests`).
 
 ## Gotchas and open work
-- `PointedGrade.nameOfScale` returns `grade.idOfGradeScale`, not the scale name.
+- `PointedGrade.nameOfScale` returns the scale id, not its name. No code reads it today.
+- #146: `GradeScale.gradeByPercentageOrNull` compares without tolerance; pass computed values through `RubricCalculator.gradedPercentage`.
 - KDoc on `LevelsDraft` says `:feature:rubric:api` references it (#18); no `:feature:*:api` depends on this module.
 - `DiagnosticsProvider` has a TODO to integrate logging.
 - KDoc cites "spec §x" and "OQ-n"; that spec is not in this repo.

@@ -20,7 +20,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric as DomainRubric
 
 class RubricDbMapperTest {
 
-    private val sut = RubricDbMapper()
+    private val sut = RubricDbMapper { _, _, _ -> }
 
     @Test
     fun levelModeType_maps_both_modes() {

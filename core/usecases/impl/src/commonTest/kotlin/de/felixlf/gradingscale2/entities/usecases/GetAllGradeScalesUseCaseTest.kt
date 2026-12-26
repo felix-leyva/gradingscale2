@@ -130,4 +130,28 @@ class GetAllGradeScalesUseCaseTest {
             assertEquals(mockGenerator.gradeScales.size, scales.size)
         }
     }
+
+    @Test
+    fun `a damaged scale is never seeded over while the missing default scales are`() = runTest {
+        val damagedId = mockGenerator.gradeScales[1].id
+        fakeRepository.damagedIds = setOf(damagedId)
+
+        val seeded = useCase().first()
+
+        assertEquals(mockGenerator.gradeScales.map { it.id } - damagedId, seeded.map { it.id })
+    }
+
+    @Test
+    fun `nothing is seeded when only damaged default scales are stored`() = runTest {
+        fakeRepository.damagedIds = mockGenerator.gradeScales.map { it.id }.toSet()
+
+        assertTrue(useCase().first().isEmpty())
+    }
+
+    @Test
+    fun `nothing is seeded when the stored ids cannot be read`() = runTest {
+        fakeRepository.storedIdsReadFails = true
+
+        assertTrue(useCase().first().isEmpty())
+    }
 }

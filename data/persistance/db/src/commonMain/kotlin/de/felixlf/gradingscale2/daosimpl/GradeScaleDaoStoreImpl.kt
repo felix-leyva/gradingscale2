@@ -5,8 +5,11 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.store.GradeScaleStoreProvider
 import de.felixlf.gradingscale2.store.GradeScalesStoreData
+import de.felixlf.gradingscale2.store.storedId
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +24,14 @@ internal class GradeScaleDaoStoreImpl(private val gradeScaleStoreProvider: Grade
     override fun getGradeScales(): Flow<ImmutableList<GradeScale>> {
         return gradeScaleStoreProvider.flow
     }
+
+    override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
+        Option.catch {
+            val stored = gradeScaleStoreProvider.gradeScalesStore.get()
+            val readable = stored?.gradeScales.orEmpty().map { it.id }
+            val damaged = stored?.damagedGradeScales.orEmpty().mapNotNull { it.storedId() }
+            (readable + damaged).toImmutableSet()
+        }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> =
         Option.catch {
@@ -42,7 +53,7 @@ internal class GradeScaleDaoStoreImpl(private val gradeScaleStoreProvider: Grade
                 } else {
                     current.gradeScales + normalizedGradeScale
                 }.toPersistentList()
-                GradeScalesStoreData(updatedList)
+                current.copy(gradeScales = updatedList)
             }
         }
 
@@ -60,7 +71,7 @@ internal class GradeScaleDaoStoreImpl(private val gradeScaleStoreProvider: Grade
                         val updatedList = current.gradeScales
                             .filterNot { scale -> scale.id == gradeScaleId }
                             .toPersistentList()
-                        GradeScalesStoreData(updatedList)
+                        current.copy(gradeScales = updatedList)
                     } else {
                         current
                     }

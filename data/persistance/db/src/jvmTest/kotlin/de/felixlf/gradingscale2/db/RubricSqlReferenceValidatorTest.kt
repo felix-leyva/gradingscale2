@@ -37,7 +37,7 @@ class RubricSqlReferenceValidatorTest {
             DatabaseSchemaInitializer(driver).initSchema()
             val queries = Database(driver).rubricQueries
             val classes = Database(driver).classesQueries
-            val syncExecutor = RubricSyncExecutor(queries, RubricDbMapper(), RubricCriteriaSync(queries))
+            val syncExecutor = RubricSyncExecutor(queries, RubricDbMapper { _, _, _ -> }, RubricCriteriaSync(queries))
             syncExecutor.upsertRubric(rubric("r-dist", "d-"))
             syncExecutor.upsertRubric(rubric("r-1", "c-"))
             listOf("st-dist" to "Dist", "st-1" to "Lena", "st-left" to "Leo", "st-new" to "Nia").forEach { (id, name) ->

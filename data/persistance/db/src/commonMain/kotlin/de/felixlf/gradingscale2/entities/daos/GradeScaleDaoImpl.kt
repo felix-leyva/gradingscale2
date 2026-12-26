@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.daos
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Option
@@ -7,6 +8,8 @@ import de.felixlf.gradingscale2.GradeScaleQueries
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -14,7 +17,7 @@ import kotlinx.coroutines.withContext
 internal class GradeScaleDaoImpl(
     private val gradeScaleQueries: GradeScaleQueries,
     private val dispatcherProvider: DispatcherProvider,
-    private val mapper: JoinGradeScaleMapper = JoinGradeScaleMapper(),
+    private val mapper: JoinGradeScaleMapper,
 ) : GradeScaleDao {
     override fun getGradeScaleById(id: String): Flow<GradeScale?> =
         gradeScaleQueries
@@ -31,6 +34,11 @@ internal class GradeScaleDaoImpl(
             .asFlow()
             .mapToList(dispatcherProvider.io)
             .map(mapper::mapToGradeScale)
+
+    override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
+        withContext(dispatcherProvider.io) {
+            Option.catch { gradeScaleQueries.getAllGradeScaleIds().awaitAsList().toImmutableSet() }
+        }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> =
         withContext(dispatcherProvider.io) {

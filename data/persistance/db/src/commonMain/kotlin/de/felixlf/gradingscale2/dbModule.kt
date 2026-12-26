@@ -4,13 +4,17 @@ package de.felixlf.gradingscale2
 
 import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import de.felixlf.gradingscale2.damaged.DamagedDataReporter
+import de.felixlf.gradingscale2.damaged.LoggingDamagedDataReporter
 import de.felixlf.gradingscale2.db.DriverFactory
 import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
+import de.felixlf.gradingscale2.entities.daos.GradeMapper
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
+import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.StudentDao
@@ -98,6 +102,8 @@ internal val sqlDaoModule = module {
     single { create(::provideDatabase) }
     single { create(::provideSqlDriver) }
     single { create(::provideGradeScaleQueries) }
+    single<JoinGradeScaleMapper>()
+    single<GradeMapper>()
     single<GradeScaleDaoImpl>() bind GradeScaleDao::class
     single<GradesDaoImpl>() bind GradesDao::class
 
@@ -127,4 +133,5 @@ internal val sqlDaoModule = module {
 
 val dbModule = module {
     includes(getDbPlatformModule())
+    single<LoggingDamagedDataReporter>() bind DamagedDataReporter::class
 }

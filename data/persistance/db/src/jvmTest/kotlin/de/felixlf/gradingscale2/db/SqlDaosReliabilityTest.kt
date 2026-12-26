@@ -4,8 +4,10 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.entities.daos.GradeMapper
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
+import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -50,8 +52,8 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
 
             val scale = GradeScale(
                 id = "scale-1",
@@ -78,7 +80,7 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
 
             val scale = GradeScale(
                 id = "scale-100",
@@ -148,8 +150,8 @@ class SqlDaosReliabilityTest {
             assertEquals(Database.Schema.version, migratedVersion)
 
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
             val migratedScale = gradeScaleDao.getGradeScales().first().single()
             assertEquals("Legacy Scale", migratedScale.gradeScaleName)
             assertEquals(10.0, migratedScale.totalPoints)
@@ -165,8 +167,8 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             // Schema intentionally omitted so SQLite throws SQLITE_ERROR (no such table)
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
 
             val sampleGrade = Grade("A", 0.9, "scale-err", "Broken", "grade-err")
             val sampleScale = GradeScale(
@@ -188,7 +190,7 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
 
             val emptyScale = GradeScale(
                 id = "empty-scale",
@@ -216,8 +218,8 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
 
             val g1 = Grade("A", 0.9, "scale-1", "Scale 1", "g-1")
             val g2 = Grade("B", 0.8, "scale-1", "Scale 1", "g-2")
@@ -242,8 +244,8 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, fkProps).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
 
             // 1. Inserting an orphan grade for a non-existent scale_id must fail and return None
             val orphan = Grade("Orphan", 0.5, "missing-scale", "Missing", "orphan-uuid")
@@ -276,8 +278,8 @@ class SqlDaosReliabilityTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
             val db = Database(driver)
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, testDispatchers, GradeMapper { _, _, _ -> })
             val weightedDao = WeightedGradeDaoImpl(DbToWeightedGradeMapperImpl(), db.weightedGradeQueries, testDispatchers)
 
             assertTrue(gradeScaleDao.deleteGradeScale("missing-scale").isNone(), "A3-11: Deleting missing scale must return None")
@@ -297,8 +299,8 @@ class SqlDaosReliabilityTest {
                 override val immediate: CoroutineDispatcher = Dispatchers.Unconfined
                 override val io: CoroutineDispatcher = countingIo
             }
-            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, provider)
-            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, provider)
+            val gradeScaleDao = GradeScaleDaoImpl(db.gradeScaleQueries, provider, JoinGradeScaleMapper { _, _, _ -> })
+            val gradesDao = GradesDaoImpl(db.gradeScaleQueries, provider, GradeMapper { _, _, _ -> })
             val weightedDao = WeightedGradeDaoImpl(DbToWeightedGradeMapperImpl(), db.weightedGradeQueries, provider)
 
             val scale = GradeScale("s-io", "IO Scale", 10.0, persistentListOf())
@@ -318,7 +320,7 @@ class SqlDaosReliabilityTest {
     fun gradeScales_keepInsertionOrder() = runBlocking {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
-            val gradeScaleDao = GradeScaleDaoImpl(Database(driver).gradeScaleQueries, testDispatchers)
+            val gradeScaleDao = GradeScaleDaoImpl(Database(driver).gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
             val scales = listOf("z", "a", "m").map { id ->
                 // Uuids against the alphabet: without an ORDER BY for the grades, SQLite may return them sorted by uuid.
                 val grades = persistentListOf(Grade("1", 0.9, id, "Scale $id", "$id-y"), Grade("2", 0.5, id, "Scale $id", "$id-x"))
