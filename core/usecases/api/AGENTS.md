@@ -1,0 +1,36 @@
+# :core:usecases:api — Use-case and export contracts
+
+## Purpose
+The interfaces and result models through which features read and change app data, so they never see repositories or DAOs.
+
+## Public surface
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages.
+- `usecases`: grade scales and grades (`GetAllGradeScales`, `InsertGradeScale`, `UpdateGradeScale`, `DeleteGradeScale`, `InsertGrade`, `UpsertGrade`), remote import (`GetRemoteGradeScale(s)`, `ImportRemoteGradeScaleIntoDb`), weighted grades, preferences, error tracking (type names add the `UseCase` suffix).
+- `usecases.rubric`: rubric CRUD and `DuplicateRubric`, `SaveEditedRubric`, `UpsertEvaluation`, `SetCriterionGrade`, `ClearCriterionGrade`, `GetEvaluationResults`, `GetEvaluationProgress`, usage and grade counts.
+- `usecases.classes`: class list/detail, create/rename/archive/delete, add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
+- Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`.
+- `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
+
+## How it works
+- Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).
+- Observing use cases return `Flow`; writes are `suspend` and return `Option` (no reason needed) or `Either` with a typed error (`DeleteClassError`, `DeleteStudentError`, `InsertGradeUseCaseError`, `RemoteError`).
+- Destructive class and student actions return what they removed (`DeletedStudent`, `RemovedClassMember`, `AddedClassMembers`, the deleted `SchoolClass`); passing it back to the matching use case is Undo.
+- `DeleteStudentUseCase` takes the number of graded evaluations the user already confirmed: call with 0, then with the count from `NeedsConfirmation`.
+- A null count or status in the read models means "unknown" (rubric or scale missing), never zero.
+- The KDoc on these interfaces is the behaviour contract; change it together with the implementation.
+
+## Depends on / used by
+- Depends on `:core:domain` only (pure Kotlin, no Koin, no Compose).
+- Used by `:core:usecases:impl` (implements all of it), the six `:feature:*:impl` modules and `:composeApp`.
+
+## Verify
+- No test source set here; behaviour is tested in `:core:usecases:impl`.
+- `./gradlew :core:usecases:api:compileKotlinJvm :core:usecases:impl:jvmTest :composeApp:compileKotlinJvm`
+- `./gradlew :core:usecases:api:ktlintCheck` (exits 0 even with violations: read the output).
+
+## Gotchas and open work
+- A new contract needs an implementation and a binding in `usecasesModule` in `:core:usecases:impl`.
+- There are no repository interfaces here: they are `internal` in `:core:usecases:impl`, and the DAO ports are in `:core:domain`. The harness architecture-modules doc says otherwise.
+- `TableClipboardExporter` is not here either; it lives in `:core:domain` and is implemented in `:composeApp`.
+- `InsertGradeUseCaseError` shares the file of `InsertGradeUseCase`.
+- The KDoc of `ImportRemoteGradeScaleIntoDbUseCase` mentions an error message; the return type is `Option<String>`.
