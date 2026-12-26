@@ -30,8 +30,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `./gradlew :core:usecases:impl:pitestJvm` for mutation; `./gradlew :core:usecases:impl:ktlintCheck` (exits 0 even with violations).
 
 ## Gotchas and open work
-- Not every write caps its reads: `InsertGrade`, `UpdateGradeScale`, `ImportRemoteGradeScaleIntoDb`, `DuplicateRubric`, `SaveEditedRubric` use `first()`/`firstOrNull()` and can suspend for as long as the DB keeps failing.
-- `UpdateGradeScaleUseCaseImpl` writes `totalPoints = 10.0` whatever was stored and ignores `defaultGradeName`.
+- #152: not every write caps its reads: `InsertGrade`, `UpdateGradeScale`, `ImportRemoteGradeScaleIntoDb`, `DuplicateRubric`, `SaveEditedRubric` use `first()`/`firstOrNull()` and suspend while the DB keeps failing.
+- `UpdateGradeScaleUseCaseImpl` writes `totalPoints = 10.0` and ignores `defaultGradeName`. Harmless today: every stored scale has 10 total points.
 - `GradeScaleRepositoryImpl` defaults its `scope` (no dispatcher); the harness di-koin doc forbids defaults on injected constructors.
 - `TrackErrorUseCaseImpl` only logs (TODO: tracker service).
 - `Mock*Dao` files in the tests are hand-written fakes, not a mocking library.

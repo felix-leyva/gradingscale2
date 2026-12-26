@@ -27,5 +27,6 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: state and UIModel un
 
 ## Gotchas and open work
 - Still Molecule (`MoleculeUIModel`): state is Compose `mutableStateOf`; tests use the local `TestStateProducer`.
-- `SelectGradeScale` takes a name, not an id: with duplicate names the first match wins.
-- The grade is looked up without the `1e-9` epsilon the harness requires, and `percentageString` is rounded to 2 decimals, not cut: 69.999 % reads "70 %" but gets the grade below a 70 % threshold.
+- `SelectGradeScale` takes a name, not an id. This relies on unique scale names: the add and rename dialog rejects duplicates and import renames them.
+- #146: the grade is looked up without the `1e-9` epsilon, so 8.1 of 10 points misses an 81 % threshold.
+- #148: `percentageString` is rounded to 2 decimals, not cut: 80.999 % reads "81 %" with the grade below 81 %.
