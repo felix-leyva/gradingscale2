@@ -1,4 +1,4 @@
-// Runs one case and says what did not behave as the rules promise. Shared with the real-server check.
+// Runs one case and says what did not behave as the rules promise.
 
 /** A refused attempt: expected status, and `intact` false when something was written anyway. */
 export function refusal(fault, response, { expected = 401, intact = true } = {}) {

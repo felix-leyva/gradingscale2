@@ -71,7 +71,6 @@ export async function seed(namespace, path, value) {
 export function emulatorClient(namespace, suffix) {
   const uid = (role) => `${role.toLowerCase()}-${suffix}`;
   return {
-    signedInAvailable: true,
     uid,
     token: (role, provider = 'signed') => token(uid(role), provider === 'signed' ? 'google.com' : 'anonymous'),
     send: (method, path, options = {}) => rtdb(method, path, { namespace, auth: options.token, ...options }),

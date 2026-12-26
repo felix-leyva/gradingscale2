@@ -1,11 +1,11 @@
 /**
- * Each refusal with its control, defined once, so the real server is asked exactly what CI asks
- * and no refusal passes because the request was broken for another reason.
+ * Each refusal with its control, defined once, so no refusal passes because the request was broken for
+ * another reason.
  *
  * A case is { group, name, real, arrange(client), refused(client, context), control(client, context) }.
- * `real` names the rules the real server must run for it ('unmodified' or 'adapted', where the
- * anonymous clause is true), or is null when it runs on the emulator only. The order matters on the
- * real server, where the users are shared: `epoch` can be written once per user.
+ * `real` records how spike S0 also ran the case on a real instance: under the rules as committed
+ * ('unmodified') or with the anonymous clause replaced by `true` ('adapted'); null means emulator only.
+ * Nothing here reads it. The users were shared between cases there, so the order of `cases` mattered.
  */
 import { identity } from './cases/identity.mjs';
 import { atomicity } from './cases/atomicity.mjs';

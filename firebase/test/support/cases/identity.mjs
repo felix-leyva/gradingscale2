@@ -126,14 +126,7 @@ export const identity = [
     ],
     control: async (client, { body }) => [
       acceptance('the same anonymous token on /config/sync', await client.send('GET', '/config/sync', { token: client.token('B', 'anonymous') })),
-      ...(client.signedInAvailable
-        ? [acceptance('the same write signed in', await push(client, 'B', body, 'signed'))]
-        : []),
-    ],
-    /** The identical requests once the rules treat the user as signed in (real server only). */
-    adaptedTwin: async (client, { body }) => [
-      acceptance('anonymous read under adapted rules', await read(client, 'B', 'B', 'anonymous')),
-      acceptance('the identical write under adapted rules', await push(client, 'B', body, 'anonymous')),
+      acceptance('the same write signed in', await push(client, 'B', body, 'signed')),
     ],
   },
 ];

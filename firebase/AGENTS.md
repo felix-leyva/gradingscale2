@@ -26,9 +26,8 @@ CI runs the same line (`.github/workflows/rules.yml`).
 - **A batch hides paths.** One refused path refuses the whole `PATCH`, so test a path on its own.
 - **`.validate` does not run on deletes.** What must not be deleted has to be refused by `.write`.
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
-  It occurs 8 times; keep its exact text.
-- **A case also describes what the real server is asked** (`real`): the order in `cases.mjs` matters there,
-  because `epoch` can be written once per user and users are shared between cases.
+- **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
+  instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
 
 ## Never
 
