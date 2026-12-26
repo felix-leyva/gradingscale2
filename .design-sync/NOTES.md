@@ -1,6 +1,6 @@
 # design-sync notes — gradingscale2
 
-- This repo is a Kotlin Multiplatform Compose app; the synced design system is `design-web/`, a hand-authored React mirror of the Compose Material 3 theme. It is NOT the app's real UI code — fidelity flows from `design-web/scripts/gen-tokens.mjs`, which regenerates `src/tokens.css` from `composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/theme/{Color,Type}.kt` on every `npm run build` (wired as `prebuild`). If the Kotlin theme changes shape (≠35 roles × 6 schemes), the generator fails loudly — update it, don't bypass it.
+- This repo is a Kotlin Multiplatform Compose app; the synced design system is `design-web/`, a hand-authored React mirror of the Compose Material 3 theme. It is NOT the app's real UI code — fidelity flows from `design-web/scripts/gen-tokens.mjs`, which regenerates `src/tokens.css` from `core/ui/src/commonMain/kotlin/de/felixlf/gradingscale2/theme/{Color,Type}.kt` on every `npm run build` (wired as `prebuild`). If the Kotlin theme changes shape (≠35 roles × 6 schemes), the generator fails loudly — update it, don't bypass it.
 - Node is managed by fnm and NOT on the default PATH (npm works, but harness-launched shells print a PATH warning — harmless).
 - Build: `npm --prefix design-web run build` from the repo root (config `buildCmd`). Requires `npm install` inside `design-web/` once per clone.
 - Converter invocation: `--node-modules design-web/node_modules --entry ./design-web/dist/index.js`. React 18 is a devDependency of design-web, so vendoring resolves from there.
