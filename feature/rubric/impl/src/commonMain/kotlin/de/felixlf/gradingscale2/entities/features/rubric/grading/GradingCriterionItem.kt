@@ -18,6 +18,7 @@ internal data class GradingCriterionItem(
     val subtotalPercentText: String?,
     val subtotalGradeName: String?,
     val leaves: ImmutableList<GradingLeafItem>,
+    val damagedCount: Int = 0,
 ) {
     val showsSubtotal: Boolean = subtotalPercentText != null
 }

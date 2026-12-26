@@ -261,26 +261,40 @@ class RubricModelsTest {
         assertEquals(1.0, maxExact.exactPercent)
     }
 
+    private fun criterionGrade(exactPercent: Double?) =
+        CriterionGrade(evaluationId = "e1", studentId = "st1", criterionId = "c1", levelKey = "g1", exactPercent = exactPercent)
+
     @Test
-    fun criterionGradeRejectsOutOfRangeOrNonFiniteExactPercent() {
+    fun criterionGradeMarksOutOfRangeOrNonFiniteExactPercentAsDamagedAndKeepsIt() {
         val invalidValues = listOf(
-            -0.001,
-            1.001,
+            -0.0001,
+            1.0001,
             Double.NaN,
             Double.POSITIVE_INFINITY,
             Double.NEGATIVE_INFINITY,
         )
         invalidValues.forEach { invalid ->
-            assertFailsWith<IllegalArgumentException> {
-                CriterionGrade(
-                    evaluationId = "e1",
-                    studentId = "st1",
-                    criterionId = "c1",
-                    levelKey = "g1",
-                    exactPercent = invalid,
-                )
-            }
+            val grade = criterionGrade(invalid)
+            assertTrue(grade.isDamaged, "$invalid")
+            assertEquals(invalid, grade.exactPercent)
         }
+    }
+
+    @Test
+    fun criterionGradeWithinTheRangeOrWithoutExactPercentIsNotDamaged() {
+        listOf(null, 0.0, 0.5, 1.0).forEach { valid -> assertFalse(criterionGrade(valid).isDamaged, "$valid") }
+    }
+
+    @Test
+    fun damagedCriterionGradeRoundTripsWithoutADamagedField() {
+        val grade = criterionGrade(1.5)
+
+        val encoded = Json.encodeToString(CriterionGrade.serializer(), grade)
+
+        assertFalse("isDamaged" in encoded)
+        val decoded = Json.decodeFromString(CriterionGrade.serializer(), encoded)
+        assertEquals(grade, decoded)
+        assertTrue(decoded.isDamaged)
     }
 
     @Test

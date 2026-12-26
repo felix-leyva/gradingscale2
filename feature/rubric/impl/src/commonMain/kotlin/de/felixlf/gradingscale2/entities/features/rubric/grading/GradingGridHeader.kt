@@ -18,7 +18,8 @@ internal sealed interface GradingGridHeader {
 
     /**
      * A leaf: rows show "60% of Vocabulary" and "18% of final grade", swapped columns "Vocabulary" or "Top level" and the
-     * share. [parentName] / [weightInParentText] are null for a directly graded main. [canClear] = graded for the calculator.
+     * share. [parentName] / [weightInParentText] are null for a directly graded main. [canClear] = graded for the
+     * calculator, or [isDamaged] (a stored grade that cannot be read).
      */
     data class Leaf(
         override val key: String,
@@ -27,5 +28,6 @@ internal sealed interface GradingGridHeader {
         val weightInParentText: String?,
         val shareText: String,
         val canClear: Boolean,
+        val isDamaged: Boolean = false,
     ) : GradingGridHeader
 }

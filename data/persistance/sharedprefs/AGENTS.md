@@ -13,6 +13,7 @@ Persists the few user preferences as one JSON document with KStore, on every pla
 - Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory if only that one exists).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
 - Android, iOS and desktop wrap the file codec in `ResilientCodec`: an undecodable file is cleared and the defaults are used, so a corrupt file cannot stop the app.
+- iOS marks preferences.json as excluded from backup (#91) when the store is provided and, through `AfterWriteCodec`, after every write: KStore replaces the file on save, which drops the mark.
 - `preferencesJson` encodes defaults and ignores unknown keys, so files from older and newer versions still decode.
 
 ## Depends on / used by
@@ -20,7 +21,7 @@ Persists the few user preferences as one JSON document with KStore, on every pla
 - Used by `:composeApp`. `PreferencesDao` is consumed by `PreferencesRepositoryImpl` in `:core:usecases:impl`.
 
 ## Verify
-- `./gradlew :data:persistance:sharedprefs:jvmTest` — all tests are in `src/jvmTest`; the module has no `commonTest`.
+- `./gradlew :data:persistance:sharedprefs:jvmTest` — runs `src/commonTest` and `src/jvmTest`.
 - `./gradlew :data:persistance:sharedprefs:compileKotlinWasmJs` — CI does not compile Wasm.
 
 ## Gotchas and open work

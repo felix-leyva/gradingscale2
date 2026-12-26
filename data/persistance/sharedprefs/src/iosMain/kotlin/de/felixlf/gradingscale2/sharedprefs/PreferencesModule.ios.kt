@@ -9,7 +9,10 @@ import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSLog
+import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 
 @OptIn(ExperimentalForeignApi::class)
@@ -23,11 +26,26 @@ private fun providePreferenceStore(): PreferenceStore {
         error = null,
     )!!
 
-    val files = Path("${documentsUrl.path}/preferences.json")
+    val filePath = "${documentsUrl.path}/preferences.json"
+    val fileCodec = FileCodec<AppPreferences>(file = Path(filePath), json = preferencesJson)
+    // Files written by earlier versions are not excluded yet, so mark them before the first save.
+    excludeFromBackup(filePath)
     return storeOf(
-        codec = ResilientCodec(FileCodec(file = files, json = preferencesJson)),
+        codec = ResilientCodec(AfterWriteCodec(fileCodec) { excludeFromBackup(filePath) }),
         default = AppPreferences.default,
     )
+}
+
+/** Keeps the settings out of the iCloud and computer backups of the device. */
+@OptIn(ExperimentalForeignApi::class)
+private fun excludeFromBackup(filePath: String) {
+    if (!NSFileManager.defaultManager.fileExistsAtPath(filePath)) return
+    val excluded = NSURL.fileURLWithPath(filePath).setResourceValue(
+        value = NSNumber(bool = true),
+        forKey = NSURLIsExcludedFromBackupKey,
+        error = null,
+    )
+    if (!excluded) NSLog("GradingScale: could not exclude the settings from backup")
 }
 
 actual fun getPlatformPreferencesModule(): Module = module {

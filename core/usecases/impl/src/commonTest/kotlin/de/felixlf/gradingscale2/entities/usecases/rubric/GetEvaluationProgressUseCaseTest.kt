@@ -350,4 +350,19 @@ class GetEvaluationProgressUseCaseTest {
             }
         }
     }
+
+    @Test
+    fun a_student_with_a_damaged_grade_is_not_done_and_is_next() = runTest {
+        val damaged = grade("e1", lena, "c2").copy(exactPercent = 1.5)
+        val harness = seeded(
+            evaluations = listOf(evaluation("e1", nineB.id, *nineBRoster)),
+            grades = complete("e1", anna, jonas, mia) + grade("e1", lena, "c1") + damaged,
+        )
+
+        val progress = harness.progressOf("e1")
+
+        assertEquals(3, progress.doneCount)
+        assertEquals(true, progress.hasGrades)
+        assertEquals(lena.id, progress.nextStudentId)
+    }
 }

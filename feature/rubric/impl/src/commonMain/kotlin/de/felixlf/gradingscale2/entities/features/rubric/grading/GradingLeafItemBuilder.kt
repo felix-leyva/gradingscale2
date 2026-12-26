@@ -32,7 +32,7 @@ internal class GradingLeafItemBuilder(
     fun build(criterion: Criterion, leaf: LeafCriterionResult): GradingLeafItem {
         val grade = grades.firstOrNull { it.criterionId == criterion.id }
         val chosenKey = grade?.takeIf { leaf.isGraded }?.let(::chosenLevel)?.key
-        val exactPercentText = grade?.exactPercent?.gradedPercentText()
+        val exactPercentText = grade?.takeUnless { leaf.isDamaged }?.exactPercent?.gradedPercentText()
         val options = levels.mapIndexed { index, level ->
             option(criterion.id, index, level, isSelected = level.key == chosenKey, exactPercentText = exactPercentText)
         }.toImmutableList()
@@ -43,6 +43,7 @@ internal class GradingLeafItemBuilder(
             weightText = criterion.weight.fractionToPercentText(),
             choice = options.firstOrNull { it.isSelected }?.toChoice(exactPercentText),
             options = options,
+            isDamaged = leaf.isDamaged,
         )
     }
 

@@ -78,4 +78,11 @@ class GradingSheetTransitionsTest {
     }
 
     private fun prefillOf(exact: Double) = GradingSheetTransitions.prefill(GradingTestFixtures.grade(LENA, "accents", "de-2", exact))
+
+    @Test
+    fun prefill_offersNoDamagedValue() {
+        listOf(1.0001, -0.0001, Double.NaN, Double.POSITIVE_INFINITY).forEach { damaged ->
+            assertEquals("", prefillOf(damaged), "$damaged")
+        }
+    }
 }
