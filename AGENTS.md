@@ -10,10 +10,10 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `androidApp/` — thin Android application over `composeApp`.
 - `iosApp/` — Xcode wrapper (not a Gradle module), described in `composeApp/AGENTS.md`.
 - `core/` — domain, use cases, presentation contracts, shared UI.
-- `feature/` — one folder per feature, each split into `api` and `impl`.
+- `feature/` — one folder per feature, each split into `api` and `impl` (`account` has no `api` yet).
 - `data/` — adapters: persistence, network, auth, diagnostics.
 - `firebase/` — Realtime Database security rules and their emulator tests (Node, not a Gradle module).
-- `tools/` — test-only JVM preview renderer.
+- `tools/` — test-only modules: JVM preview renderer, fake sync server.
 - `build-logic/` — convention plugins (targets and shared dependencies).
 - `scripts/` — render and publish PR previews; see `scripts/README.md`.
 - `design-web/` — separate npm package with a web copy of the design system; see `design-web/README.md`.

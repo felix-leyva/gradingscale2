@@ -157,7 +157,7 @@ class EditorHiddenSaveTest {
         getAllGradeScales = { flowOf(EditorTestFixtures.scales) },
         getRubricUsage = { flowOf(EditorTestFixtures.notUsed) },
         getCriteriaGradeCount = { flowOf(CriterionGradeCount(gradeCount = 0, studentCount = 0, evaluationCount = 0)) },
-        saveEditedRubric = { rubric, _ ->
+        saveEditedRubric = { _, rubric, _ ->
             savedNames += rubric.name
             saveResults.removeFirstOrNull() ?: saved
         },
