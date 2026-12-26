@@ -38,6 +38,14 @@ class CalculatorThresholdTest {
     }
 
     @Test
+    fun `the shown points never reach a threshold the grade has not`() {
+        val justBelow = stateFor(0.80999)
+
+        assertEquals("3", justBelow.gradeName)
+        assertEquals("8.09", justBelow.earnedPointsString)
+    }
+
+    @Test
     fun `a percentage that counts as the threshold reads as the threshold`() {
         assertEquals("81 %", stateFor(8.1 / 10.0).percentageFormattedWithSymbol)
         assertEquals("91.99 %", stateFor(91.99 / 100.0).percentageFormattedWithSymbol)

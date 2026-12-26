@@ -107,7 +107,7 @@ internal fun WeightedGradeItemCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "${item.percentage.gradedPercentText()} % • ${(item.grade.weight * item.percentage).stringWithDecimals()} pts",
+                    text = "${item.percentage.gradedPercentText()} % • ${item.pointsText} pts",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
