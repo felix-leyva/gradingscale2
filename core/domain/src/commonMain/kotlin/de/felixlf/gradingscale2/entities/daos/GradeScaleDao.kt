@@ -24,6 +24,18 @@ interface GradeScaleDao {
     suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>>
 
     /**
+     * Whether this install has got its built-in scales. True also for upgraded installs that hold data: what the teacher
+     * deleted there stays deleted. None = cannot tell, so write nothing.
+     */
+    suspend fun areBuiltInGradeScalesCreated(): Option<Boolean>
+
+    /**
+     * Stores [scales] and the flag in one transaction, so a failure halfway is retried whole. Insert only: an id that is
+     * already stored (also of a damaged scale) fails it instead of being overwritten. No-op if the flag is set.
+     */
+    suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit>
+
+    /**
      * Insert or update a [GradeScale].
      */
     suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit>

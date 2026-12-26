@@ -18,7 +18,6 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -50,7 +49,8 @@ internal class GradeListUIModel(
         val selectedGradeScaleFlow = remember(gradeScaleId) { gradeScaleId?.let { getGradeScaleByIdUseCase(it) } }
         val selectedGradeScale = selectedGradeScaleFlow?.asState(null)
         val modifiedGradeScale = selectedGradeScale?.copy(totalPoints = totalPoints)
-        val gradeScalesNamesWithId = allGradeScalesFlow.asState(persistentListOf()).map {
+        val allGradeScales = allGradeScalesFlow.asState(null)
+        val gradeScalesNamesWithId = allGradeScales.orEmpty().map {
             GradeScaleListUIState.GradeScaleNameWithId(
                 gradeScaleName = it.gradeScaleName,
                 gradeScaleId = it.id,
@@ -60,6 +60,7 @@ internal class GradeListUIModel(
         GradeScaleListUIState(
             selectedGradeScale = modifiedGradeScale,
             gradeScalesNamesWithId = gradeScalesNamesWithId,
+            isLoading = allGradeScales == null,
         )
     }
 

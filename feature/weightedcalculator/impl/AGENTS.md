@@ -12,6 +12,7 @@ Keeps a list of partial results (percentage and weight) and shows their weighted
 - A new grade is a draft in `WeightedGradeDialogCoordinator` (in the screen file), stored only on Save; an existing one is opened via `SelectGrade(id)`.
 - Stored grades have only id, percentage, weight: one global list, not per scale. Changing the scale renames every grade and the result. Percent texts beside a grade are cut (as `gradedPercentText()`), never rounded.
 - Writes go through `UpsertWeightedGradeUseCase` / `DeleteWeightedGradeUseCase` and the list comes back as a flow. Delete has no confirmation or Undo.
+- `isLoading` means the scale list has not arrived. A loaded empty list (`hasNoGradeScales`) shows `NoGradeScalesPlaceholder`; the stored grades are kept and return with the next scale.
 - The selected scale id is read once and written on selection, sharing the preference of the calculator and grade scale list.
 
 ## Depends on / used by
@@ -19,7 +20,7 @@ Keeps a list of partial results (percentage and weight) and shows their weighted
 - Used by: `:composeApp` only (`/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/di/MainModule.kt` includes the Koin module). No other feature depends on it.
 
 ## Verify
-Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states under `entities/features/weightedgradecalculator/`, draft coordinator and save rules under `features/weightedgradecalculator/`.
+Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states under `entities/features/weightedgradecalculator/`, draft coordinator and save rules under `features/weightedgradecalculator/`. Compose UI tests in `src/jvmTest`.
 ```bash
 ./gradlew :feature:weightedcalculator:impl:jvmTest :feature:weightedcalculator:impl:testAndroidHostTest
 ./gradlew :feature:weightedcalculator:impl:ktlintCheck :composeApp:compileKotlinJvm  # ktlintCheck exits 0 with violations: read the output
@@ -27,6 +28,5 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states 
 
 ## Gotchas and open work
 - Still Molecule for both UIModels; the event channels and event types are unused.
-- `isLoading` only means the scale list is empty. `GetAllGradeScalesUseCase` seeds the shipped scales when subscribed with none stored, so it lasts only if seeding fails.
 - `AddGradeAtPos.position` is ignored: a new entry goes to the end, an edited one keeps its place.
 - `WeightCalculatorUIState` is a plain class (no equality). Package is `weightedgradecalculator`, module `weightedcalculator`.

@@ -1,0 +1,13 @@
+-- Schema 5 -> 6: the flag "this install has its built-in scales". Set at once where the database shows use, so that scales
+-- the teacher deleted do not come back. An empty database stays seedable: its seeding failed, or it is a web database
+-- whose copy of the old data never finished.
+CREATE TABLE built_in_scales_created (
+    only_row INTEGER PRIMARY KEY NOT NULL CHECK (only_row = 1)
+);
+INSERT OR IGNORE INTO built_in_scales_created (only_row)
+SELECT 1
+WHERE EXISTS (SELECT 1 FROM grade_scale)
+   OR EXISTS (SELECT 1 FROM rubric)
+   OR EXISTS (SELECT 1 FROM weighted_grade)
+   OR EXISTS (SELECT 1 FROM school_class)
+   OR EXISTS (SELECT 1 FROM student);

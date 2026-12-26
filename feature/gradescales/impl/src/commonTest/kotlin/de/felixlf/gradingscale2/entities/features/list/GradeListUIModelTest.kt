@@ -28,7 +28,9 @@ import org.jetbrains.compose.resources.StringResource
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GradeListUIModelTest {
 
@@ -417,6 +419,48 @@ class GradeListUIModelTest {
 
             assertEquals(10.0, sut.uiState.value.selectedGradeScale?.totalPoints)
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun noGradeScales_isOnlySaidOnceTheListArrived_andEndsWithTheFirstScale() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        scalesFlow.value = emptyList()
+        getAllGradeScalesUseCase = GetAllGradeScalesUseCase { scalesFlow.onStart { gate.await() }.map { it.toImmutableList() } }
+        val sut = createSUT()
+
+        sut.uiState.test {
+            assertTrue(awaitItem().isLoading)
+            runCurrent()
+            assertFalse(sut.uiState.value.hasNoGradeScales)
+
+            gate.complete(Unit)
+            assertTrue(awaitItem().hasNoGradeScales)
+
+            scalesFlow.value = listOf(scale1)
+            sut.sendCommand(GradeScaleListUIEvent.SelectGradeScaleById(scale1.id))
+            runCurrent()
+            val withScale = expectMostRecentItem()
+            assertFalse(withScale.hasNoGradeScales)
+            assertEquals(scale1.id, withScale.selectedGradeScaleId)
+            assertEquals(scale1.id, lastSavedSelectedId)
+        }
+    }
+
+    @Test
+    fun deletingTheLastScale_leavesNoGradeScales() = runTest {
+        scalesFlow.value = listOf(scale1)
+        val sut = createSUT(initialSavedId = scale1.id)
+
+        sut.uiState.test {
+            runCurrent()
+            assertFalse(expectMostRecentItem().hasNoGradeScales)
+
+            sut.sendCommand(GradeScaleListUIEvent.DeleteGradeScale(scale1.id))
+            runCurrent()
+            val empty = expectMostRecentItem()
+            assertTrue(empty.hasNoGradeScales)
+            assertNull(empty.selectedGradeScale)
         }
     }
 }

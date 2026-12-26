@@ -53,6 +53,12 @@ internal class GradeScaleRepositoryImpl(
     override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
         gradeScaleDao.getStoredGradeScaleIds()
 
+    override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> =
+        gradeScaleDao.areBuiltInGradeScalesCreated()
+
+    override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> =
+        gradeScaleDao.createBuiltInGradeScales(scales)
+
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String> = option {
         gradeScaleDao.upsertGradeScale(gradeScale).bind()
         gradeScale.id

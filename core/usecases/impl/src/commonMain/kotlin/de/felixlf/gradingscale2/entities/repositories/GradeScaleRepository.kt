@@ -27,6 +27,16 @@ internal interface GradeScaleRepository {
     suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>>
 
     /**
+     * Whether this install has got its built-in scales, whatever the teacher did with them since. None = cannot tell.
+     */
+    suspend fun areBuiltInGradeScalesCreated(): Option<Boolean>
+
+    /**
+     * Store the built-in [scales] once per install: all or nothing, never over a stored id, a no-op once done.
+     */
+    suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit>
+
+    /**
      * Insert or update a [GradeScale] and return its id.
      */
     suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String>

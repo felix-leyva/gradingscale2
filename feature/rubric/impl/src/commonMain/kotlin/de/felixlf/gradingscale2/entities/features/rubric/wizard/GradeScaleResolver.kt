@@ -21,8 +21,8 @@ internal object GradeScaleResolver {
     }
 
     /**
-     * After all scales were deleted the shipped ones are created again with their old ids but new grade ids. Descriptors
-     * belong to grade ids, so that is another scale; editing a scale keeps the ids of its grades.
+     * In versions before #97, after all scales were deleted the shipped ones were created again with their old ids but new
+     * grade ids. Descriptors belong to grade ids, so that is another scale; editing a scale keeps the ids of its grades.
      */
     private fun GradeScale.replaces(copy: GradeScale?): Boolean {
         if (copy == null || copy.grades.isEmpty()) return false

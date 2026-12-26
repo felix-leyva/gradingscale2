@@ -55,7 +55,8 @@ internal class WeightCalculatorUIModelWithEvents(
         }
         val grades = allWeightedGradesFlow.asState(persistentListOf())
 
-        val gradeScalesNamesAndIds = allGradeScalesFlow.asState(persistentListOf()).map {
+        val allGradeScales = allGradeScalesFlow.asState(null)
+        val gradeScalesNamesAndIds = allGradeScales.orEmpty().map {
             GradeScaleNameAndId(name = it.gradeScaleName, id = it.id)
         }
 
@@ -66,6 +67,7 @@ internal class WeightCalculatorUIModelWithEvents(
             selectedGradeScale = selectedGradeScale,
             grades = grades,
             selectedGrade = openedGradeId?.let { grades.find { it.uuid == openedGradeId } },
+            isLoading = allGradeScales == null,
         )
     }
 
