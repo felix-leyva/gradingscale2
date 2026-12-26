@@ -25,8 +25,24 @@ export async function loadRules(namespace, rules) {
 
 const base64Url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
+/**
+ * The kinds of session a case can send, as the claims of their ID token. A claim that is missing here is
+ * missing in the token: Google and Apple accounts have to work without `email_verified`.
+ */
+const sessions = {
+  signed: { provider: 'google.com' },
+  googleUnverified: { provider: 'google.com', email_verified: false },
+  apple: { provider: 'apple.com' },
+  confirmed: { provider: 'password', email_verified: true },
+  unconfirmed: { provider: 'password', email_verified: false },
+  passwordWithoutClaim: { provider: 'password' },
+  anonymous: { provider: 'anonymous' },
+};
+
 /** Unsigned ID token the emulator accepts: a non-anonymous user needs no Auth at all. */
-export function token(uid, provider /* 'google.com' | 'anonymous' */) {
+export function token(uid, session) {
+  if (!sessions[session]) throw new Error(`Unknown session: ${session}`);
+  const { provider, ...emailClaims } = sessions[session];
   const now = Math.floor(Date.now() / 1000);
   const claims = {
     iss: 'https://securetoken.google.com/demo-gradingscale',
@@ -35,6 +51,7 @@ export function token(uid, provider /* 'google.com' | 'anonymous' */) {
     user_id: uid,
     iat: now,
     exp: now + 3600,
+    ...emailClaims,
     firebase: { sign_in_provider: provider, identities: {} },
   };
   return `${base64Url({ alg: 'none', typ: 'JWT' })}.${base64Url(claims)}.`;
@@ -72,7 +89,7 @@ export function emulatorClient(namespace, suffix) {
   const uid = (role) => `${role.toLowerCase()}-${suffix}`;
   return {
     uid,
-    token: (role, provider = 'signed') => token(uid(role), provider === 'signed' ? 'google.com' : 'anonymous'),
+    token: (role, session = 'signed') => token(uid(role), session),
     send: (method, path, options = {}) => rtdb(method, path, { namespace, auth: options.token, ...options }),
     seed: (path, value) => seed(namespace, path, value),
     peek: async (path) => (await rtdb('GET', path, { namespace, headers: owner })).body,

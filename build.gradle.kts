@@ -26,6 +26,7 @@ dependencies {
     kover(project(":feature:rubric:impl"))
     kover(project(":feature:classes:api"))
     kover(project(":feature:classes:impl"))
+    kover(project(":feature:account:impl"))
     kover(project(":data:network"))
     kover(project(":data:persistance:db"))
     kover(project(":composeApp"))

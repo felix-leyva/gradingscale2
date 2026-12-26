@@ -291,7 +291,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
             }
         }
         single { GetCriteriaGradeCountUseCase(::gradeCount) }
-        single { SaveEditedRubricUseCase(::save) }
+        single { SaveEditedRubricUseCase { _, rubric, restore -> save(rubric, restore) } }
         single { DuplicateRubricUseCase { _, _ -> None } }
         single { UpsertRubricUseCase { rubric, _ -> create(rubric) } }
         single { UpsertEvaluationUseCase { create(it) } }

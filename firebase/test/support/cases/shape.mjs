@@ -1,6 +1,6 @@
 // The field rules of a shared item and its entries, one fault at a time.
 import { acceptance, refusal } from '../runner.mjs';
-import { FULL_META, SHARED, allowPublish, newShareId, publication, published, removal, report, share } from '../sharing.mjs';
+import { FULL_META, allowPublish, newShareId, publication, published, removal, report, share } from '../sharing.mjs';
 import { NOW } from '../sync.mjs';
 
 const without = (body, path) => Object.fromEntries(Object.entries(body).filter(([name]) => name !== path));

@@ -13,6 +13,8 @@ import de.felixlf.gradingscale2.entities.repositories.FakeCriterionGradeDao
 import de.felixlf.gradingscale2.entities.repositories.FakeEvaluationDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricDao
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricStateHolder
+import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.MockGradeScaleDao
 import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import kotlinx.collections.immutable.persistentListOf
@@ -38,7 +40,8 @@ class SaveEditedRubricUseCaseTest {
         val deleteEvaluation = DeleteEvaluationUseCaseImpl(evalRepo)
         val setGrade = SetCriterionGradeUseCaseImpl(gradeRepo)
         val getRubric = GetRubricUseCaseImpl(rubricRepo)
-        val sut = SaveEditedRubricUseCaseImpl(rubricRepo, gradeRepo, upsertRubric)
+        private val scaleRepo = GradeScaleRepositoryImpl(MockGradeScaleDao(persistentListOf()), scope.backgroundScope)
+        val sut = SaveEditedRubricUseCaseImpl(rubricRepo, gradeRepo, upsertRubric, scaleRepo)
 
         val grades: List<CriterionGrade> get() = state.snapshot.value.grades
     }
@@ -102,7 +105,7 @@ class SaveEditedRubricUseCaseTest {
         val harness = seededHarness()
         val gradesBefore = harness.grades
 
-        val result = harness.sut(oralExam.copy(name = "Renamed"), persistentListOf())
+        val result = harness.sut(oralExam, oralExam.copy(name = "Renamed"), persistentListOf())
 
         assertEquals(Some(EditedRubricSave(persistentListOf(), persistentListOf())), result)
         val stored = harness.getRubric("r-1").first()!!
@@ -115,7 +118,7 @@ class SaveEditedRubricUseCaseTest {
     fun save_removedSub_returnsItsGradesOnly() = runTest {
         val harness = seededHarness()
 
-        val result = harness.sut(withoutAccents, persistentListOf())
+        val result = harness.sut(oralExam, withoutAccents, persistentListOf())
 
         assertEquals(Some(EditedRubricSave(accentsGrades.toImmutableList(), persistentListOf())), result)
         assertTrue(harness.grades.none { it.criterionId == "accents" })
@@ -126,7 +129,7 @@ class SaveEditedRubricUseCaseTest {
     fun save_removedMainWithThreeGradedSubs() = runTest {
         val harness = seededHarness()
 
-        val result = harness.sut(withoutGrammar, persistentListOf())
+        val result = harness.sut(oralExam, withoutGrammar, persistentListOf())
 
         val removed = result.getOrNull()!!.removed
         assertEquals((accentsGrades + conjGrades + structureGrades).toSet(), removed.toSet())
@@ -141,7 +144,7 @@ class SaveEditedRubricUseCaseTest {
             criteria = persistentListOf(oralExam.criteria[0], oralExam.criteria[1], main("exec", 0.3, leaf("exec-sub", 1.0))),
         )
 
-        val result = harness.sut(execWithSub, persistentListOf())
+        val result = harness.sut(oralExam, execWithSub, persistentListOf())
 
         assertEquals(
             (distractorGrades.filter { it.criterionId == "exec" } + execGrades).toSet(),
@@ -153,17 +156,17 @@ class SaveEditedRubricUseCaseTest {
     @Test
     fun save_restore_reinsertsLeavesOnly_idempotent() = runTest {
         val harness = seededHarness()
-        val removed = harness.sut(withoutGrammar, persistentListOf()).getOrNull()!!.removed
+        val removed = harness.sut(oralExam, withoutGrammar, persistentListOf()).getOrNull()!!.removed
         val stillAbsent = grade("ev-1", "s2", "ghost")
         val restore = (listOf(stillAbsent) + removed).toImmutableList()
 
-        val undo = harness.sut(oralExam, restore)
+        val undo = harness.sut(withoutGrammar, oralExam, restore)
 
         assertEquals(Some(EditedRubricSave(persistentListOf(), persistentListOf())), undo)
         assertEquals((distractorGrades + execGrades + removed).toSet(), harness.grades.toSet())
         assertEquals(harness.grades.size, harness.grades.toSet().size)
 
-        val again = harness.sut(oralExam, restore)
+        val again = harness.sut(oralExam, oralExam, restore)
 
         assertEquals(Some(EditedRubricSave(persistentListOf(), persistentListOf())), again)
         assertEquals(distractorGrades.size + execGrades.size + removed.size, harness.grades.size)
@@ -179,13 +182,13 @@ class SaveEditedRubricUseCaseTest {
                 oralExam.criteria[2],
             ),
         )
-        val (validY1, invalidY2) = harness.sut(withoutStructure, persistentListOf()).getOrNull()!!.removed
+        val (validY1, invalidY2) = harness.sut(oralExam, withoutStructure, persistentListOf()).getOrNull()!!.removed
         assertEquals(structureGrades, listOf(validY1, invalidY2))
         // Y2's evaluation is deleted: an invalid grade target, not a failing store.
         assertTrue(harness.deleteEvaluation("ev-2").isSome())
         val remainingAccents = accentsGrades.filter { it.evaluationId == "ev-1" }
 
-        val result = harness.sut(withoutAccents, persistentListOf(validY1, invalidY2))
+        val result = harness.sut(withoutStructure, withoutAccents, persistentListOf(validY1, invalidY2))
 
         assertEquals(Some(EditedRubricSave(remainingAccents.toImmutableList(), persistentListOf(invalidY2))), result)
         assertTrue(validY1 in harness.grades)
@@ -199,7 +202,7 @@ class SaveEditedRubricUseCaseTest {
         val gradesBefore = harness.grades
         harness.state.shouldFail = true
 
-        val result = harness.sut(withoutAccents, persistentListOf(grade("ev-1", "s2", "range")))
+        val result = harness.sut(oralExam, withoutAccents, persistentListOf(grade("ev-1", "s2", "range")))
 
         assertEquals(None, result)
         harness.state.shouldFail = false
@@ -212,7 +215,7 @@ class SaveEditedRubricUseCaseTest {
         val harness = Harness(this)
         assertTrue(harness.upsertRubric(distractorRubric).isSome())
 
-        val result = harness.sut(oralExam, persistentListOf())
+        val result = harness.sut(oralExam, oralExam, persistentListOf())
 
         assertEquals(Some(EditedRubricSave(persistentListOf(), persistentListOf())), result)
         assertEquals(oralExam, harness.getRubric("r-1").first())
@@ -222,6 +225,6 @@ class SaveEditedRubricUseCaseTest {
     fun save_blankId_isAProgrammerError() = runTest {
         val harness = Harness(this)
 
-        assertFailsWith<IllegalArgumentException> { harness.sut(oralExam.copy(id = " "), persistentListOf()) }
+        assertFailsWith<IllegalArgumentException> { harness.sut(oralExam, oralExam.copy(id = " "), persistentListOf()) }
     }
 }
