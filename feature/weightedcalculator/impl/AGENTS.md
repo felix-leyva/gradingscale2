@@ -27,7 +27,7 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states 
 
 ## Gotchas and open work
 - Still Molecule for both UIModels; the event channels and event types are unused.
-- #146: the average and each entry are looked up without the `1e-9` epsilon, so a value exactly on a threshold can get the grade below (three entries of 70 %).
+- #146: the average and each entry are looked up without the `1e-9` epsilon, so a value exactly on a threshold can get the grade below (three entries of 70 % with the default weight 1).
 - `isLoading` only means the scale list is empty. `GetAllGradeScalesUseCase` seeds the shipped scales when subscribed with none stored, so it lasts only if seeding fails.
 - #149: with SQLDelight an edited entry moves to the end (`INSERT OR REPLACE`, no `ORDER BY`); web keeps the order. `AddGradeAtPos.position` is ignored.
 - `WeightCalculatorUIState` is a plain class (no equality). Package is `weightedgradecalculator`, module `weightedcalculator`.
