@@ -4,6 +4,7 @@ appdirs = "1.5.0" # https://github.com/harawata/appdirs/releases
 arrowCore = "2.3.0" # https://github.com/arrow-kt/arrow/releases
 gson = "2.15.0" # https://search.maven.org/artifact/com.google.code.gson/gson
 haze = "1.7.3" # https://github.com/chrisbanes/haze/releases - 2.0.x removed haze-materials and HazeStyle/HazeTint APIs
+jna = "5.19.1" # https://github.com/java-native-access/jna/releases - desktop keychain access; appdirs brings an older jna
 moleculeRuntime = "2.2.0" # https://github.com/cashapp/molecule/releases
 napier = "2.7.1" # https://github.com/AAkira/Napier/releases - 2.8.1 exists but not for JS target (May 21, 2025)
 navigation3 = "1.2.0" # https://kotlinlang.org/docs/multiplatform/compose-navigation-3.html - org.jetbrains.androidx.navigation3
@@ -74,6 +75,7 @@ arrow-optics-ksp-plugin = { module = "io.arrow-kt:arrow-optics-ksp-plugin", vers
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = "haze" }
+jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 napier = { module = "io.github.aakira:napier", version.ref = "napier" }
 navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" } # https://kotlinlang.org/docs/multiplatform/compose-navigation-3.html
 navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" } # NavigationBackHandler (system / predictive back) for full-screen flows
