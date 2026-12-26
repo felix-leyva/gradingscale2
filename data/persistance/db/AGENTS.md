@@ -20,6 +20,7 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 - Schema version 5 (migrations 1.sqm–4.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
 - Web legacy data: `RubricStoreMigration` upgrades on every read, with the same rules and ids as migration 4.sqm.
 - Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
+- iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, KStore, AppDirs (JVM), `:data:persistance:wasmjs-storage` (Wasm).

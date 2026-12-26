@@ -2,7 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!--
+        Student names and grades never leave the device with a system backup or a phone-to-phone transfer (#91).
+        allowBackup alone does not stop device transfer on Android 12+; the two rule files do.
+        verify<Variant>BackupExclusion fails the build if any of this is lost.
+    -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:name=".GradingScaleApp"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
