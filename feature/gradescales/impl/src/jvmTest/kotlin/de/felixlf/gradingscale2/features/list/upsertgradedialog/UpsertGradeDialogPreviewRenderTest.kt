@@ -2,16 +2,22 @@ package de.felixlf.gradingscale2.features.list.upsertgradedialog
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertGradeUIState
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewFormFactor
+import de.felixlf.gradingscale2.uicomponents.adaptive.AppSheetDefaults
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
@@ -29,14 +35,27 @@ class UpsertGradeDialogPreviewRenderTest {
                     listOf(false, true).forEach { dark ->
                         val theme = if (dark) "dark" else "light"
                         render("$stateName-${formFactor.name.lowercase()}-$theme.png", formFactor) {
-                            AppTheme(darkTheme = dark) {
-                                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                                    Box(contentAlignment = Alignment.Center) { UpsertGradeDialogContent(uiState) }
-                                }
-                            }
+                            AppTheme(darkTheme = dark) { ModalFrame(formFactor) { UpsertGradeDialogContent(uiState) } }
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /** Windows do not render in previews: the sheet or dialog that [AdaptiveModal] would open, drawn by hand. */
+    @Composable
+    private fun ModalFrame(formFactor: PreviewFormFactor, content: @Composable () -> Unit) {
+        val isSheet = formFactor == PreviewFormFactor.Phone
+        val colors = MaterialTheme.colorScheme
+        Surface(Modifier.fillMaxSize(), color = colors.background) {
+            Box(contentAlignment = if (isSheet) Alignment.BottomCenter else Alignment.Center) {
+                Surface(
+                    modifier = if (isSheet) Modifier.fillMaxWidth() else Modifier.width(AppSheetDefaults.DialogMaxWidth),
+                    shape = RoundedCornerShape(28.dp),
+                    color = if (isSheet) colors.surfaceContainerLow else colors.surfaceContainerHigh,
+                    content = content,
+                )
             }
         }
     }
