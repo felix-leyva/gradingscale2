@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.models
 
+import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.serializers.PersistentListSerializer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
@@ -40,10 +41,16 @@ data class GradeScale(
     fun getPercentageOrNull(gradeName: String): Double? =
         sortedGrades.find { it.namedGrade == gradeName }?.percentage
 
+    /**
+     * A threshold counts as reached within [RubricCalculator.THRESHOLD_EPSILON], because percentages come from
+     * divisions and averages: `8.1 / 10` is `0.8099999999999999`. The tolerance is applied here so callers pass the
+     * raw value and none of them can forget it.
+     */
     fun gradeByPercentageOrNull(percentage: Double): PointedGrade? {
         if (sortedGrades.isEmpty()) return null
+        val graded = RubricCalculator.gradedPercentage(validPercentage(percentage))
         return sortedGrades
-            .find { validPercentage(percentage) >= it.percentage }
+            .find { graded >= it.percentage }
             ?.toPointedGrade(totalPoints)
             ?: sortedPointedGrades.lastOrNull()
     }

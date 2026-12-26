@@ -14,14 +14,13 @@ import kotlinx.collections.immutable.toImmutableList
  */
 object RubricCalculator {
     /**
-     * Compensates for IEEE-754 underflow (e.g. 0.4799999999999999 instead of 0.48) when comparing weighted averages
-     * against exact GradeScale thresholds. Public so a shown result uses the same value as its grade
-     * (see [gradedPercentage]).
+     * Compensates for IEEE-754 underflow (e.g. 0.4799999999999999 instead of 0.48) when comparing computed values
+     * against exact thresholds. Public so a shown result uses the same value as its grade (see [gradedPercentage]).
      */
     const val THRESHOLD_EPSILON: Double = 1e-9
 
     /**
-     * The value a final grade is looked up with: [percentage] plus [THRESHOLD_EPSILON], at most `1.0`. A result text
+     * The value a threshold is compared with: [percentage] plus [THRESHOLD_EPSILON], at most `1.0`. A result text
      * derived from this (not from the raw fraction) never shows less than the threshold its grade reached, e.g.
      * `0.25 × 0.27 + 0.75 × 0.99 = 0.8099999999999999` is graded, and should read, as 81 %.
      */
@@ -164,5 +163,5 @@ object RubricCalculator {
     private fun resolveGrade(
         gradeScale: GradeScale,
         percentage: Double,
-    ): PointedGrade? = gradeScale.gradeByPercentageOrNull(gradedPercentage(percentage))
+    ): PointedGrade? = gradeScale.gradeByPercentageOrNull(percentage)
 }

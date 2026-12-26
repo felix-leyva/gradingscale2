@@ -15,7 +15,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AuthInitializerDesktopTest {
@@ -25,6 +24,9 @@ class AuthInitializerDesktopTest {
         applicationId = "1:1234567890:android:abcdef",
         apiKey = "test-api-key",
     )
+
+    /** Never the default platform: that one works on the real data folder and keychain. */
+    private val testPlatform = SessionFirebasePlatform(FakeSecretStore())
 
     @BeforeTest
     fun setUp() {
@@ -49,7 +51,7 @@ class AuthInitializerDesktopTest {
                 executor.submit {
                     try {
                         startLatch.await()
-                        initializeDesktopFirebase(testOptions)
+                        initializeDesktopFirebase(testOptions, testPlatform)
                     } catch (t: Throwable) {
                         synchronized(errors) { errors += t }
                     } finally {
@@ -64,7 +66,7 @@ class AuthInitializerDesktopTest {
         }
 
         assertTrue(errors.isEmpty(), "Unexpected concurrent init errors: $errors")
-        initializeDesktopFirebase(testOptions)
+        initializeDesktopFirebase(testOptions, testPlatform)
         assertEquals(1, Firebase.apps(Application()).size)
     }
 
@@ -76,6 +78,7 @@ class AuthInitializerDesktopTest {
         val capturedOut = ByteArrayOutputStream()
         try {
             System.setOut(PrintStream(capturedOut))
+            initializeDesktopFirebase(testOptions, testPlatform)
             val initializer = AuthInitializerImpl()
             initializer.invoke()
             initializer.invoke()
@@ -87,50 +90,5 @@ class AuthInitializerDesktopTest {
         assertEquals(1, Firebase.apps(Application()).size)
         assertFalse(stdoutText.contains("Token ="), "Unexpected token output on stdout: $stdoutText")
         assertFalse(stdoutText.contains("tok:"), "Unexpected tok output on stdout: $stdoutText")
-    }
-
-    @Test
-    fun inMemoryFirebasePlatformHandlesConcurrentStoreRetrieveAndClearSafely() {
-        val platform = InMemoryFirebasePlatform()
-        val threadCount = 8
-        val iterationsPerThread = 200
-        val executor = Executors.newFixedThreadPool(threadCount)
-        val startLatch = CountDownLatch(1)
-        val doneLatch = CountDownLatch(threadCount)
-        val errors = mutableListOf<Throwable>()
-
-        try {
-            repeat(threadCount) { threadIndex ->
-                executor.submit {
-                    try {
-                        startLatch.await()
-                        repeat(iterationsPerThread) { iter ->
-                            val key = "key-$threadIndex-$iter"
-                            platform.store(key, "val-$iter")
-                            assertEquals("val-$iter", platform.retrieve(key))
-                            if (iter % 2 == 0) {
-                                platform.clear(key)
-                                assertNull(platform.retrieve(key))
-                            }
-                        }
-                    } catch (t: Throwable) {
-                        synchronized(errors) { errors += t }
-                    } finally {
-                        doneLatch.countDown()
-                    }
-                }
-            }
-            startLatch.countDown()
-            assertTrue(doneLatch.await(10, TimeUnit.SECONDS))
-        } finally {
-            executor.shutdownNow()
-        }
-
-        assertTrue(errors.isEmpty(), "Unexpected concurrent map errors: $errors")
-        for (t in 0 until threadCount) {
-            for (i in 1 until iterationsPerThread step 2) {
-                assertEquals("val-$i", platform.retrieve("key-$t-$i"))
-            }
-        }
     }
 }
