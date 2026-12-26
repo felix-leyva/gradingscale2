@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -31,6 +32,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_clear
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_clear_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_top_level
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_unreadable
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGrid
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
@@ -46,7 +48,8 @@ private val ROW_PADDING = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 /**
  * A level or leaf header, as a column header (top-aligned, padding 10/12) or as the sticky row header (centred,
  * padding 12/16). Levels: the number, the full name when it says more, and the range (OQ-4, both orientations).
- * Leaves: name, "60% of Vocabulary" in rows or "Vocabulary" / "Top level" as a column, the share, and "× Clear".
+ * Leaves: name, "60% of Vocabulary" in rows or "Vocabulary" / "Top level" as a column, the share, "Can't be read.
+ * Choose again." for a damaged grade, and "× Clear".
  */
 @Composable
 internal fun GradingGridHeaderCell(
@@ -83,12 +86,15 @@ private fun LeafLines(leaf: GradingGridHeader.Leaf, isColumn: Boolean, onCommand
     val context = if (isColumn) leaf.parentName ?: stringResource(Res.string.rubric_grading_desktop_top_level) else shareOfParentText(leaf)
     context?.let { MetaLine(it) }
     MetaLine(shareOfFinalText(leaf))
+    if (leaf.isDamaged) {
+        MetaLine(text = stringResource(Res.string.rubric_grading_unreadable), color = MaterialTheme.colorScheme.error)
+    }
     if (leaf.canClear) ClearButton(nameOrMissing(leaf.name)) { onCommand(GradeStudentCommand.ClearGrade(leaf.key)) }
 }
 
 @Composable
-private fun MetaLine(text: String) {
-    Text(text = text, style = desktopTextStyle(12, 16), color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun MetaLine(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text = text, style = desktopTextStyle(12, 16), color = color)
 }
 
 /** Board "× Clear": 28 dp, 12 sp Medium, pulled 8 dp to the start so the icon lines up with the text above. */
@@ -130,10 +136,15 @@ private fun GradingGridHeaderCellsPreview(darkTheme: Boolean) = AppTheme(darkThe
         GradingDesktopPreviewData.customGrid.columns.first(),
     )
     val rowHeaders = listOf(leafRows(german).first(), leafRows(lena)[3], leafRows(german).last(), leafRows(lena).last())
+    val damaged = leafRows(checkNotNull(GradingDesktopPreviewData.damaged.grid))
+        .filterIsInstance<GradingGridHeader.Leaf>()
+        .filter { it.isDamaged }
     Surface(color = MaterialTheme.rubricColors.raisedCard) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { columns.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) } }
             Row { rowHeaders.forEach { GradingGridHeaderCell(it, isColumn = false, onCommand = {}, modifier = Modifier.width(190.dp)) } }
+            Row { damaged.forEach { GradingGridHeaderCell(it, isColumn = false, onCommand = {}, modifier = Modifier.width(190.dp)) } }
+            Row { damaged.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) } }
             Row {
                 listOf(
                     GradingDesktopPreviewData.swappedGrid.columns.first(),

@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Com
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.schoolClass
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.zoe
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -149,6 +150,23 @@ class GetStudentDetailsUseCaseTest {
             assertEquals("e0", summary.evaluationId)
             assertIs<StudentGradingStatus.NotStarted>(summary.status)
             assertEquals(0, joined.gradedEvaluationCount)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun a_damaged_grade_makes_the_status_unreadable() = runTest {
+        val harness = ClassesTestHarness(this)
+        seed(harness)
+        harness.state.snapshot.update { current ->
+            current.copy(grades = (current.grades + grade("e2", lena, "c2").copy(exactPercent = -0.5)).toImmutableList())
+        }
+
+        harness.getStudentDetails(lena.id).test {
+            val details = assertNotNull(awaitItem())
+            val damaged = details.evaluations.single { it.evaluationId == "e2" }
+            assertEquals(StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 0, totalCount = 2), damaged.status)
+            assertEquals(true, damaged.hasGrades)
             cancelAndIgnoreRemainingEvents()
         }
     }

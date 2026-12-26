@@ -397,4 +397,44 @@ class GradeStudentUIStateBuilderTest {
         assertFalse(build(sheet = GradingSheet.Students).hasPhoneOnlySheet)
         assertFalse(build(sheet = null).hasPhoneOnlySheet)
     }
+
+    /** Conjugation inside Grammar and the directly graded Execution; Accents next to them stays readable. */
+    private fun damagedGrades() = GradingTestFixtures.boardGrades +
+        grade(LENA, "conj", "de-2", exact = 1.5) +
+        grade(LENA, "exec", "de-1", exact = -0.5)
+
+    @Test
+    fun build_damagedGrade_leafHasNoChoiceAndCountsAsUngraded() {
+        val state = build(results = loaded(damagedGrades()))
+
+        listOf("conj", "exec").forEach { criterionId ->
+            val leaf = state.leaf(criterionId)
+            assertTrue(leaf.isDamaged, criterionId)
+            assertNull(leaf.choice, criterionId)
+            assertTrue(leaf.options.none { it.isSelected || it.enteredPercentText != null }, criterionId)
+        }
+        assertFalse(state.leaf("accents").isDamaged)
+        assertEquals("88", state.leaf("accents").choice?.exactPercentText)
+        assertEquals(listOf(0, 1, 1), state.criteria.map { it.damagedCount })
+        val result = checkNotNull(state.result)
+        assertEquals(listOf(0, 1, 1), result.rows.map { it.damagedCount })
+        assertEquals(3, result.gradedCount)
+        assertFalse(result.isFinal)
+        assertEquals(
+            StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 3, totalCount = 6),
+            state.students.first { it.studentId == LENA }.status,
+        )
+    }
+
+    @Test
+    fun build_levelSheetOfADamagedGrade_offersClearOnly() {
+        val results = loaded(damagedGrades())
+
+        val damaged = checkNotNull(build(results = results, sheet = GradingSheet.Level("conj", "")).levelSheet)
+        val ungraded = checkNotNull(build(results = results, sheet = GradingSheet.Level("structure", "")).levelSheet)
+
+        assertTrue(damaged.canClear)
+        assertFalse(damaged.canApply)
+        assertFalse(ungraded.canClear)
+    }
 }

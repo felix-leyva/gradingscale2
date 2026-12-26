@@ -75,7 +75,11 @@ internal fun StudentEvaluationRow(item: StudentEvaluationItem, layout: AdaptiveL
 private fun ResultCell(item: StudentEvaluationItem, isDesktop: Boolean) {
     val status = studentEvaluationStatusText(item) ?: return
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = status,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (item.isUnreadable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             text = item.gradeName.orEmpty(),
             style = TextStyle(
@@ -94,7 +98,8 @@ private fun ResultCell(item: StudentEvaluationItem, isDesktop: Boolean) {
 private fun StudentEvaluationRowPreview(darkTheme: Boolean, layout: AdaptiveLayout) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            (StudentsPreviewData.lena.evaluations + StudentsPreviewData.noClassConfirm.evaluations).forEach {
+            val items = StudentsPreviewData.lena.evaluations + StudentsPreviewData.noClassConfirm.evaluations
+            (items + StudentsPreviewData.unreadableEvaluations).forEach {
                 StudentEvaluationRow(item = it, layout = layout)
             }
         }

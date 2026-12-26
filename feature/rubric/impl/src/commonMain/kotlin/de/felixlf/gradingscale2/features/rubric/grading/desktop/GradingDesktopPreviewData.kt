@@ -63,6 +63,7 @@ internal object GradingDesktopPreviewData {
     val annaKmkSwapped: GradeStudentUIState = kmkState(axesSwapped = true)
     val lena: GradeStudentUIState = GradingPreviewData.lena
     val paul: GradeStudentUIState = GradingPreviewData.paul
+    val damaged: GradeStudentUIState = GradingPreviewData.damaged
     val annaSaving: GradeStudentUIState = anna.copy(saveStatus = GradingSaveStatus.Saving)
     val annaNotSaved: GradeStudentUIState = anna.copy(saveStatus = GradingSaveStatus.Failed)
     val singleStudent: GradeStudentUIState = anna.copy(position = 1, students = anna.students.take(1).toImmutableList())

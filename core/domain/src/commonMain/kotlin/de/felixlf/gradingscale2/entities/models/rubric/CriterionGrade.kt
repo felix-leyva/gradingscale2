@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.models.rubric
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * A persisted grade choice for one leaf criterion of a student in an evaluation.
@@ -13,11 +14,10 @@ data class CriterionGrade(
     val levelKey: String,
     val exactPercent: Double? = null,
 ) {
-    init {
-        if (exactPercent != null) {
-            require(exactPercent.isFinite() && exactPercent in 0.0..1.0) {
-                "Exact percent must be finite and in 0.0..1.0, was $exactPercent"
-            }
-        }
-    }
+    /**
+     * A stored [exactPercent] outside `0.0..1.0` (NaN and ±∞ included). Marked rather than refused, so that one bad value
+     * neither breaks loading nor gets lost: it is kept as stored until the teacher chooses again or clears it.
+     */
+    @Transient
+    val isDamaged: Boolean = exactPercent != null && !(exactPercent.isFinite() && exactPercent in 0.0..1.0)
 }

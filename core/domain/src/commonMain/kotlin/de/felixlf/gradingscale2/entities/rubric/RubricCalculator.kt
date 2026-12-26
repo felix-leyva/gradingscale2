@@ -40,11 +40,16 @@ object RubricCalculator {
     /**
      * Value of a graded leaf criterion as a `0.0..1.0` fraction: uses [CriterionGrade.exactPercent]
      * when present so exact overrides take precedence over the chosen level's midpoint.
+     * Null for a damaged grade: falling back to the midpoint would invent a grade the teacher never gave.
      */
     fun leafValue(
         grade: CriterionGrade,
         levels: ImmutableList<RubricLevel>,
-    ): Double? = grade.exactPercent ?: levels.firstOrNull { it.key == grade.levelKey }?.midpoint
+    ): Double? = if (grade.isDamaged) {
+        null
+    } else {
+        grade.exactPercent ?: levels.firstOrNull { it.key == grade.levelKey }?.midpoint
+    }
 
     /**
      * Computes leaf values, main-criterion subtotals, and the provisional/final result for a single
@@ -102,14 +107,8 @@ object RubricCalculator {
         gradesByCriterionId: Map<String, CriterionGrade>,
     ): MainCriterionResult {
         if (main.isLeaf) {
-            val grade = gradesByCriterionId[main.id]
-            val value = resolveLeafValue(grade, levelsByKey)
-            val leaf = LeafCriterionResult(
-                criterionId = main.id,
-                effectiveWeight = main.weight,
-                value = value,
-                isExact = grade?.exactPercent != null,
-            )
+            val leaf = leafResult(main.id, main.weight, gradesByCriterionId[main.id], levelsByKey)
+            val value = leaf.value
             return MainCriterionResult(
                 criterionId = main.id,
                 weight = main.weight,
@@ -123,13 +122,7 @@ object RubricCalculator {
         }
 
         val leaves = main.subCriteria.map { sub ->
-            val grade = gradesByCriterionId[sub.id]
-            LeafCriterionResult(
-                criterionId = sub.id,
-                effectiveWeight = effectiveWeight(main.weight, sub.weight),
-                value = resolveLeafValue(grade, levelsByKey),
-                isExact = grade?.exactPercent != null,
-            )
+            leafResult(sub.id, effectiveWeight(main.weight, sub.weight), gradesByCriterionId[sub.id], levelsByKey)
         }.toImmutableList()
 
         val totalCount = main.subCriteria.size
@@ -155,10 +148,21 @@ object RubricCalculator {
         )
     }
 
-    private fun resolveLeafValue(
+    private fun leafResult(
+        criterionId: String,
+        effectiveWeight: Double,
         grade: CriterionGrade?,
         levelsByKey: Map<String, RubricLevel>,
-    ): Double? = grade?.let { it.exactPercent ?: levelsByKey[it.levelKey]?.midpoint }
+    ): LeafCriterionResult {
+        val readable = grade?.takeUnless { it.isDamaged }
+        return LeafCriterionResult(
+            criterionId = criterionId,
+            effectiveWeight = effectiveWeight,
+            value = readable?.let { it.exactPercent ?: levelsByKey[it.levelKey]?.midpoint },
+            isExact = readable?.exactPercent != null,
+            isDamaged = grade?.isDamaged == true,
+        )
+    }
 
     private fun resolveGrade(
         gradeScale: GradeScale,

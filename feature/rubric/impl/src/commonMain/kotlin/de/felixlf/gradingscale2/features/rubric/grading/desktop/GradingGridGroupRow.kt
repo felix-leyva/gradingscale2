@@ -28,7 +28,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A main criterion's row on surfaceContainerLow: name and "30% of final grade" at the start, "Subtotal" and its value
- * at the end ("Grade 2 · 90%" in primary when complete, else "2 of 3 graded" / "Not graded yet"). Both ends stay in
+ * at the end ("Grade 2 · 90%" in primary when complete, else "2 of 3 graded" / "Not graded yet", or in the error colour
+ * "1 grade can't be read"). Both ends stay in
  * view while the grid scrolls sideways (board `position: sticky` left and right).
  */
 @Composable
@@ -61,10 +62,17 @@ internal fun GradingGridGroupRow(group: GradingGridRow.Group, scroll: ScrollStat
             modifier = Modifier.alignByBaseline(),
         )
         Text(
-            text = gradingMainResultText(group.gradedCount, group.totalCount, group.subtotalGradeName, group.subtotalPercentText),
+            text = gradingMainResultText(
+                gradedCount = group.gradedCount,
+                totalCount = group.totalCount,
+                damagedCount = group.damagedCount,
+                gradeName = group.subtotalGradeName,
+                percentText = group.subtotalPercentText,
+            ),
             style = desktopTextStyle(14, 20, FontWeight.Medium),
-            color = when (group.subtotalPercentText) {
-                null -> MaterialTheme.colorScheme.onSurfaceVariant
+            color = when {
+                group.damagedCount > 0 -> MaterialTheme.colorScheme.error
+                group.subtotalPercentText == null -> MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.primary
             },
             modifier = Modifier.alignByBaseline(),
@@ -95,6 +103,16 @@ private fun GradingGridGroupRowsPreview(darkTheme: Boolean) = AppTheme(darkTheme
             gradedCount = 3,
             subtotalPercentText = "89.5",
             subtotalGradeName = "13 (1-)",
+        ),
+        complete.copy(
+            key = "damaged",
+            name = "Grammar",
+            weightText = "40",
+            totalCount = 3,
+            gradedCount = 2,
+            subtotalPercentText = null,
+            subtotalGradeName = null,
+            damagedCount = 1,
         ),
     )
     Column {
