@@ -16,13 +16,16 @@ object GradingLevelLookup {
      */
     fun levelFor(percentage: Double, levels: ImmutableList<RubricLevel>, gradeScale: GradeScale): RubricLevel? {
         if (levels.isEmpty()) return null
-        val graded = RubricCalculator.gradedPercentage(percentage)
-        val match = if (levels.all { it.grade != null }) gradeLevel(graded, levels, gradeScale) else customLevel(graded, levels)
+        val match = if (levels.all { it.grade != null }) {
+            gradeLevel(percentage, levels, gradeScale)
+        } else {
+            customLevel(RubricCalculator.gradedPercentage(percentage), levels)
+        }
         return match ?: levels.last()
     }
 
-    private fun gradeLevel(graded: Double, levels: ImmutableList<RubricLevel>, gradeScale: GradeScale): RubricLevel? {
-        val gradeKey = gradeScale.gradeByPercentageOrNull(graded)?.uuid
+    private fun gradeLevel(percentage: Double, levels: ImmutableList<RubricLevel>, gradeScale: GradeScale): RubricLevel? {
+        val gradeKey = gradeScale.gradeByPercentageOrNull(percentage)?.uuid
         return levels.firstOrNull { it.key == gradeKey }
     }
 
