@@ -31,7 +31,7 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 /**
  * One student in the row look of boards 03 / 06: min 56 dp pill, name (16/24), status (12/16, onSurfaceVariant) and,
  * only when complete, the grade on the right (serif 24/32). The evaluation's student list and the grading pickers show it.
- * A blank name reads "Name missing" in the error colour (OQ-12). [isCurrent] marks the student being graded with the
+ * A blank name reads "Name missing" (OQ-12) and a status with unreadable grades are in the error colour. [isCurrent] marks the student being graded with the
  * amber "current" container (board tertiary-container #ffebcd = rubricColors.warningContainer; the theme's tertiary
  * is blue, #18 deviation 7); the evaluation list keeps false.
  */
@@ -68,7 +68,7 @@ internal fun StudentStatusRow(
                     Text(
                         text = status,
                         style = MaterialTheme.typography.bodySmall.merge(TextStyle(fontSize = 12.sp, lineHeight = 16.sp)),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (item.isUnreadable) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -89,7 +89,7 @@ internal fun StudentStatusRow(
 private fun StudentStatusRowsPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
-            EvaluationPreviewData.previewRows.forEachIndexed { index, item ->
+            (EvaluationPreviewData.previewRows + EvaluationPreviewData.unreadableRows).forEachIndexed { index, item ->
                 StudentStatusRow(item = item, onClick = {}, modifier = Modifier.fillMaxWidth(), isCurrent = index == 2)
             }
         }

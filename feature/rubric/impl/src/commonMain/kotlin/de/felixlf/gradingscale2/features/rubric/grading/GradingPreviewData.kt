@@ -204,6 +204,17 @@ internal object GradingPreviewData {
     val lenaSaving: GradeStudentUIState = lena.copy(saveStatus = GradingSaveStatus.Saving)
     val lenaNotSaved: GradeStudentUIState = lena.copy(saveStatus = GradingSaveStatus.Failed)
 
+    /** Lena with stored values that cannot be read: Conjugation inside Grammar, and Execution, which is graded directly. */
+    val damaged: GradeStudentUIState = state("s3", results = GradingResults.Loaded(results(grades = grades() + damagedGrades())))
+
+    private fun damagedGrades() = listOf(
+        CriterionGrade("e1", "s3", "conj", "de-2", exactPercent = 1.5),
+        CriterionGrade("e1", "s3", "exec", "de-1", exactPercent = -0.5),
+    )
+
+    fun damagedLevelSheet() =
+        state("s3", GradingSheet.Level("conj", ""), GradingResults.Loaded(results(grades = grades() + damagedGrades())))
+
     /** Anna on the KMK scale: final "15" with the full name "15 (1+)" (OQ-2). */
     val annaKmk: GradeStudentUIState = state(
         "s1",

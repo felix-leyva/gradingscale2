@@ -14,7 +14,7 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 - `encode` rethrows storage or serialization errors (callers turn them into `None`).
 - `decode` never fails on bad data: missing, empty or unreadable storage → `null` (KStore then uses the default).
 - Undecodable text with `clearOnError`: the key is removed and the text is saved as `<key>_corrupt`, later ones as `<key>_corrupt_2` (the newest). This is the only copy of the user's data, because the next save overwrites the key. The original is removed first, since both may not fit the quota; if the backup write fails, it is put back.
-- Default `Json`: encodes defaults, ignores unknown keys, lenient, compact.
+- Default `Json`: encodes defaults, ignores unknown keys, lenient, compact. It refuses NaN and ±∞; the rubric store in `:data:persistance:db` passes a config that allows them.
 
 ## Depends on / used by
 - Depends only on KStore, kotlinx-serialization and coroutines (no project modules).

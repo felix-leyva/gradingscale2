@@ -13,17 +13,24 @@ sealed interface StudentGradingStatus {
     /** Some leaves graded ("3 of 6 graded"); no grade is shown because the result is provisional. */
     data class InProgress(val gradedCount: Int, val totalCount: Int) : StudentGradingStatus
 
+    /**
+     * At least one stored grade cannot be read. It goes before every other variant, so that such a student never reads
+     * as "Not started" or done.
+     */
+    data class Unreadable(val unreadableCount: Int, val gradedCount: Int, val totalCount: Int) : StudentGradingStatus
+
     /** Every leaf graded: final [percentage] (0.0..1.0) and its grade; [grade] null when the scale has no band for it. */
     data class Complete(val percentage: Double, val grade: PointedGrade?) : StudentGradingStatus
 
     companion object {
         /**
-         * isFinal with a percentage → Complete; any graded leaf → InProgress (also the theoretical isFinal-without-
+         * Any damaged grade → Unreadable; isFinal with a percentage → Complete; any graded leaf → InProgress (also the theoretical isFinal-without-
          * percentage case, so a final grade is never shown without a number); else NotStarted.
          */
         fun of(result: RubricResult): StudentGradingStatus {
             val percentage = result.finalPercentage
             return when {
+                result.damagedCount > 0 -> Unreadable(result.damagedCount, result.gradedLeafCount, result.totalLeafCount)
                 result.isFinal && percentage != null -> Complete(percentage, result.finalGrade)
                 result.gradedLeafCount > 0 -> InProgress(result.gradedLeafCount, result.totalLeafCount)
                 else -> NotStarted

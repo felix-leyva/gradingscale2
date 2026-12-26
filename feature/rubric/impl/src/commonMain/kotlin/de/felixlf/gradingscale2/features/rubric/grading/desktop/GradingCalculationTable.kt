@@ -99,10 +99,16 @@ private fun CriterionRow(row: GradingCalculationRow) {
     TableRow(modifier = Modifier.padding(vertical = 8.dp)) {
         Text(nameOrMissing(row.name), style = desktopTextStyle(16, 24), color = MaterialTheme.colorScheme.onSurface, modifier = nameCell())
         ValueCell(
-            text = gradingMainResultText(row.gradedCount, row.totalCount, row.subtotalGradeName, row.subtotalPercentText),
+            text = gradingMainResultText(
+                gradedCount = row.gradedCount,
+                totalCount = row.totalCount,
+                damagedCount = row.damagedCount,
+                gradeName = row.subtotalGradeName,
+                percentText = row.subtotalPercentText,
+            ),
             width = RESULT_WIDTH,
             style = desktopTextStyle(14, 20),
-            color = secondary,
+            color = if (row.damagedCount > 0) MaterialTheme.colorScheme.error else secondary,
         )
         ValueCell(stringResource(Res.string.rubric_grading_weight_times, row.weightText), VALUE_WIDTH, desktopTextStyle(14, 20), secondary)
         ValueCell(
@@ -166,6 +172,7 @@ private fun GradingCalculationTablesPreview(darkTheme: Boolean) = AppTheme(darkT
             GradingDesktopPreviewData.lena,
             GradingDesktopPreviewData.annaKmk,
             GradingDesktopPreviewData.paul,
+            GradingDesktopPreviewData.damaged,
         )
             .mapNotNull { it.result }
             .forEach { GradingCalculationTable(result = it) }

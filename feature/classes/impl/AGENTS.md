@@ -14,6 +14,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Names save on every keystroke: `NameWriters` / `SerializedLatestWriter` write in order, keep the last value on cancel, and `NameDraft` stops late database echoes undoing typing.
 - `ClassUIModel` is reused across classes: `Load(id)` resets local state and bumps `visit`; async results check it. `ClassPane` shows Loading until the state's id matches.
 - Matching and parsing of names are domain code (`StudentNameMatcher`, `StudentNameParser` in `/core/domain`), so preview, hint and write agree.
+- A student's evaluation row shows "1 grade can't be read" in the error colour for `StudentGradingStatus.Unreadable`.
 - Delete class only while no evaluation uses it. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.

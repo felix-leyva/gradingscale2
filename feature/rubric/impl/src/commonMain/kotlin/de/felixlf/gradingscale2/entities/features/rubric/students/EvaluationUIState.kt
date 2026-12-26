@@ -33,7 +33,9 @@ internal data class EvaluationUIState(
         .takeUnless { isUnavailable }
         ?.firstOrNull { !it.isDone }
         ?.let { NextStudent(studentId = it.studentId, name = it.name) }
-    val isStarted: Boolean = students.any { it.isDone || it.status is StudentGradingStatus.InProgress }
+
+    /** A grade that cannot be read was given once, so that student counts too. */
+    val isStarted: Boolean = students.any { it.isDone || it.isUnreadable || it.status is StudentGradingStatus.InProgress }
 
     /** Without students it stays, switched off: it says what comes next. */
     val showsGradingButton: Boolean = students.isEmpty() || nextStudent != null
