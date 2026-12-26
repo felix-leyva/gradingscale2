@@ -14,7 +14,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Both: the flow is `null` until a real token exists (never a placeholder), `refreshToken()` forces a server refresh and returns `Result`, cancellation is rethrown.
 - Web rules worth keeping: only the newest fetch for the still-current user may publish (sequence numbers), sign-out clears the token before signing in again, and it catches `Throwable` because `JsException` is not an `Exception`.
 - Firebase initialisation per platform: Android by the google-services plugin in `/androidApp`; iOS by `FirebaseApp.configure()` in Swift; web by firebase-config.js; desktop by `AuthInitializerImpl`, run when the token provider is created.
-- Desktop options come from generated `BuildResources`, read from google-services.json of `/androidApp` by `configureFirebaseBuildConfig()` in `/build-logic`. The session survives restarts (below).
+- Desktop options come from generated `BuildResources`, set by `configureFirebaseBuildConfig()` in `/build-logic` from google-services.json of `/androidApp`, or from env `GOOGLE_SERVICES` if that file is missing. The session survives restarts (below).
 
 ## Desktop session storage (`src/jvmMain`)
 - `SessionFirebasePlatform` sends only the signed-in user (`…FIREBASE_USER`) to a `SecretStore`; it never throws, because the SDK calls it on network threads.
@@ -39,7 +39,6 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - The Windows and macOS keychain calls are only tested against fakes. libsecret is tested with GNOME Keyring only: a provider that hides items while locked would read as "no key" and replace the session. Any DPAPI unwrap error also counts as "no key".
 - #101: decide explicitly whether an account token may be stored under the file fallback.
 - A fix to token behaviour usually has to be made in both state machines; they do not share code and differ in their ordering guarantees.
-- Without google-services.json the desktop constants are empty strings and only a warning is printed.
-- #153: `configureFirebaseBuildConfig()` calls `.get()` during configuration (despite its "lazy" comment), so the first build that creates google-services.json from `GOOGLE_SERVICES` has empty constants.
+- Without google-services.json and `GOOGLE_SERVICES` the desktop constants are empty strings and only a warning is printed. They are read during configuration, so a task that writes the file is too late for that build.
 - The desktop `AnalyticsProvider` only prints; no other platform binds it and no code calls `logEvent`.
 - The web SDK (10.7.1, compat) is loaded from the CDN by `/composeApp/src/wasmJsMain/resources/index.html`, not by Gradle.
