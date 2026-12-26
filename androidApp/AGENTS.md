@@ -28,4 +28,4 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - `src/main/res/xml/backup_rules.xml` and `src/main/res/xml/data_extraction_rules.xml` exclude everything from backup and device transfer, but the manifest references neither (no `fullBackupContent` / `dataExtractionRules` / `allowBackup`), so they have no effect. Excluding app data from backups is ticket #91.
 - The `sentry-android` convention plugin is commented out in `build.gradle.kts`: no mapping upload for Android.
 - `build.gradle.kts` declares no release signing and no R8/minify setup.
-- The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured: see `/data/authFirebase/AGENTS.md` for the desktop effect.
+- The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured, so `configureFirebaseBuildConfig()` in `/build-logic` reads the variable itself while the file is missing.
