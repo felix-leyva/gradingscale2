@@ -1,0 +1,27 @@
+package de.felixlf.gradingscale2.account
+
+import arrow.core.Either
+import kotlinx.coroutines.flow.Flow
+
+/** The account's own Auth instance, behind a seam so the state machine is tested without any SDK. */
+internal interface AccountGateway {
+    /** Never an anonymous user. */
+    val currentUser: SdkUser?
+
+    /** First value = the SDK finished restoring. Only a trigger: read [currentUser], an emitted user may be stale. */
+    val changes: Flow<Unit>
+
+    suspend fun createUser(email: String, password: String): Either<SdkFailure, Unit>
+
+    suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit>
+
+    suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit>
+
+    suspend fun reload(): Either<SdkFailure, Unit>
+
+    suspend fun idToken(forceRefresh: Boolean): Either<SdkFailure, String>
+
+    suspend fun sendPasswordReset(email: String): Either<SdkFailure, Unit>
+
+    suspend fun signOut(): Either<SdkFailure, Unit>
+}
