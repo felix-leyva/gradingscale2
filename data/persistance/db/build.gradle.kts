@@ -72,6 +72,8 @@ kotlin {
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest") {
         inputs.file(rootProject.file("kotlin-js-store/wasm/yarn.lock")).withPathSensitivity(PathSensitivity.RELATIVE)
+        // A build with Wasm tasks writes that file: order after the writer without pulling it into a plain jvmTest.
+        mustRunAfter(":kotlinWasmStoreYarnLock")
     }
 }
 
