@@ -36,7 +36,7 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add migration 5.sqm, update the version assertions in `ClassesMigrationSqlTest`.
-- Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (minSdk 26).
+- Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
 - Give every new `RubricStoreData` field a default: web data that does not decode as a whole (e.g. a bad criterion grade, evaluation, student or class) is moved to a backup key and the app starts empty.
 - Not covered by the damaged-data handling: a bad `criterion_grade` or `weighted_grade` value. SQL throws on read; web moves that store to its backup key.
 - The web `Json` settings (`StorageConfig.defaultJson`) are copied by hand into `DamagedItemsSerializer.itemJson`, `RubricStoreJsonTest` and `DamagedStoreItemsTest`: change them together.
