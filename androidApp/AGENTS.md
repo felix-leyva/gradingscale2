@@ -30,4 +30,4 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - The backup check reads the rule files in `src/main/res/xml` only: never override them in another source set or a versioned `xml-vNN` folder.
 - The `sentry-android` convention plugin is commented out in `build.gradle.kts`: no mapping upload for Android.
 - `build.gradle.kts` declares no release signing and no R8/minify setup.
-- The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured: see `/data/authFirebase/AGENTS.md` for the desktop effect.
+- The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured, so `configureFirebaseBuildConfig()` in `/build-logic` reads the variable itself while the file is missing.

@@ -9,9 +9,9 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_importerr
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_scale_detail
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_grade_scale_list
+import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_import
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_rubrics_and_classes
 import de.felixlf.gradingscale2.core.ui.resources.destinations_menu_weighted_grade_calculator
 import kotlinx.serialization.Serializable
@@ -32,5 +32,5 @@ enum class Destinations(
     /** Has no screen of its own: it always shows one of its [RubricPart]s. */
     RubricsAndClasses(Res.string.destinations_menu_rubrics_and_classes, Icons.Default.Checklist),
 
-    GradeImporter(Res.string.destinations_menu_grade_importerr, Icons.Default.Download),
+    GradeImporter(Res.string.destinations_menu_import, Icons.Default.Download),
 }

@@ -1,8 +1,9 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
-import arrow.core.None
 import arrow.core.Option
-import arrow.core.Some
+import de.felixlf.gradingscale2.damaged.DamagedDataKind
+import de.felixlf.gradingscale2.damaged.DamagedDataReporter
+import de.felixlf.gradingscale2.damaged.buildOrReport
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
@@ -20,13 +21,15 @@ import de.felixlf.gradingscale2.Custom_level as DbCustomLevel
 import de.felixlf.gradingscale2.Descriptor as DbDescriptor
 import de.felixlf.gradingscale2.Rubric as DbRubric
 
-internal class RubricDbMapper {
+internal class RubricDbMapper(
+    private val reporter: DamagedDataReporter,
+) {
     fun levelModeType(levelMode: LevelMode): String = when (levelMode) {
         LevelMode.OnePerGrade -> LEVEL_MODE_ONE_PER_GRADE
         is LevelMode.Custom -> LEVEL_MODE_CUSTOM
     }
 
-    /** Rubric rows with an unreadable level mode are dropped, like incomplete rows elsewhere in this module. */
+    /** Damaged rubrics are left out, so that all others still load. */
     fun toRubrics(
         rubrics: List<DbRubric>,
         criteria: List<DbCriterion>,
@@ -48,8 +51,8 @@ internal class RubricDbMapper {
     }
 
     /**
-     * `None` when `level_mode_type` is not one this app writes: guessing a mode would silently discard
-     * custom levels and re-key every grade, which is worse than hiding the corrupt row.
+     * `None` for a damaged rubric: a stored value its models refuse, or a `level_mode_type` this app does not write.
+     * Guessing a mode would silently discard custom levels and re-key every grade, which is worse than hiding the row.
      */
     fun toRubric(
         rubric: DbRubric,
@@ -57,7 +60,8 @@ internal class RubricDbMapper {
         customLevels: List<DbCustomLevel>,
         descriptors: List<DbDescriptor>,
     ): Option<Rubric> =
-        toLevelMode(rubric.level_mode_type, customLevels).map { levelMode ->
+        reporter.buildOrReport(DamagedDataKind.RUBRIC, rubric.id) {
+            val levelMode = toLevelMode(rubric.level_mode_type, customLevels)
             Rubric(
                 id = rubric.id,
                 name = rubric.name,
@@ -89,10 +93,10 @@ internal class RubricDbMapper {
     private fun toLevelMode(
         levelModeType: String,
         customLevels: List<DbCustomLevel>,
-    ): Option<LevelMode> = when (levelModeType) {
-        LEVEL_MODE_ONE_PER_GRADE -> Some(LevelMode.OnePerGrade)
-        LEVEL_MODE_CUSTOM -> Some(LevelMode.Custom(levels = toCustomLevels(customLevels)))
-        else -> None
+    ): LevelMode = when (levelModeType) {
+        LEVEL_MODE_ONE_PER_GRADE -> LevelMode.OnePerGrade
+        LEVEL_MODE_CUSTOM -> LevelMode.Custom(levels = toCustomLevels(customLevels))
+        else -> throw IllegalArgumentException("Unknown level mode")
     }
 
     /**

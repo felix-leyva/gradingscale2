@@ -292,6 +292,6 @@ class AppNavigationSuiteTest {
     private companion object {
         const val CONTENT = "content"
         const val RUBRICS = "Rubrics & Classes"
-        const val IMPORTER = "Grade Importer"
+        const val IMPORTER = "Import"
     }
 }

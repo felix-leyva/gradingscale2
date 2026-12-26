@@ -36,5 +36,5 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
 - `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
 - `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
-- `GradeScaleSelectionList` hardcodes "Grade Scales".
-- `/design-web/scripts/gen-tokens.mjs` still looks for `Color.kt` and `Type.kt` under `composeApp`, but they are in `src/commonMain/kotlin/de/felixlf/gradingscale2/theme/` here, so its token generation fails.
+- `GradeScaleSelectionList` hardcodes "Grade Scales" (the app only has English strings).
+- `/design-web/scripts/gen-tokens.mjs` still looks for `Color.kt` and `Type.kt` under `composeApp`, but they are in `src/commonMain/kotlin/de/felixlf/gradingscale2/theme/` here, so its token generation fails (#154).

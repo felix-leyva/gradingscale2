@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.features.list.upsertgradedialog
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -40,6 +39,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertGradeUIEvent
 import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertGradeUIState
 import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 import de.felixlf.gradingscale2.utils.textFieldManager
@@ -50,6 +51,10 @@ import de.felixlf.gradingscale2.core.ui.resources.edit_grade_save_button
 import de.felixlf.gradingscale2.core.ui.resources.upsert_grade_save_as_new
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import kotlinx.collections.immutable.persistentListOf
+
+/** Fixed, so that an error sentence wraps instead of resizing the dialog while the teacher types. */
+private val DialogContentWidth = 280.dp
 
 /**
  * The Insert Grade Dialog is a dialog that allows the user to insert a new grade.
@@ -84,7 +89,7 @@ private fun UpsertGradeDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        UpsertGradeDialog(
+        UpsertGradeDialogContent(
             uiState = uiState.value,
             onSetPercentage = { viewModel.sendCommand(UpsertGradeUIEvent.SetPercentage(it)) },
             onSetName = { viewModel.sendCommand(UpsertGradeUIEvent.SetGradeName(it)) },
@@ -95,7 +100,7 @@ private fun UpsertGradeDialog(
 }
 
 @Composable
-private fun UpsertGradeDialog(
+internal fun UpsertGradeDialogContent(
     uiState: UpsertGradeUIState,
     onSetPercentage: (String) -> Unit = {},
     onSetName: (String) -> Unit = {},
@@ -106,8 +111,10 @@ private fun UpsertGradeDialog(
         Column(
             modifier = Modifier
                 .padding(24.dp)
-                .width(IntrinsicSize.Max)
-                .verticalScroll(rememberScrollState()),
+                .width(DialogContentWidth)
+                .verticalScroll(rememberScrollState())
+                // The first field's floating label sits above its border and the scroll would clip it.
+                .padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
@@ -143,7 +150,7 @@ private fun UpsertGradeDialog(
                 ),
                 keyboardActions = keyboardActions,
             )
-            uiState.error.joinToString { it.name }.ifBlank { null }?.let {
+            uiState.error.map { stringResource(it.message()) }.joinToString("\n").ifBlank { null }?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
@@ -214,19 +221,16 @@ private fun EditGradeTextField(
 @Preview
 @Composable
 private fun EditGradeDialogPreview() {
-    UpsertGradeDialog(
-        uiState = UpsertGradeUIState(
-            name = "Test",
-            percentage = "50",
-            grade = Grade(
-                namedGrade = "A",
-                percentage = 0.5,
-                idOfGradeScale = "GradeScaleId",
-                nameOfScale = "Test",
-                uuid = "GradeUUID",
+    val grade = Grade(namedGrade = "A", percentage = 0.57, idOfGradeScale = "s", nameOfScale = "Test", uuid = "a")
+    AppTheme {
+        UpsertGradeDialogContent(
+            uiState = UpsertGradeUIState(
+                name = "A",
+                percentage = "57",
+                grade = grade,
+                gradeScale = GradeScale("s", "Test", 10.0, persistentListOf(grade)),
+                selectedGrade = grade,
             ),
-            gradeScale = null,
-            selectedGrade = null,
-        ),
-    )
+        )
+    }
 }

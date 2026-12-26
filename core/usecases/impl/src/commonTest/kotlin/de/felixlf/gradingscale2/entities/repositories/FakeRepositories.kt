@@ -11,8 +11,10 @@ import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.models.remote.RemoteError
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -22,6 +24,10 @@ import kotlinx.coroutines.flow.SharedFlow
 class FakeGradeScaleRepository : GradeScaleRepository {
     private val gradeScalesFlow = MutableStateFlow<ImmutableList<GradeScale>>(persistentListOf())
     var shouldFail = false
+
+    /** Stored scales that are too damaged to be read: they have an id but are not in [gradeScales]. */
+    var damagedIds: Set<String> = emptySet()
+    var storedIdsReadFails = false
 
     fun reset() {
         gradeScalesFlow.value = persistentListOf()
@@ -39,6 +45,11 @@ class FakeGradeScaleRepository : GradeScaleRepository {
     }
 
     override val gradeScales: SharedFlow<ImmutableList<GradeScale>> = gradeScalesFlow
+
+    override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = option {
+        ensure(!storedIdsReadFails)
+        (gradeScalesFlow.value.map { it.id } + damagedIds).toImmutableSet()
+    }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String> = option {
         ensure(!shouldFail)
