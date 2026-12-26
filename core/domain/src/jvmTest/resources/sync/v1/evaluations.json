@@ -1,0 +1,12 @@
+{
+  "evaluations~e1": {
+    "c": "evaluations",
+    "s": 1,
+    "rev": 1,
+    "updatedAt": 1782500000000,
+    "by": "device-1",
+    "p1": "rubrics~r-1",
+    "p2": "classes~class-e1",
+    "v": { "id": "e1", "rubricId": "r-1", "name": "Oral exam, May", "classId": "class-e1" }
+  }
+}

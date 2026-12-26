@@ -24,13 +24,7 @@ internal class WeightedGradeDaoImpl(
     override suspend fun upsertWeightedGrade(weightedGrade: WeightedGrade): Option<Long> =
         withContext(dispatcherProvider.io) {
             Option.catch {
-                queries.transactionWithResult {
-                    queries.upsertWeightedGrade(
-                        id = weightedGrade.uuid,
-                        percentage = weightedGrade.percentage,
-                        weight = weightedGrade.weight,
-                    )
-                }
+                queries.transactionWithResult { updateInPlaceOrInsert(weightedGrade) }
             }
         }
 
@@ -42,4 +36,18 @@ internal class WeightedGradeDaoImpl(
                 }
             }.filter { deletedRows -> deletedRows > 0L }.map {}
         }
+
+    private suspend fun updateInPlaceOrInsert(weightedGrade: WeightedGrade): Long {
+        val updatedRows = queries.updateWeightedGrade(
+            percentage = weightedGrade.percentage,
+            weight = weightedGrade.weight,
+            id = weightedGrade.uuid,
+        )
+        if (updatedRows > 0L) return updatedRows
+        return queries.insertWeightedGrade(
+            id = weightedGrade.uuid,
+            percentage = weightedGrade.percentage,
+            weight = weightedGrade.weight,
+        )
+    }
 }

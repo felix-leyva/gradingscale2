@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.secrets
 
 import arrow.core.Either
 
-/** The one item this app keeps in the freedesktop Secret Service (GNOME Keyring, KWallet). */
+/** One item this app keeps in the freedesktop Secret Service (GNOME Keyring, KWallet). */
 internal interface SecretServiceApi {
     fun store(secret: String): Boolean
 

@@ -14,4 +14,6 @@ internal data class GradingLeafItem(
     val choice: GradingLeafChoice?,
     /** Best first; the sheet's rows and #23's grid cells. */
     val options: ImmutableList<GradingLevelOption>,
+    /** A grade is stored but cannot be read: no [choice], and the teacher is asked to choose again. */
+    val isDamaged: Boolean = false,
 )

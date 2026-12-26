@@ -1,0 +1,13 @@
+{
+  "rubrics~r-2": {
+    "c": "rubrics",
+    "s": 1,
+    "rev": 1,
+    "updatedAt": 1782500000000,
+    "by": "device-1",
+    "v": {
+      "id": "r-2",
+      "body": "{\"name\":\"Oral exam\",\"subject\":null,\"gradeScaleId\":\"de-1-6\",\"levelMode\":\"ONE_PER_GRADE\",\"levels\":[{\"id\":\"grade-1\",\"name\":\"1\",\"startPercent\":0.875},{\"id\":\"grade-2\",\"name\":\"2\",\"startPercent\":0.0}],\"criteria\":[{\"id\":\"c-exec\",\"name\":\"Execution\",\"weight\":0.4,\"subCriteria\":[]},{\"id\":\"c-vocab\",\"name\":\"Vocabulary\",\"weight\":0.6,\"subCriteria\":[{\"id\":\"c-range\",\"name\":\"Range\",\"weight\":0.25},{\"id\":\"c-choice\",\"name\":\"Choice\",\"weight\":0.75}]}],\"descriptors\":[],\"isDraft\":true}"
+    }
+  }
+}

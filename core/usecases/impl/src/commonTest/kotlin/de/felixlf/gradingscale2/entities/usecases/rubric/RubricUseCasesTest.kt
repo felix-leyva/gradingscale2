@@ -445,4 +445,22 @@ class RubricUseCasesTest {
 
         assertEquals(distractorDescriptors, assertNotNull(harness.getRubric("r-dist").first()).descriptors)
     }
+
+    @Test
+    fun setCriterionGrade_refusesADamagedGrade_andKeepsTheStoredOne() = runTest {
+        val harness = TestHarness(this)
+        val rubric = Rubric("r-1", "Oral", gradeScaleId = "de", criteria = persistentListOf(Criterion("c-exec", "Execution", 1.0)))
+        assertTrue(harness.upsertRubric(rubric).isSome())
+        harness.state.seedClass("class-9a", "9a", Student("s1", "Anna"))
+        assertTrue(harness.upsertEvaluation(Evaluation("e1", "r-1", "Class 9a", classId = "class-9a")).isSome())
+        val evaluationId = harness.state.snapshot.value.evaluations.single().id
+        val stored = CriterionGrade(evaluationId, "s1", "c-exec", "de-1", exactPercent = 1.0)
+        assertTrue(harness.setCriterionGrade(stored).isSome())
+
+        listOf(1.0001, -0.0001, Double.NaN, Double.POSITIVE_INFINITY).forEach { invalid ->
+            assertTrue(harness.setCriterionGrade(stored.copy(exactPercent = invalid)).isNone(), "$invalid")
+        }
+
+        assertEquals(listOf(stored), harness.gradeRepo.getGradesForEvaluation(evaluationId).first())
+    }
 }

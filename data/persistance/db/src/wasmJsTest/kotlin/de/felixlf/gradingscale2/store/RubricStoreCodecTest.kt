@@ -54,4 +54,25 @@ class RubricStoreCodecTest {
         assertEquals(listOf("class-e1"), migrated.classes.map { it.id })
         assertEquals("e1/s1", migrated.criterionGrades.single().studentId)
     }
+
+    @Test
+    fun rubric_store_codec_keeps_damaged_grades_and_saves_them_again() = runTest {
+        val json = """{"criterionGrades":[
+            {"evaluationId":"e1","studentId":"s1","criterionId":"c1","levelKey":"g1","exactPercent":1e999},
+            {"evaluationId":"e1","studentId":"s1","criterionId":"c2","levelKey":"g1","exactPercent":1.5}]}"""
+        val storage = InMemoryStorage(mapOf(StorageUtils.Keys.RUBRICS to json))
+        val codec = WasmJsStorageCodec(
+            serializer = RubricStoreData.serializer(),
+            storageKey = StorageUtils.Keys.RUBRICS,
+            config = rubricStorageConfig,
+            storage = storage,
+        )
+
+        val decoded = assertNotNull(codec.decode())
+        codec.encode(decoded)
+
+        assertEquals(listOf(Double.POSITIVE_INFINITY, 1.5), decoded.criterionGrades.map { it.exactPercent })
+        assertEquals(setOf(StorageUtils.Keys.RUBRICS), storage.backing.keys)
+        assertEquals(decoded, codec.decode())
+    }
 }

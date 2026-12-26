@@ -1,0 +1,134 @@
+package de.felixlf.gradingscale2.account
+
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.raise.either
+import arrow.core.raise.ensure
+import arrow.core.right
+import de.felixlf.gradingscale2.entities.models.account.Account
+import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.network.AccountService
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Email/password account over the Firebase Auth REST API, for desktop where the SDK cannot keep one safely.
+ * The clock is the wall clock because a monotonic one may stop while the computer sleeps.
+ */
+internal class RestAccountService(
+    private val api: AuthRestApi,
+    vault: AccountVault,
+    private val clock: Clock,
+    io: CoroutineDispatcher,
+) : AccountService {
+    private val state = AccountState(vault, io)
+
+    /** One server conversation at a time. Sign-out does not wait for it. */
+    private val calls = Mutex()
+
+    override val session = state.session
+
+    /** Blank input is refused here: a sign-up without an address would create an anonymous user. */
+    override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> {
+        // Read before queueing, so a sign-out also drops a call which is still waiting for its turn
+        val before = state.snapshot
+        return calls.withLock {
+            either {
+                val address = email.trim()
+                ensure(address.isNotEmpty()) { AccountError.InvalidEmail }
+                ensure(password.isNotEmpty()) { AccountError.WeakPassword }
+                val response = api.signUp(address, password).mapLeft { it.error }.bind()
+                start(before, response, address, isEmailConfirmed = false).bind()
+            }
+        }
+    }
+
+    override suspend fun signIn(email: String, password: String): Either<AccountError, Account> {
+        val before = state.snapshot
+        return calls.withLock {
+            either {
+                val address = email.trim()
+                ensure(password.isNotEmpty()) { AccountError.WrongCredentials }
+                val response = api.signInWithPassword(address, password).mapLeft { it.error }.bind()
+                val user = api.lookup(response.idToken).mapLeft { it.error }.bind()
+                start(before, response, user.email ?: address, user.emailVerified).bind()
+            }
+        }
+    }
+
+    override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> =
+        calls.withLock { withIdToken(api::sendVerificationEmail) }
+
+    override suspend fun reload(): Either<AccountError, Account> = calls.withLock {
+        val before = state.snapshot
+        either {
+            val user = withIdToken(api::lookup).bind()
+            currentToken(forceRefresh = true).bind()
+            state.confirm(before, user.email, user.emailVerified).bind()
+        }
+    }
+
+    override suspend fun sendPasswordReset(email: String): Either<AccountError, Unit> =
+        api.sendPasswordReset(email.trim()).fold(
+            ifLeft = { if (it.code == "EMAIL_NOT_FOUND") Unit.right() else it.error.left() },
+            ifRight = { it.right() },
+        )
+
+    override suspend fun signOut(): Either<AccountError, Unit> = state.signOut()
+
+    override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> =
+        calls.withLock { currentToken(forceRefresh) }
+
+    private suspend fun start(
+        before: AccountState.Snapshot,
+        response: PasswordAuthResponse,
+        email: String,
+        isEmailConfirmed: Boolean,
+    ): Either<AccountError, Account> = state.start(
+        since = before,
+        account = StoredAccount(response.localId, email, AccountProvider.Password, isEmailConfirmed, response.refreshToken),
+        token = cached(response.localId, response.idToken, response.expiresIn),
+    )
+
+    private suspend fun currentToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {
+        val before = state.snapshot
+        val account = before.account
+        val refreshToken = account?.refreshToken ?: return state.missingTokenError.left()
+        val usable = before.idToken?.takeUnless { forceRefresh || it.expiresAt - clock.now() <= REFRESH_MARGIN }
+        return usable?.idToken?.right() ?: refresh(before, account.uid, refreshToken)
+    }
+
+    private suspend fun refresh(
+        before: AccountState.Snapshot,
+        uid: String,
+        refreshToken: String,
+    ): Either<AccountError, AccountIdToken> = api.refresh(refreshToken).fold(
+        ifLeft = { if (it.code in REJECTED_REFRESH_CODES) state.expire(before) else it.error.left() },
+        ifRight = { state.renew(before, it.refreshToken, cached(uid, it.idToken, it.expiresIn)) },
+    )
+
+    /** An ID token the server no longer takes is renewed once; only the renewal can end the session. */
+    private suspend fun <T> withIdToken(call: suspend (String) -> Either<AuthRestFailure, T>): Either<AccountError, T> = either {
+        val first = call(currentToken(forceRefresh = false).bind().value)
+        val isStale = first.leftOrNull()?.code in STALE_ID_TOKEN_CODES
+        val answer = if (isStale) call(currentToken(forceRefresh = true).bind().value) else first
+        answer.mapLeft { it.error }.bind()
+    }
+
+    private fun cached(uid: String, idToken: String, expiresIn: String) = AccountState.CachedToken(
+        idToken = AccountIdToken(uid, idToken),
+        expiresAt = clock.now() + (expiresIn.toLongOrNull() ?: 0).seconds,
+    )
+
+    private companion object {
+        val REFRESH_MARGIN = 5.minutes
+        val REJECTED_REFRESH_CODES = setOf("TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN")
+        val STALE_ID_TOKEN_CODES = setOf("INVALID_ID_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND")
+    }
+}

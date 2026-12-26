@@ -509,6 +509,10 @@
     <string name="rubric_students_start_grading">Start grading</string>
     <string name="rubric_student_status_not_started">Not started</string>
     <string name="rubric_student_status_graded">%1$d of %2$d graded</string>
+    <plurals name="rubric_unreadable_grades">
+        <item quantity="one">%1$d grade can't be read</item>
+        <item quantity="other">%1$d grades can't be read</item>
+    </plurals>
     <string name="rubric_grading_back_cd">Back to evaluations</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
@@ -526,6 +530,9 @@
     <string name="rubric_grading_leaf_cd">Grade %1$s: %2$s</string>
     <string name="rubric_grading_leaf_cd_grade">grade %1$s</string>
     <string name="rubric_grading_leaf_cd_not_graded">not graded yet</string>
+    <string name="rubric_grading_leaf_cd_unreadable">can't be read, choose again</string>
+    <string name="rubric_grading_unreadable">Can't be read. Choose again.</string>
+    <string name="rubric_grading_unreadable_badge">!</string>
     <string name="rubric_grading_option_grade">Grade %1$s · %2$d–%3$d%</string>
     <string name="rubric_grading_option_fallback">From the grade scale · %1$d–%2$d%</string>
     <string name="rubric_grading_option_level">%1$s · %2$d–%3$d%</string>

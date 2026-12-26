@@ -91,4 +91,17 @@ class StudentGradingStatusTest {
         val none = RubricResult(persistentListOf(), gradedLeafCount = 0, totalLeafCount = 3, finalPercentage = null, finalGrade = null)
         assertEquals(StudentGradingStatus.NotStarted, StudentGradingStatus.of(none))
     }
+
+    @Test
+    fun of_damagedGrade_isUnreadableWhateverElseIsGraded() {
+        assertEquals(
+            StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 1, totalCount = 2),
+            statusOf(grade("lena", "speaking", 0.88), grade("lena", "writing", 1.5)),
+        )
+        // Never "Not started".
+        assertEquals(
+            StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 2),
+            statusOf(grade("lena", "speaking", -0.5), grade("lena", "writing", Double.POSITIVE_INFINITY)),
+        )
+    }
 }

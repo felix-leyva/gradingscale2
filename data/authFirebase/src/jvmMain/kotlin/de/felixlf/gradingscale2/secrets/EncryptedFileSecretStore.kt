@@ -8,6 +8,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.nio.file.Files
 import java.nio.file.Path
 
 /**
@@ -46,6 +47,15 @@ internal class EncryptedFileSecretStore(
         val wasStored = values.remove(name) != null
         return if (wasStored || current == Access.MemoryOnly) persist(current) else Unit.right()
     }
+
+    @Synchronized
+    override fun erase(): Either<SecretStoreError, Unit> = Either.catch {
+        Files.deleteIfExists(sessionFile)
+        values.clear()
+        access = null
+    }.mapLeft(SecretStoreError::WriteFailed)
+
+    override fun hasFile(): Boolean = !Files.notExists(sessionFile)
 
     private fun opened(): Access = access ?: open().also { access = it }
 

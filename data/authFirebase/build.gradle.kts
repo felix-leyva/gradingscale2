@@ -54,8 +54,11 @@ kotlin {
             implementation(libs2.appdirs)
             implementation(libs2.jna.platform)
             implementation(libs2.kotlinx.serialization)
+            implementation(libs2.ktor.client.core)
+            implementation(libs2.ktor.client.okhttp)
         }
         jvmTest.dependencies {
+            implementation(libs2.ktor.client.test)
             // The Firebase SDK notifies its listeners on Dispatchers.Main
             implementation(libs2.kotlinx.coroutines.swing)
         }
