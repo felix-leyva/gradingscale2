@@ -19,6 +19,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 - Editor: `EditedRubricWriter` stashes grades a save removed and restores them when the criterion is a leaf again (tree Undo). `ScaleLockRule`: an in-use one-per-grade rubric cannot change its scale.
 - Scale lookup goes through `EditorScaleResolver` / `GradeScaleResolver`: a re-created shipped scale (same id, new grade ids) is not the old one. A deleted scale's levels are kept in `deletedScaleLevels`.
 - Wizard: nothing is stored until "Save" or "Save as draft". `WizardSnapshot` goes into `SavedStateHandle` (size-capped by `WizardSnapshotCodec`). `MaterialiseLevelSuggestion` in the screen supplies localized level names.
+- A damaged grade (`CriterionGrade.isDamaged`) shows "Can't be read. Choose again." on the phone card and the desktop header, with a clear action in the level sheet and the header; result texts and student status lines name it in the error colour, and the evaluation counts as started.
 - Grading: each choice is written at once by `GradeWriter` (serialized, `NonCancellable`); `PendingGrades` bridges until the results flow shows it, so "saved", counts and auto-advance agree.
 - `UIEvent`s are buffered channels; navigation goes through entry callbacks, taps guarded by resumed state. Snackbars use `ShowSnackbarUseCase` and start before the navigating event.
 - Screens can be hidden by a tab change without disposal of their ViewModel: the editor saves on hide (`OnRouteHidden`), `PendingUndos` offers Undo again, list filter and graded student are saved on each change.
@@ -35,7 +36,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 ## Gotchas and open work
 - Three package roots: `...feature.rubric.di`, `...features.rubric` (UI), `...entities.features.rubric` (logic).
 - `CriteriaTreeLayout` is a transitional typealias of `AdaptiveLayout`: use `AdaptiveLayout` in new code; rename and removal are pending.
-- #147: nothing publishes a stored draft. "Use for evaluation" works for drafts on purpose (#21 OQ-13) but leaves `isDraft` set, although #20 OQ-12 expected it to publish. Editing must keep `isDraft`.
+- In the editor only "Use for evaluation" publishes a draft, also if the form is then cancelled; editing, Back and Duplicate keep `isDraft`. The button is on for drafts because `EvaluationBlockerRule.of` ignores `isDraft` (`isUsable` excludes drafts).
 - `WeightsEditorUIModel` has no ViewModel (`factory`, scope cancelled in `WeightsEditorModal`): its draft is lost if the composition is recreated. Android handles rotation itself (`configChanges`).
 - UIModels still use `StringResource` for snackbars (harness `UiText` target not introduced).
 - Issue numbers in KDoc: #15 weights, #18 wizard, #20 editor, #21 evaluations, #22/#23 grading phone/desktop, #68 navigation, #76/#77 descriptors on scale change.

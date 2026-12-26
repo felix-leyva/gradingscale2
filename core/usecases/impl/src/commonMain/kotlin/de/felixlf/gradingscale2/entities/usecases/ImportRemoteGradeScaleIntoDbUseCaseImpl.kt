@@ -7,8 +7,8 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
+import de.felixlf.gradingscale2.entities.repositories.ReadCap
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.flow.firstOrNull
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -20,7 +20,8 @@ internal class ImportRemoteGradeScaleIntoDbUseCaseImpl(
     override suspend fun invoke(remoteGradeScaleDTO: GradeScaleDTO): Option<String> = option {
         ensure(remoteGradeScaleDTO.grades.isNotEmpty())
         ensure(remoteGradeScaleDTO.grades.all { it.percentage.isFinite() && it.percentage in 0.0..1.0 })
-        val currentNames = gradeScaleRepository.gradeScales.firstOrNull().orEmpty().map { it.gradeScaleName }
+        // An unreadable list must fail the import: read as "no names", it would let a duplicate name in.
+        val currentNames = ensureNotNull(ReadCap.firstOf(gradeScaleRepository.gradeScales)).map { it.gradeScaleName }
 
         // Random, not "highest + 1": rubrics keep the id of a deleted scale, so an id must never be used twice.
         val gradeScaleId = Uuid.random().toString()

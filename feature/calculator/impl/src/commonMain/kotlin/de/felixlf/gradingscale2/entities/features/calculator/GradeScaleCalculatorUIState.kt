@@ -6,6 +6,8 @@ import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.PointedGrade
 import de.felixlf.gradingscale2.entities.models.toPointedGrade
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
+import de.felixlf.gradingscale2.utils.gradedPercentText
+import de.felixlf.gradingscale2.utils.gradedPointsText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -51,12 +53,14 @@ internal data class GradeScaleCalculatorUIState(
     val gradeName: String = currentGrade?.namedGrade ?: ""
 
     val earnedPoints: Double? = currentGrade?.points
-    val earnedPointsString: String = currentGrade?.points?.stringWithDecimals() ?: ""
+    val earnedPointsString: String = currentGrade?.points?.let { selectedGradeScale?.gradedPointsText(it, totalPointsVal) } ?: ""
 
     val currentPercentageVal: Double = currentPercentage ?: 0.0
     val percentage100: Double = (currentPercentage ?: 0.0) * 100.0
-    val percentageString: String = currentPercentage?.let { (it * 100.0).stringWithDecimals() } ?: ""
-    val percentageFormattedWithSymbol: String = currentPercentage?.let { "${(it * 100.0).stringWithDecimals()} %" } ?: "- %"
+
+    /** Cut, not rounded: the text must not show a threshold that [currentGrade] has not reached. */
+    val percentageString: String = currentPercentage?.gradedPercentText() ?: ""
+    val percentageFormattedWithSymbol: String = currentPercentage?.let { "$percentageString %" } ?: "- %"
 
     val availableGradeNames: ImmutableList<String> =
         selectedGradeScale?.sortedGrades?.map { it.namedGrade }?.toImmutableList() ?: persistentListOf()

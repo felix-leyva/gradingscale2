@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.list.upsertgradedialog
 
 import app.cash.turbine.test
 import arrow.core.Either
+import arrow.core.None
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -9,6 +10,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCaseError
 import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -145,7 +147,7 @@ class UpsertGradeUIFactoryTest {
 
             assertEquals("g-1", loadedState.selectedGrade?.uuid)
             assertEquals("A", loadedState.name)
-            assertEquals("90.0", loadedState.percentage)
+            assertEquals("90", loadedState.percentage)
             assertEquals("scale-1", loadedState.gradeScale.id)
             assertTrue(loadedState.isSaveButtonEnabled)
 
@@ -398,5 +400,152 @@ class UpsertGradeUIFactoryTest {
             assertEquals("95", sut.uiState.value.percentage)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun prefill_showsThePercentageAsTyped() = runTest {
+        // Every value whose ×100 carries binary noise, plus decimals that must survive.
+        val typed = listOf("7", "14", "28", "29", "55", "56", "57", "58", "0", "100", "57.5", "57.125")
+        typed.forEach { text ->
+            gradeFlow.value = sampleGrade.copy(percentage = text.toDouble() / 100)
+            val sut = createSUT()
+            sut.uiState.test {
+                awaitItem()
+                sut.sendCommand(UpsertGradeUIEvent.SetGradeUUID("g-1"))
+                runCurrent()
+                assertEquals(text, expectMostRecentItem().percentage)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun save_withUntouchedPercentage_keepsTheStoredFraction() = runTest {
+        val third = 1.0 / 3.0
+        gradeFlow.value = sampleGrade.copy(percentage = third)
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.sendCommand(UpsertGradeUIEvent.SetGradeUUID("g-1"))
+            runCurrent()
+            sut.sendCommand(UpsertGradeUIEvent.SetGradeName("A+"))
+            runCurrent()
+            sut.sendCommand(UpsertGradeUIEvent.Save)
+            runCurrent()
+
+            assertEquals(third, upsertedGrade?.percentage)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun failedInsert_showsSaveFailed_andKeepsTheSaveButtonsEnabled() = runTest {
+        insertGradeUseCase = InsertGradeUseCase { _, _, _ -> Either.Left(InsertGradeUseCaseError.ErrorInsertingGrade) }
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.enterNewGrade()
+            runCurrent()
+            assertFalse(sut.uiState.value.saveFailed)
+
+            sut.sendCommand(UpsertGradeUIEvent.SaveAsNew)
+            runCurrent()
+
+            val state = expectMostRecentItem()
+            assertTrue(state.saveFailed)
+            assertFalse(state.isSaved)
+            assertTrue(state.isSaveNewButtonEnabled)
+            assertEquals("C", state.name)
+            assertEquals("70", state.percentage)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun failedUpdate_showsSaveFailed_andKeepsTheSaveButtonsEnabled() = runTest {
+        upsertGradeUseCase = UpsertGradeUseCase { None }
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.sendCommand(UpsertGradeUIEvent.SetGradeUUID("g-1"))
+            runCurrent()
+
+            sut.sendCommand(UpsertGradeUIEvent.Save)
+            runCurrent()
+
+            val state = expectMostRecentItem()
+            assertTrue(state.saveFailed)
+            assertFalse(state.isSaved)
+            assertTrue(state.isSaveButtonEnabled)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFailed_staysForUnchangedText_andClearsOnAChange() = runTest {
+        insertGradeUseCase = InsertGradeUseCase { _, _, _ -> Either.Left(InsertGradeUseCaseError.ErrorInsertingGrade) }
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.enterNewGrade()
+            runCurrent()
+
+            listOf(UpsertGradeUIEvent.SetGradeName("D"), UpsertGradeUIEvent.SetPercentage("60")).forEach { change ->
+                sut.sendCommand(UpsertGradeUIEvent.SaveAsNew)
+                runCurrent()
+                // A field that loses focus sends the text it already has.
+                sut.sendCommand(UpsertGradeUIEvent.SetGradeName(sut.uiState.value.name.orEmpty()))
+                sut.sendCommand(UpsertGradeUIEvent.SetPercentage(sut.uiState.value.percentage.orEmpty()))
+                runCurrent()
+                assertTrue(sut.uiState.value.saveFailed)
+
+                sut.sendCommand(change)
+                runCurrent()
+                assertFalse(sut.uiState.value.saveFailed, "after $change")
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFailed_clearsWhenARetrySucceeds() = runTest {
+        var attempts = 0
+        insertGradeUseCase = InsertGradeUseCase { _, _, _ ->
+            if (++attempts == 1) Either.Left(InsertGradeUseCaseError.ErrorInsertingGrade) else Either.Right(Unit)
+        }
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.enterNewGrade()
+            runCurrent()
+            sut.sendCommand(UpsertGradeUIEvent.SaveAsNew)
+            runCurrent()
+            assertTrue(sut.uiState.value.saveFailed)
+
+            sut.sendCommand(UpsertGradeUIEvent.SaveAsNew)
+            runCurrent()
+
+            val state = expectMostRecentItem()
+            assertFalse(state.saveFailed)
+            assertTrue(state.isSaved)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun UpsertGradeUIFactory.enterNewGrade() {
+        sendCommand(UpsertGradeUIEvent.SetGradeScaleId("scale-1"))
+        sendCommand(UpsertGradeUIEvent.SetGradeName("C"))
+        sendCommand(UpsertGradeUIEvent.SetPercentage("70"))
     }
 }

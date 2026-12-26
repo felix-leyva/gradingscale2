@@ -654,4 +654,62 @@ class RubricCalculatorTest {
             "Expected $expected ± $tolerance, got $actual",
         )
     }
+
+    private fun damagedCaseGrade(criterionId: String, levelKey: String = "de-1", exact: Double? = null) =
+        CriterionGrade(evaluationId = "eval1", studentId = "lena", criterionId = criterionId, levelKey = levelKey, exactPercent = exact)
+
+    @Test
+    fun damagedGradesCountAsUngradedNextToGoodOnes() {
+        val grades = persistentListOf(
+            damagedCaseGrade("range", exact = 1.5),
+            damagedCaseGrade("word_choice", levelKey = "de-2"),
+            damagedCaseGrade("accents", exact = -0.5),
+            damagedCaseGrade("conj", exact = 0.8),
+            damagedCaseGrade("exec", exact = Double.POSITIVE_INFINITY),
+        )
+
+        val result = RubricCalculator.calculate(nestedRubric(), germanScale(), grades)
+
+        val vocab = result.mainCriteria[0]
+        assertEquals(1, vocab.damagedCount)
+        assertEquals(1, vocab.gradedCount)
+        assertNull(vocab.subtotalPercentage)
+        assertTrue(vocab.leaves[0].isDamaged)
+        // Not the midpoint of its level, which would invent a grade.
+        assertNull(vocab.leaves[0].value)
+        assertFalse(vocab.leaves[0].isExact)
+        assertFalse(vocab.leaves[1].isDamaged)
+        val exec = result.mainCriteria[2]
+        assertEquals(1, exec.damagedCount)
+        assertEquals(0, exec.gradedCount)
+        assertNull(exec.subtotalPercentage)
+        assertEquals(3, result.damagedCount)
+        assertEquals(2, result.gradedLeafCount)
+        assertTrue(result.isProvisional)
+        // Only the two readable grades: word choice (de-2, 0.86) at 0.12 and conjugation 0.8 at 0.2.
+        assertClose((0.12 * 0.86 + 0.2 * 0.8) / 0.32, assertNotNull(result.finalPercentage))
+    }
+
+    @Test
+    fun onlyDamagedGradesGiveNoResult() {
+        val grades = persistentListOf(damagedCaseGrade("range", exact = 1.0001), damagedCaseGrade("exec", exact = -0.0001))
+
+        val result = RubricCalculator.calculate(nestedRubric(), germanScale(), grades)
+
+        assertEquals(2, result.damagedCount)
+        assertEquals(0, result.gradedLeafCount)
+        assertNull(result.finalPercentage)
+        assertNull(result.finalGrade)
+        assertFalse(result.isProvisional)
+        assertFalse(result.isFinal)
+    }
+
+    @Test
+    fun leafValueIsNullForADamagedGradeWhoseLevelExists() {
+        val levels = Levels.forRubric(nestedRubric(), germanScale())
+
+        assertNull(RubricCalculator.leafValue(damagedCaseGrade("range", levelKey = "de-2", exact = 1.5), levels))
+        assertEquals(1.0, RubricCalculator.leafValue(damagedCaseGrade("range", levelKey = "de-2", exact = 1.0), levels))
+        assertEquals(0.0, RubricCalculator.leafValue(damagedCaseGrade("range", levelKey = "de-2", exact = 0.0), levels))
+    }
 }

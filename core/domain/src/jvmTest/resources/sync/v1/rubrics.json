@@ -1,0 +1,13 @@
+{
+  "rubrics~r-1": {
+    "c": "rubrics",
+    "s": 1,
+    "rev": 1,
+    "updatedAt": 1782500000000,
+    "by": "device-1",
+    "v": {
+      "id": "r-1",
+      "body": "{\"name\":\"Oral exam\",\"subject\":\"English\",\"gradeScaleId\":\"de-1-6\",\"levelMode\":\"CUSTOM\",\"levels\":[{\"id\":\"cl-1\",\"name\":\"Excellent\",\"startPercent\":0.8},{\"id\":\"cl-2\",\"name\":\"Not yet\",\"startPercent\":0.0}],\"criteria\":[{\"id\":\"c-exec\",\"name\":\"Execution\",\"weight\":0.4,\"subCriteria\":[]},{\"id\":\"c-vocab\",\"name\":\"Vocabulary\",\"weight\":0.6,\"subCriteria\":[{\"id\":\"c-range\",\"name\":\"Range\",\"weight\":0.25},{\"id\":\"c-choice\",\"name\":\"Choice\",\"weight\":0.75}]}],\"descriptors\":[{\"criterionId\":\"c-exec\",\"levelKey\":\"cl-1\",\"text\":\"Fluent\"},{\"criterionId\":\"c-range\",\"levelKey\":\"cl-1\",\"text\":\"Wide \\\"range\\\"\\nof words\"},{\"criterionId\":\"c-range\",\"levelKey\":\"cl-2\",\"text\":\"\"}],\"isDraft\":false}"
+    }
+  }
+}

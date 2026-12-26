@@ -15,6 +15,8 @@ internal data class ImportUIState(
     val selectedCountry: Country?,
     val error: StringResource?,
     val isLoading: Boolean,
+    /** Separate from [error], which replaces the whole screen with a reload view: the preview must stay to retry. */
+    val saveFailed: Boolean = false,
 ) {
     val shownCountryGradingScales = selectedCountry?.let { country ->
         countryGradingScales.filter { it.country == country }.toImmutableList()

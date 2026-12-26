@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.store.RubricStoreProvider
 import de.felixlf.gradingscale2.store.WeightedGradesStore
 import de.felixlf.gradingscale2.store.WeightedGradesStoreData
 import de.felixlf.gradingscale2.store.WeightedGradesStoreProvider
+import de.felixlf.gradingscale2.store.rubricStorageConfig
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -73,6 +74,7 @@ private fun provideRubricStore(
         default = RubricStoreData(),
         serializer = RubricStoreData.serializer(),
         storageKey = StorageUtils.Keys.RUBRICS,
+        config = rubricStorageConfig,
     )
     return RubricStoreProvider(
         store = rubricStore,

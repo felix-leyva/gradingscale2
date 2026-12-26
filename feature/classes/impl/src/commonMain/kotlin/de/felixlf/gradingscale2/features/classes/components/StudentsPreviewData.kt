@@ -63,6 +63,23 @@ internal object StudentsPreviewData {
         gradedEvaluationCount = 2,
     )
 
+    val unreadableEvaluations = persistentListOf(
+        StudentEvaluationItem(
+            "e6",
+            "Oral exam retake",
+            "9b",
+            "Oral exam, year 9",
+            StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 3, totalCount = 6),
+        ),
+        StudentEvaluationItem(
+            "e7",
+            "Vocabulary test",
+            "9b",
+            "Vocabulary, year 9",
+            StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 6),
+        ),
+    )
+
     /** Board 65's spec §7 question: Lena has grades in 2 evaluations. */
     val lenaConfirm = lena.copy(deleteConfirmation = DeleteConfirmation("Lena Hoffmann", persistentListOf("9b", "Spanish club"), 2))
 

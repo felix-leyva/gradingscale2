@@ -13,8 +13,13 @@ import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-/** Half of one step of the app's two-decimal formatter: the furthest a rendering can sit from its value. */
-private const val TWO_DECIMAL_ECHO_TOLERANCE = 0.005
+/** Half of one step of the app's two-decimal formatter: the furthest a rounded rendering sits from its value. */
+private const val ROUNDED_ECHO_TOLERANCE = 0.005
+
+/** One step: a cut rendering (`gradedPercentText`, "80.999" → "80.99") sits less than this below its value. */
+private const val TWO_DECIMAL_STEP = 0.01
+
+private const val SETTLE_AFTER_BLUR_MILLIS = 100L
 
 /** Absorbs last-bit binary floating-point noise exactly on the half-step boundary (0.115 - 0.11). */
 private const val ECHO_FLOAT_EPSILON = 1e-9
@@ -26,6 +31,8 @@ private const val ECHO_FLOAT_EPSILON = 1e-9
  * @param isNumeric When true, formatting echoes that represent the same numeric value (such as `"85."` or `"85.0"` vs `"85"`) do not overwrite user input.
  * @param selectAllOnSettle When true, a genuine external value change selects the whole field while [isFocused] so the next keystroke replaces it.
  * @param isFocused Whether this field currently has focus. [selectAllOnSettle] only applies while focused.
+ * @param settleOnBlur For numeric fields that pass [isFocused]: once left, the number the field committed is replaced
+ * by the external rendering of it ("80.999" → "80.99"), so it reads like the value shown beside it.
  * @param onChangeExternalFieldValue The callback invoked when the text field value differs from [externalFieldValue].
  * @return The text field state.
  */
@@ -36,6 +43,7 @@ fun textFieldManager(
     isNumeric: Boolean = false,
     selectAllOnSettle: Boolean = false,
     isFocused: Boolean = false,
+    settleOnBlur: Boolean = false,
     onChangeExternalFieldValue: TextFieldState.(String) -> Unit,
 ): TextFieldState {
     val textFieldState = rememberTextFieldState(externalFieldValue)
@@ -101,6 +109,18 @@ fun textFieldManager(
         }
     }
 
+    // Cutting can leave the external text unchanged when a third decimal is typed, so no change of it would ever
+    // rewrite the field: after it is left, compare the texts instead.
+    LaunchedEffect(isFocused, externalFieldValue, textFieldState.text, settleOnBlur) {
+        if (!settleOnBlur || !isNumeric || isFocused) return@LaunchedEffect
+        // Lets the commit made on blur reach the external value first; a change of it restarts this effect.
+        delay(SETTLE_AFTER_BLUR_MILLIS)
+        val fieldText = textFieldState.text.toString()
+        if (lastCommit.matches(fieldText) && isEchoOfOwnCommit(fieldText, fieldText, externalFieldValue)) {
+            textFieldState.setTextAndPlaceCursorAtEnd(externalFieldValue)
+        }
+    }
+
     return textFieldState
 }
 
@@ -158,14 +178,11 @@ internal fun shouldSyncExternalText(
 }
 
 /**
- * True when [externalFieldValue] is the two-decimal rendering of the value this field committed.
- * The app formats every external numeric string with a fixed two-decimal formatter, so a rendered
- * value can never sit further than half of one step (0.005) from the value it renders. That fixed
- * half-step bound is the echo tolerance; deriving it from the digit count of the external string
- * would make a genuine external `86` look like an echo of an own commit of `85.5`. The bound is
- * symmetric because derived doubles can lose their last bit: `0.115` commits as `0.00115`, which
- * re-renders as `0.11499999999999999` and formats to `0.11`, while `0.115` itself canonicalizes to
- * `0.12`. Both lie within half a step of the own commit, so both are echoes.
+ * True when [externalFieldValue] is the two-decimal rendering of the value this field committed. Numbers are rounded
+ * (at most half a step away, either side) or, for percentages beside a grade, cut (less than one step below). Fixed
+ * bounds, because deriving them from the digits of the external string would make a genuine external `86` look like an
+ * echo of an own commit of `85.5`. The half step stays symmetric because derived doubles can lose their last bit:
+ * `0.115` commits as `0.00115`, which re-renders as `0.11499999999999999` and formats to `0.11`.
  */
 internal fun isEchoOfOwnCommit(
     currentText: String,
@@ -177,7 +194,10 @@ internal fun isEchoOfOwnCommit(
     // The user's own text must still be in place; only then can the external value be its echo.
     if (currentNumber != committedNumber) return false
     val externalNumber = externalFieldValue.toLocaleDoubleOrNull() ?: return false
-    return abs(externalNumber - committedNumber) <= TWO_DECIMAL_ECHO_TOLERANCE + ECHO_FLOAT_EPSILON
+    val below = committedNumber - externalNumber
+    val isRounded = abs(below) <= ROUNDED_ECHO_TOLERANCE + ECHO_FLOAT_EPSILON
+    val isCut = below > 0.0 && below < TWO_DECIMAL_STEP - ECHO_FLOAT_EPSILON
+    return isRounded || isCut
 }
 
 fun isPartialDecimalToken(text: String): Boolean {

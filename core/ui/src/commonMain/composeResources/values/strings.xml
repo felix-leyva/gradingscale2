@@ -5,6 +5,11 @@
     <string name="edit_grade_name">Name of the grade</string>
     <string name="edit_grade_percentage">Percentage of the grade</string>
     <string name="edit_grade_save_button">Save changes</string>
+    <string name="edit_grade_error_invalid_percentage">Enter a number from 0 to 100.</string>
+    <string name="edit_grade_error_invalid_name">Enter a name for the grade.</string>
+    <string name="edit_grade_error_duplicate_name">Another grade already has this name.</string>
+    <string name="edit_grade_error_duplicate_percentage">Another grade already has this percentage.</string>
+    <string name="edit_grade_error_save_failed">The grade could not be saved. Please try again.</string>
     <string name="destinations_menu_grade_scale_list">Grades List</string>
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
@@ -37,6 +42,8 @@
     <string name="import_grade_data_loading_error">Error loading data</string>
     <string name="import_grade_retry_button">Retry</string>
     <string name="import_grade_save_success_message">Grade scale imported successfully</string>
+    <string name="import_grade_save_error_message">The grade scale could not be saved. Please try again.</string>
+    <string name="import_all_countries">All countries</string>
 
     <string name="import_dialog_no_button">No</string>
     <string name="import_dialog_yes_button">Yes</string>
@@ -503,6 +510,10 @@
     <string name="rubric_students_start_grading">Start grading</string>
     <string name="rubric_student_status_not_started">Not started</string>
     <string name="rubric_student_status_graded">%1$d of %2$d graded</string>
+    <plurals name="rubric_unreadable_grades">
+        <item quantity="one">%1$d grade can't be read</item>
+        <item quantity="other">%1$d grades can't be read</item>
+    </plurals>
     <string name="rubric_grading_back_cd">Back to evaluations</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
@@ -520,6 +531,9 @@
     <string name="rubric_grading_leaf_cd">Grade %1$s: %2$s</string>
     <string name="rubric_grading_leaf_cd_grade">grade %1$s</string>
     <string name="rubric_grading_leaf_cd_not_graded">not graded yet</string>
+    <string name="rubric_grading_leaf_cd_unreadable">can't be read, choose again</string>
+    <string name="rubric_grading_unreadable">Can't be read. Choose again.</string>
+    <string name="rubric_grading_unreadable_badge">!</string>
     <string name="rubric_grading_option_grade">Grade %1$s · %2$d–%3$d%</string>
     <string name="rubric_grading_option_fallback">From the grade scale · %1$d–%2$d%</string>
     <string name="rubric_grading_option_level">%1$s · %2$d–%3$d%</string>

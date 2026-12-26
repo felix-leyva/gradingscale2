@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_roster_left_class
 import de.felixlf.gradingscale2.core.ui.resources.rubric_roster_left_class_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_not_started
+import de.felixlf.gradingscale2.core.ui.resources.rubric_unreadable_grades
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
@@ -57,11 +58,19 @@ internal fun evaluationProgressText(studentCount: Int, doneCount: Int?): String 
     else -> studentsDoneText(doneCount, studentCount)
 }
 
-/** The status line of boards 03 / 06: "87.7%", "3 of 6 graded" or "Not started"; null when results are unknown. */
+/**
+ * The status line of boards 03 / 06: "87.7%", "3 of 6 graded", "Not started" or "1 grade can't be read"; null when
+ * results are unknown.
+ */
 @Composable
 internal fun studentStatusText(item: StudentStatusItem): String? = when (val status = item.status) {
     is StudentGradingStatus.Complete -> stringResource(Res.string.rubric_criteria_weight_percent, item.percentText.orEmpty())
     is StudentGradingStatus.InProgress -> stringResource(Res.string.rubric_student_status_graded, status.gradedCount, status.totalCount)
+    is StudentGradingStatus.Unreadable -> unreadableGradesText(status.unreadableCount)
     StudentGradingStatus.NotStarted -> stringResource(Res.string.rubric_student_status_not_started)
     null -> null
 }
+
+/** "1 grade can't be read", for stored grades that are damaged. */
+@Composable
+internal fun unreadableGradesText(count: Int): String = pluralStringResource(Res.plurals.rubric_unreadable_grades, count, count)

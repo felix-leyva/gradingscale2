@@ -13,6 +13,7 @@ internal data class GradingCalculationRow(
     val subtotalGradeName: String?,
     /** weightedContribution as percent points, half up (OQ-13); null → "–". */
     val pointsText: String?,
+    val damagedCount: Int = 0,
 ) {
     val isComplete: Boolean = subtotalPercentText != null
 }

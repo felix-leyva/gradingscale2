@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.entities.features.list.upsertgradedialog
 import androidx.compose.runtime.Stable
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.toPersistentSet
 
@@ -15,9 +14,11 @@ internal data class UpsertGradeUIState(
     val gradeScale: GradeScale?,
     val selectedGrade: Grade?,
     val isSaved: Boolean = false,
+    /** Not part of [Error]: those disable the save buttons, and the teacher must be able to retry. */
+    val saveFailed: Boolean = false,
 ) {
 
-    private val percentageToDouble = percentage?.toLocaleDoubleOrNull()?.div(100)
+    private val percentageToDouble = percentage?.toFraction(selectedGrade)
     private val duplicatedPercentage =
         percentageToDouble != null && gradeScale?.grades?.map { it.percentage }?.contains(percentageToDouble) == true
     private val percentageFieldErrors =
@@ -35,7 +36,7 @@ internal data class UpsertGradeUIState(
         else -> null
     }
 
-    val error: PersistentSet<Error> = setOfNotNull(percentageFieldErrors, nameFieldErrors).toPersistentSet()
+    val error: PersistentSet<Error> = setOfNotNull(nameFieldErrors, percentageFieldErrors).toPersistentSet()
 
     val isLoading: Boolean = gradeScale == null
 

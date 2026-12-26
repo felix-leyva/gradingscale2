@@ -89,6 +89,7 @@ internal object GradeStudentUIStateBuilder {
             subtotalPercentText = mainResult.subtotalPercentage?.takeIf { showsSubtotal }?.gradedPercentText(),
             subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
             leaves = main.leaves().zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
+            damagedCount = mainResult.damagedCount,
         )
     }
 

@@ -22,4 +22,5 @@ data class MainCriterionResult(
     val leaves: ImmutableList<LeafCriterionResult>,
 ) {
     val isComplete: Boolean = totalCount > 0 && gradedCount == totalCount
+    val damagedCount: Int = leaves.count { it.isDamaged }
 }

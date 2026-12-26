@@ -4,12 +4,12 @@ import arrow.core.Option
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
-import kotlinx.coroutines.flow.firstOrNull
+import de.felixlf.gradingscale2.entities.repositories.ReadCap
 
 internal class UpdateGradeScaleUseCaseImpl(private val gradeScaleRepository: GradeScaleRepository) : UpdateGradeScaleUseCase {
     override suspend operator fun invoke(gradeScaleName: String, gradeScaleId: String, defaultGradeName: String): Option<String> =
         option {
-            val grades = ensureNotNull(gradeScaleRepository.getGradeScaleById(gradeScaleId).firstOrNull()?.grades)
+            val grades = ensureNotNull(ReadCap.firstOf(gradeScaleRepository.getGradeScaleById(gradeScaleId))?.grades)
 
             val initialGradeScale = GradeScale(
                 gradeScaleName = gradeScaleName,
