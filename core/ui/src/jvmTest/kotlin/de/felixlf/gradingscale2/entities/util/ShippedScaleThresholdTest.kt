@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.util
 
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.utils.gradedPointsText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.math.roundToLong
@@ -29,6 +30,27 @@ class ShippedScaleThresholdTest {
         assertEquals(emptyList(), wrong.take(REPORTED), "${wrong.size} wrong grades")
     }
 
+    @Test
+    fun `the shown points earn the same grade as the points around every threshold`() = runTest {
+        val scales = generator.getGradeScales()
+
+        val wrong = scales.flatMap { scale -> (1..100).flatMap { total -> misleadingTexts(scale, total) } }
+
+        assertEquals(emptyList(), wrong.take(REPORTED), "${wrong.size} misleading texts")
+    }
+
+    private fun misleadingTexts(scale: GradeScale, total: Int): List<String> {
+        val sized = scale.copy(totalPoints = total.toDouble())
+        return sized.sortedPointedGrades
+            .flatMap { threshold -> OFFSETS.map { (threshold.points + it).coerceIn(0.0, sized.totalPoints) } }
+            .mapNotNull { points ->
+                val shown = sized.gradedPointsText(points, sized.totalPoints)
+                val real = sized.gradeByPointsOrNull(points)?.namedGrade
+                val read = sized.gradeByPointsOrNull(shown.toDouble())?.namedGrade
+                "${scale.gradeScaleName}: $points of $total shows $shown ($read), is $real".takeIf { read != real }
+            }
+    }
+
     private fun wrongGrades(scale: GradeScale, total: Int): List<String> {
         val sized = scale.copy(totalPoints = total.toDouble())
         return (0..total * HUNDREDTHS step STEP).mapNotNull { hundredths ->
@@ -51,5 +73,6 @@ class ShippedScaleThresholdTest {
         const val STEP = 5
         const val BASIS_POINTS = 10_000L
         const val REPORTED = 10
+        val OFFSETS = listOf(-0.005, -0.001, -0.00001, 0.0, 0.00001, 0.001, 0.005)
     }
 }
