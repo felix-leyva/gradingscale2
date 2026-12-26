@@ -1,6 +1,6 @@
 // Writes to other people's data and to the switches.
 import { acceptance, refusal } from '../runner.mjs';
-import { SHARED, published, share } from '../sharing.mjs';
+import { SHARED, published, report, share } from '../sharing.mjs';
 import { NOW, rowKey, userPath } from '../sync.mjs';
 
 const as = (client, role, method, path, body) => client.send(method, path, { token: client.token(role), body });
@@ -54,31 +54,35 @@ export const foreign = [
       const listed = await published(client, 'A');
       // A pending entry, written the anonymous way, by the same owner.
       const queued = await published(client, 'A', { anonymous: true });
-      return { listed, queued };
+      // The item is gone and its owner entry is left, so that only the owner condition protects that entry.
+      const orphan = await published(client, 'A', { searchable: false });
+      await client.seed(`${SHARED}/items/${orphan}`, null);
+      return { listed, queued, orphan, copy: await client.peek(`${SHARED}/byOwner/${client.uid('A')}/${listed}`) };
     },
-    refused: async (client, { listed, queued }) => {
+    refused: async (client, { listed, queued, orphan, copy }) => {
       const owner = client.uid('A');
       const attempts = {
         'take over owners': { [`owners/${listed}`]: client.uid('B') },
-        'delete owners': { [`owners/${listed}`]: null },
-        'rewrite the search entry': { [`index/rubrics/${listed}/name`]: 'Mine' },
+        'delete owners': { [`owners/${orphan}`]: null },
+        'rewrite the search entry': { [`index/rubrics/${listed}/nameKey`]: 'mine' },
         'delete the search entry': { [`index/rubrics/${listed}`]: null },
-        'rewrite the pending entry': { [`pending/${queued}/name`]: 'Mine' },
+        'rewrite the pending entry': { [`pending/${queued}/nameKey`]: 'mine' },
         'delete the pending entry': { [`pending/${queued}`]: null },
-        'rewrite "my items"': { [`byOwner/${owner}/${listed}/name`]: 'Mine' },
+        'rewrite "my items"': { [`byOwner/${owner}/${listed}/name`]: 'Essay' },
+        'add it to the own "my items"': { [`byOwner/${client.uid('B')}/${listed}`]: copy },
         'delete "my items"': { [`byOwner/${owner}/${listed}`]: null },
       };
       const results = [];
       for (const [fault, body] of Object.entries(attempts)) results.push(refusal(fault, await share(client, 'B', body)));
       return results;
     },
-    control: async (client, { listed, queued }) => {
+    control: async (client, { listed, queued, orphan }) => {
       const owner = client.uid('A');
       return [
         acceptance('owner deletes the search entry', await share(client, 'A', { [`index/rubrics/${listed}`]: null })),
         acceptance('owner deletes the pending entry', await share(client, 'A', { [`pending/${queued}`]: null })),
         acceptance('owner deletes "my items"', await share(client, 'A', { [`byOwner/${owner}/${listed}`]: null })),
-        acceptance('owner deletes owners', await share(client, 'A', { [`owners/${listed}`]: null })),
+        acceptance('owner deletes owners once the item is gone', await share(client, 'A', { [`owners/${orphan}`]: null })),
       ];
     },
   },
@@ -107,17 +111,15 @@ export const foreign = [
     real: 'adapted',
     arrange: async (client) => {
       const id = await published(client, 'A');
-      const report = `${SHARED}/reports/${id}`;
-      const first = await as(client, 'B', 'PUT', `${report}/${client.uid('B')}`, { reason: 'spam', at: NOW });
-      return { report, first };
+      return { id, first: await report(client, 'B', id) };
     },
-    refused: async (client, { report }) => [
-      refusal('a second report', await as(client, 'B', 'PUT', `${report}/${client.uid('B')}`, { reason: 'again', at: NOW })),
-      refusal('under another uid', await as(client, 'B', 'PUT', `${report}/${client.uid('A')}`, { reason: 'spam', at: NOW })),
+    refused: async (client, { id }) => [
+      refusal('a second report', await report(client, 'B', id)),
+      refusal('under another uid', await as(client, 'B', 'PUT', `${SHARED}/reports/${id}/${client.uid('A')}`, { reason: 'spam', at: NOW })),
     ],
-    control: async (client, { report, first }) => [
+    control: async (client, { id, first }) => [
       acceptance('the first report', first),
-      acceptance('another user reports', await as(client, 'A', 'PUT', `${report}/${client.uid('A')}`, { reason: 'spam', at: NOW })),
+      acceptance('another user reports', await report(client, 'A', id)),
     ],
   },
 ];

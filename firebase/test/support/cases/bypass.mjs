@@ -1,9 +1,12 @@
 // Ways around review, the rate limit and ownership. Each is one request a modified client could send.
 import { acceptance, refusal } from '../runner.mjs';
-import { SHARED, allowPublish, approve, publication, published, removal, share } from '../sharing.mjs';
-import { NOW, newId } from '../sync.mjs';
+import { SHARED, allowPublish, approve, newShareId, publication, published, removal, share } from '../sharing.mjs';
+import { NOW } from '../sync.mjs';
 
 const own = (client, role, method, path, body) => client.send(method, `${SHARED}/${path}`, { token: client.token(role), body });
+
+/** What an entry of the item `id` says, so that only its late arrival can refuse it. */
+const entryOf = async (client, id) => ({ country: 'DE', name: 'Essay', createdAt: await client.peek(`${SHARED}/items/${id}/createdAt`) });
 
 const there = async (client, path) => (await client.peek(`${SHARED}/${path}`)) !== null;
 
@@ -27,7 +30,7 @@ export const bypass = [
     real: null,
     arrange: async (client) => ({ id: await published(client, 'A', { anonymous: true }) }),
     refused: async (client, { id }) => [
-      refusal('signed in later', await share(client, 'A', { [`index/rubrics/${id}`]: { country: 'DE', name: 'Essay', createdAt: NOW } })),
+      refusal('signed in later', await share(client, 'A', { [`index/rubrics/${id}`]: await entryOf(client, id) })),
     ],
     control: async (client) => {
       await allowPublish(client, 'A');
@@ -40,7 +43,7 @@ export const bypass = [
     real: null,
     arrange: async (client) => ({ id: await published(client, 'A') }),
     refused: async (client, { id }) => [
-      refusal('queued again', await share(client, 'A', { [`pending/${id}`]: { type: 'rubrics', country: 'DE', name: 'Essay', createdAt: NOW } })),
+      refusal('queued again', await share(client, 'A', { [`pending/${id}`]: { type: 'rubrics', ...(await entryOf(client, id)) } })),
     ],
     control: async (client) => {
       await allowPublish(client, 'A');
@@ -52,7 +55,7 @@ export const bypass = [
     name: 'an item without an owner cannot be claimed',
     real: null,
     arrange: async (client) => {
-      const id = newId('curated');
+      const id = newShareId();
       await client.seed(`${SHARED}/items/${id}`, { type: 'rubrics', curated: true });
       return { id, mine: await published(client, 'B', { searchable: false }) };
     },
@@ -159,7 +162,7 @@ export const bypass = [
     name: 'no item is created under a leftover search or pending entry',
     real: null,
     // What an admin takedown leaves when it removes the item and not every entry of it.
-    arrange: async () => ({ ids: [newId('left'), newId('left'), newId('left')] }),
+    arrange: async () => ({ ids: [newShareId(), newShareId(), newShareId()] }),
     refused: async (client, { ids }) => {
       const results = [];
       for (const [i, path] of ['index/rubrics', 'index/gradeScales', 'pending'].entries()) {

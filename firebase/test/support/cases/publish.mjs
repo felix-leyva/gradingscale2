@@ -1,7 +1,6 @@
 // Publishing (sharing.md 3 and 4).
 import { acceptance, refusal } from '../runner.mjs';
-import { SHARED, allowPublish, publication, published, removal, share } from '../sharing.mjs';
-import { newId } from '../sync.mjs';
+import { SHARED, allowPublish, publication, newShareId, published, removal, share } from '../sharing.mjs';
 
 const only = (body, prefix) => Object.fromEntries(Object.entries(body).filter(([path]) => path.startsWith(prefix)));
 
@@ -12,7 +11,7 @@ export const publish = [
     real: 'adapted',
     arrange: async (client) => {
       await allowPublish(client, 'A');
-      const id = newId('share');
+      const id = newShareId();
       return { id, body: publication(client, 'A', { id }) };
     },
     refused: async (client, { id, body }) => {
@@ -34,7 +33,7 @@ export const publish = [
     real: 'unmodified',
     arrange: async (client) => {
       await allowPublish(client, 'A');
-      return { id: newId('share') };
+      return { id: newShareId() };
     },
     refused: async (client, { id }) => [
       refusal('search entry', await share(client, 'A', publication(client, 'A', { id, listed: false }), 'anonymous')),
@@ -42,6 +41,16 @@ export const publish = [
     ],
     control: async (client, { id }) => [
       acceptance('into pending', await share(client, 'A', publication(client, 'A', { id, anonymous: true }), 'anonymous')),
+    ],
+  },
+  {
+    group: 'publish',
+    name: 'an item is readable without signing in, not without a session',
+    real: null,
+    arrange: async (client) => ({ id: await published(client, 'A') }),
+    refused: async (client, { id }) => [refusal('without token', await client.send('GET', `${SHARED}/items/${id}`))],
+    control: async (client, { id }) => [
+      acceptance('anonymous', await client.send('GET', `${SHARED}/items/${id}`, { token: client.token('B', 'anonymous') })),
     ],
   },
   {
