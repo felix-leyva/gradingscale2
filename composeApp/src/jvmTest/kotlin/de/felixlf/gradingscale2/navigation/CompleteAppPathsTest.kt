@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.RUBRIC_
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /**
  * The ways of a teacher through Rubrics & Classes (#68), by taps only, with
@@ -238,24 +239,11 @@ class CompleteAppPathsTest {
         assertAtList(RubricPart.Rubrics)
     }
 
-    /**
-     * The rare way to "Continue in Rubrics": a draft is used for an evaluation, and this only evaluation is deleted. The
-     * form does not offer drafts, so without a saved rubric the list sends the teacher back to the draft.
-     */
+    /** "Continue in Rubrics": a draft is open in the editor and the form does not offer drafts. */
     @Test
     fun `With a draft open the empty list continues in Rubrics`() = app.walk { test ->
-        world.evaluations.value = emptyMap()
-        world.rubrics.value = persistentListOf(world.rubrics.value.single().copy(isDraft = true))
-        test.waitForIdle()
-        tapTab("Rubrics & Classes")
-        test.onNodeWithText("New rubric").assertIsDisplayed()
-        tapTab("Rubrics")
-        tapText("Oral exam")
-        startGradingFromTheEditor(test)
-        back()
-        tapNamed("Edit details")
-        tapText("Delete evaluation")
-        tap(test.onNode(hasText("Delete evaluation") and hasAnyAncestor(isDialog())))
+        openTheOnlyRubricAsDraft(test)
+        tapTab("Evaluations")
         assertAtList(RubricPart.Evaluations)
 
         tapText("Continue in Rubrics")
@@ -263,6 +251,31 @@ class CompleteAppPathsTest {
         assertTitle("Oral exam")
         assertEquals(listOf<NavKey>(EditRubricRoute(RUBRIC_ID)), state.rubrics.toList())
         assertEquals(emptyList<NavKey>(), state.evaluations.toList())
+    }
+
+    @Test
+    fun `A draft used for an evaluation is published and stays so when that one is deleted`() = app.walk { test ->
+        openTheOnlyRubricAsDraft(test)
+        startGradingFromTheEditor(test)
+        back()
+        tapNamed("Edit details")
+        tapText("Delete evaluation")
+        tap(test.onNode(hasText("Delete evaluation") and hasAnyAncestor(isDialog())))
+        assertAtList(RubricPart.Evaluations)
+
+        assertFalse(world.rubrics.value.single().isDraft)
+        test.onNodeWithText("Continue in Rubrics").assertDoesNotExist()
+    }
+
+    /** Without a saved rubric the empty list of evaluations asks for one. */
+    private fun PathSteps.openTheOnlyRubricAsDraft(test: ComposeUiTest) {
+        world.evaluations.value = emptyMap()
+        world.rubrics.value = persistentListOf(world.rubrics.value.single().copy(isDraft = true))
+        test.waitForIdle()
+        tapTab("Rubrics & Classes")
+        test.onNodeWithText("New rubric").assertIsDisplayed()
+        tapTab("Rubrics")
+        tapText("Oral exam")
     }
 
     @Test

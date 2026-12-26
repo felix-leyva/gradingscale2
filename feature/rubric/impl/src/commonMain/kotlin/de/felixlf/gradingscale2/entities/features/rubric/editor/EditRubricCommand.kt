@@ -24,7 +24,10 @@ internal sealed interface EditRubricCommand {
     /** [copyName] is resolved in composition ("Oral exam (copy)") so the UIModel needs no string resource. */
     data class Duplicate(val copyName: String) : EditRubricCommand
 
-    /** Saves pending edits first, then opens the form for a new evaluation: that one is created from the stored rubric. */
+    /**
+     * Saves pending edits first, then opens the form for a new evaluation: that one is created from the stored rubric.
+     * A draft is published by this, also if the form is then cancelled, because the other forms offer no drafts.
+     */
     data object UseForEvaluation : EditRubricCommand
 
     /** The screen was hidden or shown again: writes what is not saved yet without waiting for the pause in typing. */

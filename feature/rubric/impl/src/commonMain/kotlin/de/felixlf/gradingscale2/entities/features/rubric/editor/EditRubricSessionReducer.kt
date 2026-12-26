@@ -22,7 +22,7 @@ internal object EditRubricSessionReducer {
             is EditRubricCommand.UndoScaleChange -> switchScale(session, command.previousGradeScaleId, context, announce = false)
             is EditRubricCommand.Duplicate -> busy(session, EditorEffect.Duplicate(command.copyName))
             EditRubricCommand.SaveNow -> EditReduceResult(session, persistentListOf(EditorEffect.SaveNow))
-            EditRubricCommand.UseForEvaluation -> busy(session, EditorEffect.OpenNewEvaluation)
+            EditRubricCommand.UseForEvaluation -> useForEvaluation(session)
             EditRubricCommand.Back -> busy(session, if (session.leaveFailed) EditorEffect.Close else EditorEffect.Leave)
         }
     }
@@ -57,6 +57,19 @@ internal object EditRubricSessionReducer {
 
     private fun busy(session: EditRubricSession, effect: EditorEffect): EditReduceResult =
         EditReduceResult(session = session.copy(isBusy = true), effects = persistentListOf(effect))
+
+    /**
+     * Using a draft publishes it. Its own Save is needed: without an earlier edit the saver holds nothing, so the flush
+     * before the form would write nothing.
+     */
+    private fun useForEvaluation(session: EditRubricSession): EditReduceResult {
+        if (!session.draft.rubric.isDraft) return busy(session, EditorEffect.OpenNewEvaluation)
+        val published = session.draft.copy(rubric = session.draft.rubric.copy(isDraft = false))
+        return EditReduceResult(
+            session = session.copy(draft = published, isBusy = true, leaveFailed = false),
+            effects = persistentListOf(EditorEffect.Save, EditorEffect.OpenNewEvaluation),
+        )
+    }
 
     private fun switchScale(
         session: EditRubricSession,

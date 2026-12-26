@@ -35,7 +35,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 ## Gotchas and open work
 - Three package roots: `...feature.rubric.di`, `...features.rubric` (UI), `...entities.features.rubric` (logic).
 - `CriteriaTreeLayout` is a transitional typealias of `AdaptiveLayout`: use `AdaptiveLayout` in new code; rename and removal are pending.
-- #147: nothing publishes a stored draft. "Use for evaluation" works for drafts on purpose (#21 OQ-13) but leaves `isDraft` set, although #20 OQ-12 expected it to publish. Editing must keep `isDraft`.
+- In the editor only "Use for evaluation" publishes a draft, also if the form is then cancelled; editing, Back and Duplicate keep `isDraft`. The button is on for drafts because `EvaluationBlockerRule.of` ignores `isDraft` (`isUsable` excludes drafts).
 - `WeightsEditorUIModel` has no ViewModel (`factory`, scope cancelled in `WeightsEditorModal`): its draft is lost if the composition is recreated. Android handles rotation itself (`configChanges`).
 - UIModels still use `StringResource` for snackbars (harness `UiText` target not introduced).
 - Issue numbers in KDoc: #15 weights, #18 wizard, #20 editor, #21 evaluations, #22/#23 grading phone/desktop, #68 navigation, #76/#77 descriptors on scale change.
