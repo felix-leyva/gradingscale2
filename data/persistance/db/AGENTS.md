@@ -17,6 +17,7 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades): update, else insert.
+- Weighted grades are listed in the order added: the query orders by `rowid`, so an upsert updates in place (the web store replaces by index).
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
