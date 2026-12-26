@@ -64,7 +64,7 @@ class EditRubricUIModelTest {
         const val PENDING_ID = "pending"
     }
 
-    private class SaveCall(val rubric: Rubric, val restore: ImmutableList<CriterionGrade>)
+    private class SaveCall(val base: Rubric, val rubric: Rubric, val restore: ImmutableList<CriterionGrade>)
 
     private val db = MutableStateFlow<Rubric?>(storedRubric(isDraft = true))
     private val usage = MutableStateFlow<RubricUsage>(notInUse)
@@ -106,9 +106,9 @@ class EditRubricUIModelTest {
             getAllGradeScales = { storedScales },
             getRubricUsage = { usage.onStart { delay(usageDelayMillis) } },
             getCriteriaGradeCount = { ids -> flowOf(CriterionGradeCount(gradeCount = ids.size, studentCount = 34, evaluationCount = 2)) },
-            saveEditedRubric = { rubric, restore ->
+            saveEditedRubric = { base, rubric, restore ->
                 saveGates.removeFirstOrNull()?.await()
-                saves += SaveCall(rubric, restore)
+                saves += SaveCall(base, rubric, restore)
                 log += "save:${rubric.name}"
                 saveResults.removeFirstOrNull() ?: Some(noChange)
             },
@@ -206,6 +206,28 @@ class EditRubricUIModelTest {
         runCurrent()
         assertTrue(states.isNotEmpty())
         assertTrue(states.none { it.isLoading })
+    }
+
+    /** A change stored elsewhere survives only if each save names what the editor and storage last agreed on (#114). */
+    @Test
+    fun uiModel_save_isBasedOnTheOpenedRubric_thenOnItsLastWrittenCopy() = runTest {
+        val opened = db.value
+        val sut = createSut()
+        db.value = storedRubric(name = "Changed elsewhere")
+        runCurrent()
+        sut.sendCommand(EditRubricCommand.SetName("A"))
+        settle()
+        saveResults.addLast(None)
+        sut.sendCommand(EditRubricCommand.SetName("B"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SetName("C"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SetName("D"))
+        settle()
+
+        val (first, failed, retried) = saves.map { it.rubric }
+        assertEquals("B", failed.name)
+        assertEquals(listOf(opened, first, first, retried), saves.map { it.base })
     }
 
     @Test
