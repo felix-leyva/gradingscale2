@@ -18,4 +18,5 @@ internal data class StudentEvaluationItem(
     /** The value the grade is looked up with, cut to ≤ 2 decimals (rule #21): 0.80999 → "80.99", 0.84 → "84", never "84.0". */
     val percentText: String? = complete?.percentage?.gradedPercentText()
     val gradeName: String? = complete?.grade?.namedGrade
+    val isUnreadable: Boolean = status is StudentGradingStatus.Unreadable
 }

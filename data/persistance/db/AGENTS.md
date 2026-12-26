@@ -12,6 +12,8 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 - KStore: DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/daosimpl` (pure `*StoreMutations`) over `src/commonMain/kotlin/de/felixlf/gradingscale2/store`; in `commonMain` (so tested on JVM), wired only in `src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt`. Rubrics, evaluations, grades, students and classes are one document (`RubricStoreData`).
 - Every behaviour change goes into both backends; `ClassesDaosContract` runs against both.
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
+- A criterion grade with an `exact_percent` outside `0.0..1.0` is not left out: it loads with `CriterionGrade.isDamaged` and is stored back unchanged. NaN is stored as NULL by SQL.
+- Web: only the rubric store (`rubricStorageConfig`) reads and writes NaN and ±∞.
 - Web: `DamagedItemsSerializer` holds undecodable rubrics and scales in `damagedRubrics` / `damagedGradeScales` and writes them back. Change store data with `copy` only, or they are lost.
 - A check against a rubric's criteria cannot pass for a damaged one: undoing a student delete puts its grades back unchecked on web (SQL checks the criterion rows, which are still there).
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
@@ -38,7 +40,7 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 - Schema change: edit the `.sq`, add migration 5.sqm, update the version assertions in `ClassesMigrationSqlTest`.
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
 - Give every new `RubricStoreData` field a default: web data that does not decode as a whole (e.g. a bad criterion grade, evaluation, student or class) is moved to a backup key and the app starts empty.
-- Not covered by the damaged-data handling: a bad `criterion_grade` or `weighted_grade` value. SQL throws on read; web moves that store to its backup key.
-- The web `Json` settings (`StorageConfig.defaultJson`) are copied by hand into `DamagedItemsSerializer.itemJson`, `RubricStoreJsonTest` and `DamagedStoreItemsTest`: change them together.
+- Not covered by the damaged-data handling: a non-numeric `criterion_grade` value or a bad `weighted_grade` value. SQLite reads TEXT in a REAL column as a number (and throws on a bad weighted grade); web moves that store to its backup key.
+- The web `Json` settings (`StorageConfig.defaultJson`) are copied by hand into `DamagedItemsSerializer.itemJson`, `RubricStoreJsonTest` and `DamagedStoreItemsTest`: change them together. `RubricStoreJsonTest` also mirrors `rubricStorageConfig`.
 - SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications.
 - Large id lists are chunked to 999 in `getGradesForEvaluations` (old Android SQLite limit).

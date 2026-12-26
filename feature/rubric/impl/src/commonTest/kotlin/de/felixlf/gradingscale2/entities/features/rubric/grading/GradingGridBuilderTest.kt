@@ -251,4 +251,20 @@ class GradingGridBuilderTest {
         )
         assertTrue(grid.leafHeader("wordchoice").canClear)
     }
+
+    @Test
+    fun build_damagedGrade_leafHeaderOffersClearAndGroupCountsIt() {
+        val grades = GradingTestFixtures.boardGrades + grade(LENA, "conj", "de-2", exact = 1.5)
+
+        val grid = grid(studentId = LENA, results = GradingTestFixtures.results(grades))
+
+        assertTrue(grid.leafHeader("conj").isDamaged)
+        assertTrue(grid.leafHeader("conj").canClear)
+        assertFalse(grid.leafHeader("structure").isDamaged)
+        assertFalse(grid.leafHeader("structure").canClear)
+        assertFalse(grid.leafHeader("accents").isDamaged)
+        assertEquals(0, grid.group("vocab").damagedCount)
+        assertEquals(1, grid.group("grammar").damagedCount)
+        assertEquals(emptyList(), grid.row("conj").cells.filter { it.isSelected })
+    }
 }

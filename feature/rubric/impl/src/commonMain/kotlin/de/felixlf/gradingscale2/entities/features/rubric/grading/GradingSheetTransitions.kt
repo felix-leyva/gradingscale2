@@ -30,9 +30,9 @@ internal object GradingSheetTransitions {
     /**
      * The stored exact value as [gradedPercentText] ("88", "72.5", "91.99"), else "". Uses the result rule rather than
      * a plain cut so a parsed "91.99" (0.9198999999999999) is prefilled as "91.99", not "91.98": parsing the prefill
-     * gives the stored fraction back, so pressing Set again changes nothing.
+     * gives the stored fraction back, so pressing Set again changes nothing. A damaged value is not offered again.
      */
-    fun prefill(grade: CriterionGrade?): String = grade?.exactPercent?.gradedPercentText().orEmpty()
+    fun prefill(grade: CriterionGrade?): String = grade?.takeUnless { it.isDamaged }?.exactPercent?.gradedPercentText().orEmpty()
 
     private fun GradingSheet?.isLevelOf(criterionId: String): Boolean = (this as? GradingSheet.Level)?.criterionId == criterionId
 }
