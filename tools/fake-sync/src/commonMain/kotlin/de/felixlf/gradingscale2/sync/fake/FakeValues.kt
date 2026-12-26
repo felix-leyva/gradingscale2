@@ -17,7 +17,17 @@ internal object FakeValues {
 
     fun string(value: JsonElement?): String? = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    fun isFalse(value: JsonElement?): Boolean = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == false
+    fun isText(value: JsonElement?, limit: Int): Boolean = string(value).let { it != null && it.length <= limit }
+
+    fun isWhole(value: JsonElement?): Boolean = double(value).let { it != null && it % 1.0 == 0.0 }
+
+    fun isBoolean(value: JsonElement?): Boolean = boolean(value) != null
+
+    fun isTrue(value: JsonElement?): Boolean = boolean(value) == true
+
+    fun isFalse(value: JsonElement?): Boolean = boolean(value) == false
+
+    private fun boolean(value: JsonElement?): Boolean? = (value as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
     private fun number(value: JsonElement?): JsonPrimitive? = (value as? JsonPrimitive)?.takeUnless { it.isString }
 }

@@ -4,10 +4,10 @@ import { NOW, batch, push, pushed, rowKey, upsert, userPath } from '../sync.mjs'
 
 const marker = (client, role) => `/accountState/${client.uid(role)}`;
 
-const mark = (client, role, value = { deleting: NOW }) =>
-  client.send('PUT', marker(client, role), { token: client.token(role), body: value });
+const mark = (client, role, value = { deleting: NOW }, session) =>
+  client.send('PUT', marker(client, role), { token: client.token(role, session), body: value });
 
-const removeTree = (client, role) => client.send('DELETE', userPath(client, role), { token: client.token(role) });
+const removeTree = (client, role, session) => client.send('DELETE', userPath(client, role), { token: client.token(role, session) });
 
 export const deletion = [
   {
@@ -38,6 +38,7 @@ export const deletion = [
       refusal('epoch', await push(client, 'C', { 'meta/epoch': 1 })),
       refusal('doorbell', await push(client, 'C', { 'meta/lastWrite': NOW })),
       refusal('ack', await push(client, 'C', { 'meta/acks/d1': { seq: 1, batch: 'b', at: NOW } })),
+      refusal('device entry', await push(client, 'C', { 'meta/devices/d1': { lastSeen: NOW } })),
     ],
     control: async (client) => [
       acceptance('the same batch without a marker', await push(client, 'A', await batch(client, 'A', [upsert(rowKey('classes'))]))),
@@ -58,5 +59,42 @@ export const deletion = [
       acceptance('the first marker', await mark(client, 'A')),
       acceptance('read by its user', await client.send('GET', marker(client, 'A'), { token: client.token('A') })),
     ],
+  },
+  {
+    group: 'deletion',
+    name: 'the marker holds only its time',
+    real: null,
+    refused: async (client) => [
+      refusal('an unknown field', await mark(client, 'C', { deleting: NOW, reason: 'x' })),
+      refusal('a time as text', await mark(client, 'C', { deleting: 'now' })),
+      refusal('only an unknown field', await mark(client, 'C', { reason: 'x' })),
+    ],
+    control: async (client) => [
+      acceptance('written as an object', await mark(client, 'C')),
+      acceptance('written by its path', await client.send('PUT', `${marker(client, 'A')}/deleting`, { token: client.token('A'), body: NOW })),
+    ],
+  },
+  {
+    group: 'deletion',
+    // A mistyped address can never be confirmed; the account must be deletable all the same.
+    name: 'an account with an unconfirmed address can be deleted',
+    real: null,
+    arrange: async (client) => {
+      await pushed(client, 'C', [upsert(rowKey('classes'))]);
+      await mark(client, 'B', { deleting: NOW }, 'unconfirmed');
+    },
+    refused: async (client) => [
+      refusal('the tree without the marker', await removeTree(client, 'C', 'unconfirmed')),
+      refusal('a push after the marker', await push(client, 'B', await batch(client, 'B', [upsert(rowKey('classes'))]), 'confirmed')),
+    ],
+    control: async (client) => {
+      const written = await mark(client, 'C', { deleting: NOW }, 'unconfirmed');
+      const read = await client.send('GET', marker(client, 'C'), { token: client.token('C', 'unconfirmed') });
+      return [
+        acceptance('the marker', written),
+        acceptance('the marker read', read, { holds: typeof read.body?.deleting === 'number' }),
+        acceptance('the tree', await removeTree(client, 'C', 'unconfirmed'), { holds: (await client.peek(userPath(client, 'C'))) === null }),
+      ];
+    },
   },
 ];

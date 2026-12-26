@@ -71,7 +71,7 @@ class FakeSyncServer {
 
     private fun readingUser(uid: String, idToken: String?, value: JsonObject.() -> JsonElement): FakeAnswer {
         val identity = FakeIdentity.of(idToken)
-        return reading(identity?.uid == uid && identity.isAnonymous == false, value)
+        return reading(identity?.uid == uid && identity.maySync, value)
     }
 
     private fun reading(isAllowed: Boolean, value: JsonObject.() -> JsonElement): FakeAnswer =

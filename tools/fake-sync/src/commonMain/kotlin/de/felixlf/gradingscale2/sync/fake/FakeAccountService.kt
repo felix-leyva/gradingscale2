@@ -43,7 +43,7 @@ class FakeAccountService(var token: Either<AccountError, AccountIdToken>) : Acco
 
     companion object {
         /** Signed in as [uid], with a token both the fake server and the database emulator accept. */
-        fun signedIn(uid: String, provider: String = "password"): FakeAccountService =
-            FakeAccountService(AccountIdToken(uid, unsignedIdToken(uid, provider)).right())
+        fun signedIn(uid: String, provider: String = "password", emailVerified: Boolean? = true): FakeAccountService =
+            FakeAccountService(AccountIdToken(uid, unsignedIdToken(uid, provider, emailVerified)).right())
     }
 }
