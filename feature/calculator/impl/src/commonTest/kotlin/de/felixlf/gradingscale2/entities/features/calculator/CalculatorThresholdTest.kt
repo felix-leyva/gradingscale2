@@ -19,12 +19,29 @@ class CalculatorThresholdTest {
             .toPersistentList(),
     )
 
-    private fun gradeFor(points: Double): String = GradeScaleCalculatorUIState(
+    private fun stateFor(percentage: Double) = GradeScaleCalculatorUIState(
         selectedGradeScale = scale,
-        currentPercentage = points / 10.0,
+        currentPercentage = percentage,
         totalPoints = 10.0,
         gradeScalesNamesWithId = persistentListOf(),
-    ).gradeName
+    )
+
+    private fun gradeFor(points: Double): String = stateFor(points / 10.0).gradeName
+
+    @Test
+    fun `the shown percentage never reaches a threshold the grade has not`() {
+        val justBelow = stateFor(0.80999)
+
+        assertEquals("3", justBelow.gradeName)
+        assertEquals("80.99", justBelow.percentageString)
+        assertEquals("80.99 %", justBelow.percentageFormattedWithSymbol)
+    }
+
+    @Test
+    fun `a percentage that counts as the threshold reads as the threshold`() {
+        assertEquals("81 %", stateFor(8.1 / 10.0).percentageFormattedWithSymbol)
+        assertEquals("91.99 %", stateFor(91.99 / 100.0).percentageFormattedWithSymbol)
+    }
 
     @Test
     fun `points exactly on a threshold get its grade`() {

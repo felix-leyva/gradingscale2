@@ -41,6 +41,7 @@ internal class ImportUIModelWithEvents(
     private var error: StringResource? by mutableStateOf(null)
     private var isLoading by mutableStateOf(true)
     private var isImporting = false
+    private var saveFailed by mutableStateOf(false)
 
     override val uiState: StateFlow<ImportUIState> by stateProducer {
         LaunchedEffect(Unit) { loadGrades() }
@@ -50,6 +51,7 @@ internal class ImportUIModelWithEvents(
             selectedCountry = selectedCountry,
             isLoading = isLoading,
             error = error,
+            saveFailed = saveFailed,
         )
     }
 
@@ -74,6 +76,7 @@ internal class ImportUIModelWithEvents(
                 if (isImporting) return
                 val dto = displayedGradeScaleDTO ?: return
                 isImporting = true
+                saveFailed = false
                 doLoadingOperation {
                     try {
                         importRemoteGradeScaleIntoDbUseCase(dto)
@@ -87,25 +90,31 @@ internal class ImportUIModelWithEvents(
                                     )
                                 }
                             }
+                            // The teacher may have moved on to another scale while this one was saving.
+                            .onNone { if (displayedGradeScaleDTO == dto) saveFailed = true }
                     } finally {
                         isImporting = false
                     }
                 }
             }
 
-            is ImportCommand.OpenImportDialog -> doLoadingOperation {
-                getRemoteGradeScaleUseCase(command.countryAndName)
-                    .onRight { displayedGradeScaleDTO = it }
-                    .onLeft {
-                        trackErrorUseCase("$TAG#loadGrades", it.message, it.code)
-                        error = Res.string.import_grade_open_import_dialog_error
-                    }
+            is ImportCommand.OpenImportDialog -> {
+                saveFailed = false
+                doLoadingOperation {
+                    getRemoteGradeScaleUseCase(command.countryAndName)
+                        .onRight { displayedGradeScaleDTO = it }
+                        .onLeft {
+                            trackErrorUseCase("$TAG#loadGrades", it.message, it.code)
+                            error = Res.string.import_grade_open_import_dialog_error
+                        }
+                }
             }
 
             is ImportCommand.SelectCountry -> selectedCountry = command.country
             ImportCommand.DismissImportDialog -> {
                 displayedGradeScaleDTO = null
                 error = null
+                saveFailed = false
             }
 
             ImportCommand.Refresh -> scope.launch { loadGrades() }

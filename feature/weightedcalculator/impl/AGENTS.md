@@ -10,7 +10,7 @@ Keeps a list of partial results (percentage and weight) and shows their weighted
 - Screen: `WeightedGradeCalculatorScreen` → `WeightedCalculatorViewModelWithEvents` → `WeightCalculatorUIModelWithEvents` (`WeightedCalculatorCommand` → `WeightCalculatorUIState`), in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/weightedgradecalculator/`.
 - Edit dialog: `GradeEditDialog` with its own `WeightedGradeDialogUIModelWithEvents` (`dialog/` subfolder), scoped by `dialogScopedViewModel`. It edits percentage, points (`percentage * weight`) and total (`weight`); points above the total raise the total.
 - A new grade is a draft in `WeightedGradeDialogCoordinator` (in the screen file), stored only on Save; an existing one is opened via `SelectGrade(id)`.
-- Stored grades have only id, percentage, weight: one global list, not per scale. Changing the scale renames every grade and the result.
+- Stored grades have only id, percentage, weight: one global list, not per scale. Changing the scale renames every grade and the result. Percent texts beside a grade are cut (as `gradedPercentText()`), never rounded.
 - Writes go through `UpsertWeightedGradeUseCase` / `DeleteWeightedGradeUseCase` and the list comes back as a flow. Delete has no confirmation or Undo.
 - The selected scale id is read once and written on selection, sharing the preference of the calculator and grade scale list.
 
@@ -27,7 +27,6 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states 
 
 ## Gotchas and open work
 - Still Molecule for both UIModels; the event channels and event types are unused.
-- The average and entry percentages are rounded to 2 decimals for text, not cut: a value just below a threshold can read as the threshold (as #148).
 - `isLoading` only means the scale list is empty. `GetAllGradeScalesUseCase` seeds the shipped scales when subscribed with none stored, so it lasts only if seeding fails.
 - #149: with SQLDelight an edited entry moves to the end (`INSERT OR REPLACE`, no `ORDER BY`); web keeps the order. `AddGradeAtPos.position` is ignored.
 - `WeightCalculatorUIState` is a plain class (no equality). Package is `weightedgradecalculator`, module `weightedcalculator`.

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeWithName
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.theme.gradeColors
+import de.felixlf.gradingscale2.utils.gradedPercentText
 
 @Composable
 internal fun WeightedGradeItemCard(
@@ -106,7 +107,7 @@ internal fun WeightedGradeItemCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "${(item.percentage * 100).stringWithDecimals()} % • ${(item.grade.weight * item.percentage).stringWithDecimals()} pts",
+                    text = "${item.percentage.gradedPercentText()} % • ${(item.grade.weight * item.percentage).stringWithDecimals()} pts",
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

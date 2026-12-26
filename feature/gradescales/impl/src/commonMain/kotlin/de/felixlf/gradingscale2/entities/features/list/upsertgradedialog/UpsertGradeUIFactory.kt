@@ -13,7 +13,6 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCase
-import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
@@ -65,7 +64,7 @@ internal class UpsertGradeUIFactory(
             val loaded = gradeUUID?.let { getGradeByUUIDUseCase(it) }?.filterNotNull()?.firstOrNull() ?: return@LaunchedEffect
             selectedGrade = loaded
             gradeName = loaded.namedGrade
-            percentage = loaded.percentage.times(100).toString()
+            percentage = loaded.percentageInputText()
             gradeScaleId = loaded.idOfGradeScale
         }
     }
@@ -84,8 +83,7 @@ internal class UpsertGradeUIFactory(
     private fun save(event: UpsertGradeUIEvent) {
         if (isSaving || isSaved) return
         val name = gradeName?.takeIf { it.isNotBlank() } ?: return
-        val parsedPercentage = percentage?.toLocaleDoubleOrNull()
-            ?.div(100.0)
+        val parsedPercentage = percentage?.toFraction(selectedGrade)
             ?.takeIf { it in 0.0..1.0 }
             ?: return
         val scaleId = gradeScaleId ?: return
