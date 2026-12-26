@@ -664,6 +664,75 @@ class EditRubricUIModelTest {
     }
 
     @Test
+    fun useForEvaluation_publishesTheDraft() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Ready"))
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        settle()
+        assertEquals(listOf("save:Ready", "event:OpenNewEvaluation"), log)
+        assertFalse(saves.last().rubric.isDraft, "the rubric is still a draft after Use for evaluation")
+    }
+
+    /** Without an earlier edit the saver holds nothing, so the press itself has to submit the copy. */
+    @Test
+    fun useForEvaluation_unchangedDraft_writesItPublished() = runTest {
+        db.value = storedRubric(criteria = persistentListOf(), isDraft = true)
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        runCurrent()
+        assertEquals(listOf("save:Oral exam", "event:OpenNewEvaluation"), log)
+        val saved = saves.single().rubric
+        assertFalse(saved.isDraft)
+        assertTrue(EvaluationBlockerRule.isUsable(saved, scales))
+    }
+
+    @Test
+    fun useForEvaluation_failedPublish_staysAndRetries() = runTest {
+        saveResults.addLast(None)
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        runCurrent()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(Res.string.rubric_editor_save_failed_snackbar), snackbars)
+        assertFalse(sut.uiState.value.isBusy)
+
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        runCurrent()
+        assertEquals(listOf(false, false), saves.map { it.rubric.isDraft })
+        assertEquals(listOf<EditRubricUIEvent>(EditRubricUIEvent.OpenNewEvaluation), events)
+    }
+
+    @Test
+    fun useForEvaluation_pressedTwice_writesAndOpensOnce() = runTest {
+        val gate = CompletableDeferred<Unit>().also(saveGates::addLast)
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        sut.sendCommand(EditRubricCommand.UseForEvaluation)
+        runCurrent()
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf("save:Oral exam", "event:OpenNewEvaluation"), log)
+    }
+
+    @Test
+    fun editDuplicateAndBack_keepTheDraft() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.SaveNow)
+        runCurrent()
+        sut.sendCommand(EditRubricCommand.SelectGradeScale(kmk.id))
+        settle()
+        sut.sendCommand(EditRubricCommand.Duplicate("Copy"))
+        runCurrent()
+        sut.sendCommand(EditRubricCommand.SetName("Typed again"))
+        sut.sendCommand(EditRubricCommand.Back)
+        runCurrent()
+        assertEquals(listOf("Typed", "Typed", "Typed again"), saves.map { it.rubric.name })
+        assertEquals(listOf(grundschule.id, kmk.id, kmk.id), saves.map { it.rubric.gradeScaleId })
+        assertTrue(saves.all { it.rubric.isDraft })
+    }
+
+    @Test
     fun saveNow_rightAfterAnEdit_writesAtOnceAndOnlyOnce() = runTest {
         val sut = createSut()
         sut.sendCommand(EditRubricCommand.SetName("Typed"))
