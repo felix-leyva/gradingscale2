@@ -1,10 +1,11 @@
-# :data:network — REST client for the remote grade scales
+# :data:network — REST clients: the grade scale catalogue and the sync transport
 
 ## Purpose
-Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token.
+Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account.
 
 ## Public surface
-- `networkModule` — the only hand-written public symbol. It binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`) and an `HttpClient`.
+- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`) and an `HttpClient`.
+- `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. Not in Koin and not called yet (#115); only the desktop binds an `AccountService`.
 
 ## How it works
 - `GradeScaleApiImpl.countriesAndGrades()`: `GET <base>/countriesAndGrades.json`, a JSON object of country → array of scale names.
@@ -16,13 +17,23 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent).
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
+## Sync transport (`network/sync`)
+- Its own `HttpClient`, one per process: no `FirebaseAuthPlugin` (it repeats requests and can send an anonymous token), no `Logging` (URL has the token, bodies have pupil names). Do not share the catalogue client.
+- Token as `auth` query parameter from `syncToken(uid)`, before every request.
+- `push` is `Refused` only for 400, 401, 403, 413 (this request wrote nothing; an earlier copy of the batch may have, so the ack is read first); any other failure is `Unclear`, and the ack has to tell. Redirects of a `PATCH` are not followed.
+- `syncEngineClient` turns OkHttp's silent retry off (`SyncHttpClientRetryTest`): it repeats a `PATCH` on a dropped connection. Darwin and the browser cannot be told, which is why `Refused` promises no more than above.
+- Limits: meta, config, account state 15 s; push and pull 120 s (a shorter one would resend a 1 MB batch for ever).
+- Doorbell: SSE on `meta/lastWrite`. From spike S0: the catch-all `Accept` header must be removed (else plain JSON comes back), OkHttp needs a socket timeout above the 30 s keep-alive, the web engine ignores it, so `doorbellSignals` also ends a silent stream after 70 s. Every end reconnects with 2 s doubling to 5 min.
+
 ## Depends on / used by
-- Depends on `:core:domain` and Ktor.
+- Depends on `:core:domain` and Ktor; its tests on `:tools:fake-sync`.
 - Used by `:composeApp` (includes the module). `GradeScaleApi` is consumed by `RemoteSyncRepositoryImpl` in `:core:usecases:impl`.
 - The `AuthTokenProvider` binding comes at runtime from `:data:authFirebase`; there is no Gradle dependency on it.
 
 ## Verify
 - `./gradlew :data:network:jvmTest :data:network:testAndroidHostTest` (`src/commonTest`, Ktor `MockEngine`; the Wasm test task is disabled).
+- The sync contract (`Sync*Contract` in `commonTest`) runs against `FakeSyncServer` in `jvmTest` and against the real rules with `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:network:rtdbEmulatorTest"` (Java 21 for the emulator; CI: `sync-transport.yml`). Classes named `*EmulatorTest` run only there. A change to the rules or the fake goes through both.
+- The mock engine has no server-sent events: test the stream against the emulator, the reconnect loop with `DoorbellStream`.
 - Mutation tests: `./gradlew :data:network:pitestJvm` (default target `...network.api.*`).
 - Coverage: `./gradlew :data:network:koverXmlReportJvm`.
 - `./gradlew :data:network:compileKotlinWasmJs` — CI does not compile Wasm.

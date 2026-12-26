@@ -35,6 +35,8 @@ kotlin {
 
         commonTest.dependencies {
             implementation(libs2.ktor.client.test)
+            implementation(libs2.kotlinx.collections.immutable)
+            implementation(projects.tools.fakeSync)
         }
 
         jvmMain.dependencies {
@@ -75,6 +77,33 @@ buildConfig {
         val baseUrl = localProperties.getProperty("GRADINGSCALE_BASE_URL") ?: ""
 
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+    }
+}
+
+// The sync contract against the real rules runs only where the database emulator does (sync-transport.yml). jvmTest
+// leaves those classes out, so that this task, which fails without an emulator, is the only way to run them.
+val emulatorTests = "*EmulatorTest"
+
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    filter {
+        excludeTestsMatching(emulatorTests)
+        isFailOnNoMatchingTests = false
+    }
+}
+
+tasks.register<Test>("rtdbEmulatorTest") {
+    group = "verification"
+    description = "Runs the sync transport contract against the Realtime Database emulator."
+    val testCompilation = kotlin.jvm().compilations.getByName("test")
+    testClassesDirs = testCompilation.output.classesDirs
+    classpath = files(testCompilation.output.allOutputs, testCompilation.runtimeDependencyFiles)
+    filter { includeTestsMatching(emulatorTests) }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    systemProperty("rtdb.rules", rootProject.file("firebase/database.rules.json").absolutePath)
+    val emulatorHost = providers.environmentVariable("FIREBASE_DATABASE_EMULATOR_HOST")
+    doFirst {
+        require(emulatorHost.isPresent) { "No database emulator: run this through `firebase emulators:exec`" }
     }
 }
 

@@ -9,7 +9,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `models`: `GradeScale`, `Grade`, `PointedGrade`, export row/options; `models.weightedgrade`; `models.remote` (`GradeScaleDTO`, `RemoteError`).
 - `models.rubric`: `Rubric`, `Criterion`, `LevelMode`, `CustomLevel`, `Descriptor`, `Evaluation`, `CriterionGrade`, `SchoolClass`, `Student`.
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
-- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`. Nothing calls it yet (#110, #111).
+- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`.
+- `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports. `features.export`: `TableClipboardExporter`.
@@ -34,6 +35,12 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Variants follow the tables, not the models, and check nothing themselves: the encoder and decoder return typed problems, never throw, and problems carry no row text (pupil names).
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
 - A rubric is one row; its body is a JSON string in canonical form (leaf descriptors, sorted). `ContentHash` hashes content, not text, so it is equal on all platforms.
+
+## Sync transport
+- A batch is one `PATCH` under `/users/{uid}`: rows, the ack of this device and `meta/lastWrite` together, so that the ack proves the rows (§4.2). A burn writes the ack alone, without `epoch` while the account has none.
+- A token comes only from `AccountService` through `syncToken(uid)`: another account's is `OtherAccount` and nothing is sent. Transports never retry or refresh on their own (the doorbell alone asks for a fresh token after a refusal). `Refused` speaks for one request only: an earlier copy of the batch may have landed.
+- All rows of one batch share `updatedAt`, so `PullPager` asks again with twice the limit while a full page holds one time. It judges the raw rows, before decoding.
+- Errors and outcomes carry no texts: exception messages can quote the URL with the token. Types which hold rows are not data classes.
 
 ## Depends on / used by
 - Depends on no project module; coroutines, Arrow, immutable collections, kotlinx.serialization (`api`: sync codecs expose `JsonElement`).
