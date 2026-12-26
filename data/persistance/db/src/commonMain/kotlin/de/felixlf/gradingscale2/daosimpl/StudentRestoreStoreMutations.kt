@@ -4,11 +4,13 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.getOrElse
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedRosterEntry
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.store.RubricStoreData
 import de.felixlf.gradingscale2.store.StoredEvaluation
 import de.felixlf.gradingscale2.store.StoredRosterEntry
+import de.felixlf.gradingscale2.store.storedId
 import kotlinx.collections.immutable.toPersistentList
 
 /**
@@ -23,10 +25,23 @@ internal object StudentRestoreStoreMutations {
         val withStudent = current.copy(students = current.students.add(student))
         val withRoster = deleted.rosterEntries.fold(withStudent) { data, entry -> appendRosterRow(data, student.id, entry) }
         val withMemberships = deleted.classIds.fold(withRoster) { data, classId -> appendMembership(data, classId, student.id) }
-        val withGrades = deleted.grades.fold(withMemberships) { data, grade ->
-            CriterionGradeStoreMutations.upsertGrade(data, grade).getOrElse { data }
-        }
+        val withGrades = deleted.grades.fold(withMemberships, ::restoreGrade)
         return Some(dropUngradedLeaverRows(withGrades, student.id))
+    }
+
+    private fun restoreGrade(current: RubricStoreData, grade: CriterionGrade): RubricStoreData =
+        CriterionGradeStoreMutations.upsertGrade(current, grade).getOrElse {
+            if (belongsToDamagedRubric(current, grade)) current.copy(criterionGrades = current.criterionGrades.adding(grade)) else current
+        }
+
+    /**
+     * A damaged rubric's criteria cannot be read, so the check above refuses its grades. They were stored until the
+     * delete and nothing could edit the rubric since, so they go back as they were, as they do in SQL.
+     */
+    private fun belongsToDamagedRubric(current: RubricStoreData, grade: CriterionGrade): Boolean {
+        val evaluation = current.evaluations.firstOrNull { it.id == grade.evaluationId } ?: return false
+        return evaluation.roster.any { it.studentId == grade.studentId } &&
+            current.damagedRubrics.any { it.storedId() == evaluation.rubricId }
     }
 
     private fun appendRosterRow(current: RubricStoreData, studentId: String, entry: DeletedRosterEntry): RubricStoreData =

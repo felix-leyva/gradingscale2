@@ -22,7 +22,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `Levels`: `OnePerGrade` levels are keyed by grade uuid, thresholds rounded to whole percents. `Custom` levels are best first and end 0.01 below the one above; validation returns typed errors, it does not throw. More than 7 grades defaults to custom.
 - Descriptors are keyed by (criterion, level key). On a scale or level change `DescriptorMapper` moves texts by level midpoint and joins rather than drops; `ScaleChangeOutcome` tells the UI what happened.
 - `Rubric.deletedScaleLevels` keeps the level order of a deleted scale; without it `DescriptorGatherer` puts the texts in the best level.
-- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
+- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). Damaged stored items are left out of reads; `GradeScaleDao.getStoredGradeScaleIds` still names them. KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
 - `@Serializable` `PersistentList` fields use `PersistentListSerializer` (WasmJS).
 
 ## Depends on / used by

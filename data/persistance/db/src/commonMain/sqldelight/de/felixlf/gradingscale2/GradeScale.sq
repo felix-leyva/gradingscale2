@@ -44,6 +44,10 @@ DELETE FROM grade WHERE scale_id = ? AND uuid NOT IN ?;
 deleteGradeScaleById:
 DELETE FROM grade_scale WHERE id = ?;
 
+-- Ids of every stored grade scale, also of those too damaged to be read
+getAllGradeScaleIds:
+SELECT id FROM grade_scale;
+
 -- Get a single grade by uuid
 getGradeByUuid:
 SELECT grade_scale.grade_scale_name AS grade_scale_name, grade.uuid AS grade_uuid, grade.named_grade AS grade_name, grade.percentage AS grade_percentage, grade.scale_id AS grade_scale_id
