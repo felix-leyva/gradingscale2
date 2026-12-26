@@ -5,9 +5,9 @@ import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.repositories.ReadCap
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.flow.firstOrNull
 
 internal class DuplicateRubricUseCaseImpl(
     private val rubricRepository: RubricRepository,
@@ -17,7 +17,7 @@ internal class DuplicateRubricUseCaseImpl(
         rubricId: String,
         newName: String?,
     ): Option<Rubric> = option {
-        val source = ensureNotNull(rubricRepository.getRubricById(rubricId).firstOrNull())
+        val source = ensureNotNull(ReadCap.firstOf(rubricRepository.getRubricById(rubricId)))
         val duplicatedRubricId = idGenerator()
 
         val criterionIdMap = source.allCriterionIds.associateWith { idGenerator() }

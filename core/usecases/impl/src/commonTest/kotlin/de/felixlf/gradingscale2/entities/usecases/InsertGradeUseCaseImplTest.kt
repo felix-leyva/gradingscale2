@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.repositories.GradesRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.MockGradeScaleDao
 import de.felixlf.gradingscale2.entities.repositories.MockGradesDao
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -14,6 +15,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class InsertGradeUseCaseImplTest {
+    /** Shared with the repository: on a real dispatcher the read cap could expire in virtual time before the value. */
+    private val testScope = TestScope()
     private val dao: MockGradeScaleDao = MockGradeScaleDao()
     private val gradesDao: MockGradesDao = MockGradesDao()
     private lateinit var gradesRepository: GradesRepository
@@ -26,13 +29,13 @@ class InsertGradeUseCaseImplTest {
         dao.gradeScales.value = MockGradeScalesGenerator().gradeScales
         gradesDao.success = true
         gradesDao.gradeScales.value = MockGradeScalesGenerator().gradeScales
-        gradeScaleRepo = GradeScaleRepositoryImpl(gradeScaleDao = dao)
+        gradeScaleRepo = GradeScaleRepositoryImpl(gradeScaleDao = dao, scope = testScope.backgroundScope)
         gradesRepository = GradesRepositoryImpl(gradesDao = gradesDao)
         useCase = InsertGradeUseCaseImpl(gradeScaleRepository = gradeScaleRepo, gradesRepository = gradesRepository)
     }
 
     @Test
-    fun `invoke should insert grade when grade scale exists and no grade with same name or percentage`() = runTest {
+    fun `invoke should insert grade when grade scale exists and no grade with same name or percentage`() = testScope.runTest {
         // Given
         val gradeScale = dao.gradeScales.value.first()
         val gradeScaleId = gradeScale.id
@@ -53,7 +56,7 @@ class InsertGradeUseCaseImplTest {
     }
 
     @Test
-    fun `invoke should fail to insert grade when a grade with same name already exists`() = runTest {
+    fun `invoke should fail to insert grade when a grade with same name already exists`() = testScope.runTest {
         // Given
         val gradeScale = dao.gradeScales.value.first()
         val gradeScaleId = gradeScale.id
@@ -68,7 +71,7 @@ class InsertGradeUseCaseImplTest {
     }
 
     @Test
-    fun `invoke should fail to insert grade when a grade with same percentage already exists`() = runTest {
+    fun `invoke should fail to insert grade when a grade with same percentage already exists`() = testScope.runTest {
         // Given
         val gradeScale = dao.gradeScales.value.first()
         val gradeScaleId = gradeScale.id
@@ -83,7 +86,7 @@ class InsertGradeUseCaseImplTest {
     }
 
     @Test
-    fun `invoke should fail to insert grade when grade scale does not exist`() = runTest {
+    fun `invoke should fail to insert grade when grade scale does not exist`() = testScope.runTest {
         // Given
         val gradeScaleId = "non-existing"
         val percentage = 0.86
@@ -97,7 +100,7 @@ class InsertGradeUseCaseImplTest {
     }
 
     @Test
-    fun `invoke should fail to insert grade when error inserting grade`() = runTest {
+    fun `invoke should fail to insert grade when error inserting grade`() = testScope.runTest {
         // Given
         val gradeScale = dao.gradeScales.value.first()
         val gradeScaleId = gradeScale.id

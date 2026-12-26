@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.list.upsertgradedialog
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertGradeUIState
@@ -9,6 +10,8 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+
+private const val SAVE_FAILED = "The grade could not be saved. Please try again."
 
 @OptIn(ExperimentalTestApi::class)
 class UpsertGradeErrorTextTest {
@@ -28,6 +31,32 @@ class UpsertGradeErrorTextTest {
         name = "B",
         percentage = "80",
         "Another grade already has this name.\nAnother grade already has this percentage.",
+    )
+
+    @Test
+    fun failedSaveIsASentence_andCanBeRetried() = runComposeUiTest {
+        setContent { AppTheme { UpsertGradeDialogContent(uiState = validState.copy(saveFailed = true)) } }
+        waitForIdle()
+
+        onNodeWithText(SAVE_FAILED).assertExists()
+        onNodeWithText("Save changes").assertIsEnabled()
+        onNodeWithText("Save as new").assertIsEnabled()
+    }
+
+    @Test
+    fun noFailedSaveSentenceBeforeASaveFails() = runComposeUiTest {
+        setContent { AppTheme { UpsertGradeDialogContent(uiState = validState) } }
+        waitForIdle()
+
+        onNodeWithText(SAVE_FAILED).assertDoesNotExist()
+    }
+
+    private val validState = UpsertGradeUIState(
+        name = "C",
+        percentage = "70",
+        grade = gradeA,
+        gradeScale = GradeScale("s", "S", 10.0, persistentListOf(gradeA, gradeB)),
+        selectedGrade = gradeA,
     )
 
     private fun assertSentences(name: String, percentage: String, sentences: String) = runComposeUiTest {

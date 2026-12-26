@@ -29,6 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -45,6 +48,7 @@ import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 import de.felixlf.gradingscale2.utils.textFieldManager
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.edit_grade_error_save_failed
 import de.felixlf.gradingscale2.core.ui.resources.edit_grade_name
 import de.felixlf.gradingscale2.core.ui.resources.edit_grade_percentage
 import de.felixlf.gradingscale2.core.ui.resources.edit_grade_save_button
@@ -150,12 +154,18 @@ internal fun UpsertGradeDialogContent(
                 ),
                 keyboardActions = keyboardActions,
             )
-            uiState.error.map { stringResource(it.message()) }.joinToString("\n").ifBlank { null }?.let {
+            val validationSentences = uiState.error.map { stringResource(it.message()) }
+            val saveFailedSentence = if (uiState.saveFailed) stringResource(Res.string.edit_grade_error_save_failed) else null
+            (validationSentences + listOfNotNull(saveFailedSentence)).joinToString("\n").ifBlank { null }?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp)
+                        // A failed save is not caused by typing, so a screen reader has to be told.
+                        .semantics { if (uiState.saveFailed) liveRegion = LiveRegionMode.Polite },
                 )
             } ?: with(
                 LocalDensity.current,

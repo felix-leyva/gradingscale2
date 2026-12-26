@@ -14,6 +14,8 @@ internal data class UpsertGradeUIState(
     val gradeScale: GradeScale?,
     val selectedGrade: Grade?,
     val isSaved: Boolean = false,
+    /** Not part of [Error]: those disable the save buttons, and the teacher must be able to retry. */
+    val saveFailed: Boolean = false,
 ) {
 
     private val percentageToDouble = percentage?.toFraction(selectedGrade)
