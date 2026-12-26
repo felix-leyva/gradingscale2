@@ -196,6 +196,13 @@ class WeightedGradeDialogUIStateTest {
         assertPercentageFormat(2.0 / 3.0, "66.66")
     }
 
+    @Test
+    fun `the points field never reaches a threshold the grade has not`() {
+        val state = WeightedGradeDialogUIState(gradeScale = testGradeScale, percentage = 0.69999, weight = 100.0)
+
+        assertEquals("69.99", state.relativeWeightString)
+    }
+
     // Helper methods for testing
     private fun assertGradeNameForPercentage(percentage: Double, expectedGradeName: String) {
         val uiState = WeightedGradeDialogUIState(

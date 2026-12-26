@@ -275,6 +275,40 @@ class EncryptedFileSecretStoreTest {
         assertEquals(setOf("session.bin", "session.key"), folder.listDirectoryEntries().map { it.name }.toSet())
     }
 
+    @Test
+    fun eraseDeletesTheFileEvenWhenLockedAndTheNextWriteDecidesAnew() {
+        val keychain = FakeKeyProtector()
+        createStore(keychain).write("user", "user-secret")
+        val store = createStore(FakeKeyProtector(key = keychain.key, scripted = arrayOf(KeyLookup.Unavailable)))
+        assertEquals(unavailable, store.read("user"))
+        assertTrue(store.hasFile())
+
+        assertEquals(Unit.right(), store.erase())
+
+        assertFalse(store.hasFile())
+        assertEquals(null.right(), store.read("user"))
+        assertEquals(Unit.right(), store.write("user", "next-secret"))
+        assertTrue(sessionFile.exists())
+    }
+
+    @Test
+    fun eraseForgetsTheValues() {
+        val store = fileStore()
+        store.write("user", "user-secret")
+
+        store.erase()
+
+        assertEquals(null.right(), store.read("user"))
+        assertTrue(keyFile.exists())
+    }
+
+    @Test
+    fun failedEraseIsReported() {
+        sessionFile.createDirectory().resolve("blocker").writeBytes(ByteArray(1))
+
+        assertIs<SecretStoreError.WriteFailed>(fileStore().erase().leftOrNull())
+    }
+
     private fun assertHeader(protection: KeyProtection, file: Path) = assertEquals(protection.id, file.readBytes()[4])
 
     private fun ByteArray.flipped(index: Int): ByteArray = copyOf().also { it[index] = (it[index].toInt() xor 0x40).toByte() }

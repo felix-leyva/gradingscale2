@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.models.PointedGrade
 import de.felixlf.gradingscale2.entities.models.toPointedGrade
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.utils.gradedPercentText
+import de.felixlf.gradingscale2.utils.gradedPointsText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -52,7 +53,7 @@ internal data class GradeScaleCalculatorUIState(
     val gradeName: String = currentGrade?.namedGrade ?: ""
 
     val earnedPoints: Double? = currentGrade?.points
-    val earnedPointsString: String = currentGrade?.points?.stringWithDecimals() ?: ""
+    val earnedPointsString: String = currentGrade?.points?.let { selectedGradeScale?.gradedPointsText(it, totalPointsVal) } ?: ""
 
     val currentPercentageVal: Double = currentPercentage ?: 0.0
     val percentage100: Double = (currentPercentage ?: 0.0) * 100.0

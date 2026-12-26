@@ -1,0 +1,137 @@
+package de.felixlf.gradingscale2.account
+
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.client.request.forms.FormDataContent
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.TextContent
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/** The Firebase Auth endpoints the account client calls. "Method" is the part after `accounts:`, or `token`. */
+internal class FakeAuthServer {
+    class User(val uid: String, val email: String, val password: String, var isVerified: Boolean = false)
+
+    class Rejection(val status: Int, val message: String)
+
+    /** Keeps a request waiting until [release] is completed. */
+    class Hold {
+        val arrived = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+    }
+
+    val users = mutableListOf<User>()
+    val mails = mutableListOf<String>()
+    val requests = mutableListOf<HttpRequestData>()
+    val methods: List<String> get() = requests.map(::methodOf)
+    val rejections = ConcurrentHashMap<String, Rejection>()
+    val holds = ConcurrentHashMap<String, Hold>()
+    var isOffline = false
+    var isEnumerationProtected = true
+
+    private val idTokens = ConcurrentHashMap<String, String>()
+    private val refreshTokens = ConcurrentHashMap<String, String>()
+    private var issued = 0
+
+    val engine = MockEngine { request -> handle(request) }
+
+    fun addUser(email: String, password: String = PASSWORD): User = User("uid-${users.size + 1}", email, password).also(users::add)
+
+    fun forgetIdTokens() = idTokens.clear()
+
+    fun fieldsOf(request: HttpRequestData): Map<String, String> = when (val body = request.body) {
+        is FormDataContent -> body.formData.entries().associate { it.key to it.value.single() }
+        is TextContent -> Json.parseToJsonElement(body.text).jsonObject.mapValues { it.value.jsonPrimitive.content }
+        else -> error("Unexpected body $body")
+    }
+
+    private fun methodOf(request: HttpRequestData) = request.url.encodedPath.substringAfterLast('/').substringAfter(':')
+
+    private suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
+        synchronized(requests) { requests += request }
+        val method = methodOf(request)
+        holds[method]?.let {
+            it.arrived.complete(Unit)
+            it.release.await()
+        }
+        if (isOffline) throw IOException("offline")
+        rejections[method]?.let { return reject(it.message, it.status) }
+        val fields = fieldsOf(request)
+        return when (method) {
+            "signUp" -> signUp(fields.getValue("email"), fields.getValue("password"))
+            "signInWithPassword" -> signIn(fields.getValue("email"), fields.getValue("password"))
+            "lookup" -> withUser(fields.getValue("idToken")) { lookup(it) }
+            "sendOobCode" -> sendOobCode(fields)
+            "token" -> refresh(fields.getValue("refresh_token"))
+            else -> reject("UNKNOWN_METHOD", 404)
+        }
+    }
+
+    private fun MockRequestHandleScope.signUp(email: String, password: String): HttpResponseData =
+        if (users.any { it.email == email }) reject("EMAIL_EXISTS") else signedIn(addUser(email, password))
+
+    private fun MockRequestHandleScope.signIn(email: String, password: String): HttpResponseData {
+        val user = users.firstOrNull { it.email == email }
+        return when {
+            user?.password == password -> signedIn(user)
+            isEnumerationProtected -> reject("INVALID_LOGIN_CREDENTIALS")
+            user == null -> reject("EMAIL_NOT_FOUND")
+            else -> reject("INVALID_PASSWORD")
+        }
+    }
+
+    private fun MockRequestHandleScope.signedIn(user: User) = ok(
+        """{"localId":"${user.uid}","idToken":"${issue(idTokens, "id", user.uid)}",""" +
+            """"refreshToken":"${issue(refreshTokens, "refresh", user.uid)}","expiresIn":"3600"}""",
+    )
+
+    private fun MockRequestHandleScope.lookup(user: User) =
+        ok("""{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}}]}""")
+
+    private fun MockRequestHandleScope.sendOobCode(fields: Map<String, String>): HttpResponseData {
+        if (fields["requestType"] == "VERIFY_EMAIL") {
+            return withUser(fields.getValue("idToken")) { user ->
+                mails += "VERIFY_EMAIL ${user.email}"
+                ok("""{"email":"${user.email}"}""")
+            }
+        }
+        val email = fields.getValue("email")
+        if (users.none { it.email == email }) {
+            return if (isEnumerationProtected) ok("""{"email":"$email"}""") else reject("EMAIL_NOT_FOUND")
+        }
+        mails += "PASSWORD_RESET $email"
+        return ok("""{"email":"$email"}""")
+    }
+
+    private fun MockRequestHandleScope.refresh(refreshToken: String): HttpResponseData {
+        val uid = refreshTokens[refreshToken] ?: return reject("INVALID_REFRESH_TOKEN")
+        return ok(
+            """{"id_token":"${issue(idTokens, "id", uid)}","refresh_token":"${issue(refreshTokens, "refresh", uid)}",""" +
+                """"expires_in":"3600","user_id":"$uid"}""",
+        )
+    }
+
+    private fun MockRequestHandleScope.withUser(idToken: String, answer: (User) -> HttpResponseData): HttpResponseData {
+        val uid = idTokens[idToken] ?: return reject("INVALID_ID_TOKEN")
+        return answer(users.first { it.uid == uid })
+    }
+
+    private fun issue(tokens: MutableMap<String, String>, kind: String, uid: String): String =
+        "$kind-token-${++issued}".also { tokens[it] = uid }
+
+    private fun MockRequestHandleScope.ok(body: String) = respond(body, HttpStatusCode.OK)
+
+    private fun MockRequestHandleScope.reject(message: String, status: Int = 400) =
+        respond("""{"error":{"code":$status,"message":"$message"}}""", HttpStatusCode.fromValue(status))
+
+    companion object {
+        const val PASSWORD = "correct-password"
+    }
+}

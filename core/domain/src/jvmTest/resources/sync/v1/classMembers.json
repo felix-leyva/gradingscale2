@@ -1,0 +1,12 @@
+{
+  "classMembers~class-e1~e1!2Fs0": {
+    "c": "classMembers",
+    "s": 1,
+    "rev": 1,
+    "updatedAt": 1782500000000,
+    "by": "device-1",
+    "p1": "classes~class-e1",
+    "p2": "students~e1!2Fs0",
+    "v": { "classId": "class-e1", "studentId": "e1/s0", "position": 0 }
+  }
+}

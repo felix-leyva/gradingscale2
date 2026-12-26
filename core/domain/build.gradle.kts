@@ -11,7 +11,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(libs2.kotlinx.serialization)
+            // Public: the sync row codecs take and return JsonElement.
+            api(libs2.kotlinx.serialization)
         }
     }
 }

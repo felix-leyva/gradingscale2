@@ -9,7 +9,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - `PersistentScaffold`, `PersistentSnackbarHost`, `ScaffoldState`, `AppState`. All navigation types are `internal`.
 
 ## How it works
-- Start: `koinSetup` once per process (adds the Napier logger; callers: `GradingScaleApp`, iOS `AppDelegate`, both `main()`s). Desktop then runs `DatabaseSchemaInitializer.initSchema()` and creates the `AuthTokenProvider` before the window, which restores the stored session off the Swing thread.
+- Start: `koinSetup` once per process (adds the Napier logger; callers: `GradingScaleApp`, iOS `AppDelegate`, both `main()`s). Desktop then runs `DatabaseSchemaInitializer.initSchema()` and creates the `AuthTokenProvider` and `AccountService` before the window, which restores the stored session and account off the Swing thread.
 - `App()`: `initDiagnostics()`, `AppTheme`, `SharedTransitionLayout`, `AppNavigationSuite { MainNavHost }`.
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
 - `AppNavState` (tab, part, one route stack per `RubricPart`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
