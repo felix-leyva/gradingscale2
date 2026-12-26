@@ -1,0 +1,37 @@
+# :core:usecases:impl — Use cases, repositories and export formatters
+
+## Purpose
+Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain`; holds the app's repositories.
+
+## Public surface
+- `usecasesModule` in `src/commonMain/kotlin/de/felixlf/gradingscale2/core/usecases/di/UsecasesModule.kt` is the entry point; it binds every repository, use case and formatter as `single`. Everything else is `internal`.
+
+## How it works
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`), `features.export`.
+- Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
+- Because reads can retry forever, a write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout). Use it in new writes.
+- `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
+- `SchoolClassRepository` serialises class writes with a `Mutex`: membership writes replace the whole id set, so an unlocked rename could drop a member added meanwhile. Change membership through `updateClass`. `StudentDao.deleteStudent`/`restoreStudent` bypass the lock (accepted race).
+- `GetAllGradeScalesUseCaseImpl` seeds the shipped scales from `GradeScaleGenerator` when no scale can be read, skipping stored ids so that a damaged scale is never overwritten.
+- User-created and imported scales get random UUID ids, because rubrics keep the id of a deleted scale.
+- `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`Rubric.deletedScaleLevels`).
+- `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.
+- `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
+- `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
+- Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
+
+## Depends on / used by
+- Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier. Used only by `:composeApp`.
+- Needs from outside at runtime: DAOs and `GradeScaleApi` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+
+## Verify
+- `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).
+- `./gradlew :composeApp:compileKotlinJvm` checks the Koin graph.
+- `./gradlew :core:usecases:impl:pitestJvm` for mutation; `./gradlew :core:usecases:impl:ktlintCheck` (exits 0 even with violations).
+
+## Gotchas and open work
+- #152: not every write caps its reads: `InsertGrade`, `UpdateGradeScale`, `ImportRemoteGradeScaleIntoDb`, `DuplicateRubric`, `SaveEditedRubric` use `first()`/`firstOrNull()` and suspend while the DB keeps failing.
+- `UpdateGradeScaleUseCaseImpl` writes `totalPoints = 10.0` and ignores `defaultGradeName`. Harmless today: every stored scale has 10 total points.
+- `GradeScaleRepositoryImpl` defaults its `scope` (no dispatcher); the harness di-koin doc forbids defaults on injected constructors.
+- `TrackErrorUseCaseImpl` only logs (TODO: tracker service).
+- `Mock*Dao` files in the tests are hand-written fakes, not a mocking library.

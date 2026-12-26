@@ -4,6 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
+import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -80,7 +81,7 @@ class JVMDriverFactoryPersistenceTest {
         factory.createDriver().use { driver1 ->
             DatabaseSchemaInitializer(driver1).initSchema()
             val db1 = Database(driver1)
-            val gradeScaleDao1 = GradeScaleDaoImpl(db1.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao1 = GradeScaleDaoImpl(db1.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
             val weightedDao1 = WeightedGradeDaoImpl(
                 dbToWeightedGradeMapper = DbToWeightedGradeMapperImpl(),
                 queries = db1.weightedGradeQueries,
@@ -107,7 +108,7 @@ class JVMDriverFactoryPersistenceTest {
             assertEquals(Database.Schema.version, userVersion)
 
             val db2 = Database(driver2)
-            val gradeScaleDao2 = GradeScaleDaoImpl(db2.gradeScaleQueries, testDispatchers)
+            val gradeScaleDao2 = GradeScaleDaoImpl(db2.gradeScaleQueries, testDispatchers, JoinGradeScaleMapper { _, _, _ -> })
             val weightedDao2 = WeightedGradeDaoImpl(
                 dbToWeightedGradeMapper = DbToWeightedGradeMapperImpl(),
                 queries = db2.weightedGradeQueries,

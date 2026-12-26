@@ -1,0 +1,31 @@
+# :androidApp — Android application shell
+
+## Purpose
+The installable Android app: `Application`, `Activity`, manifest and launcher resources. All shared code, including Android actuals, lives in `/composeApp` and the other KMP modules (AGP 9 does not allow the KMP plugin in an application module).
+
+## Public surface
+- `GradingScaleApp` (`Application`) and `MainActivity`, both referenced from `src/main/AndroidManifest.xml`. Nothing depends on this module.
+
+## How it works
+- `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`.
+- `MainActivity` calls `enableEdgeToEdge()` and sets `App()` from `:composeApp`.
+- The manifest asks only for `INTERNET`, uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
+- `applicationId`, `versionCode`, `versionName` and SDK levels come from `/gradle/libs.versions.toml`.
+- The google-services plugin configures Firebase from the gitignored google-services.json in this folder.
+- `preBuild` runs two tasks from `build.gradle.kts`:
+  - `checkAndCreateGoogleServices`: writes google-services.json here from env `GOOGLE_SERVICES` if missing.
+  - `checkAndCreateIosGoogleServices`: writes the iOS GoogleService-Info.plist under `/iosApp/iosApp` from env `GOOGLE_IOS_SECRET` if missing.
+
+## Depends on / used by
+- Depends on `:composeApp`, AndroidX activity-compose and koin-android.
+- Used by: nothing.
+
+## Verify
+- `./gradlew :androidApp:assembleDebug` (needs an Android SDK, the `SENTRY_DSN` env var and a google-services.json or `GOOGLE_SERVICES`).
+- No test source sets; behaviour is tested in `:composeApp` and the modules below it.
+
+## Gotchas and open work
+- `src/main/res/xml/backup_rules.xml` and `src/main/res/xml/data_extraction_rules.xml` exclude everything from backup and device transfer, but the manifest references neither (no `fullBackupContent` / `dataExtractionRules` / `allowBackup`), so they have no effect. Excluding app data from backups is ticket #91.
+- The `sentry-android` convention plugin is commented out in `build.gradle.kts`: no mapping upload for Android.
+- `build.gradle.kts` declares no release signing and no R8/minify setup.
+- The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured: see `/data/authFirebase/AGENTS.md` for the desktop effect.

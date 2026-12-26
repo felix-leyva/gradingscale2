@@ -50,6 +50,15 @@ kotlin {
             dependsOn(firebaseAvailable)
         }
         jvmMain.get().dependsOn(firebaseAvailable)
+        jvmMain.dependencies {
+            implementation(libs2.appdirs)
+            implementation(libs2.jna.platform)
+            implementation(libs2.kotlinx.serialization)
+        }
+        jvmTest.dependencies {
+            // The Firebase SDK notifies its listeners on Dispatchers.Main
+            implementation(libs2.kotlinx.coroutines.swing)
+        }
     }
 }
 

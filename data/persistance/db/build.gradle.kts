@@ -35,6 +35,7 @@ kotlin {
             implementation(libs2.sqldelight.runtime)
             implementation(libs2.kotlinx.serialization)
             implementation(libs2.kstore)
+            implementation(libs2.napier)
         }
 
         jvmMain.dependencies {

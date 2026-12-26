@@ -1,6 +1,7 @@
 -- Schema 4 -> 5: classes and global students (spec §8). Pure SQL (no AfterVersion callback) so it runs unchanged on
 -- every driver, with foreign keys ON (JVM, iOS) or OFF (Android onUpgrade): child tables are dropped before their
--- parents are rebuilt. Only SQLite 3.18 syntax (minSdk 26): no window functions, UPSERT, DROP or RENAME COLUMN.
+-- parents are rebuilt. Only SQLite 3.18 syntax (a subset of the 3.22 that minSdk 29 ships): no window functions,
+-- UPSERT, DROP or RENAME COLUMN.
 -- Class id = 'class-' || oldest evaluation id of the group; student id = creator evaluation id || '/' || old id.
 -- RubricStoreMigration (web) applies the same rules and produces the same ids.
 CREATE TABLE school_class (

@@ -1,0 +1,37 @@
+# :composeApp — shared app shell, navigation and DI root
+
+## Purpose
+Composes every core, feature and data module into the app: starts Koin, hosts `App()`, navigation and the adaptive bars and rails. Desktop, iOS and web start here; Android goes through `/androidApp`.
+
+## Public surface
+- `App()`; `koinSetup(config)`, `mainModule`, `getApplicationModule()` (per platform: `DispatcherProvider`, `TableClipboardExporter`).
+- Entry points: `main()` (desktop `src/jvmMain/kotlin/de/felixlf/gradingscale2/Main.kt`, web `src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt`), `MainViewController()`, `DependenciesProviderHelper` + `Koin.get(objCClass)` (Swift).
+- `PersistentScaffold`, `PersistentSnackbarHost`, `ScaffoldState`, `AppState`. All navigation types are `internal`.
+
+## How it works
+- Start: `koinSetup` once per process (adds the Napier logger; callers: `GradingScaleApp`, iOS `AppDelegate`, both `main()`s). Desktop then runs `DatabaseSchemaInitializer.initSchema()` and creates the `AuthTokenProvider` before the window, which restores the stored session off the Swing thread.
+- `App()`: `initDiagnostics()`, `AppTheme`, `SharedTransitionLayout`, `AppNavigationSuite { MainNavHost }`.
+- Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
+- `AppNavState` (tab, part, one route stack per `RubricPart`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
+- `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
+- In Rubrics, `open` keeps an already open wizard/editor (unfinished work).
+- `MainNavHost` keeps all three part stacks composed so hidden screens keep ViewModels. The Grades List entry also stays composed; the other tabs are dropped on leaving, because calculators read the selected scale only when created. Transitions are `None` (desktop resize freeze).
+- State is saved as JSON text (`AppNavStateCodec`); anything unreadable gives `AppNavState.Start`. `AppNavState` fields have no defaults on purpose, so old texts fail uniformly.
+- A new route needs: `navSavedStateConfiguration`, `partOf`, `navEntryProvider`, `isEditing` if it has a coloured title, and `allRoutes` in `src/commonTest`.
+- `NavigationLayout.forWindow`: low window (<480 dp) → one or two thin rails; narrow or tabletop → bottom bar; else icon or label rail (labels from 640 dp height). Rail-reduced width is exposed as `LocalContentWidth`.
+- Desktop `io` dispatcher is `limitedParallelism(1)`: overlapping SQLite writes hit `SQLITE_BUSY` and one is lost.
+
+## Depends on / used by
+- Depends on all `:core:*`, all `:feature:*:api` and `:impl`, `:data:{authFirebase,network,diagnostics,persistance:db,persistance:sharedprefs}`; `:tools:preview-renderer` in `jvmTest`.
+- Used by `/androidApp` and by `/iosApp` (Xcode wrapper, not a Gradle module; links the static framework `ComposeApp`).
+- A module added to `mainModule` also needs a direct dependency here.
+
+## Verify
+- `./gradlew :composeApp:jvmTest :composeApp:testAndroidHostTest` (`src/jvmTest` drives the real `App()` UI through `NavTestApp`).
+- `./gradlew :composeApp:compileKotlinJvm :composeApp:compileKotlinWasmJs` (Koin graph check; CI compiles neither Wasm nor iOS). iOS test binaries are disabled.
+
+## Gotchas and open work
+- Keep the Conveyor rewiring block at the bottom of `build.gradle.kts`.
+- `src/jsMain` is not built (no `js` target); it only holds the web Firebase template and notes. The Wasm page `src/wasmJsMain/resources/index.html` loads firebase-config.js, which is gitignored and must be put into `src/wasmJsMain/resources` (`/build-wasmjs.sh` copies it from either folder into the deploy folder).
+- Web `main()` catches every startup error and only prints it. The desktop window is `alwaysOnTop = true`.
+- `/iosApp`: the Xcode build phase runs `:composeApp:embedAndSignAppleFrameworkForXcode`; `/iosApp/iosApp/iOSApp.swift` calls `FirebaseApp.configure()` then `setupKoin()`; it needs the gitignored GoogleService-Info.plist; Sentry and Firebase come from Swift packages. `/build-ios.sh` builds it locally.

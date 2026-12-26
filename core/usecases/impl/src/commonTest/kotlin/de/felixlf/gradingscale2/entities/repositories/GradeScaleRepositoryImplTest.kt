@@ -1,12 +1,14 @@
 package de.felixlf.gradingscale2.entities.repositories
 
 import app.cash.turbine.test
+import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -196,6 +198,8 @@ class GradeScaleRepositoryImplTest {
                 }
                 .onCompletion { activeCollectors.update { it - 1 } }
 
+            override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
+
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 
             override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = Some(Unit)
@@ -235,6 +239,8 @@ class GradeScaleRepositoryImplTest {
                     activeCollectors.update { it - 1 }
                 }
             }
+
+            override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 
@@ -279,6 +285,8 @@ class GradeScaleRepositoryImplTest {
                     activeCollectors.update { it + 1 }
                 }
                 .onCompletion { activeCollectors.update { it - 1 } }
+
+            override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 

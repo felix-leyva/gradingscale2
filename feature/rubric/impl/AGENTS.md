@@ -1,0 +1,41 @@
+# :feature:rubric:impl — rubric wizard and editor, evaluations, grading
+
+## Purpose
+All rubric screens and presentation logic: list, 5-step wizard, auto-saving editor, evaluations (list, new, students) and grading.
+
+## Public surface
+- `rubricFeatureModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/feature/rubric/di/RubricFeatureModule.kt`), includes `evaluationFeatureModule`; binds every `*ScreenEntry` of `:feature:rubric:api`. Everything else is `internal`.
+
+## Map
+UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logic (UIModel, UIState, Command, pure rules) in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/rubric/`. Names below are folders in one or both.
+- **list**: rubric list, drafts apart. **wizard**: create flow, `CreateRubricSessionReducer`, saved state. **editor**: edit flow, auto-save, lock and evaluation rules.
+- **weights**: donut weights modal, used by wizard and editor. **evaluations**: all-evaluations list, filter, "New evaluation" windows. **students**: one evaluation, rename, delete.
+- **grading** (UI subfolder "desktop"): phone screen and desktop grid on one `GradeStudentUIModel`.
+- **components** (UI only): criteria tree with drag, split, delete, undo; route back/Esc helpers. Subfolders: levels, descriptors, share (grade pie).
+
+## How it works
+- UIModels are pure Kotlin (`combine` + `stateIn`, no Molecule) with an injected `uiModelScope` (immediate dispatcher); ViewModels delegate to them. `sendCommand` reads shared `stateIn` flows, not the lagging `uiState`.
+- Editor: the working copy is seeded once (`Load`) and never replaced by database emissions, which would revert newer typing. `RubricAutoSaver` debounces 500 ms, serializes writes and finishes a started one (`NonCancellable`); Back, Duplicate and "Use for evaluation" flush first. After a failed Back flush the next Back closes.
+- Editor: `EditedRubricWriter` stashes grades a save removed and restores them when the criterion is a leaf again (tree Undo). `ScaleLockRule`: an in-use one-per-grade rubric cannot change its scale.
+- Scale lookup goes through `EditorScaleResolver` / `GradeScaleResolver`: a re-created shipped scale (same id, new grade ids) is not the old one. A deleted scale's levels are kept in `deletedScaleLevels`.
+- Wizard: nothing is stored until "Save" or "Save as draft". `WizardSnapshot` goes into `SavedStateHandle` (size-capped by `WizardSnapshotCodec`). `MaterialiseLevelSuggestion` in the screen supplies localized level names.
+- Grading: each choice is written at once by `GradeWriter` (serialized, `NonCancellable`); `PendingGrades` bridges until the results flow shows it, so "saved", counts and auto-advance agree.
+- `UIEvent`s are buffered channels; navigation goes through entry callbacks, taps guarded by resumed state. Snackbars use `ShowSnackbarUseCase` and start before the navigating event.
+- Screens can be hidden by a tab change without disposal of their ViewModel: the editor saves on hide (`OnRouteHidden`), `PendingUndos` offers Undo again, list filter and graded student are saved on each change.
+
+## Depends on / used by
+- `:feature:rubric:api`, `:core:domain` (`RubricDraft`, `RubricCalculator`, `WeightMath`), `:core:usecases:api`, `:core:presentation`, `:core:ui` (strings, `AdaptiveLayout`, snackbar use case).
+- Used only by `:composeApp`; its navigation tests under `/composeApp/src/jvmTest/kotlin/de/felixlf/gradingscale2/navigation/` exercise these screens.
+
+## Verify
+- `./gradlew :feature:rubric:impl:jvmTest` (`commonTest` + Compose UI tests in `src/jvmTest`); `:feature:rubric:impl:testAndroidHostTest` (`commonTest`).
+- After DI, route or entry changes: `./gradlew :composeApp:jvmTest :composeApp:compileKotlinWasmJs`. Lint: `:feature:rubric:impl:ktlintCheck` (exits 0 even with violations).
+- Renders are opt-in: without `PREVIEW_OUTPUT_DIR` the `*PreviewRenderTest`s write nothing (`/tools/preview-renderer`).
+
+## Gotchas and open work
+- Three package roots: `...feature.rubric.di`, `...features.rubric` (UI), `...entities.features.rubric` (logic).
+- `CriteriaTreeLayout` is a transitional typealias of `AdaptiveLayout`: use `AdaptiveLayout` in new code; rename and removal are pending.
+- #147: nothing publishes a stored draft. "Use for evaluation" works for drafts on purpose (#21 OQ-13) but leaves `isDraft` set, although #20 OQ-12 expected it to publish. Editing must keep `isDraft`.
+- `WeightsEditorUIModel` has no ViewModel (`factory`, scope cancelled in `WeightsEditorModal`): its draft is lost if the composition is recreated. Android handles rotation itself (`configChanges`).
+- UIModels still use `StringResource` for snackbars (harness `UiText` target not introduced).
+- Issue numbers in KDoc: #15 weights, #18 wizard, #20 editor, #21 evaluations, #22/#23 grading phone/desktop, #68 navigation, #76/#77 descriptors on scale change.

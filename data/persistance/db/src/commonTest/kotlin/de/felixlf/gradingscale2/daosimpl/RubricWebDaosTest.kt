@@ -69,7 +69,7 @@ class RubricWebDaosTest {
     ): WebHarness {
         val codec = CountingInMemoryCodec(current = initial, failEncode = failEncode)
         val store = storeOf(default = RubricStoreData(), codec = codec)
-        val provider = RubricStoreProvider(store, testDispatchers)
+        val provider = RubricStoreProvider(store, testDispatchers) { _, _, _ -> }
         return WebHarness(
             codec = codec,
             daos = ClassesDaos(

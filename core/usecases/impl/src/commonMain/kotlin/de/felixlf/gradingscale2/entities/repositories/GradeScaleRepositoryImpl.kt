@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import io.github.aakira.napier.Napier
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +49,9 @@ internal class GradeScaleRepositoryImpl(
         gradeScales
             .map { scales -> scales.find { it.id == id } }
             .distinctUntilChanged()
+
+    override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
+        gradeScaleDao.getStoredGradeScaleIds()
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String> = option {
         gradeScaleDao.upsertGradeScale(gradeScale).bind()
