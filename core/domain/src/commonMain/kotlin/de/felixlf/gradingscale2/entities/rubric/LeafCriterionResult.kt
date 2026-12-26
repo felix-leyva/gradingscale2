@@ -9,6 +9,8 @@ data class LeafCriterionResult(
     val effectiveWeight: Double,
     val value: Double?,
     val isExact: Boolean,
+    /** The stored grade cannot be read (CriterionGrade.isDamaged): the leaf counts as ungraded. */
+    val isDamaged: Boolean = false,
 ) {
     val isGraded: Boolean = value != null
 }

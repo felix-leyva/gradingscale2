@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.secrets
 
-internal class SecretServiceKeyProtector(private val secretService: SecretServiceApi) : KeyProtector {
+internal class SecretServiceKeyProtector(val secretService: SecretServiceApi) : KeyProtector {
     override val protection = KeyProtection.SecretService
 
     override fun load(): KeyLookup = secretService.lookup().fold(

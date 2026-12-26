@@ -266,7 +266,7 @@ deleteStudentsByRubricId:
 DELETE FROM evaluation_student
 WHERE evaluation_id IN (SELECT id FROM evaluation WHERE rubric_id = ?);
 
--- Criterion grade queries (ordered by primary key so SQL and KStore backends emit identical lists)
+-- Criterion grade queries (ordered by primary key)
 selectGradesForEvaluation:
 SELECT * FROM criterion_grade WHERE evaluation_id = ?
 ORDER BY evaluation_id ASC, student_id ASC, criterion_id ASC;

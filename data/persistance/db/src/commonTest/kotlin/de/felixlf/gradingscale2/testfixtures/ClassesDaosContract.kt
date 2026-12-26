@@ -475,4 +475,23 @@ internal abstract class ClassesDaosContract {
         assertEquals(listOf(grade("e5", anna, "c2")), gradeDao.getGradesForEvaluation("e5").first())
         assertEquals(0, foreignKeyViolations())
     }
+
+    /** NaN is left out: SQL stores it as NULL. */
+    @Test
+    fun a_damaged_grade_is_read_as_stored_and_survives_a_student_delete_and_restore() = withSeeded {
+        val damaged = listOf(
+            grade("e1", anna).copy(exactPercent = 1.5),
+            grade("e1", anna, "c2").copy(exactPercent = -0.5),
+            grade("e2", anna).copy(exactPercent = Double.POSITIVE_INFINITY),
+        )
+        val good = grade("e1", ben).copy(exactPercent = 0.5)
+        (listOf(good) + damaged).forEach { assertTrue(gradeDao.upsertCriterionGrade(it).isSome()) }
+        assertEquals((damaged + good).toSet(), allGrades("e1", "e2"))
+
+        val deleted = assertNotNull(studentDao.deleteStudent("anna").getOrNull())
+        assertEquals(setOf(good), allGrades("e1", "e2"))
+        assertTrue(studentDao.restoreStudent(deleted).isSome())
+
+        assertEquals((damaged + good).toSet(), allGrades("e1", "e2"))
+    }
 }

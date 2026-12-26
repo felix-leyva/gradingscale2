@@ -12,9 +12,11 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
+- A criterion grade with an `exact_percent` outside `0.0..1.0` is not left out: it loads with `CriterionGrade.isDamaged` and is stored back unchanged. NaN is stored as NULL by SQL, which means "the level's own percent", so the web copy writes -1.0 instead.
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades): update, else insert.
+- Weighted grades are listed in the order added: the query orders by `rowid`, so an upsert updates in place (update, else insert).
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
@@ -42,13 +44,13 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## Verify
 - `./gradlew :data:persistance:db:jvmTest :data:persistance:db:testAndroidHostTest` (SQL DAO, migration and web-copy tests are in `src/jvmTest`; the reader of the old web data is tested in `src/commonTest`).
 - The web driver, lock and start order have no automated test: check them in a browser against `:composeApp:wasmJsBrowserDistribution`.
-- `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so `src/wasmJsTest` never runs.
+- `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so a test under `src/wasmJsTest` would never run.
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add migration 5.sqm, update the version assertions in `ClassesMigrationSqlTest`.
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
-- Not covered by the damaged-data handling: a bad `criterion_grade` or `weighted_grade` value in the database throws on read. The web copy never writes one.
-- `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data.
+- Not covered by the damaged-data handling: a non-numeric `criterion_grade` value or a bad `weighted_grade` value in the database. SQLite reads TEXT in a REAL column as a number (and throws on a bad weighted grade). The web copy never writes one.
+- `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data; its rubric store also wrote NaN and ±∞.
 - SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications.
 - Large id lists are chunked to 999 in `getGradesForEvaluations` (old Android SQLite limit).

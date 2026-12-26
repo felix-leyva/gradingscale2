@@ -4,7 +4,9 @@ import arrow.core.Either
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.damaged.DamagedDataKind
 import de.felixlf.gradingscale2.damaged.DamagedDataReporter
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.JsonElement
 
 /** Turns the three stored documents into rows. */
@@ -48,9 +50,22 @@ internal class LegacyWebReader(
             classes = kept.classes.kept,
             rubrics = rubrics.items.kept,
             evaluations = kept.evaluations.kept,
-            criterionGrades = kept.criterionGrades.kept,
+            criterionGrades = kept.criterionGrades.kept.map(::storableInRows).toImmutableList(),
             skippedItems = skipped.size,
-            damagedItems = scales.damagedItems + rubrics.damagedItems,
+            damagedItems = scales.damagedItems + rubrics.damagedItems + kept.criterionGrades.kept.count(::isNotANumber),
         )
+    }
+
+    /**
+     * SQLite binds NaN as NULL, which means "the level's own percent" and would turn a damaged grade into a valid one. It
+     * stays damaged with a value out of range instead; ±∞ and other such values are stored as they are.
+     */
+    private fun storableInRows(grade: CriterionGrade): CriterionGrade =
+        if (isNotANumber(grade)) grade.copy(exactPercent = NOT_A_NUMBER_IN_ROWS) else grade
+
+    private fun isNotANumber(grade: CriterionGrade): Boolean = grade.exactPercent?.isNaN() == true
+
+    private companion object {
+        const val NOT_A_NUMBER_IN_ROWS = -1.0
     }
 }

@@ -9,7 +9,7 @@ Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain
 ## How it works
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`), `features.export`.
 - Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
-- Because reads can retry forever, a write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout). Use it in new writes.
+- Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first. The one uncapped read is the shipped-scale seeding in `GetAllGradeScalesUseCaseImpl`: nobody waits for it.
 - `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
 - `SchoolClassRepository` serialises class writes with a `Mutex`: membership writes replace the whole id set, so an unlocked rename could drop a member added meanwhile. Change membership through `updateClass`. `StudentDao.deleteStudent`/`restoreStudent` bypass the lock (accepted race).
 - `GetAllGradeScalesUseCaseImpl` seeds the shipped scales from `GradeScaleGenerator` when no scale can be read, skipping stored ids so that a damaged scale is never overwritten.
@@ -17,6 +17,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`Rubric.deletedScaleLevels`).
 - `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.
 - `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
+- `SetCriterionGradeUseCaseImpl` refuses a damaged grade. Student restore and rubric-edit moves write through the repository and copy stored values unchanged.
 - `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
 
@@ -30,7 +31,6 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `./gradlew :core:usecases:impl:pitestJvm` for mutation; `./gradlew :core:usecases:impl:ktlintCheck` (exits 0 even with violations).
 
 ## Gotchas and open work
-- #152: not every write caps its reads: `InsertGrade`, `UpdateGradeScale`, `ImportRemoteGradeScaleIntoDb`, `DuplicateRubric`, `SaveEditedRubric` use `first()`/`firstOrNull()` and suspend while the DB keeps failing.
 - `UpdateGradeScaleUseCaseImpl` writes `totalPoints = 10.0` and ignores `defaultGradeName`. Harmless today: every stored scale has 10 total points.
 - `GradeScaleRepositoryImpl` defaults its `scope` (no dispatcher); the harness di-koin doc forbids defaults on injected constructors.
 - `TrackErrorUseCaseImpl` only logs (TODO: tracker service).

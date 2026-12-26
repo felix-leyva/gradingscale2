@@ -48,6 +48,12 @@ internal object EvaluationPreviewData {
         StudentStatusItem("s8", "Maximilian Alexander von Hohenstein-Liebenfels", null),
     )
 
+    /** Grades that cannot be read: one in a half-graded student, two in an otherwise ungraded one. */
+    val unreadableRows: ImmutableList<StudentStatusItem> = persistentListOf(
+        StudentStatusItem("s10", "Nina Lang", StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 3, totalCount = 6)),
+        StudentStatusItem("s11", "Tim Krüger", StudentGradingStatus.Unreadable(unreadableCount = 2, gradedCount = 0, totalCount = 6)),
+    )
+
     /** A real class size A–Z, with the longest names and missing ones. */
     val fullClass: ImmutableList<StudentStatusItem> = List(FULL_CLASS_SIZE) { index ->
         previewRows[index % previewRows.size].copy(studentId = "full-$index")

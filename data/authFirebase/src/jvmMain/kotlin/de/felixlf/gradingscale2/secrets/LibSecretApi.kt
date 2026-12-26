@@ -17,7 +17,10 @@ import com.sun.jna.ptr.PointerByReference
  * locked keyring when the schema name is part of the search, which would read as "no key stored".
  */
 @Suppress("ktlint:standard:function-naming")
-internal class LibSecretApi(private val application: String) : SecretServiceApi {
+internal class LibSecretApi(
+    private val application: String,
+    val account: String,
+) : SecretServiceApi {
     private val secret by lazy { Native.load("libsecret-1.so.0", Secret::class.java) }
     private val glib by lazy { Native.load("libglib-2.0.so.0", Glib::class.java) }
     private val objectUnref by lazy { NativeLibrary.getInstance("libgobject-2.0.so.0").getFunction("g_object_unref") }
@@ -34,7 +37,7 @@ internal class LibSecretApi(private val application: String) : SecretServiceApi 
             ),
         )
     }
-    private val item: Array<Any?> by lazy { arrayOf(APPLICATION_ATTRIBUTE, application, ACCOUNT_ATTRIBUTE, ACCOUNT, null) }
+    private val item: Array<Any?> by lazy { arrayOf(APPLICATION_ATTRIBUTE, application, ACCOUNT_ATTRIBUTE, account, null) }
 
     override fun store(secret: String): Boolean = call { error ->
         this.secret.secret_password_store_sync(schema, null, LABEL, secret, null, error, *item)
@@ -99,7 +102,6 @@ internal class LibSecretApi(private val application: String) : SecretServiceApi 
         const val LABEL = "Grading Scale session key"
         const val APPLICATION_ATTRIBUTE = "application"
         const val ACCOUNT_ATTRIBUTE = "account"
-        const val ACCOUNT = "session-key"
         const val SCHEMA_DONT_MATCH_NAME = 1 shl 1
         const val ATTRIBUTE_STRING = 0
         const val SEARCH_ALL = 1 shl 1

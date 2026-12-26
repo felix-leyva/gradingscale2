@@ -328,6 +328,30 @@ class LegacyWebMigrationTest {
         assertEquals(0, daos.foreignKeyViolations())
     }
 
+    /** A damaged grade must not turn into NULL, which is a valid grade: "the level's own percent". */
+    @Test
+    fun damaged_criterion_grades_arrive_damaged() = migrationTest {
+        val stored = listOf("1.5", "-0.5", "Infinity", "-Infinity", "NaN", "null")
+        val criteria = stored.indices.joinToString(",") { """{"id":"c$it","name":"C","weight":${1.0 / stored.size}}""" }
+        val grades = stored.withIndex().joinToString(",") { (index, exact) ->
+            """{"evaluationId":"e1","studentId":"s1","criterionId":"c$index","levelKey":"l","exactPercent":$exact}"""
+        }
+        val rubrics = """{"rubrics":[{"id":"r1","name":"R","gradeScaleId":"gs","criteria":[$criteria]}],
+          "students":[{"id":"s1","name":"Ana"}],"classes":[{"id":"k1","name":"9b","studentIds":["s1"]}],
+          "evaluations":[{"id":"e1","rubricId":"r1","name":"E","classId":"k1","roster":[{"studentId":"s1"}]}],
+          "criterionGrades":[$grades]}"""
+
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(LegacyWebText(null, null, rubrics)))
+
+        val copied = daos.gradeDao.getGradesForEvaluation("e1").first()
+        assertEquals(
+            listOf(1.5, -0.5, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, -1.0, null),
+            copied.map { it.exactPercent },
+        )
+        assertEquals(List(5) { true } + false, copied.map { it.isDamaged })
+        assertEquals(listOf("1"), driver.strings("SELECT damaged_items FROM web_storage_migration"))
+    }
+
     @Test
     fun duplicates_do_not_abort_the_copy() = migrationTest {
         val rubrics = """{"rubrics":[{"id":"r1","name":"R","gradeScaleId":"gs","criteria":[{"id":"c1","name":"C","weight":1.0}]}],

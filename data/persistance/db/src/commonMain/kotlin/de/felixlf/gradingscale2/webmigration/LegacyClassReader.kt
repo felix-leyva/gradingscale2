@@ -29,7 +29,6 @@ internal object LegacyClassReader {
                 .keepFirstBy(DamagedDataKind.CLASS, SchoolClass::id, SchoolClass::id),
             evaluations = LegacyItemDecoder.decode(evaluations, DamagedDataKind.EVALUATION, StoredEvaluation.serializer())
                 .keepFirstBy(DamagedDataKind.EVALUATION, StoredEvaluation::id, StoredEvaluation::id),
-            // The model refuses a non-finite or out-of-range exactPercent, so no such grade gets through the decode.
             criterionGrades = LegacyItemDecoder.decode(criterionGrades, DamagedDataKind.CRITERION_GRADE, CriterionGrade.serializer()),
         ),
     )

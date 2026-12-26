@@ -133,4 +133,32 @@ class StudentStatusItemsTest {
         assertEquals(text, item.percentText)
         assertEquals(grade, item.gradeName)
     }
+
+    @Test
+    fun items_withADamagedGrade_areUnreadable_withoutPercentGradeOrDone() {
+        val grades = EvaluationTestFixtures.classGrades.map {
+            if (it.studentId == "s1" && it.criterionId == "writing") it.copy(exactPercent = 1.5) else it
+        }
+
+        val items = StudentStatusItems.of(evaluation, results(grades = grades))
+
+        assertEquals(StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 1, totalCount = 2), items[0].status)
+        assertNull(items[0].percentText)
+        assertNull(items[0].gradeName)
+        assertEquals(listOf(true, false, false, false), items.map { it.isUnreadable })
+        assertEquals(listOf(false, true, false, false), items.map { it.isDone })
+    }
+
+    /** Only unreadable grades: still started, so the button says "Continue", and that student is next. */
+    @Test
+    fun evaluationWithOnlyAnUnreadableGrade_isStarted() {
+        val grades = listOf(EvaluationTestFixtures.grade("s2", "speaking", -0.5))
+        val state = EvaluationUIState(isLoading = false, students = StudentStatusItems.of(evaluation, results(grades = grades)))
+        val untouched = state.copy(students = StudentStatusItems.of(evaluation, results(grades = emptyList())))
+
+        assertTrue(state.isStarted)
+        assertFalse(untouched.isStarted)
+        assertEquals(0, state.doneCount)
+        assertEquals("s1", state.nextStudent?.studentId)
+    }
 }

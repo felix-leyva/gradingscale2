@@ -279,14 +279,14 @@ class LegacyWebReaderTest {
     }
 
     @Test
-    fun a_criterion_grade_needs_a_value_the_model_takes_its_roster_line_and_its_criterion() {
+    fun a_criterion_grade_needs_a_readable_value_its_roster_line_and_its_criterion() {
         val rows = rows(
             rubrics = document(
                 rubrics = "${rubric("r1")},${rubric("r2")}",
                 students = """{"id":"s1","name":"Secret"},{"id":"s2","name":"Secret"}""",
                 grades = listOf(
-                    gradeOf("e1", "s1", "c-r1", "too-high", exact = "1.5"),
-                    gradeOf("e1", "s1", "c-r1", "not-a-number", exact = "\"NaN\""),
+                    gradeOf("e1", "s1", "c-r1", "not-a-value", exact = "\"Secret\""),
+                    gradeOf("e1", "s1", "c-r1", "not-a-value", exact = "{}"),
                     gradeOf("e1", "s2", "c-r1", "not-on-roster"),
                     gradeOf("gone", "s1", "c-r1", "no-evaluation"),
                     gradeOf("e1", "s1", "c-r2", "criterion-of-another-rubric"),
@@ -299,6 +299,26 @@ class LegacyWebReaderTest {
         assertEquals(listOf("first"), rows.criterionGrades.map { it.levelKey })
         assertEquals(6, rows.skippedItems)
         assertTrue(reporter.reports.all { it.kind == DamagedDataKind.CRITERION_GRADE })
+    }
+
+    /** The values as the web rubric store wrote them: unquoted literals, and 1e999 reads as infinity. */
+    @Test
+    fun a_damaged_criterion_grade_is_copied_and_only_nan_is_replaced_and_counted() {
+        val stored = listOf("1.5", "-0.5", "Infinity", "-Infinity", "1e999", "NaN", "\"NaN\"", "0.5", "null")
+        val criteria = stored.indices.joinToString(",") { criterion("c$it", weight = "${1.0 / stored.size}") }
+
+        val rows = rows(
+            rubrics = document(
+                rubrics = rubric("r1", criteria),
+                grades = stored.mapIndexed { index, exact -> gradeOf("e1", "s1", "c$index", exact = exact) }.joinToString(","),
+            ),
+        )
+
+        val infinity = Double.POSITIVE_INFINITY
+        assertEquals(listOf(1.5, -0.5, infinity, -infinity, infinity, -1.0, -1.0, 0.5, null), rows.criterionGrades.map { it.exactPercent })
+        assertEquals(List(7) { true } + List(2) { false }, rows.criterionGrades.map { it.isDamaged })
+        assertEquals(0, rows.skippedItems)
+        assertEquals(2, rows.damagedItems)
     }
 
     @Test

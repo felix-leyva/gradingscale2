@@ -8,8 +8,8 @@ import de.felixlf.gradingscale2.store.StoredEvaluation
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Everything to write, in stored order. [skippedItems] stay in localStorage only; [damagedItems] are copied but no model
- * can be built from them.
+ * Everything to write, in stored order. [skippedItems] stay in localStorage only; [damagedItems] are copied but differ
+ * from what is stored: no model can be built from them (their unknown JSON fields are dropped), or a value was replaced.
  */
 internal data class LegacyWebRows(
     val gradeScales: ImmutableList<LegacyGradeScale>,

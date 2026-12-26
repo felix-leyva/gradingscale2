@@ -1,0 +1,11 @@
+{
+  "grades~g-1": {
+    "c": "grades",
+    "s": 1,
+    "rev": 1,
+    "updatedAt": 1782500000000,
+    "by": "device-1",
+    "p1": "gradeScales~de-1-6",
+    "v": { "id": "g-1", "name": "1", "percentage": 0.875, "scaleId": "de-1-6" }
+  }
+}

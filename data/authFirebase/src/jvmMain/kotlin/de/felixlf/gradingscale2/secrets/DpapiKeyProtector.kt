@@ -5,7 +5,7 @@ import java.nio.file.Path
 
 /** Keeps the key in [blobFile], wrapped so that only the same Windows user can open it. */
 internal class DpapiKeyProtector(
-    private val blobFile: Path,
+    val blobFile: Path,
     private val dpapi: DpapiApi,
 ) : KeyProtector {
     override val protection = KeyProtection.WindowsDpapi

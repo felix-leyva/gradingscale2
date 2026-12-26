@@ -15,7 +15,7 @@ internal class LegacyWebWriter(
     suspend fun write(rows: LegacyWebRows) {
         rows.gradeScales.forEach { writeGradeScale(it) }
         rows.weightedGrades.forEach {
-            database.weightedGradeQueries.upsertWeightedGrade(id = it.uuid, percentage = it.percentage, weight = it.weight)
+            database.weightedGradeQueries.insertWeightedGrade(id = it.uuid, percentage = it.percentage, weight = it.weight)
         }
         rows.students.forEach { database.classesQueries.insertStudent(id = it.id, name = it.name) }
         rows.classes.forEach { writeClass(it) }

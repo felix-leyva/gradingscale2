@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.entities.daos.rubric
+package de.felixlf.gradingscale2.entities.rubric
 
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
