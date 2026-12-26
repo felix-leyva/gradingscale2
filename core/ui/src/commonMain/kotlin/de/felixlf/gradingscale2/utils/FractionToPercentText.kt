@@ -14,9 +14,9 @@ import de.felixlf.gradingscale2.entities.util.stringWithDecimals
  * Non-finite values and negative zero format as `"0"`, matching [stringWithDecimals].
  *
  * [decimals] is the number of percent decimals; [keepTrailingZeros] keeps them all (`0.9` → `"90.00"`).
- * [rounding] = [PercentRounding.Truncate] cuts toward zero: student results use it because
- * `GradeScale.gradeByPercentageOrNull` compares the raw fraction with `>=`, so a cut text never reaches a threshold
- * (with at most two percent decimals) that the grade has not, where rounding would (`0.80999` → `"81"` next to
+ * [rounding] = [PercentRounding.Truncate] cuts toward zero: student results use it (see [gradedPercentText])
+ * because `GradeScale.gradeByPercentageOrNull` compares that same value with `>=`, so a cut text never reaches a
+ * threshold (with at most two percent decimals) that the grade has not, where rounding would (`0.80999` → `"81"` next to
  * the grade below 81 %). With trimmed zeros a cut that leaves only zeros reads as exact (`0.80001` → `"80"`).
  * The defaults keep the weight and share texts unchanged.
  */
