@@ -15,14 +15,14 @@ Types are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/uimodel/`.
 
 ## How it works
 Two styles coexist:
-- **Plain flows** (use for new code; rubric and classes features): the model takes a `CoroutineScope` in its constructor and builds `uiState` with `stateIn(scope, WhileSubscribed(...), initial)`. The feature's DI file creates one main-immediate `SupervisorJob` scope per instance.
+- **Plain flows** (use for new code; rubric, classes and account features): the model takes a `CoroutineScope` in its constructor and builds `uiState` with `stateIn(scope, WhileSubscribed(...), initial)`. The feature's DI file creates one main-immediate `SupervisorJob` scope per instance.
 - **Molecule** (calculator, gradescales, importer, weightedcalculator features): the model implements `MoleculeUIModel` and assigns `uiState` from `stateProducer { ... }`, a `@Composable` run lazily with `launchMolecule`. `scope` is the producer's.
 - `presentationModule` binds `StateProducer` as `factory`, so each model gets its own scope. Android uses `AndroidUiDispatcher` with `RecompositionMode.ContextClock` (recompose once per frame); iOS, desktop and web use `RecompositionMode.Immediate`.
 - A platform `ViewModel` passes `uiModel.scope` to the `ViewModel` constructor and delegates to the model, so clearing it cancels the scope.
 
 ## Depends on / used by
 - Depends on `:core:domain` (`DispatcherProvider`), Compose runtime, Molecule, lifecycle ViewModel, Koin.
-- Used by `:core:ui`, the six `:feature:*:impl` modules and `:composeApp`.
+- Used by `:core:ui`, the `:feature:*:impl` modules and `:composeApp`.
 
 ## Verify
 - No test source set; covered by the feature modules' UIModel tests.

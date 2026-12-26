@@ -7,12 +7,13 @@
 - `weightedcalculator/` — tab: weighted average graded on a scale.
 - `rubric/` — rubrics, evaluations and grading.
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
+- `account/` — signing in (#103); not linked into the app yet, and without an `api` module for now.
 
 ## Shared pattern
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.
 - `impl` holds UIModels, UIState, commands, ViewModels, composables and one public Koin module; the rest is `internal`.
 - Features never depend on each other. `composeApp` connects them, for example by handing the classes windows to rubric screens.
-- `rubric` and `classes` build state with plain flows; the other four still use Molecule. New code uses plain flows.
+- `rubric`, `classes` and `account` build state with plain flows; the other four still use Molecule. New code uses plain flows.
 
 ## Adding a feature
 Create `api` and `impl`, include them in `/settings.gradle.kts`, add them as dependencies and Koin modules in `composeApp`, add the Kover entries in `/build.gradle.kts`, and write their `AGENTS.md` files.
