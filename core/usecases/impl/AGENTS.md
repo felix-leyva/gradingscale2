@@ -19,6 +19,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
 - `SetCriterionGradeUseCaseImpl` refuses a damaged grade. Student restore and rubric-edit moves write through the repository and copy stored values unchanged.
 - `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
+- It does not undo changes stored by others while the editor was open (#114): `EditedRubricMerge` writes the editor's copy as it is while storage still holds `base`, else merges three ways (`RubricThreeWayMerge`). Known losses: text the editor typed on a criterion or level removed elsewhere is dropped; if the editor changed the criteria tree, its tree wins and a criterion added elsewhere goes with its grades; a change stored between the read and the write is overwritten (two transactions).
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
 
 ## Depends on / used by

@@ -104,6 +104,7 @@ internal class EditRubricUIModelImpl(
         requestedRubricId = rubricId
         scope.launch {
             val stored = getRubric(rubricId).first()
+            stored?.let(writer::opened)
             loadState.value = stored
                 ?.let { EditorLoad.Loaded(rubricId, EditRubricSession(RubricDraft.fromRubric(it))) }
                 ?: EditorLoad.Missing(rubricId)
