@@ -32,6 +32,13 @@ export function removal(ownerUid, id, type = 'rubrics') {
 export const share = (client, role, body, provider) =>
   client.send('PATCH', SHARED, { token: client.token(role, provider), body });
 
+/** What the review script does on approval (admin): search entry in, `listed` true, pending entry out. */
+export async function approve(client, id, type = 'rubrics') {
+  await client.seed(`${SHARED}/index/${type}/${id}`, { country: 'DE', name: 'Essay', createdAt: 1 });
+  await client.seed(`${SHARED}/items/${id}/listed`, true);
+  await client.seed(`${SHARED}/pending/${id}`, null);
+}
+
 /** Removes the rate entry (admin), so the 30 s limit of an earlier publish is not what refuses the next. */
 export const allowPublish = (client, role) => client.seed(`${SHARED}/rate/${client.uid(role)}`, null);
 

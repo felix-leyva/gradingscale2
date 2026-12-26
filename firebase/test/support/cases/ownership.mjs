@@ -59,6 +59,49 @@ export const ownership = [
   },
   {
     group: 'ownership',
+    name: 'an item goes only together with its search and pending entries',
+    real: null,
+    arrange: async (client) => ({
+      rubric: await published(client, 'A'),
+      scale: await published(client, 'A', { type: 'gradeScales' }),
+      queued: await published(client, 'A', { anonymous: true }),
+      unlisted: await published(client, 'A', { searchable: false }),
+    }),
+    // Stop sharing with one entry left out: everything else goes in the same request.
+    refused: async (client, { rubric, scale, queued }) => {
+      const attempts = [
+        ['the search entry of a rubric stays', rubric, 'rubrics', `index/rubrics/${rubric}`, 'signed'],
+        ['the search entry of a grade scale stays', scale, 'gradeScales', `index/gradeScales/${scale}`, 'signed'],
+        ['the pending entry stays', queued, 'rubrics', `pending/${queued}`, 'anonymous'],
+      ];
+      const results = [];
+      for (const [fault, id, type, kept, provider] of attempts) {
+        const body = removal(client.uid('A'), id, type);
+        delete body[kept];
+        const response = await share(client, 'A', body, provider);
+        results.push(refusal(fault, response, { intact: (await client.peek(`${SHARED}/items/${id}`)) !== null }));
+      }
+      return results;
+    },
+    control: async (client, { rubric, scale, queued, unlisted }) => {
+      const attempts = [
+        ['a signed-in owner stops sharing a rubric', rubric, 'rubrics', 'signed'],
+        ['a signed-in owner stops sharing a grade scale', scale, 'gradeScales', 'signed'],
+        ['an anonymous owner stops sharing', queued, 'rubrics', 'anonymous'],
+      ];
+      const results = [];
+      for (const [what, id, type, provider] of attempts) {
+        const response = await share(client, 'A', removal(client.uid('A'), id, type), provider);
+        const left = [];
+        for (const path of Object.keys(removal(client.uid('A'), id, type))) left.push(await client.peek(`${SHARED}/${path}`));
+        results.push(acceptance(what, response, { holds: left.every((value) => value === null) }));
+      }
+      results.push(acceptance('an item without an entry goes alone', await share(client, 'A', { [`items/${unlisted}`]: null })));
+      return results;
+    },
+  },
+  {
+    group: 'ownership',
     name: '"my shared items" is readable by its user only',
     real: 'adapted',
     arrange: async (client) => ({ id: await published(client, 'A') }),
@@ -72,16 +115,16 @@ export const ownership = [
   {
     group: 'ownership',
     name: 'an id whose item was removed alone cannot be taken over',
-    real: 'adapted',
+    real: null,
     arrange: async (client) => {
-      const id = await published(client, 'A');
-      // Allowed to the owner: the item goes, the owner entry and the search entry stay.
-      await share(client, 'A', { [`items/${id}`]: null });
+      const id = await published(client, 'A', { searchable: false });
+      // Allowed to the owner of an item without a search entry: the item goes, the owner entry stays.
+      const alone = await share(client, 'A', { [`items/${id}`]: null });
+      if (alone.status !== 200) throw new Error(`Arranging the delete failed: ${alone.status}`);
       await allowPublish(client, 'A');
       await allowPublish(client, 'B');
       return { id };
     },
-    // Without a search entry, so that the one still there is not what refuses.
     refused: async (client, { id }) => [
       refusal('publish under the id of another user', await share(client, 'B', publication(client, 'B', { id, searchable: false }))),
     ],
