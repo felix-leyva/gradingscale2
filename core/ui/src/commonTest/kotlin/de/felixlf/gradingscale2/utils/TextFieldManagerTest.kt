@@ -442,4 +442,133 @@ class TextFieldManagerTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun leavingAFieldShowsTheCutRenderingOfTheTypedValue() = runTest {
+        var external by mutableStateOf("80.99")
+        var focused by mutableStateOf(true)
+        val commits = mutableListOf<String>()
+
+        val states = backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+            val currentExternal = external
+            val currentFocused = focused
+            textFieldManager(
+                externalFieldValue = currentExternal,
+                delay = 400L,
+                isNumeric = true,
+                selectAllOnSettle = true,
+                isFocused = currentFocused,
+                settleOnBlur = true,
+                onChangeExternalFieldValue = { commits.add(it) },
+            )
+        }
+
+        states.test {
+            val state = awaitItem()
+            runCurrent()
+            state.edit { replace(0, length, "80.999") }
+            runCurrent()
+            advanceTimeBy(400L)
+            runCurrent()
+            external = "80.99"
+            runCurrent()
+            // While focused the field keeps what was typed.
+            assertEquals("80.999", state.text.toString())
+
+            focused = false
+            runCurrent()
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            assertEquals("80.99", state.text.toString())
+            assertEquals(listOf("80.999"), commits.distinct())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun leavingBeforeTheDebounceStillCommitsTheTypedValueAndShowsItsRendering() = runTest {
+        var external by mutableStateOf("80.99")
+        var focused by mutableStateOf(true)
+        val commits = mutableListOf<String>()
+
+        val states = backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+            val currentExternal = external
+            val currentFocused = focused
+            textFieldManager(
+                externalFieldValue = currentExternal,
+                delay = 400L,
+                isNumeric = true,
+                selectAllOnSettle = true,
+                isFocused = currentFocused,
+                settleOnBlur = true,
+                onChangeExternalFieldValue = { commits.add(it) },
+            )
+        }
+
+        states.test {
+            val state = awaitItem()
+            runCurrent()
+            state.edit { replace(0, length, "80.999") }
+            runCurrent()
+            advanceTimeBy(100L)
+            runCurrent()
+            external = "80.99"
+            runCurrent()
+            // While focused the field keeps what was typed.
+            assertEquals("80.999", state.text.toString())
+
+            focused = false
+            runCurrent()
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            assertEquals("80.99", state.text.toString())
+            assertEquals(listOf("80.999"), commits.distinct())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun leavingAFieldWithoutSettlingKeepsTheTypedText() = runTest {
+        var external by mutableStateOf("80.99")
+        var focused by mutableStateOf(true)
+        val commits = mutableListOf<String>()
+
+        val states = backgroundScope.launchMolecule(RecompositionMode.Immediate) {
+            val currentExternal = external
+            val currentFocused = focused
+            textFieldManager(
+                externalFieldValue = currentExternal,
+                delay = 400L,
+                isNumeric = true,
+                selectAllOnSettle = true,
+                isFocused = currentFocused,
+                settleOnBlur = false,
+                onChangeExternalFieldValue = { commits.add(it) },
+            )
+        }
+
+        states.test {
+            val state = awaitItem()
+            runCurrent()
+            state.edit { replace(0, length, "80.999") }
+            runCurrent()
+            advanceTimeBy(400L)
+            runCurrent()
+            external = "80.99"
+            runCurrent()
+            // While focused the field keeps what was typed.
+            assertEquals("80.999", state.text.toString())
+
+            focused = false
+            runCurrent()
+            advanceTimeBy(1_000L)
+            runCurrent()
+
+            assertEquals("80.999", state.text.toString())
+            assertEquals(listOf("80.999"), commits.distinct())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,10 +63,18 @@ internal fun GradeEditDialog(
         )
     }
 
+    // Focus lets a field keep what is being typed and show it as the app renders it once left.
+    val percentageInteractionSource = remember { MutableInteractionSource() }
+    val pointsInteractionSource = remember { MutableInteractionSource() }
+    val isPercentageFocused by percentageInteractionSource.collectIsFocusedAsState()
+    val isPointsFocused by pointsInteractionSource.collectIsFocusedAsState()
+
     val percentageTextField = textFieldManager(
         externalFieldValue = uiState.percentageString,
         delay = 0L,
         isNumeric = true,
+        isFocused = isPercentageFocused,
+        settleOnBlur = true,
     ) {
         viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(it))
     }
@@ -79,6 +89,8 @@ internal fun GradeEditDialog(
         externalFieldValue = uiState.relativeWeightString,
         delay = 0L,
         isNumeric = true,
+        isFocused = isPointsFocused,
+        settleOnBlur = true,
     ) {
         viewModel.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(it))
     }
@@ -105,6 +117,7 @@ internal fun GradeEditDialog(
                 CalculatorTextField(
                     state = percentageTextField,
                     label = stringResource(Res.string.weighted_grade_dialog_percentage),
+                    interactionSource = percentageInteractionSource,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
 
@@ -112,6 +125,7 @@ internal fun GradeEditDialog(
                 CalculatorTextField(
                     state = relativeWeightTextField,
                     label = stringResource(Res.string.weighted_grade_dialog_points),
+                    interactionSource = pointsInteractionSource,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
 

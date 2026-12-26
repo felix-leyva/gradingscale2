@@ -67,6 +67,7 @@ internal fun CalculatorContent(
         isNumeric = true,
         selectAllOnSettle = true,
         isFocused = isPointsFocused,
+        settleOnBlur = true,
     ) {
         applyEarnedPointsInput(
             textFieldState = this,
@@ -83,6 +84,7 @@ internal fun CalculatorContent(
         isNumeric = true,
         selectAllOnSettle = true,
         isFocused = isPercentageFocused,
+        settleOnBlur = true,
     ) {
         applyPercentageInput(this, it, uiState.percentageString, onSetPercentage, isEditing = isPercentageFocused)
     }
