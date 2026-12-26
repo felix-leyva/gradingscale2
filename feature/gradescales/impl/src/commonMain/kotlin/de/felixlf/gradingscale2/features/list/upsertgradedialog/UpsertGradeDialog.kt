@@ -112,7 +112,9 @@ internal fun UpsertGradeDialogContent(
             modifier = Modifier
                 .padding(24.dp)
                 .width(DialogContentWidth)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                // The first field's floating label sits above its border and the scroll would clip it.
+                .padding(top = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {

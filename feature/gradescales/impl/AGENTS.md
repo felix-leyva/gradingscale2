@@ -30,5 +30,4 @@ Compose UI and render tests in `src/jvmTest`. Other tests in `src/commonTest/kot
 ## Gotchas and open work
 - All four UIModels are Molecule. There is no way to delete a single grade (a missing feature): `UpsertGradeUIEvent.Delete` is a `TODO()` that nothing sends.
 - `GradeListUIModel` has a defaulted nullable `deleteGradeScaleUseCase` (against the harness Koin rule); without it delete does nothing.
-- `UpdateGradeScaleUseCase` (rename) writes `totalPoints` 10.
 - Export closes through a resettable flag `isCopiedDismiss` in the UIState (harness wants a UIEvent). `GradeScaleListItem` is unused. A Help menu is a TODO.
