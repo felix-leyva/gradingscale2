@@ -223,7 +223,7 @@ class NavigationBarsTest {
             Destinations.GradeScaleList to "Grades List",
             Destinations.GradeScaleCalculator to "Calculator",
             Destinations.WeightedGradeCalculator to "Weighted Calculator",
-            Destinations.GradeImporter to "Grade Importer",
+            Destinations.GradeImporter to "Import",
         )
     }
 }

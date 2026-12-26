@@ -98,7 +98,7 @@ class BackRulesTest {
 
     @Test
     fun `The other main tabs - Back and Esc lead to Grades List, a tap on the lit tab does nothing`() =
-        listOf("Calculator", "Weighted Calculator", "Grade Importer").forEach { tab ->
+        listOf("Calculator", "Weighted Calculator", "Import").forEach { tab ->
             row(back, escape, open = { tapTab(tab) }) { before ->
                 assertEquals(before.copy(tab = Destinations.GradeScaleList), state)
             }

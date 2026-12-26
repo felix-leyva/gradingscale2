@@ -106,7 +106,7 @@ class HiddenWorkTest {
     @Test
     fun `A wizard hidden behind each other tab and part comes back as it was`() = onPhoneAndDesktop {
         writeOneDescriptorAtStepFour()
-        listOf("Calculator", "Weighted Calculator", "Grade Importer").forEach { tab ->
+        listOf("Calculator", "Weighted Calculator", "Import").forEach { tab ->
             tapTab(tab)
             letPass(11_000)
             tapTab("Rubrics & Classes")
