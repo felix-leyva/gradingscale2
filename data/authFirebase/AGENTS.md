@@ -27,6 +27,6 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 ## Gotchas and open work
 - A fix to token behaviour usually has to be made in both state machines; they do not share code and differ in their ordering guarantees.
 - Without google-services.json the desktop constants are empty strings and only a warning is printed.
-- `configureFirebaseBuildConfig()` calls `.get()` during configuration (despite its "lazy" comment), so a file created later in the same build is missed.
+- #153: `configureFirebaseBuildConfig()` calls `.get()` during configuration (despite its "lazy" comment), so the first build that creates google-services.json from `GOOGLE_SERVICES` has empty constants.
 - The desktop `AnalyticsProvider` only prints; no other platform binds it and no code calls `logEvent`.
 - The web SDK (10.7.1, compat) is loaded from the CDN by `/composeApp/src/wasmJsMain/resources/index.html`, not by Gradle.

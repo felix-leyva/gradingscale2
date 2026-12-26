@@ -35,7 +35,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Mutation: `./gradlew :core:domain:pitestJvm` (defaults to `entities.rubric.*`; override `-Ppitest.targetClasses` / `-Ppitest.targetTests`).
 
 ## Gotchas and open work
-- `PointedGrade.nameOfScale` returns `grade.idOfGradeScale`, not the scale name.
+- `PointedGrade.nameOfScale` returns the scale id, not its name. No code reads it today.
+- #146: `GradeScale.gradeByPercentageOrNull` compares without tolerance; pass computed values through `RubricCalculator.gradedPercentage`.
 - KDoc on `LevelsDraft` says `:feature:rubric:api` references it (#18); no `:feature:*:api` depends on this module.
 - `DiagnosticsProvider` has a TODO to integrate logging.
 - KDoc cites "spec §x" and "OQ-n"; that spec is not in this repo.
