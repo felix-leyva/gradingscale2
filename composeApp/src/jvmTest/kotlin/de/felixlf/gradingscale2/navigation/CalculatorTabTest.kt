@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
@@ -43,6 +44,7 @@ class CalculatorTabTest {
                 single { GetLastSelectedGradeScaleIdUseCase { lastSelectedId } }
                 single { SetLastSelectedGradeScaleIdUseCase { id -> Some(Unit).also { lastSelectedId = id } } }
                 single { DeleteGradeScaleUseCase { Some(Unit) } }
+                single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
                 single { EvaluationListScreenEntry { _, _, _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },

@@ -37,7 +37,7 @@ internal interface ClassesTexts {
 
     val deleteStudentFailed: UiText
 
-    /** A failed add or archive write: the generic "Couldn't save the change." */
+    /** A failed add, remove or archive write: the generic "Couldn't save the change." */
     val saveFailed: UiText
 
     val undoFailed: UiText

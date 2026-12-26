@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentError
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
@@ -28,11 +29,19 @@ internal class StudentActions(
     private val showTextSnackbar: ShowTextSnackbarUseCase,
     private val texts: ClassesTexts,
 ) {
-    /** A chip's ×: no confirmation (grades stay, spec §5.4). Already gone → nothing. */
+    /** A chip's ×: no confirmation (grades stay, spec §5.4). Already gone → nothing, failed → said. */
     suspend fun removeFromClass(studentId: String, studentName: String, classId: String, className: String) {
-        removeClassMember(classId, studentId).onSome { removed ->
-            showTextSnackbar(texts.studentRemovedFrom(studentName, className)) { undoRemove(removed) }
-        }
+        removeClassMember(classId, studentId).fold(
+            ifLeft = ::report,
+            ifRight = { removed ->
+                showTextSnackbar(texts.studentRemovedFrom(studentName, className)) { undoRemove(removed) }
+            },
+        )
+    }
+
+    private fun report(error: RemoveClassMemberError) = when (error) {
+        RemoveClassMemberError.NotMember -> Unit
+        RemoveClassMemberError.Failed -> showTextSnackbar(texts.saveFailed, null)
     }
 
     /** "Add to a class"; Some(empty) (already a member, e.g. a double tap) → nothing to say or undo. */

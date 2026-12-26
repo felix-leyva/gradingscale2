@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.classes.detail
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand.Close
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand.Confirm
@@ -32,6 +33,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.recorder
 import de.felixlf.gradingscale2.entities.features.classes.common.texts
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
@@ -96,7 +98,7 @@ class ClassAddStudentsTest {
                 undone += it
                 undoResult
             },
-            removeClassMember = { _, _ -> None },
+            removeClassMember = { _, _ -> RemoveClassMemberError.NotMember.left() },
             restoreClassMember = { Some(Unit) },
             showTextSnackbar = snackbars.recorder(),
             texts = FakeClassesTexts,

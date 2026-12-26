@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
@@ -132,7 +133,7 @@ class EditClassWindowTest {
                     single {
                         RemoveClassMemberUseCase { id, studentId ->
                             change(id) { it.copy(studentIds = it.studentIds.removing(studentId)) }
-                            Some(RemovedClassMember(id, ClassesTestFixtures.mia))
+                            RemovedClassMember(id, ClassesTestFixtures.mia).right()
                         }
                     }
                     single {

@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +88,9 @@ class GradeListUIModelKoinInjectionTest {
                     scalesFlow.value = scalesFlow.value.filterNot { it.id == id }
                     Some(Unit)
                 }
+            }
+            single<ShowSnackbarUseCase> {
+                ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed }
             }
             // Declared exactly as in the production feature module, so the compiler
             // plugin has to honour GradeListUIModel's nullable DeleteGradeScaleUseCase parameter.

@@ -13,11 +13,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -36,6 +40,7 @@ import de.felixlf.gradingscale2.utils.textFieldManager
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.default_grade_name
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_edit_cancel
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_error_saving
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,7 +64,7 @@ internal fun UpsertGradeScaleDialog(
 
     val defaultGradeName = stringResource(Res.string.default_grade_name)
     Dialog(onDismissRequest = { onDismiss(null) }) {
-        UpsertGradeScaleDialog(
+        UpsertGradeScaleDialogContent(
             uiState = uiState.value,
             onSetNewName = { viewModel.sendCommand(UpserGradeScaleUIEvent.SetNewName(it)) },
             onSave = { viewModel.sendCommand(UpserGradeScaleUIEvent.Save(defaultGradeName)) },
@@ -69,7 +74,7 @@ internal fun UpsertGradeScaleDialog(
 }
 
 @Composable
-private fun UpsertGradeScaleDialog(
+internal fun UpsertGradeScaleDialogContent(
     uiState: UpsertGradeScaleUIState,
     onSetNewName: (String) -> Unit = {},
     onSave: () -> Unit = {},
@@ -103,6 +108,7 @@ private fun UpsertGradeScaleDialog(
                     uiState.error?.errorDescriptions?.let {
                         Text(stringResource(it))
                     }
+                    if (uiState.saveFailed) SaveFailedSentence()
                     Row(
                         modifier = Modifier.padding(8.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -125,10 +131,23 @@ private fun UpsertGradeScaleDialog(
                     }
                 }
 
-                UpsertGradeScaleUIState.State.SaveError, is UpsertGradeScaleUIState.State.Success -> Unit
+                is UpsertGradeScaleUIState.State.Success -> Unit
             }
         }
     }
+}
+
+/** A failed save is not caused by typing, so a screen reader has to be told. */
+@Composable
+private fun SaveFailedSentence() {
+    Text(
+        text = stringResource(Res.string.gradescale_list_dialog_error_saving),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier
+            .padding(top = 8.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @FormFactorPreviews
@@ -140,29 +159,27 @@ internal fun CreateNewGradeScaleDialogPreview() = AppTheme {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Workaround for https://youtrack.jetbrains.com/issue/KTIJ-33358/K2-PreviewParameters-leads-to-render-issues-for-Preview-in-commonMain-source-set
-        CreateNewGradeScaleDialogPreviewParameter().values.forEach { state ->
-            UpsertGradeScaleDialog(
-                uiState = UpsertGradeScaleUIState(
-                    existingGradeScaleNames = MockGradeScalesGenerator().gradeScales.map { gradeScale ->
-                        GradeScaleNameAndId(
-                            name = gradeScale.gradeScaleName,
-                            id = gradeScale.id,
-                        )
-                    }.toImmutableList(),
-                    newName = "new grade scale",
-                    state = state,
-                ),
-            )
-        }
+        CreateNewGradeScaleDialogPreviewParameter().values.forEach { UpsertGradeScaleDialogContent(uiState = it) }
     }
 }
 
-internal class CreateNewGradeScaleDialogPreviewParameter(
-    override val values: Sequence<UpsertGradeScaleUIState.State> = sequenceOf(
-        UpsertGradeScaleUIState.State.Loading,
-        UpsertGradeScaleUIState.State.Loaded(Operation.Insert),
-        UpsertGradeScaleUIState.State.Loaded(Operation.Update("1")),
-        UpsertGradeScaleUIState.State.Success("1"),
-        UpsertGradeScaleUIState.State.SaveError,
-    ),
-) : PreviewParameterProvider<UpsertGradeScaleUIState.State>
+internal class CreateNewGradeScaleDialogPreviewParameter : PreviewParameterProvider<UpsertGradeScaleUIState> {
+    override val values: Sequence<UpsertGradeScaleUIState> = sequenceOf(
+        state(UpsertGradeScaleUIState.State.Loading),
+        state(UpsertGradeScaleUIState.State.Loaded(Operation.Insert)),
+        state(UpsertGradeScaleUIState.State.Loaded(Operation.Update("1"))),
+        state(UpsertGradeScaleUIState.State.Success("1")),
+        state(UpsertGradeScaleUIState.State.Loaded(Operation.Insert)).copy(saveFailed = true),
+    )
+
+    private fun state(state: UpsertGradeScaleUIState.State) = UpsertGradeScaleUIState(
+        existingGradeScaleNames = MockGradeScalesGenerator().gradeScales.map { gradeScale ->
+            GradeScaleNameAndId(
+                name = gradeScale.gradeScaleName,
+                id = gradeScale.id,
+            )
+        }.toImmutableList(),
+        newName = "new grade scale",
+        state = state,
+    )
+}

@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog
 import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Option
+import arrow.core.Some
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog.UpsertGradeScaleUIState.State.Loaded
 import de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog.UpsertGradeScaleUIState.State.Loading
@@ -11,7 +12,6 @@ import de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog.Up
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCase
-import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpdateGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.persistentListOf
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -33,6 +34,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpsertGradeScaleUIStateFactoryTest {
@@ -64,10 +67,6 @@ class UpsertGradeScaleUIStateFactoryTest {
         )
     }.toImmutableList()
 
-    private val mockShowSnackbarUseCase = ShowSnackbarUseCase { _, _, _ ->
-        ShowSnackbarUseCase.SnackbarResult.ActionPerformed
-    }
-
     private fun TestScope.setUseCase(
         insertGradeScaleUseCase: InsertGradeScaleUseCase = defaultInsertGradeScaleUseCase,
         updateGradeScaleUseCase: UpdateGradeScaleUseCase = defaultUpdateGradeScaleUseCase,
@@ -75,7 +74,6 @@ class UpsertGradeScaleUIStateFactoryTest {
         getAllGradeScalesUseCase = getAllGradeScalesUseCase,
         insertGradeScaleUseCase = insertGradeScaleUseCase,
         updateGradeScaleUseCase = updateGradeScaleUseCase,
-        showSnackbarUseCase = mockShowSnackbarUseCase,
         stateProducer = TestStateProducer(backgroundScope),
     )
 
@@ -193,7 +191,7 @@ class UpsertGradeScaleUIStateFactoryTest {
     }
 
     @Test
-    fun `should set save state to loading and then to error`() = runTest {
+    fun `failed insert returns to the loaded dialog with the name and the failure`() = runTest {
         val useCase = setUseCase(
             insertGradeScaleUseCase = InsertGradeScaleUseCase { _, _ ->
                 delay(1)
@@ -230,10 +228,116 @@ class UpsertGradeScaleUIStateFactoryTest {
                 UpsertGradeScaleUIState(
                     existingGradeScaleNames = existingGradeScaleNames,
                     newName = gradeScaleName,
-                    state = UpsertGradeScaleUIState.State.SaveError,
+                    state = Loaded(Insert),
+                    saveFailed = true,
                 ),
                 awaitItem(),
             )
+        }
+    }
+
+    @Test
+    fun `failed update keeps the edited name and the update operation`() = runTest {
+        val targetId = mockGradeScales[2].id
+        val sut = setUseCase(updateGradeScaleUseCase = UpdateGradeScaleUseCase { _, _, _ -> None })
+
+        sut.uiState.test {
+            sut.sendCommand(UpserGradeScaleUIEvent.SetOperation(Update(targetId)))
+            runCurrent()
+            sut.sendCommand(UpserGradeScaleUIEvent.SetNewName("Renamed"))
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            runCurrent()
+
+            val failed = expectMostRecentItem()
+            assertEquals(Loaded(Update(targetId)), failed.state)
+            assertEquals("Renamed", failed.newName)
+            assertTrue(failed.saveFailed)
+            assertTrue(failed.isSaveEnabled)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `retry after a failed insert clears the failure while saving and can succeed`() = runTest {
+        val savedNames = mutableListOf<String>()
+        val results = ArrayDeque(listOf(None, Some("new-id")))
+        val sut = setUseCase(
+            insertGradeScaleUseCase = InsertGradeScaleUseCase { name, _ ->
+                savedNames += name
+                delay(10)
+                results.removeFirst()
+            },
+        )
+
+        sut.uiState.test {
+            sut.sendCommand(UpserGradeScaleUIEvent.SetOperation(Insert))
+            runCurrent()
+            sut.sendCommand(UpserGradeScaleUIEvent.SetNewName("New Scale"))
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            advanceTimeBy(50)
+            runCurrent()
+            assertTrue(expectMostRecentItem().saveFailed)
+
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            runCurrent()
+            val saving = expectMostRecentItem()
+            assertEquals(Loading, saving.state)
+            assertFalse(saving.saveFailed)
+
+            advanceTimeBy(50)
+            runCurrent()
+            assertEquals(UpsertGradeScaleUIState.State.Success("new-id"), expectMostRecentItem().state)
+            assertEquals(listOf("New Scale", "New Scale"), savedNames)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `retry after a failed update updates the same scale again`() = runTest {
+        val targetId = mockGradeScales[2].id
+        val updatedIds = mutableListOf<String>()
+        val results = ArrayDeque(listOf(None, Some(targetId)))
+        val sut = setUseCase(
+            updateGradeScaleUseCase = UpdateGradeScaleUseCase { _, id, _ ->
+                updatedIds += id
+                results.removeFirst()
+            },
+        )
+
+        sut.uiState.test {
+            sut.sendCommand(UpserGradeScaleUIEvent.SetOperation(Update(targetId)))
+            runCurrent()
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            runCurrent()
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            runCurrent()
+
+            assertEquals(UpsertGradeScaleUIState.State.Success(targetId), expectMostRecentItem().state)
+            assertEquals(listOf(targetId, targetId), updatedIds)
+            assertEquals("", savedName, "an update never inserts")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `only a changed name clears the failure`() = runTest {
+        val sut = setUseCase(insertGradeScaleUseCase = InsertGradeScaleUseCase { _, _ -> None })
+
+        sut.uiState.test {
+            sut.sendCommand(UpserGradeScaleUIEvent.SetOperation(Insert))
+            runCurrent()
+            sut.sendCommand(UpserGradeScaleUIEvent.SetNewName("Scale"))
+            sut.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
+            runCurrent()
+
+            sut.sendCommand(UpserGradeScaleUIEvent.SetNewName("Scale"))
+            runCurrent()
+            assertTrue(sut.uiState.value.saveFailed)
+
+            sut.sendCommand(UpserGradeScaleUIEvent.SetNewName("Scale 2"))
+            runCurrent()
+            assertFalse(sut.uiState.value.saveFailed)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -267,7 +371,6 @@ class UpsertGradeScaleUIStateFactoryTest {
             getAllGradeScalesUseCase = countingUseCase,
             insertGradeScaleUseCase = defaultInsertGradeScaleUseCase,
             updateGradeScaleUseCase = defaultUpdateGradeScaleUseCase,
-            showSnackbarUseCase = mockShowSnackbarUseCase,
             stateProducer = TestStateProducer(backgroundScope),
         )
 
@@ -304,7 +407,7 @@ class UpsertGradeScaleUIStateFactoryTest {
     }
 
     @Test
-    fun `db emission after save does not overwrite Success or SaveError`() = runTest {
+    fun `db emission after save does not overwrite Success or a failed save`() = runTest {
         val scalesFlow = MutableStateFlow(mockGradeScales.toImmutableList())
         val insertSuccessWithEmission = InsertGradeScaleUseCase { name, _ ->
             scalesFlow.value = (
@@ -316,7 +419,6 @@ class UpsertGradeScaleUIStateFactoryTest {
             getAllGradeScalesUseCase = GetAllGradeScalesUseCase { scalesFlow },
             insertGradeScaleUseCase = insertSuccessWithEmission,
             updateGradeScaleUseCase = defaultUpdateGradeScaleUseCase,
-            showSnackbarUseCase = mockShowSnackbarUseCase,
             stateProducer = TestStateProducer(backgroundScope),
         )
 
@@ -342,7 +444,6 @@ class UpsertGradeScaleUIStateFactoryTest {
             getAllGradeScalesUseCase = GetAllGradeScalesUseCase { failingScalesFlow },
             insertGradeScaleUseCase = insertFailWithEmission,
             updateGradeScaleUseCase = defaultUpdateGradeScaleUseCase,
-            showSnackbarUseCase = mockShowSnackbarUseCase,
             stateProducer = TestStateProducer(backgroundScope),
         )
 
@@ -355,7 +456,10 @@ class UpsertGradeScaleUIStateFactoryTest {
             sutError.sendCommand(UpserGradeScaleUIEvent.Save("grade"))
             runCurrent()
 
-            assertEquals(UpsertGradeScaleUIState.State.SaveError, expectMostRecentItem().state)
+            val failed = expectMostRecentItem()
+            assertEquals(Loaded(Insert), failed.state)
+            assertEquals("Failing Scale", failed.newName)
+            assertTrue(failed.saveFailed)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -368,7 +472,6 @@ class UpsertGradeScaleUIStateFactoryTest {
             getAllGradeScalesUseCase = GetAllGradeScalesUseCase { scalesFlow },
             insertGradeScaleUseCase = defaultInsertGradeScaleUseCase,
             updateGradeScaleUseCase = defaultUpdateGradeScaleUseCase,
-            showSnackbarUseCase = mockShowSnackbarUseCase,
             stateProducer = TestStateProducer(backgroundScope),
         )
 
