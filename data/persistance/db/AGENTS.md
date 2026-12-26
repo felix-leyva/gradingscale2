@@ -32,7 +32,7 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add migration 5.sqm, update the version assertions in `ClassesMigrationSqlTest`.
-- Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (minSdk 26).
+- Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
 - Give every new `RubricStoreData` field a default: undecodable web data is moved to a backup key and the app starts empty. `RubricStoreJsonTest` copies the web `Json` settings by hand.
 - SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications.
 - Large id lists are chunked to 999 in `getGradesForEvaluations` (old Android SQLite limit).
