@@ -26,7 +26,9 @@ class LibSecretRoundTripTest {
     @Test
     fun storesAndFindsAKeyInTheRealSecretService() {
         assumeTrue(System.getenv("GRADINGSCALE_THROWAWAY_KEYRING") == "1")
-        val api = LibSecretApi("de.felixlf.gradingscale2.test.${UUID.randomUUID()}")
+        val application = "de.felixlf.gradingscale2.test.${UUID.randomUUID()}"
+        val api = LibSecretApi(application, account = "session-key")
+        val accountProtector = SecretServiceKeyProtector(LibSecretApi(application, account = "account-key"))
         val protector = SecretServiceKeyProtector(api)
         val key = newSessionKey()
 
@@ -37,6 +39,12 @@ class LibSecretRoundTripTest {
         assertTrue(protector.save(key))
 
         assertEquals(true.right(), api.search())
+        assertContentEquals(key, assertIs<KeyLookup.Found>(protector.load()).key)
+
+        val accountKey = newSessionKey()
+        assertEquals(KeyLookup.Missing, accountProtector.load())
+        assertTrue(accountProtector.save(accountKey))
+        assertContentEquals(accountKey, assertIs<KeyLookup.Found>(accountProtector.load()).key)
         assertContentEquals(key, assertIs<KeyLookup.Found>(protector.load()).key)
 
         val restarted = restartKeyringLocked()

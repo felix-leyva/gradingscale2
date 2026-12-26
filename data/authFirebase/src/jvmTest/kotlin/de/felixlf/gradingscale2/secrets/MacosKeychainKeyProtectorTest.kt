@@ -20,7 +20,7 @@ class MacosKeychainKeyProtectorTest {
         folder.toFile().deleteRecursively()
     }
 
-    private fun createSUT(runner: CommandRunner) = MacosKeychainKeyProtector(runner, service = "test.service")
+    private fun createSUT(runner: CommandRunner) = MacosKeychainKeyProtector(runner, service = "test.service", account = "session-key")
 
     private fun answering(exitCode: Int, stdout: String = "") = createSUT { _, _ -> CommandResult(exitCode, stdout) }
 
