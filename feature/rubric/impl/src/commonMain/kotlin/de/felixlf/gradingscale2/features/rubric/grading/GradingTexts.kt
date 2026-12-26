@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_grade_line
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_grade
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_not_graded
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_unreadable
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_saved
@@ -34,6 +35,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOpt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.features.rubric.evaluations.unreadableGradesText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
@@ -74,11 +76,22 @@ internal fun gradingSubtotalText(gradeName: String?, percentText: String): Strin
 
 /**
  * A main criterion's result, shared by the phone calculation sheet and the desktop group rows / calculation table:
- * "Grade 2 · 90%" when complete, else "1 of 3 graded" or "Not graded yet".
+ * "Grade 2 · 90%" when complete, else "1 of 3 graded" or "Not graded yet". Unreadable grades are named first
+ * ("1 grade can't be read · 2 of 3 graded"), so such a criterion never reads as not graded.
  */
 @Composable
-internal fun gradingMainResultText(gradedCount: Int, totalCount: Int, gradeName: String?, percentText: String?): String = when {
+internal fun gradingMainResultText(
+    gradedCount: Int,
+    totalCount: Int,
+    damagedCount: Int,
+    gradeName: String?,
+    percentText: String?,
+): String = when {
     percentText != null -> gradingSubtotalText(gradeName, percentText)
+    damagedCount > 0 -> joinParts(
+        unreadableGradesText(damagedCount),
+        if (gradedCount > 0) stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount) else "",
+    )
     gradedCount > 0 -> stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount)
     else -> stringResource(Res.string.rubric_grading_not_graded)
 }
@@ -101,11 +114,15 @@ internal fun directGradeLine(choice: GradingLeafChoice?): String = when {
     else -> choice.levelName
 }
 
-/** Board aria-label "Grade Conjugation: not graded yet" / "…: grade 2". */
+/** Board aria-label "Grade Conjugation: not graded yet" / "…: grade 2" / "…: can't be read, choose again". */
 @Composable
 internal fun leafContentDescription(leaf: GradingLeafItem): String {
-    val state = leaf.choice?.let { stringResource(Res.string.rubric_grading_leaf_cd_grade, it.badgeText) }
-        ?: stringResource(Res.string.rubric_grading_leaf_cd_not_graded)
+    val choice = leaf.choice
+    val state = when {
+        leaf.isDamaged -> stringResource(Res.string.rubric_grading_leaf_cd_unreadable)
+        choice != null -> stringResource(Res.string.rubric_grading_leaf_cd_grade, choice.badgeText)
+        else -> stringResource(Res.string.rubric_grading_leaf_cd_not_graded)
+    }
     return stringResource(Res.string.rubric_grading_leaf_cd, nameOrMissing(leaf.name), state)
 }
 

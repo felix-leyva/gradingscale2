@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 internal class FakeSecretStore(
     private val failure: SecretStoreError? = null,
     private val crash: Throwable? = null,
+    var eraseFailure: SecretStoreError? = null,
 ) : SecretStore {
     val values = ConcurrentHashMap<String, String>()
 
@@ -18,6 +19,10 @@ internal class FakeSecretStore(
     override fun write(name: String, value: String): Either<SecretStoreError, Unit> = answer { values[name] = value }
 
     override fun remove(name: String): Either<SecretStoreError, Unit> = answer { values.remove(name) }.map {}
+
+    override fun erase(): Either<SecretStoreError, Unit> = eraseFailure?.left() ?: answer { values.clear() }
+
+    override fun hasFile(): Boolean = values.isNotEmpty()
 
     private fun <T> answer(operation: () -> T): Either<SecretStoreError, T> {
         crash?.let { throw it }

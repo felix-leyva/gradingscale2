@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList

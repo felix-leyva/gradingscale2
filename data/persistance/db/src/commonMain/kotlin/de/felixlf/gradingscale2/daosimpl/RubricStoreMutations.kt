@@ -4,8 +4,8 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.raise.option
-import de.felixlf.gradingscale2.entities.daos.rubric.RubricStructureValidator
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
 import de.felixlf.gradingscale2.store.RubricStoreData
 import kotlinx.collections.immutable.toPersistentList
 

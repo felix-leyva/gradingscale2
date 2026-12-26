@@ -12,7 +12,7 @@ internal data class GradingLevelSheet(
 ) {
     /** Valid number AND a level for it; without a level the write would be ignored silently. */
     val canApply: Boolean = percentInput is ExactPercentInput.Valid && previewOption != null
-    val canClear: Boolean = leaf.choice != null
+    val canClear: Boolean = leaf.choice != null || leaf.isDamaged
     val isInvalid: Boolean = percentInput is ExactPercentInput.Invalid
     val dashedLevelKey: String? = previewOption?.takeUnless { it.isSelected }?.levelKey
 }

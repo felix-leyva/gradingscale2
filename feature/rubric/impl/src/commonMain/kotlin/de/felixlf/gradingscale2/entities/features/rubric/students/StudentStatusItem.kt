@@ -16,6 +16,7 @@ internal data class StudentStatusItem(
 ) {
     val isNameMissing: Boolean = name.isBlank()
     val isDone: Boolean = status is StudentGradingStatus.Complete
+    val isUnreadable: Boolean = status is StudentGradingStatus.Unreadable
 
     /**
      * Up to two decimals, cut and never rounded, zeros trimmed (0.8 → "80", 0.877 → "87.7"), of the same value the

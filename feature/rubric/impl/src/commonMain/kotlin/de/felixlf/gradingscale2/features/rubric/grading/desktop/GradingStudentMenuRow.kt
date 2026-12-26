@@ -59,7 +59,11 @@ internal fun GradingStudentMenuRow(
                 Text(
                     text = it,
                     style = desktopTextStyle(12, 16),
-                    color = if (isCurrent) content else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = when {
+                        item.isUnreadable -> MaterialTheme.colorScheme.error
+                        isCurrent -> content
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }
@@ -83,6 +87,9 @@ private fun GradingStudentMenuRowsPreview(darkTheme: Boolean) = AppTheme(darkThe
             GradingStudentMenuRow(item = rows[2], isCurrent = false, onClick = {})
             GradingStudentMenuRow(item = rows[3], isCurrent = false, onClick = {})
             GradingStudentMenuRow(item = rows[4], isCurrent = false, onClick = {})
+            EvaluationPreviewData.unreadableRows.forEachIndexed { index, item ->
+                GradingStudentMenuRow(item = item, isCurrent = index == 0, onClick = {})
+            }
         }
     }
 }
