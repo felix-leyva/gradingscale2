@@ -8,7 +8,7 @@ and the interfaces (DAOs, API, platform services) that outer modules implement.
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages (`entities.*`, not `core.domain`).
 - `models`: `GradeScale`, `Grade`, `PointedGrade`, export row/options; `models.weightedgrade`; `models.remote` (`GradeScaleDTO`, `RemoteError`).
 - `models.rubric`: `Rubric`, `Criterion`, `LevelMode`, `CustomLevel`, `Descriptor`, `Evaluation`, `CriterionGrade`, `SchoolClass`, `Student`.
-- `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`.
+- `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`.
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, ...).
 - `network`: `GradeScaleApi`, auth, analytics, diagnostics ports. `features.export`: `TableClipboardExporter`.
 - `util`: `DispatcherProvider`, `GradeScaleGenerator`, `stringWithDecimals`, `toLocaleDoubleOrNull`, `MockGradeScalesGenerator` (previews/tests).
@@ -21,6 +21,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `GradeScale.gradeByPercentageOrNull` compares `gradedPercentage(x)` (adds `1e-9`) with the thresholds, so float underflow (`8.1 / 10`) does not drop a grade. Callers pass the raw fraction; do not add the epsilon again. It returns the lowest grade below all thresholds, null only for an empty scale.
 - `Levels`: `OnePerGrade` levels are keyed by grade uuid, thresholds rounded to whole percents. `Custom` levels are best first and end 0.01 below the one above; validation returns typed errors, it does not throw. More than 7 grades defaults to custom.
 - Descriptors are keyed by (criterion, level key). On a scale or level change `DescriptorMapper` moves texts by level midpoint and joins rather than drops; `ScaleChangeOutcome` tells the UI what happened.
+- `RubricThreeWayMerge` (sync, architecture §7.3 in the design repo) combines two edits of one rubric against the last synced version: per part, the criteria tree whole, each descriptor on its own; a part changed on both sides keeps local, which is the later sync. A side that removed a criterion or level makes no claim about its texts, so they survive if the other side's structure wins. No caller yet: the engine (#112) validates on save and sets grades aside.
 - `Rubric.deletedScaleLevels` keeps the level order of a deleted scale; without it `DescriptorGatherer` puts the texts in the best level.
 - DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). Damaged stored items are left out of reads; `GradeScaleDao.getStoredGradeScaleIds` still names them. KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
 - `@Serializable` `PersistentList` fields use `PersistentListSerializer` (WasmJS).
