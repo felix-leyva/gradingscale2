@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -34,6 +35,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
@@ -263,7 +265,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { RenameClassUseCase { _, name -> Some(schoolClass.update { it.copy(name = name) }) } }
         single { AddClassMembersUseCase { _, _, _ -> None } }
         single { UndoAddClassMembersUseCase { None } }
-        single { RemoveClassMemberUseCase { _, _ -> None } }
+        single { RemoveClassMemberUseCase { _, _ -> RemoveClassMemberError.NotMember.left() } }
         single { RestoreClassMemberUseCase { None } }
         single { CreateClassUseCase { _, _ -> None } }
         single { DeleteClassUseCase { error("not used") } }

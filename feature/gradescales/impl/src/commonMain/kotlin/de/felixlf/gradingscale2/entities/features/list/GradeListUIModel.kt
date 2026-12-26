@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SetTotalPoints
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
@@ -15,6 +17,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +32,7 @@ internal class GradeListUIModel(
     private val getGradeScaleByIdUseCase: GetGradeScaleByIdUseCase,
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
+    private val showSnackbarUseCase: ShowSnackbarUseCase,
     private val deleteGradeScaleUseCase: DeleteGradeScaleUseCase? = null,
 ) : MoleculeUIModel<GradeScaleListUIState, GradeScaleListUIEvent> {
 
@@ -83,18 +87,24 @@ internal class GradeListUIModel(
             is GradeScaleListUIEvent.DeleteGradeScale -> {
                 val deleteUseCase = deleteGradeScaleUseCase ?: return
                 scope.launch {
-                    deleteUseCase(command.gradeScaleId).onSome {
-                        if (gradeScaleId == command.gradeScaleId) {
-                            val remaining = uiState.value.gradeScalesNamesWithId
-                                .filter { it.gradeScaleId != command.gradeScaleId }
-                            val nextScale = remaining.firstOrNull()
-                            gradeScaleId = nextScale?.gradeScaleId
-                            setLastSelectedGradeScaleIdUseCase(nextScale?.gradeScaleId ?: "")
-                        }
-                    }
+                    deleteUseCase(command.gradeScaleId).fold(
+                        ifEmpty = { showDeleteFailure() },
+                        ifSome = { selectNextScaleAfter(command.gradeScaleId) },
+                    )
                 }
             }
         }
+    }
+
+    private suspend fun selectNextScaleAfter(deletedId: String) {
+        if (gradeScaleId != deletedId) return
+        val nextScaleId = uiState.value.gradeScalesNamesWithId.firstOrNull { it.gradeScaleId != deletedId }?.gradeScaleId
+        gradeScaleId = nextScaleId
+        setLastSelectedGradeScaleIdUseCase(nextScaleId ?: "")
+    }
+
+    private suspend fun showDeleteFailure() {
+        showSnackbarUseCase(message = Res.string.gradescale_list_delete_failed, actionLabel = null, duration = null)
     }
 }
 

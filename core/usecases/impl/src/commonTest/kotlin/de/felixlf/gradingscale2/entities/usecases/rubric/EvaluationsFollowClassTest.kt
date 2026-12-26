@@ -102,7 +102,7 @@ class EvaluationsFollowClassTest {
         val statusBefore = assertIs<StudentGradingStatus.Complete>(harness.statusOf(id, mia))
         assertEquals("1", statusBefore.grade?.namedGrade)
 
-        assertTrue(harness.removeMember("class-9b", mia.id).isSome())
+        assertTrue(harness.removeMember("class-9b", mia.id).isRight())
 
         assertEquals(
             listOf(RosterStudent(mia, leftClass = true), RosterStudent(jonas), RosterStudent(anna)),
@@ -117,7 +117,7 @@ class EvaluationsFollowClassTest {
         val harness = seeded()
         val id = harness.createFor("class-9b")
 
-        assertTrue(harness.removeMember("class-9b", jonas.id).isSome())
+        assertTrue(harness.removeMember("class-9b", jonas.id).isRight())
 
         assertEquals(listOf(RosterStudent(mia), RosterStudent(anna)), harness.results(id).evaluation.students)
         assertNull(harness.results(id).resultForStudent(jonas.id))
@@ -129,7 +129,7 @@ class EvaluationsFollowClassTest {
         val harness = seeded()
         val id = harness.createFor("class-9b")
         harness.gradeCompletely(id, mia)
-        assertTrue(harness.removeMember("class-9b", mia.id).isSome())
+        assertTrue(harness.removeMember("class-9b", mia.id).isRight())
         assertEquals(listOf(anna, jonas, mia), harness.listed(id), "graded leaver last")
         assertEquals(3, harness.cardCount("class-9b"))
 

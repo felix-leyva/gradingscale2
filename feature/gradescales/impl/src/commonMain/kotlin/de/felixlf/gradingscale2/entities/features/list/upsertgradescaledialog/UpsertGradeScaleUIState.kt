@@ -15,6 +15,8 @@ internal data class UpsertGradeScaleUIState(
     val existingGradeScaleNames: ImmutableList<GradeScaleNameAndId>,
     val newName: String?,
     val state: State,
+    /** Not part of [Errors]: those disable Save, and the teacher must be able to retry. */
+    val saveFailed: Boolean = false,
 ) {
     private val currentGradeScaleNameAndId =
         ((state as? State.Loaded)?.operation as? State.Operation.Update)?.currentGradeScaleId?.let { selectedId ->
@@ -41,7 +43,6 @@ internal data class UpsertGradeScaleUIState(
         data object Loading : State
         data class Loaded(val operation: Operation) : State
         data class Success(val gradeScaleId: String) : State
-        data object SaveError : State
 
         sealed class Operation(val button: StringResource) {
             data object Insert : Operation(Res.string.gradescale_list_dialog_edit_save_new)

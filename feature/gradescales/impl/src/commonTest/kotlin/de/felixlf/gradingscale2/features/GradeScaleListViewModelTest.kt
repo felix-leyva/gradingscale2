@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,6 +39,7 @@ class GradeScaleListViewModelTest {
             getGradeScaleByIdUseCase = gradeScaleById,
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
+            showSnackbarUseCase = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
             stateProducer = TestStateProducer(backgroundScope),
         )
     }

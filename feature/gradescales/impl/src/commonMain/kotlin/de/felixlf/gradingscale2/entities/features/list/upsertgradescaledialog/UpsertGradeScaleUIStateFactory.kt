@@ -5,8 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_error_saving
 import de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog.UpsertGradeScaleUIState.State
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
@@ -14,7 +12,6 @@ import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.uimodel.asState
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCase
-import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpdateGradeScaleUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -25,13 +22,13 @@ internal class UpsertGradeScaleUIStateFactory(
     private val getAllGradeScalesUseCase: GetAllGradeScalesUseCase,
     private val insertGradeScaleUseCase: InsertGradeScaleUseCase,
     private val updateGradeScaleUseCase: UpdateGradeScaleUseCase,
-    private val showSnackbarUseCase: ShowSnackbarUseCase,
     override val stateProducer: StateProducer,
 ) : MoleculeUIModel<UpsertGradeScaleUIState, UpserGradeScaleUIEvent> {
     private var newGradeScaleName by mutableStateOf("")
     private var uiSaveState by mutableStateOf<State>(State.Loading)
     private var operation by mutableStateOf<State.Operation?>(null)
     private var initializedOperation by mutableStateOf<State.Operation?>(null)
+    private var saveFailed by mutableStateOf(false)
 
     override val uiState: StateFlow<UpsertGradeScaleUIState> by stateProducer {
         val allGradeScalesFlow = remember { getAllGradeScalesUseCase() }
@@ -66,22 +63,31 @@ internal class UpsertGradeScaleUIStateFactory(
             existingGradeScaleNames = existingGradeScaleNames,
             newName = newGradeScaleName,
             state = uiSaveState,
+            saveFailed = saveFailed,
         )
     }
 
     override fun sendCommand(command: UpserGradeScaleUIEvent) {
         when (command) {
-            is UpserGradeScaleUIEvent.SetNewName -> newGradeScaleName = command.name
+            is UpserGradeScaleUIEvent.SetNewName -> setNewName(command.name)
             is UpserGradeScaleUIEvent.Save -> save(command)
             is UpserGradeScaleUIEvent.SetOperation -> operation = command.operation
         }
     }
 
+    /** The text field reports its unchanged text too; only a real edit makes the failure sentence outdated. */
+    private fun setNewName(name: String) {
+        if (name == newGradeScaleName) return
+        newGradeScaleName = name
+        saveFailed = false
+    }
+
     private fun save(event: UpserGradeScaleUIEvent.Save) {
-        if (uiSaveState == State.Loading || uiSaveState is State.Success) return
+        val loaded = uiSaveState as? State.Loaded ?: return
         uiSaveState = State.Loading
+        saveFailed = false
         scope.launch {
-            val id = (operation as? State.Operation.Update)?.currentGradeScaleId
+            val id = (loaded.operation as? State.Operation.Update)?.currentGradeScaleId
             when {
                 id != null -> updateGradeScaleUseCase(
                     gradeScaleId = id,
@@ -94,8 +100,8 @@ internal class UpsertGradeScaleUIStateFactory(
                     defaultGradeName = event.defaultGradeName,
                 )
             }.onSome { uiSaveState = State.Success(it) }.onNone {
-                uiSaveState = State.SaveError
-                showSnackbarUseCase(message = Res.string.gradescale_list_dialog_error_saving, actionLabel = null, duration = null)
+                uiSaveState = loaded
+                saveFailed = true
             }
         }
     }
