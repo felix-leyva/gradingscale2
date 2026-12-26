@@ -1,6 +1,6 @@
 # GradingScale design system — build conventions
 
-This library is a React mirror of the GradingScale2 app's Compose Material 3 theme (teal primary, amber secondary, indigo tertiary, warm off-white surfaces). Every design must look like that app.
+This library is a React mirror of the GradingScale2 app's Compose Material 3 theme (teal primary, muted teal secondary, blue tertiary, cool off-white surfaces). Every design must look like that app.
 
 ## Wrap every page in AppTheme
 
