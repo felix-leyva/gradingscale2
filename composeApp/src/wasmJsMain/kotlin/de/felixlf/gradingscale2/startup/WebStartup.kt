@@ -22,7 +22,11 @@ import org.koin.compose.koinInject
 internal fun WebStartup(opener: WebDatabaseOpener = koinInject()) {
     var status by remember { mutableStateOf<StartupStatus?>(StartupStatus.Loading) }
     LaunchedEffect(opener) {
-        status = open(opener, onOpenElsewhere = { status = StartupStatus.OpenElsewhere })
+        status = open(
+            opener = opener,
+            onOpenElsewhere = { status = StartupStatus.OpenElsewhere },
+            onLockAcquired = { status = StartupStatus.Loading },
+        )
     }
     when (val current = status) {
         null -> App()
@@ -31,8 +35,12 @@ internal fun WebStartup(opener: WebDatabaseOpener = koinInject()) {
 }
 
 /** Null once the app may be shown. */
-private suspend fun open(opener: WebDatabaseOpener, onOpenElsewhere: () -> Unit): StartupStatus? =
-    Either.catch { opener.open(onOpenElsewhere) }.fold(
+private suspend fun open(
+    opener: WebDatabaseOpener,
+    onOpenElsewhere: () -> Unit,
+    onLockAcquired: () -> Unit,
+): StartupStatus? =
+    Either.catch { opener.open(onOpenElsewhere, onLockAcquired) }.fold(
         ifLeft = {
             Napier.e { "The app could not start: ${it::class.simpleName}" }
             StartupStatus.OpenFailed

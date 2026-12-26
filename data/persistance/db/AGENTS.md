@@ -10,6 +10,9 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
+- Schema version 5 (migrations 1.sqm–4.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
+- Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
+- iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
 - A criterion grade with an `exact_percent` outside `0.0..1.0` is not left out: it loads with `CriterionGrade.isDamaged` and is stored back unchanged. NaN is stored as NULL by SQL, which means "the level's own percent", so the web copy writes -1.0 instead.
@@ -24,18 +27,14 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Web (`src/wasmJsMain`, `webmigration/`)
 - Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.
-- One tab at a time: `WebDatabaseOpenerImpl` takes the Web Lock `gradingscale-db` before the driver exists and never releases it. A second tab waits and continues when the first closes.
+- One tab at a time: `WebDatabaseOpenerImpl` takes the Web Lock `gradingscale-db` before the driver exists and never releases it. A second tab waits and continues when the first closes; `open` reports both the wait and the lock, so its screen goes back to loading.
 - No OPFS, Web Locks or secure origin (private windows, plain http): `CannotStore`.
 - **Never write, rename or delete the keys `grading_scale_grade_scales`, `grading_scale_weighted_grades`, `grading_scale_rubrics`.** They are the user's only fallback. Read them with raw `getItem` (the KStore codec moves unreadable text).
 - Copy (`LegacyWebMigration`): rows and the marker table `web_storage_migration` in one transaction, so a failure or a closed tab leaves nothing and the next start copies again. The marker is not part of the SQLDelight schema; it keeps the counts and a print (length and FNV-1a 64) of each copied text.
 - Unreadable document (not JSON, root not an object, a list that is not an array): nothing is written and the start fails. A bad item is left out, counted and reported; a damaged rubric or scale is copied as rows that the DAOs hide; a scale that cannot be decoded keeps its id as an empty row with 0 points, so the default scales do not reuse it. `<key>_corrupt*` backups are not imported.
 - The legacy format is frozen: `webmigration/Legacy*`, `store/` and `LegacyWebFixtures` describe what released versions wrote. Do not change them to follow the current models, and give any new field there a default.
 - `@sqlite.org/sqlite-wasm` is pinned to 3.54 in the root build file (3.53 corrupts the database, 3.55 is not bundled); `SqliteWasmVersionTest` reads the yarn lock, because CI builds no Wasm. After a change: `./gradlew kotlinWasmUpgradeYarnLock`.
-
-- Schema version 5 (migrations 1.sqm–4.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
 - Web pre-classes data: `RubricStoreMigration` upgrades it during the copy, with the same rules and ids as migration 4.sqm.
-- Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
-- iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).

@@ -12,8 +12,10 @@ import io.github.aakira.napier.Napier
 internal class WebDatabaseOpenerImpl(
     private val migration: Lazy<LegacyWebMigration>,
 ) : WebDatabaseOpener {
-    override suspend fun open(onOpenElsewhere: () -> Unit): WebDatabaseState {
-        if (!acquireDatabaseTabLock(onOpenElsewhere) || !canStoreDatabase()) return WebDatabaseState.CannotStore
+    override suspend fun open(onOpenElsewhere: () -> Unit, onLockAcquired: () -> Unit): WebDatabaseState {
+        if (!acquireDatabaseTabLock(onOpenElsewhere)) return WebDatabaseState.CannotStore
+        onLockAcquired()
+        if (!canStoreDatabase()) return WebDatabaseState.CannotStore
         return Either.catch { migration.value }.fold(
             ifLeft = {
                 Napier.e { "The database could not be opened: ${it::class.simpleName}" }
