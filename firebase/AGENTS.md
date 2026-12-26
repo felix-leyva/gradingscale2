@@ -47,6 +47,11 @@ for ever when several namespaces are created at once.
 - **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one
   request (`removal` in `test/support/sharing.mjs`).
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
+- **An email account with an unconfirmed address shares like an anonymous user** (provisional, the owner confirms it
+  before release). Under `/shared` the clause above therefore goes on with
+  `(auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)`, in the three places
+  that decide it: the switch and `listed` of an item, and a new search entry. Google and Apple accounts never depend
+  on `email_verified`. Hand-over and stop sharing check neither clause.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
   Measured on the emulator only: `getPriority()` and writes with a `.priority`, and what `.length` and `.val()` do with
