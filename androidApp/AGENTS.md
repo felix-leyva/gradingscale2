@@ -12,6 +12,8 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - The manifest asks only for `INTERNET`, uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
 - `applicationId`, `versionCode`, `versionName` and SDK levels come from `/gradle/libs.versions.toml`.
 - The google-services plugin configures Firebase from the gitignored google-services.json in this folder.
+- App data is in no system backup and no phone-to-phone transfer (#91): `allowBackup="false"`, `backup_rules.xml` (Android up to 11) and `data_extraction_rules.xml` (12+). `allowBackup` alone does not stop device transfer on 12+.
+- `verify<Variant>BackupExclusion` (plugin `android-backup-exclusion`) runs with `assemble`/`bundle` and fails if the merged manifest or a rule file loses that protection.
 - `preBuild` runs two tasks from `build.gradle.kts`:
   - `checkAndCreateGoogleServices`: writes google-services.json here from env `GOOGLE_SERVICES` if missing.
   - `checkAndCreateIosGoogleServices`: writes the iOS GoogleService-Info.plist under `/iosApp/iosApp` from env `GOOGLE_IOS_SECRET` if missing.
@@ -25,7 +27,7 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - No test source sets; behaviour is tested in `:composeApp` and the modules below it.
 
 ## Gotchas and open work
-- `src/main/res/xml/backup_rules.xml` and `src/main/res/xml/data_extraction_rules.xml` exclude everything from backup and device transfer, but the manifest references neither (no `fullBackupContent` / `dataExtractionRules` / `allowBackup`), so they have no effect. Excluding app data from backups is ticket #91.
+- The backup check reads the rule files in `src/main/res/xml` only: never override them in another source set or a versioned `xml-vNN` folder.
 - The `sentry-android` convention plugin is commented out in `build.gradle.kts`: no mapping upload for Android.
 - `build.gradle.kts` declares no release signing and no R8/minify setup.
 - The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured, so `configureFirebaseBuildConfig()` in `/build-logic` reads the variable itself while the file is missing.
