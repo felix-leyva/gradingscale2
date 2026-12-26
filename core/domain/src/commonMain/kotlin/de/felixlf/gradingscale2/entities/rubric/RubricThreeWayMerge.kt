@@ -39,10 +39,10 @@ object RubricThreeWayMerge {
         )
         return structure.copy(
             descriptors = DescriptorThreeWayMerge.merge(
-                base = DescriptorSide.of(base, gradeScales),
-                local = DescriptorSide.of(local, gradeScales),
-                server = DescriptorSide.of(server, gradeScales),
-                merged = DescriptorSide.of(structure, gradeScales),
+                base = DescriptorSide.of(base, base, structure, gradeScales),
+                local = DescriptorSide.of(local, base, structure, gradeScales),
+                server = DescriptorSide.of(server, base, structure, gradeScales),
+                merged = DescriptorSide.of(structure, base, structure, gradeScales),
                 rubricId = local.id,
             ),
         )

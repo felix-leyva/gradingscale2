@@ -163,6 +163,38 @@ class DescriptorThreeWayMergeTest {
     }
 
     @Test
+    fun unknownScaleThatLost_removesNoText() {
+        val customBase = base.copy(levelMode = custom).withTexts(text("content", "id1", "Top"), text("content", "id2", "Middle"))
+        val local = customBase.copy(deletedScaleLevels = persistentListOf(), levelMode = LevelMode.Custom(custom.levels.removingAt(2)))
+        val server = customBase.copy(gradeScaleId = "gone", levelMode = LevelMode.OnePerGrade)
+            .withTexts(text("content", "x-grade", "Top"))
+
+        val result = merge(local = local, server = server, base = customBase)
+
+        assertEquals(customBase.textsByCell() + server.textsByCell(), result.textsByCell())
+    }
+
+    @Test
+    fun unknownScaleThatWasTheOnlyChange_isTakenWithItsRemovals() {
+        val server = base.copy(gradeScaleId = "gone").withTexts(text("content", "x-grade", "Top"))
+
+        val result = merge(local = base.copy(name = "Local"), server = server)
+
+        assertEquals(server.textsByCell(), result.textsByCell())
+    }
+
+    @Test
+    fun staleTextOfACriterionThatLosingTreeRemoved_isKept() {
+        val stale = base.withTexts(text("content", "old-grade-id", "Old"))
+        val local = stale.withCriteria(content.copy(weight = 0.7), language.copy(weight = 0.3))
+        val server = stale.withCriteria(language.copy(weight = 1.0)).withTexts()
+
+        val result = merge(local = local, server = server, base = stale)
+
+        assertEquals(stale.textsByCell(), result.textsByCell())
+    }
+
+    @Test
     fun textOnALevelNoVersionHas_isKept() {
         // RubricScaleRule's case: the texts still belong to the grade ids of a scale that was created again.
         val stale = base.withTexts(text("content", "old-grade-id", "Old"))
