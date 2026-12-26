@@ -39,11 +39,18 @@ class GradedPointsTextTest {
     }
 
     @Test
-    fun `further decimals appear only when both two-decimal texts mislead`() {
-        // The threshold of "a" is 7.0349 points: 7.03 is below it, though the points reach it.
-        val fine = scale("a" to 0.70349, "b" to 0.0)
+    fun `a minimum that neither rounding nor cutting keeps is rounded up`() {
+        val thirds = scale("a" to 1.0 / 3.0, "b" to 0.0)
 
-        assertEquals("7.035", fine.gradedPointsText(7.0349, 10.0))
+        assertEquals("3.34", thirds.gradedPointsText(10.0 / 3.0, 10.0))
+    }
+
+    @Test
+    fun `further decimals appear only when every two-decimal text misleads`() {
+        // Grade "b" spans 7.0341 to 7.0349 points: 7.03 is below it and 7.04 above.
+        val narrow = scale("a" to 0.70349, "b" to 0.70341, "c" to 0.0)
+
+        assertEquals("7.0342", narrow.gradedPointsText(7.0342, 10.0))
     }
 
     @Test
