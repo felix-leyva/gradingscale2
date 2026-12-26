@@ -1,0 +1,113 @@
+{
+  "rules": {
+    "config": {
+      "sync": {
+        ".read": "auth != null"
+      },
+      "sharing": {
+        ".read": "auth != null"
+      }
+    },
+    "accountState": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
+        "meta": {
+          "epoch": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1"
+          },
+          "lastWrite": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
+            ".validate": "newData.val() === now"
+          },
+          "acks": {
+            "$device": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
+              ".validate": "newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()"
+            }
+          }
+        },
+        "rows": {
+          ".indexOn": [
+            "updatedAt"
+          ],
+          "$key": {
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
+            ".validate": "newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && (newData.child('deletedAt').val() === now || (!newData.child('deletedAt').exists() && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))"
+          }
+        }
+      }
+    },
+    "shared": {
+      "v1": {
+        "items": {
+          "$id": {
+            ".read": "auth != null",
+            ".write": "auth != null && ((!data.exists() && newData.exists() && root.child('config/sharing/enabled').val() !== false && (auth.token.firebase.sign_in_provider !== 'anonymous' || root.child('config/sharing/anonymousEnabled').val() !== false) && !root.child('accountState/' + auth.uid).exists() && (!root.child('shared/v1/rate/' + auth.uid + '/at').exists() || root.child('shared/v1/rate/' + auth.uid + '/at').val() < now - 30000) && newData.parent().parent().child('rate/' + auth.uid + '/at').val() === now && newData.parent().parent().child('rate/' + auth.uid + '/id').val() === $id && newData.parent().parent().child('owners/' + $id).val() === auth.uid) || (data.exists() && !newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid))",
+            ".validate": "newData.hasChildren(['type','meta','payload','v','createdAt','listed']) && newData.child('createdAt').val() === now && newData.child('type').val().matches(/^(gradeScales|rubrics)$/) && newData.child('payload').isString() && newData.child('payload').val().length <= 200000 && newData.child('meta/country').val().matches(/^[A-Z]{2}$/) && newData.child('meta/name').isString() && newData.child('meta/name').val().length <= 120 && (!newData.child('meta/city').exists() || newData.child('meta/city').val().length <= 80) && !newData.child('curated').exists() && (auth.token.firebase.sign_in_provider !== 'anonymous' || newData.child('listed').val() === false)"
+          }
+        },
+        "index": {
+          "$type": {
+            ".read": "auth != null",
+            ".indexOn": [
+              "country"
+            ],
+            "$id": {
+              ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.parent().parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().parent().child('items/' + $id + '/type').val() === $type))",
+              ".validate": "newData.hasChildren(['country','name','createdAt']) && newData.child('country').val().matches(/^[A-Z]{2}$/) && newData.child('name').isString() && newData.child('name').val().length <= 120",
+              "$f": {
+                ".validate": "$f.matches(/^(country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)"
+              }
+            }
+          }
+        },
+        "pending": {
+          "$id": {
+            ".write": "auth != null && ((!newData.exists() && root.child('shared/v1/owners/' + $id).val() === auth.uid) || (!data.exists() && newData.parent().parent().child('owners/' + $id).val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id + '/type').val() === newData.child('type').val()))",
+            ".validate": "newData.hasChildren(['type','country','name','createdAt']) && newData.child('name').isString() && newData.child('name').val().length <= 120",
+            "$f": {
+              ".validate": "$f.matches(/^(type|country|name|city|subject|nameKey|cityKey|subjectKey|count|createdAt)$/) && (newData.isNumber() || newData.val().length <= 120)"
+            }
+          }
+        },
+        "owners": {
+          "$id": {
+            ".read": "auth != null && data.val() === auth.uid",
+            ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && !root.child('shared/v1/items/' + $id).exists() && newData.parent().parent().child('items/' + $id).exists()) || data.val() === auth.uid)",
+            ".validate": "newData.isString()"
+          }
+        },
+        "byOwner": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            "$id": {
+              ".write": "auth != null && ((!newData.exists() && auth.uid === $uid) || (newData.exists() && newData.parent().parent().parent().child('owners/' + $id).val() === $uid && (auth.uid === $uid || root.child('shared/v1/owners/' + $id).val() === auth.uid)))",
+              ".validate": "newData.hasChildren(['type','name']) && newData.child('name').val().length <= 120"
+            }
+          }
+        },
+        "rate": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.child('at').val() === now && newData.child('id').isString()"
+          }
+        },
+        "reports": {
+          "$id": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid && !data.exists()",
+              ".validate": "newData.child('reason').isString() && newData.child('reason').val().length <= 500"
+            }
+          }
+        }
+      }
+    }
+  }
+}
