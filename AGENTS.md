@@ -12,6 +12,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `core/` — domain, use cases, presentation contracts, shared UI.
 - `feature/` — one folder per feature, each split into `api` and `impl`.
 - `data/` — adapters: persistence, network, auth, diagnostics.
+- `firebase/` — Realtime Database security rules and their emulator tests (Node, not a Gradle module).
 - `tools/` — test-only JVM preview renderer.
 - `build-logic/` — convention plugins (targets and shared dependencies).
 - `scripts/` — render and publish PR previews; see `scripts/README.md`.
