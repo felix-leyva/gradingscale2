@@ -312,4 +312,19 @@ class UpsertGradeUIStateTest {
             assertFalse(state.isSaveNewButtonEnabled, "Expected SaveNew disabled for '$outOfRange'")
         }
     }
+
+    @Test
+    fun untouchedPrefill_countsAsTheStoredFraction() {
+        val third = Grade(namedGrade = "C", percentage = 1.0 / 3.0, nameOfScale = "Scale1", uuid = "9")
+        val state = UpsertGradeUIState(
+            name = "D",
+            percentage = third.percentageInputText(),
+            grade = third,
+            gradeScale = sampleScale.copy(grades = persistentListOf(sampleGrade, third)),
+            selectedGrade = third,
+        )
+        assertTrue(state.error.isEmpty())
+        assertTrue(state.isSaveButtonEnabled)
+        assertFalse(state.isSaveNewButtonEnabled, "a second grade must not get the same percentage")
+    }
 }
