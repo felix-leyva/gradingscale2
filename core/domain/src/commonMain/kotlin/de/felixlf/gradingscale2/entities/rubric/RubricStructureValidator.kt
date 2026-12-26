@@ -1,15 +1,15 @@
-package de.felixlf.gradingscale2.entities.daos.rubric
+package de.felixlf.gradingscale2.entities.rubric
 
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 
 /**
- * Persistence-level identity checks shared by the SQL and KStore backends so both reject the same rubrics.
+ * Identity checks shared by the SQL and KStore backends and by sync, so that all of them reject the same rubrics.
  *
  * Criterion and custom-level IDs become primary keys (and descriptor/grade references), so blank or
  * duplicated IDs would silently merge rows instead of failing like a constraint violation.
  */
-internal object RubricStructureValidator {
+object RubricStructureValidator {
     fun isValid(rubric: Rubric): Boolean =
         hasUniqueNonBlankIds(rubric.allCriteria.map { it.id }) && hasValidLevelIds(rubric)
 
