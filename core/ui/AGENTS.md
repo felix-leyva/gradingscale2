@@ -7,6 +7,7 @@ The design system and everything Compose that two or more features share, includ
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.
 - `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
 - `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
+- `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). Not placed in the app yet.
 - `uicomponents` (grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPercentText`, `gradedPointsText`, `fractionToPercentText`, `dialogScopedViewModel`, `onPreviewTab`.
 - `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
@@ -24,7 +25,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:presentation`, Material 3 (+ adaptive), Haze. No feature modules, keep it so.
-- Used by the six `:feature:*:impl` modules and `:composeApp`.
+- Used by the seven `:feature:*:impl` modules and `:composeApp`.
 
 ## Verify
 - `./gradlew :core:ui:jvmTest :core:ui:testAndroidHostTest` (`src/commonTest`; Compose UI and resource tests in `src/jvmTest`).

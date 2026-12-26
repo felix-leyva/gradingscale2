@@ -1,32 +1,39 @@
 # :feature:account:impl — signing in
 
 ## Purpose
-The logic of the account screens (#103): the sign-in window (email) and the state of the account button. No screens, Koin module or `:api` module yet.
+The account screens (#103): the sign-in window (email), the account button, rail item and "sign-in expired" notice.
 
 ## Public surface
-None yet: everything is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the four entries of `:feature:account:api`. Needs an `AccountService` and a `DispatcherProvider`. Everything else is `internal`.
 
 ## How it works
-Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/account/`. Both models are pure Kotlin and use only the `AccountService` port.
+Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. Both models are pure Kotlin and use only the `AccountService` port.
 - `SignInUIModelImpl`: the first step comes from the first session that is not `Restoring` (`SignInStart`); later session changes do not move the form. Steps are typed (`SignInStep`), errors too (`SignInError`); texts belong to the screens.
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
 - `SignInUIEvent.Finished` is sent at most once, when there is nothing left to sign in to.
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
+- `SignInWindow`: a dismiss hides it at once but calls `onDismiss` only when nothing is running, exactly once.
+- `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
+- Google and Apple buttons exist but the window passes an empty list until #102 / #105.
 - `AccountStatusUIModelImpl`: `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
 
 ## Depends on / used by
-- Depends on: `:core:domain`, `:core:presentation`.
-- Used by: nothing yet.
+- Depends on: `:feature:account:api`, `:core:domain`, `:core:presentation`, `:core:ui`.
+- Used by: nothing yet; `composeApp` adds it at #100.
 
 ## Verify
-`src/commonTest` (`FakeAccountService` records calls, its `gate` holds them).
+`src/commonTest` (UI models, Koin graph; `FakeAccountService` records calls, its `gate` holds them) and `src/jvmTest` (Compose UI tests: masking, busy, dismissal, button and notice semantics).
 ```bash
 ./gradlew :feature:account:impl:jvmTest :feature:account:impl:testAndroidHostTest
 ./gradlew :feature:account:impl:ktlintCheck :feature:account:impl:compileKotlinWasmJs  # ktlintCheck exits 0 with violations: read the output
+# Renders are opt-in (AccountPreviewRenderTest)
+PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests '*PreviewRenderTest' --rerun
 ```
 
 ## Gotchas and open work
+- The entries are not placed anywhere; the banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
+- Signed in and confirmed, the window closes at once: the account panel is #121.
 - Google and Apple sign-in are #102 and #105; linking providers is #104; the account panel and sign-out are #120/#121.
 - `SignedIn.survivesRestart = false` is not shown here: it belongs to the account panel (#121).
