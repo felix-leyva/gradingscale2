@@ -31,6 +31,7 @@ import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import de.felixlf.gradingscale2.features.list.components.DeleteGradeScaleDialog
 import de.felixlf.gradingscale2.features.list.components.GradeScaleListContent
 import de.felixlf.gradingscale2.features.list.components.GradeScaleListHeader
+import de.felixlf.gradingscale2.features.list.components.NoGradeScalesContent
 import de.felixlf.gradingscale2.features.list.exportdialog.ExportExamTableDialog
 import de.felixlf.gradingscale2.features.list.upsertgradedialog.EditGradeDialog
 import de.felixlf.gradingscale2.features.list.upsertgradedialog.InsertGradeDialog
@@ -114,7 +115,7 @@ internal fun GradeScaleListScreen(
 }
 
 @Composable
-private fun GradeScaleListScreen(
+internal fun GradeScaleListScreen(
     uiState: GradeScaleListUIState,
     modifier: Modifier = Modifier,
     onSelectGradeScale: (String) -> Unit = {},
@@ -141,6 +142,11 @@ private fun GradeScaleListScreen(
         },
         modifier = modifier.fillMaxSize(),
     ) { isListPaneVisible ->
+        if (uiState.hasNoGradeScales) {
+            NoGradeScalesContent(onAddGradeScale = { onOpenDialog(GradeScaleListDialogCommand.AddNewGradeScale) })
+            return@AdaptiveGradeScaleSelector
+        }
+
         val totalPointsInteractionSource = remember { MutableInteractionSource() }
         val isTotalPointsFocused by totalPointsInteractionSource.collectIsFocusedAsState()
         val totalPointsState = textFieldManager(

@@ -951,4 +951,41 @@ class CreateRubricUIModelTest {
             ),
         )
     }
+
+    /**
+     * A state saved before an update to #97 names a scale by its old id. That scale counts as deleted, and nothing written on
+     * its old grade ids may be stored under the new scale.
+     */
+    @Test
+    fun uiModel_restoredWithAnOldScaleId_neverSavesOldLevelKeysUnderTheNewScale() = runTest {
+        listOf(grundschule, null).forEach { knownScale ->
+            upserts.clear()
+            val current = grundschule.copy(
+                id = "builtin-0",
+                grades = grundschule.grades.mapIndexed { slot, grade -> grade.copy(uuid = "builtin-0-$slot") }.toPersistentList(),
+            )
+            storedScales.value = persistentListOf(kmk, current)
+            val written = WizardTestFixtures.writtenSession()
+            val sut = createSut(restored = WizardSnapshot(written.draft, WizardStep.Review, fixedScale = knownScale))
+
+            assertNull(sut.uiState.value.gradeScale)
+            assertEquals(WizardStep.Basics, sut.uiState.value.step)
+            sut.sendCommand(CreateRubricCommand.SaveDraft)
+            runCurrent()
+            assertTrue(upserts.isEmpty())
+
+            sut.sendCommand(CreateRubricCommand.SelectGradeScale(current.id))
+            sut.sendCommand(CreateRubricCommand.SaveDraft)
+            runCurrent()
+
+            val rubric = upserts.single().rubric
+            val storedKeys = rubric.descriptors.map { it.levelKey }.toSet()
+            assertEquals("builtin-0", rubric.gradeScaleId)
+            assertTrue(storedKeys.isNotEmpty())
+            assertEquals(emptySet(), storedKeys - current.grades.map { it.uuid }.toSet(), "known scale: ${knownScale?.id}")
+            WizardTestFixtures.leafIds.flatMap { leaf -> (1..6).map { "$leaf $it" } }.forEach { text ->
+                assertTrue(rubric.descriptors.any { text in it.text }, "lost: $text")
+            }
+        }
+    }
 }

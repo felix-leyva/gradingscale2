@@ -12,7 +12,11 @@ import kotlinx.collections.immutable.toImmutableList
 internal data class GradeScaleListUIState(
     val selectedGradeScale: GradeScale?,
     val gradeScalesNamesWithId: ImmutableList<GradeScaleNameWithId>,
+    /** The list of scales has not arrived yet, so an empty one says nothing. */
+    val isLoading: Boolean = false,
 ) {
+    /** Lasts until the teacher creates or imports a scale: deleted built-in scales do not come back. */
+    val hasNoGradeScales: Boolean = !isLoading && gradeScalesNamesWithId.isEmpty()
     val hasSelectedGradeScale: Boolean = selectedGradeScale != null
     val selectedGradeScaleId: String? = selectedGradeScale?.id
     val selectedGradeScaleName: String = selectedGradeScale?.gradeScaleName ?: ""

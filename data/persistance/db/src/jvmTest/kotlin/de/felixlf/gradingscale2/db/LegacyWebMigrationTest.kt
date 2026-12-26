@@ -7,6 +7,10 @@ import app.cash.sqldelight.db.SqlPreparedStatement
 import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.OldDatabase.storedScales
+import de.felixlf.gradingscale2.db.OldDatabase.value
+import de.felixlf.gradingscale2.db.ReleasedGradeScales.oldUuid
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
@@ -291,6 +295,106 @@ class LegacyWebMigrationTest {
             assertTrue(isEmpty())
             assertTrue(hasMarker())
         }
+    }
+
+    /** An empty list was written by a teacher who deleted every scale; no document at all means a new user. */
+    @Test
+    fun only_a_stored_scale_document_stops_the_built_in_scales() {
+        listOf(
+            null to false,
+            "" to false,
+            """{"gradeScales":[]}""" to true,
+            LegacyWebFixtures.gradeScales to true,
+        ).forEach { (scales, isCreated) ->
+            migrationTest {
+                assertTrue(migrate(LegacyWebText(scales, null, LegacyWebFixtures.rubrics)).isRight())
+
+                assertEquals(isCreated, scaleDao.areBuiltInGradeScalesCreated().getOrNull(), "scales=$scales")
+            }
+        }
+    }
+
+    /** What the web app stored for a teacher with the built-in scales; "3" was deleted. */
+    private val builtInText = LegacyWebText(
+        gradeScales = ReleasedGradeScales.old.filterNot { it.id == "3" }.joinToString(",", """{"gradeScales":[""", "]}") { scale ->
+            val grades = scale.grades.joinToString(",") {
+                """{"namedGrade":"${it.name}","percentage":${it.percentage},""" +
+                    """"idOfGradeScale":"${scale.id}","nameOfScale":"","uuid":"${it.uuid}"}"""
+            }
+            """{"id":"${scale.id}","gradeScaleName":"${scale.name}","totalPoints":10.0,"grades":[$grades]}"""
+        },
+        weightedGrades = null,
+        rubrics = """{"schemaVersion":2,"rubrics":[
+            {"id":"r1","name":"R","gradeScaleId":"0","criteria":[{"id":"c1","name":"C","weight":1.0}],
+              "descriptors":[{"rubricId":"r1","criterionId":"c1","levelKey":"${oldUuid(0, 2)}","text":"T"}]},
+            {"id":"r3","name":"R3","gradeScaleId":"3","criteria":[{"id":"c3","name":"C","weight":1.0}],
+              "deletedScaleLevels":[{"id":"${oldUuid(3, 0)}","name":"1","startPercent":0.0}]}],
+          "students":[{"id":"s1","name":"Ana"}],"classes":[{"id":"k1","name":"9b","studentIds":["s1"]}],
+          "evaluations":[{"id":"e1","rubricId":"r1","name":"E","classId":"k1","roster":[{"studentId":"s1"}]}],
+          "criterionGrades":[{"evaluationId":"e1","studentId":"s1","criterionId":"c1","levelKey":"${oldUuid(0, 5)}"}]}""",
+    )
+
+    private suspend fun Harness.assertHoldsTheFixedIds() {
+        assertEquals(
+            ReleasedGradeScales.shipped.filterNot { it.id == "builtin-3" },
+            driver.storedScales(),
+        )
+        val (mapped, deleted) = daos.rubricDao.getRubrics().first()
+        assertEquals("builtin-0", mapped.gradeScaleId)
+        assertEquals(listOf(Descriptor("r1", "c1", "builtin-0-2", "T")), mapped.descriptors)
+        assertEquals("3", deleted.gradeScaleId)
+        assertEquals(listOf(oldUuid(3, 0)), deleted.deletedScaleLevels.map { it.id })
+        assertEquals(listOf("builtin-0-5"), daos.gradeDao.getGradesForEvaluation("e1").first().map { it.levelKey })
+        assertEquals(0, daos.foreignKeyViolations())
+    }
+
+    /** On a database of the current schema version, where no migration runs by itself: a later one must not break this. */
+    @Test
+    fun built_in_scales_get_their_fixed_ids_in_the_copy() = migrationTest {
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(builtInText))
+
+        assertHoldsTheFixedIds()
+        assertTrue(driver.strings("SELECT name FROM sqlite_master WHERE name LIKE 'migration_%'").isEmpty())
+    }
+
+    @Test
+    fun a_failure_in_the_id_mapping_takes_the_rows_and_the_marker_with_it() = migrationTest {
+        driver.failOn = "UPDATE criterion_grade SET level_key"
+
+        assertEquals(LegacyMigrationError.WriteFailed("IllegalStateException").left(), migrate(builtInText))
+        assertTrue(isEmpty(), "counts=${rowCounts()}")
+        assertFalse(hasMarker())
+        assertEquals(false, scaleDao.areBuiltInGradeScalesCreated().getOrNull())
+
+        driver.failOn = null
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(builtInText))
+        assertHoldsTheFixedIds()
+    }
+
+    /** A web database of #96 whose first copy failed: schema 5, empty, no marker. */
+    @Test
+    fun an_upgraded_database_without_a_finished_copy_is_filled_or_stays_seedable() = runBlocking {
+        listOf(builtInText to true, LegacyWebText(null, null, null) to false).forEach { (text, isCreated) ->
+            OldDatabase.create(version = 5).use { driver ->
+                DatabaseSchemaInitializer(driver).initSchema()
+                val database = Database(driver)
+                val sut = LegacyWebMigration(driver, database, LegacyWebReader(RecordingDamagedDataReporter()), LegacyWebWriter(database))
+
+                assertEquals(LegacyMigrationOutcome.Copied(0).right(), sut.migrate { text })
+
+                assertEquals(if (isCreated) 9 else 0, driver.storedScales().size)
+                assertEquals(if (isCreated) "1" else "0", driver.value("SELECT COUNT(*) FROM built_in_scales_created"))
+            }
+        }
+    }
+
+    /** The flag is already set when other data stood in the database, and setting it again must not fail the copy. */
+    @Test
+    fun a_flag_that_is_already_set_does_not_stop_the_copy() = migrationTest {
+        driver.execute(null, "INSERT INTO built_in_scales_created (only_row) VALUES (1)", 0).await()
+
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(builtInText))
+        assertHoldsTheFixedIds()
     }
 
     @Test

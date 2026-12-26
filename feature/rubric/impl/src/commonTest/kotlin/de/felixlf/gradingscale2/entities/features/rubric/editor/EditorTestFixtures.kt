@@ -64,7 +64,7 @@ internal object EditorTestFixtures {
         rubric.copy(descriptors = descriptors.toPersistentList())
     }
 
-    /** What the app creates after all scales were deleted: the same scale and id, but new grade ids. */
+    /** What versions before #97 created after all scales were deleted: the same scale and id, but new grade ids. */
     fun GradeScale.withNewGradeIds(): GradeScale = copy(grades = grades.map { it.copy(uuid = "new-${it.uuid}") }.toPersistentList())
 
     fun session(rubric: Rubric = storedRubric()): EditRubricSession = EditRubricSession(draft = RubricDraft.fromRubric(rubric))

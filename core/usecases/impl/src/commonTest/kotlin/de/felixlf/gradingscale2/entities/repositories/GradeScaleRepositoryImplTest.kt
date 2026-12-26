@@ -57,6 +57,22 @@ class GradeScaleRepositoryImplTest {
     }
 
     @Test
+    fun built_in_scales_and_their_flag_pass_through() = runTest {
+        sut = GradeScaleRepositoryImpl(gradeScaleDao = dao, scope = backgroundScope)
+        dao.gradeScales.value = persistentListOf()
+        val scales = MockGradeScalesGenerator().gradeScales
+
+        assertEquals(Some(false), sut.areBuiltInGradeScalesCreated())
+        assertEquals(Some(Unit), sut.createBuiltInGradeScales(scales))
+        assertEquals(scales, dao.gradeScales.value)
+        assertEquals(Some(true), sut.areBuiltInGradeScalesCreated())
+
+        dao.success = false
+        assertEquals(None, sut.areBuiltInGradeScalesCreated())
+        assertEquals(None, sut.createBuiltInGradeScales(scales))
+    }
+
+    @Test
     fun getGradeScales_returns_a_list_and_then_emits_again_after_list_changes() = runTest {
         // Given
         sut = GradeScaleRepositoryImpl(gradeScaleDao = dao, scope = backgroundScope)
@@ -200,6 +216,10 @@ class GradeScaleRepositoryImplTest {
 
             override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
 
+            override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> = None
+
+            override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = None
+
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 
             override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = Some(Unit)
@@ -241,6 +261,10 @@ class GradeScaleRepositoryImplTest {
             }
 
             override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
+
+            override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> = None
+
+            override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 
@@ -287,6 +311,10 @@ class GradeScaleRepositoryImplTest {
                 .onCompletion { activeCollectors.update { it - 1 } }
 
             override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = None
+
+            override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> = None
+
+            override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 

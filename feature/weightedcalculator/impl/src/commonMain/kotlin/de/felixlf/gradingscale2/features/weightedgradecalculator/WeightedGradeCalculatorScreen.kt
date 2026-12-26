@@ -42,6 +42,7 @@ import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.Weight
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightedCalculatorCommand
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.features.weightedgradecalculator.components.EmptyWeightedGradesPlaceholder
+import de.felixlf.gradingscale2.features.weightedgradecalculator.components.NoGradeScalesPlaceholder
 import de.felixlf.gradingscale2.features.weightedgradecalculator.components.WeightedGradeItemCard
 import de.felixlf.gradingscale2.features.weightedgradecalculator.components.WeightedHeroSummaryCard
 import de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs.GradeEditDialog
@@ -94,6 +95,7 @@ internal fun WeightedGradeCalculatorScreen(
     Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
         when {
             uiState.isLoading -> LoadingContent()
+            uiState.hasNoGradeScales -> NoGradeScalesPlaceholder()
             else -> MainContent(
                 uiState = uiState,
                 onSendCommand = onSendCommand,
