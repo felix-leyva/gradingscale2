@@ -4,6 +4,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { redact, secret } from './redact.mjs';
+import { retry } from './retry.mjs';
 
 const LOCAL = ['127.0.0.1', 'localhost'];
 const NAME = /^[a-z0-9][a-z0-9-]*-s0-test$/;
@@ -22,7 +23,13 @@ function instanceOf(parsed, rehearse) {
   return name;
 }
 
-export function target({ url, project, rehearse = false, firebase = 'firebase' }) {
+/** A variable left from a rehearsal would send the real run's CLI calls somewhere else. */
+function realEnvironment() {
+  const kept = Object.entries(process.env).filter(([name]) => name !== 'FIREBASE_DATABASE_EMULATOR_HOST' && !/^FIREBASE_\w+_URL$/.test(name));
+  return Object.fromEntries(kept);
+}
+
+export function target({ url, project, rehearse = false, firebase = 'firebase', timeout = 180_000, delays }) {
   const parsed = new URL(url);
   const instance = instanceOf(parsed, rehearse);
   if (!instance || !NAME.test(instance)) throw new Error('Refusing: the instance name does not end in -s0-test');
@@ -40,19 +47,32 @@ export function target({ url, project, rehearse = false, firebase = 'firebase' }
     return address;
   }
 
-  /** Runs the CLI in a directory of its own, so its debug log never lands in the repository. */
-  async function cli(args, directory) {
-    const child = spawn(firebase, [...args, '--project', project, '--non-interactive'], { cwd: directory, stdio: ['ignore', 'pipe', 'pipe'] });
+  async function once(args, directory) {
+    // In a process group of its own, so a Ctrl-C does not kill the deploy the cleanup is making.
+    const child = spawn(firebase, [...args, '--project', project, '--non-interactive'], {
+      cwd: directory,
+      env: rehearse ? process.env : realEnvironment(),
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+    });
     let output = '';
     child.stdout.on('data', (chunk) => { output += chunk; });
     child.stderr.on('data', (chunk) => { output += chunk; });
-    const code = await new Promise((resolve, reject) => {
-      child.on('error', reject);
-      child.on('close', resolve);
-    });
-    if (code !== 0) throw new Error(redact(`firebase ${args[0]} failed (${code}): ${output.slice(-600)}`));
-    return output;
+    const timer = setTimeout(() => child.kill('SIGKILL'), timeout);
+    try {
+      const code = await new Promise((resolve, reject) => {
+        child.on('error', reject);
+        child.on('close', resolve);
+      });
+      if (code !== 0) throw new Error(redact(`firebase ${args[0]} failed (${code ?? 'killed after the time limit'}): ${output.slice(-600)}`));
+      return output;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  /** Runs the CLI in a directory of its own, so its debug log never lands in the repository. */
+  const cli = (args, directory) => retry(() => once(args, directory), { delays });
 
   async function inTemporaryDirectory(work) {
     const directory = await mkdtemp(join(tmpdir(), 's0-cli-'));

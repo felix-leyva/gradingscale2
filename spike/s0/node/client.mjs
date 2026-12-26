@@ -10,6 +10,7 @@ export function realClient({ database, sessions }) {
     const response = await fetch(database.rest(path, token ? { ...query, auth: token } : query), {
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(60_000),
     });
     const text = await response.text();
     let parsed = text;

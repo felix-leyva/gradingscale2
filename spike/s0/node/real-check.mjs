@@ -3,7 +3,11 @@
 //
 //   real-check.mjs --out <log> --agents desktop,web,android --android-serial emulator-NNNN \
 //                  --web-dist <dir> --jvm-libs <dir>
-//   real-check.mjs --cleanup                 after a killed run: closes, empties, deletes the users
+//   real-check.mjs --cleanup                 after a killed or failed run: closes, empties, deletes the users
+//   rehearse.sh <dir> --short-expiry ...     a rehearsal that also runs the lines behind the hour of waiting
+//
+// A real run refuses to start without all three listeners, and uses no user before each of them has
+// reached the instance: there are users for one run only.
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -16,8 +20,12 @@ import { startAgents } from './agents.mjs';
 import { USER_LIMIT, authApi, createUser, userStore } from './auth.mjs';
 import { cleanup, readMarker } from './cleanup.mjs';
 import { realClient } from './client.mjs';
+import { keepListening, reachInstance } from './listeners.mjs';
 import { headerChecks, observe, observeStream } from './observations.mjs';
+import { checkInputs } from './preflight.mjs';
+import { SHORT_MINUTE, checkShortExpiry, expireSoon, revokeSynthetically } from './rehearsal.mjs';
 import { describeError, log, logTo } from './redact.mjs';
+import { sleep } from './retry.mjs';
 import { seal } from './seal.mjs';
 import { sessions as userSessions } from './sessions.mjs';
 import { target } from './target.mjs';
@@ -25,7 +33,6 @@ import { timestampRun } from './timestamps.mjs';
 
 const ANONYMOUS_CLAUSE = "auth.token.firebase.sign_in_provider !== 'anonymous'";
 const ROLES = ['A', 'B', 'C'];
-const sleep = (millis) => new Promise((resolve) => setTimeout(resolve, millis));
 
 const { values: options } = parseArgs({
   options: {
@@ -37,9 +44,12 @@ const { values: options } = parseArgs({
     'web-dist': { type: 'string' },
     'jvm-libs': { type: 'string' },
     'google-services': { type: 'string' },
+    'short-expiry': { type: 'boolean', default: false },
   },
 });
 const rehearse = options.rehearse;
+const shortExpiry = options['short-expiry'];
+const minute = shortExpiry ? SHORT_MINUTE : 60_000;
 
 /** The file is not in git, so it is read where the user keeps it: in the main checkout, also from a worktree. */
 function googleServices() {
@@ -91,8 +101,8 @@ const brief = (results) => results.map(({ body, ...rest }) => ({ ...rest, body: 
 async function runCases(client, ruleset) {
   const contexts = new Map();
   for (const testCase of cases.filter((candidate) => candidate.real === ruleset)) {
-    for (const role of ROLES) await client.sessions.freshen(role);
     try {
+      for (const role of ROLES) await client.sessions.freshen(role);
       const result = await runCase(testCase, client);
       contexts.set(testCase.name, result.context);
       const problems = problemsOf(result);
@@ -113,20 +123,25 @@ async function phase(name, work) {
   }
 }
 
-function listenUrl(database, client, token) {
+/** The URL one platform listens on; the Android emulator reaches this computer's emulator by another name. */
+function urlFor(database, path, query = {}) {
   return (platform) => {
     const origin = rehearse && platform === 'android' ? database.origin.replace(/127\.0\.0\.1|localhost/, '10.0.2.2') : database.origin;
-    return database.rest(`/users/${client.uid('A')}/meta`, { auth: token }, origin).href;
+    return database.rest(path, query, origin).href;
   };
 }
 
 const platforms = options.agents.split(',').filter(Boolean);
+/** A listener that hangs on its way out must not keep the cleanup from running. */
+const STOP_LIMIT = 45_000;
 
 /** Set once the run may have changed something: every way out goes through it. */
 let closeRun = null;
 
-async function firstPut(agents, generations, label) {
-  const missing = await agents.waitForEach(platforms, (e) => e.what === 'put' && e.generation === generations[e.platform], 120_000);
+/** `orLater` also counts the `put` of a stream reopened after a drop, which has a newer generation. */
+async function firstPut(agents, generations, label, { orLater = false } = {}) {
+  const opened = ({ platform, generation }) => (orLater ? generation >= generations[platform] : generation === generations[platform]);
+  const missing = await agents.waitForEach(platforms, (e) => e.what === 'put' && opened(e), 120_000);
   record(`${label}: first put on ${platforms.join(', ')}`, missing.length === 0, { missing });
 }
 
@@ -135,7 +150,7 @@ async function expiredToken(client, t0, label) {
   const old = await observe(`${label}: GET with the expired token`, client.database.rest(path, { auth: t0.idToken }));
   const fresh = await observe(`${label}: the same GET with a refreshed token`, client.database.rest(path, { auth: client.token('A') }));
   await observeStream(`${label}: stream with the expired token`, client.database.rest(path, { auth: t0.idToken }), { Accept: 'text/event-stream' });
-  if (rehearse) record(`${label}: not measurable on the emulator, which accepts expired tokens`, true, { old: old.status, fresh: fresh.status });
+  if (rehearse && !shortExpiry) record(`${label}: not measurable on the emulator, which accepts expired tokens`, true, { old: old.status, fresh: fresh.status });
   else record(`${label}: refused while the refreshed token passes`, old.status === 401 && fresh.status === 200);
 }
 
@@ -158,6 +173,7 @@ async function deletedUser(client, auth) {
 }
 
 async function run() {
+  checkShortExpiry(options);
   const settings = await connection();
   const unsealed = target({ url: settings.url, project: settings.project, rehearse });
   const gate = seal();
@@ -171,6 +187,7 @@ async function run() {
 
   if (options.cleanup) return (await tidy()).length === 0;
 
+  await checkInputs({ rehearse, platforms, options });
   const rules = await committedRules();
   const stored = await store.read();
   if ((await readMarker(markerPath)) || Object.keys(stored.users).length) throw new Error('An earlier run left its state: run --cleanup first');
@@ -178,12 +195,16 @@ async function run() {
   if ((await database.get('/')) !== null) throw new Error('The instance is not empty: nothing is written and nothing is wiped');
 
   let agents = null;
+  let changed = false;
   let closing = null;
   const close = () => {
     closing ??= (async () => {
       await gate.close();
-      await agents?.stop().catch((error) => log('agents', { error: describeError(error) }));
-      return tidy();
+      if (agents) {
+        const stopped = agents.stop().catch((error) => log('agents', { error: describeError(error) }));
+        await Promise.race([stopped, sleep(STOP_LIMIT)]);
+      }
+      return changed ? tidy() : [];
     })();
     return closing;
   };
@@ -195,8 +216,16 @@ async function run() {
     });
   }
 
-  await writeFile(markerPath, JSON.stringify({ instance: database.instance, emptyAtStart: true, startedAt: new Date().toISOString() }));
   try {
+    if (platforms.length) {
+      log('phase', { name: 'every listener reaches the instance, before anything is changed' });
+      agents = await startAgents({ names: platforms, webDist: options['web-dist'], jvmLibs: options['jvm-libs'], androidSerial: options['android-serial'] });
+      await reachInstance(agents, platforms, urlFor(database, '/config/sync'));
+      record(`every listener reaches the instance: ${platforms.join(', ')}`, true);
+    }
+
+    changed = true;
+    await writeFile(markerPath, JSON.stringify({ instance: database.instance, emptyAtStart: true, startedAt: new Date().toISOString() }));
     await database.deploy(rules.unmodified);
     const sessions = userSessions(auth);
     for (const role of ROLES) sessions.set(role, await makeUser(auth, store, role));
@@ -209,10 +238,13 @@ async function run() {
     // An admin read that answered `null` for everything would make both emptiness checks worthless.
     if ((await database.get('/config/sync/pushEnabled')) !== true) throw new Error('The admin read does not see what was just written');
     const meta = `/users/${client.uid('A')}/meta`;
+    const listenWith = (token) => urlFor(database, meta, { auth: token });
 
     let anonymous;
     await phase('unmodified rules: anonymous refusals', async () => {
       anonymous = await runCases(client, 'unmodified');
+    });
+    await phase('401 bodies', async () => {
       await observe('401: no token', database.rest(meta));
       await observe('401: malformed token', database.rest(meta, { auth: 'not-a-token' }));
       await observe('401: valid token refused by a rule', database.rest(meta, { auth: client.token('A') }));
@@ -221,65 +253,74 @@ async function run() {
     });
 
     await database.deploy(rules.adapted);
-    await phase('adapted rules: protocol and sharing', async () => {
+    await phase('adapted: the identical anonymous requests', async () => {
       const twin = cases.find((testCase) => testCase.adaptedTwin);
       const results = await twin.adaptedTwin(client, anonymous.get(twin.name));
       record('adapted: the identical anonymous requests are accepted', results.every((r) => r.status === r.expected), { results: brief(results) });
-      await runCases(client, 'adapted');
-      const stale = await batch(client, 'A', [upsert(rowKey('classes'), { rev: 7 })]);
-      await observe('401: stale rev', database.rest(`/users/${client.uid('A')}`, { auth: client.token('A') }), { method: 'PATCH', body: stale });
-      await headerChecks(database.rest(meta, { auth: client.token('A') }));
     });
-
-    await phase('timestamps against commits', async () => {
-      const runs = [];
-      for (const number of [1, 2, 3]) runs.push(await timestampRun({ client, run: number, detect: rehearse && number === 1 }));
-      const passed = runs.every((r) => r.counts && r.missed === 0 && r.largestInversion < 5_000);
-      record('three counting runs, no row missed, largest inversion below 5 s', passed);
-      if (rehearse) record('the detector reports a row planted behind the cursor', runs[0].detectorReportedPlantedRow === true);
+    await phase('adapted rules: protocol and sharing', () => runCases(client, 'adapted'));
+    await phase('401: stale rev', async () => {
+      const user = `/users/${client.uid('A')}`;
+      const key = rowKey('classes');
+      const first = await client.send('PATCH', user, { token: client.token('A'), body: await batch(client, 'A', [upsert(key)]) });
+      const again = await batch(client, 'A', [upsert(key, { rev: 1 })]);
+      const stale = await observe('401: stale rev', database.rest(user, { auth: client.token('A') }), { method: 'PATCH', body: again });
+      record('a row is refused when its rev is written again', first.status === 200 && stale.status === 401);
     });
+    await phase('stream headers', () => headerChecks(database.rest(meta, { auth: client.token('A') })));
 
-    await phase('streams of desktop, web and Android', async () => {
-      if (!platforms.length) return;
-      agents = await startAgents({ names: platforms, webDist: options['web-dist'], jvmLibs: options['jvm-libs'], androidSerial: options['android-serial'] });
-      await firstPut(agents, agents.connect(listenUrl(database, client, t0.idToken)), 'token T0');
-      const dropped = {};
-      agents.onReport(async (report) => {
-        // Each listener gets one refreshed token as soon as the server revokes its T0 stream.
-        if (report.what === 'auth_revoked') {
-          try {
-            const user = await sessions.renew('A');
-            agents.connect(listenUrl(database, client, user.idToken), [report.platform]);
-          } catch (error) {
-            log('reconnect', { platform: report.platform, error: describeError(error) });
-          }
-          return;
-        }
-        // A stream the network dropped early is reopened with T0, or its revocation could not be seen.
-        const ended = (what) => agents.events.some((e) => e.platform === report.platform && e.generation === report.generation && e.what === what);
-        dropped[report.platform] ??= 0;
-        if (report.what === 'stream-over' && !ended('auth_revoked') && !ended('cancel') && Date.now() < t0.expiresAt && dropped[report.platform] < 5) {
-          dropped[report.platform] += 1;
-          log('reconnect', { platform: report.platform, reason: 'stream ended before the expiry', times: dropped[report.platform] });
-          agents.connect(listenUrl(database, client, t0.idToken), [report.platform]);
-        }
+    const runs = [];
+    for (const number of [1, 2, 3]) {
+      await phase(`timestamps against commits, run ${number}`, async () => {
+        runs.push(await timestampRun({ client, run: number, detect: rehearse && number === 1 }));
       });
-    });
+    }
+    record('three counting runs, no row missed, largest inversion below 5 s',
+      runs.length === 3 && runs.every((r) => r.counts && r.missed === 0 && r.largestInversion < 5_000));
+    if (rehearse) record('the detector reports a row planted behind the cursor', runs[0]?.detectorReportedPlantedRow === true);
 
-    if (!rehearse) {
-      await phase('expiry of T0', async () => {
-        await client.send('PATCH', meta, { token: client.token('A'), body: { lastWrite: NOW } });
-        log('waiting', { until: new Date(t0.expiresAt).toISOString() });
-        await sleep(Math.max(0, t0.expiresAt + 60_000 - Date.now()));
+    let reconnected = null;
+    if (agents) {
+      log('phase', { name: 'streams of desktop, web and Android' });
+      const generations = agents.connect(listenWith(t0.idToken));
+      reconnected = keepListening({
+        agents,
+        oldUrl: listenWith(t0.idToken),
+        expiresAt: t0.expiresAt,
+        freshStream: async () => {
+          const user = await sessions.renew('A');
+          return { urlFor: listenWith(user.idToken), expiresAt: user.expiresAt };
+        },
+      });
+      // A listener that misses it is a failed check: there is no second run to get the later measurements in.
+      await firstPut(agents, generations, 'token T0', { orLater: true });
+    }
+
+    if (!rehearse || shortExpiry) {
+      if (shortExpiry) expireSoon(t0);
+      // Each measurement on its own: a failure of one must not lose those after it.
+      await phase('expiry: ring the doorbell', async () => {
+        const { status } = await client.send('PATCH', meta, { token: client.token('A'), body: { lastWrite: NOW } });
+        record('the doorbell rings before the wait', status === 200, { status });
+      });
+      log('waiting', { until: new Date(t0.expiresAt).toISOString() });
+      await sleep(Math.max(0, t0.expiresAt + minute - Date.now()));
+      await phase('expiry + 1 min', async () => {
         await sessions.freshen('A');
         await expiredToken(client, t0, 'expiry + 1 min');
-        if (agents) {
-          const revoked = await agents.waitForEach(platforms, (e) => e.what === 'auth_revoked', 5 * 60_000);
-          record('auth_revoked arrives on every listener', revoked.length === 0, { missing: revoked });
-          const reconnected = await agents.waitForEach(platforms, (e) => e.what === 'put' && e.generation >= 2, 120_000);
-          record('reconnect with a refreshed token gets put', reconnected.length === 0, { missing: reconnected });
-        }
-        await sleep(Math.max(0, t0.expiresAt + 5 * 60_000 - Date.now()));
+      });
+      if (shortExpiry) await revokeSynthetically(agents, platforms);
+      await phase('auth_revoked', async () => {
+        const revoked = await agents.waitForEach(platforms, (e) => e.what === 'auth_revoked', 5 * 60_000);
+        record('auth_revoked arrives on every listener', revoked.length === 0, { missing: revoked });
+      });
+      await phase('reconnect', async () => {
+        // Long enough for every reopen of a stream that keeps dropping.
+        const missing = await agents.waitForEach(platforms, reconnected, 4 * 60_000);
+        record('reconnect with a refreshed token gets put', missing.length === 0, { missing });
+      });
+      await sleep(Math.max(0, t0.expiresAt + 5 * minute - Date.now()));
+      await phase('expiry + 5 min', async () => {
         await sessions.freshen('A');
         await expiredToken(client, t0, 'expiry + 5 min');
       });
@@ -292,7 +333,7 @@ async function run() {
     await phase('redeploy under open streams', async () => {
       if (agents) {
         const user = await sessions.renew('A');
-        await firstPut(agents, agents.connect(listenUrl(database, client, user.idToken)), 'new streams');
+        await firstPut(agents, agents.connect(listenWith(user.idToken)), 'new streams');
       }
       const from = Date.now();
       await database.deploy(rules.unmodified);

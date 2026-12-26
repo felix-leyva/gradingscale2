@@ -1,18 +1,23 @@
 // Anonymous users of the real check, counted before they exist and deleted with their own tokens only.
 import { chmod, readFile, rename, writeFile } from 'node:fs/promises';
 import { log, secret } from './redact.mjs';
+import { retry } from './retry.mjs';
 
 /** Six users were approved and #93 used one. */
 export const USER_LIMIT = 5;
 
-export function authApi({ apiKey, base }) {
+export function authApi({ apiKey, base, delays }) {
   const google = { accounts: 'https://identitytoolkit.googleapis.com', token: 'https://securetoken.googleapis.com' };
   if (base && !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) throw new Error('Refusing: a fake Auth server has to be local');
   secret(apiKey);
 
+  /** No answer, or a server error: worth asking again. A refusal is an answer. */
+  const again = (work) => retry(work, { delays, when: (error) => !error.status || error.status >= 500 });
+
   async function post(url, body, form) {
     const response = await fetch(`${url}?key=${apiKey}`, {
       method: 'POST',
+      signal: AbortSignal.timeout(30_000),
       headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
       body: form ? new URLSearchParams(body).toString() : JSON.stringify(body),
     });
@@ -34,11 +39,11 @@ export function authApi({ apiKey, base }) {
     },
     refresh: async (refreshToken) => {
       secret(refreshToken);
-      const made = await post(`${base ?? google.token}/v1/token`, { grant_type: 'refresh_token', refresh_token: refreshToken }, true);
+      const made = await again(() => post(`${base ?? google.token}/v1/token`, { grant_type: 'refresh_token', refresh_token: refreshToken }, true));
       return session({ idToken: made.id_token, refreshToken: made.refresh_token, uid: made.user_id, expiresIn: made.expires_in });
     },
     /** With the user's own ID token; never an admin command. */
-    remove: (idToken) => post(`${base ?? google.accounts}/v1/accounts:delete`, { idToken }),
+    remove: (idToken) => again(() => post(`${base ?? google.accounts}/v1/accounts:delete`, { idToken })),
   };
 }
 

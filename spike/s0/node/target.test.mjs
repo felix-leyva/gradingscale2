@@ -58,3 +58,33 @@ if (out >= 0) fs.writeFileSync(args[out + 1], 'null');
   assert.deepEqual(deploy.config, { database: [{ instance: 'demo-s0-test', rules: 'rules.json' }] });
   assert.deepEqual(deploy.args.slice(0, 3), ['deploy', '--only', 'database']);
 });
+
+/** A CLI stand-in from a script body; returns the path to spawn. */
+async function fakeCli(t, body) {
+  const directory = await mkdtemp(join(tmpdir(), 's0-fake-cli-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cli = join(directory, 'firebase');
+  await writeFile(cli, `#!/usr/bin/env node\nconst fs = require('node:fs');\nconst directory = ${JSON.stringify(directory)};\n${body}`);
+  await chmod(cli, 0o755);
+  return { cli, directory };
+}
+
+test('outside a rehearsal no emulator or endpoint variable reaches the CLI', async (t) => {
+  const { cli, directory } = await fakeCli(t, "fs.writeFileSync(directory + '/env', JSON.stringify(Object.keys(process.env)));");
+  const leftovers = { FIREBASE_DATABASE_EMULATOR_HOST: 'x', FIREBASE_REALTIME_URL: 'x', FIREBASE_TOKEN_URL: 'x', FIREBASE_TOKEN: 'kept' };
+  Object.assign(process.env, leftovers);
+  t.after(() => Object.keys(leftovers).forEach((name) => delete process.env[name]));
+  await target({ url: 'https://demo-s0-test.' + US, project: 'demo-project', firebase: cli }).set('/users', null);
+  const seen = JSON.parse(await readFile(join(directory, 'env'), 'utf8')).filter((name) => name.startsWith('FIREBASE'));
+  assert.deepEqual(seen, ['FIREBASE_TOKEN']);
+});
+
+test('a CLI call that fails is repeated, and one that hangs is killed', async (t) => {
+  const flaky = await fakeCli(t, "const f = directory + '/tries'; const n = fs.existsSync(f) ? +fs.readFileSync(f) : 0; fs.writeFileSync(f, String(n + 1)); process.exit(n < 2 ? 1 : 0);");
+  const url = 'https://demo-s0-test.' + US;
+  await target({ url, project: 'demo-project', firebase: flaky.cli, delays: [1] }).set('/users', null);
+  assert.equal(await readFile(join(flaky.directory, 'tries'), 'utf8'), '3');
+  const hanging = await fakeCli(t, 'setInterval(() => {}, 1000);');
+  const slow = target({ url, project: 'demo-project', firebase: hanging.cli, delays: [1], timeout: 300 });
+  await assert.rejects(() => slow.set('/users', null), /time limit/);
+});

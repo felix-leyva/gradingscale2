@@ -2,12 +2,25 @@
 // and what the CLI asks Google for before a data command or a deploy.
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { token } from '../../../firebase/test/support/emulator.mjs';
 
 const port = Number(process.env.S0_AUTH_PORT ?? 9199);
 const users = new Map();
 // `database:get` drops `?ns=` for a local URL; the lookup right before it says which instance was meant.
 let lookedUp = null;
+
+// To rehearse a failing deploy: `<state>/fail-deploys` holds how many of the next uploads to refuse.
+function mustFail() {
+  const file = `${process.env.S0_STATE_DIR}/fail-deploys`;
+  try {
+    const left = Number(readFileSync(file, 'utf8'));
+    if (left > 0) writeFileSync(file, String(left - 1));
+    return left > 0;
+  } catch {
+    return false;
+  }
+}
 
 const uidOf = (idToken) => JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString()).sub;
 
@@ -24,6 +37,10 @@ createServer(async (request, response) => {
   const rules = /^\/\?ns=([a-z0-9-]+)\/\.settings\/rules\.json(\?dryRun=true)?$/.exec(request.url);
   if (rules && request.method === 'PUT') {
     const [, name, dryRun = ''] = rules;
+    if (mustFail()) {
+      console.log(`rules refused on purpose for ${name}`);
+      return reply(500, { error: 'rehearsed failure' });
+    }
     const answer = await fetch(`http://127.0.0.1:9000/.settings/rules.json?ns=${name}${dryRun.replace('?', '&')}`, {
       method: 'PUT',
       headers: { Authorization: 'Bearer owner' },

@@ -2,7 +2,7 @@
 import { startFirefox } from './firefox.mjs';
 
 export async function bidiFirefox(prefs) {
-  const { firefox, stop } = await startFirefox(['--remote-debugging-port=0', 'about:blank'], prefs);
+  const { firefox, stop } = await startFirefox(['--remote-debugging-port=0', 'about:blank'], prefs, { stderr: 'pipe' });
   const endpoint = await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Firefox did not open its remote agent')), 60_000);
     firefox.stderr.on('data', (chunk) => {

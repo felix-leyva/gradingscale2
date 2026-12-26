@@ -3,7 +3,7 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { NOW, newId, rowKey, upsert } from '../../../firebase/test/support/sync.mjs';
-import { log } from './redact.mjs';
+import { describeError, log } from './redact.mjs';
 
 const OVERLAP = 10_000;
 const sleep = (millis) => new Promise((resolve) => setTimeout(resolve, millis));
@@ -32,11 +32,16 @@ function trickle(url, body, millis) {
       response.on('data', (chunk) => { text += chunk; });
       response.on('end', () => resolve({ start, end: Date.now(), status: response.statusCode, body: text.slice(0, 200) }));
     });
-    request.on('error', reject);
+    let timer = null;
+    request.on('error', (error) => {
+      clearInterval(timer);
+      reject(error);
+    });
+    request.setTimeout(60_000, () => request.destroy(new Error('the slow PATCH got no answer')));
     const pieces = 45;
     const size = Math.ceil(bytes.length / pieces);
     let piece = 0;
-    const timer = setInterval(() => {
+    timer = setInterval(() => {
       request.write(bytes.subarray(piece * size, (piece + 1) * size));
       piece += 1;
       if (piece === pieces) {
@@ -73,7 +78,18 @@ export async function timestampRun({ client, run, detect = false }) {
   await client.sessions.freshen('A');
   const user = `/users/${client.uid('A')}`;
   const token = client.token('A');
-  const read = async (path, query) => (await client.send('GET', `${user}/${path}`, { token, query })).body;
+  // A refusal would otherwise be read as a row called `error`.
+  const read = async (path, query) => {
+    const response = await client.send('GET', `${user}/${path}`, { token, query });
+    if (response.status !== 200) throw new Error(`Reading ${path.split('/')[0]} answered ${response.status}`);
+    return response.body;
+  };
+  // One lost request must not end the run: it is counted, and the loop goes on.
+  const errors = { write: 0, poll: 0, slow: 0 };
+  const failed = (kind, error) => {
+    errors[kind] += 1;
+    log(`${kind}-failed`, { error: describeError(error) });
+  };
 
   const baseline = new Set(Object.keys((await client.peek(`${user}/rows`)) ?? {}));
   const seen = new Map();
@@ -92,9 +108,10 @@ export async function timestampRun({ client, run, detect = false }) {
     cursor = Math.max(cursor, ...Object.values(rows).map((row) => row.updatedAt));
     polls.push({ at, cursor, fresh: fresh.length });
   };
+  const tryPoll = () => poll().catch((error) => failed('poll', error));
   const poller = (async () => {
     while (polling) {
-      await poll();
+      await tryPoll();
       await sleep(300);
     }
   })();
@@ -106,30 +123,44 @@ export async function timestampRun({ client, run, detect = false }) {
     for (let seq = 1; writing; seq += 1) {
       const key = rowKey('students');
       const start = Date.now();
-      const response = await client.send('PATCH', user, { token, body: deviceBatch(device, seq, key, 'fast') });
-      writes.push({ key, start, end: Date.now(), status: response.status });
+      let status = 0;
+      try {
+        ({ status } = await client.send('PATCH', user, { token, body: deviceBatch(device, seq, key, 'fast') }));
+      } catch (error) {
+        failed('write', error);
+      }
+      writes.push({ key, start, end: Date.now(), status });
       await sleep(200);
     }
   };
   const writers = [1, 2, 3].map(writer);
-  await sleep(5_000);
-
   const slowKey = rowKey('students', `slow${run}-${newId('r')}`);
-  const slow = await trickle(client.database.rest(user, { auth: token }), deviceBatch(`slow${run}-${newId('d')}`, 1, slowKey, 'x'.repeat(200_000)), 22_000);
-  await sleep(5_000);
-  writing = false;
-  await Promise.all(writers);
-  await sleep(1_500);
-  polling = false;
-  await poller;
-  await poll();
+  let slow;
+  try {
+    await sleep(5_000);
+    const sent = Date.now();
+    slow = await trickle(client.database.rest(user, { auth: token }), deviceBatch(`slow${run}-${newId('d')}`, 1, slowKey, 'x'.repeat(200_000)), 22_000)
+      .catch((error) => {
+        failed('slow', error);
+        return { start: sent, end: Date.now(), status: 0 };
+      });
+    await sleep(5_000);
+  } finally {
+    // Whatever happened, no writer or poller outlives this run.
+    writing = false;
+    await Promise.all(writers);
+    await sleep(1_500);
+    polling = false;
+    await poller;
+  }
+  await tryPoll();
 
   let planted = null;
   if (detect) {
     // The poller has to report a row that appears behind its cursor, or "0 missed" means nothing.
     planted = rowKey('students', `backdated-${newId('r')}`);
     await client.seed(`${user}/rows/${planted}`, { c: 'students', s: 1, rev: 1, updatedAt: cursor - 60_000, by: 'seed' });
-    await poll();
+    await tryPoll();
   }
   await bell.stop();
 
@@ -159,6 +190,7 @@ export async function timestampRun({ client, run, detect = false }) {
       stampBeforeSendEnd: slowStamp === undefined ? null : Math.round(slow.end + offset - slowStamp),
     },
     clockOffset: Math.round(offset),
+    errors,
     fastWrites: writes.length,
     fastRefused: writes.filter((w) => w.status !== 200).length,
     fastStampMinusStart: fast.length ? [Math.round(Math.min(...fast.map((w) => final[w.key].updatedAt - offset - w.start))), Math.round(Math.max(...fast.map((w) => final[w.key].updatedAt - offset - w.start)))] : null,

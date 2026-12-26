@@ -102,4 +102,20 @@ export const ownership = [
       return [acceptance('publish under the id', await share(client, 'A', publication(client, 'A', { id })))];
     },
   },
+  {
+    group: 'ownership',
+    name: 'the old owner cannot delete the new owner\'s list entry at a hand-over',
+    real: 'adapted',
+    arrange: async (client) => {
+      const id = await published(client, 'A');
+      return {
+        id,
+        handOver: { [`owners/${id}`]: client.uid('B'), [`byOwner/${client.uid('A')}/${id}`]: null },
+      };
+    },
+    refused: async (client, { id, handOver }) => [
+      refusal('with a delete of the new owner\'s entry', await share(client, 'A', { ...handOver, [`byOwner/${client.uid('B')}/${id}`]: null })),
+    ],
+    control: async (client, { handOver }) => [acceptance('the hand-over alone', await share(client, 'A', handOver))],
+  },
 ];

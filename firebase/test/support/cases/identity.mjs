@@ -17,6 +17,11 @@ export const identity = [
     group: 'identity',
     name: 'the first epoch is 1',
     real: 'adapted',
+    // With an epoch already there, `epoch 2` would be refused for its ack and the rule never asked.
+    arrange: async (client) => {
+      const epoch = await client.peek(`${userPath(client, 'A')}/meta/epoch`);
+      if (epoch !== null && epoch !== undefined) throw new Error('This case needs a tree without an epoch');
+    },
     refused: async (client) => [
       refusal('epoch 2', await push(client, 'A', await batch(client, 'A', [upsert(rowKey('classes'))], { epoch: 2 }))),
     ],
@@ -110,24 +115,25 @@ export const identity = [
     group: 'identity',
     name: 'an anonymous user has no access to /users',
     real: 'unmodified',
-    arrange: async (client) => ({ body: await batch(client, 'A', [upsert(rowKey('classes'))]) }),
+    // Not as A: the accepted twin writes an epoch, and `the first epoch is 1` needs A's tree without one.
+    arrange: async (client) => ({ body: await batch(client, 'B', [upsert(rowKey('classes'))]) }),
     refused: async (client, { body }) => [
-      refusal('anonymous read', await read(client, 'A', 'A', 'anonymous')),
-      refusal('anonymous write', await push(client, 'A', body, 'anonymous')),
-      refusal('anonymous doorbell', await push(client, 'A', { 'meta/lastWrite': NOW }, 'anonymous')),
-      refusal('anonymous epoch', await push(client, 'A', { 'meta/epoch': 1 }, 'anonymous')),
-      refusal('anonymous ack', await push(client, 'A', ack(), 'anonymous')),
+      refusal('anonymous read', await read(client, 'B', 'B', 'anonymous')),
+      refusal('anonymous write', await push(client, 'B', body, 'anonymous')),
+      refusal('anonymous doorbell', await push(client, 'B', { 'meta/lastWrite': NOW }, 'anonymous')),
+      refusal('anonymous epoch', await push(client, 'B', { 'meta/epoch': 1 }, 'anonymous')),
+      refusal('anonymous ack', await push(client, 'B', ack(), 'anonymous')),
     ],
     control: async (client, { body }) => [
-      acceptance('the same anonymous token on /config/sync', await client.send('GET', '/config/sync', { token: client.token('A', 'anonymous') })),
+      acceptance('the same anonymous token on /config/sync', await client.send('GET', '/config/sync', { token: client.token('B', 'anonymous') })),
       ...(client.signedInAvailable
-        ? [acceptance('the same write signed in', await push(client, 'A', body, 'signed'))]
+        ? [acceptance('the same write signed in', await push(client, 'B', body, 'signed'))]
         : []),
     ],
     /** The identical requests once the rules treat the user as signed in (real server only). */
     adaptedTwin: async (client, { body }) => [
-      acceptance('anonymous read under adapted rules', await read(client, 'A', 'A', 'anonymous')),
-      acceptance('the identical write under adapted rules', await push(client, 'A', body, 'anonymous')),
+      acceptance('anonymous read under adapted rules', await read(client, 'B', 'B', 'anonymous')),
+      acceptance('the identical write under adapted rules', await push(client, 'B', body, 'anonymous')),
     ],
   },
 ];

@@ -42,4 +42,4 @@ if ! listening 9199; then
   await 9199
 fi
 
-node "$here/real-check.mjs" --rehearse "$@"
+node "$here/real-check.mjs" --rehearse --out "$state/run.log" "$@"

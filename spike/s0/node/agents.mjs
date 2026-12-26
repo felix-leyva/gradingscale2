@@ -5,16 +5,18 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { startFirefox } from './firefox.mjs';
-import { log, redact } from './redact.mjs';
+import { PACKAGE } from './preflight.mjs';
+import { endProcess } from './process.mjs';
+import { describeError, log, redact } from './redact.mjs';
+import { sleep } from './retry.mjs';
 
-const PACKAGE = 'de.felixlf.gradingscale2.spike.s0';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
-const sleep = (millis) => new Promise((resolve) => setTimeout(resolve, millis));
 
 export async function startAgents({ names, webDist, jvmLibs, androidSerial }) {
   const state = Object.fromEntries(names.map((name) => [name, { generation: 0, url: null }]));
   const events = [];
   const listeners = new Set();
+  const polled = new Set();
   let stopping = false;
 
   const server = createServer(async (request, response) => {
@@ -22,7 +24,9 @@ export async function startAgents({ names, webDist, jvmLibs, androidSerial }) {
     let body = '';
     for await (const chunk of request) body += chunk;
     if (url.pathname === '/next') {
-      const next = state[url.searchParams.get('platform')] ?? {};
+      const platform = url.searchParams.get('platform');
+      polled.add(platform);
+      const next = state[platform] ?? {};
       response.writeHead(200, { 'Content-Type': 'application/json' });
       return response.end(JSON.stringify({ ...next, stop: stopping }));
     }
@@ -48,15 +52,12 @@ export async function startAgents({ names, webDist, jvmLibs, androidSerial }) {
   const port = server.address().port;
   const stops = [];
 
-  const exited = (child) => new Promise((resolve) => (child.exitCode === null ? child.once('exit', resolve) : resolve()));
-  const adb = (...args) => spawn('adb', ['-s', androidSerial, ...args], { stdio: 'ignore' });
+  const adb = (...args) => spawn('adb', ['-s', androidSerial, ...args], { stdio: 'ignore' }).on('error', () => {});
 
   if (names.includes('desktop')) {
     const child = spawn('java', ['-cp', `${jvmLibs}/*`, `${PACKAGE}.AgentMainKt`, `http://127.0.0.1:${port}`], { stdio: 'ignore' });
-    stops.push(async () => {
-      await Promise.race([exited(child), sleep(15_000)]);
-      child.kill();
-    });
+    child.on('error', (error) => log('agents', { platform: 'desktop', error: describeError(error) }));
+    stops.push(() => endProcess(child, { patience: 15_000 }));
   }
   if (names.includes('web')) {
     const { stop } = await startFirefox([`http://127.0.0.1:${port}/?mode=agent`]);
@@ -68,19 +69,27 @@ export async function startAgents({ names, webDist, jvmLibs, androidSerial }) {
     const child = adb('shell', 'am', 'instrument', '-w', '-e', 'class', `${PACKAGE}.AgentDeviceTest`,
       '-e', 's0Control', `http://10.0.2.2:${port}`, `${PACKAGE}.test/androidx.test.runner.AndroidJUnitRunner`);
     stops.push(async () => {
-      await Promise.race([exited(child), sleep(15_000)]);
-      await exited(adb('shell', 'am', 'force-stop', `${PACKAGE}.test`));
+      await endProcess(child, { patience: 15_000 });
+      await endProcess(adb('shell', 'am', 'force-stop', `${PACKAGE}.test`), { patience: 10_000 });
     });
   }
 
   return {
     events,
+    port,
     /** Tells the listeners to drop their stream and open `urlFor(platform)`; returns the generations. */
     connect(urlFor, platforms = names) {
       for (const name of platforms) state[name] = { generation: state[name].generation + 1, url: urlFor(name) };
       return Object.fromEntries(platforms.map((name) => [name, state[name].generation]));
     },
+    current: (platform) => state[platform].generation,
     onReport: (listener) => listeners.add(listener),
+    /** Resolves with the platforms that never asked for an instruction (empty: all are running). */
+    async waitForPolls(platforms, millis) {
+      const silent = () => platforms.filter((name) => !polled.has(name));
+      for (const end = Date.now() + millis; silent().length && Date.now() < end; ) await sleep(500);
+      return silent();
+    },
     /** Resolves with the platforms still missing a matching report when the time is up (empty: all reported). */
     async waitForEach(platforms, matches, millis) {
       const missing = () => platforms.filter((name) => !events.some((e) => e.platform === name && matches(e)));
@@ -89,7 +98,8 @@ export async function startAgents({ names, webDist, jvmLibs, androidSerial }) {
     },
     async stop() {
       stopping = true;
-      for (const stop of stops) await stop();
+      const results = await Promise.allSettled(stops.map((stop) => stop()));
+      for (const failed of results.filter((result) => result.status === 'rejected')) log('agents', { error: describeError(failed.reason) });
       server.closeAllConnections();
       server.close();
     },

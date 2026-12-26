@@ -30,7 +30,14 @@ export function logTo(path) {
 export function log(kind, detail = {}) {
   const line = redact(JSON.stringify({ at: new Date().toISOString(), kind, ...detail }));
   console.log(line);
-  if (file) appendFileSync(file, `${line}\n`);
+  if (!file) return;
+  try {
+    appendFileSync(file, `${line}\n`);
+  } catch (error) {
+    // A full disk must not end the run; the line is on the console already.
+    console.error(`log file not written: ${error.code}`);
+    file = null;
+  }
 }
 
 /** Message and cause chain of an error, without the objects that carry URLs. */
