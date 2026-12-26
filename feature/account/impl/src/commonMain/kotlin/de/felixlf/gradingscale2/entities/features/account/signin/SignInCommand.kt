@@ -1,0 +1,26 @@
+package de.felixlf.gradingscale2.entities.features.account.signin
+
+/** The password travels in the command and is never stored; its commands are not data classes so it cannot be printed. */
+internal sealed interface SignInCommand {
+    data object ContinueWithEmail : SignInCommand
+
+    data object ShowSignIn : SignInCommand
+
+    data object ShowCreateAccount : SignInCommand
+
+    data object ShowForgotPassword : SignInCommand
+
+    data class SetEmail(val email: String) : SignInCommand
+
+    class SubmitSignIn(val password: String) : SignInCommand
+
+    class SubmitCreateAccount(val password: String) : SignInCommand
+
+    data object SubmitPasswordReset : SignInCommand
+
+    data object ConfirmLinkOpened : SignInCommand
+
+    data object ResendConfirmation : SignInCommand
+
+    data object UseAnotherAddress : SignInCommand
+}
