@@ -88,7 +88,7 @@ class AllStudentsUIModelTest {
             studentActions = StudentActions(
                 removeClassMember = { classId, studentId ->
                     removals += classId to studentId
-                    Some(RemovedClassMember(classId, mia))
+                    RemovedClassMember(classId, mia).right()
                 },
                 restoreClassMember = { Some(Unit) },
                 addClassMembers = { classId, ids, names ->

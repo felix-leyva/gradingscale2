@@ -15,10 +15,11 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `ClassUIModel` is reused across classes: `Load(id)` resets local state and bumps `visit`; async results check it. `ClassPane` shows Loading until the state's id matches.
 - Matching and parsing of names are domain code (`StudentNameMatcher`, `StudentNameParser` in `/core/domain`), so preview, hint and write agree.
 - A student's evaluation row shows "1 grade can't be read" in the error colour for `StudentGradingStatus.Unreadable`.
+- A failed removal from a class (`RemoveClassMemberError.Failed`) shows `saveFailed`; `NotMember` stays silent.
 - Delete class only while no evaluation uses it. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.
-- Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes.
+- Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes. On the phone, the open student sheet hides the screen's host: `AllStudentsScreen` then omits it and `StudentWindows` draws one over the student in the sheet (none over the delete confirmation, whose buttons it would cover).
 
 ## Depends on / used by
 - Depends on: `:feature:classes:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`, Material3 adaptive, navigationevent-compose.

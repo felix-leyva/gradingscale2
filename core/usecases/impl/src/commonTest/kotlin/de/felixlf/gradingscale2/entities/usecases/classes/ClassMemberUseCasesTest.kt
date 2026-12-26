@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.entities.usecases.classes
 
 import arrow.core.None
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricSnapshot
@@ -21,6 +23,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -49,6 +52,9 @@ class ClassMemberUseCasesTest {
             grades = persistentListOf(grade("e1", lena)),
         )
     }
+
+    private val notMember = RemoveClassMemberError.NotMember.left()
+    private val failed = RemoveClassMemberError.Failed.left()
 
     private fun TestScope.seeded() = ClassesTestHarness(this).apply { seed() }
 
@@ -147,11 +153,58 @@ class ClassMemberUseCasesTest {
     fun remove_non_member_and_restore_existing_member_write_nothing() = runTest {
         val harness = seeded()
 
-        assertEquals(None, harness.removeMember(nineB.id, zoe.id))
-        assertEquals(None, harness.removeMember(nineB.id, "ghost"))
-        assertEquals(None, harness.removeMember("missing", lena.id))
+        assertEquals(notMember, harness.removeMember(nineB.id, zoe.id))
+        assertEquals(notMember, harness.removeMember(nineB.id, "ghost"))
+        assertEquals(notMember, harness.removeMember("missing", lena.id))
         assertEquals(Some(Unit), harness.restoreMember(RemovedClassMember(nineB.id, anna)))
 
+        assertTrue(harness.state.writes.isEmpty())
+    }
+
+    @Test
+    fun remove_member_whose_student_is_not_stored_is_NotMember() = runTest {
+        val harness = seeded()
+        harness.state.snapshot.update { it.copy(students = persistentListOf(zoe, anna)) }
+
+        assertEquals(notMember, harness.removeMember(nineB.id, lena.id))
+
+        assertTrue(harness.state.writes.isEmpty())
+    }
+
+    @Test
+    fun remove_member_removed_meanwhile_is_NotMember_and_written_once() = runTest {
+        val harness = seeded()
+        harness.classDao.holdNextWrite()
+
+        val first = async { harness.removeMember(nineB.id, lena.id) }
+        val second = async { harness.removeMember(nineB.id, lena.id) }
+        runCurrent()
+        harness.classDao.release()
+
+        assertEquals(RemovedClassMember(nineB.id, lena).right(), first.await())
+        assertEquals(notMember, second.await())
+        assertEquals(listOf("anna"), harness.memberIds(nineB.id))
+        assertEquals(listOf("upsertClass"), harness.state.writes)
+    }
+
+    @Test
+    fun remove_member_refused_write_is_Failed() = runTest {
+        val harness = seeded()
+        harness.state.shouldFail = true
+
+        assertEquals(failed, harness.removeMember(nineB.id, lena.id))
+
+        assertEquals(listOf("lena", "anna"), harness.memberIds(nineB.id))
+    }
+
+    @Test
+    fun remove_member_class_read_that_never_answers_is_Failed() = runTest {
+        val harness = seeded()
+        harness.classDao.readsHang = true
+
+        assertEquals(failed, harness.removeMember(nineB.id, lena.id))
+
+        assertEquals(listOf("lena", "anna"), harness.memberIds(nineB.id))
         assertTrue(harness.state.writes.isEmpty())
     }
 
@@ -167,7 +220,7 @@ class ClassMemberUseCasesTest {
     }
 
     @Test
-    fun remove_member_student_read_that_never_answers_is_None_after_the_cap() = runTest {
+    fun remove_member_student_read_that_never_answers_is_Failed_after_the_cap() = runTest {
         val harness = ClassesTestHarness(
             this,
             wrapStudents = { real ->
@@ -184,7 +237,7 @@ class ClassMemberUseCasesTest {
         advanceTimeBy(2)
         runCurrent()
 
-        assertEquals(None, result.await())
+        assertEquals(failed, result.await())
         assertEquals(listOf("lena", "anna"), harness.memberIds(nineB.id))
         assertTrue(harness.state.writes.isEmpty())
     }

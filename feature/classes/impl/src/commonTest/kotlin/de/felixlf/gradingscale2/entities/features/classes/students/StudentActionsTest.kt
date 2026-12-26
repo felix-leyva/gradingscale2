@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.texts
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
 import de.felixlf.gradingscale2.entities.usecases.classes.DeleteStudentError
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
@@ -30,7 +31,7 @@ class StudentActionsTest {
     private val undoneAdds = mutableListOf<AddedClassMembers>()
     private val deletes = mutableListOf<Pair<String, Int>>()
     private val restoredStudents = mutableListOf<DeletedStudent>()
-    private var removeResult: Option<RemovedClassMember> = Some(RemovedClassMember("9b", lena))
+    private var removeResult: Either<RemoveClassMemberError, RemovedClassMember> = RemovedClassMember("9b", lena).right()
     private var addResult: Option<AddedClassMembers> = Some(AddedClassMembers("club", persistentListOf("lena"), persistentListOf()))
     private var deleteResult: Either<DeleteStudentError, DeletedStudent> = deleted.right()
     private var undoResult: Option<Unit> = Some(Unit)
@@ -75,9 +76,17 @@ class StudentActionsTest {
 
     @Test
     fun chips_remove_alreadyGone_nothing() = runTest {
-        removeResult = None
+        removeResult = RemoveClassMemberError.NotMember.left()
         sut.removeFromClass("lena", "Lena Hoffmann", "9b", "9b")
         assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun chips_remove_failed_saveFailedWithoutUndo() = runTest {
+        removeResult = RemoveClassMemberError.Failed.left()
+        sut.removeFromClass("lena", "Lena Hoffmann", "9b", "9b")
+        assertEquals(listOf("saveFailed"), snackbars.texts)
+        assertNull(snackbars.single().onUndo)
     }
 
     @Test
