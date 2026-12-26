@@ -40,6 +40,15 @@ class SyncGoldenFilesTest {
     }
 
     @Test
+    fun a_rubric_of_a_deleted_scale_reads_and_writes_as_it_is() {
+        val item = SyncItem.Rubric(SyncFixtures.rubricOfDeletedScale)
+        val (rowKey, row) = golden("rubrics-one-per-grade")
+
+        assertEquals(item.right(), SyncRowDecoder.decode(rowKey, row).getOrNull()?.content)
+        assertEquals(row - writeFields, SyncFixtures.encoded(item).fields.filterValues { it !is JsonNull })
+    }
+
+    @Test
     fun a_class_tombstone_still_names_the_class() {
         val (rowKey, row) = golden("classes-tombstone")
 

@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.sync
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -33,6 +34,24 @@ class ContentHashTest {
         assertNotEquals(canonical("""{"a":""}"""), canonical("""{"a":null}"""))
         assertNotEquals(canonical("""{"a":"true"}"""), canonical("""{"a":true}"""))
         assertNotEquals(canonical("""{"a":"x\",\"b\":\"y"}"""), canonical("""{"a":"x","b":"y"}"""))
+    }
+
+    /** UTF-8 turns a lone surrogate into `?` on the JVM and into U+FFFD on Wasm. */
+    @Test
+    fun keeps_lone_surrogates_apart_from_their_utf8_replacements() {
+        val names = listOf("a\uD83D", "a\uDE00", "a?", "a\uFFFD", "a\\ud83d", "a\uD83D\uDE00")
+
+        assertEquals(names.size, names.map { ContentHash.of(SyncFixtures.student.copy(name = it)) }.toSet().size)
+        assertEquals(""""a\ud83d"""", ContentHash.canonical(JsonPrimitive("a\uD83D")))
+        assertEquals("\"a\uD83D\uDE00\"", ContentHash.canonical(JsonPrimitive("a\uD83D\uDE00")))
+    }
+
+    /** The database can hold such a value, and it is compared before the row is encoded and refused. */
+    @Test
+    fun hashes_a_row_the_encoder_refuses() {
+        val items = listOf(Double.NaN, Double.POSITIVE_INFINITY, 1.0).map { SyncFixtures.gradeScale.copy(totalPoints = it) }
+
+        assertEquals(items.size, items.map(ContentHash::of).toSet().size)
     }
 
     /** Pinned: a change here makes every device send every row again once. */
