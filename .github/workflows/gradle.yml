@@ -35,14 +35,16 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    # Init scripts in this folder also reach build-logic and the Gradle run of dependency submission.
-    - name: Read Maven Central through its mirror
-      run: mkdir -p ~/.gradle/init.d && cp .github/gradle/central-mirror.init.gradle.kts ~/.gradle/init.d/
-
     # Configure Gradle for optimal use in GitHub Actions, including caching of downloaded dependencies.
     # See: https://github.com/gradle/actions/blob/main/setup-gradle/README.md
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+    # After Setup Gradle, so that nothing is in the Gradle home before the cache is restored.
+    # Not in the dependency-submission job: the graph would record the mirror as the origin of every
+    # Maven Central dependency.
+    - name: Read Maven Central through its mirror
+      run: mkdir -p ~/.gradle/init.d && cp .github/gradle/central-mirror.init.gradle.kts ~/.gradle/init.d/
 
     - name: Build with Gradle Wrapper
       # AGP 9 KMP modules expose unit tests as jvmTest/testAndroidHostTest; the plain "test"
@@ -73,10 +75,6 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-
-    # Init scripts in this folder also reach build-logic and the Gradle run of dependency submission.
-    - name: Read Maven Central through its mirror
-      run: mkdir -p ~/.gradle/init.d && cp .github/gradle/central-mirror.init.gradle.kts ~/.gradle/init.d/
 
     # Generates and submits a dependency graph, enabling Dependabot Alerts for all project dependencies.
     # See: https://github.com/gradle/actions/blob/main/dependency-submission/README.md
