@@ -33,6 +33,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 
 ## Verify
 CI (`.github/workflows/gradle.yml`): `./gradlew clean jvmTest testAndroidHostTest assembleDebug`.
+The CI `build` job reads Maven Central through Google's mirror (`.github/gradle/central-mirror.init.gradle.kts`, installed by the workflow; not in `dependency-submission`, whose graph would record the mirror as origin) because Central rate-limits shared addresses; where a Gradle run fails that way ("plugin not found"), pass it with `-I`.
 Also for DI or `commonMain` changes: `./gradlew :composeApp:compileKotlinJvm :composeApp:compileKotlinWasmJs`.
 
 ## Where rules and design live

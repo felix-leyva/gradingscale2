@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.performClick
 import arrow.core.None
+import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
@@ -19,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
@@ -59,7 +61,7 @@ class ClassesTabTest {
                 single { ShowTextSnackbarUseCase { _, _ -> } }
                 single { AddClassMembersUseCase { _, _, _ -> None } }
                 single { UndoAddClassMembersUseCase { None } }
-                single { RemoveClassMemberUseCase { _, _ -> None } }
+                single { RemoveClassMemberUseCase { _, _ -> RemoveClassMemberError.NotMember.left() } }
                 single { RestoreClassMemberUseCase { None } }
                 single { CreateClassUseCase { _, _ -> None } }
                 single { DeleteClassUseCase { error("not used") } }

@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentDetailsUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.GetStudentsUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
@@ -70,7 +71,7 @@ class ClassesFeatureModuleTest {
             single<SetClassArchivedUseCase> { SetClassArchivedUseCase { _, _ -> Some(Unit) } }
             single<AddClassMembersUseCase> { AddClassMembersUseCase { _, _, _ -> arrow.core.None } }
             single<UndoAddClassMembersUseCase> { UndoAddClassMembersUseCase { Some(Unit) } }
-            single<RemoveClassMemberUseCase> { RemoveClassMemberUseCase { _, _ -> arrow.core.None } }
+            single<RemoveClassMemberUseCase> { RemoveClassMemberUseCase { _, _ -> RemoveClassMemberError.NotMember.left() } }
             single<RestoreClassMemberUseCase> { RestoreClassMemberUseCase { Some(Unit) } }
             single<GetStudentDetailsUseCase> { GetStudentDetailsUseCase { flowOf(null) } }
             single<RenameStudentUseCase> { RenameStudentUseCase { _, _ -> Some(Unit) } }

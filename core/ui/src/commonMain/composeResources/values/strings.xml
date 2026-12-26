@@ -32,7 +32,7 @@
     <string name="gradescale_list_dialog_edit_cancel">Cancel</string>
     <string name="gradescale_list_dialog_edit_error_duplicated_name">A grade scale with the same name already exists. Please use a different name</string>
     <string name="gradescale_list_dialog_edit_error_invalid_name">Invalid name, please make sure the field is filled up</string>
-    <string name="gradescale_list_dialog_error_saving">An error occured while trying to save the grade scale</string>
+    <string name="gradescale_list_dialog_error_saving">An error occurred while trying to save the grade scale</string>
     <string name="add_grade">Add Grade</string>
     <string name="default_grade_name">new grade</string>
     <string name="import_filter_by_country">Filter by country</string>
@@ -67,6 +67,7 @@
     <string name="gradescale_list_dialog_delete_title">Delete Grade Scale?</string>
     <string name="gradescale_list_dialog_delete_message">Are you sure you want to delete this grade scale? This action cannot be undone.</string>
     <string name="gradescale_list_dialog_delete_confirm">Delete</string>
+    <string name="gradescale_list_delete_failed">Couldn't delete the grade scale. Try again.</string>
     <string name="gradescale_list_column_grade">Grade</string>
     <string name="gradescale_list_column_min_percentage">Min. %</string>
     <string name="gradescale_list_column_points_needed">Points Needed</string>

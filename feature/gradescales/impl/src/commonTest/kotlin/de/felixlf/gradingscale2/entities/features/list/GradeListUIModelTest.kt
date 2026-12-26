@@ -3,6 +3,8 @@ package de.felixlf.gradingscale2.entities.features.list
 import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Some
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
@@ -11,6 +13,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -21,6 +24,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +54,11 @@ class GradeListUIModelTest {
     private val scalesFlow = MutableStateFlow<List<GradeScale>>(listOf(scale1, scale2))
     private var lastSavedSelectedId: String? = null
     private var deletedScaleId: String? = null
+    private val snackbarMessages = mutableListOf<StringResource>()
+    private val showSnackbarUseCase = ShowSnackbarUseCase { message, _, _ ->
+        snackbarMessages += message
+        ShowSnackbarUseCase.SnackbarResult.Dismissed
+    }
 
     private lateinit var getAllGradeScalesUseCase: GetAllGradeScalesUseCase
     private lateinit var getGradeScaleByIdUseCase: GetGradeScaleByIdUseCase
@@ -62,6 +71,7 @@ class GradeListUIModelTest {
         scalesFlow.value = listOf(scale1, scale2)
         lastSavedSelectedId = null
         deletedScaleId = null
+        snackbarMessages.clear()
 
         getAllGradeScalesUseCase = GetAllGradeScalesUseCase {
             scalesFlow.map { it.toImmutableList() }
@@ -95,6 +105,7 @@ class GradeListUIModelTest {
             getGradeScaleByIdUseCase = getGradeScaleByIdUseCase,
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
+            showSnackbarUseCase = showSnackbarUseCase,
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
     }
@@ -240,6 +251,7 @@ class GradeListUIModelTest {
             assertEquals("scale-1", deletedScaleId)
             assertEquals("scale-2", afterDeleteState.selectedGradeScale?.id)
             assertEquals("scale-2", lastSavedSelectedId)
+            assertEquals(emptyList(), snackbarMessages)
 
             cancelAndIgnoreRemainingEvents()
         }
@@ -267,6 +279,7 @@ class GradeListUIModelTest {
             getGradeScaleByIdUseCase = countingScaleByIdUseCase,
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { "scale-1" },
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
+            showSnackbarUseCase = showSnackbarUseCase,
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 
@@ -309,6 +322,7 @@ class GradeListUIModelTest {
             getGradeScaleByIdUseCase = getGradeScaleByIdUseCase,
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { savedIdDeferred.await() },
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
+            showSnackbarUseCase = showSnackbarUseCase,
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 
@@ -346,7 +360,7 @@ class GradeListUIModelTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun failedDeleteGradeScaleLeavesSelectionAndSavedPreferenceUnchanged() = runTest {
+    fun failedDeleteGradeScaleIsReportedAndLeavesSelectionAndSavedPreferenceUnchanged() = runTest {
         deleteGradeScaleUseCase = DeleteGradeScaleUseCase { None }
         val sut = createSUT(initialSavedId = "scale-1")
 
@@ -361,6 +375,7 @@ class GradeListUIModelTest {
 
             assertEquals("scale-1", sut.uiState.value.selectedGradeScale?.id)
             assertEquals("scale-1", lastSavedSelectedId)
+            assertEquals(listOf(Res.string.gradescale_list_delete_failed), snackbarMessages)
             cancelAndIgnoreRemainingEvents()
         }
     }

@@ -1,8 +1,11 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
+import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.mia
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.sofia
 import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixtures.withClasses
@@ -13,6 +16,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.texts
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.QuickAddAction
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
+import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
@@ -29,7 +33,7 @@ class ClassMemberActionsTest {
     private val snackbars = mutableListOf<RecordedSnackbar>()
     private val removed = RemovedClassMember("9b", mia)
     private var addResult: Option<AddedClassMembers> = Some(AddedClassMembers("9b", persistentListOf("sofia"), persistentListOf()))
-    private var removeResult: Option<RemovedClassMember> = Some(removed)
+    private var removeResult: Either<RemoveClassMemberError, RemovedClassMember> = removed.right()
     private var restoreResult: Option<Unit> = Some(Unit)
 
     private val sut = ClassMemberActions(
@@ -102,10 +106,18 @@ class ClassMemberActionsTest {
     }
 
     @Test
-    fun remove_none_noSnackbar() = runTest {
-        removeResult = None
+    fun remove_notMember_noSnackbar() = runTest {
+        removeResult = RemoveClassMemberError.NotMember.left()
         sut.remove("9b", "9b", "mia", "Mia Koch", keepsGrades = true)
         assertTrue(snackbars.isEmpty())
+    }
+
+    @Test
+    fun remove_failed_saveFailedWithoutUndo() = runTest {
+        removeResult = RemoveClassMemberError.Failed.left()
+        sut.remove("9b", "9b", "mia", "Mia Koch", keepsGrades = true)
+        assertEquals(listOf("saveFailed"), snackbars.texts)
+        assertNull(snackbars.single().onUndo)
     }
 
     @Test
