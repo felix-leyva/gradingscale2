@@ -1,0 +1,18 @@
+# feature — screens, one folder per feature
+
+## Map
+- `calculator/` — tab: convert points, percentage and grade on one scale.
+- `gradescales/` — tab: create and edit grade scales and grades, copy an exam table.
+- `importer/` — tab: fetch remote scales and copy one into the local database.
+- `weightedcalculator/` — tab: weighted average graded on a scale.
+- `rubric/` — rubrics, evaluations and grading.
+- `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
+
+## Shared pattern
+- `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.
+- `impl` holds UIModels, UIState, commands, ViewModels, composables and one public Koin module; the rest is `internal`.
+- Features never depend on each other. `composeApp` connects them, for example by handing the classes windows to rubric screens.
+- `rubric` and `classes` build state with plain flows; the other four still use Molecule. New code uses plain flows.
+
+## Adding a feature
+Create `api` and `impl`, include them in `/settings.gradle.kts`, add them as dependencies and Koin modules in `composeApp`, add the Kover entries in `/build.gradle.kts`, and write their `AGENTS.md` files.

@@ -1,0 +1,40 @@
+# :feature:classes:impl — classes and students
+
+## Purpose
+The part Classes (#46): list of classes, one class with its members, all students, and the New class / Edit class / Add students (#47) windows.
+
+## Public surface
+- `classesFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:classes:api`. Everything else is `internal`.
+
+## How it works
+Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/classes/`, Compose and ViewModels in `features/classes/`, DI in `feature/classes/di/`.
+- Three UIModels, pure Kotlin (`combine` + `stateIn`, no Molecule): `ClassesUIModel` (list, desktop selection, create), `ClassUIModel` (one class, including Add students), `AllStudentsUIModel` (table, open student, delete). ViewModels delegate to them.
+- Each owns a main-immediate scope made by a `provide*UIModel` function in `ClassesFeatureModule.kt`.
+- Command handlers read `stored` and `local` flows, never `uiState` (it lags). Writes live in scope-free collaborators (`ClassMemberActions`, `ClassLifecycleActions`, `StudentActions`, `ClassCreator`) with their Undo snackbars.
+- Names save on every keystroke: `NameWriters` / `SerializedLatestWriter` write in order, keep the last value on cancel, and `NameDraft` stops late database echoes undoing typing.
+- `ClassUIModel` is reused across classes: `Load(id)` resets local state and bumps `visit`; async results check it. `ClassPane` shows Loading until the state's id matches.
+- Matching and parsing of names are domain code (`StudentNameMatcher`, `StudentNameParser` in `/core/domain`), so preview, hint and write agree.
+- Delete class only while no evaluation uses it. Delete student first asks with 0; grades turn it into a confirmation with their count.
+- Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
+- Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.
+- Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes.
+
+## Depends on / used by
+- Depends on: `:feature:classes:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`, Material3 adaptive, navigationevent-compose.
+- Used by: `:composeApp` only. The rubric feature reaches its windows through lambdas that `composeApp` passes in.
+
+## Verify
+`src/commonTest` (UIModels, builders, fakes in `ClassesTestFixtures`, Koin graph in `ClassesFeatureModuleTest`) and `src/jvmTest` (Compose UI tests: keyboard, insets, semantics, windows).
+```bash
+./gradlew :feature:classes:impl:jvmTest :feature:classes:impl:testAndroidHostTest
+./gradlew :feature:classes:impl:ktlintCheck :composeApp:jvmTest  # ktlintCheck exits 0 with violations: read the output
+# Renders are opt-in (*PreviewRenderTest); without the variable they render nothing
+PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:classes:impl:jvmTest --tests '*PreviewRenderTest' --rerun
+```
+
+## Gotchas and open work
+- Package roots differ by one letter: `feature/classes/di` (singular) vs `features/classes` (UI) vs `entities/features/classes` (logic).
+- A new UIModel constructor parameter must be added to its `provide*` function too.
+- Text fields own their text while typing (`rememberSyncedTextFieldState`; `PasteNamesField` is never written back). Do not push state back into them naively.
+- `NewClassWindow` calls exactly one of `onCreated` / `onDismiss`, waiting for a running create; keep that when changing events.
+- KDoc tags such as "OQ-6 A" mark design decisions of the ticket; do not reverse them silently.
