@@ -1,0 +1,40 @@
+# :core:ui — Theme, shared composables, strings and UI services
+
+## Purpose
+The design system and everything Compose that two or more features share, including all string resources.
+
+## Public surface
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.
+- `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
+- `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
+- `uicomponents` (grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
+- `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPercentText`, `fractionToPercentText`, `dialogScopedViewModel`, `onPreviewTab`.
+- `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
+- `coreUiModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/core/ui/di/CoreUiModule.kt`): `SnackbarHostState`, both snackbar use cases, `ResourceGradeScaleGenerator`.
+
+## How it works
+- `AdaptiveLayout` is Desktop only if content width ≥ 840 dp and window height ≥ 480 dp, so a phone on its side stays Phone. `AdaptiveModal` picks dialog or sheet from it.
+- Use `AppModalBottomSheet`, not the Material sheet: it handles insets, keyboard room and status bar icons.
+- Status bar icons are light in dark theme or while an editing title fills the bar.
+- Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator and grade scale screens.
+- A percentage shown beside a grade uses `gradedPercentText()` (epsilon, truncated); weights and shares round half up.
+- `ShowTextSnackbarUseCase` replaces the current snackbar, runs on an app scope so Undo survives a closed screen; call it on the main thread.
+- Shipped grade scales come from `src/commonMain/composeResources/files/grade_in_scale.json`: scale id = list index, grade uuids random.
+- Strings are in `src/commonMain/composeResources/values/strings.xml` (English only); `Res` is public, package `de.felixlf.gradingscale2.core.ui.resources`.
+
+## Depends on / used by
+- Depends on `:core:domain`, `:core:presentation`, Material 3 (+ adaptive), Haze. No feature modules, keep it so.
+- Used by the six `:feature:*:impl` modules and `:composeApp`.
+
+## Verify
+- `./gradlew :core:ui:jvmTest :core:ui:testAndroidHostTest` (`src/commonTest`; Compose UI and resource tests in `src/jvmTest`).
+- Some `jvmTest` tests render PNGs only when `PREVIEW_OUTPUT_DIR` is set.
+- `./gradlew :core:ui:ktlintCheck` (exits 0 even with violations: read the output).
+
+## Gotchas and open work
+- Compose resources cannot load in `commonTest`; hence the `UiTextResolver` seam and tests in `jvmTest`.
+- A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
+- `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
+- `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
+- `GradeScaleSelectionList` hardcodes "Grade Scales".
+- `/design-web/scripts/gen-tokens.mjs` still looks for `Color.kt` and `Type.kt` under `composeApp`, but they are in `src/commonMain/kotlin/de/felixlf/gradingscale2/theme/` here, so its token generation fails.

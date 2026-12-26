@@ -1,0 +1,25 @@
+# :feature:importer:api — entry point of the grade scale importer
+
+## Purpose
+The contract through which the app shell shows the grade scale import screen without seeing its implementation.
+
+## Public surface
+- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier: Modifier)`, the whole screen. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+
+## How it works
+- `:feature:importer:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.
+- The screen is a main tab: it has no route class or callbacks of its own, and the shell's scaffold passes the padding in `modifier`.
+
+## Depends on / used by
+- Depends on: no project modules. The `kmp-compose-feature-api` plugin adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.
+- Used by: `:feature:importer:impl` (implements it) and `:composeApp` (injects it through Koin and places it in navigation).
+
+## Verify
+No test source sets here. A signature change breaks `impl` and `composeApp`, so compile and test them too.
+```bash
+./gradlew :feature:importer:api:compileKotlinJvm :feature:importer:api:compileKotlinWasmJs :feature:importer:api:ktlintCheck  # exits 0 with violations: read the output
+./gradlew :feature:importer:impl:jvmTest :composeApp:jvmTest
+```
+
+## Gotchas and open work
+- UIState, commands and the UIModel are not here: they are `internal` in `impl`. This module holds only the entry, and it needs Compose for it.

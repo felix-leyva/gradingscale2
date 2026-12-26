@@ -1,0 +1,39 @@
+# GradingScale2 — root
+
+Kotlin Multiplatform app (Android, iOS, desktop JVM, web Wasm) for grade scales, grade calculators, rubrics, classes and evaluations. Data is stored on the device. `README.md` is for humans and lags behind the code; these `AGENTS.md` files are for agents.
+
+## Reading order
+Read this file, then every `AGENTS.md` on the path to the module you touch. A change that makes one of them wrong updates it in the same PR.
+
+## Map
+- `composeApp/` — app shell, navigation, Koin composition root; desktop, iOS and web entry points.
+- `androidApp/` — thin Android application over `composeApp`.
+- `iosApp/` — Xcode wrapper (not a Gradle module), described in `composeApp/AGENTS.md`.
+- `core/` — domain, use cases, presentation contracts, shared UI.
+- `feature/` — one folder per feature, each split into `api` and `impl`.
+- `data/` — adapters: persistence, network, auth, diagnostics.
+- `tools/` — test-only JVM preview renderer.
+- `build-logic/` — convention plugins (targets and shared dependencies).
+- `scripts/` — render and publish PR previews; see `scripts/README.md`.
+- `design-web/` — separate npm package with a web copy of the design system; see `design-web/README.md`.
+- `docker/` — web deployment; see `docker/DEPLOYMENT.md`.
+
+## Dependency direction
+- `composeApp` → `feature/*/{api,impl}`, `core/*`, `data/*`.
+- `feature/<x>/impl` → `feature/<x>/api`, `core/domain`, `core/usecases/api`, `core/presentation`, `core/ui`. Never another feature, `core/usecases/impl` or `data`.
+- `core/usecases/impl` and `data/*` → `core/domain` ports (`data/persistance/wasmjs-storage` depends on no project module).
+- `core/domain` depends on no project module.
+
+## Rules shared by all modules
+- The version catalog is `libs2` in module scripts and `libs` inside `build-logic`.
+- `./gradlew ... ktlintCheck` exits 0 even with violations: read the output.
+- `data/diagnostics` needs the environment variable `SENTRY_DSN` to configure (a dummy value works locally).
+- Wasm and iOS are not compiled by CI: check Wasm yourself when you touch shared code.
+
+## Verify
+CI (`.github/workflows/gradle.yml`): `./gradlew clean jvmTest testAndroidHostTest assembleDebug`.
+Also for DI or `commonMain` changes: `./gradlew :composeApp:compileKotlinJvm :composeApp:compileKotlinWasmJs`.
+
+## Where rules and design live
+- Coding rules, workflow and ticket logs: the `felix-leyva/harness` repository.
+- Accounts, sync and sharing design (epic #92): the `felix-leyva/gradingscale2design` repository, folder `sync/`.
