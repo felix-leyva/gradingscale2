@@ -9,6 +9,8 @@ data class AppPreferences(
     val gradingAutoAdvance: Boolean = true,
     /** Defaulted so files written before #23 decode to false (criteria in rows, the board's default). */
     val gradingAxesSwapped: Boolean = false,
+    /** null = nobody is signed in, also in files written before #101. */
+    val signedInAccount: StoredSignedInAccount? = null,
 ) {
     companion object {
         val default = AppPreferences(
