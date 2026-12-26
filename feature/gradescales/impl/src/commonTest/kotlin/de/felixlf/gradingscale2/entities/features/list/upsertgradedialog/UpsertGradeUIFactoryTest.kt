@@ -145,7 +145,7 @@ class UpsertGradeUIFactoryTest {
 
             assertEquals("g-1", loadedState.selectedGrade?.uuid)
             assertEquals("A", loadedState.name)
-            assertEquals("90.0", loadedState.percentage)
+            assertEquals("90", loadedState.percentage)
             assertEquals("scale-1", loadedState.gradeScale.id)
             assertTrue(loadedState.isSaveButtonEnabled)
 
@@ -396,6 +396,45 @@ class UpsertGradeUIFactoryTest {
 
             assertEquals("A+", sut.uiState.value.name)
             assertEquals("95", sut.uiState.value.percentage)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun prefill_showsThePercentageAsTyped() = runTest {
+        // Every value whose ×100 carries binary noise, plus decimals that must survive.
+        val typed = listOf("7", "14", "28", "29", "55", "56", "57", "58", "0", "100", "57.5", "57.125")
+        typed.forEach { text ->
+            gradeFlow.value = sampleGrade.copy(percentage = text.toDouble() / 100)
+            val sut = createSUT()
+            sut.uiState.test {
+                awaitItem()
+                sut.sendCommand(UpsertGradeUIEvent.SetGradeUUID("g-1"))
+                runCurrent()
+                assertEquals(text, expectMostRecentItem().percentage)
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun save_withUntouchedPercentage_keepsTheStoredFraction() = runTest {
+        val third = 1.0 / 3.0
+        gradeFlow.value = sampleGrade.copy(percentage = third)
+        val sut = createSUT()
+
+        sut.uiState.test {
+            awaitItem()
+            sut.sendCommand(UpsertGradeUIEvent.SetGradeUUID("g-1"))
+            runCurrent()
+            sut.sendCommand(UpsertGradeUIEvent.SetGradeName("A+"))
+            runCurrent()
+            sut.sendCommand(UpsertGradeUIEvent.Save)
+            runCurrent()
+
+            assertEquals(third, upsertedGrade?.percentage)
             cancelAndIgnoreRemainingEvents()
         }
     }
