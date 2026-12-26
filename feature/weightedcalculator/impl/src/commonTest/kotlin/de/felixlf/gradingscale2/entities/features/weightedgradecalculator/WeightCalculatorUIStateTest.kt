@@ -266,4 +266,19 @@ class WeightCalculatorUIStateTest {
         assertEquals("D", state.weightedGradeSummary?.totalGradeName)
         assertEquals("69.99 %", state.weightedGradeSummary?.weightedPercentage)
     }
+
+    @Test
+    fun `entry and total points never reach a threshold their grade has not`() {
+        // Arrange: 69.999 of 100 points is below grade C's 70.
+        val state = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+            selectedGradeScale = testGradeScale,
+            grades = persistentListOf(WeightedGrade(percentage = 0.69999, weight = 100.0, uuid = "UUID1")),
+            selectedGrade = null,
+        )
+
+        // Assert
+        assertEquals("69.99", state.weightedGrades.single().pointsText)
+        assertEquals("69.99", state.weightedGradeSummary?.earnedPoints)
+    }
 }
