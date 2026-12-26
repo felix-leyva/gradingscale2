@@ -223,4 +223,32 @@ class WeightCalculatorUIStateTest {
         assertEquals("A", state.weightedGrades[0].name) // 100% is A
         assertEquals("F", state.weightedGrades[1].name) // 0% defaults to F
     }
+
+    @Test
+    fun `an average and its entries exactly on a threshold get that grade`() {
+        // Arrange: three times 0.7 averages to 0.6999999999999998, one hair below grade C's 0.7.
+        val justBelowByRounding = (0.7 + 0.7 + 0.7) / 3
+        val state = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+            selectedGradeScale = testGradeScale,
+            grades = persistentListOf(
+                WeightedGrade(percentage = 0.7, weight = 1.0, uuid = "UUID1"),
+                WeightedGrade(percentage = 0.7, weight = 1.0, uuid = "UUID2"),
+                WeightedGrade(percentage = 0.7, weight = 1.0, uuid = "UUID3"),
+            ),
+            selectedGrade = null,
+        )
+
+        // Assert
+        assertEquals("C", state.weightedGradeSummary?.totalGradeName)
+        assertEquals(
+            "C",
+            WeightCalculatorUIState(
+                gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+                selectedGradeScale = testGradeScale,
+                grades = persistentListOf(WeightedGrade(percentage = justBelowByRounding, weight = 1.0, uuid = "UUID4")),
+                selectedGrade = null,
+            ).weightedGrades.single().name,
+        )
+    }
 }

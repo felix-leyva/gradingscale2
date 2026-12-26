@@ -27,7 +27,7 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states 
 
 ## Gotchas and open work
 - Still Molecule for both UIModels; the event channels and event types are unused.
-- The average is looked up without epsilon: three 70 % grades of weight 1 give 0.6999999999999998, shown as "70 %" but graded below a 70 % threshold.
+- The average and entry percentages are rounded to 2 decimals for text, not cut: a value just below a threshold can read as the threshold (as #148).
 - `isLoading` only means the scale list is empty. `GetAllGradeScalesUseCase` seeds the shipped scales when subscribed with none stored, so it lasts only if seeding fails.
 - `AddGradeAtPos.position` is ignored and `getAllWeightedGrades` has no `ORDER BY`.
 - `WeightCalculatorUIState` is a plain class (no equality). Package is `weightedgradecalculator`, module `weightedcalculator`.

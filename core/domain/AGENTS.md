@@ -18,7 +18,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - All percentages and weights are `0.0..1.0` fractions; percent text is a UI concern. Constructors `require(...)` the invariants: scale `totalPoints > 0`, sibling weights sum to 1 within `WeightMath.EPSILON`, criteria at most 2 levels deep.
 - Only leaf criteria (`Criterion.leaves()`) carry grades and descriptors.
 - `RubricCalculator`: a leaf value is `exactPercent`, else the level midpoint. A main subtotal stays null until all its leaves are graded; the final value is normalised over graded weight only (provisional). Results are computed, never stored.
-- Grades are looked up with `gradedPercentage(x)` (adds `1e-9`) so float underflow does not drop a grade. `GradeScale.gradeByPercentageOrNull` returns the lowest grade below all thresholds, null only for an empty scale.
+- `GradeScale.gradeByPercentageOrNull` compares `gradedPercentage(x)` (adds `1e-9`) with the thresholds, so float underflow (`8.1 / 10`) does not drop a grade. Callers pass the raw fraction; do not add the epsilon again. It returns the lowest grade below all thresholds, null only for an empty scale.
 - `Levels`: `OnePerGrade` levels are keyed by grade uuid, thresholds rounded to whole percents. `Custom` levels are best first and end 0.01 below the one above; validation returns typed errors, it does not throw. More than 7 grades defaults to custom.
 - Descriptors are keyed by (criterion, level key). On a scale or level change `DescriptorMapper` moves texts by level midpoint and joins rather than drops; `ScaleChangeOutcome` tells the UI what happened.
 - `Rubric.deletedScaleLevels` keeps the level order of a deleted scale; without it `DescriptorGatherer` puts the texts in the best level.
