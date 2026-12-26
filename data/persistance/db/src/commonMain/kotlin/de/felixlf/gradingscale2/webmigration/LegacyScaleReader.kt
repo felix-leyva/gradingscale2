@@ -40,8 +40,8 @@ internal object LegacyScaleReader {
     }
 
     /**
-     * A scale that is skipped whole still takes its id, with a row that every read hides (no points): otherwise the
-     * built-in scale generator would reuse the id and silently rebind its rubrics to a default scale.
+     * A scale that is skipped whole still takes its id, with a row that every read hides (no points): the id is not free,
+     * and its rubrics keep pointing at that scale. The id mapping (6.sqm) leaves such a damaged row alone.
      */
     private fun placeholders(items: List<JsonElement>, copied: List<LegacyGradeScale>): List<LegacyGradeScale> {
         val copiedIds = copied.map { it.id }.toSet()

@@ -19,8 +19,11 @@ internal class WeightCalculatorUIState(
     val selectedGradeScale: GradeScale?,
     val grades: ImmutableList<WeightedGrade>,
     val selectedGrade: WeightedGrade?,
+    /** The list of scales has not arrived yet, so an empty one says nothing. */
+    val isLoading: Boolean = false,
 ) {
-    val isLoading: Boolean = gradeScaleNameAndIds.isEmpty()
+    /** Lasts until the teacher creates or imports a scale: deleted built-in scales do not come back. */
+    val hasNoGradeScales: Boolean = !isLoading && gradeScaleNameAndIds.isEmpty()
 
     val totalWeight: Double = grades.sumOf { it.weight }
 

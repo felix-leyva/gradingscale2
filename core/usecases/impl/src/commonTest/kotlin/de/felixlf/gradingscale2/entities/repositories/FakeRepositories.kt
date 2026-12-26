@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.repositories
 
 import arrow.core.Either
 import arrow.core.Option
+import arrow.core.Some
 import arrow.core.left
 import arrow.core.raise.option
 import arrow.core.right
@@ -29,6 +30,16 @@ class FakeGradeScaleRepository : GradeScaleRepository {
     var damagedIds: Set<String> = emptySet()
     var storedIdsReadFails = false
 
+    /** What the next reads of the flag answer, before [builtInScalesCreated] does. */
+    val flagReads = ArrayDeque<Option<Boolean>>()
+    var flagReadCount = 0
+        private set
+    var builtInScalesCreated = false
+    var createFails = false
+
+    /** Every attempt to create the built-in scales, also the failed ones. */
+    val createCalls = mutableListOf<ImmutableList<GradeScale>>()
+
     fun reset() {
         gradeScalesFlow.value = persistentListOf()
         shouldFail = false
@@ -49,6 +60,18 @@ class FakeGradeScaleRepository : GradeScaleRepository {
     override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> = option {
         ensure(!storedIdsReadFails)
         (gradeScalesFlow.value.map { it.id } + damagedIds).toImmutableSet()
+    }
+
+    override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> {
+        flagReadCount++
+        return flagReads.removeFirstOrNull() ?: Some(builtInScalesCreated)
+    }
+
+    override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = option {
+        createCalls += scales
+        ensure(!createFails)
+        gradeScalesFlow.value = (gradeScalesFlow.value + scales).toImmutableList()
+        builtInScalesCreated = true
     }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String> = option {

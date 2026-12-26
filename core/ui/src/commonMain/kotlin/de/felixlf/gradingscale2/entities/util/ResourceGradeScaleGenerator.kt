@@ -8,8 +8,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.ExperimentalResourceApi
-import kotlin.uuid.Uuid
 
+/** The ids are written in the file, not derived from positions: two installs must agree on them, whatever the file's order. */
 class ResourceGradeScaleGenerator(
     private val dispatcherProvider: DispatcherProvider,
 ) : GradeScaleGenerator {
@@ -18,19 +18,18 @@ class ResourceGradeScaleGenerator(
         val jsonFile = Res.readBytes("files/grade_in_scale.json")
         val jsonString = jsonFile.decodeToString()
         val decodedJsonGradeScales = Json.decodeFromString<List<JsonGradeScale>>(jsonString)
-        decodedJsonGradeScales.mapIndexed { index, jsonGradeScale ->
-            val gradeScaleId = index.toString()
+        decodedJsonGradeScales.map { jsonGradeScale ->
             GradeScale(
-                id = gradeScaleId,
+                id = jsonGradeScale.id,
                 gradeScaleName = jsonGradeScale.gradeScaleName,
                 totalPoints = 10.0,
                 grades = jsonGradeScale.grades.map {
                     Grade(
                         namedGrade = it.namedGrade,
                         percentage = it.percentage,
-                        idOfGradeScale = gradeScaleId,
+                        idOfGradeScale = jsonGradeScale.id,
                         nameOfScale = jsonGradeScale.gradeScaleName,
-                        uuid = Uuid.random().toString(),
+                        uuid = it.id,
                     )
                 }.toPersistentList(),
             )
@@ -39,12 +38,14 @@ class ResourceGradeScaleGenerator(
 
     @Serializable
     private data class JsonGradeScale(
+        val id: String,
         val country: String,
         val gradeScaleName: String,
         val grades: List<Grade>,
     ) {
         @Serializable
         data class Grade(
+            val id: String,
             val namedGrade: String,
             val percentage: Double,
         )
