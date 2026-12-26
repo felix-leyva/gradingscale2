@@ -34,6 +34,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Design: `sync/sync-engine-architecture.md` §5.1 and §6 (gradingscale2design). The `@SerialName`s, key encoding and golden files (`src/jvmTest/resources/sync/v1/`) are the server format: once a release syncs, do not change them. A new field needs a default; a change to the rubric body raises the `rubrics` schema.
 - Variants follow the tables, not the models, and check nothing themselves: the encoder and decoder return typed problems, never throw, and problems carry no row text (pupil names).
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
+- The server refuses what its rules do not know (`firebase/database.rules.json`, whose tests send these golden files through them): texts over 1,000 characters, a rubric body over 1,000,000, a new collection or envelope field. A new optional field in the content passes while it is a number, a boolean or a text of at most 1,000.
 - A rubric is one row; its body is a JSON string in canonical form (leaf descriptors, sorted). `ContentHash` hashes content, not text, so it is equal on all platforms.
 
 ## Sync transport

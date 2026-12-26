@@ -24,7 +24,7 @@ export const atomicity = [
     group: 'atomicity',
     name: 'child and parent are created in one batch',
     real: 'adapted',
-    arrange: async () => ({ parent: rowKey('classes'), child: rowKey('students') }),
+    arrange: async () => ({ parent: rowKey('gradeScales'), child: rowKey('grades') }),
     refused: async (client, { parent, child }) => [
       refusal('the child without its parent', await push(client, 'A', await batch(client, 'A', [upsert(child, { parents: [parent] })]))),
     ],
@@ -37,8 +37,8 @@ export const atomicity = [
     name: 'child and parent are revived in one batch',
     real: 'adapted',
     arrange: async (client) => {
-      const parent = rowKey('classes');
-      const child = rowKey('students');
+      const parent = rowKey('gradeScales');
+      const child = rowKey('grades');
       await pushed(client, 'A', [upsert(parent), upsert(child, { parents: [parent] })]);
       await pushed(client, 'A', [tombstone(parent), tombstone(child)]);
       return { parent, child };

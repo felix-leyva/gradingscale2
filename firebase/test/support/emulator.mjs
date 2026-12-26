@@ -36,6 +36,7 @@ const sessions = {
   confirmed: { provider: 'password', email_verified: true },
   unconfirmed: { provider: 'password', email_verified: false },
   passwordWithoutClaim: { provider: 'password' },
+  passwordTextClaim: { provider: 'password', email_verified: 'true' },
   anonymous: { provider: 'anonymous' },
 };
 

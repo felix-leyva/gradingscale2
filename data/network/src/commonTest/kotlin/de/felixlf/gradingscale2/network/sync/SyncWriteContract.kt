@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.SyncAck
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -95,6 +96,18 @@ abstract class SyncWriteContract {
         assertNull(row.deletedAt)
         assertEquals(student, row.content.getOrNull())
         assertEquals(JsonNull, server.read(path("rows/${keyOf(student)}/v/nickname")))
+    }
+
+    @Test
+    fun aNewerAppCanAddASmallField() = contract {
+        val row = upsert(SyncContractItems.student).row
+        val content =
+            JsonObject(row.fields.getValue("v").jsonObject + ("later" to JsonPrimitive(7)) + ("laterText" to JsonPrimitive("text")))
+
+        phone.commit(RowWrite.Upsert(row.copy(fields = JsonObject(row.fields + ("v" to content))), rev = 1), createsEpoch = true)
+
+        assertEquals(JsonPrimitive(7), server.read(path("rows/${row.key}/v/later")))
+        assertEquals(SyncContractItems.student, everything().rows.single().content.getOrNull())
     }
 
     @Test

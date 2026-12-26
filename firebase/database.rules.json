@@ -11,25 +11,66 @@
     "accountState": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now"
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.child('deleting').val() === now",
+        ".validate": "newData.getPriority() === null",
+        "deleting": {
+          ".validate": "newData.getPriority() === null && newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "users": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)",
         ".write": "auth != null && auth.uid === $uid && !newData.exists() && root.child('accountState/' + $uid + '/deleting').exists()",
         "meta": {
           "epoch": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1"
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists() && !data.exists() && newData.val() === 1",
+            ".validate": "newData.getPriority() === null"
           },
           "lastWrite": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
-            ".validate": "newData.val() === now"
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+            ".validate": "newData.getPriority() === null && newData.val() === now"
           },
           "acks": {
             "$device": {
-              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists()",
-              ".validate": "newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()"
+              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists()",
+              ".validate": "newData.getPriority() === null && $device.length <= 128 && $device.matches(/^[A-Za-z0-9_-]*[A-Za-z_-][A-Za-z0-9_-]*$/) && newData.child('at').val() === now && newData.child('seq').isNumber() && (!data.exists() || newData.child('seq').val() > data.child('seq').val()) && newData.child('epoch').val() === newData.parent().parent().child('epoch').val()",
+              "seq": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+              },
+              "batch": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 128"
+              },
+              "at": {
+                ".validate": "newData.getPriority() === null"
+              },
+              "epoch": {
+                ".validate": "newData.getPriority() === null"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "devices": {
+            "$device": {
+              ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && !root.child('accountState/' + $uid).exists()",
+              ".validate": "newData.getPriority() === null && $device.length <= 128 && $device.matches(/^[A-Za-z0-9_-]*[A-Za-z_-][A-Za-z0-9_-]*$/) && newData.child('lastSeen').val() === now",
+              "name": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 100"
+              },
+              "kind": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 40"
+              },
+              "lastSeen": {
+                ".validate": "newData.getPriority() === null"
+              },
+              "$other": {
+                ".validate": "newData.getPriority() === null && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 1000))"
+              }
             }
           }
         },
@@ -38,8 +79,92 @@
             "updatedAt"
           ],
           "$key": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
-            ".validate": "newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && (newData.child('deletedAt').val() === now || (!newData.child('deletedAt').exists() && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))"
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true) && newData.exists() && !root.child('accountState/' + $uid).exists() && root.child('config/sync/pushEnabled').val() !== false",
+            ".validate": "newData.getPriority() === null && $key.matches(/^((gradeScales|grades|rubrics|classes|students|evaluations)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)|(classMembers|rosterRows)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)|criterionGrades~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)~(!|([A-Za-z0-9_-]|![0-9A-F]{2})+))$/) && $key.beginsWith(newData.child('c').val() + '~') && newData.hasChildren(['c', 's', 'rev', 'updatedAt', 'by']) && newData.child('updatedAt').val() === now && newData.child('rev').val() === (data.exists() ? data.child('rev').val() : 0) + 1 && newData.parent().parent().child('meta/epoch').exists() && newData.child('s').isNumber() && (!data.exists() || newData.child('s').val() >= data.child('s').val()) && (!root.child('config/sync/minWriteSchema').exists() || newData.child('s').val() >= root.child('config/sync/minWriteSchema').val()) && newData.parent().parent().child('meta/lastWrite').val() === now && newData.parent().parent().child('meta/acks/' + newData.child('by').val() + '/at').val() === now && ((newData.child('deletedAt').val() === now && (!newData.child('v').exists() || newData.child('c').val() === 'classes')) || (!newData.child('deletedAt').exists() && newData.child('v').exists() && (newData.child('c').val() === 'grades' ? (newData.hasChildren(['p1']) && newData.child('p1').val().beginsWith('gradeScales~')) : newData.child('c').val() === 'evaluations' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('rubrics~') && newData.child('p2').val().beginsWith('classes~')) : newData.child('c').val() === 'classMembers' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('classes~') && newData.child('p2').val().beginsWith('students~') && $key === 'classMembers~' + newData.child('p1').val().replace('classes~', '') + '~' + newData.child('p2').val().replace('students~', '')) : newData.child('c').val() === 'rosterRows' ? (newData.hasChildren(['p1', 'p2']) && newData.child('p1').val().beginsWith('evaluations~') && newData.child('p2').val().beginsWith('students~') && $key === 'rosterRows~' + newData.child('p1').val().replace('evaluations~', '') + '~' + newData.child('p2').val().replace('students~', '')) : newData.child('c').val() === 'criterionGrades' ? (newData.hasChildren(['p1', 'p2', 'p3']) && newData.child('p2').val().beginsWith('evaluations~') && newData.child('p3').val().beginsWith('students~') && newData.child('p1').val() === 'rosterRows~' + newData.child('p2').val().replace('evaluations~', '') + '~' + newData.child('p3').val().replace('students~', '') && $key.beginsWith('criterionGrades~' + newData.child('p2').val().replace('evaluations~', '') + '~' + newData.child('p3').val().replace('students~', '') + '~')) : true) && (!newData.child('p1').exists() || (newData.parent().child(newData.child('p1').val()).exists() && !newData.parent().child(newData.child('p1').val() + '/deletedAt').exists())) && (!newData.child('p2').exists() || (newData.parent().child(newData.child('p2').val()).exists() && !newData.parent().child(newData.child('p2').val() + '/deletedAt').exists())) && (!newData.child('p3').exists() || (newData.parent().child(newData.child('p3').val()).exists() && !newData.parent().child(newData.child('p3').val() + '/deletedAt').exists()))))",
+            "c": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z]+$/)"
+            },
+            "s": {
+              ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+            },
+            "rev": {
+              ".validate": "newData.getPriority() === null"
+            },
+            "updatedAt": {
+              ".validate": "newData.getPriority() === null"
+            },
+            "deletedAt": {
+              ".validate": "newData.getPriority() === null"
+            },
+            "by": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/)"
+            },
+            "p1": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+            },
+            "p2": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+            },
+            "p3": {
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+            },
+            "v": {
+              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
+              "id": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "name": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "scaleId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "classId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "studentId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "evaluationId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "rubricId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "criterionId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "levelKey": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
+              "totalPoints": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() > 0"
+              },
+              "percentage": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "exactPercent": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+              },
+              "position": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0"
+              },
+              "archived": {
+                ".validate": "newData.getPriority() === null && newData.isBoolean()"
+              },
+              "leftClass": {
+                ".validate": "newData.getPriority() === null && newData.isBoolean()"
+              },
+              "body": {
+                ".validate": "newData.getPriority() === null && newData.parent().parent().child('c').val() === 'rubrics' && newData.isString() && newData.val().length <= 1000000"
+              },
+              "$other": {
+                ".validate": "newData.getPriority() === null && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 1000))"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }

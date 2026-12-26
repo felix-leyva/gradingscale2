@@ -6,8 +6,10 @@ the only server-side code of the app: what they allow, any client can do.
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
+| `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
+| `test/support/golden.mjs` | Reads the golden rows of `core/domain` (`src/jvmTest/resources/sync/v1/`); `content` sends them through the rules |
 
 ## Run
 
@@ -20,8 +22,10 @@ for ever when several namespaces are created at once.
 
 ## Depends on / used by
 
-- Depends on no module of the repository. The design is `gradingscale2design`, folder `sync/`: the rules are
-  quoted in architecture 6.4 and sharing 4, which change with them.
+- The tests read the golden rows of `core/domain`: a change of the row format shows here at once. A new collection or a
+  removed golden file fails the case on purpose. Nothing else of the repository is used.
+- The design is `gradingscale2design`, folder `sync/`: the rules are quoted in architecture 6.4 and sharing 4, which
+  change with them.
 - Used by CI only. The app does not read this folder; what its sync code sends (row keys and shape:
   `core/domain`, package `entities/sync`) has to pass these rules.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
@@ -35,18 +39,26 @@ for ever when several namespaces are created at once.
 - **Isolate the condition.** A case proves a condition only if the request passes every other one. Check
   a new condition by replacing it with `true`: a test has to fail.
 - **A batch hides paths.** One refused path refuses the whole `PATCH`, so test a path on its own.
-- **`.validate` does not run on deletes.** What must not be deleted has to be refused by `.write`.
+- **`.validate` does not run on a deleted node.** What must not be deleted has to be refused by `.write`. The rule of the
+  parent does run, so a field that the parent requires cannot be removed alone (emulator only).
 - **A shared item and its search or pending entry live and die together.** Without that, other content can be
   put behind a reviewed entry.
-- **Every node under `/shared/v1` names its fields.** Each field has its own `.validate`, and the node ends with
-  `"$other": { ".validate": false }`. A new field needs its rule and a case that breaks it.
-- **Every `.validate` there starts with `newData.getPriority() === null`.** A priority is stored beside a value,
+- **Every node names its fields.** Under `/shared/v1`, and in rows, acks and the deletion marker, each field has its own
+  `.validate`, and the node ends with `"$other": { ".validate": false }`. A new field needs its rule and a case that
+  breaks it.
+- **`v` and device entries accept unknown small fields** (number, boolean, text of at most 1,000), so that a release can
+  add an optional field without a rules deploy (architecture 14.2). A new collection, a new envelope field, a longer text
+  or another type needs the rules **first**.
+- **A field of `v` has one rule for all collections.** Only the required fields and the parents depend on `c`. A field
+  name must therefore keep its type everywhere.
+- **Every `.validate` in the file starts with `newData.getPriority() === null`.** A priority is stored beside a value,
   in any size, and `$other` does not see it.
 - **An entry says the same as its item.** `index`, `pending` and `byOwner` are compared with the item in the
   merged data of the request. A field that may be missing is compared on the entry, not on the field, whose
-  rule does not run when it is absent.
+  rule does not run when it is absent. Required fields of a row are checked on the node for the same reason.
+- **The rules follow `p1`-`p3`, not the ids in `v`.** An id in `v` that names a deleted row is accepted.
 - **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`
-  and would keep the old time (`rate`, `reports`).
+  and would keep the old time (`rate`, `reports`, `acks`, `devices`).
 - **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one
   request (`removal` in `test/support/sharing.mjs`).
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
@@ -55,10 +67,15 @@ for ever when several namespaces are created at once.
   `(auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)`, in the three places
   that decide it: the switch and `listed` of an item, and a new search entry. Google and Apple accounts never depend
   on `email_verified`. Hand-over and stop sharing check neither clause.
+- **Under `/users` the same two clauses stand in every `.read` and `.write` but one.** Sync needs a confirmed address, for
+  reading too: with only the writes refused, the app would look for a bad row. The exception is the delete of the tree
+  after the marker, and `/accountState` has no such clause either: an account with a mistyped address must be deletable.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
-  Measured on the emulator only: `getPriority()` and writes with a `.priority`, and what `.length` and `.val()` do with
-  a number or an object. So a type check stays in front of them even where the emulator does not need it.
+  No real instance has accepted this file as it is now (size, expression length, nested groups in the key pattern).
+  Measured on the emulator only: `replace`, `beginsWith` and `%`, the email clause with real tokens, `getPriority()` and
+  writes with a `.priority`, and what `.length` and `.val()` do with a number or an object. So a type check stays in
+  front of them even where the emulator does not need it.
 
 ## Never
 

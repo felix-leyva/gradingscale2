@@ -1,15 +1,22 @@
 package de.felixlf.gradingscale2.network.sync
 
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.sync.RowWrite
+import de.felixlf.gradingscale2.entities.sync.SyncBatchEncoder
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
+import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -140,6 +147,153 @@ abstract class SyncRefusalContract {
 
         val signedIn = device("tablet")
         signedIn.commit(upsert(student))
+    }
+
+    @Test
+    fun anEmailAddressWhichIsNotConfirmed() = contract {
+        listOf(false, null).forEach { emailVerified ->
+            val unconfirmed = device("tablet", FakeAccountService.signedIn(UID, emailVerified = emailVerified))
+
+            assertEquals(PushOutcome.Refused, unconfirmed.transport.push(unconfirmed.batch(upsert(student))))
+            assertEquals(TransportError.Refused.left(), unconfirmed.transport.meta())
+            assertEquals(TransportError.Refused.left(), unconfirmed.transport.pull(since = 0, until = Long.MAX_VALUE, limit = 10))
+            assertEquals(false.right(), unconfirmed.transport.isAccountDeleting(), "the account can still be deleted")
+        }
+
+        val google = device("tablet", FakeAccountService.signedIn(UID, provider = "google.com", emailVerified = null))
+        google.commit(upsert(student))
+        assertEquals(1, google.ack()?.seq)
+    }
+
+    @Test
+    fun aRowBeforeTheAccountHasAnEpoch() = syncContract(::newServer) {
+        val withEpoch = Json.parseToJsonElement(phone.batch(upsert(student), createsEpoch = true).body).jsonObject
+        val withoutEpoch = JsonObject(withEpoch.filterKeys { !it.endsWith("/epoch") })
+
+        assertRefused(FrozenBatch("forged", 1, withoutEpoch.toString()))
+
+        phone.commit(upsert(student), createsEpoch = true)
+    }
+
+    @Test
+    fun contentOfAWrongTypeOrSize() = contract {
+        val content = "rows/${keyOf(scale)}/v"
+        val faults = mapOf(
+            "$content/name" to JsonPrimitive("n".repeat(1_001)),
+            "$content/id" to JsonPrimitive(1),
+            "$content/totalPoints" to JsonPrimitive(0),
+            "$content/body" to JsonPrimitive("{}"),
+            "$content/later" to JsonPrimitive("n".repeat(1_001)),
+        )
+
+        faults.forEach { (path, value) -> assertRefused(forged(mapOf(path to value))) }
+        faults.keys.take(3).forEach { path -> assertRefused(forged(mapOf(path to JsonNull))) }
+
+        val longest = mapOf("$content/name" to JsonPrimitive("n".repeat(1_000)))
+        assertEquals(PushOutcome.Committed, phone.transport.push(forged(longest)))
+    }
+
+    @Test
+    fun aChildWhichHidesItsParent() = contract {
+        val row = "rows/${keyOf(grade)}"
+        val valid = Json.parseToJsonElement(phone.batch(upsert(scale), upsert(grade), seq = 2).body).jsonObject
+
+        listOf(JsonNull, JsonPrimitive(keyOf(SyncContractItems.schoolClass)), JsonPrimitive("${keyOf(scale)}/c")).forEach { parent ->
+            assertRefused(FrozenBatch("forged", 2, JsonObject(valid + ("$row/p1" to parent)).toString()))
+        }
+
+        phone.commit(upsert(scale), upsert(grade))
+    }
+
+    @Test
+    fun aRowUnderTheKeyOfAnotherParent() = contract {
+        val other = SyncContractItems.student.copy(id = "other")
+        val member = SyncContractItems.classMember
+        phone.commit(upsert(student), upsert(other))
+        val valid = Json.parseToJsonElement(phone.batch(upsert(member), seq = 3).body).jsonObject
+
+        assertRefused(FrozenBatch("forged", 3, JsonObject(valid + ("rows/${keyOf(member)}/p2" to JsonPrimitive(keyOf(other)))).toString()))
+
+        phone.commit(upsert(member))
+    }
+
+    @Test
+    fun aTombstoneWithContentExceptOfAClass() = contract {
+        phone.commit(upsert(student))
+        val asOfAClass = buildJsonObject {
+            put("id", student.id)
+            put("name", student.name)
+            put("archived", false)
+        }
+        val incomplete = JsonObject(asOfAClass - "archived")
+
+        val row = "rows/${keyOf(student)}"
+        val valid = Json.parseToJsonElement(phone.batch(tombstone(student), seq = 3).body).jsonObject
+        val withContent = JsonObject(valid.getValue(row).jsonObject + ("v" to asOfAClass))
+
+        assertRefused(FrozenBatch("forged", 3, JsonObject(valid + (row to withContent)).toString()))
+        assertRefused(
+            phone.batch(RowWrite.Tombstone(keyOf(SyncContractItems.schoolClass), SyncCollectionType.Classes, rev = 2, incomplete)),
+        )
+
+        phone.commit(tombstone(student))
+    }
+
+    @Test
+    fun aFieldWhichNeitherTheRowNorTheAckKnows() = contract {
+        assertRefused(forged(mapOf("rows/${keyOf(scale)}/later" to JsonPrimitive(1))))
+        assertRefused(forged(mapOf("meta/acks/phone/later" to JsonPrimitive(1))))
+
+        phone.commit(upsert(scale))
+    }
+
+    @Test
+    fun aKeyWhichIsNotOfItsCollectionOrNotEncoded() = contract {
+        fun deleted(key: String, collection: SyncCollectionType = SyncCollectionType.Students) =
+            phone.batch(RowWrite.Tombstone(key, collection, rev = 1), seq = 2)
+
+        listOf("students~a!2f", "students~a~b", "students~", "teachers~a", "classes~a").forEach { assertRefused(deleted(it)) }
+        assertRefused(deleted("classMembers~a", SyncCollectionType.ClassMembers))
+        val member = deleted("classMembers~a~b", SyncCollectionType.ClassMembers)
+        assertRefused(FrozenBatch(member.id, 2, member.body.replace("\"c\":\"classMembers\"", "\"c\":\"classMembers~a\"")))
+
+        assertEquals(PushOutcome.Committed, phone.transport.push(member))
+        phone.commit(RowWrite.Tombstone("students~a!2F", SyncCollectionType.Students, rev = 1))
+    }
+
+    @Test
+    fun aSchemaWhichIsNotAPositiveWholeNumber() = contract {
+        listOf(0.0, 1.5).forEach { assertRefused(forged(mapOf("rows/${keyOf(scale)}/s" to JsonPrimitive(it)))) }
+
+        phone.commit(upsert(scale))
+    }
+
+    @Test
+    fun anAckOfSomethingThatIsNoDevice() = contract {
+        fun ackOf(deviceId: String, seq: Long = 1) =
+            FrozenBatch(
+                "forged",
+                seq,
+                SyncBatchEncoder.burn("phone", seq, epoch = 1).body.replace("meta/acks/phone", "meta/acks/$deviceId"),
+            )
+
+        assertRefused(ackOf("12"))
+        assertRefused(ackOf("d".repeat(129)))
+        assertRefused(ackOf("tablet", seq = 0))
+
+        assertEquals(PushOutcome.Committed, phone.transport.push(ackOf("d".repeat(128))))
+        assertEquals(PushOutcome.Committed, phone.transport.push(ackOf("tablet")))
+    }
+
+    @Test
+    fun anAckOutOfBounds() = contract {
+        assertRefused(forged(mapOf("meta/acks/phone/seq" to JsonPrimitive(2.5))))
+        assertRefused(forged(mapOf("meta/acks/phone/batch" to JsonPrimitive("b".repeat(129)))))
+
+        assertEquals(
+            PushOutcome.Committed,
+            phone.transport.push(forged(mapOf("meta/acks/phone/batch" to JsonPrimitive("b".repeat(128))))),
+        )
     }
 
     @Test

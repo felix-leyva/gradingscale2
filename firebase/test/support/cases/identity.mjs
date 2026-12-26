@@ -7,7 +7,12 @@ const ack = (seq = 1) => ({ 'meta/acks/d9': { seq, batch: 'b', at: NOW } });
  * Each meta path alone: in a batch, any one refused path would hide the others. The epoch comes last,
  * because an ack without one is only accepted while the tree has none.
  */
-const metaPaths = () => [['ack', ack()], ['doorbell', { 'meta/lastWrite': NOW }], ['epoch', { 'meta/epoch': 1 }]];
+const metaPaths = () => [
+  ['ack', ack()],
+  ['device entry', { 'meta/devices/d9': { lastSeen: NOW } }],
+  ['doorbell', { 'meta/lastWrite': NOW }],
+  ['epoch', { 'meta/epoch': 1 }],
+];
 
 const read = (client, role, as = role, provider) =>
   client.send('GET', userPath(client, role), { token: client.token(as, provider) });
@@ -123,10 +128,35 @@ export const identity = [
       refusal('anonymous doorbell', await push(client, 'B', { 'meta/lastWrite': NOW }, 'anonymous')),
       refusal('anonymous epoch', await push(client, 'B', { 'meta/epoch': 1 }, 'anonymous')),
       refusal('anonymous ack', await push(client, 'B', ack(), 'anonymous')),
+      refusal('anonymous device entry', await push(client, 'B', { 'meta/devices/d9': { lastSeen: NOW } }, 'anonymous')),
     ],
     control: async (client, { body }) => [
       acceptance('the same anonymous token on /config/sync', await client.send('GET', '/config/sync', { token: client.token('B', 'anonymous') })),
       acceptance('the same write signed in', await push(client, 'B', body, 'signed')),
     ],
   },
+  ...['unconfirmed', 'passwordWithoutClaim', 'passwordTextClaim'].map((session) => ({
+    group: 'identity',
+    name: `an email address that is not confirmed does not sync: ${session}`,
+    real: null,
+    refused: async (client) => {
+      const results = [refusal('read', await read(client, 'A', 'A', session))];
+      // Each path alone, on an empty tree. A row cannot be sent alone: it needs the ack and the doorbell of its request.
+      for (const [what, body] of metaPaths()) results.push(refusal(what, await push(client, 'A', body, session)));
+      await push(client, 'A', { 'meta/epoch': 1 });
+      const row = await batch(client, 'A', [upsert(rowKey('classes'))]);
+      results.push(refusal('batch', await push(client, 'A', row, session)));
+      return results;
+    },
+    control: async (client) => {
+      const results = [];
+      for (const [i, accepted] of ['confirmed', 'signed', 'googleUnverified', 'apple'].entries()) {
+        const role = `Control${i}`;
+        for (const [what, body] of metaPaths()) results.push(acceptance(`${accepted}: ${what}`, await push(client, role, body, accepted)));
+        results.push(acceptance(`${accepted}: batch`, await push(client, role, await batch(client, role, [upsert(rowKey('classes'))]), accepted)));
+        results.push(acceptance(`${accepted}: read`, await read(client, role, role, accepted)));
+      }
+      return results;
+    },
+  })),
 ];
