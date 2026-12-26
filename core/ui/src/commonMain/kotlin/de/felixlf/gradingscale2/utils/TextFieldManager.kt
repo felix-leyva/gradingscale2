@@ -13,8 +13,11 @@ import de.felixlf.gradingscale2.entities.util.toLocaleDoubleOrNull
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-/** Half of one step of the app's two-decimal formatter: the furthest a rendering can sit from its value. */
-private const val TWO_DECIMAL_ECHO_TOLERANCE = 0.005
+/** Half of one step of the app's two-decimal formatter: the furthest a rounded rendering sits from its value. */
+private const val ROUNDED_ECHO_TOLERANCE = 0.005
+
+/** One step: a cut rendering (`gradedPercentText`, "80.999" → "80.99") sits less than this below its value. */
+private const val TWO_DECIMAL_STEP = 0.01
 
 /** Absorbs last-bit binary floating-point noise exactly on the half-step boundary (0.115 - 0.11). */
 private const val ECHO_FLOAT_EPSILON = 1e-9
@@ -158,14 +161,11 @@ internal fun shouldSyncExternalText(
 }
 
 /**
- * True when [externalFieldValue] is the two-decimal rendering of the value this field committed.
- * The app formats every external numeric string with a fixed two-decimal formatter, so a rendered
- * value can never sit further than half of one step (0.005) from the value it renders. That fixed
- * half-step bound is the echo tolerance; deriving it from the digit count of the external string
- * would make a genuine external `86` look like an echo of an own commit of `85.5`. The bound is
- * symmetric because derived doubles can lose their last bit: `0.115` commits as `0.00115`, which
- * re-renders as `0.11499999999999999` and formats to `0.11`, while `0.115` itself canonicalizes to
- * `0.12`. Both lie within half a step of the own commit, so both are echoes.
+ * True when [externalFieldValue] is the two-decimal rendering of the value this field committed. Numbers are rounded
+ * (at most half a step away, either side) or, for percentages beside a grade, cut (less than one step below). Fixed
+ * bounds, because deriving them from the digits of the external string would make a genuine external `86` look like an
+ * echo of an own commit of `85.5`. The half step stays symmetric because derived doubles can lose their last bit:
+ * `0.115` commits as `0.00115`, which re-renders as `0.11499999999999999` and formats to `0.11`.
  */
 internal fun isEchoOfOwnCommit(
     currentText: String,
@@ -177,7 +177,10 @@ internal fun isEchoOfOwnCommit(
     // The user's own text must still be in place; only then can the external value be its echo.
     if (currentNumber != committedNumber) return false
     val externalNumber = externalFieldValue.toLocaleDoubleOrNull() ?: return false
-    return abs(externalNumber - committedNumber) <= TWO_DECIMAL_ECHO_TOLERANCE + ECHO_FLOAT_EPSILON
+    val below = committedNumber - externalNumber
+    val isRounded = abs(below) <= ROUNDED_ECHO_TOLERANCE + ECHO_FLOAT_EPSILON
+    val isCut = below > 0.0 && below < TWO_DECIMAL_STEP - ECHO_FLOAT_EPSILON
+    return isRounded || isCut
 }
 
 fun isPartialDecimalToken(text: String): Boolean {

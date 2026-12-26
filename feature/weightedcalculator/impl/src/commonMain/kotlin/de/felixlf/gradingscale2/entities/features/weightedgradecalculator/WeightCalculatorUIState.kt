@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeSummary
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeWithName
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -33,7 +34,7 @@ internal class WeightCalculatorUIState(
         val totalGradeName = gradeScale.nameByPercentage(weightedPercentage)
         WeightedGradeSummary(
             totalGradeName = totalGradeName,
-            weightedPercentage = "${(weightedPercentage * 100).stringWithDecimals()} %",
+            weightedPercentage = "${weightedPercentage.gradedPercentText()} %",
             earnedPoints = totalPoints.stringWithDecimals(),
             totalPoints = totalWeight.stringWithDecimals(),
             weightedPercentageDouble = weightedPercentage,
