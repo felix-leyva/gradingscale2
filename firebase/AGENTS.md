@@ -6,7 +6,7 @@ the only server-side code of the app: what they allow, any client can do.
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `test/support/cases/` | One case per refusal, each with its accepted control |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 
 ## Run
@@ -38,9 +38,22 @@ for ever when several namespaces are created at once.
 - **`.validate` does not run on deletes.** What must not be deleted has to be refused by `.write`.
 - **A shared item and its search or pending entry live and die together.** Without that, other content can be
   put behind a reviewed entry.
+- **Every node under `/shared/v1` names its fields.** Each field has its own `.validate`, and the node ends with
+  `"$other": { ".validate": false }`. A new field needs its rule and a case that breaks it.
+- **Every `.validate` there starts with `newData.getPriority() === null`.** A priority is stored beside a value,
+  in any size, and `$other` does not see it.
+- **An entry says the same as its item.** `index`, `pending` and `byOwner` are compared with the item in the
+  merged data of the request. A field that may be missing is compared on the entry, not on the field, whose
+  rule does not run when it is absent.
+- **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`
+  and would keep the old time (`rate`, `reports`).
+- **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one
+  request (`removal` in `test/support/sharing.mjs`).
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
+  Measured on the emulator only: `getPriority()` and writes with a `.priority`, and what `.length` and `.val()` do with
+  a number or an object. So a type check stays in front of them even where the emulator does not need it.
 
 ## Never
 

@@ -1,6 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
 import { acceptance, refusal } from '../runner.mjs';
-import { SHARED, allowPublish, publication, published, removal, share } from '../sharing.mjs';
-import { newId } from '../sync.mjs';
+import { SHARED, allowPublish, handOver, newShareId, publication, published, removal, report, share } from '../sharing.mjs';
 
 export const ownership = [
   {
@@ -41,19 +41,14 @@ export const ownership = [
     real: 'adapted',
     arrange: async (client) => {
       const id = await published(client, 'A');
-      const handOver = await share(client, 'A', {
-        [`owners/${id}`]: client.uid('B'),
-        [`byOwner/${client.uid('A')}/${id}`]: null,
-        [`byOwner/${client.uid('B')}/${id}`]: { type: 'rubrics', name: 'Essay' },
-      });
-      return { id, handOver };
+      return { id, response: await share(client, 'A', await handOver(client, 'A', 'B', [id])) };
     },
     refused: async (client, { id }) => [
       refusal('delete by the old owner', await share(client, 'A', removal(client.uid('A'), id))),
       refusal('the item taken back', await share(client, 'A', { [`owners/${id}`]: client.uid('A') })),
     ],
-    control: async (client, { id, handOver }) => [
-      acceptance('the hand-over', handOver),
+    control: async (client, { id, response }) => [
+      acceptance('the hand-over', response),
       acceptance('delete by the new owner', await share(client, 'B', removal(client.uid('B'), id))),
     ],
   },
@@ -67,16 +62,16 @@ export const ownership = [
       queued: await published(client, 'A', { anonymous: true }),
       unlisted: await published(client, 'A', { searchable: false }),
     }),
-    // Stop sharing with one entry left out: everything else goes in the same request.
+    // Stop sharing with one entry left out: everything else goes in the same request, also the other index type.
     refused: async (client, { rubric, scale, queued }) => {
       const attempts = [
-        ['the search entry of a rubric stays', rubric, 'rubrics', `index/rubrics/${rubric}`, 'signed'],
-        ['the search entry of a grade scale stays', scale, 'gradeScales', `index/gradeScales/${scale}`, 'signed'],
-        ['the pending entry stays', queued, 'rubrics', `pending/${queued}`, 'anonymous'],
+        ['the search entry of a rubric stays', rubric, `index/rubrics/${rubric}`, 'signed'],
+        ['the search entry of a grade scale stays', scale, `index/gradeScales/${scale}`, 'signed'],
+        ['the pending entry stays', queued, `pending/${queued}`, 'anonymous'],
       ];
       const results = [];
-      for (const [fault, id, type, kept, provider] of attempts) {
-        const body = removal(client.uid('A'), id, type);
+      for (const [fault, id, kept, provider] of attempts) {
+        const body = removal(client.uid('A'), id);
         delete body[kept];
         const response = await share(client, 'A', body, provider);
         results.push(refusal(fault, response, { intact: (await client.peek(`${SHARED}/items/${id}`)) !== null }));
@@ -85,15 +80,15 @@ export const ownership = [
     },
     control: async (client, { rubric, scale, queued, unlisted }) => {
       const attempts = [
-        ['a signed-in owner stops sharing a rubric', rubric, 'rubrics', 'signed'],
-        ['a signed-in owner stops sharing a grade scale', scale, 'gradeScales', 'signed'],
-        ['an anonymous owner stops sharing', queued, 'rubrics', 'anonymous'],
+        ['a signed-in owner stops sharing a rubric', rubric, 'signed'],
+        ['a signed-in owner stops sharing a grade scale', scale, 'signed'],
+        ['an anonymous owner stops sharing', queued, 'anonymous'],
       ];
       const results = [];
-      for (const [what, id, type, provider] of attempts) {
-        const response = await share(client, 'A', removal(client.uid('A'), id, type), provider);
+      for (const [what, id, provider] of attempts) {
+        const response = await share(client, 'A', removal(client.uid('A'), id), provider);
         const left = [];
-        for (const path of Object.keys(removal(client.uid('A'), id, type))) left.push(await client.peek(`${SHARED}/${path}`));
+        for (const path of Object.keys(removal(client.uid('A'), id))) left.push(await client.peek(`${SHARED}/${path}`));
         results.push(acceptance(what, response, { holds: left.every((value) => value === null) }));
       }
       results.push(acceptance('an item without an entry goes alone', await share(client, 'A', { [`items/${unlisted}`]: null })));
@@ -136,7 +131,7 @@ export const ownership = [
     group: 'ownership',
     name: 'signed out claims no id',
     real: 'adapted',
-    arrange: async () => ({ id: newId('share') }),
+    arrange: async () => ({ id: newShareId() }),
     refused: async (client, { id }) => [
       refusal('owner entry without token', await client.send('PATCH', SHARED, { body: { [`owners/${id}`]: 'someone' } })),
     ],
@@ -153,12 +148,95 @@ export const ownership = [
       const id = await published(client, 'A');
       return {
         id,
-        handOver: { [`owners/${id}`]: client.uid('B'), [`byOwner/${client.uid('A')}/${id}`]: null },
+        withoutEntry: { [`owners/${id}`]: client.uid('B'), [`byOwner/${client.uid('A')}/${id}`]: null },
       };
     },
-    refused: async (client, { id, handOver }) => [
-      refusal('with a delete of the new owner\'s entry', await share(client, 'A', { ...handOver, [`byOwner/${client.uid('B')}/${id}`]: null })),
+    refused: async (client, { id, withoutEntry }) => [
+      refusal('with a delete of the new owner\'s entry', await share(client, 'A', { ...withoutEntry, [`byOwner/${client.uid('B')}/${id}`]: null })),
     ],
-    control: async (client, { handOver }) => [acceptance('the hand-over alone', await share(client, 'A', handOver))],
+    control: async (client, { withoutEntry }) => [acceptance('the hand-over alone', await share(client, 'A', withoutEntry))],
+  },
+  {
+    group: 'ownership',
+    name: 'an anonymous share is handed over with its list entry',
+    real: null,
+    arrange: async (client) => {
+      const id = await published(client, 'A', { anonymous: true, city: 'Berlin' });
+      return { id, listEntry: await client.peek(`${SHARED}/byOwner/${client.uid('A')}/${id}`) };
+    },
+    refused: async (client, { id }) => [
+      refusal('by another user', await share(client, 'C', await handOver(client, 'A', 'C', [id]))),
+    ],
+    control: async (client, { id, listEntry }) => {
+      const handedOver = await share(client, 'A', await handOver(client, 'A', 'B', [id]), 'anonymous');
+      const copied = await client.peek(`${SHARED}/byOwner/${client.uid('B')}/${id}`);
+      const waiting = (await client.peek(`${SHARED}/pending/${id}`)) !== null && (await client.peek(`${SHARED}/items/${id}/listed`)) === false;
+      return [
+        acceptance('by its owner', handedOver, { holds: waiting && isDeepStrictEqual(copied, listEntry) }),
+        acceptance('the new owner stops sharing', await share(client, 'B', removal(client.uid('B'), id))),
+      ];
+    },
+  },
+  {
+    group: 'ownership',
+    name: 'a hand-over leaves out entries without an item',
+    real: null,
+    arrange: async (client) => {
+      const living = await published(client, 'A', { anonymous: true });
+      const orphan = await published(client, 'A', { anonymous: true });
+      // An admin takedown that forgot the owner's entries.
+      await client.seed(`${SHARED}/items/${orphan}`, null);
+      await client.seed(`${SHARED}/pending/${orphan}`, null);
+      return { living, orphan };
+    },
+    refused: async (client, { living, orphan }) => [
+      refusal('both in one request', await share(client, 'A', await handOver(client, 'A', 'B', [living, orphan]), 'anonymous')),
+    ],
+    control: async (client, { living, orphan }) => [
+      acceptance('the living one', await share(client, 'A', await handOver(client, 'A', 'B', [living]), 'anonymous')),
+      acceptance('the entries of the orphan removed', await share(client, 'A', { [`byOwner/${client.uid('A')}/${orphan}`]: null, [`owners/${orphan}`]: null }, 'anonymous')),
+    ],
+  },
+  {
+    group: 'ownership',
+    name: 'the owner entry stays while the item exists',
+    real: null,
+    arrange: async (client) => ({
+      shared: await published(client, 'A'),
+      unlisted: await published(client, 'A', { searchable: false }),
+    }),
+    refused: async (client, { shared }) => [
+      refusal('deleted alone', await share(client, 'A', { [`owners/${shared}`]: null })),
+    ],
+    control: async (client, { shared, unlisted }) => {
+      const whole = await share(client, 'A', removal(client.uid('A'), shared));
+      await share(client, 'A', { [`items/${unlisted}`]: null });
+      return [
+        acceptance('with the whole removal', whole, { holds: (await client.peek(`${SHARED}/owners/${shared}`)) === null }),
+        acceptance('after the item went', await share(client, 'A', { [`owners/${unlisted}`]: null })),
+      ];
+    },
+  },
+  {
+    group: 'ownership',
+    name: 'a report counts for one version of the item',
+    real: null,
+    arrange: async (client) => {
+      const id = await published(client, 'A');
+      await report(client, 'B', id);
+      const second = await report(client, 'B', id);
+      await share(client, 'A', removal(client.uid('A'), id));
+      await published(client, 'A', { id, name: 'Other' });
+      return { id, second };
+    },
+    refused: async (client, { id, second }) => {
+      const path = `reports/${id}/${client.uid('B')}`;
+      return [
+        refusal('a second report of the same item', second),
+        refusal('the old report deleted', await share(client, 'B', { [path]: null })),
+        refusal('the old report changed without a new time', await share(client, 'B', { [`${path}/reason`]: 'offensive' })),
+      ];
+    },
+    control: async (client, { id }) => [acceptance('one report of the new item', await report(client, 'B', id))],
   },
 ];
