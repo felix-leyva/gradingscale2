@@ -16,7 +16,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `AdaptiveLayout` is Desktop only if content width ≥ 840 dp and window height ≥ 480 dp, so a phone on its side stays Phone. `AdaptiveModal` picks dialog or sheet from it.
 - Use `AppModalBottomSheet`, not the Material sheet: it handles insets, keyboard room and status bar icons.
 - Status bar icons are light in dark theme or while an editing title fills the bar.
-- Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator and grade scale screens.
+- Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator, grade scale and weighted calculator screens.
 - A percentage shown beside a grade uses `gradedPercentText()` (epsilon, truncated); weights and shares round half up.
 - `ShowTextSnackbarUseCase` replaces the current snackbar, runs on an app scope so Undo survives a closed screen; call it on the main thread.
 - Shipped grade scales come from `src/commonMain/composeResources/files/grade_in_scale.json`: scale id = list index, grade uuids random.

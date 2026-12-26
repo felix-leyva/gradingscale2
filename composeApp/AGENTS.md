@@ -15,7 +15,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - `AppNavState` (tab, part, one route stack per `RubricPart`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
 - `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
 - In Rubrics, `open` keeps an already open wizard/editor (unfinished work).
-- `MainNavHost` keeps all three part stacks composed so hidden screens keep ViewModels. Other tabs are dropped on leaving, because calculators read the selected scale only when created. Transitions are `None` (desktop resize freeze).
+- `MainNavHost` keeps all three part stacks composed so hidden screens keep ViewModels. The Grades List entry also stays composed; the other tabs are dropped on leaving, because calculators read the selected scale only when created. Transitions are `None` (desktop resize freeze).
 - State is saved as JSON text (`AppNavStateCodec`); anything unreadable gives `AppNavState.Start`. `AppNavState` fields have no defaults on purpose, so old texts fail uniformly.
 - A new route needs: `navSavedStateConfiguration`, `partOf`, `navEntryProvider`, `isEditing` if it has a coloured title, and `allRoutes` in `src/commonTest`.
 - `NavigationLayout.forWindow`: low window (<480 dp) → one or two thin rails; narrow or tabletop → bottom bar; else icon or label rail (labels from 640 dp height). Rail-reduced width is exposed as `LocalContentWidth`.

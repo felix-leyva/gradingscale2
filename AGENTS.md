@@ -25,7 +25,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `core/domain` depends on no project module.
 
 ## Rules shared by all modules
-- The version catalog is `libs2` in module scripts and `libs` inside `build-logic`.
+- Module scripts use the version catalog as `libs2` and as the generated `libs`; inside `build-logic` it is `libs`. See `build-logic/AGENTS.md`.
 - `./gradlew ... ktlintCheck` exits 0 even with violations: read the output.
 - `data/diagnostics` needs the environment variable `SENTRY_DSN` to configure (a dummy value works locally).
 - Wasm and iOS are not compiled by CI: check Wasm yourself when you touch shared code.
