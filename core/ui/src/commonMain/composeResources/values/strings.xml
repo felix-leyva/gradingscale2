@@ -5,6 +5,10 @@
     <string name="edit_grade_name">Name of the grade</string>
     <string name="edit_grade_percentage">Percentage of the grade</string>
     <string name="edit_grade_save_button">Save changes</string>
+    <string name="edit_grade_error_invalid_percentage">Enter a number from 0 to 100.</string>
+    <string name="edit_grade_error_invalid_name">Enter a name for the grade.</string>
+    <string name="edit_grade_error_duplicate_name">Another grade already has this name.</string>
+    <string name="edit_grade_error_duplicate_percentage">Another grade already has this percentage.</string>
     <string name="destinations_menu_grade_scale_list">Grades List</string>
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
@@ -37,6 +41,8 @@
     <string name="import_grade_data_loading_error">Error loading data</string>
     <string name="import_grade_retry_button">Retry</string>
     <string name="import_grade_save_success_message">Grade scale imported successfully</string>
+    <string name="import_grade_save_error_message">The grade scale could not be saved. Please try again.</string>
+    <string name="import_all_countries">All countries</string>
 
     <string name="import_dialog_no_button">No</string>
     <string name="import_dialog_yes_button">Yes</string>

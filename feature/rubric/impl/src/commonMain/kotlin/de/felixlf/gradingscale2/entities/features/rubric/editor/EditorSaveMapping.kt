@@ -5,7 +5,10 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import kotlinx.collections.immutable.ImmutableList
 
-/** What the editor writes for its working copy. isDraft is kept as stored: editing never publishes a draft (OQ-12). */
+/**
+ * What the editor writes for its working copy. It writes the session's isDraft, which only "Use for evaluation" clears:
+ * editing never publishes a draft (OQ-12).
+ */
 internal object EditorSaveMapping {
     /**
      * With a known scale, descriptors are pruned to leaf × active levels (toRubricForSave). Without one (the stored scale

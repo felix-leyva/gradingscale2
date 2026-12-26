@@ -1,6 +1,6 @@
 # GradingScale design system — build conventions
 
-This library is a React mirror of the GradingScale2 app's Compose Material 3 theme (teal primary, amber secondary, indigo tertiary, warm off-white surfaces). Every design must look like that app.
+This library is a React mirror of the GradingScale2 app's Compose Material 3 theme (teal primary, muted teal secondary, blue tertiary, cool off-white surfaces). Every design must look like that app.
 
 ## Wrap every page in AppTheme
 
@@ -19,7 +19,7 @@ Dark mode: `AppTheme theme="dark"`, or leave `"system"` — tokens also respond 
 There are **no utility classes**. The `gs-*` classes in the stylesheet belong to the components — do not add new ones or reuse them on your own markup. Style your own layout glue with inline styles (or a style block) that reference the tokens:
 
 - **Color** — `var(--md-sys-color-<role>)`, full Material 3 role set, light/dark aware. Most used: `primary`, `on-primary`, `primary-container`, `secondary-container`, `on-secondary-container`, `tertiary`, `error`, `background`, `on-background`, `surface`, `on-surface`, `surface-variant`, `on-surface-variant`, `surface-container`, `surface-container-low`, `surface-container-high`, `surface-container-highest`, `outline`, `outline-variant`, `inverse-surface`, `inverse-on-surface`. Never hard-code hex — the values swap per theme.
-- **Typography** — `var(--md-sys-typescale-<style>-{font,size,line-height,weight,tracking})` for the 15 M3 styles (`display-large` … `label-small`). `display-large` and `headline-small` are serif (`--gs-font-serif`); body text is sans (`--gs-font-sans`). No webfonts ship — generic stacks only.
+- **Typography** — `var(--md-sys-typescale-<style>-{font,size,line-height,weight,tracking})` for the 15 M3 styles (`display-large` … `label-small`). All 15 styles are sans (`--gs-font-sans`). No webfonts ship — generic stacks only.
 - **Shape** — `var(--md-sys-shape-corner-{extra-small,small,medium,large,extra-large,full})` = 4/8/12/16/28/9999 px.
 - **Spacing** — `var(--gs-space-1)` … `var(--gs-space-6)` = 4/8/12/16/20/24 px.
 - **Elevation** — `box-shadow: var(--gs-elevation-1|2|3)`.

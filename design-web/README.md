@@ -6,8 +6,8 @@ A small React + CSS mirror of the GradingScale2 app's Compose Material 3 theme, 
 
 `scripts/gen-tokens.mjs` parses the Kotlin theme sources (read-only):
 
-- `composeApp/.../theme/Color.kt` → `--md-sys-color-*` custom properties (base light + dark schemes; the medium/high-contrast tiers are intentionally skipped — they predate the current palette — and Android-only Material You dynamic color can't be represented statically)
-- `composeApp/.../theme/Type.kt` → `--md-sys-typescale-*` (3 overrides merged over the M3 defaults; generic serif/sans stacks — the app bundles no font files)
+- `core/ui/.../theme/Color.kt` → `--md-sys-color-*` custom properties (base light + dark schemes; the medium/high-contrast tiers are intentionally skipped — they predate the current palette — and Android-only Material You dynamic color can't be represented statically)
+- `core/ui/.../theme/Type.kt` → `--md-sys-typescale-*` (the app's styles merged over the M3 defaults; generic system stacks — the app bundles no font files)
 
 It runs automatically as `prebuild`, so `src/tokens.css` (committed, `@generated`) can never drift from the Kotlin source. Change a color in Compose → rebuild → the web mirror follows. If `Color.kt` stops matching the expected shape (35 roles × 6 schemes) the generator fails loudly.
 

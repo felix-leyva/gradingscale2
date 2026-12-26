@@ -296,6 +296,21 @@ class EditRubricSessionReducerTest {
     }
 
     @Test
+    fun useForEvaluation_publishesOnlyADraft() {
+        val draft = session(storedRubric(isDraft = true)).copy(leaveFailed = true)
+        val published = reducer.reduce(draft, EditRubricCommand.UseForEvaluation, context())
+        assertFalse(published.session.draft.rubric.isDraft)
+        assertFalse(published.session.leaveFailed)
+        assertTrue(published.session.isBusy)
+        assertEquals(persistentListOf(EditorEffect.Save, EditorEffect.OpenNewEvaluation), published.effects)
+
+        val stored = session().copy(leaveFailed = true)
+        val used = reducer.reduce(stored, EditRubricCommand.UseForEvaluation, context())
+        assertEquals(stored.draft, used.session.draft)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.OpenNewEvaluation), used.effects)
+    }
+
+    @Test
     fun reducer_loadIsIgnored() {
         val start = session()
         val result = reducer.reduce(start, EditRubricCommand.Load("other"), context())
