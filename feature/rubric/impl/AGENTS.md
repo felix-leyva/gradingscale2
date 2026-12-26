@@ -16,6 +16,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 ## How it works
 - UIModels are pure Kotlin (`combine` + `stateIn`, no Molecule) with an injected `uiModelScope` (immediate dispatcher); ViewModels delegate to them. `sendCommand` reads shared `stateIn` flows, not the lagging `uiState`.
 - Editor: the working copy is seeded once (`Load`) and never replaced by database emissions, which would revert newer typing. `RubricAutoSaver` debounces 500 ms, serializes writes and finishes a started one (`NonCancellable`); Back, Duplicate and "Use for evaluation" flush first. After a failed Back flush the next Back closes.
+- Editor: a change stored elsewhere while it is open (sync, a deleted scale) survives the next save but is not shown until the rubric is opened again (#114). `EditedRubricWriter` passes each save its `base`: the rubric as opened, then the editor's last written copy, never the merged result.
 - Editor: `EditedRubricWriter` stashes grades a save removed and restores them when the criterion is a leaf again (tree Undo). `ScaleLockRule`: an in-use one-per-grade rubric cannot change its scale.
 - Scale lookup goes through `EditorScaleResolver` / `GradeScaleResolver`: a re-created shipped scale (same id, new grade ids) is not the old one. A deleted scale's levels are kept in `deletedScaleLevels`.
 - Wizard: nothing is stored until "Save" or "Save as draft". `WizardSnapshot` goes into `SavedStateHandle` (size-capped by `WizardSnapshotCodec`). `MaterialiseLevelSuggestion` in the screen supplies localized level names.

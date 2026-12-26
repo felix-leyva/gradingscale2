@@ -10,13 +10,17 @@ export const newShareId = () => randomBytes(16).toString('base64url');
 /** Every optional field of `meta`; both counts, so that an entry with the wrong one of them shows. */
 export const FULL_META = { city: 'Berlin', subject: 'History', sharedBy: 'A. Teacher', gradeCount: 6, criteriaCount: 4, levelCount: 5 };
 
+/** Sessions whose shares wait for review: anonymous ones, and email accounts with an unconfirmed address. */
+const REVIEWED = ['anonymous', 'unconfirmed', 'passwordWithoutClaim'];
+
 /**
- * A publish as the app sends it: signed-in users into the search index, anonymous ones into `pending`.
+ * A publish as the app sends it: into the search index, or into `pending` for a session of `REVIEWED`.
+ * `anonymous` alone chooses between the two whatever the session is, for requests the rules refuse.
  * The entries copy what they show from `meta`; a field that is undefined is not sent.
  */
 export function publication(client, role, options = {}) {
   const {
-    id = newShareId(), type = 'rubrics', anonymous = false, listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
+    id = newShareId(), type = 'rubrics', session = 'signed', anonymous = REVIEWED.includes(session), listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
     meta: extra = {}, searchable = true, mine = true,
   } = options;
   const uid = client.uid(role);
@@ -49,8 +53,8 @@ export function removal(ownerUid, id) {
   };
 }
 
-export const share = (client, role, body, provider) =>
-  client.send('PATCH', SHARED, { token: client.token(role, provider), body });
+export const share = (client, role, body, session) =>
+  client.send('PATCH', SHARED, { token: client.token(role, session), body });
 
 /** What the review script does on approval (admin): search entry in, `listed` true, pending entry out. */
 export async function approve(client, id) {
@@ -67,7 +71,8 @@ export const allowPublish = (client, role) => client.seed(`${SHARED}/rate/${clie
 export async function published(client, role, options = {}) {
   const id = options.id ?? newShareId();
   await allowPublish(client, role);
-  const response = await share(client, role, publication(client, role, { ...options, id }), options.anonymous ? 'anonymous' : 'signed');
+  const session = options.session ?? (options.anonymous ? 'anonymous' : 'signed');
+  const response = await share(client, role, publication(client, role, { ...options, id }), session);
   if (response.status !== 200) throw new Error(`Arranging a publish failed: ${response.status} ${JSON.stringify(response.body)}`);
   return id;
 }

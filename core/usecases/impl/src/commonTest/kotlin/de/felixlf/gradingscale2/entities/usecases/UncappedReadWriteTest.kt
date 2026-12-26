@@ -89,10 +89,11 @@ class UncappedReadWriteTest {
     private fun TestScope.saveEditedRubric(
         rubricDao: RubricDao = FakeRubricDao(rubricState),
         gradeDao: CriterionGradeDao = FakeCriterionGradeDao(rubricState),
+        scales: GradeScaleDao = scaleDao,
     ): SaveEditedRubricUseCaseImpl {
         val repository = rubricRepository(rubricDao)
         val upsertRubric = UpsertRubricUseCaseImpl(repository) { "new" }
-        return SaveEditedRubricUseCaseImpl(repository, CriterionGradeRepositoryImpl(gradeDao), upsertRubric)
+        return SaveEditedRubricUseCaseImpl(repository, CriterionGradeRepositoryImpl(gradeDao), upsertRubric, scaleRepository(scales))
     }
 
     private fun TestScope.assertGaveUpAfterOneCap() = assertEquals(ReadCap.TIMEOUT_MILLIS, testScheduler.currentTime)
@@ -155,7 +156,7 @@ class UncappedReadWriteTest {
 
     @Test
     fun saveEditedRubric_writesNothing_whenTheRubricCannotBeRead() = runTest {
-        val result = saveEditedRubric(rubricDao = unreadableRubricDao)(withoutListening(), persistentListOf())
+        val result = saveEditedRubric(rubricDao = unreadableRubricDao)(rubric, withoutListening(), persistentListOf())
 
         assertEquals(None, result)
         assertGaveUpAfterOneCap()
@@ -164,7 +165,7 @@ class UncappedReadWriteTest {
 
     @Test
     fun saveEditedRubric_prunesNothing_whenTheGradesCannotBeRead() = runTest {
-        val result = saveEditedRubric(gradeDao = unreadableGradeDao)(withoutListening(), persistentListOf())
+        val result = saveEditedRubric(gradeDao = unreadableGradeDao)(rubric, withoutListening(), persistentListOf())
 
         assertEquals(None, result)
         assertGaveUpAfterOneCap()
@@ -175,12 +176,24 @@ class UncappedReadWriteTest {
     fun saveEditedRubric_saves_whenTheUnreadableGradesAreNotNeeded() = runTest {
         val renamed = rubric.copy(name = "Renamed")
 
-        val result = saveEditedRubric(gradeDao = unreadableGradeDao)(renamed, persistentListOf())
+        val result = saveEditedRubric(gradeDao = unreadableGradeDao)(rubric, renamed, persistentListOf())
 
         assertTrue(result.isSome())
         assertEquals(0L, testScheduler.currentTime)
         assertEquals(listOf(renamed), rubricState.snapshot.value.rubrics)
         assertEquals(listOf(storedGrade), rubricState.snapshot.value.grades)
+    }
+
+    /** The scales only tell which texts are old, so a save does not depend on them. */
+    @Test
+    fun saveEditedRubric_savesAndKeepsAChangeFromElsewhere_whenTheScalesCannotBeRead() = runTest {
+        rubricState.snapshot.value = storedSnapshot.copy(rubrics = persistentListOf(rubric.copy(subject = "Added elsewhere")))
+
+        val result = saveEditedRubric(scales = unreadableScaleDao)(rubric, rubric.copy(name = "Renamed"), persistentListOf())
+
+        assertTrue(result.isSome())
+        assertGaveUpAfterOneCap()
+        assertEquals(listOf(rubric.copy(name = "Renamed", subject = "Added elsewhere")), rubricState.snapshot.value.rubrics)
     }
 
     private fun withoutListening() = rubric.copy(criteria = persistentListOf(Criterion("c1", "Speaking", 1.0)))
