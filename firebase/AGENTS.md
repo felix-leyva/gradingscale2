@@ -24,6 +24,9 @@ for ever when several namespaces are created at once.
   quoted in architecture 6.4 and sharing 4, which change with them.
 - Used by CI only. The app does not read this folder; what its sync code sends (row keys and shape:
   `core/domain`, package `entities/sync`) has to pass these rules.
+- `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
+  `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
+  a change to those goes into the fake and the contract in the same PR.
 
 ## Rules for changing them
 
