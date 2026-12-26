@@ -26,7 +26,5 @@ Tests: `src/commonTest/kotlin/de/felixlf/gradingscale2/entities/features/import/
 
 ## Gotchas and open work
 - Still Molecule; state holds a `StringResource`. `ImportUIEvent` has no members and the events channel is unused.
-- A refused or failed save (`None`) shows nothing: the dialog just stays open.
-- `ImportDialog` prints `(percentage * 100).toInt()`, so 0.57 reads "56%".
-- Once a country is chosen the UI offers no way back to all countries (`SelectCountry(null)` is never sent).
+- #150: a refused or failed save (`None`) shows nothing, `ImportDialog` cuts the percent to an `Int` (57 % reads "56%"), and a chosen country cannot be cleared (`SelectCountry(null)` is never sent).
 - The package is named `import` (`features.import`, `entities.features.import`).

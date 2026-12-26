@@ -114,7 +114,7 @@ class NavigationPartsTest {
         }
         tab("Rubrics & Classes").assertIsSelected()
 
-        tab("Grade Importer").performClick().assertIsSelected()
+        tab("Import").performClick().assertIsSelected()
 
         assertEquals(Destinations.GradeImporter, selectedTab)
         tab("Rubrics & Classes").assertIsNotSelected()
@@ -403,6 +403,6 @@ class NavigationPartsTest {
             unselected = Color.Green,
             selectedLabel = Color.Magenta,
         )
-        val TAB_NAMES = listOf("Grades List", "Calculator", "Weighted Calculator", "Rubrics & Classes", "Grade Importer")
+        val TAB_NAMES = listOf("Grades List", "Calculator", "Weighted Calculator", "Rubrics & Classes", "Import")
     }
 }

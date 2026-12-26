@@ -8,7 +8,7 @@
     <string name="destinations_menu_grade_scale_list">Grades List</string>
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
-    <string name="destinations_menu_grade_importerr">Grade Importer</string>
+    <string name="destinations_menu_import">Import</string>
     <string name="destinations_menu_evaluations">Evaluations</string>
     <string name="destinations_menu_rubrics_and_classes">Rubrics &amp; Classes</string>
     <string name="destinations_menu_rubrics">Rubrics</string>

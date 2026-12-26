@@ -43,7 +43,7 @@ class RubricStoreProviderTest {
     private val evaluation = StoredEvaluation("ev-1", "r-1", "Exam", classId = "class-1")
 
     private fun createSut(codec: RecordingCodec) =
-        RubricStoreProvider(storeOf(default = RubricStoreData(), codec = codec), testDispatchers)
+        RubricStoreProvider(storeOf(default = RubricStoreData(), codec = codec), testDispatchers) { _, _, _ -> }
 
     @Test
     fun data_falls_back_to_empty_snapshot_when_store_is_null() = runTest {

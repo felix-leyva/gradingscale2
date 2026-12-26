@@ -29,7 +29,7 @@ internal class ClassesWebDaosTest : ClassesDaosContract() {
     }
 
     override suspend fun createDaos(): ClassesDaos {
-        val provider = RubricStoreProvider(storeOf(codec = InMemoryCodec(), default = RubricStoreData()), dispatchers)
+        val provider = RubricStoreProvider(storeOf(codec = InMemoryCodec(), default = RubricStoreData()), dispatchers) { _, _, _ -> }
         return ClassesDaos(
             rubricDao = RubricDaoStoreImpl(provider),
             evaluationDao = EvaluationDaoStoreImpl(provider),

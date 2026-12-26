@@ -61,7 +61,7 @@ class WebDaosReliabilityTest {
         )
         val codec = CountingInMemoryCodec(GradeScalesStoreData(persistentListOf(scaleA, scaleB)))
         val store = storeOf(default = GradeScalesStoreData(persistentListOf()), codec = codec)
-        val provider = GradeScaleStoreProvider(store, testDispatchers)
+        val provider = GradeScaleStoreProvider(store, testDispatchers) { _, _, _ -> }
         val gradesDao = GradesDaoStoreImpl(provider)
 
         // 1. Moving g-1 from scale-a to scale-b with stale nameOfScale must remove it from scale-a and sync nameOfScale to "Scale B"
@@ -90,7 +90,7 @@ class WebDaosReliabilityTest {
             failEncode = true,
         )
         val scaleStore = storeOf(default = GradeScalesStoreData(persistentListOf()), codec = scaleCodec)
-        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers)
+        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers) { _, _, _ -> }
         val scaleDao = GradeScaleDaoStoreImpl(scaleProvider)
         val gradesDao = GradesDaoStoreImpl(scaleProvider)
 
@@ -113,7 +113,7 @@ class WebDaosReliabilityTest {
     fun web_daos_match_return_value_parity_and_skip_storage_writes_on_noop_deletes_A3_11() = runTest {
         val scaleCodec = CountingInMemoryCodec(GradeScalesStoreData(persistentListOf()))
         val scaleStore = storeOf(default = GradeScalesStoreData(persistentListOf()), codec = scaleCodec)
-        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers)
+        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers) { _, _, _ -> }
         val scaleDao = GradeScaleDaoStoreImpl(scaleProvider)
         val gradesDao = GradesDaoStoreImpl(scaleProvider)
 
@@ -141,7 +141,7 @@ class WebDaosReliabilityTest {
         val scaleCodec = CountingInMemoryCodec<GradeScalesStoreData>(current = null)
         // default = null simulates cleared/deleted KStore state
         val scaleStore = storeOf<GradeScalesStoreData>(default = null, codec = scaleCodec)
-        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers)
+        val scaleProvider = GradeScaleStoreProvider(scaleStore, testDispatchers) { _, _, _ -> }
         val scaleDao = GradeScaleDaoStoreImpl(scaleProvider)
 
         val newScale = GradeScale(

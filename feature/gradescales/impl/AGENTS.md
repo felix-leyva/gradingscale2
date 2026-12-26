@@ -28,7 +28,7 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: `entities/features/l
 ```
 
 ## Gotchas and open work
-- All four UIModels are Molecule. There is no way to delete a single grade; `UpsertGradeUIEvent.Delete` is a `TODO()` that nothing sends.
+- All four UIModels are Molecule. There is no way to delete a single grade (a missing feature): `UpsertGradeUIEvent.Delete` is a `TODO()` that nothing sends.
 - `GradeListUIModel` has a defaulted nullable `deleteGradeScaleUseCase` (against the harness Koin rule); without it delete does nothing.
-- `UpdateGradeScaleUseCase` (rename) writes `totalPoints` 10. The grade dialog prefills `percentage * 100` unformatted (0.58 reads "57.99999999999999") and shows errors as raw enum names.
+- #151: the grade dialog prefills `percentage * 100` unformatted (0.57 reads "56.99999999999999") and shows errors as enum names.
 - Export closes through a resettable flag `isCopiedDismiss` in the UIState (harness wants a UIEvent). `GradeScaleListItem` is unused. A Help menu is a TODO.

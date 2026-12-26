@@ -38,7 +38,7 @@ internal object SqlClassesDaosFactory {
     ): ClassesDaos {
         if (initializeSchema) DatabaseSchemaInitializer(driver).initSchema()
         val db = Database(driver)
-        val rubricMapper = RubricDbMapper()
+        val rubricMapper = RubricDbMapper { _, _, _ -> }
         val referenceValidator = RubricSqlReferenceValidator(db.rubricQueries)
         val syncExecutor = RubricSyncExecutor(db.rubricQueries, rubricMapper, RubricCriteriaSync(db.rubricQueries))
         val rosterSync = RosterSyncSql(db.rubricQueries, db.classesQueries)

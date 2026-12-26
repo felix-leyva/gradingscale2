@@ -1,12 +1,15 @@
 package de.felixlf.gradingscale2.entities.repositories
 
 import arrow.core.Option
+import arrow.core.Some
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +28,9 @@ class MockGradeScaleDao(
     }
 
     override fun getGradeScales(): Flow<ImmutableList<GradeScale>> = gradeScales.asStateFlow()
+
+    override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
+        Some(gradeScales.value.map { it.id }.toImmutableSet())
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = option {
         ensure(success)

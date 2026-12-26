@@ -2,6 +2,7 @@
 
 package de.felixlf.gradingscale2
 
+import de.felixlf.gradingscale2.damaged.DamagedDataReporter
 import de.felixlf.gradingscale2.daosimpl.CriterionGradeDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.EvaluationDaoStoreImpl
 import de.felixlf.gradingscale2.daosimpl.GradeScaleDaoStoreImpl
@@ -36,7 +37,10 @@ import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.single
 
-private fun provideGradeScaleStoreProvider(dispatcherProvider: DispatcherProvider): GradeScaleStoreProvider {
+private fun provideGradeScaleStoreProvider(
+    dispatcherProvider: DispatcherProvider,
+    reporter: DamagedDataReporter,
+): GradeScaleStoreProvider {
     val gradeScalesStore = PersistentStoreFactory.create(
         default = GradeScalesStoreData(persistentListOf()),
         serializer = GradeScalesStoreData.serializer(),
@@ -45,6 +49,7 @@ private fun provideGradeScaleStoreProvider(dispatcherProvider: DispatcherProvide
     return GradeScaleStoreProvider(
         gradeScalesStore = gradeScalesStore,
         dispatcherProvider = dispatcherProvider,
+        reporter = reporter,
     )
 }
 
@@ -60,7 +65,10 @@ private fun provideWeightedGradesStore(dispatcherProvider: DispatcherProvider): 
     )
 }
 
-private fun provideRubricStore(dispatcherProvider: DispatcherProvider): RubricStore {
+private fun provideRubricStore(
+    dispatcherProvider: DispatcherProvider,
+    reporter: DamagedDataReporter,
+): RubricStore {
     val rubricStore = PersistentStoreFactory.create(
         default = RubricStoreData(),
         serializer = RubricStoreData.serializer(),
@@ -69,6 +77,7 @@ private fun provideRubricStore(dispatcherProvider: DispatcherProvider): RubricSt
     return RubricStoreProvider(
         store = rubricStore,
         dispatcherProvider = dispatcherProvider,
+        reporter = reporter,
     )
 }
 

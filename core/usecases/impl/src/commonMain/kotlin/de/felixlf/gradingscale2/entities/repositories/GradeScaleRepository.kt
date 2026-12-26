@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.repositories
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -19,6 +20,11 @@ internal interface GradeScaleRepository {
      * Shared stream of all [GradeScale]s.
      */
     val gradeScales: SharedFlow<ImmutableList<GradeScale>>
+
+    /**
+     * The ids of every stored scale, also of the damaged ones that [gradeScales] leaves out.
+     */
+    suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>>
 
     /**
      * Insert or update a [GradeScale] and return its id.
