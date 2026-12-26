@@ -56,6 +56,7 @@ internal data class GradeScaleCalculatorUIState(
 
     val currentPercentageVal: Double = currentPercentage ?: 0.0
     val percentage100: Double = (currentPercentage ?: 0.0) * 100.0
+
     /** Cut, not rounded: the text must not show a threshold that [currentGrade] has not reached. */
     val percentageString: String = currentPercentage?.gradedPercentText() ?: ""
     val percentageFormattedWithSymbol: String = currentPercentage?.let { "$percentageString %" } ?: "- %"

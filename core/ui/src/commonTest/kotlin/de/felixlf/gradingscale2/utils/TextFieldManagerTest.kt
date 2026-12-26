@@ -265,6 +265,8 @@ class TextFieldManagerTest {
             Triple("66.669", "66.66", true),
             Triple("80.999", "80.98", false),
             Triple("86", "85.99", false),
+            // 0.03 - 0.02 is 0.009999999999999998 in binary: still one whole step, not a cut.
+            Triple("0.03", "0.02", false),
             // Nearest genuine 2-dp external increments are one whole step away: never echoes.
             Triple("85.50", "85.51", false),
             Triple("85.50", "85.49", false),

@@ -18,6 +18,7 @@ internal data class WeightedGradeDialogUIState(
     val grades: ImmutableList<Grade> = gradeScale?.grades?.toImmutableList() ?: persistentListOf()
 
     val gradeNameString = percentage?.let { gradeScale?.nameByPercentage(it) } ?: ""
+
     // Cut, not rounded: the text must not show a threshold that [gradeNameString] has not reached. Unlike
     // gradedPercentText it is not capped, so an out-of-range value still reads as itself.
     val percentageString = percentage?.let {
