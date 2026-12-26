@@ -210,6 +210,7 @@ class SaveEditedRubricUseCaseTest {
     @Test
     fun save_rubricNotStoredYet_returnsEmptyResult() = runTest {
         val harness = Harness(this)
+        assertTrue(harness.upsertRubric(distractorRubric).isSome())
 
         val result = harness.sut(oralExam, persistentListOf())
 

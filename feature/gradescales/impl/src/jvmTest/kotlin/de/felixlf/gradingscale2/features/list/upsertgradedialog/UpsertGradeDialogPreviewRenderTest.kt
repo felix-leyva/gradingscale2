@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewFormFactor
+import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSheetDefaults
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -28,19 +29,27 @@ class UpsertGradeDialogPreviewRenderTest {
 
     @Test
     fun renderPreviews() {
-        val states = mapOf("prefill" to state("A", "57"), "errors" to state("B", "80"))
+        val saveFailed = state("C", "70").copy(saveFailed = true)
+        val states = mapOf("prefill" to state("A", "57"), "errors" to state("B", "80"), "save-failed" to saveFailed)
         ComposePreviewRenderer.renderIfEnabled(subdir = "issue-151") {
             states.forEach { (stateName, uiState) ->
                 listOf(PreviewFormFactor.Phone, PreviewFormFactor.Desktop).forEach { formFactor ->
                     listOf(false, true).forEach { dark ->
                         val theme = if (dark) "dark" else "light"
                         render("$stateName-${formFactor.name.lowercase()}-$theme.png", formFactor) {
-                            AppTheme(darkTheme = dark) { ModalFrame(formFactor) { UpsertGradeDialogContent(uiState) } }
+                            Modal(uiState, formFactor, dark)
                         }
                     }
                 }
             }
+            val largeFont = PreviewRenderConfig.forFormFactor("save-failed-phone-light-font130.png", PreviewFormFactor.Phone)
+            render(largeFont.copy(fontScale = 1.3f)) { Modal(saveFailed, PreviewFormFactor.Phone, dark = false) }
         }
+    }
+
+    @Composable
+    private fun Modal(uiState: UpsertGradeUIState, formFactor: PreviewFormFactor, dark: Boolean) {
+        AppTheme(darkTheme = dark) { ModalFrame(formFactor) { UpsertGradeDialogContent(uiState) } }
     }
 
     /** Windows do not render in previews: the sheet or dialog that [AdaptiveModal] would open, drawn by hand. */

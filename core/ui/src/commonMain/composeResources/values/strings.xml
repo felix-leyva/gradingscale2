@@ -9,6 +9,7 @@
     <string name="edit_grade_error_invalid_name">Enter a name for the grade.</string>
     <string name="edit_grade_error_duplicate_name">Another grade already has this name.</string>
     <string name="edit_grade_error_duplicate_percentage">Another grade already has this percentage.</string>
+    <string name="edit_grade_error_save_failed">The grade could not be saved. Please try again.</string>
     <string name="destinations_menu_grade_scale_list">Grades List</string>
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>

@@ -39,6 +39,7 @@ internal class UpsertGradeUIFactory(
     private var percentage by mutableStateOf<String?>(null)
     private var isSaving = false
     private var isSaved by mutableStateOf(false)
+    private var saveFailed by mutableStateOf(false)
 
     override val uiState: StateFlow<UpsertGradeUIState> by stateProducer {
         initUi()
@@ -49,6 +50,7 @@ internal class UpsertGradeUIFactory(
             gradeScale = currentGradeScale,
             selectedGrade = selectedGrade,
             isSaved = isSaved,
+            saveFailed = saveFailed,
         )
     }
 
@@ -101,41 +103,31 @@ internal class UpsertGradeUIFactory(
         if (!shouldUpdate && !shouldInsert) return
 
         isSaving = true
+        saveFailed = false
         scope.launch {
             try {
-                when {
-                    shouldUpdate -> {
-                        val updatedGrade = currentSelectedGrade.copy(
-                            namedGrade = name,
-                            percentage = parsedPercentage,
-                        )
-                        if (upsertGradeUseCase(updatedGrade).isSome()) {
-                            isSaved = true
-                        }
-                    }
-
-                    shouldInsert -> {
-                        val inserted = insertGradeUseCase(
-                            gradeScaleId = scaleId,
-                            percentage = parsedPercentage,
-                            namedGrade = name,
-                        )
-                        if (inserted.isRight()) {
-                            isSaved = true
-                        }
-                    }
+                val succeeded = if (shouldUpdate) {
+                    val updatedGrade = currentSelectedGrade.copy(namedGrade = name, percentage = parsedPercentage)
+                    upsertGradeUseCase(updatedGrade).isSome()
+                } else {
+                    insertGradeUseCase(gradeScaleId = scaleId, percentage = parsedPercentage, namedGrade = name).isRight()
                 }
+                isSaved = succeeded
+                saveFailed = !succeeded
             } finally {
                 isSaving = false
             }
         }
     }
 
-    private fun upgradePercentage(event: UpsertGradeUIEvent.SetPercentage) = event.percentage.let { updatedPercentage ->
-        percentage = updatedPercentage
+    // Only a real change hides a failed save: a field also sends its unchanged text when it loses focus.
+    private fun upgradePercentage(event: UpsertGradeUIEvent.SetPercentage) {
+        if (event.percentage != percentage) saveFailed = false
+        percentage = event.percentage
     }
 
     private fun updateGradeName(event: UpsertGradeUIEvent.SetGradeName) {
+        if (event.name != gradeName) saveFailed = false
         gradeName = event.name
     }
 }

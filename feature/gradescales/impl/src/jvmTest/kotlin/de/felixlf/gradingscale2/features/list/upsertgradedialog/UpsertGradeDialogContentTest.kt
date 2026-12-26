@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
@@ -15,6 +16,8 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+
+private const val SAVE_FAILED = "The grade could not be saved. Please try again."
 
 @OptIn(ExperimentalTestApi::class)
 class UpsertGradeDialogContentTest {
@@ -50,6 +53,40 @@ class UpsertGradeDialogContentTest {
 
         onNodeWithText("Save changes").performScrollTo().assertIsDisplayed()
         onNodeWithText("Save as new").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun failedSaveIsASentence_andCanBeRetried() = runComposeUiTest {
+        setContent { AppTheme { UpsertGradeDialogContent(uiState = state(name = "C", percentage = "70").copy(saveFailed = true)) } }
+        waitForIdle()
+
+        onNodeWithText(SAVE_FAILED).assertExists()
+        onNodeWithText("Save changes").assertIsEnabled()
+        onNodeWithText("Save as new").assertIsEnabled()
+    }
+
+    @Test
+    fun noFailedSaveSentenceBeforeASaveFails() = runComposeUiTest {
+        setContent { AppTheme { UpsertGradeDialogContent(uiState = state(name = "C", percentage = "70")) } }
+        waitForIdle()
+
+        onNodeWithText(SAVE_FAILED).assertDoesNotExist()
+    }
+
+    @Test
+    fun failedSaveSentenceIsReachedByScrollingWhenTheKeyboardLeavesLittleRoom() = runComposeUiTest {
+        setContent {
+            AppTheme {
+                // The same room as for the buttons: the sentence sits above them and may be scrolled out of view.
+                Box(Modifier.size(width = 640.dp, height = 150.dp)) {
+                    UpsertGradeDialogContent(uiState = state(name = "C", percentage = "70").copy(saveFailed = true))
+                }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("Save changes").performScrollTo()
+        onNodeWithText(SAVE_FAILED).performScrollTo().assertIsDisplayed()
     }
 
     private fun assertSentences(name: String, percentage: String, sentences: String) = runComposeUiTest {

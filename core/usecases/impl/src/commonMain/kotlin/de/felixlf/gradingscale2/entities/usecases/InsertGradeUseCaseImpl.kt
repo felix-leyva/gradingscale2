@@ -7,7 +7,7 @@ import arrow.core.raise.ensureNotNull
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.GradesRepository
-import kotlinx.coroutines.flow.first
+import de.felixlf.gradingscale2.entities.repositories.ReadCap
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -19,7 +19,8 @@ internal class InsertGradeUseCaseImpl(
     override suspend fun invoke(gradeScaleId: String, percentage: Double, namedGrade: String): Either<InsertGradeUseCaseError, Unit> =
         either {
             ensure(percentage.isFinite() && percentage in 0.0..1.0) { InsertGradeUseCaseError.InvalidPercentage }
-            val gradeScales = gradeScaleRepository.gradeScales.first()
+            val gradeScales =
+                ensureNotNull(ReadCap.firstOf(gradeScaleRepository.gradeScales)) { InsertGradeUseCaseError.ErrorInsertingGrade }
             val gradeScale =
                 ensureNotNull(gradeScales.firstOrNull { it.id == gradeScaleId }) { InsertGradeUseCaseError.GradeScaleIdNotFound }
             ensure(gradeScale.grades.none { it.namedGrade == namedGrade }) { InsertGradeUseCaseError.GradeWithSameNameAlreadyExists }
