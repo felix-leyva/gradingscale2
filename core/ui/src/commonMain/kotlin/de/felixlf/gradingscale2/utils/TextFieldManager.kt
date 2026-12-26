@@ -19,6 +19,8 @@ private const val ROUNDED_ECHO_TOLERANCE = 0.005
 /** One step: a cut rendering (`gradedPercentText`, "80.999" → "80.99") sits less than this below its value. */
 private const val TWO_DECIMAL_STEP = 0.01
 
+private const val SETTLE_AFTER_BLUR_MILLIS = 100L
+
 /** Absorbs last-bit binary floating-point noise exactly on the half-step boundary (0.115 - 0.11). */
 private const val ECHO_FLOAT_EPSILON = 1e-9
 
@@ -29,6 +31,8 @@ private const val ECHO_FLOAT_EPSILON = 1e-9
  * @param isNumeric When true, formatting echoes that represent the same numeric value (such as `"85."` or `"85.0"` vs `"85"`) do not overwrite user input.
  * @param selectAllOnSettle When true, a genuine external value change selects the whole field while [isFocused] so the next keystroke replaces it.
  * @param isFocused Whether this field currently has focus. [selectAllOnSettle] only applies while focused.
+ * @param settleOnBlur For numeric fields that pass [isFocused]: once left, the number the field committed is replaced
+ * by the external rendering of it ("80.999" → "80.99"), so it reads like the value shown beside it.
  * @param onChangeExternalFieldValue The callback invoked when the text field value differs from [externalFieldValue].
  * @return The text field state.
  */
@@ -39,6 +43,7 @@ fun textFieldManager(
     isNumeric: Boolean = false,
     selectAllOnSettle: Boolean = false,
     isFocused: Boolean = false,
+    settleOnBlur: Boolean = false,
     onChangeExternalFieldValue: TextFieldState.(String) -> Unit,
 ): TextFieldState {
     val textFieldState = rememberTextFieldState(externalFieldValue)
@@ -101,6 +106,18 @@ fun textFieldManager(
                 lastCommit.record(fieldText, latestExternalValue)
                 textFieldState.latestOnChange(fieldText)
             }
+        }
+    }
+
+    // Cutting can leave the external text unchanged when a third decimal is typed, so no change of it would ever
+    // rewrite the field: after it is left, compare the texts instead.
+    LaunchedEffect(isFocused, externalFieldValue, textFieldState.text, settleOnBlur) {
+        if (!settleOnBlur || !isNumeric || isFocused) return@LaunchedEffect
+        // Lets the commit made on blur reach the external value first; a change of it restarts this effect.
+        delay(SETTLE_AFTER_BLUR_MILLIS)
+        val fieldText = textFieldState.text.toString()
+        if (lastCommit.matches(fieldText) && isEchoOfOwnCommit(fieldText, fieldText, externalFieldValue)) {
+            textFieldState.setTextAndPlaceCursorAtEnd(externalFieldValue)
         }
     }
 
