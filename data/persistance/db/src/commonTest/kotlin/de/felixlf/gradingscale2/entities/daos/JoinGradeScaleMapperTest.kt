@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class JoinGradeScaleMapperTest {
-    private val mapper = JoinGradeScaleMapper()
+    private val mapper = JoinGradeScaleMapper { _, _, _ -> }
 
     @Test
     fun mapToJoinedGradeScaleWithGradeDao_returnsCorrectObject() {

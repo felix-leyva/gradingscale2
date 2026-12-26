@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.store.StoredEvaluation
 import de.felixlf.gradingscale2.store.StoredRosterEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -124,5 +125,54 @@ class StudentStoreMutationsTest {
         )
         assertEquals(listOf(grade("e3", "ben", "c1"), grade("e1", "anna", "c1")), restored.criterionGrades)
         assertEquals(listOf("class-9c", "class-9b"), restored.classes.map { it.id })
+    }
+
+    /** The criteria of a damaged rubric cannot be read, so its grades go back as they were instead of being checked. */
+    @Test
+    fun restore_brings_back_the_grades_of_a_damaged_rubric() {
+        val damaged = data.copy(
+            rubrics = persistentListOf(),
+            damagedRubrics = persistentListOf(Json.parseToJsonElement("""{"id":"r1","name":"Oral"}""")),
+        )
+        val deleted = assertNotNull(StudentStoreMutations.deleteStudent(damaged, "anna").getOrNull())
+
+        val restored = assertNotNull(StudentRestoreStoreMutations.restoreStudent(deleted.data, deleted.result).getOrNull())
+
+        assertEquals(damaged.criterionGrades.toSet(), restored.criterionGrades.toSet())
+        assertEquals(damaged.evaluations, restored.evaluations)
+        assertEquals(damaged.damagedRubrics, restored.damagedRubrics)
+        assertEquals(None, CriterionGradeStoreMutations.upsertGrade(restored, grade("e1", "anna", "c1")), "grading stays refused")
+    }
+
+    @Test
+    fun restore_drops_grades_of_a_missing_rubric_although_another_one_is_damaged() {
+        val missing = data.copy(
+            rubrics = persistentListOf(),
+            damagedRubrics = persistentListOf(Json.parseToJsonElement("""{"id":"other"}""")),
+        )
+        val deleted = assertNotNull(StudentStoreMutations.deleteStudent(missing, "anna").getOrNull())
+
+        val restored = assertNotNull(StudentRestoreStoreMutations.restoreStudent(deleted.data, deleted.result).getOrNull())
+
+        assertEquals(listOf(grade("e3", "ben", "c1")), restored.criterionGrades)
+    }
+
+    /** As in SQL, a grade needs its student on the roster, also when the criteria cannot be checked. */
+    @Test
+    fun restore_does_not_bring_back_a_damaged_rubric_grade_without_a_roster_row() {
+        val damaged = data.copy(
+            rubrics = persistentListOf(),
+            damagedRubrics = persistentListOf(Json.parseToJsonElement("""{"id":"r1"}""")),
+        )
+        val deleted = assertNotNull(StudentStoreMutations.deleteStudent(damaged, "anna").getOrNull())
+        val withoutRosterRow = deleted.result.copy(rosterEntries = persistentListOf())
+
+        val restored = assertNotNull(StudentRestoreStoreMutations.restoreStudent(deleted.data, withoutRosterRow).getOrNull())
+
+        assertEquals(
+            listOf(grade("e3", "ben", "c1"), grade("e1", "anna", "c1"), grade("e1", "anna", "c2")),
+            restored.criterionGrades,
+            "e1 gets a row again through the class, e3 does not",
+        )
     }
 }
