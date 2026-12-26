@@ -15,29 +15,28 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_country_and_scale_name
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
 import de.felixlf.gradingscale2.entities.features.import.ImportCommand
 import de.felixlf.gradingscale2.entities.features.import.ImportUIState
 import de.felixlf.gradingscale2.entities.models.remote.CountryAndName
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.GradeDTO
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
+import de.felixlf.gradingscale2.features.import.components.CountryFilter
 import de.felixlf.gradingscale2.features.import.components.ImportErrorContent
 import de.felixlf.gradingscale2.features.import.components.ImportGradeScalesList
 import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
 import de.felixlf.gradingscale2.theme.LocalHazeState
-import de.felixlf.gradingscale2.uicomponents.DropboxSelector
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.LoadingContent
 import dev.chrisbanes.haze.hazeSource
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.import_country_and_scale_name
-import de.felixlf.gradingscale2.core.ui.resources.import_filter_by_country
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -78,6 +77,7 @@ internal fun ImportScreen(
     uiState.displayedGradeScaleDTO?.let { loadedGradeScaleDTO ->
         ImportDialog(
             gradeScale = loadedGradeScaleDTO,
+            saveFailed = uiState.saveFailed,
             onConfirm = { onSendCommand(ImportCommand.ImportGradeScale) },
             onDismiss = { onSendCommand(ImportCommand.DismissImportDialog) },
         )
@@ -98,11 +98,10 @@ private fun MainContent(
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
         ) {
-            DropboxSelector(
-                elements = uiState.uniqueCountryNames,
-                selectedElement = uiState.selectedCountry,
-                onSelectElement = { onSendCommand(ImportCommand.SelectCountry(it)) },
-                label = stringResource(Res.string.import_filter_by_country),
+            CountryFilter(
+                countries = uiState.uniqueCountryNames,
+                selectedCountry = uiState.selectedCountry,
+                onSelectCountry = { onSendCommand(ImportCommand.SelectCountry(it)) },
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
 

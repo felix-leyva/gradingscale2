@@ -1,10 +1,14 @@
 package de.felixlf.gradingscale2.entities.features.import
 
 import app.cash.turbine.test
+import arrow.core.None
 import arrow.core.Option
 import arrow.core.left
 import arrow.core.right
 import arrow.core.some
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_open_import_dialog_error
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.remote.CountryAndName
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
@@ -16,9 +20,6 @@ import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
-import de.felixlf.gradingscale2.core.ui.resources.import_grade_open_import_dialog_error
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -602,4 +603,185 @@ class ImportUIModelTest {
             isolatedScope.cancel()
         }
     }
+
+    @Test
+    fun refusedSave_keepsDialogOpenAndReportsFailureWithoutSuccessSnackbar() = runTest {
+        var snackbars = 0
+        val sut = saveModel(
+            importUseCase = { None },
+            snackbar = { _, _, _ ->
+                snackbars++
+                ShowSnackbarUseCase.SnackbarResult.Dismissed
+            },
+        )
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            assertFalse(expectMostRecentItem().saveFailed)
+
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+
+            val failed = expectMostRecentItem()
+            assertTrue(failed.saveFailed)
+            assertEquals(testGradeScaleDTO, failed.displayedGradeScaleDTO)
+            assertNull(failed.error)
+            assertFalse(failed.isLoading)
+            assertEquals(0, snackbars)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun retryAfterRefusedSave_clearsFailureWhileSavingAndSucceeds() = runTest {
+        val retryGate = CompletableDeferred<Option<String>>()
+        var importCalls = 0
+        var snackbars = 0
+        val sut = saveModel(
+            importUseCase = { if (++importCalls == 1) None else retryGate.await() },
+            snackbar = { _, _, _ ->
+                snackbars++
+                ShowSnackbarUseCase.SnackbarResult.Dismissed
+            },
+        )
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+            assertTrue(expectMostRecentItem().saveFailed)
+
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+            val saving = expectMostRecentItem()
+            assertFalse(saving.saveFailed)
+            assertTrue(saving.isLoading)
+
+            retryGate.complete("scale-1".some())
+            runCurrent()
+
+            val saved = expectMostRecentItem()
+            assertNull(saved.displayedGradeScaleDTO)
+            assertFalse(saved.saveFailed)
+            assertEquals(2, importCalls)
+            assertEquals(1, snackbars)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun dismissingTheDialog_clearsTheSaveFailure() = runTest {
+        val sut = saveModel(importUseCase = { None })
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+            assertTrue(expectMostRecentItem().saveFailed)
+
+            sut.sendCommand(ImportCommand.DismissImportDialog)
+            runCurrent()
+
+            assertFalse(expectMostRecentItem().saveFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openingADialog_clearsTheSaveFailure() = runTest {
+        val sut = saveModel(importUseCase = { None })
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+            assertTrue(expectMostRecentItem().saveFailed)
+
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+
+            assertFalse(expectMostRecentItem().saveFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun refusedSaveOfADismissedScale_doesNotReportFailureOnTheNextOne() = runTest {
+        val saveGate = CompletableDeferred<Option<String>>()
+        val otherScale = testGradeScaleDTO.copy(gradeScaleName = "Other Scale")
+        val sut = saveModel(
+            importUseCase = { saveGate.await() },
+            detailUseCase = { (if (it.name == testGradeScaleName) testGradeScaleDTO else otherScale).right() },
+        )
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            sut.sendCommand(ImportCommand.ImportGradeScale)
+            runCurrent()
+
+            sut.sendCommand(ImportCommand.DismissImportDialog)
+            sut.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName.copy(name = otherScale.gradeScaleName)))
+            runCurrent()
+            saveGate.complete(None)
+            runCurrent()
+
+            val state = expectMostRecentItem()
+            assertEquals(otherScale, state.displayedGradeScaleDTO)
+            assertFalse(state.saveFailed)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun selectingNoCountry_showsAllCountriesAgain() = runTest {
+        val france = CountryGradingScales(country = "France", gradesScalesNames = listOf("French Grading Scale"))
+        val sut = ImportUIModelWithEvents(
+            stateProducer = TestStateProducer(backgroundScope),
+            getRemoteGradeScalesUseCase = { persistentListOf(testCountryGradingScales, france).right() },
+            getRemoteGradeScaleUseCase = getRemoteGradeScaleUseCase,
+            importRemoteGradeScaleIntoDbUseCase = importRemoteGradeScaleIntoDbUseCase,
+            showSnackbarUseCase = showSnackbarUseCase,
+            trackErrorUseCase = fakeTrackerUseCase,
+        )
+
+        sut.uiState.test {
+            runCurrent()
+            sut.sendCommand(ImportCommand.SelectCountry(france.country))
+            runCurrent()
+            assertEquals(listOf(france), expectMostRecentItem().shownCountryGradingScales)
+
+            sut.sendCommand(ImportCommand.SelectCountry(null))
+            runCurrent()
+
+            val unfiltered = expectMostRecentItem()
+            assertNull(unfiltered.selectedCountry)
+            assertEquals(listOf(testCountryGradingScales, france), unfiltered.shownCountryGradingScales)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun TestScope.saveModel(
+        importUseCase: ImportRemoteGradeScaleIntoDbUseCase,
+        snackbar: ShowSnackbarUseCase = showSnackbarUseCase,
+        detailUseCase: GetRemoteGradeScaleUseCase = getRemoteGradeScaleUseCase,
+    ) = ImportUIModelWithEvents(
+        stateProducer = TestStateProducer(backgroundScope),
+        getRemoteGradeScalesUseCase = getRemoteGradeScalesUseCase,
+        getRemoteGradeScaleUseCase = detailUseCase,
+        importRemoteGradeScaleIntoDbUseCase = importUseCase,
+        showSnackbarUseCase = snackbar,
+        trackErrorUseCase = fakeTrackerUseCase,
+    )
 }

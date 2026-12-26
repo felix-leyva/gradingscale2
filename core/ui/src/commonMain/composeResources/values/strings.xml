@@ -41,6 +41,8 @@
     <string name="import_grade_data_loading_error">Error loading data</string>
     <string name="import_grade_retry_button">Retry</string>
     <string name="import_grade_save_success_message">Grade scale imported successfully</string>
+    <string name="import_grade_save_error_message">The grade scale could not be saved. Please try again.</string>
+    <string name="import_all_countries">All countries</string>
 
     <string name="import_dialog_no_button">No</string>
     <string name="import_dialog_yes_button">Yes</string>
