@@ -130,14 +130,14 @@ class WeightCalculatorUIStateTest {
 
         // Total points = 0.9 + 1.6 + 2.1 = 4.6
         // Total weight = 1.0 + 2.0 + 3.0 = 6.0
-        // Weighted percentage = 4.6 / 6.0 = 0.766... which should round to 76.7%
+        // Weighted percentage = 4.6 / 6.0 = 0.766..., shown cut to 76.66 % (never rounded up, #148)
         // 76.7% falls between C (70%) and B (80%), so should be C
 
         // Assert
         assertNotNull(state.weightedGradeSummary)
         with(state.weightedGradeSummary!!) {
             assertEquals("C", totalGradeName)
-            assertEquals("76.67 %", weightedPercentage)
+            assertEquals("76.66 %", weightedPercentage)
             assertEquals("4.6", earnedPoints)
             assertEquals("6", totalPoints)
         }
@@ -250,5 +250,20 @@ class WeightCalculatorUIStateTest {
                 selectedGrade = null,
             ).weightedGrades.single().name,
         )
+    }
+
+    @Test
+    fun `the shown average never reaches a threshold the grade has not`() {
+        // Arrange: 69.999 % is below grade C's 70 %.
+        val state = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+            selectedGradeScale = testGradeScale,
+            grades = persistentListOf(WeightedGrade(percentage = 0.69999, weight = 1.0, uuid = "UUID1")),
+            selectedGrade = null,
+        )
+
+        // Assert
+        assertEquals("D", state.weightedGradeSummary?.totalGradeName)
+        assertEquals("69.99 %", state.weightedGradeSummary?.weightedPercentage)
     }
 }

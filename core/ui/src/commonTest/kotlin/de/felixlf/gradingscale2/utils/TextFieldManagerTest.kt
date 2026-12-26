@@ -260,6 +260,11 @@ class TextFieldManagerTest {
             // Same last-bit loss at the other half-unit boundary.
             Triple("7.555", "7.55", true),
             Triple("7.555", "7.56", true),
+            // A cut rendering: less than one step below the typed value, never above it.
+            Triple("80.999", "80.99", true),
+            Triple("66.669", "66.66", true),
+            Triple("80.999", "80.98", false),
+            Triple("86", "85.99", false),
             // Nearest genuine 2-dp external increments are one whole step away: never echoes.
             Triple("85.50", "85.51", false),
             Triple("85.50", "85.49", false),

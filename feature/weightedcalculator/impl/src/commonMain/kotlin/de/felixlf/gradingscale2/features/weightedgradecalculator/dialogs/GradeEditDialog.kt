@@ -91,7 +91,8 @@ internal fun GradeEditDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
                 DropboxSelector(
-                    modifier = Modifier.fillMaxWidth(),
+                    // The floating label sits above the field's bounds, where the scroll container would cut it.
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     label = stringResource(Res.string.weighted_grade_dialog_grade_name),
                     elements = gradeScale.gradesNamesList,
                     selectedElement = uiState.gradeNameString,
