@@ -5,6 +5,10 @@
     <string name="edit_grade_name">Name of the grade</string>
     <string name="edit_grade_percentage">Percentage of the grade</string>
     <string name="edit_grade_save_button">Save changes</string>
+    <string name="edit_grade_error_invalid_percentage">Enter a number from 0 to 100.</string>
+    <string name="edit_grade_error_invalid_name">Enter a name for the grade.</string>
+    <string name="edit_grade_error_duplicate_name">Another grade already has this name.</string>
+    <string name="edit_grade_error_duplicate_percentage">Another grade already has this percentage.</string>
     <string name="destinations_menu_grade_scale_list">Grades List</string>
     <string name="destinations_menu_grade_scale_detail">Calculator</string>
     <string name="destinations_menu_weighted_grade_calculator">Weighted Calculator</string>
