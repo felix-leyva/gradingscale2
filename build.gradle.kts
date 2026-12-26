@@ -68,3 +68,12 @@ subprojects {
         }
     }
 }
+
+// The web database driver pins sqlite-wasm 3.53.0, whose opfs-sahpool VFS never rolls back a hot journal (a tab closed
+// while writing corrupts the database). 3.54 fixes it; 3.55 is not bundled correctly (its index.mjs imports files that
+// webpack does not copy next to the driver's worker). After a change: kotlinWasmUpgradeYarnLock, and test in a browser.
+plugins.withType<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin> {
+    extensions.configure<org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootExtension> {
+        resolution("@sqlite.org/sqlite-wasm", "3.54.1-build1")
+    }
+}

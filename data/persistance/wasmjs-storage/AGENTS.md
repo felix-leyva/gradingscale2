@@ -14,11 +14,11 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 - `encode` rethrows storage or serialization errors (callers turn them into `None`).
 - `decode` never fails on bad data: missing, empty or unreadable storage → `null` (KStore then uses the default).
 - Undecodable text with `clearOnError`: the key is removed and the text is saved as `<key>_corrupt`, later ones as `<key>_corrupt_2` (the newest). This is the only copy of the user's data, because the next save overwrites the key. The original is removed first, since both may not fit the quota; if the backup write fails, it is put back.
-- Default `Json`: encodes defaults, ignores unknown keys, lenient, compact. It refuses NaN and ±∞; the rubric store in `:data:persistance:db` passes a config that allows them.
+- Default `Json`: encodes defaults, ignores unknown keys, lenient, compact. It refuses NaN and ±∞. The former web rubric store allowed them, so the copy of the old web data in `:data:persistance:db` reads them.
 
 ## Depends on / used by
 - Depends only on KStore, kotlinx-serialization and coroutines (no project modules).
-- Used by the `wasmJsMain` code of `:data:persistance:db` and `:data:persistance:sharedprefs`.
+- Used by the `wasmJsMain` code of `:data:persistance:sharedprefs` (preferences store) and of `:data:persistance:db`, which only calls `WasmJsStorage.getItem` to copy the old web data into SQL. The data keys of that old data must never be written again (`db/AGENTS.md`).
 
 ## Verify
 - `./gradlew :data:persistance:wasmjs-storage:wasmJsNodeTest` (`src/commonTest`, with a fake `KeyValueStorage`).

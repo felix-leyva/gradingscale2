@@ -3,10 +3,10 @@ package de.felixlf.gradingscale2.store
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Pure legacy → v2 upgrade with the same rules and deterministic ids as 4.sqm, so a v1 store read before any write
- * shows the same ids the later write persists. Only evaluations with a blank classId are legacy-shaped (the v2
+ * Pure legacy → v2 upgrade with the same rules and deterministic ids as 4.sqm, so a v1 document
+ * shows the same ids the SQL migration gives. Only evaluations with a blank classId are legacy-shaped (the v2
  * validator never writes one), and only those are migrated; v2-shaped evaluations are kept as they are, whatever
- * schemaVersion says. Returns the same instance when nothing is legacy-shaped, so the store can skip the write.
+ * schemaVersion says. Returns the same instance when nothing is legacy-shaped.
  */
 internal object RubricStoreMigration {
     fun migrate(data: RubricStoreData): RubricStoreData {

@@ -806,4 +806,9 @@
         <item quantity="one">%1$d student already in %2$s is not shown.</item>
         <item quantity="other">%1$d students already in %2$s are not shown.</item>
     </plurals>
+    <string name="startup_loading">Opening your data…</string>
+    <string name="startup_open_elsewhere">Grading Scale is open in another tab. Close that tab to continue here.</string>
+    <string name="startup_cannot_store">This browser cannot store your data here. This happens in a private window, in older browsers, or without https. Nothing was deleted: do not clear this site's data.</string>
+    <string name="startup_open_failed">Your data could not be opened. Nothing was deleted. Reload the page to try again.</string>
+    <string name="startup_migration_failed">Your data could not be moved to the new storage. Nothing was deleted. Reload the page to try again, and do not clear this site's data.</string>
 </resources>

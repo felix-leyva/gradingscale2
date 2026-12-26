@@ -28,5 +28,5 @@ Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: UIModels and states 
 ## Gotchas and open work
 - Still Molecule for both UIModels; the event channels and event types are unused.
 - `isLoading` only means the scale list is empty. `GetAllGradeScalesUseCase` seeds the shipped scales when subscribed with none stored, so it lasts only if seeding fails.
-- `AddGradeAtPos.position` is ignored: a new entry goes to the end, an edited one keeps its place (both backends).
+- `AddGradeAtPos.position` is ignored: a new entry goes to the end, an edited one keeps its place.
 - `WeightCalculatorUIState` is a plain class (no equality). Package is `weightedgradecalculator`, module `weightedcalculator`.

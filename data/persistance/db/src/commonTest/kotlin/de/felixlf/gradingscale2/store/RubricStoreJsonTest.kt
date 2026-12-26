@@ -1,10 +1,8 @@
 package de.felixlf.gradingscale2.store
 
-import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -17,17 +15,14 @@ import kotlin.test.assertTrue
 class RubricStoreJsonTest {
 
     /**
-     * Mirrors StorageConfig.defaultJson in :data:persistance:wasmjs-storage (web-only module, so not reachable from this
-     * JVM-run commonTest). Keep the flags in sync: after a decode failure there the app starts empty (clearOnError).
+     * The StorageConfig.defaultJson of :data:persistance:wasmjs-storage (web-only module, so not reachable from this
+     * JVM-run commonTest), which wrote the documents that the copy into SQLite reads.
      */
     private val storageJson = Json {
         encodeDefaults = true
         ignoreUnknownKeys = true
         isLenient = true
     }
-
-    /** Mirrors rubricStorageConfig in wasmJsMain; RubricStoreCodecTest uses the real one but never runs. */
-    private val rubricStoreJson = Json(storageJson) { allowSpecialFloatingPointValues = true }
 
     private val rubricJson = storageJson.encodeToString(Rubric.serializer(), LegacyClassesFixture.rubric)
 
@@ -92,22 +87,5 @@ class RubricStoreJsonTest {
         val withLevels = rubric.copy(deletedScaleLevels = persistentListOf(CustomLevel("g1", "1", 0.88), CustomLevel("g2", "2", 0.0)))
         val encoded = storageJson.encodeToString(Rubric.serializer(), withLevels)
         assertEquals(withLevels, storageJson.decodeFromString(Rubric.serializer(), encoded))
-    }
-
-    /** A damaged grade must neither move the store to its backup key on load nor fail the next save. */
-    @Test
-    fun damaged_grades_decode_and_are_written_back_as_they_were() {
-        val grades = listOf(1.5, -0.5, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NaN, 0.5)
-            .mapIndexed { index, exact -> CriterionGrade("e1", "s1", "c$index", "g", exact) }
-        val data = RubricStoreData(criterionGrades = grades.toPersistentList())
-
-        val encoded = rubricStoreJson.encodeToString(RubricStoreData.serializer(), data)
-
-        val decoded = rubricStoreJson.decodeFromString(RubricStoreData.serializer(), encoded)
-        assertEquals(data, decoded)
-        assertEquals(listOf(true, true, true, true, true, false), decoded.criterionGrades.map { it.isDamaged })
-        val overflowing = encoded.replace("\"exactPercent\":1.5", "\"exactPercent\":1e999")
-        val overflowed = rubricStoreJson.decodeFromString(RubricStoreData.serializer(), overflowing).criterionGrades.first()
-        assertEquals(Double.POSITIVE_INFINITY, overflowed.exactPercent)
     }
 }

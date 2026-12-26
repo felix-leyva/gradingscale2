@@ -4,6 +4,13 @@ package de.felixlf.gradingscale2
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import arrow.core.Either
+import de.felixlf.gradingscale2.di.koinSetup
+import de.felixlf.gradingscale2.startup.StartupStatus
+import de.felixlf.gradingscale2.startup.StartupStatusContent
+import de.felixlf.gradingscale2.startup.WebStartup
+import de.felixlf.gradingscale2.theme.AppTheme
+import io.github.aakira.napier.Napier
 import kotlinx.browser.document
 
 /**
@@ -12,16 +19,10 @@ import kotlinx.browser.document
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
-    try {
-        de.felixlf.gradingscale2.di.koinSetup()
-        ComposeViewport(document.body!!) {
-            App()
-        }
-    } catch (e: Throwable) {
-        println("=== ERROR in main ===")
-        println("Error type: ${e::class.simpleName}")
-        println("Error message: ${e.message}")
-        println("Stack trace: ${e.stackTraceToString()}")
-        println("=== END ERROR ===")
+    val isStarted = Either.catch { koinSetup() }
+        .onLeft { Napier.e { "The app could not start: ${it::class.simpleName}" } }
+        .isRight()
+    ComposeViewport(document.body!!) {
+        if (isStarted) WebStartup() else AppTheme { StartupStatusContent(StartupStatus.OpenFailed) }
     }
 }

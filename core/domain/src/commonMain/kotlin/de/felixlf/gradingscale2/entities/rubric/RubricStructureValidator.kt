@@ -4,7 +4,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 
 /**
- * Identity checks shared by the SQL and KStore backends and by sync, so that all of them reject the same rubrics.
+ * Identity checks of a rubric write, shared with sync, so that both reject the same rubrics.
  *
  * Criterion and custom-level IDs become primary keys (and descriptor/grade references), so blank or
  * duplicated IDs would silently merge rows instead of failing like a constraint violation.

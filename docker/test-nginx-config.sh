@@ -4,7 +4,7 @@
 #
 # Spins up the real nginx:alpine image with the given config and a fixture
 # WasmJS distribution (index.html, composeApp.js, skiko.js, firebase-config.js,
-# styles.css, skiko.wasm, icon.svg) and verifies:
+# database-worker.mjs, styles.css, skiko.wasm, icon.svg) and verifies:
 #   A8-01  exactly one Content-Type header per response, correct MIME values
 #   A8-02  security headers on every location (incl. assets, index.html, 404s)
 #   A8-03  no unsafe caching for unhashed entry files; no SPA/HTML fallback
@@ -92,6 +92,7 @@ HTML
 printf 'console.log("composeApp");\n' > "$SITE/composeApp.js"
 printf 'console.log("skiko");\n'          > "$SITE/skiko.js"
 printf 'window.firebaseConfig = {};\n'    > "$SITE/firebase-config.js"
+printf 'export {};\n'                     > "$SITE/database-worker.mjs"
 printf 'body { color: #000; }\n'          > "$SITE/styles.css"
 printf '\x00asm\x01\x00\x00\x00'          > "$SITE/skiko.wasm"
 printf '<svg xmlns="http://www.w3.org/2000/svg"/>\n' > "$SITE/icon.svg"
@@ -296,6 +297,7 @@ expect_single_content_type /skiko.wasm      '^application/wasm$'
 expect_single_content_type /composeApp.js   '^(application|text)/javascript$'
 expect_single_content_type /skiko.js        '^(application|text)/javascript$'
 expect_single_content_type /firebase-config.js '^(application|text)/javascript$'
+expect_single_content_type /database-worker.mjs '^(application|text)/javascript$'
 expect_single_content_type /styles.css      '^text/css$'
 expect_single_content_type /index.html      '^text/html$'
 expect_single_content_type /icon.svg        '^image/svg\+xml$'
@@ -307,6 +309,7 @@ expect_revalidate_cache /skiko.wasm          '/skiko.wasm'
 expect_revalidate_cache /composeApp.js       '/composeApp.js'
 expect_revalidate_cache /skiko.js            '/skiko.js'
 expect_revalidate_cache /firebase-config.js  '/firebase-config.js'
+expect_revalidate_cache /database-worker.mjs '/database-worker.mjs'
 expect_revalidate_cache /styles.css          '/styles.css'
 expect_revalidate_cache /index.html          '/index.html'
 # The SPA shell (and every client route that resolves to it) must not be cached.

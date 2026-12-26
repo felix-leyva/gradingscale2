@@ -148,8 +148,8 @@ DELETE FROM evaluation_student WHERE student_id = ?;
 deleteGradesForStudentEverywhere:
 DELETE FROM criterion_grade WHERE student_id = ?;
 
--- Delete-student snapshot (read in the delete transaction, so Undo restores exactly what was removed). Ordered like the
--- KStore lists (class / evaluation storage order, grades by primary key) so both backends return the same snapshot.
+-- Delete-student snapshot (read in the delete transaction, so Undo restores exactly what was removed). Classes and
+-- evaluations come in storage order, grades by primary key.
 selectClassIdsForStudent:
 SELECT class_student.class_id
 FROM class_student

@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 /**
  * A reusable, named group of students. Membership only links ids, so copying a class or adding a student never
  * duplicates Student records (§5.2). Blank names are allowed and only marked in the UI (§5.6). [studentIds] keeps the
- * order of the last write in both backends; screens sort A–Z themselves.
+ * order of the last write; screens sort A–Z themselves.
  */
 @Serializable
 data class SchoolClass(

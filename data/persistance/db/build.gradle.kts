@@ -34,7 +34,6 @@ kotlin {
             implementation(libs2.coroutines.extensions)
             implementation(libs2.sqldelight.runtime)
             implementation(libs2.kotlinx.serialization)
-            implementation(libs2.kstore)
             implementation(libs2.napier)
         }
 
@@ -45,8 +44,9 @@ kotlin {
 
         val wasmJsMain by getting {
             dependencies {
-                // Use basic kstore without storage dependency for WasmJS
-                implementation(libs2.kstore)
+                implementation(libs2.sqldelight.androidx.driver)
+                implementation(libs2.sqldelight.androidx.driver.opfs)
+                // Only for reading the data the app kept in localStorage before it used SQLite.
                 implementation(project(":data:persistance:wasmjs-storage"))
             }
         }
@@ -65,6 +65,15 @@ sqldelight {
 kotlin {
     androidLibrary {
         namespace = libs.versions.packagename + ".db"
+    }
+}
+
+// SqliteWasmVersionTest reads the Wasm yarn lock: CI builds no Wasm, so this is where a wrong SQLite version shows.
+tasks.withType<Test>().configureEach {
+    if (name == "jvmTest") {
+        inputs.file(rootProject.file("kotlin-js-store/wasm/yarn.lock")).withPathSensitivity(PathSensitivity.RELATIVE)
+        // A build with Wasm tasks writes that file: order after the writer without pulling it into a plain jvmTest.
+        mustRunAfter(":kotlinWasmStoreYarnLock")
     }
 }
 

@@ -9,8 +9,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * Canonical pre-classes data shared by the KStore migration suites and the JVM SQL migration suite (4.sqm), so both
- * backends are held to one expectation. Expected values were computed with the SQL prototype (FKs on and off agree).
+ * Canonical pre-classes data shared by the upgrade suites of the web data and the JVM SQL migration suite (4.sqm), so
+ * both upgrades are held to one expectation. Expected values were computed with the SQL prototype (FKs on and off agree).
  * Distractors on purpose: lowercase "anna" listed before the Annas (exact-name rule), " 9B " vs "9b" (trim + case),
  * two blank groups (never merged), an empty "Q" evaluation, and a later "9b" evaluation that creates a third Anna.
  */

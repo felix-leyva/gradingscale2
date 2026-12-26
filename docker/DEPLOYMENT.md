@@ -2,6 +2,11 @@
 
 This guide explains how to deploy the GradingScale WasmJS app to your Ubuntu server using Docker.
 
+> **Warning: the web app now needs HTTPS (or `localhost`).**
+> Over plain `http` it only shows "This browser cannot store your data here" and cannot be used.
+> Data saved through an `http` address stays in that browser under that address: it does **not** move to the `https` address by itself.
+> Check how your users open the app before you deploy this version.
+
 ## Prerequisites
 
 - Ubuntu server with Docker and Docker Compose installed
@@ -95,6 +100,11 @@ If you don't want to use Nginx Proxy Manager, the app is accessible at:
 http://your-server-ip:8082
 ```
 
+> **Warning:** the web app no longer works over this plain `http` address (except as `http://localhost:8082` on the server itself).
+> It needs HTTPS (or `localhost`) and otherwise shows "This browser cannot store your data here".
+> Data that users saved through an `http` address stays in their browser under that address and does **not** move to the `https` address by itself.
+> Nothing is deleted: the previous version, served at that address again, would still show it.
+
 ## Updating the Application
 
 To update the app with new changes:
@@ -133,7 +143,7 @@ curl -I http://localhost:8082/your-app.wasm
 
 ## Security Considerations
 
-1. Always use HTTPS in production (handled by Nginx Proxy Manager)
+1. Always use HTTPS in production (handled by Nginx Proxy Manager). HTTPS (or localhost) is required: the app stores its data in browser storage that only exists on a secure origin (see the warning at the top; this includes the direct port access of step 6).
 2. Keep Firebase credentials secure
 3. Regular updates of base nginx image
 4. Consider adding rate limiting in nginx configuration
