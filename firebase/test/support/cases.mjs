@@ -1,0 +1,42 @@
+/**
+ * Each refusal with its control, defined once, so no refusal passes because the request was broken for
+ * another reason.
+ *
+ * A case is { group, name, real, arrange(client), refused(client, context), control(client, context) }.
+ * `real` records how spike S0 also ran the case on a real instance: under the rules as committed
+ * ('unmodified') or with the anonymous clause replaced by `true` ('adapted'); null means emulator only.
+ * Nothing here reads it. The users were shared between cases there, so the order of `cases` mattered.
+ */
+import { identity } from './cases/identity.mjs';
+import { atomicity } from './cases/atomicity.mjs';
+import { versions } from './cases/versions.mjs';
+import { schema } from './cases/schema.mjs';
+import { parents } from './cases/parents.mjs';
+import { deletion } from './cases/deletion.mjs';
+import { keys } from './cases/keys.mjs';
+import { publish } from './cases/publish.mjs';
+import { limits } from './cases/limits.mjs';
+import { ownership } from './cases/ownership.mjs';
+import { switches } from './cases/switches.mjs';
+import { foreign } from './cases/foreign.mjs';
+import { shape } from './cases/shape.mjs';
+import { bypass } from './cases/bypass.mjs';
+import { queries } from './cases/queries.mjs';
+
+export const cases = [
+  ...identity,
+  ...atomicity,
+  ...versions,
+  ...schema,
+  ...parents,
+  ...deletion,
+  ...keys,
+  ...publish,
+  ...limits,
+  ...ownership,
+  ...switches,
+  ...foreign,
+  ...shape,
+  ...bypass,
+  ...queries,
+];
