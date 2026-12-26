@@ -133,7 +133,7 @@ curl -I http://localhost:8082/your-app.wasm
 
 ## Security Considerations
 
-1. Always use HTTPS in production (handled by Nginx Proxy Manager)
+1. Always use HTTPS in production (handled by Nginx Proxy Manager). HTTPS (or localhost) is required: the app stores its data in browser storage that only exists on a secure origin, and over plain `http` it shows "cannot store data" instead. This includes the direct port access of step 6.
 2. Keep Firebase credentials secure
 3. Regular updates of base nginx image
 4. Consider adding rate limiting in nginx configuration

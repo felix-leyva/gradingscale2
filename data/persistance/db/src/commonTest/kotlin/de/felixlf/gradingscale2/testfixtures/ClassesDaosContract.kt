@@ -22,8 +22,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * One behavioural contract for both persistence backends (ClassesSqlDaosTest on JVM, ClassesWebDaosTest for KStore),
- * so roster sync, cascades and round trips cannot drift apart. Fixture: distractor class 9c (Dana) with evaluation e3
+ * The behavioural contract of the classes DAOs (run by ClassesSqlDaosTest): roster sync, cascades and round trips.
+ * Fixture: distractor class 9c (Dana) with evaluation e3
  * listed first, then class 9b (Anna, Ben) with evaluations e1 and e2.
  */
 internal abstract class ClassesDaosContract {

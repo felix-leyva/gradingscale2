@@ -15,8 +15,8 @@ import kotlin.test.assertTrue
 class RubricStoreJsonTest {
 
     /**
-     * Mirrors StorageConfig.defaultJson in :data:persistance:wasmjs-storage (web-only module, so not reachable from this
-     * JVM-run commonTest). Keep the flags in sync: after a decode failure there the app starts empty (clearOnError).
+     * The StorageConfig.defaultJson of :data:persistance:wasmjs-storage (web-only module, so not reachable from this
+     * JVM-run commonTest), which wrote the documents that the copy into SQLite reads.
      */
     private val storageJson = Json {
         encodeDefaults = true

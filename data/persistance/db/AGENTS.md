@@ -1,19 +1,17 @@
 # :data:persistance:db — grade scales, weighted grades, rubrics and classes
 
 ## Purpose
-Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS, desktop) and KStore over `localStorage` (web).
+Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`.
 
 ## Public surface
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
+- Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 
 ## How it works
-- SQL: schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`.
-- KStore: DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/daosimpl` (pure `*StoreMutations`) over `src/commonMain/kotlin/de/felixlf/gradingscale2/store`; in `commonMain` (so tested on JVM), wired only in `src/wasmJsMain/kotlin/de/felixlf/gradingscale2/dbModule.wasmJs.kt`. Rubrics, evaluations, grades, students and classes are one document (`RubricStoreData`).
-- Every behaviour change goes into both backends; `ClassesDaosContract` runs against both.
+- Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
+- The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
-- Web: `DamagedItemsSerializer` holds undecodable rubrics and scales in `damagedRubrics` / `damagedGradeScales` and writes them back. Change store data with `copy` only, or they are lost.
-- A check against a rubric's criteria cannot pass for a damaged one: undoing a student delete puts its grades back unchecked on web (SQL checks the criterion rows, which are still there).
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades): update, else insert.
@@ -21,25 +19,36 @@ Implements the DAO interfaces of `:core:domain` twice: SQLDelight (Android, iOS,
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
 - Flows over the rubric tables are triggered by the `observeRubricTables` query in the Rubric.sq file.
+
+## Web (`src/wasmJsMain`, `webmigration/`)
+- Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.
+- One tab at a time: `WebDatabaseOpenerImpl` takes the Web Lock `gradingscale-db` before the driver exists and never releases it. A second tab waits and continues when the first closes.
+- No OPFS, Web Locks or secure origin (private windows, plain http): `CannotStore`.
+- **Never write, rename or delete the keys `grading_scale_grade_scales`, `grading_scale_weighted_grades`, `grading_scale_rubrics`.** They are the user's only fallback. Read them with raw `getItem` (the KStore codec moves unreadable text).
+- Copy (`LegacyWebMigration`): rows and the marker table `web_storage_migration` in one transaction, so a failure or a closed tab leaves nothing and the next start copies again. The marker is not part of the SQLDelight schema; it keeps the counts and a print (length and FNV-1a 64) of each copied text.
+- Unreadable document (not JSON, root not an object, a list that is not an array): nothing is written and the start fails. A bad item is left out, counted and reported; a damaged rubric or scale is copied as rows that the DAOs hide; a scale that cannot be decoded keeps its id as an empty row with 0 points, so the default scales do not reuse it. `<key>_corrupt*` backups are not imported.
+- The legacy format is frozen: `webmigration/Legacy*`, `store/` and `LegacyWebFixtures` describe what released versions wrote. Do not change them to follow the current models, and give any new field there a default.
+- `@sqlite.org/sqlite-wasm` is pinned to 3.54 in the root build file (3.53 corrupts the database, 3.55 is not bundled); `SqliteWasmVersionTest` reads the yarn lock, because CI builds no Wasm. After a change: `./gradlew kotlinWasmUpgradeYarnLock`.
+
 - Schema version 5 (migrations 1.sqm–4.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
-- Web legacy data: `RubricStoreMigration` upgrades on every read, with the same rules and ids as migration 4.sqm.
+- Web pre-classes data: `RubricStoreMigration` upgrades it during the copy, with the same rules and ids as migration 4.sqm.
 - Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
 - iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 
 ## Depends on / used by
-- Depends on `:core:domain`, SQLDelight, KStore, Napier, AppDirs (JVM), `:data:persistance:wasmjs-storage` (Wasm).
+- Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify
-- `./gradlew :data:persistance:db:jvmTest :data:persistance:db:testAndroidHostTest` (SQL DAO and migration tests are in `src/jvmTest` only).
+- `./gradlew :data:persistance:db:jvmTest :data:persistance:db:testAndroidHostTest` (SQL DAO, migration and web-copy tests are in `src/jvmTest`; the reader of the old web data is tested in `src/commonTest`).
+- The web driver, lock and start order have no automated test: check them in a browser against `:composeApp:wasmJsBrowserDistribution`.
 - `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so `src/wasmJsTest` never runs.
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add migration 5.sqm, update the version assertions in `ClassesMigrationSqlTest`.
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
-- Give every new `RubricStoreData` field a default: web data that does not decode as a whole (e.g. a bad criterion grade, evaluation, student or class) is moved to a backup key and the app starts empty.
-- Not covered by the damaged-data handling: a bad `criterion_grade` or `weighted_grade` value. SQL throws on read; web moves that store to its backup key.
-- The web `Json` settings (`StorageConfig.defaultJson`) are copied by hand into `DamagedItemsSerializer.itemJson`, `RubricStoreJsonTest` and `DamagedStoreItemsTest`: change them together.
+- Not covered by the damaged-data handling: a bad `criterion_grade` or `weighted_grade` value in the database throws on read. The web copy never writes one.
+- `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data.
 - SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications.
 - Large id lists are chunked to 999 in `getGradesForEvaluations` (old Android SQLite limit).

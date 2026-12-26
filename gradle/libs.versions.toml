@@ -11,6 +11,7 @@ navigation3 = "1.2.0" # https://kotlinlang.org/docs/multiplatform/compose-naviga
 navigationevent = "1.1.0" # https://developer.android.com/jetpack/androidx/releases/navigationevent - org.jetbrains.androidx.navigationevent; keep at the version navigation3-ui resolves (1.2.0 -> 1.1.0)
 material3Adaptive = "1.3.0" # https://central.sonatype.com/artifact/org.jetbrains.compose.material3.adaptive/adaptive - 1.3.x requires compileSdk 37 on Android
 sqlDelightVersion = "2.4.1" # https://github.com/cashapp/sqldelight/releases
+sqldelightAndroidxDriver = "0.5.0-alpha.11" # https://github.com/eygraber/sqldelight-androidx-driver/releases - web only; check the sqlite-wasm pin in /build.gradle.kts on updates
 firebaseBom = "34.19.0" # https://firebase.google.com/support/release-notes/android - 34.x has no KTX modules; keep on 34.x for compatibility with GitLive Firebase 2.7.0 (35.x bumps firebase-auth to 25.0.0)
 kotlinxCollectionsImmutable = "0.5.2" # https://github.com/Kotlin/kotlinx.collections.immutable/releases
 multiplatformSettingsNoArg = "1.3.0" # https://github.com/russhwolf/multiplatform-settings/releases
@@ -117,6 +118,8 @@ kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 # Persistence
 native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqlDelightVersion" }
 sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqlDelightVersion" }
+sqldelight-androidx-driver = { module = "com.eygraber:sqldelight-androidx-driver", version.ref = "sqldelightAndroidxDriver" }
+sqldelight-androidx-driver-opfs = { module = "com.eygraber:sqldelight-androidx-driver-opfs", version.ref = "sqldelightAndroidxDriver" }
 sqljs-driver = { module = "app.cash.sqldelight:sqljs-driver", version.ref = "sqlDelightVersion" }
 kstore = { module = "io.github.xxfast:kstore", version.ref = "kstore" }
 kstore-file = { module = "io.github.xxfast:kstore-file", version.ref = "kstore" }

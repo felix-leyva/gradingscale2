@@ -332,7 +332,7 @@ GradingScale2/
     ├── authFirebase/           # Firebase authentication
     ├── diagnostics/            # Sentry diagnostics
     └── persistance/
-        ├── db/                 # SQLDelight database / Web KStore
+        ├── db/                 # SQLDelight database (web: SQLite on OPFS)
         ├── sharedprefs/        # KStore preferences
         └── wasmjs-storage/     # Web localStorage KStore backend
 ```

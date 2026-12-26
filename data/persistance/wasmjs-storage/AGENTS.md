@@ -18,7 +18,7 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 
 ## Depends on / used by
 - Depends only on KStore, kotlinx-serialization and coroutines (no project modules).
-- Used by the `wasmJsMain` code of `:data:persistance:db` and `:data:persistance:sharedprefs`.
+- Used by the `wasmJsMain` code of `:data:persistance:sharedprefs` (preferences store) and of `:data:persistance:db`, which only calls `WasmJsStorage.getItem` to copy the old web data into SQL. The data keys of that old data must never be written again (`db/AGENTS.md`).
 
 ## Verify
 - `./gradlew :data:persistance:wasmjs-storage:wasmJsNodeTest` (`src/commonTest`, with a fake `KeyValueStorage`).

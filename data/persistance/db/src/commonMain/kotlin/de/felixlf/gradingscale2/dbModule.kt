@@ -93,10 +93,7 @@ private fun provideRubricQueries(database: Database): RubricQueries = database.r
 
 private fun provideClassesQueries(database: Database): ClassesQueries = database.classesQueries
 
-/**
- * The default implementation of the SQL DAOs.
- * In JS we cannot use SQLDelight's, so our DAOs are implemented using KStore.
- */
+/** The SQL DAOs, the only DAO implementations: every platform module includes them and binds a [DriverFactory]. */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
     single { create(::provideDatabase) }

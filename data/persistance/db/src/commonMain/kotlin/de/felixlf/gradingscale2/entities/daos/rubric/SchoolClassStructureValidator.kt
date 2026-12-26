@@ -4,7 +4,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 
 /**
- * Identity checks shared by the SQL and KStore backends: student ids key memberships, rosters and grades, so blank or
+ * Identity checks of the class and student writes: student ids key memberships, rosters and grades, so blank or
  * duplicated ids would make them ambiguous. New students must be members of the class they are created for, or the
  * "create all or nothing" write would leave orphans that no class shows.
  */

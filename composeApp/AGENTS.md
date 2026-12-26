@@ -10,6 +10,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 
 ## How it works
 - Start: `koinSetup` once per process (adds the Napier logger; callers: `GradingScaleApp`, iOS `AppDelegate`, both `main()`s). Desktop then runs `DatabaseSchemaInitializer.initSchema()` and creates the `AuthTokenProvider` before the window, which restores the stored session off the Swing thread.
+- Web start (`startup/WebStartup`): after `koinSetup`, `WebDatabaseOpener.open()` runs first and `App()` is composed only on `Ready`. Nothing that touches a DAO may run before it: no other tab may hold the database, and the old web data must be copied first. The other states are shown by `StartupStatusContent` (common code, so it has previews and a JVM render test).
 - `App()`: `initDiagnostics()`, `AppTheme`, `SharedTransitionLayout`, `AppNavigationSuite { MainNavHost }`.
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
 - `AppNavState` (tab, part, one route stack per `RubricPart`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
@@ -33,5 +34,5 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 ## Gotchas and open work
 - Keep the Conveyor rewiring block at the bottom of `build.gradle.kts`.
 - `src/jsMain` is not built (no `js` target); it only holds the web Firebase template and notes. The Wasm page `src/wasmJsMain/resources/index.html` loads firebase-config.js, which is gitignored and must be put into `src/wasmJsMain/resources` (`/build-wasmjs.sh` copies it from either folder into the deploy folder).
-- Web `main()` catches every startup error and only prints it. The desktop window is `alwaysOnTop = true`.
+- Web `main()` shows the "could not be opened" screen if `koinSetup` fails. The desktop window is `alwaysOnTop = true`.
 - `/iosApp`: the Xcode build phase runs `:composeApp:embedAndSignAppleFrameworkForXcode`; `/iosApp/iosApp/iOSApp.swift` calls `FirebaseApp.configure()` then `setupKoin()`; it needs the gitignored GoogleService-Info.plist; Sentry and Firebase come from Swift packages. `/build-ios.sh` builds it locally.

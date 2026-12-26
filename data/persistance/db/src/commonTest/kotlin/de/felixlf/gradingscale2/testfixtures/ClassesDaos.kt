@@ -12,7 +12,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import kotlinx.collections.immutable.toPersistentList
 
-/** Every rubric/classes DAO of one backend, so the shared contract suite runs unchanged against SQL and KStore. */
+/** Every rubric/classes DAO, wired for the contract suite. */
 internal class ClassesDaos(
     val rubricDao: RubricDao,
     val evaluationDao: EvaluationDao,
@@ -20,7 +20,7 @@ internal class ClassesDaos(
     val studentDao: StudentDao,
     val classDao: SchoolClassDao,
     private val onClose: () -> Unit = {},
-    /** Rows that break a foreign key (SQL: PRAGMA foreign_key_check); KStore has no foreign keys, so 0. */
+    /** Rows that break a foreign key (PRAGMA foreign_key_check). */
     val foreignKeyViolations: suspend () -> Int = { 0 },
 ) : AutoCloseable {
     override fun close() = onClose()
