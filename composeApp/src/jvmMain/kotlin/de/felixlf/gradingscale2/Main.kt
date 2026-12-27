@@ -40,9 +40,9 @@ private fun initJvmApp() =
     }
 
 /**
- * Firebase restores the stored user when Auth is first created, and the account is read when its service is created.
+ * The stored anonymous session is read when its token provider is created, and the account when its service is.
  * Both may wait for the OS keychain: doing it here keeps that wait off the Swing thread. Neither signs in. A build
- * without google-services.json fails at Firebase and starts anyway.
+ * without google-services.json starts anyway and never gets an anonymous token.
  */
 private fun restoreSession() {
     restoring("session") { KoinPlatform.getKoin().get<AuthTokenProvider>() }

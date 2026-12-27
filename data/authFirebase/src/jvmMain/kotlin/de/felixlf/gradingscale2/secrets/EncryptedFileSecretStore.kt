@@ -16,7 +16,7 @@ import java.nio.file.Path
  *
  * The file is opened once per process and that decision sticks: if it (or its key) could not be read,
  * values stay in memory and the file is left alone, so a locked keychain never costs a stored session.
- * Synchronized because the Firebase SDK calls from several OkHttp threads.
+ * Synchronized because callers run on different IO threads.
  *
  * [protectors] are in order of preference.
  */

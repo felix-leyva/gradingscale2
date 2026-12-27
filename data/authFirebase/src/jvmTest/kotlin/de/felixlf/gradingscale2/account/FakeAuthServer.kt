@@ -15,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
-/** The Firebase Auth endpoints the account client calls. "Method" is the part after `accounts:`, or `token`. */
+/** The Firebase Auth endpoints the desktop clients call. "Method" is the part after `accounts:`, or `token`. */
 internal class FakeAuthServer {
     class User(val uid: String, val email: String, val password: String, var isVerified: Boolean = false)
 
@@ -33,7 +33,13 @@ internal class FakeAuthServer {
     val methods: List<String> get() = requests.map(::methodOf)
     val rejections = ConcurrentHashMap<String, Rejection>()
     val holds = ConcurrentHashMap<String, Hold>()
+
+    /** Rejections of single refreshes, keyed by refresh token or uid. */
+    val refreshRejections = ConcurrentHashMap<String, Rejection>()
     var isOffline = false
+
+    /** Every answer is a 200 which is not JSON, as a captive portal gives. */
+    var isGarbled = false
     var isEnumerationProtected = true
 
     private val idTokens = ConcurrentHashMap<String, String>()
@@ -45,6 +51,8 @@ internal class FakeAuthServer {
     fun addUser(email: String, password: String = PASSWORD): User = User("uid-${users.size + 1}", email, password).also(users::add)
 
     fun forgetIdTokens() = idTokens.clear()
+
+    fun uidOf(idToken: String): String? = idTokens[idToken]
 
     fun fieldsOf(request: HttpRequestData): Map<String, String> = when (val body = request.body) {
         is FormDataContent -> body.formData.entries().associate { it.key to it.value.single() }
@@ -63,9 +71,10 @@ internal class FakeAuthServer {
         }
         if (isOffline) throw IOException("offline")
         rejections[method]?.let { return reject(it.message, it.status) }
+        if (isGarbled) return ok("<html>secret-token captive portal</html>")
         val fields = fieldsOf(request)
         return when (method) {
-            "signUp" -> signUp(fields.getValue("email"), fields.getValue("password"))
+            "signUp" -> signUp(fields["email"], fields["password"])
             "signInWithPassword" -> signIn(fields.getValue("email"), fields.getValue("password"))
             "lookup" -> withUser(fields.getValue("idToken")) { lookup(it) }
             "sendOobCode" -> sendOobCode(fields)
@@ -74,8 +83,12 @@ internal class FakeAuthServer {
         }
     }
 
-    private fun MockRequestHandleScope.signUp(email: String, password: String): HttpResponseData =
-        if (users.any { it.email == email }) reject("EMAIL_EXISTS") else signedIn(addUser(email, password))
+    /** Without email and password the new user is anonymous. */
+    private fun MockRequestHandleScope.signUp(email: String?, password: String?): HttpResponseData = when {
+        email == null -> signedIn(addUser(email = "", password = ""))
+        users.any { it.email == email } -> reject("EMAIL_EXISTS")
+        else -> signedIn(addUser(email, checkNotNull(password)))
+    }
 
     private fun MockRequestHandleScope.signIn(email: String, password: String): HttpResponseData {
         val user = users.firstOrNull { it.email == email }
@@ -111,7 +124,10 @@ internal class FakeAuthServer {
     }
 
     private fun MockRequestHandleScope.refresh(refreshToken: String): HttpResponseData {
-        val uid = refreshTokens[refreshToken] ?: return reject("INVALID_REFRESH_TOKEN")
+        val owner = refreshTokens[refreshToken]
+        val rejection = refreshRejections[refreshToken] ?: owner?.let(refreshRejections::get)
+        if (rejection != null) return reject(rejection.message, rejection.status)
+        val uid = owner ?: return reject("INVALID_REFRESH_TOKEN")
         return ok(
             """{"id_token":"${issue(idTokens, "id", uid)}","refresh_token":"${issue(refreshTokens, "refresh", uid)}",""" +
                 """"expires_in":"3600","user_id":"$uid"}""",

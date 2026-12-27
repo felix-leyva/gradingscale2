@@ -361,7 +361,8 @@ GradingScale2/
 
 ### Platform Integration & Observability
 - **[Firebase](https://firebase.google.com/)** - Authentication & Analytics
-  - Android/iOS/Desktop: GitLive Firebase SDK (2.7.0)
+  - Android/iOS: GitLive Firebase SDK (2.7.0)
+  - Desktop: Firebase Auth REST API, no SDK
   - Web: Firebase JS interop
 - **[Sentry KMP](https://docs.sentry.io/platforms/kotlin/guides/kotlin-multiplatform/)** (0.29.0) - Multiplatform crash reporting and diagnostics
 - **[Conveyor](https://conveyor.hydraulic.dev/)** (2.0) - Desktop app distribution
