@@ -21,7 +21,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * from theirs. A row that is not stored has nothing to wait for.
  *
  * A row of [NeededRows] stays. It is known as deleted then, so [RowChange] sends it again, and the repeated tombstone of the
- * next pull is skipped. A scale goes, but [ScaleLevelsKeeper] keeps its levels.
+ * next pull is skipped. One that only an evaluation in `sync_parked` needs waits for the next pull. A scale goes, but
+ * [ScaleLevelsKeeper] keeps its levels.
  *
  * Children that go with their parent keep their [KnownRow] alive with its old `rev`: that is what the server still has, and
  * [ServerOrphans] finds them by it. The unsent ones become `DISCARDED` with the row key of the parent as the cause. A row with a
@@ -43,9 +44,11 @@ internal class TombstoneApplier(
         val local = LocalVersion.read(transaction, key, row.known)
         val known = tombstone.asKnown(before = row.known)
         ensure(!hasToWait(local)) { ParkReason.IN_USE }
+        val item = (local.row as? LocalRow.Present)?.item
         when {
-            isNeeded(local) -> bringBack(known)
+            item != null && neededRows.isNeeded(item) -> bringBack(known)
             else -> {
+                ensure(item == null || !neededRows.mayBeNeeded(item)) { ParkReason.IN_USE }
                 end(key, local, cause = row.row.rowKey)
                 transaction.knownRows.put(known)
             }
@@ -71,9 +74,6 @@ internal class TombstoneApplier(
     /** Scales go before their grades and take them along. So a scale whose grade is still here is itself still here. */
     private fun isBelowDeletedScale(local: LocalRow): Boolean =
         ((local as? LocalRow.Present)?.item as? SyncItem.Grade)?.parents.orEmpty().any { it in deletedInPage }
-
-    private suspend fun isNeeded(local: LocalVersion): Boolean =
-        (local.row as? LocalRow.Present)?.let { neededRows.isNeeded(it.item) } ?: false
 
     private suspend fun bringBack(known: KnownRow) {
         transaction.knownRows.put(known)

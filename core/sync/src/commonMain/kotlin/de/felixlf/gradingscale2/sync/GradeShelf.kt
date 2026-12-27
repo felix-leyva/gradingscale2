@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /** Sets grades aside with the names of now, for one page. */
 internal class GradeShelf(private val transaction: SyncTransaction) {
+    /** May outlive a refusal: what was refused is tried again only by the next page, which has a shelf of its own. */
     private val putInThisPage = mutableSetOf<RowKey>()
     private val namesOfRubric = mutableMapOf<RowKey, List<LostGradeNames>>()
 

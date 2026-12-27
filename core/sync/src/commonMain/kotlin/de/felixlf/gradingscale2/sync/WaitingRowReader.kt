@@ -7,8 +7,11 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
-/** Reads the [WaitingRowSituation] of a row. */
-internal class WaitingRowReader(private val transaction: SyncTransaction) {
+/** Reads the [WaitingRowSituation] of a row. [wantedClasses]: see the function of this name. */
+internal class WaitingRowReader(
+    private val transaction: SyncTransaction,
+    private val wantedClasses: Set<RowKey>,
+) {
     /** [parked]: all server rows that this device holds back. [deletedNow]: rows whose deletion this pass has marked. */
     suspend fun situationOf(row: WaitingRow, parked: Map<RowKey, RemoteRow>, deletedNow: Set<RowKey>): WaitingRowSituation {
         val item = row.item
@@ -17,8 +20,10 @@ internal class WaitingRowReader(private val transaction: SyncTransaction) {
         val rubricKey = (item as? SyncItem.CriterionGrade)?.let { transaction.localRows.rubricKeyOf(it) }
         val rubric = rubricKey?.let { LocalVersion.read(transaction, it, transaction.knownRows.find(it)) }
         val hasCriterion = item !is SyncItem.CriterionGrade || item.criterionId in rubric?.row?.leafCriterionIds.orEmpty()
-        val isDoubtful = row.remote.isNewerSchema || isStored(row.key) || item.parents.any { isParkedAlive(parked[it]) } ||
-            rubricKey in parked
+        // A newer version of a stored parent takes no place away, but that of an evaluation can have another rubric
+        val doubtfulParents = if (item is SyncItem.CriterionGrade) item.parents else missing
+        val isDoubtful = row.remote.isNewerSchema || isStored(row.key) || rubricKey in parked ||
+            doubtfulParents.any { parked[it]?.isAlive == true } || missing.any { !canComeBack(item, it) && it in wantedClasses }
         return WaitingRowSituation(
             isInDoubt = isDoubtful,
             hasDeadParent = missing.any { !canComeBack(item, it) && (it in deletedNow || isDead(it)) },
@@ -37,9 +42,6 @@ internal class WaitingRowReader(private val transaction: SyncTransaction) {
     private suspend fun isStored(key: RowKey): Boolean = transaction.localRows.read(key) != LocalRow.Gone
 
     private suspend fun isDead(key: RowKey): Boolean = transaction.knownRows.find(key)?.isDeleted == true
-
-    /** A newer version of the parent that this app cannot use may be one that brings it back. */
-    private fun isParkedAlive(parent: RemoteRow?): Boolean = parent != null && parent.content !is RemoteContent.Tombstone
 
     private fun canComeBack(item: SyncItem, parent: RowKey): Boolean = when (item) {
         is SyncItem.Evaluation -> parent.collection == SyncCollectionType.Classes

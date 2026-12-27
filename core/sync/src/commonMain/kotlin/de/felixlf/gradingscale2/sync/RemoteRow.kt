@@ -27,6 +27,9 @@ internal class RemoteRow private constructor(
     /** This app reads the row, but drops the fields it does not know. */
     val isNewerSchema: Boolean = key != null && schema != null && schema > key.collection.schema
 
+    /** Also one that this app cannot read: it may be a version that brings the row back. */
+    val isAlive: Boolean = content !is RemoteContent.Tombstone
+
     companion object {
         fun of(row: ServerRow): RemoteRow {
             val key = RowKeyCodec.decode(row.rowKey).getOrNull()

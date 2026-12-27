@@ -14,9 +14,9 @@ enum class ParkReason {
 
     /**
      * A row that waits for the last page of its pull: a tombstone, because deletions come after the upserts of all pages, a
-     * rubric that would take grades along, and a grade whose criterion may come with such a rubric. After a complete pull two
-     * kinds can be left: the grades of a deleted scale, while SQLite refuses to delete the scale, and the tombstone of an
-     * unsent grade, while a version of its rubric is parked.
+     * rubric that would take grades along, and a grade whose criterion may come with such a rubric. After a complete pull three
+     * kinds can be left: the grades of a deleted scale, while SQLite refuses to delete the scale, the tombstone of an unsent
+     * grade, while a version of its rubric is parked, and those of a class and its members, while an evaluation of it is.
      */
     IN_USE,
 

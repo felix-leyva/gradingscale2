@@ -23,6 +23,7 @@ internal class WaitingRows private constructor(
     private val upserts: UpsertApplier,
     private val shelf: GradeShelf,
     entries: List<ParkedRow>,
+    private val reader: WaitingRowReader,
 ) {
     private var parked: PersistentMap<RowKey, RemoteRow> =
         entries.map { RemoteRow.of(it) }.mapNotNull { row -> row.key?.let { it to row } }.toMap().toPersistentMap()
@@ -32,7 +33,6 @@ internal class WaitingRows private constructor(
 
     /** The only ones that wait for a place; all other rows are parked for a fault of their own. */
     private val waitingKeys = entries.filter { it.reason == ParkReason.MISSING_PARENT }.map { it.rowKey }.toSet()
-    private val reader = WaitingRowReader(transaction)
 
     /**
      * Classes come back first, because their members would be taken for children of a deleted class. The others go parents first,
@@ -47,7 +47,7 @@ internal class WaitingRows private constructor(
 
     private suspend fun settle(row: WaitingRow) = when (actionFor(row)) {
         WaitingRowAction.WAIT -> Unit
-        // It was refused a moment ago
+        // It was refused a moment ago, and what belongs to the class waits with it
         WaitingRowAction.REVIVE_CLASS -> Unit
         WaitingRowAction.DELETE_ON_SERVER -> repair { deleteOnServer(row) }
         WaitingRowAction.SET_ASIDE -> repair {
@@ -113,7 +113,7 @@ internal class WaitingRows private constructor(
     private suspend fun setAside(grade: SyncItem.CriterionGrade) =
         shelf.put(checkNotNull(transaction.localRows.rubricKeyOf(grade)), listOf(grade))
 
-    /** As the app does it for a graded pupil who is no member any more. */
+    /** As the app does it for a graded pupil who is no member any more. One whose membership is parked is a member. */
     private suspend fun addRosterRow(grade: SyncItem.CriterionGrade) {
         val evaluationKey = grade.parents.first { it.collection == SyncCollectionType.Evaluations }
         val evaluation = (transaction.localRows.read(evaluationKey) as LocalRow.Present).item as SyncItem.Evaluation
@@ -122,7 +122,7 @@ internal class WaitingRows private constructor(
             evaluationId = grade.evaluationId,
             studentId = grade.studentId,
             position = transaction.relations.nextRosterPosition(grade.evaluationId),
-            leftClass = transaction.localRows.read(membership) == LocalRow.Gone,
+            leftClass = transaction.localRows.read(membership) == LocalRow.Gone && parked[membership]?.isAlive != true,
         )
         transaction.rowWriter.write(rosterRow)
         transaction.recordChanged(listOf(rosterRow.key))
@@ -130,6 +130,12 @@ internal class WaitingRows private constructor(
 
     companion object {
         suspend fun of(transaction: SyncTransaction, upserts: UpsertApplier, shelf: GradeShelf) =
-            WaitingRows(transaction, upserts, shelf, transaction.parkedRows.all())
+            WaitingRows(
+                transaction,
+                upserts,
+                shelf,
+                entries = transaction.parkedRows.all(),
+                reader = WaitingRowReader(transaction, transaction.wantedClasses()),
+            )
     }
 }
