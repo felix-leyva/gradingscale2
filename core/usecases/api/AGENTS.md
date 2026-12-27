@@ -7,6 +7,7 @@ The interfaces and result models through which features read and change app data
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages.
 - `usecases`: grade scales and grades (`GetAllGradeScales`, `InsertGradeScale`, `UpdateGradeScale`, `DeleteGradeScale`, `InsertGrade`, `UpsertGrade`), remote import (`GetRemoteGradeScale(s)`, `ImportRemoteGradeScaleIntoDb`), weighted grades, preferences, error tracking (type names add the `UseCase` suffix).
 - `usecases.rubric`: rubric CRUD and `DuplicateRubric`, `SaveEditedRubric`, `UpsertEvaluation`, `SetCriterionGrade`, `ClearCriterionGrade`, `GetEvaluationResults`, `GetEvaluationProgress`, usage and grade counts.
+- `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown).
 - `usecases.classes`: class list/detail, create/rename/archive/delete, add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
