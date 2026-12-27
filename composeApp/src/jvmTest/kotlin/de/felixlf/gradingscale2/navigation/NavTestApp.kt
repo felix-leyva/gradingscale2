@@ -29,7 +29,9 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import de.felixlf.gradingscale2.AppShell
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.scaffold.testKeyboard
+import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,8 +51,13 @@ import org.koin.dsl.module
     InternalComposeUiApi::class,
 )
 internal class NavTestApp(modules: List<Module>, private val systemBars: TestSystemBars = TestSystemBars.None) {
-    /** The release switch is off, as in a release, unless a test brings its own. */
-    private val modules = listOf(module { single { AccountFeatures(isEnabled = false) } }) + modules
+    /** The release switch is off and nothing syncs, as in a release, unless a test brings its own. */
+    private val modules = listOf(
+        module {
+            single { AccountFeatures(isEnabled = false) }
+            single<SyncService> { SyncOff }
+        },
+    ) + modules
 
     /** Null while no process runs. */
     private var process by mutableStateOf<NavTestProcess?>(NavTestProcess(this.modules))

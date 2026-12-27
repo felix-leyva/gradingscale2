@@ -6,9 +6,15 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 
-/** Whether a worker may run. Decided from the database and the sign-in together: either alone could be another account's. */
+/**
+ * Whether a worker may run. Decided from the database and the sign-in together: either alone could be another account's. The
+ * deletion of an account goes before both, whoever is signed in.
+ */
 internal sealed interface SyncPermit {
-    /** Local only, signed out, or another account's data, about which #116 asks the teacher. */
+    /**
+     * Local only, signed out, or another account's data, about which #116 asks the teacher. Also while an account is being
+     * deleted: it is not [Blocked], because the record can be of another account than the one that is signed in.
+     */
     data object Off : SyncPermit
 
     data class Blocked(val reason: SyncPause) : SyncPermit
@@ -16,7 +22,8 @@ internal sealed interface SyncPermit {
     data class Run(val uid: String, val deviceId: String) : SyncPermit
 
     companion object {
-        fun of(owner: SyncOwner, session: AccountSession): SyncPermit {
+        fun of(isDeletionPending: Boolean, owner: SyncOwner, session: AccountSession): SyncPermit {
+            if (isDeletionPending) return Off
             val uid = owner.uid ?: return Off
             val deviceId = owner.deviceId ?: return Off
             return when (session) {

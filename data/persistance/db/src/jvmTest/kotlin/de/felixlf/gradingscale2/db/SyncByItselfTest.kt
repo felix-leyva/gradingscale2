@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.Some
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
@@ -14,6 +15,9 @@ import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
+import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -250,6 +254,80 @@ class SyncByItselfTest {
         assertEquals(SyncStatus(deleted, 1), laptop.syncStatus)
         assertEquals(names + "Cem", laptop.world.names())
         assertEquals(JsonNull, server.read("users/${laptop.world.uid}"), "nothing makes the account again")
+    }
+
+    /**
+     * The steps of `DeleteAccountUseCase` and `FinishLocalDeletionUseCase`, at any moment of a round: the record stops it, so
+     * it neither writes to the account that was emptied nor to the data that is kept or removed here. [stepTime] is what each
+     * step takes: with none, the database is changed before the round has noticed anything.
+     */
+    private fun deletedDuringARound(removesLocalData: Boolean, stepTime: Duration) =
+        (1_400..3_600 step 100).forEach { moment ->
+            twoDevices {
+                val name = "removes: $removesLocalData, at $moment ms, steps of $stepTime"
+                val laptopNames = laptop.world.names()
+                phone.world.saveStudent("cem", "Cem")
+                val phoneNames = phone.world.names()
+                pass(moment.milliseconds)
+
+                val record = PendingAccountDeletion(phone.world.uid, removesLocalData, AccountDeletionStage.Online)
+                phone.pendingDeletion.value = record
+                pass(stepTime)
+                phone.requests.clear()
+                val requestCount = phone.world.network.requestCount
+                phone.world.deleteAccount()
+                pass(stepTime)
+                phone.world.accounts.signOut()
+                phone.pendingDeletion.value = record.copy(stage = AccountDeletionStage.Local)
+                pass(stepTime)
+                val result = phone.localData.run { if (removesLocalData) removeAll(record.uid) else leaveAccount(record.uid) }
+                assertEquals(Some(LocalDataResult.Done), result, name)
+                pass(stepTime)
+                phone.pendingDeletion.value = null
+                pass(1.hours)
+
+                assertEquals(SyncStatus(SyncPhase.Off, waitingChanges = 0), phone.syncStatus, name)
+                assertEquals(emptyList(), phone.requests, name)
+                assertEquals(requestCount, phone.world.network.requestCount, "$name: the stream is closed too")
+                assertEquals(if (removesLocalData) emptySet() else phoneNames, phone.world.names(), name)
+                listOf("syncable", "sync_batch", "sync_row", "sync_parked").forEach { table ->
+                    assertEquals(emptyList(), phone.world.driver.rows("SELECT * FROM $table"), "$name: $table")
+                }
+                assertEquals(JsonNull, server.read("users/${phone.world.uid}"), "$name: nothing makes the account again")
+                assertEquals(laptopNames, laptop.world.names() - "Cem", name)
+                assertEquals(SyncPhase.Paused(SyncPause.ACCOUNT_DELETED), laptop.syncStatus.phase, name)
+            }
+        }
+
+    @Test
+    fun an_account_that_is_deleted_here_during_a_round_takes_no_data_with_it() =
+        listOf(Duration.ZERO, 700.milliseconds, 40.seconds).forEach { deletedDuringARound(removesLocalData = false, stepTime = it) }
+
+    @Test
+    fun data_that_is_removed_here_during_a_round_is_removed_nowhere_else() =
+        listOf(Duration.ZERO, 700.milliseconds, 40.seconds).forEach { deletedDuringARound(removesLocalData = true, stepTime = it) }
+
+    /** Stopped at any moment of a round. What was edited meanwhile waits and goes too. */
+    @Test
+    fun a_deletion_that_is_cancelled_lets_sync_go_on() = (1_400..3_600 step 200).forEach { moment ->
+        twoDevices {
+            phone.world.saveStudent("cem", "Cem")
+            pass(moment.milliseconds)
+            phone.pendingDeletion.value = PendingAccountDeletion(phone.world.uid, removesLocalData = true, AccountDeletionStage.Online)
+            pass(Duration.ZERO)
+            val requestCount = phone.world.network.requestCount
+            phone.world.saveStudent("dana", "Dana")
+            pass(1.hours)
+            assertEquals(requestCount, phone.world.network.requestCount)
+
+            phone.pendingDeletion.value = null
+
+            timeUntil(5.seconds) { laptop.world.names().containsAll(listOf("Cem", "Dana")) }
+            pass(1.minutes)
+            assertAllArrived("at $moment ms")
+            assertEquals(1L, phone.world.serverRevs()["students~cem"], "sent once")
+            assertRests()
+        }
     }
 
     /** Neither device can make the whole roster alone, so one of them repairs it after a pull, and then both are at rest. */

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
@@ -22,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -29,7 +31,7 @@ private val OFF = SyncStatus(SyncPhase.Off, waitingChanges = 0)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncServiceTest {
-    private class ServiceRun(private val scope: TestScope) {
+    private class ServiceRun(private val scope: TestScope, val deletions: FakeDeletionRecord = FakeDeletionRecord()) {
         val feed = FakeSyncFeed()
         val accounts = FakeSessions()
         val visibility = FakeAppVisibility(runsWhileHidden = true)
@@ -44,6 +46,7 @@ class SyncServiceTest {
             feed = feed,
             server = OfflineSyncServer,
             accounts = accounts,
+            deletions = deletions,
             connection = ConnectionReturns { connection },
             visibility = visibility,
             backgroundTime = BackgroundTime { it() },
@@ -171,6 +174,99 @@ class SyncServiceTest {
         assertEquals(OFF, status)
         assertEquals(0, openStreams)
         assertEquals(1, rounds.single().runs.size)
+    }
+
+    /** Also the last send of a hidden app, which would need no round. */
+    @Test
+    fun a_deletion_that_begins_stops_the_running_round_and_closes_the_doorbell() = runSignedIn {
+        begin()
+        rounds.single().duration = 1.minutes
+        sut.syncNow()
+        pass(1.seconds)
+        assertEquals(1, openStreams)
+
+        deletions.begin("a")
+        pass(Duration.ZERO)
+
+        assertEquals(0, openStreams)
+        assertEquals(OFF, status)
+        visibility.isVisible.value = false
+        sut.syncNow()
+        connection.tryEmit(Unit)
+        feed.queue.value = SyncQueue(waiting = 1, newestEntry = 1)
+        pass(30.minutes)
+        assertEquals(1, rounds.size)
+        assertEquals(1, rounds.single().finishedRuns, "The first one; the second was stopped")
+        assertEquals(emptyList(), rounds.single().sends)
+    }
+
+    @Test
+    fun a_deletion_stops_the_last_send_too() = runSignedIn {
+        begin()
+        rounds.single().sendDuration = 10.seconds
+        visibility.isVisible.value = false
+        pass(1.seconds)
+        assertEquals(1, rounds.single().sends.size)
+        deletions.begin("a")
+        pass(1.minutes)
+        assertEquals(0, rounds.single().finishedSends)
+    }
+
+    /** From the first stage to the last, whoever is signed in; sync begins only when the record is gone. */
+    @Test
+    fun a_deletion_that_was_begun_before_the_start_keeps_sync_off_until_it_has_ended() = runSignedIn {
+        deletions.begin("someone else")
+        begin()
+        AccountDeletionStage.entries.forEach { stage ->
+            deletions.begin("someone else", stage)
+            pass(30.minutes)
+            assertEquals(OFF, status, "$stage")
+        }
+        assertEquals(0, rounds.size)
+        deletions.store(null)
+        pass(Duration.ZERO)
+        assertEquals(1, rounds.single().runs.size)
+        assertEquals(SyncPhase.Synced, status.phase)
+    }
+
+    /** Reloading the account could disturb the deletion, and the teacher has other questions to answer. */
+    @Test
+    fun an_unconfirmed_address_is_not_looked_at_during_a_deletion() = runTest {
+        ServiceRun(this).apply {
+            own("a")
+            accounts.signIn("a", isEmailConfirmed = false)
+            deletions.begin("a")
+            begin()
+            sut.syncNow()
+            pass(1.minutes)
+            assertEquals(0, accounts.reloads)
+            assertEquals(OFF, status)
+        }
+    }
+
+    @Test
+    fun nothing_syncs_before_the_record_was_read() = runTest {
+        ServiceRun(this, FakeDeletionRecord(isRead = false)).apply {
+            own("a")
+            accounts.signIn("a")
+            begin()
+            pass(1.hours)
+            assertEquals(0, rounds.size)
+            deletions.store(null)
+            pass(Duration.ZERO)
+            assertEquals(1, rounds.size)
+        }
+    }
+
+    @Test
+    fun a_record_that_cannot_be_read_counts_as_a_deletion() = runSignedIn {
+        begin()
+        deletions.failsOnNextRecord = true
+        deletions.store(null)
+        pass(1.hours)
+        assertEquals(OFF, status)
+        assertEquals(0, openStreams)
+        assertEquals(1, rounds.size)
     }
 
     @Test
