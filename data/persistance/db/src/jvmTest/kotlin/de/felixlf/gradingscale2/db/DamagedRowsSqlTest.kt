@@ -47,6 +47,7 @@ class DamagedRowsSqlTest {
                 mapper,
                 RubricSyncExecutor(queries, mapper, RubricCriteriaSync(queries)),
                 RubricSqlReferenceValidator(queries),
+                SqlClassesDaosFactory.syncTraces(Database(driver)),
             )
             queries.insertRubric("r-bad", "Bad", null, "gs", RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE, 0L)
             queries.insertCriterion("c-bad", "r-bad", null, "Half", 0.5, 0L)

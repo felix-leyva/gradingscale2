@@ -4,9 +4,12 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** How a [SetAsideGrade] is stored in `sync_parked.body`. Only this device reads it; a field added later needs a default. */
+/**
+ * How a [SetAsideGrade] is stored in `sync_parked.body`. Only this device reads it; a field added later needs a default.
+ * Comparable, but toString() leaves out the names.
+ */
 @Serializable
-internal class SetAsideGradeBody(
+internal data class SetAsideGradeBody(
     @SerialName("grade") val grade: SyncItem.CriterionGrade,
     @SerialName("rubricId") val rubricId: String,
     @SerialName("rubricName") val rubricName: String?,
@@ -18,6 +21,8 @@ internal class SetAsideGradeBody(
 ) {
     fun toSetAsideGrade() =
         SetAsideGrade(grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent)
+
+    override fun toString() = "SetAsideGradeBody(${grade.key})"
 
     companion object {
         fun of(setAside: SetAsideGrade) = with(setAside) {

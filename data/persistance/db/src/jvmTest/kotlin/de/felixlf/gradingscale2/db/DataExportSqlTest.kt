@@ -49,6 +49,8 @@ class DataExportSqlTest {
         "sync_row",
         "sync_parked",
         "sync_state",
+        "sync_notice",
+        "sync_device",
     )
 
     @Test

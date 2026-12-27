@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.ClassesQueries
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -26,6 +27,7 @@ internal class StudentDaoImpl(
     private val dispatcherProvider: DispatcherProvider,
     private val snapshotSql: StudentSnapshotSql,
     private val restoreSql: StudentRestoreSql,
+    private val syncTraces: SyncTraces,
 ) : StudentDao {
     override fun getAllStudents(): Flow<ImmutableList<Student>> =
         classesQueries.selectAllStudents()
@@ -69,6 +71,7 @@ internal class StudentDaoImpl(
                     classesQueries.deleteRosterRowsForStudent(studentId)
                     classesQueries.deleteClassStudentsByStudentId(studentId)
                     classesQueries.deleteStudentById(studentId)
+                    syncTraces.removeOfStudent(studentId)
                     snapshot
                 }
             }.flatMap { snapshot -> snapshot.toOption() }
