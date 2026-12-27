@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.sync.transport
 
 import arrow.core.Either
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -22,6 +23,12 @@ interface SyncTransport {
 
     /** Rows with `since <= updatedAt <= until`, oldest first, about [limit] per page. */
     suspend fun pull(since: Long, until: Long, limit: Int): Either<TransportError, PullPage>
+
+    /**
+     * Replaces the entry of this device in [ServerMeta.devices]. It wakes no other device and changes no row, and a failure is
+     * no reason to stop a sync.
+     */
+    suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit>
 
     /** Cold. Reconnects with backoff until the collector is cancelled. */
     fun doorbell(): Flow<DoorbellSignal>
