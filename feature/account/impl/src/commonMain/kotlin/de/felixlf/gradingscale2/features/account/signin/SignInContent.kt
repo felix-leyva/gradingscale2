@@ -19,7 +19,13 @@ internal fun SignInContent(
     onNotNow: () -> Unit = {},
 ) {
     // The browser has the turn: nothing of the step is offered meanwhile.
-    uiState.browserCode?.let { return BrowserWaitStep(it, onCommand) }
+    uiState.browserCode?.let { code ->
+        return BrowserWaitStep(
+            code = code,
+            onOpenAgain = { onCommand(SignInCommand.OpenBrowserAgain) },
+            onCancel = { onCommand(SignInCommand.CancelBrowserSignIn) },
+        )
+    }
     when (val step = uiState.step) {
         SignInStep.Loading -> LoadingStep()
         SignInStep.Providers -> ProvidersStep(uiState, onCommand, onNotNow)

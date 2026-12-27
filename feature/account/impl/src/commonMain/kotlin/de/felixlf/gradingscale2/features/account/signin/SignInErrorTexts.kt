@@ -64,7 +64,7 @@ private fun SignInError.resource(): StringResource = when (this) {
 }
 
 /** [AccountError.Unexpected.code] is for developers and stays out of the text. */
-private fun AccountError.resource(): StringResource = when (this) {
+internal fun AccountError.resource(): StringResource = when (this) {
     AccountError.WrongCredentials -> Res.string.account_error_wrong_credentials
     AccountError.EmailInUse -> Res.string.account_error_email_in_use
     AccountError.InvalidEmail -> Res.string.account_error_invalid_email
