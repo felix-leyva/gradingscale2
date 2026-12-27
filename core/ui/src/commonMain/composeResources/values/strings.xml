@@ -589,8 +589,6 @@
     <string name="rubric_grading_desktop_chip_provisional_cd">Provisional: %1$d of %2$d criteria graded</string>
     <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
     <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
-    <string name="rubric_grading_desktop_export">Export</string>
-    <string name="rubric_grading_desktop_export_unavailable">Export isn't available yet</string>
     <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
     <string name="rubric_grading_desktop_corner_levels_rows">LEVEL / CRITERION</string>
     <string name="rubric_grading_desktop_many_levels">%1$d levels · scroll sideways to see them all. The criterion column stays in place.</string>

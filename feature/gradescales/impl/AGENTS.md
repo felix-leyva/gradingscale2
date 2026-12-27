@@ -13,6 +13,7 @@ Each part is a UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entiti
 - Scale dialog: `UpsertGradeScaleUIStateFactory`; names must be non-blank and unique. A new scale starts with one grade at 50 %. A failed save returns to the loaded dialog with the name and shows a sentence under the field (`saveFailed`, not an `Error`, so Save stays enabled); only a changed name or a new save clears it.
 - Export: `ExportExamTableUIModel` builds rows with `ExamTableDataBuilder`, formats HTML/TSV and writes through `TableClipboardExporter` (implemented per platform in `composeApp`).
 - Dialog ViewModels come from `dialogScopedViewModel`, so their state dies with the dialog.
+- Header: its floating labels need room above the fields (the card clips) and stay on one line; the wide total points field grows with the label's font, and the wide header wraps its buttons below the field when they do not fit, as at 840 dp or with large text (`GradeScaleListHeaderLabelsTest`).
 - Total points typed in the header only changes this view (default 10); it is not saved. The selected scale id is persisted and read once at start.
 - A scale imported from a share says so under the header (`importedFromText`). `scaleToShow` of the entry is sent as `SelectGradeScaleById`, so it is persisted like a choice from the list.
 - With a `shareWindow` the scale menu (and the wide row) offers "Share a copy…" (`GradeScaleListDialogCommand.Share`); without one there is no trace of it.
