@@ -99,6 +99,7 @@ class ShareWindowTest {
     fun aListClosedDuringAStop_closesTheShareWindowToo() = runComposeUiTest {
         val viewModel = viewModel()
         var closed = 0
+        var closeList: () -> Unit = {}
         var closeDuringStop: () -> Unit = {}
         setContent {
             AppTheme {
@@ -107,7 +108,10 @@ class ShareWindowTest {
                     onDismiss = { closed++ },
                     signInWindow = null,
                     viewModel = viewModel,
-                    mySharedItems = { _, onDismissWhileStopping -> closeDuringStop = onDismissWhileStopping },
+                    mySharedItems = { onDismissList, onDismissWhileStopping ->
+                        closeList = onDismissList
+                        closeDuringStop = onDismissWhileStopping
+                    },
                 )
             }
         }
@@ -115,6 +119,8 @@ class ShareWindowTest {
         onNodeWithText("My shared items").performScrollTo().performClick()
         waitForIdle()
 
+        closeList()
+        assertEquals(0, closed)
         closeDuringStop()
 
         assertEquals(1, closed)

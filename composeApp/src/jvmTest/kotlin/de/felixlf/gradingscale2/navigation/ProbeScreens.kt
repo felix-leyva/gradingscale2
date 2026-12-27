@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import org.koin.dsl.module
@@ -62,8 +63,9 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { SharingAvailability(isAvailable = isSharingAvailable) }
         single { ShareWindowEntry { _, _, _ -> } }
+        single { ReportWindowEntry { _, _, _ -> } }
         single {
-            ImporterScreenEntry { _, _, _, onImported, onOpenCopy ->
+            ImporterScreenEntry { _, _, _, onImported, onOpenCopy, _ ->
                 Probe(
                     IMPORTER,
                     mapOf(

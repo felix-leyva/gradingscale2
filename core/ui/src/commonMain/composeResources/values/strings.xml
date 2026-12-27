@@ -950,6 +950,7 @@
     <string name="mine_sign_in_again">Your sign-in has ended. Sign in again.</string>
     <string name="mine_snackbar_stopped">“%1$s” is no longer shared.</string>
     <string name="mine_snackbar_stop_failed">Could not stop sharing “%1$s”.</string>
+    <string name="report_action">Report</string>
     <string name="report_title_scale">Report this grade scale</string>
     <string name="report_title_rubric">Report this rubric</string>
     <string name="report_reason_person">It names a student or another person</string>
