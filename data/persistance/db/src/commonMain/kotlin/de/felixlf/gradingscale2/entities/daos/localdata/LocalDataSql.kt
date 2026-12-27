@@ -6,21 +6,33 @@ import de.felixlf.gradingscale2.LocalDataQueries
 internal class LocalDataSql(
     private val queries: LocalDataQueries,
 ) {
-    /** Also turns capture off, which [deleteTeacherData] relies on. */
+    /**
+     * Also turns capture off, which [deleteTeacherData] relies on. Grades that were set aside stay with their notices, and
+     * without the device: nobody else has them.
+     */
     suspend fun forgetAccount() {
         queries.resetSyncState()
         queries.deleteSyncables()
         queries.deleteSyncBatches()
         queries.deleteSyncRows()
-        queries.deleteSyncParked()
+        queries.deleteParkedServerRows()
+        queries.deleteNoticesOfAccount()
+        queries.forgetDeviceOfNotices()
+        queries.deleteSyncDevices()
     }
 
     /** Only after [forgetAccount]. */
     suspend fun deleteTeacherData() {
+        deleteSetAsideGrades()
         deleteClassesAndEvaluations()
         deleteRubrics()
         deleteGradeScales()
         queries.deleteShareOrigins()
+    }
+
+    private suspend fun deleteSetAsideGrades() {
+        queries.deleteSyncParked()
+        queries.deleteSyncNotices()
     }
 
     private suspend fun deleteClassesAndEvaluations() {

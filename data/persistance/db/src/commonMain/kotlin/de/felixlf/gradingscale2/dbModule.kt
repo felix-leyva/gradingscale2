@@ -45,12 +45,15 @@ import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBook
 import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
@@ -58,19 +61,23 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlNoticeBook
 import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlStoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
+import de.felixlf.gradingscale2.entities.sync.store.StoredNoticeReader
 import de.felixlf.gradingscale2.entities.sync.store.StoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
 import org.koin.core.module.Module
 import org.koin.dsl.bind
@@ -140,13 +147,18 @@ private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = data
 
 private fun provideSyncFeedQueries(database: Database): SyncFeedQueries = database.syncFeedQueries
 
+private fun provideSyncNoticeQueries(database: Database): SyncNoticeQueries = database.syncNoticeQueries
+
 private fun provideShareOriginQueries(database: Database): ShareOriginQueries = database.shareOriginQueries
 
 private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
 
 private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
 
-/** The SQL DAOs, the only DAO implementations, the sync store and its feed: every platform module includes them and binds a [DriverFactory]. */
+/**
+ * The SQL DAOs, the only DAO implementations, and the sync store with its feed and its notices: every platform module includes
+ * them and binds a [DriverFactory].
+ */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
     single { create(::provideDatabase) }
@@ -195,6 +207,9 @@ internal val sqlDaoModule = module {
     single<SqlOutbox>() bind Outbox::class
     single<SqlParkedRows>() bind ParkedRows::class
     single<SqlSetAsideGrades>() bind SetAsideGrades::class
+    single { create(::provideSyncNoticeQueries) }
+    single<SqlNoticeBook>() bind NoticeBook::class
+    single<SyncTraces>()
     single<SqlStoredRelations>() bind StoredRelations::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
     single<SqlSavepoint>()
@@ -202,6 +217,9 @@ internal val sqlDaoModule = module {
     single<SqlSyncStore>() bind SyncStore::class
     single { create(::provideSyncFeedQueries) }
     single<SqlSyncFeed>() bind SyncFeed::class
+    single<RefusedChangeReader>()
+    single<StoredNoticeReader>()
+    single<SqlSyncNotices>() bind SyncNotices::class
 
     single { create(::provideShareOriginQueries) }
     single<SharedCopyDaoImpl>() bind SharedCopyDao::class

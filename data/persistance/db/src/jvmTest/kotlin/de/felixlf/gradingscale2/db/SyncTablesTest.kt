@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The sync tables and triggers (#107) on a new database and after 8.sqm and 9.sqm. Android upgrades with foreign keys off, the others with them on. */
+/** The sync tables and triggers (#107) on a new database and after 8.sqm, 9.sqm and 11.sqm. Android upgrades with foreign keys off, the others with them on. */
 class SyncTablesTest {
 
     /** Runs [block] on a new database and on one upgraded from each earlier version that holds a teacher's data. */
@@ -28,7 +28,7 @@ class SyncTablesTest {
                     DatabaseSchemaInitializer(driver).initSchema()
                     block(driver, "new, foreignKeys=$foreignKeys")
                 }
-                (1L..10L).forEach { version ->
+                (1L..11L).forEach { version ->
                     OldDatabase.create(version, foreignKeys).use { driver ->
                         storeTeacherData(driver, version)
                         DatabaseSchemaInitializer(driver).initSchema()
@@ -40,7 +40,7 @@ class SyncTablesTest {
 
     @Test
     fun a_database_starts_with_capture_off_and_empty_tables() = syncTablesTest { driver, case ->
-        assertEquals("11", driver.value("PRAGMA user_version"), case)
+        assertEquals("12", driver.value("PRAGMA user_version"), case)
         assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty(), case)
         assertEquals(listOf(INITIAL_STATE), driver.rows("SELECT * FROM sync_state"), case)
         (SYNC_TABLES - "sync_state").forEach { table ->
@@ -49,26 +49,33 @@ class SyncTablesTest {
     }
 
     @Test
-    fun the_upgrade_changes_no_stored_row() = runBlocking {
-        OldDatabase.create(version = 8).use { driver ->
-            storeTeacherData(driver, version = 8)
-            val before = driver.dump()
+    fun the_upgrade_changes_no_stored_row() = listOf(false, true).forEach { foreignKeys ->
+        runBlocking {
+            (8L..11L).forEach { version ->
+                OldDatabase.create(version, foreignKeys).use { driver ->
+                    storeTeacherData(driver, version)
+                    if (version > 8L) storeSyncData(driver)
+                    val before = driver.dump()
 
-            DatabaseSchemaInitializer(driver).initSchema()
+                    DatabaseSchemaInitializer(driver).initSchema()
 
-            val after = driver.dump()
-            val added = SYNC_TABLES + "share_origin" // 10.sqm
-            assertEquals(before, after - added)
-            assertEquals(before.keys + added, after.keys)
+                    val after = driver.dump()
+                    val added = SYNC_TABLES + "share_origin" - before.keys
+                    assertEquals(before, after - added, "from $version")
+                    assertEquals(before.keys + added, after.keys, "from $version")
+                }
+            }
         }
     }
 
     /** Whole statements: a lost AUTOINCREMENT, CHECK, index condition or compared column of a trigger shows nowhere else. */
     @Test
     fun an_upgraded_database_has_the_statements_of_a_new_one() = runBlocking {
-        val upgraded = OldDatabase.create(version = 8).use { driver ->
-            DatabaseSchemaInitializer(driver).initSchema()
-            driver.syncStatements()
+        val upgraded = (8L..11L).map { version ->
+            OldDatabase.create(version).use { driver ->
+                DatabaseSchemaInitializer(driver).initSchema()
+                driver.syncStatements()
+            }
         }
         val new = SqlClassesDaosFactory.inMemoryDriver().use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
@@ -77,7 +84,7 @@ class SyncTablesTest {
 
         val triggers = SyncedTable.entries.flatMap { synced -> listOf("insert", "update", "delete").map { "sync_${synced.table}_$it" } }
         assertEquals(SYNC_TABLES + SYNC_INDEXES + "sync_mark" + "sync_mark_insert" + triggers, new.keys)
-        assertEquals(new, upgraded)
+        upgraded.forEach { assertEquals(new, it) }
     }
 
     @Test
@@ -148,6 +155,14 @@ class SyncTablesTest {
         if (version >= 4L) OldRubricWorld.store(driver, version)
     }
 
+    /** Of an account with capture on, as no released version has it yet. */
+    private suspend fun storeSyncData(driver: SqlDriver) {
+        driver.sql("UPDATE sync_state SET capture = 1, mode = 'ACTIVE', uid = 'uid-1', device_id = 'd'")
+        driver.insertSyncable(KEY, SyncableStatus.DISCARDED)
+        driver.sql("INSERT INTO sync_row (collection, k1, rev, body) VALUES ('classes', 'k1', 7, 'Ana')")
+        driver.sql("INSERT INTO sync_parked VALUES ('lost:x', 0, 'Ana', 'LOST_CRITERION', '')")
+    }
+
     private suspend fun SqlDriver.insertSyncable(key: String, status: SyncableStatus) =
         sql("INSERT INTO syncable (collection, k1, k2, k3, status, created_at) VALUES ($key, '${status.name}', 0)")
 
@@ -164,8 +179,8 @@ class SyncTablesTest {
     private companion object {
         const val KEY = "'criterionGrades', 'e1', 's1', 'c1'"
         const val SENDING_TO_PENDING = "UPDATE syncable SET status = 'PENDING' WHERE status = 'SENDING'"
-        val SYNC_TABLES = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state")
-        val SYNC_INDEXES = setOf("idx_syncable_key", "idx_syncable_status", "idx_syncable_one_pending")
+        val SYNC_TABLES = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state", "sync_notice", "sync_device")
+        val SYNC_INDEXES = setOf("idx_syncable_key", "idx_syncable_status", "idx_syncable_one_pending", "idx_sync_notice_subject")
         val INITIAL_STATE = mapOf(
             "only_row" to "1",
             "capture" to "0",

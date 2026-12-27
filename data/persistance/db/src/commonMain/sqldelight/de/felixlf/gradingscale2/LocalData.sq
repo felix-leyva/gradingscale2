@@ -27,11 +27,27 @@ DELETE FROM sync_batch;
 deleteSyncRows:
 DELETE FROM sync_row;
 
-deleteSyncParked:
-DELETE FROM sync_parked;
+-- A LOST_CRITERION entry is a grade of the teacher, and this device has the only copy
+deleteParkedServerRows:
+DELETE FROM sync_parked WHERE reason <> 'LOST_CRITERION';
+
+deleteNoticesOfAccount:
+DELETE FROM sync_notice WHERE kind <> 'GRADES_SET_ASIDE';
+
+forgetDeviceOfNotices:
+UPDATE sync_notice SET device_id = NULL;
+
+deleteSyncDevices:
+DELETE FROM sync_device;
 
 -- Everything below must run with capture off, or each row leaves a tombstone. Children before parents, each table by name:
 -- Android can have foreign keys off, and observers are told only about the tables named here.
+
+deleteSyncParked:
+DELETE FROM sync_parked;
+
+deleteSyncNotices:
+DELETE FROM sync_notice;
 
 deleteCriterionGrades:
 DELETE FROM criterion_grade;

@@ -11,6 +11,7 @@ internal class SqlSyncTransaction(
     override val outbox: Outbox,
     override val parkedRows: ParkedRows,
     override val setAsideGrades: SetAsideGrades,
+    override val notices: NoticeBook,
     override val relations: StoredRelations,
     override val state: SyncStateRecord,
     private val savepoint: SqlSavepoint,

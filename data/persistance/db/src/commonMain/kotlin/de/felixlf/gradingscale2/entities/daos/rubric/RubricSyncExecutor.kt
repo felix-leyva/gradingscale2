@@ -8,8 +8,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Writes or deletes a whole rubric aggregate. Callers validate the rubric beforehand, and run it in one transaction, so
- * that readers never observe a rubric whose criteria, levels and descriptors disagree: the DAO through [upsertRubric] and
- * [deleteRubric], the sync store in its own transaction, in which no other may be opened.
+ * that readers never observe a rubric whose criteria, levels and descriptors disagree. [upsertRubric] opens one itself; the
+ * sync store has its own, in which no other may be opened.
  */
 internal class RubricSyncExecutor(
     private val rubricQueries: RubricQueries,
@@ -17,8 +17,6 @@ internal class RubricSyncExecutor(
     private val criteriaSync: RubricCriteriaSync,
 ) {
     suspend fun upsertRubric(rubric: Rubric) = rubricQueries.transaction { writeRubric(rubric) }
-
-    suspend fun deleteRubric(rubricId: String): Long = rubricQueries.transactionWithResult { removeRubric(rubricId) }
 
     suspend fun writeRubric(rubric: Rubric) {
         upsertRubricRow(rubric)
