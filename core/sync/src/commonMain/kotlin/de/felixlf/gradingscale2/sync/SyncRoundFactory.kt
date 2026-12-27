@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
 /**
  * [SyncRound] for one account and device, with a push and a pull of its own: see [pushChanges] and [pullChanges] for the
- * parameters.
+ * parameters. [ownEntry] is the one of the process.
  */
 fun syncRound(
     uid: String,
@@ -16,6 +16,7 @@ fun syncRound(
     accounts: AccountService,
     appVersion: String,
     onParked: ParkedRowReport,
+    ownEntry: OwnDeviceEntry,
     newId: () -> String,
 ): SyncRound {
     val ownStore = OwnStore(uid, deviceId, store)
@@ -25,6 +26,7 @@ fun syncRound(
         unchangedRows = UnchangedRows(ownStore),
         push = pushChanges(uid, deviceId, store, transport, accounts, pull, newId),
         pull = PullAfterRefusal(pull, ownStore),
+        devices = DeviceEntryKeeper(SyncPermit.Run(uid, deviceId), ownStore, transport, ownEntry),
         newReader = { ServerReader(uid, transport, accounts) },
     )
 }

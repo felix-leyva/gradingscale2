@@ -63,6 +63,23 @@ GROUP BY lost.last_error, lost.collection;
 selectRefused:
 SELECT collection, k1, k2, k3, last_error FROM syncable WHERE status = 'FAILED' ORDER BY id DESC;
 
+-- This device first, then the last seen
+selectDevices:
+SELECT
+    sync_device.id,
+    sync_device.name,
+    sync_device.kind,
+    sync_device.last_seen,
+    EXISTS (SELECT 1 FROM sync_state WHERE sync_state.device_id = sync_device.id) AS is_own
+FROM sync_device
+ORDER BY is_own DESC, sync_device.last_seen DESC, sync_device.id;
+
+deleteDevices:
+DELETE FROM sync_device;
+
+insertDevice:
+INSERT INTO sync_device (id, name, kind, last_seen) VALUES (?, ?, ?, ?);
+
 selectNoticeById:
 SELECT kind, subject FROM sync_notice WHERE id = ?;
 

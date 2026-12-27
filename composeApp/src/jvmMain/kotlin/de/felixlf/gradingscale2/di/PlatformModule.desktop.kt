@@ -1,10 +1,12 @@
 package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.device.AppVisibilityState
+import de.felixlf.gradingscale2.device.DesktopOwnDevice
 import de.felixlf.gradingscale2.device.PlainBackgroundTime
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.export.JvmTableClipboardExporter
 import de.felixlf.gradingscale2.utils.DesktopDispatcherProvider
@@ -21,4 +23,5 @@ actual fun getApplicationModule() =
         single<JvmTableClipboardExporter>() bind TableClipboardExporter::class
         single { create(::provideAppVisibilityState) } bind AppVisibility::class
         single<PlainBackgroundTime>() bind BackgroundTime::class
+        single<DesktopOwnDevice>() bind OwnDevice::class
     }

@@ -1,12 +1,14 @@
 package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.device.AppVisibilityState
+import de.felixlf.gradingscale2.device.IosOwnDevice
 import de.felixlf.gradingscale2.device.IosSystemTime
 import de.felixlf.gradingscale2.device.LentBackgroundTime
 import de.felixlf.gradingscale2.device.SystemTime
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.export.IosTableClipboardExporter
 import de.felixlf.gradingscale2.utils.DefaultDispatcherProvider
@@ -24,4 +26,5 @@ actual fun getApplicationModule() =
         single { create(::provideAppVisibilityState) } bind AppVisibility::class
         single<IosSystemTime>() bind SystemTime::class
         single<LentBackgroundTime>() bind BackgroundTime::class
+        single<IosOwnDevice>() bind OwnDevice::class
     }

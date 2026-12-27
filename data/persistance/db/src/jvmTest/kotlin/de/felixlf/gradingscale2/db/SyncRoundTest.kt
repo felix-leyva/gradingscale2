@@ -32,6 +32,9 @@ import kotlin.test.assertNotNull
 /** One round: in which order it asks the server, what stops it, and what it says then (#115). */
 class SyncRoundTest {
     private var batchCount = 0
+
+    /** Of one process, so the entry of each device goes out with its first round only. */
+    private val ownEntry = ownDeviceEntry()
     private val requests = mutableListOf<String>()
 
     /** A new one stands for a restarted app. [beforeRequest] gets the place of the request in the round and its name. */
@@ -44,7 +47,7 @@ class SyncRoundTest {
                 beforeRequest(requests.lastIndex, name)
             },
         )
-        return syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }) {
+        return syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }, ownEntry) {
             "$deviceId-${++batchCount}"
         }
     }
