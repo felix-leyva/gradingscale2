@@ -7,7 +7,7 @@
 - `weightedcalculator/` — tab: weighted average graded on a scale.
 - `rubric/` — rubrics, evaluations and grading.
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
-- `account/` — signing in (#103); not linked into the app yet.
+- `account/` — signing in with email or Google (#103, #102); not linked into the app yet.
 - `sharing/` — "Share a copy" of a grade scale or rubric (#130); shown only in a build with the release switch on (#225) and a server for shared items.
 
 ## Shared pattern

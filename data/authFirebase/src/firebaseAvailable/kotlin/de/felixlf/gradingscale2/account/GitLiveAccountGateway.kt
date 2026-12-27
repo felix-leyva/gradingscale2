@@ -6,15 +6,17 @@ import arrow.core.left
 import arrow.core.right
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
+import dev.gitlive.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Android and iOS over GitLive; [auth] is the one of the `account` app. */
 internal class GitLiveAccountGateway(
     private val auth: FirebaseAuth,
+    private val googleIdTokens: GoogleIdTokenSource?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
-        get() = auth.currentUser?.takeUnless { it.isAnonymous }?.let { SdkUser(it.uid, it.email, it.isEmailVerified) }
+        get() = auth.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
 
     override val changes: Flow<Unit> get() = auth.authStateChanged.map { }
 
@@ -23,6 +25,17 @@ internal class GitLiveAccountGateway(
 
     override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
         gitLiveCall { auth.signInWithEmailAndPassword(email, password) }.map { }
+
+    override val canSignInWithGoogle: Boolean = googleIdTokens != null
+
+    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> {
+        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
+        return source.ask().flatMap { token ->
+            gitLiveCall { auth.signInWithCredential(GoogleAuthProvider.credential(token.value, accessToken = null)) }
+                .mapLeft { SdkFailureCodes.failure(it.code, token.email) }
+                .map { }
+        }
+    }
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 
@@ -34,6 +47,9 @@ internal class GitLiveAccountGateway(
     override suspend fun sendPasswordReset(email: String): Either<SdkFailure, Unit> = gitLiveCall { auth.sendPasswordResetEmail(email) }
 
     override suspend fun signOut(): Either<SdkFailure, Unit> = gitLiveCall { auth.signOut() }
+
+    private fun FirebaseUser.toSdkUser() =
+        SdkUser(uid, email, isEmailVerified, accountProviderOf(providerData.map { it.providerId }))
 
     private suspend fun <T> withUser(call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
         val user = auth.currentUser ?: return SdkFailure(SdkFailureCodes.NO_USER).left()

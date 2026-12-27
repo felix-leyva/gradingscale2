@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -17,7 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** Email/password account over a Firebase SDK, for Android, iOS and web. */
+/** Email/password and Google account over a Firebase SDK, for Android, iOS and web. */
 internal class SdkAccountService(
     private val gateway: AccountGateway,
     marker: SignedInAccountDao,
@@ -29,12 +30,20 @@ internal class SdkAccountService(
     private val calls = Mutex()
 
     override val session = state.session
+    override val canSignInWithGoogle = gateway.canSignInWithGoogle
 
     override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> =
         authenticate(email, password, emptyPassword = AccountError.WeakPassword, gateway::createUser)
 
     override suspend fun signIn(email: String, password: String): Either<AccountError, Account> =
         authenticate(email, password, emptyPassword = AccountError.WrongCredentials, gateway::signIn)
+
+    override suspend fun signInWithGoogle(): Either<ProviderSignInError, Account> =
+        if (canSignInWithGoogle) {
+            completeSignIn(SdkFailureCodes::providerErrorOf, ProviderSignInError::Failed, gateway::signInWithGoogle)
+        } else {
+            super.signInWithGoogle()
+        }
 
     override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> =
         queued { since -> asSignedIn(since) { gateway.sendConfirmationEmail() } }
@@ -73,11 +82,17 @@ internal class SdkAccountService(
         val address = email.trim()
         ensure(address.isNotEmpty()) { AccountError.InvalidEmail }
         ensure(password.isNotEmpty()) { emptyPassword }
-        queued { since ->
-            // The SDK finishes a sign-in even if the caller leaves; stay until a later sign-out has undone it
-            withContext(NonCancellable) {
-                call(address, password).mapLeft(SdkFailureCodes::errorOf).flatMap { state.signedIn(since) }
-            }.bind()
+        completeSignIn(SdkFailureCodes::errorOf, { it }) { call(address, password) }.bind()
+    }
+
+    private suspend fun <E> completeSignIn(
+        errorOf: (SdkFailure) -> E,
+        overtakenErrorOf: (AccountError) -> E,
+        call: suspend () -> Either<SdkFailure, Unit>,
+    ): Either<E, Account> = queued { since ->
+        // The SDK finishes a sign-in even if the caller leaves; stay until a later sign-out has undone it
+        withContext(NonCancellable) {
+            call().mapLeft(errorOf).flatMap { state.signedIn(since).mapLeft(overtakenErrorOf) }
         }
     }
 

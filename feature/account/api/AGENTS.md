@@ -13,11 +13,11 @@ The contract `composeApp` will use for accounts (#103). No routes: signing in is
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session by themselves.
 
 ## Gotchas and open work
-- While a dismissed sign-in window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. Consider this when linking (#100).
+- While a dismissed sign-in window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. A Google pop-up on web can keep the call open for long. Consider this when linking.
 
 ## Depends on / used by
 - Depends on no project module (`kmp-compose-feature-api` plugin).
-- Used by `:feature:account:impl`. `:composeApp` does not depend on it yet (#100).
+- Used by `:feature:account:impl`. `:composeApp` does not depend on it yet (see `../AGENTS.md`).
 
 ## Verify
 ```bash
