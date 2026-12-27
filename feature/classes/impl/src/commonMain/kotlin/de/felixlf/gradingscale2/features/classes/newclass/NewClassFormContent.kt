@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.CopySourceOptio
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.RadioCard
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextFieldContent
 import kotlinx.collections.immutable.ImmutableList
@@ -92,13 +93,13 @@ private fun NameAndModeFields(nameState: TextFieldState, mode: NewClassMode, onM
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             modifier = Modifier.semantics { heading() },
         )
-        NewClassModeOption(
+        RadioCard(
             title = stringResource(Res.string.classes_new_start_empty),
             subtitle = stringResource(Res.string.classes_new_start_empty_sub),
             isSelected = mode == NewClassMode.StartEmpty,
             onSelect = { onModeChange(NewClassMode.StartEmpty) },
         )
-        NewClassModeOption(
+        RadioCard(
             title = stringResource(Res.string.classes_new_copy),
             subtitle = stringResource(Res.string.classes_new_copy_sub),
             isSelected = mode == NewClassMode.CopyStudents,

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.put
  * proves the rows (§4.2). [FrozenBody] reads it back. The server rules and `firebase/test/support/sync.mjs` describe the same shape.
  */
 object SyncBatchEncoder {
-    private val serverTime = JsonObject(mapOf(".sv" to JsonPrimitive("timestamp")))
+    internal val serverTime = JsonObject(mapOf(".sv" to JsonPrimitive("timestamp")))
 
     /** [createsEpoch]: the server has no `meta/epoch` yet. Writing it a second time is refused. */
     fun batch(

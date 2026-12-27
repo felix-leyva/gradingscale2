@@ -25,9 +25,10 @@ import de.felixlf.gradingscale2.theme.AppTheme
 @Composable
 internal fun AccountAvatar(indicator: AccountIndicator, initial: String?, modifier: Modifier = Modifier) {
     Box(modifier = modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        val shownInitial = initial?.takeIf { indicator == AccountIndicator.SignedIn || indicator == AccountIndicator.Expired }
+        val needsTeacher = indicator == AccountIndicator.Expired || indicator == AccountIndicator.DeletionOpen
+        val shownInitial = initial?.takeIf { indicator == AccountIndicator.SignedIn || needsTeacher }
         AvatarCircle(shownInitial)
-        if (indicator == AccountIndicator.Expired) ProblemMark(Modifier.align(Alignment.BottomEnd))
+        if (needsTeacher) ProblemMark(Modifier.align(Alignment.BottomEnd))
     }
 }
 

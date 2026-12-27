@@ -7,11 +7,13 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
+import de.felixlf.gradingscale2.feature.account.di.deletionFakesModule
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +51,7 @@ class SignInWindowEntryTest {
 
     @Test
     fun entry_opensDismissesAndOpensAgain() = runComposeUiTest {
-        val app = koinApplication { modules(accountFeatureModule, fakes) }
+        val app = koinApplication { modules(accountFeatureModule, fakes, deletionFakesModule(DeletionFakes(FakeAccountService()))) }
         val entry = app.koin.get<SignInWindowEntry>()
         var dismissals = 0
         var isOpen by mutableStateOf(true)
@@ -62,6 +64,7 @@ class SignInWindowEntryTest {
                                 dismissals++
                                 isOpen = false
                             },
+                            onDeleteAccount = {},
                         )
                     }
                 }

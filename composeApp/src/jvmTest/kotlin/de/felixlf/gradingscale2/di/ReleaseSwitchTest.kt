@@ -74,7 +74,7 @@ class ReleaseSwitchTest {
         koinSetup().koin.loadModules(listOf(accountTripwires))
         val handedOver = mutableListOf<AccountSlots?>()
 
-        setContent { AccountHost { handedOver += it } }
+        setContent { AccountHost(leaveScreens = {}) { handedOver += it } }
         waitForIdle()
 
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
