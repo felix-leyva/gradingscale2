@@ -11,7 +11,12 @@ import kotlinx.collections.immutable.toImmutableList
 internal object QuickAddStateBuilder {
     private const val CLASS_SEPARATOR = " · "
 
-    fun of(query: String, schoolClass: SchoolClass, students: List<StudentWithClasses>): QuickAddState {
+    fun of(
+        query: String,
+        schoolClass: SchoolClass,
+        students: List<StudentWithClasses>,
+        clearCount: Int = 0,
+    ): QuickAddState {
         val allStudents = students.toImmutableList()
         return QuickAddState(
             query = query,
@@ -19,6 +24,7 @@ internal object QuickAddStateBuilder {
                 .map { suggestionOf(it, schoolClass.id) }
                 .toImmutableList(),
             hint = hintOf(StudentNameMatcher.enterAction(query, schoolClass, allStudents), schoolClass.name),
+            clearCount = clearCount,
         )
     }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
@@ -35,12 +36,15 @@ import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 /**
  * "+ Add a student": mirrors the UIModel's query (the UIModel clears it after an add; this field follows and keeps
  * focus because it stays in the same lazy item). Enter / IME Done submits. Letters it has not sent yet go first, because
- * a fast Enter would add "Paul" instead of "Paula". Text it has sent is not repeated: a second Enter right after the add
- * would send the added name again before the field has followed the cleared query.
+ * a fast Enter would add "Paul" instead of "Paula". Text it has sent is not repeated: a second Enter or the text state's
+ * own late report right after the add would bring the added name back. Empty text is always sent: it brings no name back,
+ * and a late empty [query] must not swallow the user's own delete. [clearCount] tells of a clear that [query] cannot
+ * show, when the add started and ended between two compositions.
  */
 @Composable
 internal fun QuickAddField(
     query: String,
+    clearCount: Int,
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
     placeholder: String,
@@ -52,9 +56,13 @@ internal fun QuickAddField(
         sentText = text
         onQueryChange(text)
     }
-    val textFieldState = rememberSyncedTextFieldState(query, send)
+    val textFieldState = rememberSyncedTextFieldState(query, { if (it.isEmpty() || it != sentText) send(it) })
     // After the field's own effect: once it has followed the clear, the same name typed again is new text.
     LaunchedEffect(query) { if (query.isEmpty()) sentText = query }
+    // Text other than the sent one was typed since the add and stays.
+    LaunchedEffect(clearCount) {
+        if (query.isEmpty() && textFieldState.text.toString() == sentText) textFieldState.clearText()
+    }
     OutlinedTextField(
         state = textFieldState,
         modifier = modifier
@@ -85,6 +93,7 @@ private fun QuickAddFieldPreview(darkTheme: Boolean, query: String) = AppTheme(d
     Surface(color = MaterialTheme.rubricColors.raisedCard) {
         QuickAddField(
             query = query,
+            clearCount = 0,
             onQueryChange = {},
             onSubmit = {},
             placeholder = "Add a student",
