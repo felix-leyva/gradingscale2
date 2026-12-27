@@ -83,7 +83,7 @@ class BuiltInScaleIdMigrationTest {
 
                 DatabaseSchemaInitializer(driver).initSchema()
 
-                assertEquals("8", driver.value("PRAGMA user_version"), "from $version")
+                assertEquals("9", driver.value("PRAGMA user_version"), "from $version")
                 assertEquals("1", driver.value("SELECT COUNT(*) FROM built_in_scales_created"), "from $version")
                 assertTrue(driver.rows("SELECT name FROM sqlite_master WHERE name LIKE 'migration_%'").isEmpty(), "from $version")
                 assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty(), "from $version")
@@ -409,7 +409,7 @@ class BuiltInScaleIdMigrationTest {
 
             driver.failOn = null
             DatabaseSchemaInitializer(driver).initSchema()
-            assertEquals("8", jdbc.value("PRAGMA user_version"))
+            assertEquals("9", jdbc.value("PRAGMA user_version"))
             assertEquals(OldRubricWorld.scales.map { it.withNewIds() }, jdbc.storedScales())
             assertNotEquals(before["descriptor"], jdbc.dump()["descriptor"])
         }

@@ -1,0 +1,56 @@
+-- Schema 8 -> 9: the tables of the sync engine (#107), described in Sync.sq. Nothing writes to them yet and no stored row
+-- is touched. Only SQLite 3.18 syntax, as in 4.sqm.
+CREATE TABLE syncable (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    collection TEXT NOT NULL,
+    k1 TEXT NOT NULL,
+    k2 TEXT NOT NULL DEFAULT '',
+    k3 TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL,
+    batch_id TEXT,
+    sent_rev INTEGER,
+    sent_hash TEXT,
+    last_error TEXT,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_syncable_key ON syncable(collection, k1, k2, k3);
+CREATE INDEX idx_syncable_status ON syncable(status);
+CREATE UNIQUE INDEX idx_syncable_one_pending ON syncable(collection, k1, k2, k3) WHERE status = 'PENDING';
+CREATE TABLE sync_batch (
+    id TEXT PRIMARY KEY NOT NULL,
+    seq INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    ever_unknown INTEGER NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    next_attempt_at INTEGER
+);
+CREATE TABLE sync_row (
+    collection TEXT NOT NULL,
+    k1 TEXT NOT NULL,
+    k2 TEXT NOT NULL DEFAULT '',
+    k3 TEXT NOT NULL DEFAULT '',
+    rev INTEGER NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    hash TEXT,
+    body TEXT,
+    PRIMARY KEY (collection, k1, k2, k3)
+);
+CREATE TABLE sync_parked (
+    row_key TEXT PRIMARY KEY NOT NULL,
+    rev INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    app_version TEXT NOT NULL
+);
+CREATE TABLE sync_state (
+    only_row INTEGER PRIMARY KEY NOT NULL CHECK (only_row = 1),
+    capture INTEGER NOT NULL DEFAULT 0,
+    mode TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+    uid TEXT,
+    device_id TEXT,
+    next_seq INTEGER NOT NULL DEFAULT 1,
+    epoch INTEGER,
+    cursor INTEGER NOT NULL DEFAULT 0,
+    last_synced_at INTEGER
+);
+INSERT INTO sync_state (only_row) VALUES (1);
