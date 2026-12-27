@@ -93,13 +93,30 @@ class SyncRowDecoderTest {
     fun keeps_the_envelope_of_rows_it_cannot_read() {
         val unknown = assertNotNull(decode("notes~n", row("notes", """{"id":"n"}""").replace(""""s":1""", """"s":7""")).getOrNull())
         assertEquals(DecodeProblem.UNKNOWN_COLLECTION.left(), unknown.content)
-        assertEquals(ServerRow("notes~n", 7, 4, 1_782_500_000_000, null, "device-1", unknown.content), unknown)
+        assertEquals(ServerRow("notes~n", 7, 4, 1_782_500_000_000, null, "device-1", unknown.content, unknown.source), unknown)
 
         val newer = assertNotNull(decode("rubrics~r", rubricRow(body(levelMode = "BANDS")).replace(""""s":1""", """"s":2""")).getOrNull())
         assertEquals(DecodeProblem.INVALID_VALUE.left(), newer.content)
         assertEquals(2, newer.schema)
         assertEquals(4, newer.rev)
         assertEquals(1_782_500_000_000, newer.updatedAt)
+    }
+
+    @Test
+    fun keeps_the_row_as_the_server_sent_it() {
+        val content = """{"id":"s","name":"n","sortKey":1,"nickname":"later"}"""
+        val rows = listOf(
+            "students~s" to row("students", content, more = ""","later":{"a":[1]}"""),
+            "students~s" to row("students", """{"id":"s"}"""),
+            "notes~n" to row("notes", """{"id":"n"}"""),
+        )
+
+        rows.forEach { (rowKey, json) ->
+            val read = assertNotNull(decode(rowKey, json).getOrNull())
+
+            assertEquals(Json.parseToJsonElement(json), read.source, json)
+            assertEquals(read.right(), SyncRowDecoder.decode(rowKey, read.source), "readable again from the source")
+        }
     }
 
     @Test
@@ -182,6 +199,7 @@ class SyncRowDecoderTest {
             decode("students~s", row("students", """{"id":"s","name":["$secret"]}""")),
             decode("students~s", """{"c":"students","s":"$secret"}"""),
             decode("rubrics~r", rubricRow("""{"name":"$secret" oops""")),
+            decode("notes~n", row("notes", """{"name":"$secret"}""")),
         )
 
         results.forEach { assertTrue(secret !in it.toString(), it.toString()) }

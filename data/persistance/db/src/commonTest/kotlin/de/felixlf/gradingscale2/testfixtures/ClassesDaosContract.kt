@@ -218,6 +218,58 @@ internal abstract class ClassesDaosContract {
     }
 
     @Test
+    fun restore_class_brings_back_name_archived_and_member_order_last_in_the_list() = withSeeded {
+        val deleted = SchoolClass("class-old", "8a", archived = true, studentIds = persistentListOf("cem", "anna"))
+        assertTrue(classDao.upsertClass(deleted, listOf(cem)).isSome())
+        assertTrue(seedClass("class-club", "Club", dana).isSome())
+        assertTrue(classDao.deleteClass("class-old").isSome())
+
+        assertEquals(Some(Unit), classDao.restoreClass(deleted))
+
+        assertEquals(deleted, classDao.getClassById("class-old").first())
+        assertEquals(listOf("class-9c", "class-9b", "class-club", "class-old"), classDao.getAllClasses().first().map { it.id })
+        assertEquals(current(anna, ben), roster("e1"))
+    }
+
+    @Test
+    fun restore_class_leaves_out_members_that_no_longer_exist() = withSeeded {
+        val deleted = SchoolClass("class-old", "8a", studentIds = persistentListOf("ghost", "ben", "anna"))
+
+        assertEquals(Some(Unit), classDao.restoreClass(deleted))
+
+        assertEquals(listOf("ben", "anna"), members("class-old"))
+        assertNull(studentDao.getStudentById("ghost").first())
+        assertEquals(Some(Unit), classDao.restoreClass(SchoolClass("class-gone", "7a", studentIds = persistentListOf("ghost"))))
+        assertEquals(emptyList(), members("class-gone"))
+    }
+
+    /** The class came back before the Undo (sync, or a second Undo): the snapshot must not take its members away. */
+    @Test
+    fun restore_class_refused_writes_nothing_when_the_id_exists() = withSeeded {
+        val classes = classDao.getAllClasses().first()
+
+        val snapshot = SchoolClass("class-9b", "Old 9b", archived = true, studentIds = persistentListOf("dana"))
+
+        assertTrue(classDao.restoreClass(snapshot).isNone())
+
+        assertEquals(classes, classDao.getAllClasses().first())
+        assertEquals(current(anna, ben), roster("e1"))
+    }
+
+    @Test
+    fun restore_class_refused_for_blank_or_duplicate_ids() = withSeeded {
+        val classes = classDao.getAllClasses().first()
+
+        listOf(
+            SchoolClass("", "Blank", studentIds = persistentListOf("anna")),
+            SchoolClass("class-old", "8a", studentIds = persistentListOf("anna", "")),
+            SchoolClass("class-old", "8a", studentIds = persistentListOf("anna", "ben", "anna")),
+        ).forEach { invalid -> assertTrue(classDao.restoreClass(invalid).isNone(), "class=$invalid") }
+
+        assertEquals(classes, classDao.getAllClasses().first())
+    }
+
+    @Test
     fun delete_student_cascades_memberships_rosters_and_grades() = withSeeded {
         assertTrue(seedClass("class-9c", "9c", dana, anna).isSome())
         assertTrue(gradeDao.upsertCriterionGrade(grade("e1", ben)).isSome())
