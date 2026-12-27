@@ -43,6 +43,19 @@ function showConfirmation(email) {
 // What goes to the app after its yes, from the last sign-in with Google.
 let chosenToken;
 
+const setBusy = (isBusy) => ['google', 'confirm', 'other'].forEach((id) => { element(id).disabled = isBusy; });
+
+/** Only for a confirmation: the chosen Google account had no user here, so it is not the one of the app. */
+function showWrongAccount(email) {
+    const address = document.createElement('strong');
+    address.textContent = email;
+    element('message').replaceChildren(address, ' is not the account you use in the app. Sign in with that one.');
+    show('google', false);
+    show('confirm', false);
+    show('other');
+    element('other').focus();
+}
+
 function signInWithGoogle(auth, request) {
     fail('');
     const google = new firebase.auth.GoogleAuthProvider();
@@ -50,8 +63,13 @@ function signInWithGoogle(auth, request) {
     // Straight from the click, or the browser blocks the window.
     auth.signInWithPopup(google).then(
         async (result) => {
+            // No click may send or leave while an account is being deleted.
+            setBusy(true);
+            const email = result.user.email ?? 'your Google account';
             chosenToken = await tokenOf(result, request);
-            showConfirmation(result.user.email ?? 'your Google account');
+            setBusy(false);
+            if (chosenToken === null) return showWrongAccount(email);
+            showConfirmation(email);
             element('confirm').focus();
         },
         (error) => { if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.'); },

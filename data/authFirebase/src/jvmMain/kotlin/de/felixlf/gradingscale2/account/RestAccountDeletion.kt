@@ -50,7 +50,7 @@ internal class RestAccountDeletion(
             .bind()
     }
 
-    /** The page removes an account which its sign-in has just created, so its token is refused: that is another one too. */
+    /** The own account has just signed in with Google, so a refused token is of another one. */
     private suspend fun chosenAccountError(failure: AuthRestFailure): ConfirmSignInError =
         if (failure.code in AuthRestErrors.REJECTED_REFRESH_CODES) otherAccountError() else ConfirmSignInError.Failed(failure.error)
 

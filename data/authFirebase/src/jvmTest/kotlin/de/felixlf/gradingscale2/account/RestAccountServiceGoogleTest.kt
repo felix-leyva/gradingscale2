@@ -175,7 +175,7 @@ class RestAccountServiceGoogleTest {
     }
 
     @Test
-    fun an_account_which_the_page_has_deleted_again_is_another_account() = test {
+    fun a_token_of_an_account_which_is_gone_is_another_account() = test {
         val sut = signedInWithGoogle(googleUser())
         val created = server.addUser("new@school.test")
         val token = pageToken(created)
@@ -229,6 +229,24 @@ class RestAccountServiceGoogleTest {
 
         assertEquals(ConfirmSignInError.Failed(AccountError.NotSignedIn).left(), result.await())
         assertEquals(AccountSession.SignedOut, sut.session.value)
+    }
+
+    @Test
+    fun a_sign_out_during_the_exchange_drops_the_confirmation() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        val result = confirmation(sut)
+        val address = page.awaitOpened()
+        val hold = FakeAuthServer.Hold().also { server.holds["lookup"] = it }
+        page.answer(address, pageToken(user))
+        hold.arrived.await()
+
+        sut.signOut()
+        hold.release.complete(Unit)
+
+        assertEquals(ConfirmSignInError.Failed(AccountError.NotSignedIn).left(), result.await())
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+        assertEquals(AccountSession.SignedOut, createSUT().session.value)
     }
 
     @Test

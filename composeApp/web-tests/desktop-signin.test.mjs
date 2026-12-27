@@ -26,10 +26,10 @@ test('a confirmation deletes the account which its own sign-in created, and only
         const token = await tokenOf({ user, additionalUserInfo: { isNewUser } }, { isConfirmation });
         return [token, deletions];
     };
-    assert.deepEqual(await signIn(true, true), ['token', 1]);
+    assert.deepEqual(await signIn(true, true), [null, 1]);
     assert.deepEqual(await signIn(false, true), ['token', 0]);
     assert.deepEqual(await signIn(true, false), ['token', 0]);
-    assert.deepEqual(await signIn(true, true, () => Promise.reject(new Error('offline'))), ['token', 1]);
+    assert.deepEqual(await signIn(true, true, () => Promise.reject(new Error('offline'))), [null, 1]);
 });
 
 test('refuses everything else', () => {
