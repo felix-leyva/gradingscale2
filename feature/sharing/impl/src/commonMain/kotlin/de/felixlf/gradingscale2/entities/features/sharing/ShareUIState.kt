@@ -15,6 +15,10 @@ internal sealed interface ShareUIState {
         val notice: ShareNotice = ShareNotice.None,
         val error: SharingError? = null,
         val isSending: Boolean = false,
+        /** Rubrics only: the name of the grade scale which goes public with it. */
+        val scaleName: String? = null,
+        /** Whether there are descriptor texts which could be shared. */
+        val hasDescriptors: Boolean = false,
     ) : ShareUIState {
         val canSubmit: Boolean = !isSending && details.name.isNotBlank() && details.country != null
     }

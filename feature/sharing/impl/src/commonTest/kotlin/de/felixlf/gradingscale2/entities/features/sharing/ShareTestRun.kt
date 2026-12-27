@@ -7,12 +7,14 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -21,6 +23,9 @@ internal class ShareTestRun(private val testScope: TestScope) {
     val rubric = MutableStateFlow<Rubric?>(ShareFixtures.rubric)
     val scale = MutableStateFlow<GradeScale?>(ShareFixtures.scale)
     var isDatabaseStuck = false
+
+    /** Holds every later read of the rubric until it completes. */
+    var readGate: CompletableDeferred<Unit>? = null
     val catalog = FakeSharedCatalog()
     val accounts = FakeSessionAccountService()
     val snackbars = mutableListOf<UiText>()
@@ -35,7 +40,10 @@ internal class ShareTestRun(private val testScope: TestScope) {
         val sut = ShareUIModelImpl(
             scope = CoroutineScope(dispatcher + SupervisorJob()),
             source = ShareSource(
-                getRubric = GetRubricUseCase { if (isDatabaseStuck) rubric.filter { false } else rubric },
+                getRubric = GetRubricUseCase {
+                    val hold = readGate
+                    if (isDatabaseStuck) rubric.filter { false } else rubric.onStart { hold?.await() }
+                },
                 getGradeScale = GetGradeScaleByIdUseCase { id -> MutableStateFlow(scale.value?.takeIf { it.id == id }) },
             ),
             publisher = publisher,

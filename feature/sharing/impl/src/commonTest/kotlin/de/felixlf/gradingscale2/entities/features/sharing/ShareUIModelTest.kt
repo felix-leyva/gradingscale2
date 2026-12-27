@@ -171,6 +171,93 @@ class ShareUIModelTest {
     }
 
     @Test
+    fun leavingWhileTheItemIsStillRead_publishesAllTheSame() = runTest {
+        val run = ShareTestRun(this)
+        val sut = run.openWindow()
+        val gate = CompletableDeferred<Unit>().also { run.readGate = it }
+        sut.submit()
+        assertEquals(0, run.catalog.published.size)
+
+        sut.sendCommand(ShareCommand.Leave)
+        sut.scope.cancel()
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, run.catalog.published.size)
+        val name = persistentListOf<Any>(ShareFixtures.rubric.name)
+        assertEquals(listOf(ComposeUiText(Res.string.share_snackbar_online, name)), run.snackbars.toList())
+    }
+
+    @Test
+    fun leavingBeforeTheItemTurnsOutBlocked_saysThatItFailed() = runTest {
+        val run = ShareTestRun(this)
+        val sut = run.openWindow()
+        val gate = CompletableDeferred<Unit>().also { run.readGate = it }
+        sut.submit()
+
+        sut.sendCommand(ShareCommand.Leave)
+        sut.scope.cancel()
+        run.rubric.value = ShareFixtures.rubric.copy(isDraft = true)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(0, run.catalog.published.size)
+        val name = persistentListOf<Any>(ShareFixtures.rubric.name)
+        assertEquals(listOf(ComposeUiText(Res.string.share_snackbar_failed, name)), run.snackbars.toList())
+    }
+
+    @Test
+    fun anEarlierShareWhichSucceeds_leavesTheIdOfALaterOneInPlace() = runTest {
+        val run = ShareTestRun(this)
+        val first = CompletableDeferred<Unit>().also { run.catalog.gate = it }
+        val one = run.openWindow()
+        one.submit()
+        one.sendCommand(ShareCommand.Leave)
+        val second = CompletableDeferred<Unit>().also { run.catalog.gate = it }
+        val two = run.openWindow()
+        two.edit { it.copy(name = "Edited") }
+        two.submit()
+
+        first.complete(Unit)
+        advanceUntilIdle()
+        run.catalog.failure = SharingError.Unreachable
+        second.complete(Unit)
+        advanceUntilIdle()
+        two.submit()
+        advanceUntilIdle()
+
+        val (_, lost, retried) = run.catalog.published
+        assertEquals(lost.id, retried.id)
+    }
+
+    @Test
+    fun aRefusedShare_getsANewIdOnTheNextTry() = runTest {
+        val run = ShareTestRun(this)
+        run.catalog.failure = SharingError.Rejected
+        val sut = run.openWindow()
+
+        sut.submit()
+        advanceUntilIdle()
+        sut.submit()
+        advanceUntilIdle()
+
+        val (refused, retried) = run.catalog.published
+        assertNotEquals(refused.id, retried.id)
+    }
+
+    @Test
+    fun rubricForm_namesTheScaleWhichGoesAlong_andOffersDescriptorsOnlyWhenThereAreSome() = runTest {
+        val run = ShareTestRun(this)
+        val withTexts = run.openWindow().form
+        run.rubric.value = ShareFixtures.rubric.copy(descriptors = persistentListOf())
+        val withoutTexts = run.openWindow().form
+
+        assertEquals(ShareFixtures.scale.gradeScaleName, withTexts.scaleName)
+        assertTrue(withTexts.hasDescriptors)
+        assertFalse(withoutTexts.hasDescriptors)
+    }
+
+    @Test
     fun leavingWhileAFailingCallRuns_saysSo_andTheSameShareIsNotSentTwiceAtOnce() = runTest {
         val run = ShareTestRun(this)
         val gate = CompletableDeferred<Unit>().also { run.catalog.gate = it }

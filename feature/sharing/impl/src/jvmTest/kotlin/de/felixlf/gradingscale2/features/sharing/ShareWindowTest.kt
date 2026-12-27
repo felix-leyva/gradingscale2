@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareFixtures
 import de.felixlf.gradingscale2.entities.features.sharing.SharePublisher
 import de.felixlf.gradingscale2.entities.features.sharing.ShareSource
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIModelImpl
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
@@ -46,7 +47,7 @@ class ShareWindowTest {
     private val catalog = FakeSharedCatalog()
     private val snackbars = mutableListOf<UiText>()
 
-    private fun viewModel(): ShareViewModel {
+    private fun viewModel(rubric: Rubric = ShareFixtures.rubric): ShareViewModel {
         val publisher = SharePublisher(
             catalog = catalog,
             showSnackbar = ShowTextSnackbarUseCase { message, _ -> snackbars += message },
@@ -56,7 +57,7 @@ class ShareWindowTest {
             ShareUIModelImpl(
                 scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
                 source = ShareSource(
-                    getRubric = GetRubricUseCase { flowOf(ShareFixtures.rubric) },
+                    getRubric = GetRubricUseCase { flowOf(rubric) },
                     getGradeScale = GetGradeScaleByIdUseCase { flowOf(ShareFixtures.scale) },
                 ),
                 publisher = publisher,
@@ -76,6 +77,30 @@ class ShareWindowTest {
             onNodeWithContentDescription(it).assertExists()
         }
         onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTooLongName_isSaidAtItsField() = assertRefused(
+        ShareFixtures.rubric.copy(name = "n".repeat(121)),
+        "Use 1 to 120 characters.",
+    )
+
+    @Test
+    fun aTooLongSubject_isSaidAtItsField() = assertRefused(
+        ShareFixtures.rubric.copy(subject = "s".repeat(81)),
+        "Use at most 80 characters.",
+    )
+
+    private fun assertRefused(rubric: Rubric, message: String) = runComposeUiTest {
+        val viewModel = viewModel(rubric)
+        setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+        onNodeWithText(message, useUnmergedTree = true).assertDoesNotExist()
+
+        onNodeWithText("Share with everyone").performScrollTo().performClick()
+        waitForIdle()
+
+        onNodeWithText(message, useUnmergedTree = true).assertExists()
     }
 
     /** The window can go away with its screen: the call still ends and says how. */

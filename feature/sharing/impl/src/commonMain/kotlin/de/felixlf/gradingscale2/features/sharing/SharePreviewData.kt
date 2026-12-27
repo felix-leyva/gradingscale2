@@ -18,5 +18,7 @@ internal object SharePreviewData {
         notice = notice,
         error = error,
         isSending = isSending,
+        scaleName = "School grades",
+        hasDescriptors = true,
     )
 }

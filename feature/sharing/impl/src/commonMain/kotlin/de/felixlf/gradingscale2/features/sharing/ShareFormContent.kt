@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.share_note
+import de.felixlf.gradingscale2.core.ui.resources.share_scale_goes_along
 import de.felixlf.gradingscale2.core.ui.resources.share_title
 import de.felixlf.gradingscale2.entities.features.sharing.ShareCommand
 import de.felixlf.gradingscale2.entities.features.sharing.ShareNotice
@@ -34,6 +35,14 @@ internal fun ShareFormContent(
 ) {
     ShareColumn(title = stringResource(Res.string.share_title, form.itemName)) {
         ShareCard(icon = Icons.Outlined.IosShare, text = stringResource(Res.string.share_note))
+        // A rubric takes its scale along, and with it a name the teacher cannot change in this form.
+        form.scaleName?.let {
+            Text(
+                text = stringResource(Res.string.share_scale_goes_along, it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         ShareFields(form = form, onCommand = onCommand)
         ShareNoticeCard(notice = form.notice, onSignIn = onSignIn)
         unreachableErrorOf(form.error)?.let {

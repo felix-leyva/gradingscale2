@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.sharing
 
+import arrow.core.Either
+import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sharing.NewShare
@@ -58,7 +60,18 @@ internal class ShareUIModelImpl(
         )
         return ShareContentRule.of(item, details).fold(
             ifLeft = ShareUIState::Blocked,
-            ifRight = { ShareUIState.Form(itemName = item.name, isRubric = item is ShareItem.Rubric, details = details) },
+            ifRight = { content -> firstForm(item.name, details, content) },
+        )
+    }
+
+    private fun firstForm(itemName: String, details: ShareDetails, content: SharedContent): ShareUIState.Form {
+        val rubric = content as? SharedContent.RubricWithScale
+        return ShareUIState.Form(
+            itemName = itemName,
+            isRubric = rubric != null,
+            details = details,
+            scaleName = rubric?.scale?.gradeScaleName,
+            hasDescriptors = rubric != null && rubric.rubric.descriptors.isNotEmpty(),
         )
     }
 
@@ -76,34 +89,35 @@ internal class ShareUIModelImpl(
         val country = form.details.country ?: return
         if (!form.canSubmit) return
         state.value = form.copy(isSending = true, error = null)
+        val publication = publisher.publish(shared, form.details.name.trim()) { candidate(shared, form, country) }
+        running = publication
         scope.launch {
-            source.read(shared)
-                .fold(
-                    ifLeft = { state.value = ShareUIState.Blocked(it) },
-                    ifRight = { item -> send(shared, item, form, country) },
-                )
+            val outcome = publication.outcome.await()
+            running = null
+            state.value = stateAfter(outcome, form)
         }
     }
 
-    private suspend fun send(shared: ShareTarget, item: ShareItem, form: ShareUIState.Form, country: String) {
-        ShareContentRule.of(item, form.details).fold(
-            ifLeft = { state.value = ShareUIState.Blocked(it) },
-            ifRight = { content ->
-                val candidate = NewShare(ShareId.random(), metaOf(form, country), content)
-                val publication = publisher.publish(shared, candidate)
-                running = publication
-                val result = publication.result.await()
-                running = null
-                state.value = result.fold(
-                    ifLeft = { form.copy(error = it, isSending = false) },
-                    ifRight = { published ->
-                        ShareUIState.Done(
-                            name = publication.share.meta.name,
-                            country = country,
-                            isRubric = content is SharedContent.RubricWithScale,
-                            waitsForReview = published.waitsForReview,
-                        )
-                    },
+    /** The item is read again, so that what is stored now is what is sent. */
+    private suspend fun candidate(
+        shared: ShareTarget,
+        form: ShareUIState.Form,
+        country: String,
+    ): Either<ShareBlocker, NewShare> = either {
+        val content = ShareContentRule.of(source.read(shared).bind(), form.details).bind()
+        NewShare(ShareId.random(), metaOf(form, country), content)
+    }
+
+    private fun stateAfter(outcome: ShareOutcome, form: ShareUIState.Form): ShareUIState = when (outcome) {
+        is ShareOutcome.Blocked -> ShareUIState.Blocked(outcome.blocker)
+        is ShareOutcome.Sent -> outcome.result.fold(
+            ifLeft = { form.copy(error = it, isSending = false) },
+            ifRight = { published ->
+                ShareUIState.Done(
+                    name = outcome.share.meta.name,
+                    country = outcome.share.meta.country,
+                    isRubric = form.isRubric,
+                    waitsForReview = published.waitsForReview,
                 )
             },
         )

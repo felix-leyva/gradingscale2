@@ -875,6 +875,7 @@
     <string name="share_button_cd">Share a copy</string>
     <string name="share_title">Share a copy of “%1$s”</string>
     <string name="share_note">Others get a copy. Changes you make later stay with you. Everyone can see it, so leave out names of students.</string>
+    <string name="share_scale_goes_along">Its grade scale “%1$s” is shared with it, under this name.</string>
     <string name="share_name">Name</string>
     <string name="share_country">Country</string>
     <string name="share_city">City (optional)</string>

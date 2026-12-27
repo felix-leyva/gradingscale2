@@ -52,6 +52,8 @@ class SentDataTest {
         assertFalse("Anna" in sent, sent)
         assertFalse("old text" in sent, sent)
         assertTrue("Rich vocabulary" in sent)
+        // The scale goes with the rubric under its own name; the form says so.
+        assertTrue("Class 9b grades" in sent)
     }
 
     @Test

@@ -17,8 +17,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 
 /**
- * What exactly goes public. The names the teacher uses at home are replaced by the ones typed into the form, and texts
- * the teacher cannot see in the editor stay at home, because publishing cannot be undone for copies others imported.
+ * What exactly goes public. The item's name and subject are replaced by the ones typed into the form, and texts the
+ * teacher cannot see in the editor stay at home, because publishing cannot be undone for copies others imported. A
+ * rubric's grade scale goes along under its own name, which the form says.
  */
 internal object ShareContentRule {
     fun of(item: ShareItem, details: ShareDetails): Either<ShareBlocker, SharedContent> = either {

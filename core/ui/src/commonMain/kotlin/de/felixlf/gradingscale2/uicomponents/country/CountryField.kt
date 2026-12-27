@@ -42,9 +42,11 @@ internal fun CountryField(
     errorText: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().semantics {
             role = Role.DropdownList
             errorText?.let { error(it) }

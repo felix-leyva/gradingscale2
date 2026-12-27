@@ -55,6 +55,7 @@ internal fun ShareFields(
                 onSelectCountry = { code -> edit { it.copy(country = code) } },
                 label = stringResource(Res.string.share_country),
                 modifier = halfLine,
+                enabled = !form.isSending,
                 errorText = if (details.country == null) stringResource(Res.string.country_field_missing) else null,
             )
             ShareTextField(
@@ -84,7 +85,7 @@ internal fun ShareFields(
             placeholder = stringResource(Res.string.share_shared_by_placeholder),
             errorText = sharedByErrorOf(form.error),
         )
-        if (form.isRubric) {
+        if (form.hasDescriptors) {
             DescriptorsCheckbox(
                 checked = details.includeDescriptors,
                 enabled = !form.isSending,
