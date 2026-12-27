@@ -32,11 +32,11 @@ class ClassesMigrationSqlTest {
     @Test
     fun sql_migration_canonical_fixture() = runBlocking {
         OldDatabase.create(version = 4).use { driver ->
-            createLegacyDatabase(driver)
+            OldClassesWorld.store(driver)
 
             DatabaseSchemaInitializer(driver).initSchema()
 
-            assertEquals(7L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(8L, driver.queryLong("PRAGMA user_version"))
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
             assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
@@ -45,10 +45,10 @@ class ClassesMigrationSqlTest {
     @Test
     fun sql_migration_with_foreign_keys_off() = runBlocking {
         OldDatabase.create(version = 4, foreignKeys = false).use { driver ->
-            createLegacyDatabase(driver)
+            OldClassesWorld.store(driver)
             assertEquals(0L, driver.queryLong("PRAGMA foreign_keys"))
 
-            Database(driver).transaction { Database.Schema.migrate(driver, 4, 7).await() }
+            Database(driver).transaction { Database.Schema.migrate(driver, 4, 8).await() }
 
             driver.execute(null, "PRAGMA foreign_keys = ON", 0).await()
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
@@ -60,7 +60,7 @@ class ClassesMigrationSqlTest {
     @Test
     fun migrated_ids_become_server_keys_and_back() = runBlocking {
         OldDatabase.create(version = 4).use { driver ->
-            createLegacyDatabase(driver)
+            OldClassesWorld.store(driver)
             DatabaseSchemaInitializer(driver).initSchema()
             val daos = SqlClassesDaosFactory.create(driver, initializeSchema = false)
             val students = daos.studentDao.getAllStudents().first()
@@ -97,7 +97,7 @@ class ClassesMigrationSqlTest {
     @Test
     fun sql_migrated_schema_equals_fresh_schema() = runBlocking {
         OldDatabase.create(version = 4).use { migrated ->
-            Database.Schema.migrate(migrated, 4, 7).await()
+            Database.Schema.migrate(migrated, 4, 8).await()
             SqlClassesDaosFactory.inMemoryDriver().use { fresh ->
                 Database.Schema.create(fresh).await()
                 classesTables.forEach { table ->
@@ -118,48 +118,7 @@ class ClassesMigrationSqlTest {
             assertTrue(daos.classDao.getAllClasses().first().isEmpty())
             assertTrue(daos.studentDao.getAllStudents().first().isEmpty())
             assertTrue(daos.evaluationDao.getAllEvaluations().first().isEmpty())
-            assertEquals(7L, driver.queryLong("PRAGMA user_version"))
-        }
-    }
-
-    /** Version-4 tables come from the real 3.sqm; the rows are the fixture in its old (per-evaluation) shape. */
-    private suspend fun createLegacyDatabase(driver: JdbcSqliteDriver) {
-        driver.execute(
-            null,
-            "INSERT INTO rubric (id, name, grade_scale_id, level_mode_type) VALUES ('r1', 'Oral', 'de', 'ONE_PER_GRADE')",
-            0,
-        ).await()
-        driver.execute(
-            null,
-            "INSERT INTO criterion (id, rubric_id, name, weight, position) VALUES ('c1', 'r1', 'One', 0.5, 0), ('c2', 'r1', 'Two', 0.5, 1)",
-            0,
-        ).await()
-        LegacyClassesFixture.evaluations.forEach { legacy ->
-            driver.execute(null, "INSERT INTO evaluation (id, rubric_id, name, group_name) VALUES (?, 'r1', ?, ?)", 3) {
-                bindString(0, legacy.id)
-                bindString(1, "N${legacy.id}")
-                bindString(2, legacy.groupName)
-            }.await()
-            legacy.students.forEachIndexed { position, student ->
-                driver.execute(null, "INSERT INTO evaluation_student (evaluation_id, student_id, name, position) VALUES (?, ?, ?, ?)", 4) {
-                    bindString(0, legacy.id)
-                    bindString(1, student.id)
-                    bindString(2, student.name)
-                    bindLong(3, position.toLong())
-                }.await()
-            }
-        }
-        LegacyClassesFixture.legacyGrades.forEach { grade ->
-            driver.execute(
-                null,
-                "INSERT INTO criterion_grade (evaluation_id, student_id, criterion_id, level_key) VALUES (?, ?, ?, ?)",
-                4,
-            ) {
-                bindString(0, grade.evaluationId)
-                bindString(1, grade.studentId)
-                bindString(2, grade.criterionId)
-                bindString(3, grade.levelKey)
-            }.await()
+            assertEquals(8L, driver.queryLong("PRAGMA user_version"))
         }
     }
 

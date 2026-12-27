@@ -4,7 +4,9 @@ CREATE TABLE rubric (
     subject TEXT,
     grade_scale_id TEXT NOT NULL,
     level_mode_type TEXT NOT NULL,
-    is_draft INTEGER NOT NULL DEFAULT 0
+    is_draft INTEGER NOT NULL DEFAULT 0,
+    sort_key INTEGER NOT NULL DEFAULT 0, -- the order in lists, then the id
+    source_share_id TEXT -- the share this rubric was copied from; NULL for own rubrics
 );
 
 CREATE TABLE criterion (
@@ -51,6 +53,7 @@ CREATE TABLE evaluation (
     rubric_id TEXT NOT NULL,
     name TEXT NOT NULL,
     class_id TEXT NOT NULL,
+    sort_key INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (rubric_id) REFERENCES rubric(id) ON DELETE CASCADE,
     FOREIGN KEY (class_id) REFERENCES school_class(id)
 );
@@ -99,7 +102,7 @@ SELECT rubric_id FROM descriptor WHERE 1 = 0;
 
 -- Rubric queries
 selectAllRubrics:
-SELECT * FROM rubric ORDER BY rowid ASC;
+SELECT * FROM rubric ORDER BY sort_key ASC, id ASC;
 
 selectRubricById:
 SELECT * FROM rubric WHERE id = ?;
@@ -109,9 +112,16 @@ UPDATE rubric
 SET name = ?, subject = ?, grade_scale_id = ?, level_mode_type = ?, is_draft = ?
 WHERE id = ?;
 
+-- sort_key: see insertGradeScale
 insertRubric:
-INSERT INTO rubric (id, name, subject, grade_scale_id, level_mode_type, is_draft)
-VALUES (?, ?, ?, ?, ?, ?);
+INSERT INTO rubric (id, name, subject, grade_scale_id, level_mode_type, is_draft, sort_key)
+SELECT :id, :name, :subject, :grade_scale_id, :level_mode_type, :is_draft,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM rubric;
+
+-- For the web copy, like fillGradeScaleSortKeys
+fillRubricSortKeys:
+UPDATE rubric SET sort_key = rowid;
 
 deleteRubricById:
 DELETE FROM rubric WHERE id = ?;
@@ -180,8 +190,8 @@ DELETE FROM descriptor WHERE rubric_id = ?;
 deleteDescriptorsForCriterion:
 DELETE FROM descriptor WHERE rubric_id = ? AND criterion_id = ?;
 
--- Evaluation & student queries. Students come in creation order (rowid), like selectAllStudents, so exact namesakes are
--- in the same order in a class and in its evaluations.
+-- Evaluation & student queries. Students come in creation order (sort_key), like selectAllStudents, so exact namesakes
+-- are in the same order in a class and in its evaluations.
 selectAllEvaluationsWithStudents:
 SELECT
     evaluation.id AS evaluation_id,
@@ -196,7 +206,7 @@ FROM evaluation
 LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
-ORDER BY evaluation.rowid ASC, student.rowid ASC;
+ORDER BY evaluation.sort_key ASC, evaluation.id ASC, student.sort_key ASC, student.id ASC;
 
 selectEvaluationsByRubricIdWithStudents:
 SELECT
@@ -213,7 +223,7 @@ LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.rubric_id = ?
-ORDER BY evaluation.rowid ASC, student.rowid ASC;
+ORDER BY evaluation.sort_key ASC, evaluation.id ASC, student.sort_key ASC, student.id ASC;
 
 selectEvaluationByIdWithStudents:
 SELECT
@@ -230,7 +240,7 @@ LEFT JOIN school_class ON school_class.id = evaluation.class_id
 LEFT JOIN evaluation_student ON evaluation.id = evaluation_student.evaluation_id
 LEFT JOIN student ON student.id = evaluation_student.student_id
 WHERE evaluation.id = ?
-ORDER BY student.rowid ASC;
+ORDER BY student.sort_key ASC, student.id ASC;
 
 selectRubricIdForEvaluation:
 SELECT rubric_id FROM evaluation WHERE id = ?;
@@ -246,9 +256,16 @@ WHERE id = ?;
 updateEvaluationName:
 UPDATE evaluation SET name = ? WHERE id = ?;
 
+-- sort_key: see insertGradeScale
 insertEvaluation:
-INSERT INTO evaluation (id, rubric_id, name, class_id)
-VALUES (?, ?, ?, ?);
+INSERT INTO evaluation (id, rubric_id, name, class_id, sort_key)
+SELECT :id, :rubric_id, :name, :class_id,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM evaluation;
+
+-- For the web copy, like fillGradeScaleSortKeys
+fillEvaluationSortKeys:
+UPDATE evaluation SET sort_key = rowid;
 
 deleteEvaluationById:
 DELETE FROM evaluation WHERE id = ?;

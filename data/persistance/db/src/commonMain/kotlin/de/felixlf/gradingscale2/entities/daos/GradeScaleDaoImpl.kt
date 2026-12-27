@@ -51,7 +51,7 @@ internal class GradeScaleDaoImpl(
             Option.catch {
                 gradeScaleQueries.transaction {
                     if (!isFlagSet()) {
-                        scales.forEach { insertWithGrades(it) }
+                        gradeScaleQueries.insertBuiltInGradeScales(scales)
                         gradeScaleQueries.markBuiltInScalesCreated()
                     }
                 }
@@ -59,22 +59,6 @@ internal class GradeScaleDaoImpl(
         }
 
     private suspend fun isFlagSet(): Boolean = gradeScaleQueries.countBuiltInScalesCreated().awaitAsOne() > 0L
-
-    private suspend fun insertWithGrades(gradeScale: GradeScale) {
-        gradeScaleQueries.insertGradeScale(
-            id = gradeScale.id,
-            grade_scale_name = gradeScale.gradeScaleName,
-            total_points = gradeScale.totalPoints,
-        )
-        gradeScale.sortedPointedGrades.forEach { grade ->
-            gradeScaleQueries.insertGrade(
-                uuid = grade.uuid,
-                named_grade = grade.namedGrade,
-                percentage = grade.percentage,
-                scale_id = gradeScale.id,
-            )
-        }
-    }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> =
         withContext(dispatcherProvider.io) {
@@ -102,11 +86,11 @@ internal class GradeScaleDaoImpl(
                         )
                     }
                     gradeScale.sortedPointedGrades.forEach { grade ->
-                        gradeScaleQueries.upsertGrade(
+                        gradeScaleQueries.updateOrInsertGrade(
                             uuid = grade.uuid,
-                            named_grade = grade.namedGrade,
+                            namedGrade = grade.namedGrade,
                             percentage = grade.percentage,
-                            scale_id = gradeScale.id,
+                            scaleId = gradeScale.id,
                         )
                     }
                 }

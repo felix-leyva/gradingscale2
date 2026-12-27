@@ -146,7 +146,7 @@ class SqlDaosReliabilityTest {
                 },
                 parameters = 0,
             ).await()
-            assertEquals(7L, Database.Schema.version)
+            assertEquals(8L, Database.Schema.version)
             assertEquals(Database.Schema.version, migratedVersion)
 
             val db = Database(driver)

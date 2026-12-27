@@ -5,6 +5,7 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
@@ -32,6 +33,8 @@ class BuiltInScalesDaoTest {
         )
     }.toImmutableList()
 
+    private val own = GradeScale("own", "Mine", 10.0, persistentListOf(Grade("A", 0.7, "own", "Mine", "own-a")))
+
     private fun daoTest(block: suspend GradeScaleDao.(FailingDriver) -> Unit) = runBlocking {
         SqlClassesDaosFactory.inMemoryDriver().use { jdbc ->
             DatabaseSchemaInitializer(jdbc).initSchema()
@@ -54,8 +57,32 @@ class BuiltInScalesDaoTest {
             rows
         }
 
-        assertEquals(158, installs.first().getValue("grade").size)
+        assertEquals((1..10).map { "$it" }, installs.first().getValue("grade_scale").map { it["sort_key"] })
+        assertEquals((1..158).map { "$it" }, installs.first().getValue("grade").map { it["sort_key"] })
         assertEquals(installs[0], installs[1])
+    }
+
+    @Test
+    fun a_scale_created_afterwards_is_last() = daoTest {
+        assertEquals(Some(Unit), createBuiltInGradeScales(shipped))
+
+        assertTrue(upsertGradeScale(own).isSome())
+
+        assertEquals(shipped + own, getGradeScales().first())
+    }
+
+    /** The fixed keys would put the built-in scales before the scale of the teacher. */
+    @Test
+    fun next_to_an_own_scale_they_are_appended() = daoTest { driver ->
+        assertTrue(upsertGradeScale(own).isSome())
+
+        assertEquals(Some(Unit), createBuiltInGradeScales(shipped))
+
+        assertEquals(listOf(own) + shipped, getGradeScales().first())
+        listOf("grade_scale", "grade").forEach { table ->
+            val keys = driver.rows("SELECT sort_key FROM $table ORDER BY rowid").map { it.getValue("sort_key")!!.toLong() }
+            assertEquals(keys.sorted().distinct(), keys, table)
+        }
     }
 
     @Test
@@ -87,7 +114,7 @@ class BuiltInScalesDaoTest {
 
     @Test
     fun a_stored_grade_is_never_moved_to_another_scale() = daoTest { driver ->
-        val own = GradeScale("own", "Mine", 10.0, persistentListOf(Grade("A", 0.7, "own", "Mine", shipped.last().grades.last().uuid)))
+        val own = own.copy(grades = persistentListOf(Grade("A", 0.7, "own", "Mine", shipped.last().grades.last().uuid)))
         assertTrue(upsertGradeScale(own).isSome())
 
         assertEquals(None, createBuiltInGradeScales(shipped))

@@ -135,6 +135,20 @@ internal abstract class ClassesDaosContract {
         assertEquals(listOf("anna", "ben", "cem"), roster("e10").map { it.student.id }, "a rename keeps the place")
     }
 
+    /** As when a teacher pastes a class list: all rows are written within the same few milliseconds. */
+    @Test
+    fun students_added_in_one_go_keep_their_order_also_namesakes() = withSeeded {
+        val pasted = List(30) { index -> Student("p${index * 17 % 30}", if (index == 4 || index == 21) "Max" else "Name $index") }
+        val imported = List(5) { index -> Student("i${index * 3 % 5}", "Imported") }
+
+        assertTrue(classDao.upsertClass(SchoolClass("new", "New", studentIds = pasted.map { it.id }.toPersistentList()), pasted).isSome())
+        assertTrue(evaluationDao.upsertEvaluation(Evaluation("e-new", "r1", "New", classId = "new")).isSome())
+        assertTrue(studentDao.upsertStudents(imported).isSome())
+
+        assertEquals(listOf(dana, anna, ben) + pasted + imported, studentDao.getAllStudents().first())
+        assertEquals(pasted.map { RosterStudent(it) }, roster("e-new"))
+    }
+
     /** SQL rows are read by column position, and most columns are text: every field needs its own value here. */
     @Test
     fun everyRead_fillsEachFieldWithItsOwnColumn() = withSeeded {

@@ -28,7 +28,7 @@ internal object LegacyScaleReader {
             .mapNotNull { LegacyItemDecoder.decodeOrNone(it, LegacyGradeScale.serializer()).getOrNull() }
             .toSet()
 
-    /** A grade uuid is a key across all scales, and the grade insert would move an earlier grade to the later scale. */
+    /** A grade uuid is a key across all scales, so a second one would fail the copy. */
     private fun withUniqueGrades(scales: LegacyFiltered<LegacyGradeScale>): LegacyFiltered<LegacyGradeScale> {
         val grades = scales.kept.withIndex().flatMap { (index, scale) -> scale.grades.map { IndexedValue(index, it) } }
         val unique = LegacyFiltered(grades.toImmutableList())

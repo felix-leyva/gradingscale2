@@ -1,12 +1,14 @@
 CREATE TABLE school_class (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
-    archived INTEGER NOT NULL DEFAULT 0
+    archived INTEGER NOT NULL DEFAULT 0,
+    sort_key INTEGER NOT NULL DEFAULT 0 -- the order in lists, then the id
 );
 
 CREATE TABLE student (
     id TEXT PRIMARY KEY NOT NULL,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    sort_key INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE class_student (
@@ -22,7 +24,7 @@ CREATE INDEX idx_class_student_student_id ON class_student(student_id);
 
 -- Student queries. Never INSERT OR REPLACE: REPLACE deletes first, and the cascade would wipe rosters and grades.
 selectAllStudents:
-SELECT * FROM student ORDER BY rowid ASC;
+SELECT * FROM student ORDER BY sort_key ASC, id ASC;
 
 selectStudentById:
 SELECT * FROM student WHERE id = ?;
@@ -33,8 +35,16 @@ SELECT id FROM student WHERE id IN ?;
 updateStudent:
 UPDATE student SET name = ? WHERE id = ?;
 
+-- sort_key: see insertGradeScale
 insertStudent:
-INSERT INTO student (id, name) VALUES (?, ?);
+INSERT INTO student (id, name, sort_key)
+SELECT :id, :name,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM student;
+
+-- For the web copy, like fillGradeScaleSortKeys
+fillStudentSortKeys:
+UPDATE student SET sort_key = rowid;
 
 deleteStudentById:
 DELETE FROM student WHERE id = ?;
@@ -48,7 +58,7 @@ SELECT
     class_student.student_id
 FROM school_class
 LEFT JOIN class_student ON class_student.class_id = school_class.id
-ORDER BY school_class.rowid ASC, class_student.position ASC;
+ORDER BY school_class.sort_key ASC, school_class.id ASC, class_student.position ASC;
 
 selectClassByIdWithMembers:
 SELECT
@@ -67,8 +77,16 @@ SELECT * FROM school_class WHERE id = ?;
 updateClass:
 UPDATE school_class SET name = ?, archived = ? WHERE id = ?;
 
+-- sort_key: see insertGradeScale
 insertClass:
-INSERT INTO school_class (id, name, archived) VALUES (?, ?, ?);
+INSERT INTO school_class (id, name, archived, sort_key)
+SELECT :id, :name, :archived,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM school_class;
+
+-- For the web copy, like fillGradeScaleSortKeys
+fillClassSortKeys:
+UPDATE school_class SET sort_key = rowid;
 
 deleteClassById:
 DELETE FROM school_class WHERE id = ?;
@@ -149,20 +167,20 @@ deleteGradesForStudentEverywhere:
 DELETE FROM criterion_grade WHERE student_id = ?;
 
 -- Delete-student snapshot (read in the delete transaction, so Undo restores exactly what was removed). Classes and
--- evaluations come in storage order, grades by primary key.
+-- evaluations come in list order, grades by primary key.
 selectClassIdsForStudent:
 SELECT class_student.class_id
 FROM class_student
 JOIN school_class ON school_class.id = class_student.class_id
 WHERE class_student.student_id = ?
-ORDER BY school_class.rowid ASC;
+ORDER BY school_class.sort_key ASC, school_class.id ASC;
 
 selectRosterRowsForStudent:
 SELECT evaluation_student.evaluation_id, evaluation_student.left_class
 FROM evaluation_student
 JOIN evaluation ON evaluation.id = evaluation_student.evaluation_id
 WHERE evaluation_student.student_id = ?
-ORDER BY evaluation.rowid ASC;
+ORDER BY evaluation.sort_key ASC, evaluation.id ASC;
 
 selectGradesForStudentEverywhere:
 SELECT * FROM criterion_grade WHERE student_id = ?

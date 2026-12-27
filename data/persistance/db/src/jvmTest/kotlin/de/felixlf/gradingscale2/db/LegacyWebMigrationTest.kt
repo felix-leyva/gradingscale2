@@ -8,6 +8,8 @@ import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.storedScales
 import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.db.ReleasedGradeScales.oldUuid
@@ -42,6 +44,8 @@ import de.felixlf.gradingscale2.webmigration.LegacyWebReader
 import de.felixlf.gradingscale2.webmigration.LegacyWebText
 import de.felixlf.gradingscale2.webmigration.LegacyWebWriter
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
@@ -314,15 +318,18 @@ class LegacyWebMigrationTest {
         }
     }
 
-    /** What the web app stored for a teacher with the built-in scales; "3" was deleted. */
-    private val builtInText = LegacyWebText(
-        gradeScales = ReleasedGradeScales.old.filterNot { it.id == "3" }.joinToString(",", """{"gradeScales":[""", "]}") { scale ->
+    private fun scaleDocument(scales: List<StoredScale>): String =
+        scales.joinToString(",", """{"gradeScales":[""", "]}") { scale ->
             val grades = scale.grades.joinToString(",") {
                 """{"namedGrade":"${it.name}","percentage":${it.percentage},""" +
                     """"idOfGradeScale":"${scale.id}","nameOfScale":"","uuid":"${it.uuid}"}"""
             }
             """{"id":"${scale.id}","gradeScaleName":"${scale.name}","totalPoints":10.0,"grades":[$grades]}"""
-        },
+        }
+
+    /** What the web app stored for a teacher with the built-in scales; "3" was deleted. */
+    private val builtInText = LegacyWebText(
+        gradeScales = scaleDocument(ReleasedGradeScales.old.filterNot { it.id == "3" }),
         weightedGrades = null,
         rubrics = """{"schemaVersion":2,"rubrics":[
             {"id":"r1","name":"R","gradeScaleId":"0","criteria":[{"id":"c1","name":"C","weight":1.0}],
@@ -369,6 +376,90 @@ class LegacyWebMigrationTest {
         driver.failOn = null
         assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(builtInText))
         assertHoldsTheFixedIds()
+    }
+
+    /** In "own" the document order, the uuids and the percentages each give another order, and two percentages are equal. */
+    private val ownScales = listOf(
+        StoredScale(
+            id = "own",
+            name = "Own",
+            grades = listOf(
+                StoredGrade("g-m", "Middle", 0.5),
+                StoredGrade("g-z", "Low", 0.2),
+                StoredGrade("g-a", "Also middle", 0.5),
+                StoredGrade("g-k", "High", 0.9),
+            ),
+        ),
+        StoredScale("fine", "Fine", listOf(StoredGrade("g-b", "Pass", 0.4))),
+    )
+    private val ownText = LegacyWebFixtures.released.copy(gradeScales = scaleDocument(ownScales))
+
+    private suspend fun Harness.assertHoldsTheOwnScalesInDocumentOrder() {
+        val copied = scaleDao.getGradeScales().first()
+        assertEquals(ownScales.map { it.id }, copied.map { it.id })
+        assertEquals(ownScales.map { scale -> scale.grades.map { it.uuid } }, copied.map { scale -> scale.grades.map { it.uuid } })
+        assertEquals(copied.first(), scaleDao.getGradeScaleById("own").first())
+        SORTED_TABLES.forEach { table ->
+            val keys = driver.rows("SELECT rowid AS stored_rowid, sort_key FROM $table ORDER BY rowid")
+            assertTrue(keys.isNotEmpty(), table)
+            assertEquals(keys.map { it["stored_rowid"] }, keys.map { it["sort_key"] }, table)
+        }
+    }
+
+    @Test
+    fun the_order_of_the_documents_is_stored_as_the_schema_migration_stores_it() = migrationTest {
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(ownText))
+
+        assertHoldsTheOwnScalesInDocumentOrder()
+    }
+
+    @Test
+    fun a_failure_in_the_stored_order_takes_the_rows_and_the_marker_with_it() = migrationTest {
+        SORTED_TABLES.forEach { table ->
+            driver.failOn = "UPDATE $table SET sort_key"
+
+            assertEquals(LegacyMigrationError.WriteFailed("IllegalStateException").left(), migrate(ownText), table)
+            assertTrue(isEmpty(), "table=$table counts=${rowCounts()}")
+            assertFalse(hasMarker(), table)
+        }
+        driver.failOn = null
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(ownText))
+        assertHoldsTheOwnScalesInDocumentOrder()
+    }
+
+    @Test
+    fun items_created_after_the_copy_are_last() = migrationTest {
+        migrate(LegacyWebFixtures.released)
+        val scale = GradeScale("1", "New", 10.0, persistentListOf(Grade("A", 0.9, "1", "New", "g-0")))
+
+        assertTrue(scaleDao.upsertGradeScale(scale).isSome())
+        assertTrue(daos.rubricDao.upsertRubric(talk.copy(id = "r-0", criteria = persistentListOf(Criterion("c-0", "C", 1.0)))).isSome())
+        assertTrue(daos.seedEvaluation("e-0", "r-0", "New", Student("s-0", "New")).isSome())
+
+        assertEquals(listOf("9", "0", "3", "1"), scaleDao.getGradeScales().first().map { it.id })
+        assertEquals(listOf("r-z", "r-a", "r-0"), daos.rubricDao.getRubrics().first().map { it.id })
+        assertEquals(listOf("k-z", "k-a", "class-e-0"), daos.classDao.getAllClasses().first().map { it.id })
+        assertEquals(listOf("s-z", "s-a", "s-m", "s-0"), daos.studentDao.getAllStudents().first().map { it.id })
+        assertEquals(listOf("e-z", "e-a", "e-0"), daos.evaluationDao.getAllEvaluations().first().map { it.id })
+    }
+
+    /** So that the first sync finds no differences between an old web profile and a new device. */
+    @Test
+    fun untouched_built_in_scales_equal_those_of_a_new_install() = migrationTest {
+        assertTrue(migrate(LegacyWebText(scaleDocument(ReleasedGradeScales.old), null, null)).isRight())
+
+        val copied = driver.dump()
+        val fresh = SqlClassesDaosFactory.inMemoryDriver().use { jdbc ->
+            DatabaseSchemaInitializer(jdbc).initSchema()
+            val scales = ReleasedGradeScales.shipped.map { scale ->
+                val grades = scale.grades.map { Grade(it.name, it.percentage, scale.id, scale.name, it.uuid) }.toPersistentList()
+                GradeScale(scale.id, scale.name, scale.totalPoints, grades)
+            }.toImmutableList()
+            val dao = GradeScaleDaoImpl(Database(jdbc).gradeScaleQueries, SqlTestDispatchers, JoinGradeScaleMapper { _, _, _ -> })
+            assertTrue(dao.createBuiltInGradeScales(scales).isSome())
+            jdbc.dump()
+        }
+        listOf("grade_scale", "grade", "built_in_scales_created").forEach { assertEquals(fresh[it], copied[it], it) }
     }
 
     /** A web database of #96 whose first copy failed: schema 5, empty, no marker. */
@@ -529,5 +620,9 @@ class LegacyWebMigrationTest {
         assertTrue(scaleDao.getGradeScales().first().isEmpty())
         assertEquals<Set<String>?>(setOf("0"), scaleDao.getStoredGradeScaleIds().getOrNull())
         assertEquals("0", daos.rubricDao.getRubrics().first().single().gradeScaleId)
+    }
+
+    private companion object {
+        val SORTED_TABLES = listOf("grade_scale", "grade", "rubric", "evaluation", "school_class", "student")
     }
 }

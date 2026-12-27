@@ -1,0 +1,18 @@
+-- Schema 7 -> 8: a stored order that is the same on every device, and the share an item was copied from (#98).
+-- rowid is the order the lists had until now, so no list changes. The columns are added in place: a rebuilt table would
+-- cascade into its children. Only SQLite 3.18 syntax, as in 4.sqm.
+-- The web copy writes into the newest schema and fills the keys itself (LegacyWebWriter). Never run this file there.
+ALTER TABLE grade_scale ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE grade_scale ADD COLUMN source_share_id TEXT;
+ALTER TABLE grade ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE rubric ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE rubric ADD COLUMN source_share_id TEXT;
+ALTER TABLE school_class ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE student ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE evaluation ADD COLUMN sort_key INTEGER NOT NULL DEFAULT 0;
+UPDATE grade_scale SET sort_key = rowid;
+UPDATE grade SET sort_key = rowid;
+UPDATE rubric SET sort_key = rowid;
+UPDATE school_class SET sort_key = rowid;
+UPDATE student SET sort_key = rowid;
+UPDATE evaluation SET sort_key = rowid;

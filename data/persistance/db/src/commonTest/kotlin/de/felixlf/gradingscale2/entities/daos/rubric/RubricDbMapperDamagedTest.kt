@@ -3,9 +3,9 @@ package de.felixlf.gradingscale2.entities.daos.rubric
 import de.felixlf.gradingscale2.Criterion
 import de.felixlf.gradingscale2.Custom_level
 import de.felixlf.gradingscale2.Descriptor
-import de.felixlf.gradingscale2.Rubric
 import de.felixlf.gradingscale2.damaged.DamagedDataKind
 import de.felixlf.gradingscale2.testfixtures.RecordingDamagedDataReporter
+import de.felixlf.gradingscale2.testfixtures.dbRubric
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -17,7 +17,7 @@ class RubricDbMapperDamagedTest {
     private val sut = RubricDbMapper(reporter)
 
     private fun rubric(id: String, mode: String = RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE) =
-        Rubric(id, "Secret name", "Secret subject", "gs-1", mode, 0L)
+        dbRubric(id, "Secret name", "Secret subject", "gs-1", mode, 0L)
 
     private fun criterion(id: String, rubricId: String, weight: Double, parentId: String? = null) =
         Criterion(id, rubricId, parentId, "Secret criterion", weight, 0L)

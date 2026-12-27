@@ -4,10 +4,10 @@ import de.felixlf.gradingscale2.Criterion
 import de.felixlf.gradingscale2.Criterion_grade
 import de.felixlf.gradingscale2.Custom_level
 import de.felixlf.gradingscale2.Descriptor
-import de.felixlf.gradingscale2.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.testfixtures.dbRubric
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,13 +33,13 @@ class RubricDbMapperTest {
 
     @Test
     fun toRubric_sorts_unsorted_criteria_subCriteria_and_customLevels_and_maps_flags() {
-        val dbRubric = Rubric(
+        val dbRubric = dbRubric(
             id = "r-1",
             name = "Oral Exam",
             subject = "Spanish",
-            grade_scale_id = "de-1-6",
-            level_mode_type = RubricDbMapper.LEVEL_MODE_CUSTOM,
-            is_draft = 1L,
+            gradeScaleId = "de-1-6",
+            levelModeType = RubricDbMapper.LEVEL_MODE_CUSTOM,
+            isDraft = 1L,
         )
         val unsortedCriteria = listOf(
             Criterion(id = "c-2", rubric_id = "r-1", parent_id = null, name = "Second", weight = 0.4, position = 2L),
@@ -85,7 +85,7 @@ class RubricDbMapperTest {
     @Test
     fun toRubric_passes_fractional_REAL_columns_through_without_coercion() {
         val third = 1.0 / 3.0
-        val dbRubric = Rubric("r-t", "Thirds", null, "gs-1", RubricDbMapper.LEVEL_MODE_CUSTOM, 0L)
+        val dbRubric = dbRubric("r-t", "Thirds", null, "gs-1", RubricDbMapper.LEVEL_MODE_CUSTOM, 0L)
         val criteria = listOf(
             Criterion("m-3", "r-t", null, "Three", third, 2L),
             Criterion("s-b", "r-t", "m-1", "Sub B", 0.5, 1L),
@@ -138,13 +138,13 @@ class RubricDbMapperTest {
 
     @Test
     fun toRubric_maps_one_per_grade_explicitly_and_is_draft_zero() {
-        val dbRubric = Rubric(
+        val dbRubric = dbRubric(
             id = "r-2",
             name = "Quiz",
             subject = null,
-            grade_scale_id = "gs-1",
-            level_mode_type = RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE,
-            is_draft = 0L,
+            gradeScaleId = "gs-1",
+            levelModeType = RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE,
+            isDraft = 0L,
         )
         // The rows are the levels of its deleted scale and must not turn a ONE_PER_GRADE rubric into a custom one.
         val levels = listOf(Custom_level("r-2", "grade-2", "2", 0.0, 1L), Custom_level("r-2", "grade-1", "1", 0.5, 0L))
@@ -161,15 +161,15 @@ class RubricDbMapperTest {
     @Test
     fun toRubric_returns_None_for_unknown_or_differently_cased_level_mode_type() {
         listOf("UNKNOWN", "", "custom", "one_per_grade").forEach { corruptType ->
-            val dbRubric = Rubric("r-bad", "Bad", null, "gs-1", corruptType, 0L)
+            val dbRubric = dbRubric("r-bad", "Bad", null, "gs-1", corruptType, 0L)
             assertTrue(sut.toRubric(dbRubric, emptyList(), emptyList(), emptyList()).isNone(), "type=$corruptType")
         }
     }
 
     @Test
     fun toRubrics_drops_only_rows_with_unknown_level_mode_type() {
-        val corruptFirst = Rubric("r-bad", "Bad", null, "gs-1", "LEGACY", 0L)
-        val valid = Rubric("r-ok", "Ok", null, "gs-1", RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE, 0L)
+        val corruptFirst = dbRubric("r-bad", "Bad", null, "gs-1", "LEGACY", 0L)
+        val valid = dbRubric("r-ok", "Ok", null, "gs-1", RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE, 0L)
         val criteria = listOf(
             Criterion("c-bad", "r-bad", null, "Bad", 1.0, 0L),
             Criterion("c-ok", "r-ok", null, "Ok", 1.0, 0L),
@@ -185,8 +185,8 @@ class RubricDbMapperTest {
     fun toRubrics_groups_interleaved_children_across_multiple_rubrics_and_handles_empty() {
         assertTrue(sut.toRubrics(emptyList(), emptyList(), emptyList(), emptyList()).isEmpty())
 
-        val r1 = Rubric("r-1", "R1", null, "gs-1", RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE, 0L)
-        val r2 = Rubric("r-2", "R2", "Math", "gs-2", RubricDbMapper.LEVEL_MODE_CUSTOM, 1L)
+        val r1 = dbRubric("r-1", "R1", null, "gs-1", RubricDbMapper.LEVEL_MODE_ONE_PER_GRADE, 0L)
+        val r2 = dbRubric("r-2", "R2", "Math", "gs-2", RubricDbMapper.LEVEL_MODE_CUSTOM, 1L)
         val criteria = listOf(
             Criterion("c-r2", "r-2", null, "Main", 1.0, 0L),
             Criterion("c-r1", "r-1", null, "Only", 1.0, 0L),
