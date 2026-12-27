@@ -1,9 +1,14 @@
 package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.device.AppVisibilityState
+import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import io.github.aakira.napier.Napier
 import org.koin.core.Koin
 import org.koin.core.annotation.KoinInternalApi
@@ -16,7 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The signals of the sync worker (#115) are in every build, so the start of the app must not create them. */
+/** The parts of sync (#115) are in every build, so the start of the app must not create them. */
 class SyncSignalsTest {
     @AfterTest
     fun tearDown() {
@@ -33,9 +38,18 @@ class SyncSignalsTest {
     @Test
     fun theAppStart_createsNoneOfThem() {
         val koin = koinSetup().koin
-        val signals = listOf(ConnectionReturns::class, AppVisibility::class, BackgroundTime::class)
+        val parts = listOf(
+            SyncService::class,
+            SyncServer::class,
+            AccountService::class,
+            SyncStore::class,
+            SyncFeed::class,
+            ConnectionReturns::class,
+            AppVisibility::class,
+            BackgroundTime::class,
+        )
 
-        assertEquals(emptyList(), signals.filter { koin.isCreated(it) })
+        assertEquals(emptyList(), parts.filter { koin.isCreated(it) })
 
         koin.get<ConnectionReturns>()
         assertTrue(koin.isCreated(ConnectionReturns::class), "Or the check above sees nothing")

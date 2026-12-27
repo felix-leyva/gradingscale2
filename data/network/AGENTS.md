@@ -5,7 +5,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Public surface
 - `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer` and `ConnectionReturns`.
-- `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. The app gets one for each account and device from `SyncServer`, so it is never bound itself. Nothing asks for `SyncServer` yet (#115); it knows the address, not the release switch, which whoever makes the sync service asks first.
+- `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. The app gets one for each account and device from `SyncServer`, so it is never bound itself. `SyncServer` knows the address, not the release switch, which `SyncModule` of `:composeApp` asks before it.
 - `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (its screens are in `:feature:sharing` and `:feature:importer`).
 
 ## How it works
@@ -34,7 +34,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Back online (`network/connection`)
 - `NetworkReturns` implements `ConnectionReturns` for all platforms over a cold `Flow<Boolean>` "has a network": one signal for each change from no network to a network, none for the state at the beginning. It never throws; after a failure it logs the class name and ends.
-- Nobody asks for it yet (#115). Binding or creating it registers nothing at the system, only collecting does, and each collector on its own.
+- Only the sync worker asks for it. Binding or creating it registers nothing at the system, only collecting does, and each collector on its own.
 - Android: `defaultNetwork`, default network callback, needs `ACCESS_NETWORK_STATE` (declared in `:androidApp`). iOS: `networkPath`, `nw_path_monitor`. Web: `browserNetwork`, `online`/`offline` of the window.
 - Desktop: `watchedNetwork` looks every 5 s for an interface with an address that is neither loopback nor link-local (a Mac keeps interfaces with link-local ones up all the time). A VPN or docker address hides a loss; the worker then only waits longer.
 - It is a hint and must never block a request: a platform can be wrong about being offline.

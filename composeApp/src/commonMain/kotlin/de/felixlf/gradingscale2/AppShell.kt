@@ -10,11 +10,13 @@ import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.MainNavHost
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
+import de.felixlf.gradingscale2.synchost.SyncHost
 
 /** Everything of [App] below the theme. The navigation tests draw this too, so they test the real wiring. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 internal fun AppShell(appNavController: AppNavController, modifier: Modifier = Modifier) {
+    SyncHost()
     SharedTransitionLayout(modifier = modifier) {
         val appState = remember(this) { AppState(sharedTransitionScope = this) }
         CompositionLocalProvider(LocalAppState provides appState) {
