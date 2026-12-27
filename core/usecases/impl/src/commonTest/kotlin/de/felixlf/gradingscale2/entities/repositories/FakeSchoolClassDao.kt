@@ -30,6 +30,14 @@ internal class FakeSchoolClassDao(
         state.snapshot.value = apply(snap, schoolClass, newStudents)
     }
 
+    override suspend fun restoreClass(schoolClass: SchoolClass): Option<Unit> = option {
+        val snap = state.snapshot.value
+        ensure(snap.classes.none { it.id == schoolClass.id })
+        val known = snap.students.map { it.id }.toSet()
+        val remaining = schoolClass.copy(studentIds = schoolClass.studentIds.removeAll { it !in known })
+        ensure(write("restoreClass") { apply(snap, remaining, emptyList()) })
+    }
+
     override suspend fun deleteClass(classId: String): Option<Unit> = option {
         state.writes += "deleteClass"
         ensure(!state.shouldFail)
