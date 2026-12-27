@@ -1,14 +1,35 @@
 // The pure part of the web app's /desktop-signin page. Run: node --test composeApp/web-tests/
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { callbackAddress, codeOf, readRequest } from '../src/accountWebResources/desktop-signin-request.js';
+import { callbackAddress, codeOf, readRequest, tokenOf } from '../src/accountWebResources/desktop-signin-request.js';
 
-const request = { port: 50000, state: 'the-state_1', publicKey: 'the-key_2' };
+const request = { port: 50000, state: 'the-state_1', publicKey: 'the-key_2', isConfirmation: false };
 
 test('reads port, state and key from the fragment', () => {
     assert.deepEqual(readRequest('#port=50000&state=the-state_1&key=the-key_2'), request);
     assert.equal(readRequest('#port=1024&state=s&key=k').port, 1024);
     assert.equal(readRequest('#port=65535&state=s&key=k').port, 65535);
+});
+
+test('only confirm=1 makes it a confirmation', () => {
+    const base = '#port=50000&state=s&key=k';
+    assert.equal(readRequest(`${base}&confirm=1`).isConfirmation, true);
+    for (const other of ['', '&confirm=', '&confirm=0', '&confirm=true']) {
+        assert.equal(readRequest(base + other).isConfirmation, false, other);
+    }
+});
+
+test('a confirmation deletes the account which its own sign-in created, and only that', async () => {
+    const signIn = async (isNewUser, isConfirmation, deletion = async () => {}) => {
+        let deletions = 0;
+        const user = { refreshToken: 'token', delete: () => { deletions += 1; return deletion(); } };
+        const token = await tokenOf({ user, additionalUserInfo: { isNewUser } }, { isConfirmation });
+        return [token, deletions];
+    };
+    assert.deepEqual(await signIn(true, true), [null, 1]);
+    assert.deepEqual(await signIn(false, true), ['token', 0]);
+    assert.deepEqual(await signIn(true, false), ['token', 0]);
+    assert.deepEqual(await signIn(true, true, () => Promise.reject(new Error('offline'))), [null, 1]);
 });
 
 test('refuses everything else', () => {

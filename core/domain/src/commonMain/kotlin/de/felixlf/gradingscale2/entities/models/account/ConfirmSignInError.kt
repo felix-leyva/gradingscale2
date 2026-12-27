@@ -9,5 +9,10 @@ sealed interface ConfirmSignInError {
 
     data object OtherAccount : ConfirmSignInError
 
+    /** Desktop only, like the two of [ProviderSignInError] with the same names. */
+    data object BrowserNotOpened : ConfirmSignInError
+
+    data object BrowserTimedOut : ConfirmSignInError
+
     data class Failed(val error: AccountError) : ConfirmSignInError
 }
