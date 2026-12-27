@@ -856,7 +856,7 @@
     <string name="account_reset_sent">If there is an account for %1$s, we sent it a link to set a new password.</string>
     <string name="account_working">Please wait</string>
     <string name="account_browser_title">Finish signing in in your browser</string>
-    <string name="account_browser_body">We opened your browser. Check that it shows the same code, then sign in there. This window continues by itself.</string>
+    <string name="account_browser_body">We opened your browser. If you do not see the page, switch to your browser yourself. Check that it shows the same code, then sign in there. This window continues by itself.</string>
     <string name="account_browser_code">Code</string>
     <string name="account_browser_again">Open the page again</string>
     <string name="account_browser_cancel">Cancel</string>

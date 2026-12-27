@@ -44,6 +44,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - The wait is outside the queue of server calls; the session snapshot is taken before it, so a sign-out drops a late answer. It ends after 5 minutes. Whoever claims `PendingHandOff` first wins: the page's answer, `cancelBrowserSignIn` or the timeout.
 - The listener takes `POST /complete` only with its own `Host` and `Origin`, the `state` of this attempt and a token which opens with this attempt's key. Wrong answers are refused and the wait goes on. Never log the address, the `state` or a body.
 - Threat model: a web page cannot answer, it does not know `state`. A local process which can read the opened address (process list, browser history) can answer first with its own token and sign the app in to its account: accepted, such a process can act as the user anyway. A link from somebody else carries their key; only the teacher stops it, because no app shows that code. The four digits are no secret.
+- On GNOME (Wayland) a Chrome which is already open gets the tab but stays behind the app: `Desktop.browse` sends no activation token, and AWT gives none without native code. The waiting text therefore says to switch to the browser.
 - Packaged apps need the `jdk.httpserver` module (`composeApp/build.gradle.kts`).
 - Not checked against real Google: the page's content security policy and popup are tested with the Auth emulator only (#100).
 
