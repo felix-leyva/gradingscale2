@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import dev.gitlive.firebase.auth.EmailAuthProvider
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
 import dev.gitlive.firebase.auth.GoogleAuthProvider
@@ -37,6 +38,20 @@ internal class GitLiveAccountGateway(
         }
     }
 
+    override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = withUser { user ->
+        user.reauthenticate(EmailAuthProvider.credential(user.email.orEmpty(), password))
+    }
+
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> {
+        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
+        return source.ask().flatMap { token ->
+            withUser { it.reauthenticate(GoogleAuthProvider.credential(token.value, accessToken = null)) }
+        }
+    }
+
+    override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
+        withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }
@@ -51,8 +66,8 @@ internal class GitLiveAccountGateway(
     private fun FirebaseUser.toSdkUser() =
         SdkUser(uid, email, isEmailVerified, accountProviderOf(providerData.map { it.providerId }))
 
-    private suspend fun <T> withUser(call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
-        val user = auth.currentUser ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+    private suspend fun <T> withUser(uid: String? = null, call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
+        val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return gitLiveCall { call(user) }
     }
 }

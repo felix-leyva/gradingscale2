@@ -11,6 +11,12 @@ internal external interface AccountJsUser : JsAny {
     val isAnonymous: Boolean
     val providerData: JsArray<AccountJsUserInfo>
 
+    fun reauthenticateWithCredential(credential: JsAny): Promise<JsAny?>
+
+    fun reauthenticateWithPopup(provider: JsAny): Promise<JsAny?>
+
+    fun delete(): Promise<JsAny?>
+
     fun sendEmailVerification(): Promise<JsAny?>
 
     fun reload(): Promise<JsAny?>

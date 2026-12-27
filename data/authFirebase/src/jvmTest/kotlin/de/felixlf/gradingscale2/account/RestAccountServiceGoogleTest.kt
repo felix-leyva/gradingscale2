@@ -1,13 +1,17 @@
 package de.felixlf.gradingscale2.account
 
 import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.account.browser.BrowserHandOff
 import de.felixlf.gradingscale2.account.browser.FakeSignInPage
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.secrets.EncryptedFileSecretStore
 import de.felixlf.gradingscale2.secrets.FakeKeyProtector
 import kotlinx.coroutines.CoroutineScope
@@ -111,6 +115,87 @@ class RestAccountServiceGoogleTest {
         sut.cancelBrowserSignIn()
 
         assertEquals(ProviderSignInError.Cancelled.left(), result.await())
+    }
+
+    private suspend fun CoroutineScope.signedInWithGoogle(user: FakeAuthServer.User): RestAccountService {
+        val sut = createSUT()
+        val result = async { sut.signInWithGoogle() }
+        page.answer(page.awaitOpened(), pageToken(user))
+        assertEquals(teacher, result.await().getOrNull())
+        return sut
+    }
+
+    @Test
+    fun a_google_account_is_deleted_with_its_stored_token() = test {
+        signedInWithGoogle(googleUser())
+        val restarted = createSUT()
+
+        assertEquals(Unit.right(), restarted.deleteAccount("uid-1"))
+
+        assertTrue(server.users.isEmpty())
+        assertEquals(AccountSession.SignedOut, restarted.session.value)
+        assertEquals(AccountSession.SignedOut, createSUT().session.value)
+    }
+
+    @Test
+    fun an_old_google_sign_in_needs_a_fresh_one_which_google_cannot_confirm_yet() = test {
+        val sut = signedInWithGoogle(googleUser())
+        server.rejections["delete"] = FakeAuthServer.Rejection(400, "CREDENTIAL_TOO_OLD_LOGIN_AGAIN")
+
+        assertEquals(DeleteAccountError.NeedsFreshSignIn.left(), sut.deleteAccount("uid-1"))
+
+        val notBuilt = ConfirmSignInError.Failed(AccountError.Unexpected("confirm-unavailable"))
+        assertEquals(notBuilt.left(), sut.confirmSignIn(SignInProof.Google))
+        assertEquals(AccountSession.SignedIn(teacher, survivesRestart = true), sut.session.value)
+    }
+
+    @Test
+    fun a_deletion_during_the_wait_drops_the_answer_of_another_account() = test {
+        val sut = signedInWithGoogle(googleUser())
+        val colleague = server.addUser("colleague@school.test")
+        val result = async { sut.signInWithGoogle() }
+        val address = page.awaitOpened()
+
+        assertEquals(Unit.right(), sut.deleteAccount("uid-1"))
+        page.answer(address, pageToken(colleague))
+
+        assertEquals(ProviderSignInError.Failed(AccountError.NotSignedIn).left(), result.await())
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+        assertEquals(AccountSession.SignedOut, createSUT().session.value)
+    }
+
+    @Test
+    fun an_answer_during_the_deletion_does_not_bring_the_account_back() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        val result = async { sut.signInWithGoogle() }
+        val address = page.awaitOpened()
+        val hold = FakeAuthServer.Hold().also { server.holds["delete"] = it }
+        val deletion = async { sut.deleteAccount("uid-1") }
+        hold.arrived.await()
+
+        page.answer(address, pageToken(user))
+        sut.browserSignIn.first { it == null }
+        hold.release.complete(Unit)
+
+        assertEquals(Unit.right(), deletion.await())
+        assertTrue(result.await().isLeft())
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+        assertEquals(AccountSession.SignedOut, createSUT().session.value)
+    }
+
+    @Test
+    fun a_deletion_after_the_browser_changed_the_account_deletes_nobody() = test {
+        val sut = signedInWithGoogle(googleUser())
+        val colleague = server.addUser("colleague@school.test")
+        val result = async { sut.signInWithGoogle() }
+        page.answer(page.awaitOpened(), pageToken(colleague))
+        assertEquals("uid-2", result.await().getOrNull()?.uid)
+
+        assertEquals(DeleteAccountError.Refused(AccountError.NotSignedIn).left(), sut.deleteAccount("uid-1"))
+
+        assertEquals(listOf("uid-1", "uid-2"), server.users.map { it.uid })
+        assertEquals("uid-2", sut.idToken().getOrNull()?.uid)
     }
 
     private companion object {

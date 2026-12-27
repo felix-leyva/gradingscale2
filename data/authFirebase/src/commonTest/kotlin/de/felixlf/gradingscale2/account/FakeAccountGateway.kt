@@ -36,15 +36,30 @@ internal class FakeAccountGateway(
     /** Every server call answers this code until cleared. */
     var failure: String? = null
 
+    /** Answers of single calls, by their name in [calls]. */
+    val failures = mutableMapOf<String, String>()
+
     /** The address that comes with [failure]. */
     var failureEmail: String? = null
 
     /** Whom the teacher chooses in Google's dialog. */
     var googleAddress = "google@school.org"
 
+    /** What the SDK says if the chosen Google account has no user: web and iOS "mismatch", Android "not found". */
+    var unknownUserCode = "user-mismatch"
+
+    /** The code of a wrong password. With email enumeration protection a missing account gives the same. */
+    var wrongPasswordCode = "wrong-password"
+
+    /** Runs when a request leaves, to look at what is stored just then. */
+    var onRequest: (String) -> Unit = {}
+
     /** Like the SDKs which forget the user before they report why. */
     var dropsUserOnFailure = false
     var failsToSignOut = false
+
+    /** False: a deletion succeeds on the server, but the SDK still has its user. */
+    var dropsUserOnDelete = true
 
     /** While set, a server call waits here before it answers. */
     var gate: CompletableDeferred<Unit>? = null
@@ -65,6 +80,13 @@ internal class FakeAccountGateway(
 
     fun openConfirmationLink(email: String) {
         server.getValue(email).isConfirmed = true
+    }
+
+    fun isRegistered(email: String) = email in server
+
+    /** On another device, or by the owner of the project. */
+    fun deleteElsewhere(email: String) {
+        server -= email
     }
 
     /** The SDK signing out by itself. */
@@ -102,6 +124,27 @@ internal class FakeAccountGateway(
         switchUser(googleAddress).right()
     }
 
+    override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = serverCall("reauthenticate") {
+        val account = server[currentUser?.email] ?: return@serverCall SdkFailure(unknownUserCode).left()
+        if (account.password == password) Unit.right() else SdkFailure(wrongPasswordCode).left()
+    }
+
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> = serverCall("reauthenticate google") {
+        val chosen = server[googleAddress] ?: return@serverCall SdkFailure(unknownUserCode).left()
+        if (chosen.uid == currentUser?.uid) Unit.right() else SdkFailure("user-mismatch").left()
+    }
+
+    override suspend fun delete(uid: String): Either<SdkFailure, Unit> {
+        val email = currentUser?.takeIf { it.uid == uid }?.email ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+        return serverCall("delete") {
+            if (server.remove(email) == null) return@serverCall SdkFailure("user-token-expired").left()
+            // An event while the user is still there, which must not bring the marker back
+            restore()
+            if (dropsUserOnDelete && currentUser?.email == email) dropUser()
+            Unit.right()
+        }
+    }
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = serverCall("confirmation") { Unit.right() }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = serverCall("reload") {
@@ -112,6 +155,7 @@ internal class FakeAccountGateway(
     override suspend fun idToken(forceRefresh: Boolean): Either<SdkFailure, String> {
         val uid = currentUser?.uid ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return serverCall("token $forceRefresh") {
+            if (forceRefresh && currentUser?.email !in server) return@serverCall SdkFailure("user-token-expired").left()
             if (forceRefresh || tokens == 0) tokens++
             "token-$uid-$tokens".right()
         }
@@ -131,8 +175,9 @@ internal class FakeAccountGateway(
 
     private suspend fun <T> serverCall(name: String, answer: () -> Either<SdkFailure, T>): Either<SdkFailure, T> {
         calls += name
+        onRequest(name)
         // Decided when the request leaves, so a test can clear it while the answer is held back
-        val code = if (isOffline) "network-request-failed" else failure
+        val code = if (isOffline) "network-request-failed" else failures[name] ?: failure
         val held = gate ?: return respond(code, answer)
         // Like the SDKs: the request goes on and takes effect even when nobody waits for it any more
         return CoroutineScope(Dispatchers.Unconfined).async {

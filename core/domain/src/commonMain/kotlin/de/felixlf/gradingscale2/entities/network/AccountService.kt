@@ -7,7 +7,10 @@ import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +55,23 @@ interface AccountService {
     suspend fun signOut(): Either<AccountError, Unit>
 
     suspend fun idToken(forceRefresh: Boolean = false): Either<AccountError, AccountIdToken>
+
+    /**
+     * Signs in to the same account again, which a deletion needs. Not a sign-in: whatever account is chosen in Google's
+     * dialog, the signed-in one stays. On web call it directly from the click.
+     * Left leaves the session as it was, unless the server has ended it.
+     */
+    suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> =
+        ConfirmSignInError.Failed(AccountError.Unexpected("confirm-unavailable")).left()
+
+    /**
+     * Deletes only the login. The caller removes the online data first, because nobody can afterwards. Right only on
+     * proof: it was deleted now, or the server knows no such user; the session is then SignedOut and never passes through
+     * SignInExpired. A login that the server rejects may only be revoked (password changed elsewhere): Unclear, and
+     * SignInExpired. [uid] guards against another account that signed in meanwhile: then nothing is sent.
+     */
+    suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> =
+        DeleteAccountError.Refused(AccountError.Unexpected("delete-unavailable")).left()
 
     private companion object {
         val noBrowserSignIn = MutableStateFlow<BrowserSignIn?>(null).asStateFlow()
