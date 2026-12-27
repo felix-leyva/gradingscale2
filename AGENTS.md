@@ -29,6 +29,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 ## Rules shared by all modules
 - Module scripts use the version catalog as `libs2` and as the generated `libs`; inside `build-logic` it is `libs`. See `build-logic/AGENTS.md`.
 - `./gradlew ... ktlintCheck` exits 0 even with violations: read the output.
+- Release switch (#225): version 2.0 ships without accounts, sync and sharing. `AccountFeatures` (`core/domain`) is off unless the build is run with `-Pgradingscale.accountFeatures=true` (development and QA, e.g. `./gradlew :androidApp:assembleDebug -Pgradingscale.accountFeatures=true`; sharing also needs `GRADINGSCALE_SHARED_URL`). Never set it in a release build or a committed file. A new screen, button, menu item or background work of these features checks `AccountFeatures` (for sharing: `SharingAvailability`, which includes it) and is tested with it off; `composeApp`'s `ReleaseSwitchTest` fails when one is added to the app without that.
 - `data/diagnostics` needs the environment variable `SENTRY_DSN` to configure (a dummy value works locally).
 - Wasm and iOS are not compiled by CI: check Wasm yourself when you touch shared code. iOS Kotlin compiles on Linux (`:composeApp:compileKotlinIosSimulatorArm64`); linking and running need a Mac.
 

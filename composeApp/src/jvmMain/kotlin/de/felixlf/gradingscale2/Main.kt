@@ -6,6 +6,7 @@ import arrow.core.Either
 import de.felixlf.gradingscale2.di.koinSetup
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import gradingscale2.composeapp.generated.resources.Res
 import gradingscale2.composeapp.generated.resources.ic_launcher_foreground
 import io.github.aakira.napier.Napier
@@ -46,7 +47,9 @@ private fun initJvmApp() =
  */
 private fun restoreSession() {
     restoring("session") { KoinPlatform.getKoin().get<AuthTokenProvider>() }
-    restoring("account") { KoinPlatform.getKoin().get<AccountService>() }
+    if (KoinPlatform.getKoin().get<AccountFeatures>().isEnabled) {
+        restoring("account") { KoinPlatform.getKoin().get<AccountService>() }
+    }
 }
 
 private fun restoring(what: String, restore: () -> Unit) {

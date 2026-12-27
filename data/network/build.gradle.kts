@@ -82,6 +82,12 @@ buildConfig {
         val sharedUrl = localProperties.getProperty("GRADINGSCALE_SHARED_URL") ?: ""
 
         buildConfigField("String", "SHARED_URL", "\"$sharedUrl\"")
+
+        // Release switch for accounts, sync and sharing (#225). A Gradle property and not local.properties: a build has
+        // them only when its own command asks, so a release from a developer's machine cannot pick them up by accident.
+        val accountFeatures = providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()
+
+        buildConfigField("Boolean", "ACCOUNT_FEATURES", "$accountFeatures")
     }
 }
 
