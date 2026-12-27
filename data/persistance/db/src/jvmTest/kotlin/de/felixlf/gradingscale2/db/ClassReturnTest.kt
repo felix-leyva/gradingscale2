@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
@@ -16,6 +17,7 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
+import de.felixlf.gradingscale2.sync.PushResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -65,7 +67,8 @@ class ClassReturnTest {
         val changed = changesOf { assertPull() }
         assertEquals(listOf("$ADA 0", "kim 1", "zoe1 2", "zoe2 3"), membersOfK2())
         val added = listOf("kim", "zoe1", "zoe2").map(::memberOfK2)
-        val expected = (added.flatMap { listOf(row(it), entry(it)) } + entry(classK2) + known(classK2) + "cursor").toSet()
+        val sentAgain = listOf(entry(memberOfK2(ADA)), known(memberOfK2(ADA)))
+        val expected = (added.flatMap { listOf(row(it), entry(it)) } + sentAgain + entry(classK2) + known(classK2) + "cursor").toSet()
         assertEquals(expected, changed.keys)
         added.forEach { assertEquals(PENDING, changed[entry(it)]) }
 
@@ -121,7 +124,7 @@ class ClassReturnTest {
         }
         assertPull()
         assertFalse(row(classK2) in snapshot())
-        assertEquals(emptyList(), world.inStore { changes.pending() })
+        assertFalse(world.inStore { changes.pending() }.any { it.collection == SyncCollectionType.ClassMembers })
     }
 
     /** Whatever write fails: the page is stored without the class, and the next pull ends as if nothing had failed. */
@@ -158,6 +161,73 @@ class ClassReturnTest {
             isRefused
         }
         assertTrue(refused >= 9, "class, members, marks and switches: $refused of $writes")
+    }
+
+    /**
+     * Ada's membership has no tombstone, because the deleting device did not know it. On others it went with the class, so it
+     * is written once more, or they would stay without her.
+     */
+    @Test
+    fun members_without_a_tombstone_are_sent_again() = syncedTest {
+        account.delete(classK2, rev = 4)
+        assertPull()
+        assertEquals("3 alive null null", snapshot()[known(memberOfK2(ADA))])
+        assertEquals(PushResult.Done, world.worker().push())
+        assertEquals("4", "${account.row(memberOfK2(ADA))["rev"]}")
+        assertEquals(listOf("$ADA 0"), membersOfK2())
+        assertEquals("3", "${account.row(SyncRowSamples.member.key)["rev"]}", "of another class")
+        assertTrue(pull().isRight())
+        assertEquals(emptyList(), world.inStore { changes.pending() })
+    }
+
+    /** Another device deletes the membership before this one has sent the class. Without the class there is no such decision. */
+    @Test
+    fun a_membership_deleted_while_the_class_is_on_its_way_back_stays() = syncedTest {
+        account.delete(classK2, rev = 4)
+        assertPull()
+        account.delete(memberOfK2(ADA), rev = 4)
+        assertPull()
+        assertEquals(listOf("$ADA 0"), membersOfK2())
+        assertEquals(PENDING, snapshot()[entry(memberOfK2(ADA))])
+
+        assertEquals(PushResult.Done, world.worker().push())
+        account.delete(memberOfK2(ADA), rev = 6)
+        assertPull()
+        assertEquals(emptyList(), membersOfK2(), "the class is back, so now it is one")
+    }
+
+    /** It was marked as a child of the deleted class. The deletion of another class's member stays. */
+    @Test
+    fun an_unsent_deletion_of_a_member_ends_when_its_class_comes_back() = syncedTest {
+        val club = SyncItem.SchoolClass("k0", "Club", archived = false, sortKey = 1)
+        val ofClub = SyncItem.ClassMember("k0", "ben", position = 0)
+        account.delete(club.key, rev = 4)
+        assertPull()
+        assertPull(isNews = false)
+        assertEquals(PENDING, snapshot()[entry(ofClub.key)])
+        delete(SyncRowSamples.member.key)
+
+        account.batch {
+            put(club, rev = 5)
+            put(ofClub, rev = 4)
+        }
+        assertPull()
+        assertTrue(row(ofClub.key) in snapshot())
+        assertFalse(entry(ofClub.key) in snapshot())
+        assertEquals(PENDING, snapshot()[entry(SyncRowSamples.member.key)])
+    }
+
+    /** While the class is stored, a deletion is the teacher's own. */
+    @Test
+    fun a_pupil_taken_out_of_a_class_that_stays_does_not_come_back() = syncedTest {
+        delete(SyncRowSamples.member.key)
+        account.batch {
+            put(SyncRowSamples.schoolClass.copy(name = "10b"), rev = 4)
+            put(SyncRowSamples.member.copy(position = 9), rev = 4)
+        }
+        assertPull()
+        assertFalse(row(SyncRowSamples.member.key) in snapshot())
+        assertEquals(PENDING, snapshot()[entry(SyncRowSamples.member.key)])
     }
 
     private suspend fun PullTestDevice.assertPulled() = assertTrue(pull().isRight())

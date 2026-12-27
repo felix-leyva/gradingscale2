@@ -20,4 +20,18 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
 
     override suspend fun nextMemberPosition(classId: String): Int =
         queries.selectNextMemberPosition(classId).awaitAsOne().toInt()
+
+    override suspend fun membersOf(classId: String): ImmutableList<RowKey> =
+        queries.selectMembersOfClass(classId).awaitAsList()
+            .map { RowKey(SyncCollectionType.ClassMembers, persistentListOf(it.class_id, it.student_id)) }
+            .toImmutableList()
+
+    override suspend fun nextRosterPosition(evaluationId: String): Int =
+        queries.selectNextRosterPosition(evaluationId).awaitAsOne().toInt()
+
+    override suspend fun childrenOnlyOnServer(): ImmutableList<RowKey> =
+        queries.selectChildrenOnlyOnServer(::StoredRowKey).awaitAsList().map { it.toRowKey() }.toImmutableList()
+
+    override suspend fun rootsOnlyOnServer(): ImmutableList<RowKey> =
+        queries.selectRootsOnlyOnServer(::StoredRowKey).awaitAsList().map { it.toRowKey() }.toImmutableList()
 }

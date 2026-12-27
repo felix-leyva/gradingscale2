@@ -2,12 +2,9 @@ package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
-import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
-import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
-import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import kotlinx.collections.immutable.ImmutableList
 
@@ -22,7 +19,11 @@ import kotlinx.collections.immutable.ImmutableList
  * | clean, the server has news of it | no: it was deleted there, or its newer version is parked | none |
  * | clean, no news | yes: the other device did not know it | a tombstone, or nobody would ever remove the row |
  */
-internal class LostGrades(private val transaction: SyncTransaction, due: List<DueRow>) {
+internal class LostGrades(
+    private val transaction: SyncTransaction,
+    due: List<DueRow>,
+    private val shelf: GradeShelf,
+) {
     private val dueKeys: Set<RowKey> = due.mapNotNull { it.row.key }.toSet()
 
     /** With the row key as the server has it, which names the cause of a discarded change. */
@@ -33,6 +34,7 @@ internal class LostGrades(private val transaction: SyncTransaction, due: List<Du
     /** Call it before the rubric [rubricKey] is written and in the same savepoint; the write deletes [grades]. */
     suspend fun settle(rubricKey: RowKey, grades: ImmutableList<SyncItem.CriterionGrade>) {
         if (grades.isEmpty()) return
+        shelf.rememberNames(rubricKey)
         val unreadableKeys = unreadableKeys()
         val toSetAside = grades.filter { settleAlone(it, hasNews = it.key in dueKeys || it.key in unreadableKeys) }
         setAside(rubricKey, toSetAside)
@@ -41,7 +43,7 @@ internal class LostGrades(private val transaction: SyncTransaction, due: List<Du
     /** Ends the entry of [grade]. True if the grade has to be set aside. */
     private suspend fun settleAlone(grade: SyncItem.CriterionGrade, hasNews: Boolean): Boolean {
         val isUnsent = LocalVersion.read(transaction, grade.key, transaction.knownRows.find(grade.key)).isUnsent
-        val owner = grade.parents.filter { it.collection in owners }.firstNotNullOfOrNull { deletedRows[it] }
+        val owner = grade.owners.firstNotNullOfOrNull { deletedRows[it] }
         if (isUnsent && owner != null) {
             transaction.changes.settle(grade.key, SyncableStatus.DISCARDED, error = deletedRows[grade.key] ?: owner)
         } else {
@@ -52,39 +54,14 @@ internal class LostGrades(private val transaction: SyncTransaction, due: List<Du
 
     private suspend fun setAside(rubricKey: RowKey, grades: List<SyncItem.CriterionGrade>) {
         if (grades.isEmpty()) return
-        val names = namesOf(rubricKey)
-        grades.forEach { transaction.setAsideGrades.put(nameGrade(it, rubricKey, names)) }
+        shelf.put(rubricKey, grades)
         val onServer = grades.map { it.key }.filter { transaction.knownRows.find(it)?.isDeleted == false }
         transaction.recorded { onServer.forEach { changes.mark(it) } }
     }
-
-    /** From the rubric as it is still stored. */
-    private suspend fun namesOf(rubricKey: RowKey): LostGradeNames {
-        val rubric = (read(rubricKey) as? SyncItem.Rubric)?.rubric
-        return LostGradeNames(rubric, scale = rubric?.let { transaction.localRows.gradeScale(it.gradeScaleId).getOrNull() })
-    }
-
-    /** Both parents are stored: foreign keys hold the grade on them. */
-    private suspend fun nameGrade(grade: SyncItem.CriterionGrade, rubricKey: RowKey, names: LostGradeNames): SetAsideGrade {
-        val parents = grade.parents.map { read(it) }
-        return names.nameGrade(
-            grade = grade,
-            rubricId = rubricKey.components.first(),
-            evaluationName = parents.filterIsInstance<SyncItem.Evaluation>().first().name,
-            studentName = parents.filterIsInstance<SyncItem.Student>().first().name,
-        )
-    }
-
-    private suspend fun read(key: RowKey): SyncItem? = (transaction.localRows.read(key) as? LocalRow.Present)?.item
 
     /** The server has another version of these rows, and no page brings it again before the next app version. */
     private suspend fun unreadableKeys(): Set<RowKey> = transaction.parkedRows.all()
         .filter { it.reason == ParkReason.UNDECODABLE }
         .mapNotNull { RowKeyCodec.decode(it.rowKey).getOrNull() }
         .toSet()
-
-    private companion object {
-        /** Not the roster row: a pupil who only left the class is still there, and so is the evaluation. */
-        val owners = setOf(SyncCollectionType.Evaluations, SyncCollectionType.Students)
-    }
 }

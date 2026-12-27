@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.db
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedBy
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
@@ -105,6 +106,22 @@ class WaitingRubricTest {
         assertTrue(isNothingSetAside())
     }
 
+    /** Only a living version of the rubric can say that a criterion is gone. */
+    @Test
+    fun a_deleted_rubric_that_waits_does_not_hold_the_deletion_of_a_grade() = syncedTest {
+        edit(lost.copy(levelKey = "l1"))
+        leaveOverlap()
+        account.delete(essay.key, rev = 4)
+        account.put(eve, rev = 1)
+        account.delete(lost.key, rev = 4)
+        assertEquals(inUse, pullInPages()[parked(essay.key)])
+        val after = snapshot()
+        assertFalse(row(lost.key) in after)
+        assertEquals(discardedBy(lost.key), after[entry(lost.key)])
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertTrue(isNothingSetAside())
+    }
+
     /** The grade belongs to the new version of its rubric, so it is no fault that its criterion is not here yet. */
     @Test
     fun a_grade_on_a_new_criterion_waits_with_the_rubric() = syncedTest {
@@ -122,6 +139,8 @@ class WaitingRubricTest {
 
     @Test
     fun a_grade_whose_criterion_nobody_sent_is_reported_with_the_last_page_and_once() = syncedTest {
+        // Else the grade would be set aside
+        editName()
         val stray = SyncItem.CriterionGrade("e1", ADA, "c9", "l1")
         repeat(2) {
             leaveOverlap()

@@ -12,7 +12,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * | Row | Needed |
  * |---|---|
  * | class | it has an evaluation |
- * | member | its class is deleted in this pull and needed |
+ * | member | its class is needed, and deleted in this pull or before: then this device is about to bring it back |
  * | roster row | it has a grade: taking a pupil out of a class never deletes grades |
  *
  * Asked when the row is reached: evaluations and rubrics that go in the same pull no longer count then. A row whose pupil or
@@ -31,6 +31,9 @@ internal class NeededRows(
 
     private suspend fun isMemberNeeded(member: SyncItem.ClassMember): Boolean {
         val (classes, pupils) = member.parents.partition { it.collection == SyncCollectionType.Classes }
-        return pupils.none { it in deletedInPull } && classes.all { it in deletedInPull && transaction.rowWriter.isInUse(it) }
+        return pupils.none { it in deletedInPull } && classes.all { isDeletedOnServer(it) && transaction.rowWriter.isInUse(it) }
     }
+
+    private suspend fun isDeletedOnServer(classKey: RowKey): Boolean =
+        classKey in deletedInPull || transaction.knownRows.find(classKey)?.isDeleted == true
 }

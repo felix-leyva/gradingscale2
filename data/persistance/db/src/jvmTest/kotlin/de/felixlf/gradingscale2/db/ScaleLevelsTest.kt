@@ -148,7 +148,9 @@ class ScaleLevelsTest {
         account.batch { (grades + scale + talk.key).forEach { delete(it, rev = 4) } }
         assertPull()
         (grades + scale + talk.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
-        assertEquals(emptyList(), world.inStore { changes.pending() })
+        val collections = world.inStore { changes.pending() }.map { it.collection }.toSet()
+        assertFalse(SyncCollectionType.Rubrics in collections, "only the evaluation and what is below it: $collections")
+        assertFalse(SyncCollectionType.GradeScales in collections)
     }
 
     /** As in the app: nothing can be copied, so the deletion goes on. */
