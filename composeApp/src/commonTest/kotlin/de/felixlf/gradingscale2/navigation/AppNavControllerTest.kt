@@ -28,7 +28,14 @@ class AppNavControllerTest {
         rubrics: List<NavKey> = emptyList(),
         classes: List<NavKey> = emptyList(),
         tab: Destinations = RubricsAndClasses,
-    ) = AppNavState(tab, part, evaluations.toPersistentList(), rubrics.toPersistentList(), classes.toPersistentList())
+    ) = AppNavState(
+        tab = tab,
+        part = part,
+        evaluations = evaluations.toPersistentList(),
+        rubrics = rubrics.toPersistentList(),
+        classes = classes.toPersistentList(),
+        importPlace = AppNavState.Start.importPlace,
+    )
 
     private fun after(before: AppNavState, change: AppNavController.() -> Unit): AppNavState =
         AppNavControllerImpl(before).apply(change).state

@@ -1,14 +1,16 @@
-# :feature:importer:api — entry point of the grade scale importer
+# :feature:importer:api — entry point of the Import tab
 
 ## Purpose
-The contract through which the app shell shows the grade scale import screen without seeing its implementation.
+The contract through which the app shell shows the Import tab without seeing its implementation.
 
 ## Public surface
-- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier: Modifier)`, the whole screen. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, place, onPlaceChange)`, the whole screen. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+- `ImportPlace` (`@Serializable`): which `ImportPart` is shown (grade scales or rubrics) and for which country (`null`: the device's).
 
 ## How it works
 - `:feature:importer:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.
-- The screen is a main tab: it has no route class or callbacks of its own, and the shell's scaffold passes the padding in `modifier`.
+- The screen is a main tab: it has no route class, and the shell's scaffold passes the padding in `modifier`.
+- The shell owns `ImportPlace` (saved with the navigation state), because the tab is disposed when the teacher leaves it. Without a sharing server the screen ignores it.
 
 ## Depends on / used by
 - Depends on: no project modules. The `kmp-compose-feature-api` plugin adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.

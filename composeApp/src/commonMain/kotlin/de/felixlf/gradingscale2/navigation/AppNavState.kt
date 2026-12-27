@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.navigation
 
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.entities.serializers.PersistentListSerializer
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
@@ -23,6 +25,8 @@ internal data class AppNavState(
     val rubrics: PersistentList<NavKey>,
     @Serializable(with = PersistentListSerializer::class)
     val classes: PersistentList<NavKey>,
+    /** Where the teacher is in Import, which is dropped when left. */
+    val importPlace: ImportPlace,
 ) {
     fun stackOf(part: RubricPart): PersistentList<NavKey> = when (part) {
         RubricPart.Evaluations -> evaluations
@@ -43,6 +47,7 @@ internal data class AppNavState(
             evaluations = persistentListOf(),
             rubrics = persistentListOf(),
             classes = persistentListOf(),
+            importPlace = ImportPlace(ImportPart.GradeScales, country = null),
         )
     }
 }

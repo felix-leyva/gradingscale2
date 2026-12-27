@@ -927,4 +927,69 @@
     <string name="country_field_missing">A country is needed</string>
     <string name="country_search_label">Search</string>
     <string name="country_search_empty">No country found</string>
+
+    <!-- Shared grade scales and rubrics: find and preview (#128) -->
+    <string name="shared_import_title">Import</string>
+    <string name="shared_part_group">What to import</string>
+    <string name="shared_part_scales">Grade scales</string>
+    <string name="shared_part_rubrics">Rubrics</string>
+    <string name="shared_search_scales">Search by name or city</string>
+    <string name="shared_search_rubrics">Search by name, subject or city</string>
+    <string name="shared_search_scales_hint">For example: points</string>
+    <string name="shared_search_rubrics_hint">For example: oral</string>
+    <string name="shared_section_official">Official</string>
+    <string name="shared_section_teachers">Shared by teachers</string>
+    <string name="shared_no_account">No account needed.</string>
+    <string name="shared_choose_country">Choose a country to see what teachers shared.</string>
+    <string name="shared_empty">Nothing shared yet for this country</string>
+    <string name="shared_nothing_found">Nothing found</string>
+    <string name="shared_error_unreachable">Could not reach the server. Check your connection.</string>
+    <string name="shared_error_not_found">This item is no longer shared</string>
+    <string name="shared_error_newer_app">Update the app to open this item</string>
+    <string name="shared_error_other">Something went wrong</string>
+    <string name="shared_close">Close</string>
+    <string name="shared_retry">Retry</string>
+    <string name="shared_context_scale">Shared grade scale · %1$s</string>
+    <string name="shared_context_rubric">Shared rubric · %1$s</string>
+    <string name="shared_by">Shared by %1$s</string>
+    <string name="shared_criteria_header">Criteria</string>
+    <string name="shared_grades_header">Grades</string>
+    <string name="shared_scale_card">Grade scale: %1$s</string>
+    <string name="shared_descriptors">Descriptors</string>
+    <string name="shared_descriptors_written">%1$d of %2$d written</string>
+    <string name="shared_descriptor_empty">Not written</string>
+    <string name="shared_preview_hint">Choose an item to see it here.</string>
+    <string name="shared_back">Back</string>
+    <string name="shared_find_title">Find shared rubrics</string>
+    <string name="shared_find_body">See what other teachers share</string>
+    <plurals name="shared_rubric_count">
+        <item quantity="one">%1$d shared rubric</item>
+        <item quantity="other">%1$d shared rubrics</item>
+    </plurals>
+    <plurals name="shared_grade_count">
+        <item quantity="one">%1$d grade</item>
+        <item quantity="other">%1$d grades</item>
+    </plurals>
+    <plurals name="shared_criteria_count">
+        <item quantity="one">%1$d criterion</item>
+        <item quantity="other">%1$d criteria</item>
+    </plurals>
+    <plurals name="shared_level_count">
+        <item quantity="one">%1$d level</item>
+        <item quantity="other">%1$d levels</item>
+    </plurals>
+    <string-array name="shared_months">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
 </resources>

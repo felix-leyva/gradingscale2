@@ -24,11 +24,12 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import org.koin.dsl.module
 
 /** Every screen of the app as an empty one that reports its ViewModel and one saved value. */
-internal class ProbeScreens {
+internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
     /** The screen composed last: the one the user sees. */
     lateinit var shown: ProbeScreen
         private set
@@ -40,15 +41,20 @@ internal class ProbeScreens {
     private val callbacks = mutableMapOf<String, (String) -> Unit>()
 
     val module = module {
-        single { SharingAvailability(isAvailable = false) }
         single { SnackbarHostState() }
         single { GradeScalesScreenEntry { _, _ -> Probe(GRADES_LIST) } }
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
-        single { ImporterScreenEntry { Probe(IMPORTER) } }
+        single { SharingAvailability(isAvailable = isSharingAvailable) }
+        single { ShareWindowEntry { _, _, _ -> } }
+        single { ImporterScreenEntry { _, _, _ -> Probe(IMPORTER) } }
         single {
-            RubricListScreenEntry { _, onCreateRubric, onOpenRubric ->
-                Probe(RUBRICS, mapOf("onNewRubric" to { _: String -> onCreateRubric() }, "onOpenRubric" to onOpenRubric))
+            RubricListScreenEntry { _, onCreateRubric, onOpenRubric, onFindShared ->
+                val findShared = onFindShared?.let { find -> mapOf("onFindShared" to { _: String -> find() }) }.orEmpty()
+                Probe(
+                    RUBRICS,
+                    mapOf("onNewRubric" to { _: String -> onCreateRubric() }, "onOpenRubric" to onOpenRubric) + findShared,
+                )
             }
         }
         single {
@@ -128,6 +134,8 @@ internal class ProbeScreens {
 
     /** Calls [name] of the shown screen; [argument] is ignored by callbacks without one. */
     fun call(name: String, argument: String = "") = callbacks.getValue(name)(argument)
+
+    fun offers(name: String): Boolean = name in callbacks
 
     /** A late answer of the shown screen: keeps its callback after another screen took over. */
     fun callback(name: String): (String) -> Unit = callbacks.getValue(name)
