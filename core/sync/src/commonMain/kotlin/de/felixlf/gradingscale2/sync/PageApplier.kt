@@ -62,7 +62,8 @@ internal class PageApplier(
 
     /**
      * Rubrics go before members and classes, unlike in the order of the parents: with a rubric go its evaluations, and one of
-     * those would keep a class that is deleted in the same page.
+     * those would keep a class that is deleted in the same page. Scales go before their grades, which are the levels that have
+     * to be copied.
      */
     private fun placeOfDeletion(collection: SyncCollectionType): Int = when (collection) {
         SyncCollectionType.CriterionGrades -> 0
@@ -72,8 +73,8 @@ internal class PageApplier(
         SyncCollectionType.ClassMembers -> 4
         SyncCollectionType.Students -> 5
         SyncCollectionType.Classes -> 6
-        SyncCollectionType.Grades -> 7
-        SyncCollectionType.GradeScales -> 8
+        SyncCollectionType.GradeScales -> 7
+        SyncCollectionType.Grades -> 8
     }
 
     private fun reportParked(page: AppliedPage) = page.rows.forEach { row ->

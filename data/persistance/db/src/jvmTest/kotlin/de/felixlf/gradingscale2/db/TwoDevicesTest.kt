@@ -7,6 +7,8 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
@@ -198,4 +200,146 @@ class TwoDevicesTest {
             if (isRubricEdited) assertEquals("Phone", laptop.essay().name)
         }
     }
+
+    // Deleted on one device and still used on the other (#113)
+
+    /** [edits] stay unsent on both devices; then they sync, once with each of them first. */
+    private fun inBothSyncOrders(
+        prepare: suspend (phone: PullTestDevice, laptop: PullTestDevice) -> Unit = { _, _ -> },
+        edits: suspend (phone: PullTestDevice, laptop: PullTestDevice) -> Unit,
+        check: suspend (device: PullTestDevice) -> Unit,
+    ) = listOf(false, true).forEach { isLaptopFirst ->
+        twoDevices { phone, laptop ->
+            prepare(phone, laptop)
+            edits(phone, laptop)
+            val devices = if (isLaptopFirst) listOf(laptop, phone) else listOf(phone, laptop)
+            repeat(2) { devices.forEach { it.sync() } }
+            val onServer = phone.world.server.read("users/${phone.world.uid}")
+            devices.forEach { it.sync() }
+            assertEquals(onServer, phone.world.server.read("users/${phone.world.uid}"), "nobody sent anything")
+            devices.forEach { device ->
+                assertEquals(emptyList(), device.world.driver.rows("SELECT * FROM syncable"), "no entry of any status")
+                check(device)
+            }
+        }
+    }
+
+    private val club = key(SyncCollectionType.Classes, "k0")
+    private val exam = SyncItem.Evaluation("e9", "r1", "New", "k0", sortKey = 30)
+    private val examRoster = SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false)
+
+    @Test
+    fun a_class_deleted_while_an_evaluation_is_created_comes_back() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            phone.edit(exam, examRoster)
+            laptop.delete(club)
+        },
+        check = { device ->
+            val rows = device.snapshot()
+            listOf(club, key(SyncCollectionType.ClassMembers, "k0", "ben"), exam.key, examRoster.key)
+                .forEach { assertTrue(PullTestDevice.row(it) in rows, "$it") }
+        },
+    )
+
+    /** Both know an evaluation of the class, which the laptop deletes with it; the new one still keeps the class. */
+    @Test
+    fun a_class_deleted_with_its_other_evaluations_comes_back_for_the_new_one() = inBothSyncOrders(
+        prepare = { phone, laptop ->
+            phone.edit(SyncItem.Evaluation("e8", "r2", "Known", "k0", sortKey = 29))
+            phone.sync()
+            laptop.sync()
+        },
+        edits = { phone, laptop ->
+            phone.edit(exam, examRoster, SyncItem.CriterionGrade("e9", "ben", "c2", "l1"))
+            laptop.delete(key(SyncCollectionType.Evaluations, "e8"), club)
+        },
+        check = { device ->
+            val rows = device.snapshot()
+            assertFalse(PullTestDevice.row(key(SyncCollectionType.Evaluations, "e8")) in rows)
+            listOf(club, exam.key, key(SyncCollectionType.CriterionGrades, "e9", "ben", "c2"))
+                .forEach { assertTrue(PullTestDevice.row(it) in rows, "$it") }
+        },
+    )
+
+    /** The laptop takes Ben out of the class, where his roster row has no grade; the phone grades him. */
+    @Test
+    fun a_pupil_taken_out_of_the_class_while_graded_keeps_the_grade() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            phone.edit(SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"))
+            laptop.delete(SyncRowSamples.ungradedRosterRow.key, key(SyncCollectionType.ClassMembers, "k1", "ben"))
+        },
+        check = { device ->
+            val rows = device.snapshot()
+            assertTrue(PullTestDevice.row(key(SyncCollectionType.CriterionGrades, "e2", "ben", "d1")) in rows)
+            assertTrue(PullTestDevice.row(SyncRowSamples.ungradedRosterRow.key) in rows)
+            assertFalse(PullTestDevice.row(key(SyncCollectionType.ClassMembers, "k1", "ben")) in rows)
+        },
+    )
+
+    private val scaleLevels = persistentListOf(CustomLevel("g1a", "1+", 0.81), CustomLevel("g1b", "2", 0.0))
+
+    private suspend fun PullTestDevice.levelsOf(rubricId: String) = world.inStore {
+        assertIs<SyncItem.Rubric>(assertIs<LocalRow.Present>(localRows.read(key(SyncCollectionType.Rubrics, rubricId))).item)
+    }.rubric.deletedScaleLevels
+
+    @Test
+    fun a_scale_deleted_while_a_rubric_is_made_leaves_its_levels() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            val made = SyncRowSamples.rubric2.copy(
+                id = "r9",
+                criteria = persistentListOf(Criterion("n1", "New", 1.0)),
+                descriptors = persistentListOf(Descriptor("r9", "n1", "g1b", "Quiet")),
+            )
+            phone.edit(SyncItem.Rubric(made, sortKey = 60))
+            // As the app does it: the laptop copies the levels into the rubric it knows.
+            laptop.edit(SyncItem.Rubric(SyncRowSamples.rubric2.copy(deletedScaleLevels = scaleLevels), sortKey = 1))
+            laptop.delete(SyncRowSamples.scale.key)
+        },
+        check = { device ->
+            assertFalse(PullTestDevice.row(SyncRowSamples.scale.key) in device.snapshot())
+            listOf("r9", "r2").forEach { assertEquals(scaleLevels, device.levelsOf(it), it) }
+        },
+    )
+
+    /** A third device deletes. Phone and laptop both make the repair before one of them sees that of the other. */
+    private fun bothRepair(
+        prepare: suspend (phone: PullTestDevice) -> Unit = {},
+        onTablet: suspend (tablet: PullTestDevice) -> Unit,
+        check: suspend (device: PullTestDevice) -> Unit,
+    ) = twoDevices { phone, laptop ->
+        SyncWorld.open(phone.world.server, deviceId = "tablet").use { world ->
+            val tablet = PullTestDevice(world, phone.account)
+            assertTrue(tablet.pull().isRight())
+            prepare(phone)
+            phone.sync()
+            laptop.sync()
+            onTablet(tablet)
+            // Without a pull, which would show it what the phone has.
+            assertEquals(PushResult.Done, tablet.world.worker().push())
+
+            listOf(phone, laptop).forEach { device ->
+                assertTrue(device.pull().isRight())
+                assertTrue(device.world.inStore { changes.pending() }.isNotEmpty(), "repaired")
+            }
+            listOf(phone, laptop, tablet, phone, laptop).forEach { it.sync() }
+            assertEquals(phone.content(), tablet.content())
+            listOf(phone, laptop).forEach { device ->
+                assertEquals(emptyList(), device.world.driver.rows("SELECT * FROM syncable"))
+                check(device)
+            }
+        }
+    }
+
+    @Test
+    fun both_devices_bring_the_same_class_back() = bothRepair(
+        prepare = { it.edit(exam, examRoster) },
+        onTablet = { it.delete(club) },
+        check = { assertTrue(PullTestDevice.row(club) in it.snapshot()) },
+    )
+
+    @Test
+    fun both_devices_copy_the_same_levels() = bothRepair(
+        onTablet = { it.delete(SyncRowSamples.scale.key) },
+        check = { assertEquals(scaleLevels, it.levelsOf("r2")) },
+    )
 }

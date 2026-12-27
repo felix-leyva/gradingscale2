@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
+import de.felixlf.gradingscale2.entities.sync.store.SqlStoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
@@ -130,6 +131,7 @@ internal class SyncWorld private constructor(
                     outbox = SqlOutbox(queries),
                     parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
                     setAsideGrades = SqlSetAsideGrades(database.syncApplyQueries, database.syncRowsQueries, database.classesQueries),
+                    relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
                     savepoint = SqlSavepoint(driver),
                 ),
@@ -153,7 +155,7 @@ internal class SyncWorld private constructor(
                 referenceValidator = RubricSqlReferenceValidator(database.rubricQueries),
                 rubricQueries = database.rubricQueries,
                 classesQueries = database.classesQueries,
-                applyQueries = applyQueries,
+                reconcileQueries = database.syncReconcileQueries,
             )
         }
     }

@@ -75,10 +75,6 @@ class MergeTableTest {
             key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"),
             key(SyncCollectionType.CriterionGrades, "e1", "ben", "c1a"),
         ),
-        key(SyncCollectionType.RosterRows, "e1", ADA) to listOf(
-            key(SyncCollectionType.CriterionGrades, "e1", ADA, "c1a"),
-            key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"),
-        ),
     )
 
     private fun rowsGone(key: RowKey): Map<String, String> = (childrenOf[key].orEmpty() + key).associate { row(it) to GONE }
