@@ -7,7 +7,8 @@ import { date, itemText, printable, reportsText, SHARE_ID, shownId, summary } fr
 
 const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId>';
 
-class Stop extends Error {}
+/** A reason to end the run which is the script's own text, so it is printed as it is. */
+export class Stop extends Error {}
 
 /** `ask` resolves to the typed line, or null at the end of the input. */
 export function confirmation(name, ask) {
@@ -121,7 +122,7 @@ async function takedown(session, id) {
 
 export const commands = { list, review, reports, takedown };
 
-function terminal() {
+export function terminal() {
   let lines = null;
   let closed = false;
   const ask = (prompt) => new Promise((resolve) => {
