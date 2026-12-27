@@ -6,25 +6,33 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.features.list.components.GradeScaleListHeader
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private const val CARD = "card"
-private const val LABEL_LINE = 16
 private const val TOTAL = "Total Points"
 private const val SELECT = "Select a grade scale"
 
@@ -33,57 +41,86 @@ private const val SELECT = "Select a grade scale"
 class GradeScaleListHeaderLabelsTest {
     private val fontScales = listOf(1f, 1.3f, 1.5f, 2f)
 
+    /** From the narrowest window with the list pane (840 dp) to a large tablet. */
     @Test
-    fun wideHeader_showsTheWholeTotalPointsLabel() = fontScales.forEach { fontScale ->
-        show(isListPaneVisible = true, width = 900.dp, fontScale = fontScale) {
-            assertInsideCard(TOTAL, fontScale)
-            assertOneLine(TOTAL, fontScale)
+    fun wideHeader_showsTheWholeLabelAndEveryButton() = listOf(442.dp, 502.dp, 562.dp, 900.dp).forEach { width ->
+        fontScales.forEach { fontScale ->
+            listOf(false, true).forEach { canShare ->
+                show(isListPaneVisible = true, width = width, fontScale = fontScale, canShare = canShare) {
+                    val case = "card $width, font $fontScale, share $canShare"
+                    assertWholeInsideCard(TOTAL, case)
+                    assertButtonsWhole(count = if (canShare) 7 else 6, case)
+                }
+            }
         }
     }
 
     @Test
     fun compactHeader_showsBothLabelsWhole() = fontScales.forEach { fontScale ->
         show(isListPaneVisible = false, width = 390.dp, fontScale = fontScale) {
-            listOf(SELECT, TOTAL).forEach {
-                assertInsideCard(it, fontScale)
-                assertOneLine(it, fontScale)
-            }
+            // "Select a grade scale" may end in an ellipsis with huge text, but it never wraps out of the card.
+            assertOneLineInsideCard(SELECT, "font $fontScale")
+            assertWholeInsideCard(TOTAL, "font $fontScale")
         }
     }
 
-    private fun show(isListPaneVisible: Boolean, width: Dp, fontScale: Float, assert: ComposeUiTest.() -> Unit) =
-        runDesktopComposeUiTest(width = 1000, height = 600) {
-            setContent {
-                CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
-                    AppTheme {
-                        GradeScaleListHeader(
-                            isListPaneVisible = isListPaneVisible,
-                            gradeScaleItems = persistentListOf(GradeScaleNameAndId(name = "Letter grades", id = "1")),
-                            selectedGradeScaleId = "1",
-                            selectedGradeScaleName = "Letter grades",
-                            totalPointsState = TextFieldState("50"),
-                            isGridView = false,
-                            onToggleViewMode = {},
-                            onSelectGradeScaleId = {},
-                            onOpenDialog = {},
-                            modifier = Modifier.width(width).testTag(CARD),
-                        )
-                    }
+    private fun show(
+        isListPaneVisible: Boolean,
+        width: Dp,
+        fontScale: Float,
+        canShare: Boolean = false,
+        assert: ComposeUiTest.() -> Unit,
+    ) = runDesktopComposeUiTest(width = 1000, height = 600) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
+                AppTheme {
+                    GradeScaleListHeader(
+                        isListPaneVisible = isListPaneVisible,
+                        gradeScaleItems = persistentListOf(GradeScaleNameAndId(name = "Letter grades", id = "1")),
+                        selectedGradeScaleId = "1",
+                        selectedGradeScaleName = "Letter grades",
+                        totalPointsState = TextFieldState("50"),
+                        isGridView = false,
+                        onToggleViewMode = {},
+                        onSelectGradeScaleId = {},
+                        onOpenDialog = {},
+                        canShare = canShare,
+                        modifier = Modifier.width(width).testTag(CARD),
+                    )
                 }
             }
-            assert()
         }
-
-    private fun ComposeUiTest.assertInsideCard(label: String, fontScale: Float) {
-        val card = onNodeWithTag(CARD).getUnclippedBoundsInRoot()
-        val bounds = bounds(label)
-        assertTrue(bounds.top >= card.top, "$label starts at ${bounds.top}, above the card at ${card.top}, font $fontScale")
+        assert()
     }
 
-    /** One line is as high as the floating label's line, two are twice that. */
-    private fun ComposeUiTest.assertOneLine(label: String, fontScale: Float) {
-        val height = bounds(label).height
-        assertTrue(height < (LABEL_LINE * fontScale * 1.5f).dp, "$label is $height high, font $fontScale")
+    private fun ComposeUiTest.assertOneLineInsideCard(label: String, case: String) {
+        val card = onNodeWithTag(CARD).getUnclippedBoundsInRoot()
+        val bounds = bounds(label)
+        assertTrue(bounds.top >= card.top, "$label starts at ${bounds.top}, above the card at ${card.top}, $case")
+        assertEquals(1, layout(label).lineCount, "lines of $label, $case")
+    }
+
+    private fun ComposeUiTest.assertWholeInsideCard(label: String, case: String) {
+        assertOneLineInsideCard(label, case)
+        assertFalse(layout(label).isLineEllipsized(0), "$label is cut short, $case")
+    }
+
+    private fun ComposeUiTest.assertButtonsWhole(count: Int, case: String) {
+        val card = onNodeWithTag(CARD).getUnclippedBoundsInRoot()
+        val buttons = onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        buttons.assertCountEquals(count)
+        repeat(count) { index ->
+            val bounds = buttons[index].getUnclippedBoundsInRoot()
+            assertTrue(bounds.width >= 40.dp, "button $index is ${bounds.width} wide, $case")
+            assertTrue(bounds.right <= card.right, "button $index ends at ${bounds.right}, past the card, $case")
+            assertTrue(bounds.bottom <= card.bottom, "button $index ends at ${bounds.bottom}, below the card, $case")
+        }
+    }
+
+    private fun ComposeUiTest.layout(label: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
     }
 
     private fun ComposeUiTest.bounds(label: String) =
