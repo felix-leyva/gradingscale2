@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowWrite
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
@@ -16,6 +17,7 @@ internal class PendingRowReader private constructor(
     private val transaction: SyncTransaction,
     private val heldKeys: Set<String>,
     private val parents: LivingParents,
+    private val gradePlaces: GradePlaces,
 ) {
     /** A row of [closedGroups] waits for the next run. */
     suspend fun read(key: RowKey, inBatch: Set<RowKey>, closedGroups: Set<RowGroup>): PendingRow {
@@ -36,6 +38,7 @@ internal class PendingRowReader private constructor(
     private suspend fun upsert(change: RowChange.Upsert, rev: Long, inBatch: Set<RowKey>): PendingRow {
         val item = change.item
         if (!parents.areAlive(item.parents, inBatch)) return PendingRow.Waits
+        if (item is SyncItem.CriterionGrade && !gradePlaces.hasPlace(item, inBatch)) return PendingRow.Waits
         val row = SyncRowEncoder.encode(item).getOrElse { return fail(item.key, it.name) }
         return PendingRow.Upsert(BatchRow(FrozenRow(item.key, rev, change.hash), RowWrite.Upsert(row, rev)))
     }
@@ -64,6 +67,7 @@ internal class PendingRowReader private constructor(
             transaction = transaction,
             heldKeys = transaction.parkedRows.heldKeys(),
             parents = LivingParents(transaction.knownRows, transaction.parkedRows.heldTombstoneKeys()),
+            gradePlaces = GradePlaces(transaction),
         )
     }
 }
