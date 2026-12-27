@@ -29,7 +29,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Shared catalogue (`network/sharing`)
 - Own client: no auth plugin, no logging, no OkHttp resend. Errors are `SharingError`s without texts.
-- Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid, provider and `email_verified` are read from the token which is sent (`TokenClaims`), because the rules test those.
+- Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid and provider are read from the token which is sent (`TokenClaims`), because the rules test those. Only an anonymous session's share waits for review: a confirmed address makes no difference to sharing (sync needs one).
 - The first request of an operation proves the token (one renewal after a 401). The server says 401 for every refusal, so after a refused or unanswered `PATCH` the outcome is read back: an own item means success. `TooSoon` comes from this instance's last publish or the owner's list; keep one instance.
 - Removal also cleans up entries whose item an admin removed.
 

@@ -23,19 +23,17 @@ export const switches = [
   },
   {
     group: 'switches',
-    name: 'anonymousEnabled false stops publishing of anonymous and unconfirmed users only',
+    name: 'anonymousEnabled false stops anonymous publishing only',
     real: null,
     arrange: (client) => client.seed('/config/sharing/anonymousEnabled', false),
-    refused: async (client) => [
-      refusal('anonymous', await tryPublish(client, 'anonymous')),
-      refusal('email, address not confirmed', await tryPublish(client, 'unconfirmed')),
-      refusal('email, without the claim', await tryPublish(client, 'passwordWithoutClaim')),
-    ],
+    refused: async (client) => [refusal('anonymous', await tryPublish(client, 'anonymous'))],
     control: async (client) => [
       acceptance('Google without the claim', await tryPublish(client, 'signed')),
       acceptance('Google, not verified', await tryPublish(client, 'googleUnverified')),
       acceptance('Apple without the claim', await tryPublish(client, 'apple')),
       acceptance('email, address confirmed', await tryPublish(client, 'confirmed')),
+      acceptance('email, address not confirmed', await tryPublish(client, 'unconfirmed')),
+      acceptance('email, without the claim', await tryPublish(client, 'passwordWithoutClaim')),
     ],
   },
   {
@@ -45,15 +43,13 @@ export const switches = [
     arrange: async (client) => {
       const id = await published(client, 'A');
       const queued = await published(client, 'B', { anonymous: true });
-      const unconfirmed = await published(client, 'C', { session: 'unconfirmed' });
       await client.seed('/config/sharing', { enabled: false, anonymousEnabled: false });
-      return { id, queued, unconfirmed };
+      return { id, queued };
     },
     refused: async (client) => [refusal('publish', await tryPublish(client, 'signed'))],
-    control: async (client, { id, queued, unconfirmed }) => [
+    control: async (client, { id, queued }) => [
       acceptance('signed in', await share(client, 'A', removal(client.uid('A'), id))),
       acceptance('anonymous', await share(client, 'B', removal(client.uid('B'), queued), 'anonymous')),
-      acceptance('unconfirmed', await share(client, 'C', removal(client.uid('C'), unconfirmed), 'unconfirmed')),
     ],
   },
 ];

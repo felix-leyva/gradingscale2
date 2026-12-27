@@ -10,17 +10,14 @@ export const newShareId = () => randomBytes(16).toString('base64url');
 /** Every optional field of `meta`; both counts, so that an entry with the wrong one of them shows. */
 export const FULL_META = { city: 'Berlin', subject: 'History', sharedBy: 'A. Teacher', gradeCount: 6, criteriaCount: 4, levelCount: 5 };
 
-/** Sessions whose shares wait for review: anonymous ones, and email accounts with an unconfirmed address. */
-const REVIEWED = ['anonymous', 'unconfirmed', 'passwordWithoutClaim'];
-
 /**
- * A publish as the app sends it: into the search index, or into `pending` for a session of `REVIEWED`.
+ * A publish as the app sends it: an account's into the search index, an anonymous session's into `pending`.
  * `anonymous` alone chooses between the two whatever the session is, for requests the rules refuse.
  * The entries copy what they show from `meta`; a field that is undefined is not sent.
  */
 export function publication(client, role, options = {}) {
   const {
-    id = newShareId(), type = 'rubrics', session = 'signed', anonymous = REVIEWED.includes(session), listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
+    id = newShareId(), type = 'rubrics', session = 'signed', anonymous = session === 'anonymous', listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
     meta: extra = {}, searchable = true, mine = true,
   } = options;
   const uid = client.uid(role);
