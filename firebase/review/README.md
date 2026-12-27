@@ -1,0 +1,74 @@
+# Review what is shared without an account
+
+Shares made without an account, or with an unconfirmed email address, are not in search until somebody
+approves them. This script is how the owner does that, and how a reported or unwanted share is taken down.
+It uses the Admin SDK, so it runs on your own computer with a key only you have.
+
+## Set up, once
+
+1. Install Node 22, then in this folder: `npm ci`.
+2. In the Firebase console: Project settings, Service accounts, Generate new private key.
+3. Move the file **outside the repository** and run `chmod 600` on it. The key opens the **whole** project,
+   including every user's synced data under `/users`. Do not copy it around; delete it in the console if it
+   may have leaked.
+
+## Run
+
+Set the two variables (the database URL is shown in the console under Realtime Database):
+
+    export REVIEW_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
+    export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
+
+| Command | What it does |
+|---|---|
+| `node review.mjs list` | One line per id that needs a look. Writes nothing |
+| `node review.mjs review` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
+| `node review.mjs reports` | Walks the reported shares: take down, skip, quit |
+| `node review.mjs takedown <shareId>` | Removes one share, or whatever is left under its id. Asks first |
+
+- Each run prints its target first. Before the first write it asks you to type the database name.
+- **Reject and take down are the same**: the share, its entries and its reports are removed for good.
+- A skipped report stays, so the share is listed again next time.
+- "Changed meanwhile" means the owner changed or removed the share after it was shown. Run again.
+- Run **one at a time**.
+
+## Kinds in `list`
+
+- `pending`: waits for your review.
+- `unlisted`: not in search and never asked to be. Only a hand-made request creates one.
+- `reported`: has a report since the share was made.
+- `held`: a run was interrupted while deciding. Until the next `review`, `reports` or `takedown` releases it,
+  the owner cannot stop sharing that item. So after a crash or a lost connection, run again soon.
+
+A run stops when the database does not answer or the connection drops. The last write may or may not have
+happened: `list` shows what is there.
+
+## Limits
+
+- An id with no item or no owner (made by the admin, or leftovers) cannot be held. Its takedown removes
+  what is there at that moment.
+- After a hand-over made by a hand-made request, the former owner's list can keep a line for a share that
+  was taken down. It leads nowhere.
+
+## Try it on the emulator
+
+No key and no real project; Java 21 is needed. In `firebase/`:
+
+    npx --yes firebase-tools@15.11.0 emulators:start --only database --project demo-gradingscale
+
+In a second terminal, in `firebase/review/`, add a waiting share and look at it:
+
+    curl -s -X PUT 'http://127.0.0.1:9000/shared/v1.json?ns=demo-gradingscale' -H 'Authorization: Bearer owner' -d '{
+      "items": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "meta": {"country": "DE", "name": "Essay"},
+                "payload": "{}", "v": 1, "createdAt": 1, "listed": false}},
+      "pending": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "country": "DE", "name": "Essay", "createdAt": 1}},
+      "owners": {"AAAAAAAAAAAAAAAAAAAAAA": "someone"}}'
+    export FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000
+    export REVIEW_DATABASE_URL='http://127.0.0.1:9000?ns=demo-gradingscale'
+    node review.mjs review
+
+Unset `FIREBASE_DATABASE_EMULATOR_HOST` before you work on the real database again.
+
+The tests run like the rules tests, from `firebase/`:
+
+    npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale "bash test/run.sh review/test"

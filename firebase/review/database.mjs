@@ -1,0 +1,177 @@
+// Which database, and everything that is read from or written to it. The Admin SDK bypasses the rules, so the
+// invariants of /shared/v1 are kept here.
+import { realpathSync } from 'node:fs';
+import { sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cert, deleteApp, initializeApp } from 'firebase-admin/app';
+import { getDatabase } from 'firebase-admin/database';
+
+export const ROOT = 'shared/v1';
+export const HOLD = '!review!';
+const TIME_LIMIT_MS = 30_000;
+const DATABASE_HOSTS = ['.firebasedatabase.app', '.firebaseio.com'];
+
+/**
+ * Why: the service-account token must only ever go to a Firebase database, and the target comes only from the
+ * caller, so the public repository names no instance. `name` is what the person types before the first write.
+ */
+export function targetFrom(env) {
+  const url = URL.parse(env.REVIEW_DATABASE_URL ?? '');
+  if (!url) throw new Error('REVIEW_DATABASE_URL is missing or not a URL');
+  const emulator = env.FIREBASE_DATABASE_EMULATOR_HOST || null;
+  if (emulator) {
+    if (!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(emulator)) throw new Error('The emulator host is not on this computer');
+    const name = url.searchParams.get('ns');
+    if (!name) throw new Error('FIREBASE_DATABASE_EMULATOR_HOST is set, but the URL has no ?ns= (unset it for a real database)');
+    return { url: `${url.origin}/?ns=${encodeURIComponent(name)}`, name, keyPath: null, emulator };
+  }
+  const plain = url.href === `${url.origin}/`;
+  if (url.protocol !== 'https:' || !plain || url.port || !DATABASE_HOSTS.some((host) => url.hostname.endsWith(host))) {
+    throw new Error(`The URL has to be https://<name>...${DATABASE_HOSTS.join(' or ...')}, without a path`);
+  }
+  return { url: url.origin, name: url.hostname.split('.')[0], keyPath: keyOutsideRepository(env), emulator: null };
+}
+
+function keyOutsideRepository(env) {
+  if (!env.GOOGLE_APPLICATION_CREDENTIALS) throw new Error('GOOGLE_APPLICATION_CREDENTIALS is missing');
+  let path;
+  try {
+    path = realpathSync(env.GOOGLE_APPLICATION_CREDENTIALS);
+  } catch {
+    throw new Error('The key file does not exist');
+  }
+  const repository = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
+  if (path.startsWith(repository + sep)) throw new Error('The key file is inside the repository: move it out');
+  return path;
+}
+
+/** Why: the SDK sends an unacknowledged write again after reconnecting, so a run that waits could write late. */
+export function abandon(why) {
+  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: run "list", then run again.\n`);
+  process.exit(1);
+}
+
+export function answered(operation, limit = TIME_LIMIT_MS, giveUp = abandon) {
+  const timer = setTimeout(() => giveUp('No answer from the database'), limit);
+  return operation.finally(() => clearTimeout(timer));
+}
+
+export function connect(target, key) {
+  const app = initializeApp({ databaseURL: target.url, ...(key ? { credential: cert(key) } : {}) });
+  const db = getDatabase(app);
+  const connected = db.ref('.info/connected');
+  let seen = false;
+  connected.on('value', (snapshot) => {
+    if (snapshot.val()) seen = true;
+    else if (seen) abandon('Connection lost');
+  });
+  return { db, close: () => (connected.off(), deleteApp(app)) };
+}
+
+export const read = async (db, path) => (await answered(db.ref(`${ROOT}/${path}`).get())).val();
+
+export const createdAtOf = (item) => item?.createdAt ?? null;
+
+const held = (owners) => Object.keys(owners).filter((id) => String(owners[id]).startsWith(HOLD));
+
+export const heldIds = async (db) => held((await read(db, 'owners')) ?? {});
+
+/** An older report is about an earlier item under the same id. */
+export const reportsSince = (reports, createdAt) => (createdAt === null ? [] : reports.filter((report) => report?.at >= createdAt));
+
+/** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
+export async function readQueue(db) {
+  const [pending, index, owners, reports] = await Promise.all(
+    ['pending', 'index', 'owners', 'reports'].map(async (node) => (await read(db, node)) ?? {}),
+  );
+  const indexed = new Set(Object.values(index).flatMap(Object.keys));
+  const unlisted = [];
+  for (const id of Object.keys(owners).filter((key) => !Object.hasOwn(pending, key) && !indexed.has(key))) {
+    if ((await read(db, `items/${id}/listed`)) === false) unlisted.push(id);
+  }
+  const reported = [];
+  for (const [id, byUser] of Object.entries(reports)) {
+    const createdAt = await read(db, `items/${id}/createdAt`);
+    const current = reportsSince(Object.values(byUser), createdAt);
+    if (current.length > 0) reported.push({ id, reports: current.sort((a, b) => b.at - a.at) });
+  }
+  const oldestFirst = Object.entries(pending)
+    .map(([id, entry]) => ({ id, createdAt: entry?.createdAt ?? 0 }))
+    .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
+    .map(({ id }) => id);
+  return { pending: oldestFirst, unlisted, reported, held: held(owners) };
+}
+
+const ownerOf = (db, id) => db.ref(`${ROOT}/owners/${id}`);
+
+/** Moves owners/{id} to a value no client uid can equal; returns what was there, or null without an owner. */
+export async function hold(db, id) {
+  // The first call may see an uncached null: returning it lets the server answer with the real value.
+  const freeze = (current) => (current === null ? null : HOLD + current);
+  const { snapshot } = await answered(ownerOf(db, id).transaction(freeze, undefined, false));
+  return snapshot.val() === null ? null : snapshot.val().slice(HOLD.length);
+}
+
+/** Ends a hold that an interrupted run left behind. */
+export async function release(db, id) {
+  const thaw = (current) => {
+    if (current === null) return null;
+    return current.startsWith(HOLD) ? current.slice(HOLD.length) : undefined;
+  };
+  await answered(ownerOf(db, id).transaction(thaw, undefined, false));
+}
+
+/**
+ * Why: an id is free again after a full removal, so an owner can swap the content between "show" and the answer,
+ * and RTDB has no conditional multi-path update. Under the hold the rules refuse every client change of the item
+ * and its entries, so the check and the write see the same version.
+ *
+ * `write(item, pending, owner)` returns the update below /shared/v1, which has to set or remove owners/{id}, or
+ * null to refuse. Returns 'done', or 'changed' when nothing was written.
+ */
+export async function underHold(db, id, shownCreatedAt, write) {
+  const owner = await hold(db, id);
+  let written = false;
+  try {
+    const [item, pending] = await Promise.all([read(db, `items/${id}`), read(db, `pending/${id}`)]);
+    const update = createdAtOf(item) === shownCreatedAt ? write(item, pending, owner) : null;
+    if (update === null) return 'changed';
+    await answered(db.ref(ROOT).update(update));
+    written = true;
+    return 'done';
+  } finally {
+    if (!written && owner !== null) await answered(ownerOf(db, id).set(owner));
+  }
+}
+
+/** The search entry from the item (never from `pending`). No text keys: the app computes them itself. */
+export function indexEntry({ type, meta, createdAt }) {
+  if (type !== 'gradeScales' && type !== 'rubrics') throw new Error(`Unknown type: ${type}`);
+  const { country, name, city, subject, levelCount } = meta;
+  const count = type === 'rubrics' ? meta.criteriaCount : meta.gradeCount;
+  const fields = Object.entries({ country, name, city, subject, count, levelCount, createdAt });
+  return { type, entry: Object.fromEntries(fields.filter(([, value]) => value !== undefined)) };
+}
+
+export function approve(db, id, shownCreatedAt) {
+  return underHold(db, id, shownCreatedAt, (item, pending, owner) => {
+    if (item?.listed !== false || !pending) return null;
+    const { type, entry } = indexEntry(item);
+    return { [`index/${type}/${id}`]: entry, [`items/${id}/listed`]: true, [`pending/${id}`]: null, [`owners/${id}`]: owner };
+  });
+}
+
+/** Why: the current owner can write any text into owners/{id}, and such a text in a path would refuse the update. */
+const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
+
+export function takeDown(db, id, shownCreatedAt) {
+  return underHold(db, id, shownCreatedAt, (_item, _pending, owner) => ({
+    [`items/${id}`]: null,
+    [`index/gradeScales/${id}`]: null,
+    [`index/rubrics/${id}`]: null,
+    [`pending/${id}`]: null,
+    [`owners/${id}`]: null,
+    [`reports/${id}`]: null,
+    ...(isKey(owner) ? { [`byOwner/${owner}/${id}`]: null } : {}),
+  }));
+}

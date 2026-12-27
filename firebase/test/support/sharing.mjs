@@ -56,7 +56,10 @@ export function removal(ownerUid, id) {
 export const share = (client, role, body, session) =>
   client.send('PATCH', SHARED, { token: client.token(role, session), body });
 
-/** What the review script does on approval (admin): search entry in, `listed` true, pending entry out. */
+/**
+ * An approved item for a case of the rules, made by hand (admin). `review/` does the real approval, and builds the
+ * search entry from the item, not from `pending`.
+ */
 export async function approve(client, id) {
   const { type, ...entry } = await client.peek(`${SHARED}/pending/${id}`);
   await client.seed(`${SHARED}/index/${type}/${id}`, entry);

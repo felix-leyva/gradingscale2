@@ -6,6 +6,7 @@ the only server-side code of the app: what they allow, any client can do.
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
+| `review/` | The owner's script for waiting shares, reports and takedown, with its own `AGENTS.md`, npm package and tests |
 | `test/support/cases/` | One case per refusal, each with its accepted control. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
@@ -17,8 +18,9 @@ From this folder, with Node 22, Java 21 and no Firebase login:
 
     npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale "bash test/run.sh"
 
-CI runs the same line (`.github/workflows/rules.yml`). The files run one at a time: the emulator can spin
-for ever when several namespaces are created at once.
+CI runs the same line (`.github/workflows/rules.yml`), followed by the tests of `review/` (after `npm ci` there):
+`bash test/run.sh review/test`. The files run one at a time: the emulator can spin for ever when several
+namespaces are created at once.
 
 ## Depends on / used by
 
@@ -26,13 +28,15 @@ for ever when several namespaces are created at once.
   removed golden file fails the case on purpose. Nothing else of the repository is used.
 - The design is `gradingscale2design`, folder `sync/`: the rules are quoted in architecture 6.4 and sharing 4, which
   change with them.
-- Used by CI only. The app does not read this folder; what its sync code sends (row keys and shape:
+- The rules and their tests are used by CI only, `review/` by the owner. The app does not read this folder; what its sync code sends (row keys and shape:
   `core/domain`, package `entities/sync`) has to pass these rules.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
   `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
   a change to those goes into the fake and the contract in the same PR.
 - The contract of the shared catalogue (`data/network`, `Shared*Contract`) runs against the `/shared` rules too;
   `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
+- `review/` relies on the `owners` clauses of `/shared/v1`: its hold on `owners/{id}` freezes a share while the
+  owner decides. A new write path or clause there has to keep that (`review/AGENTS.md`).
 
 ## Rules for changing them
 
@@ -79,7 +83,8 @@ for ever when several namespaces are created at once.
   after the marker, and `/accountState` has no such clause either: an account with a mistyped address must be deletable.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
-  No real instance has accepted this file as it is now (size, expression length, nested groups in the key pattern).
+  A test instance accepted the file as of 2026-12-27 (size, expression length, nested groups in the key pattern);
+  only signed-out requests were tried there.
   Measured on the emulator only: `replace`, `beginsWith` and `%`, the email clause with real tokens, `getPriority()` and
   writes with a `.priority`, and what `.length` and `.val()` do with a number or an object. So a type check stays in
   front of them even where the emulator does not need it.
