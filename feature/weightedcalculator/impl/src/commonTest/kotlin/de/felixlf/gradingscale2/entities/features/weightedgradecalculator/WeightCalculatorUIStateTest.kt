@@ -35,31 +35,20 @@ class WeightCalculatorUIStateTest {
     )
 
     @Test
-    fun `isLoading should return true when gradeScaleNameAndIds is empty`() {
-        // Arrange
-        val state = WeightCalculatorUIState(
-            gradeScaleNameAndIds = persistentListOf(),
+    fun `only a loaded empty list has no grade scales`() {
+        fun state(isLoading: Boolean, vararg scales: GradeScaleNameAndId) = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(*scales),
             selectedGradeScale = null,
             grades = persistentListOf(),
             selectedGrade = null,
+            isLoading = isLoading,
         )
 
-        // Assert
-        assertTrue(state.isLoading)
-    }
-
-    @Test
-    fun `isLoading should return false when gradeScaleNameAndIds is not empty`() {
-        // Arrange
-        val state = WeightCalculatorUIState(
-            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
-            selectedGradeScale = null,
-            grades = persistentListOf(),
-            selectedGrade = null,
-        )
-
-        // Assert
-        assertFalse(state.isLoading)
+        assertTrue(state(isLoading = false).hasNoGradeScales)
+        assertFalse(state(isLoading = false).isLoading)
+        assertFalse(state(isLoading = true).hasNoGradeScales)
+        assertTrue(state(isLoading = true).isLoading)
+        assertFalse(state(isLoading = false, testGradeScaleNameAndId).hasNoGradeScales)
     }
 
     @Test

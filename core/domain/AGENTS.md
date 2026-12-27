@@ -27,13 +27,14 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Descriptors are keyed by (criterion, level key). On a scale or level change `DescriptorMapper` moves texts by level midpoint and joins rather than drops; `ScaleChangeOutcome` tells the UI what happened.
 - `RubricThreeWayMerge` (sync, architecture §7.3 in the design repo) combines two edits of one rubric against the last synced version: per part, the criteria tree whole, each descriptor on its own; a part changed on both sides keeps local, which is the later sync. A side that removed a criterion or level makes no claim about its texts, so they survive if the other side's structure wins (also a losing switch to a scale whose levels are unknown). The editor's save calls it (`SaveEditedRubricUseCase`, #114); the engine (#112) will too, validating on save and setting grades aside.
 - `Rubric.deletedScaleLevels` keeps the level order of a deleted scale; without it `DescriptorGatherer` puts the texts in the best level.
-- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). Damaged stored items are left out of reads; `GradeScaleDao.getStoredGradeScaleIds` still names them. KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
+- DAO ports: reads are `Flow`, writes return `Option` (None = refused or failed). Damaged stored items are left out of reads; `GradeScaleDao.getStoredGradeScaleIds` still names them. `areBuiltInGradeScalesCreated` / `createBuiltInGradeScales` create the shipped scales once per database, with fixed ids (#97). KDoc on `SchoolClassDao`, `StudentDao`, `EvaluationDao` defines roster sync and undo; implementations must follow it.
 - `@Serializable` `PersistentList` fields use `PersistentListSerializer` (WasmJS).
 
 ## Sync rows
 - Design: `sync/sync-engine-architecture.md` §5.1 and §6 (gradingscale2design). The `@SerialName`s, key encoding and golden files (`src/jvmTest/resources/sync/v1/`) are the server format: once a release syncs, do not change them. A new field needs a default; a change to the rubric body raises the `rubrics` schema.
 - Variants follow the tables, not the models, and check nothing themselves: the encoder and decoder return typed problems, never throw, and problems carry no row text (pupil names).
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
+- The server refuses what its rules do not know (`firebase/database.rules.json`, whose tests send these golden files through them): texts over 1,000 characters, a rubric body over 1,000,000, a new collection or envelope field. A new optional field in the content passes while it is a number, a boolean or a text of at most 1,000.
 - A rubric is one row; its body is a JSON string in canonical form (leaf descriptors, sorted). `ContentHash` hashes content, not text, so it is equal on all platforms.
 
 ## Sync transport

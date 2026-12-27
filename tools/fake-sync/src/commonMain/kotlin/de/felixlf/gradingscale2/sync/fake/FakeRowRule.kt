@@ -1,24 +1,44 @@
 package de.felixlf.gradingscale2.sync.fake
 
-/** The rule of `rows/{key}`: no delete, `rev` rises by one, no older schema, living parents, ack and doorbell. */
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * The rule of `rows/{key}`: a known key, no delete, `rev` rises by one, no older schema, ack, doorbell and epoch, and
+ * content with living parents or a tombstone without them.
+ */
 internal object FakeRowRule {
-    private val parentFields = listOf("p1", "p2", "p3")
-    private val required = listOf("c", "s", "rev", "updatedAt", "by")
+    private const val PART = "(!|([A-Za-z0-9_-]|![0-9A-F]{2})+)"
+    private val rowKey = Regex(
+        "(gradeScales|grades|rubrics|classes|students|evaluations)~$PART|(classMembers|rosterRows)~$PART~$PART|" +
+            "criterionGrades~$PART~$PART~$PART",
+    )
+    private val collectionName = Regex("[A-Za-z]+")
+    private val deviceId = Regex("[A-Za-z0-9_-]+")
+    private val required = setOf("c", "s", "rev", "updatedAt", "by")
+    private val envelope = required + setOf("deletedAt", "p1", "p2", "p3", "v")
 
     fun allows(batch: FakeBatch, key: String): Boolean {
         val row = "rows/$key"
-        return isWritable(batch, row) && hasEnvelope(batch, row) && isNextVersion(batch, row) &&
-            isAccompanied(batch, row) && (isTombstone(batch, row) || hasLivingParents(batch, row))
+        return isWritable(batch, row) && isOfItsKey(batch, key) && hasEnvelope(batch, row) && isNextVersion(batch, row) &&
+            isAccompanied(batch, row) && (isTombstone(batch, row) || isLiving(batch, key))
     }
 
     private fun isWritable(batch: FakeBatch, row: String): Boolean =
         !FakeValues.isFalse(batch.database("config/sync/pushEnabled")) && FakeValues.exists(batch.new(row))
 
-    private fun hasEnvelope(batch: FakeBatch, row: String): Boolean =
-        required.all { FakeValues.exists(batch.new("$row/$it")) } && FakeValues.long(batch.new("$row/updatedAt")) == batch.now
+    private fun isOfItsKey(batch: FakeBatch, key: String): Boolean {
+        val collection = FakeValues.string(batch.new("rows/$key/c")) ?: return false
+        return rowKey.matches(key) && collectionName.matches(collection) && key.startsWith("$collection~")
+    }
+
+    private fun hasEnvelope(batch: FakeBatch, row: String): Boolean {
+        val fields = (batch.new(row) as? JsonObject)?.keys ?: return false
+        return fields.containsAll(required) && envelope.containsAll(fields) &&
+            FakeValues.long(batch.new("$row/updatedAt")) == batch.now
+    }
 
     private fun isNextVersion(batch: FakeBatch, row: String): Boolean {
-        val schema = FakeValues.double(batch.new("$row/s")) ?: return false
+        val schema = FakeValues.double(batch.new("$row/s"))?.takeIf { it >= 1 && it % 1.0 == 0.0 } ?: return false
         val oldSchema = FakeValues.double(batch.old("$row/s"))
         val minimum = FakeValues.double(batch.database("config/sync/minWriteSchema"))
         val oldRev = FakeValues.long(batch.old("$row/rev")) ?: 0L
@@ -28,16 +48,23 @@ internal object FakeRowRule {
     }
 
     private fun isAccompanied(batch: FakeBatch, row: String): Boolean {
-        val device = FakeValues.string(batch.new("$row/by")) ?: return false
-        return FakeValues.long(batch.new("meta/lastWrite")) == batch.now &&
+        val device = FakeValues.string(batch.new("$row/by"))?.takeIf(deviceId::matches) ?: return false
+        return FakeValues.exists(batch.new("meta/epoch")) &&
+            FakeValues.long(batch.new("meta/lastWrite")) == batch.now &&
             FakeValues.long(batch.new("meta/acks/$device/at")) == batch.now
     }
 
-    private fun isTombstone(batch: FakeBatch, row: String): Boolean = FakeValues.long(batch.new("$row/deletedAt")) == batch.now
+    private fun isTombstone(batch: FakeBatch, row: String): Boolean {
+        val content = batch.new("$row/v")
+        return FakeValues.long(batch.new("$row/deletedAt")) == batch.now &&
+            (!FakeValues.exists(content) || (isClass(batch, row) && FakeContentRule.allows("classes", content)))
+    }
 
-    private fun hasLivingParents(batch: FakeBatch, row: String): Boolean =
-        !FakeValues.exists(batch.new("$row/deletedAt")) &&
-            parentFields.mapNotNull { FakeValues.string(batch.new("$row/$it")) }.all { parent ->
-                FakeValues.exists(batch.new("rows/$parent")) && !FakeValues.exists(batch.new("rows/$parent/deletedAt"))
-            }
+    /** A class may have to come back with its name (architecture 7.2). */
+    private fun isClass(batch: FakeBatch, row: String): Boolean = FakeValues.string(batch.new("$row/c")) == "classes"
+
+    private fun isLiving(batch: FakeBatch, key: String): Boolean =
+        !FakeValues.exists(batch.new("rows/$key/deletedAt")) &&
+            FakeContentRule.allows(key.substringBefore('~'), batch.new("rows/$key/v")) &&
+            FakeParentRule.allows(batch, key)
 }

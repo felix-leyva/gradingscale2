@@ -8,7 +8,7 @@ import de.felixlf.gradingscale2.entities.rubric.RubricScaleRule
 internal object EditorScaleResolver {
     /**
      * Null when the scale is gone. Also null when a scale with its id exists but is not the one the texts were written for:
-     * then it is a shipped scale that was created again after all scales were deleted ([RubricScaleRule]).
+     * then it is a shipped scale that a version before #97 created again after all scales were deleted ([RubricScaleRule]).
      */
     fun resolve(scales: List<GradeScale>, draft: RubricDraft): GradeScale? = scales
         .firstOrNull { it.id == draft.rubric.gradeScaleId }

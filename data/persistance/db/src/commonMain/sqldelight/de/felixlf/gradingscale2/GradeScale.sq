@@ -12,6 +12,18 @@ CREATE TABLE grade (
     FOREIGN KEY (scale_id) REFERENCES grade_scale(id) ON DELETE CASCADE
 );
 
+-- One row once this install has its built-in scales. They are never created again.
+CREATE TABLE built_in_scales_created (
+    only_row INTEGER PRIMARY KEY NOT NULL CHECK (only_row = 1)
+);
+
+countBuiltInScalesCreated:
+SELECT COUNT(*) FROM built_in_scales_created;
+
+-- Idempotent: the web copy sets it again on a database whose migration already did
+markBuiltInScalesCreated:
+INSERT OR IGNORE INTO built_in_scales_created (only_row) VALUES (1);
+
 -- Insert a new grade scale
 insertGradeScale:
 INSERT INTO grade_scale (id, grade_scale_name, total_points)
@@ -22,6 +34,11 @@ updateGradeScale:
 UPDATE grade_scale
 SET grade_scale_name = ?, total_points = ?
 WHERE id = ?;
+
+-- Insert a grade; a stored uuid is an error, where upsertGrade would silently move that grade to this scale
+insertGrade:
+INSERT INTO grade (uuid, named_grade, percentage, scale_id)
+VALUES (?, ?, ?, ?);
 
 -- Upsert a grade
 upsertGrade:

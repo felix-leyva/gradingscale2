@@ -127,4 +127,14 @@ class GradeScaleListUIStateTest {
         // 0.95 * 37.5 = 35.625 -> 35.63 rounded
         assertEquals("35.63", uiState.gradeItems[0].pointsFormatted)
     }
+
+    @Test
+    fun onlyALoadedEmptyListHasNoGradeScales() {
+        fun state(isLoading: Boolean, names: List<GradeScaleListUIState.GradeScaleNameWithId>) =
+            GradeScaleListUIState(selectedGradeScale = null, gradeScalesNamesWithId = names.toImmutableList(), isLoading = isLoading)
+
+        assertTrue(state(isLoading = false, names = emptyList()).hasNoGradeScales)
+        assertFalse(state(isLoading = true, names = emptyList()).hasNoGradeScales)
+        assertFalse(state(isLoading = false, names = testNamesWithId).hasNoGradeScales)
+    }
 }

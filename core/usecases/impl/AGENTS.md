@@ -9,10 +9,11 @@ Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain
 ## How it works
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`), `features.export`.
 - Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
-- Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first. The one uncapped read is the shipped-scale seeding in `GetAllGradeScalesUseCaseImpl`: nobody waits for it.
+- Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first.
 - `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
 - `SchoolClassRepository` serialises class writes with a `Mutex`: membership writes replace the whole id set, so an unlocked rename could drop a member added meanwhile. Change membership through `updateClass`. `StudentDao.deleteStudent`/`restoreStudent` bypass the lock (accepted race).
-- `GetAllGradeScalesUseCaseImpl` seeds the shipped scales from `GradeScaleGenerator` when no scale can be read, skipping stored ids so that a damaged scale is never overwritten.
+- `GetAllGradeScalesUseCaseImpl` creates the shipped scales from `GradeScaleGenerator` once per database (`areBuiltInGradeScalesCreated`), skipping stored ids so that a damaged scale is never overwritten. An empty list is therefore a normal state. If the state cannot be read, nothing is written and the next collection tries again.
+- `GetLastSelectedGradeScaleIdUseCaseImpl` reads a saved id `"0"`..`"9"` of a version before #97 as `builtin-<n>` if only that one is stored; the preference itself is not rewritten.
 - User-created and imported scales get random UUID ids, because rubrics keep the id of a deleted scale.
 - `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`Rubric.deletedScaleLevels`).
 - `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.

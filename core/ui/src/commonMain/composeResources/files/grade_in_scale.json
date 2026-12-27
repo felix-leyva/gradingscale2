@@ -1,691 +1,859 @@
 [
     {
+        "id": "builtin-0",
         "country": "Germany",
         "gradeScaleName": "Grundschule",
         "grades": [
             {
+                "id": "builtin-0-0",
                 "namedGrade": "1",
                 "percentage": 0.92
             },
             {
+                "id": "builtin-0-1",
                 "namedGrade": "2",
                 "percentage": 0.81
             },
             {
+                "id": "builtin-0-2",
                 "namedGrade": "3",
                 "percentage": 0.67
             },
             {
+                "id": "builtin-0-3",
                 "namedGrade": "4",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-0-4",
                 "namedGrade": "5",
                 "percentage": 0.23
             },
             {
+                "id": "builtin-0-5",
                 "namedGrade": "6",
                 "percentage": 0.01
             }
         ]
     },
     {
+        "id": "builtin-1",
         "country": "Germany",
         "gradeScaleName": "KMK-Standard Oberstufe und Abiturprüfungen",
         "grades": [
             {
+                "id": "builtin-1-0",
                 "namedGrade": "15 (1+)",
                 "percentage": 0.95
             },
             {
+                "id": "builtin-1-1",
                 "namedGrade": "14 (1)",
                 "percentage": 0.90
             },
             {
+                "id": "builtin-1-2",
                 "namedGrade": "13 (1-)",
                 "percentage": 0.85
             },
             {
+                "id": "builtin-1-3",
                 "namedGrade": "12 (2+)",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-1-4",
                 "namedGrade": "11 (2)",
                 "percentage": 0.75
             },
             {
+                "id": "builtin-1-5",
                 "namedGrade": "10 (2-)",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-1-6",
                 "namedGrade": "9 (3+)",
                 "percentage": 0.65
             },
             {
+                "id": "builtin-1-7",
                 "namedGrade": "8 (3)",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-1-8",
                 "namedGrade": "7 (3-)",
                 "percentage": 0.55
             },
             {
+                "id": "builtin-1-9",
                 "namedGrade": "6 (4+)",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-1-10",
                 "namedGrade": "5 (4)",
                 "percentage": 0.45
             },
             {
+                "id": "builtin-1-11",
                 "namedGrade": "4 (4-)",
                 "percentage": 0.4
             },
             {
+                "id": "builtin-1-12",
                 "namedGrade": "3 (5+)",
                 "percentage": 0.33
             },
             {
+                "id": "builtin-1-13",
                 "namedGrade": "2 (5)",
                 "percentage": 0.27
             },
             {
+                "id": "builtin-1-14",
                 "namedGrade": "1 (5-)",
                 "percentage": 0.20
             },
             {
+                "id": "builtin-1-15",
                 "namedGrade": "0 (6)",
                 "percentage": 0.01
             }
         ]
     },
     {
+        "id": "builtin-2",
         "country": "Germany",
         "gradeScaleName": "IHK",
         "grades": [
             {
+                "id": "builtin-2-0",
                 "namedGrade": "1,0",
                 "percentage": 1.0
             },
             {
+                "id": "builtin-2-1",
                 "namedGrade": "1,1",
                 "percentage": 0.98
             },
             {
+                "id": "builtin-2-2",
                 "namedGrade": "1,2",
                 "percentage": 0.96
             },
             {
+                "id": "builtin-2-3",
                 "namedGrade": "1,3",
                 "percentage": 0.94
             },
             {
+                "id": "builtin-2-4",
                 "namedGrade": "1,4",
                 "percentage": 0.92
             },
             {
+                "id": "builtin-2-5",
                 "namedGrade": "1,5",
                 "percentage": 0.91
             },
             {
+                "id": "builtin-2-6",
                 "namedGrade": "1,6",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-2-7",
                 "namedGrade": "1,7",
                 "percentage": 0.89
             },
             {
+                "id": "builtin-2-8",
                 "namedGrade": "1,8",
                 "percentage": 0.88
             },
             {
+                "id": "builtin-2-9",
                 "namedGrade": "1,9",
                 "percentage": 0.87
             },
             {
+                "id": "builtin-2-10",
                 "namedGrade": "2,0",
                 "percentage": 0.85
             },
             {
+                "id": "builtin-2-11",
                 "namedGrade": "2,1",
                 "percentage": 0.84
             },
             {
+                "id": "builtin-2-12",
                 "namedGrade": "2,2",
                 "percentage": 0.83
             },
             {
+                "id": "builtin-2-13",
                 "namedGrade": "2,3",
                 "percentage": 0.82
             },
             {
+                "id": "builtin-2-14",
                 "namedGrade": "2,4",
                 "percentage": 0.81
             },
             {
+                "id": "builtin-2-15",
                 "namedGrade": "2,5",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-2-16",
                 "namedGrade": "2,6",
                 "percentage": 0.79
             },
             {
+                "id": "builtin-2-17",
                 "namedGrade": "2,7",
                 "percentage": 0.77
             },
             {
+                "id": "builtin-2-18",
                 "namedGrade": "2,8",
                 "percentage": 0.76
             },
             {
+                "id": "builtin-2-19",
                 "namedGrade": "2,9",
                 "percentage": 0.74
             },
             {
+                "id": "builtin-2-20",
                 "namedGrade": "3,0",
                 "percentage": 0.73
             },
             {
+                "id": "builtin-2-21",
                 "namedGrade": "3,1",
                 "percentage": 0.71
             },
             {
+                "id": "builtin-2-22",
                 "namedGrade": "3,2",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-2-23",
                 "namedGrade": "3,3",
                 "percentage": 0.68
             },
             {
+                "id": "builtin-2-24",
                 "namedGrade": "3,4",
                 "percentage": 0.67
             },
             {
+                "id": "builtin-2-25",
                 "namedGrade": "3,5",
                 "percentage": 0.66
             },
             {
+                "id": "builtin-2-26",
                 "namedGrade": "3,6",
                 "percentage": 0.64
             },
             {
+                "id": "builtin-2-27",
                 "namedGrade": "3,7",
                 "percentage": 0.62
             },
             {
+                "id": "builtin-2-28",
                 "namedGrade": "3,8",
                 "percentage": 0.61
             },
             {
+                "id": "builtin-2-29",
                 "namedGrade": "3,9",
                 "percentage": 0.59
             },
             {
+                "id": "builtin-2-30",
                 "namedGrade": "4,0",
                 "percentage": 0.57
             },
             {
+                "id": "builtin-2-31",
                 "namedGrade": "4,1",
                 "percentage": 0.55
             },
             {
+                "id": "builtin-2-32",
                 "namedGrade": "4,2",
                 "percentage": 0.54
             },
             {
+                "id": "builtin-2-33",
                 "namedGrade": "4,3",
                 "percentage": 0.52
             },
             {
+                "id": "builtin-2-34",
                 "namedGrade": "4,4",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-2-35",
                 "namedGrade": "4,5",
                 "percentage": 0.49
             },
             {
+                "id": "builtin-2-36",
                 "namedGrade": "4,6",
                 "percentage": 0.47
             },
             {
+                "id": "builtin-2-37",
                 "namedGrade": "4,7",
                 "percentage": 0.45
             },
             {
+                "id": "builtin-2-38",
                 "namedGrade": "4,8",
                 "percentage": 0.43
             },
             {
+                "id": "builtin-2-39",
                 "namedGrade": "4,9",
                 "percentage": 0.41
             },
             {
+                "id": "builtin-2-40",
                 "namedGrade": "5,0",
                 "percentage": 0.38
             },
             {
+                "id": "builtin-2-41",
                 "namedGrade": "5,1",
                 "percentage": 0.36
             },
             {
+                "id": "builtin-2-42",
                 "namedGrade": "5,2",
                 "percentage": 0.34
             },
             {
+                "id": "builtin-2-43",
                 "namedGrade": "5,3",
                 "percentage": 0.32
             },
             {
+                "id": "builtin-2-44",
                 "namedGrade": "5,4",
                 "percentage": 0.3
             },
             {
+                "id": "builtin-2-45",
                 "namedGrade": "5,5",
                 "percentage": 0.29
             },
             {
+                "id": "builtin-2-46",
                 "namedGrade": "5,6",
                 "percentage": 0.23
             },
             {
+                "id": "builtin-2-47",
                 "namedGrade": "5,7",
                 "percentage": 0.17
             },
             {
+                "id": "builtin-2-48",
                 "namedGrade": "5,8",
                 "percentage": 0.12
             },
             {
+                "id": "builtin-2-49",
                 "namedGrade": "5,9",
                 "percentage": 0.06
             },
             {
+                "id": "builtin-2-50",
                 "namedGrade": "6.0",
                 "percentage": 0.05
             }
         ]
     },
     {
+        "id": "builtin-3",
         "country": "Germany",
         "gradeScaleName": "Niedersachsen Französisch und Spanisch",
         "grades": [
             {
+                "id": "builtin-3-0",
                 "namedGrade": "1",
                 "percentage": 0.875
             },
             {
+                "id": "builtin-3-1",
                 "namedGrade": "2",
                 "percentage": 0.75
             },
             {
+                "id": "builtin-3-2",
                 "namedGrade": "3",
                 "percentage": 0.625
             },
             {
+                "id": "builtin-3-3",
                 "namedGrade": "4",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-3-4",
                 "namedGrade": "5",
                 "percentage": 0.25
             },
             {
+                "id": "builtin-3-5",
                 "namedGrade": "6",
                 "percentage": 0.0
             }
         ]
     },
     {
+        "id": "builtin-4",
         "country": "Germany",
         "gradeScaleName": "Hamburg STS7-STS10",
         "grades": [
             {
+                "id": "builtin-4-0",
                 "namedGrade": "E1+",
                 "percentage": 0.98
             },
             {
+                "id": "builtin-4-1",
                 "namedGrade": "E1",
                 "percentage": 0.94
             },
             {
+                "id": "builtin-4-2",
                 "namedGrade": "E1-",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-4-3",
                 "namedGrade": "E2+",
                 "percentage": 0.87
             },
             {
+                "id": "builtin-4-4",
                 "namedGrade": "E2",
                 "percentage": 0.84
             },
             {
+                "id": "builtin-4-5",
                 "namedGrade": "E2-",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-4-6",
                 "namedGrade": "E3+",
                 "percentage": 0.75
             },
             {
+                "id": "builtin-4-7",
                 "namedGrade": "E3",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-4-8",
                 "namedGrade": "E3-",
                 "percentage": 0.65
             },
             {
+                "id": "builtin-4-9",
                 "namedGrade": "E4+",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-4-10",
                 "namedGrade": "E4",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-4-11",
                 "namedGrade": "E4-",
                 "percentage": 0.49
             },
             {
+                "id": "builtin-4-12",
                 "namedGrade": "G2+",
                 "percentage": 0.48
             },
             {
+                "id": "builtin-4-13",
                 "namedGrade": "G2-",
                 "percentage": 0.45
             },
             {
+                "id": "builtin-4-14",
                 "namedGrade": "G3+",
                 "percentage": 0.42
             },
             {
+                "id": "builtin-4-15",
                 "namedGrade": "G3",
                 "percentage": 0.4
             },
             {
+                "id": "builtin-4-16",
                 "namedGrade": "G3-",
                 "percentage": 0.37
             },
             {
+                "id": "builtin-4-17",
                 "namedGrade": "G4+",
                 "percentage": 0.35
             },
             {
+                "id": "builtin-4-18",
                 "namedGrade": "G4",
                 "percentage": 0.32
             },
             {
+                "id": "builtin-4-19",
                 "namedGrade": "G4-",
                 "percentage": 0.29
             },
             {
+                "id": "builtin-4-20",
                 "namedGrade": "G5+",
                 "percentage": 0.23
             },
             {
+                "id": "builtin-4-21",
                 "namedGrade": "G5",
                 "percentage": 0.17
             },
             {
+                "id": "builtin-4-22",
                 "namedGrade": "G5-",
                 "percentage": 0.12
             },
             {
+                "id": "builtin-4-23",
                 "namedGrade": "G6",
                 "percentage": 0.11
             }
         ]
     },
     {
+        "id": "builtin-5",
         "country": "Germany",
         "gradeScaleName": "Hamburg Abitur - Mathe, Chemie, Physik, Biologie, Informatik",
         "grades": [
             {
+                "id": "builtin-5-0",
                 "namedGrade": "15 (1+)",
                 "percentage": 0.95
             },
             {
+                "id": "builtin-5-1",
                 "namedGrade": "14 (1)",
                 "percentage": 0.90
             },
             {
+                "id": "builtin-5-2",
                 "namedGrade": "13 (1-)",
                 "percentage": 0.85
             },
             {
+                "id": "builtin-5-3",
                 "namedGrade": "12 (2+)",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-5-4",
                 "namedGrade": "11 (2)",
                 "percentage": 0.75
             },
             {
+                "id": "builtin-5-5",
                 "namedGrade": "10 (2-)",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-5-6",
                 "namedGrade": "9 (3+)",
                 "percentage": 0.65
             },
             {
+                "id": "builtin-5-7",
                 "namedGrade": "8 (3)",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-5-8",
                 "namedGrade": "7 (3-)",
                 "percentage": 0.55
             },
             {
+                "id": "builtin-5-9",
                 "namedGrade": "6 (4+)",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-5-10",
                 "namedGrade": "5 (4)",
                 "percentage": 0.45
             },
             {
+                "id": "builtin-5-11",
                 "namedGrade": "4 (4-)",
                 "percentage": 0.4
             },
             {
+                "id": "builtin-5-12",
                 "namedGrade": "3 (5+)",
                 "percentage": 0.33
             },
             {
+                "id": "builtin-5-13",
                 "namedGrade": "2 (5)",
                 "percentage": 0.26
             },
             {
+                "id": "builtin-5-14",
                 "namedGrade": "1 (5-)",
                 "percentage": 0.19
             },
             {
+                "id": "builtin-5-15",
                 "namedGrade": "0 (6)",
                 "percentage": 0.18
             }
         ]
     },
     {
+        "id": "builtin-6",
         "country": "USA",
         "gradeScaleName": "Letter Grades - Public High Schools 2009",
         "grades": [
             {
+                "id": "builtin-6-0",
                 "namedGrade": "A",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-6-1",
                 "namedGrade": "B",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-6-2",
                 "namedGrade": "C",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-6-3",
                 "namedGrade": "D",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-6-4",
                 "namedGrade": "F",
                 "percentage": 0.5
             }
         ]
     },
     {
+        "id": "builtin-7",
         "country": "USA",
         "gradeScaleName": "Letter Grades - Collegues (non universal)",
         "grades": [
             {
+                "id": "builtin-7-0",
                 "namedGrade": "A+",
                 "percentage": 0.97
             },
             {
+                "id": "builtin-7-1",
                 "namedGrade": "A",
                 "percentage": 0.93
             },
             {
+                "id": "builtin-7-2",
                 "namedGrade": "A-",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-7-3",
                 "namedGrade": "B+",
                 "percentage": 0.87
             },
             {
+                "id": "builtin-7-4",
                 "namedGrade": "B",
                 "percentage": 0.83
             },
             {
+                "id": "builtin-7-5",
                 "namedGrade": "B-",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-7-6",
                 "namedGrade": "C+",
                 "percentage": 0.77
             },
             {
+                "id": "builtin-7-7",
                 "namedGrade": "C",
                 "percentage": 0.73
             },
             {
+                "id": "builtin-7-8",
                 "namedGrade": "C-",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-7-9",
                 "namedGrade": "D+",
                 "percentage": 0.67
             },
             {
+                "id": "builtin-7-10",
                 "namedGrade": "D",
                 "percentage": 0.63
             },
             {
+                "id": "builtin-7-11",
                 "namedGrade": "D-",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-7-12",
                 "namedGrade": "F",
                 "percentage": 0.01
             }
         ]
     },
     {
+        "id": "builtin-8",
         "country": "International",
         "gradeScaleName": "10 to 0",
         "grades": [
             {
+                "id": "builtin-8-0",
                 "namedGrade": "10",
                 "percentage": 1.0
             },
             {
+                "id": "builtin-8-1",
                 "namedGrade": "9",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-8-2",
                 "namedGrade": "8",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-8-3",
                 "namedGrade": "7",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-8-4",
                 "namedGrade": "6",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-8-5",
                 "namedGrade": "5",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-8-6",
                 "namedGrade": "4",
                 "percentage": 0.4
             },
             {
+                "id": "builtin-8-7",
                 "namedGrade": "3",
                 "percentage": 0.3
             },
             {
+                "id": "builtin-8-8",
                 "namedGrade": "2",
                 "percentage": 0.2
             },
             {
+                "id": "builtin-8-9",
                 "namedGrade": "1",
                 "percentage": 0.1
             },
             {
+                "id": "builtin-8-10",
                 "namedGrade": "0",
                 "percentage": 0.0
             }
         ]
     },
     {
+        "id": "builtin-9",
         "country": "Mexico",
         "gradeScaleName": "SEP",
         "grades": [
             {
+                "id": "builtin-9-0",
                 "namedGrade": "10 - IV (Sobresaliente)",
                 "percentage": 1.0
             },
             {
+                "id": "builtin-9-1",
                 "namedGrade": "9 - III (Satisfactorio)",
                 "percentage": 0.9
             },
             {
+                "id": "builtin-9-2",
                 "namedGrade": "8 - III (Satisfactorio)",
                 "percentage": 0.8
             },
             {
+                "id": "builtin-9-3",
                 "namedGrade": "7 - II (Básico)",
                 "percentage": 0.7
             },
             {
+                "id": "builtin-9-4",
                 "namedGrade": "6 - II (Básico)",
                 "percentage": 0.6
             },
             {
+                "id": "builtin-9-5",
                 "namedGrade": "5 - I (Insuficiente)",
                 "percentage": 0.5
             },
             {
+                "id": "builtin-9-6",
                 "namedGrade": "4 - I (Insuficiente)",
                 "percentage": 0.4
             },
             {
+                "id": "builtin-9-7",
                 "namedGrade": "3 - I (Insuficiente)",
                 "percentage": 0.3
             },
             {
+                "id": "builtin-9-8",
                 "namedGrade": "2 - I (Insuficiente)",
                 "percentage": 0.2
             },
             {
+                "id": "builtin-9-9",
                 "namedGrade": "1 - I (Insuficiente)",
                 "percentage": 0.1
             }

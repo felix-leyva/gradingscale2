@@ -1,29 +1,34 @@
 package de.felixlf.gradingscale2.entities.usecases
 
 import app.cash.turbine.test
-import arrow.core.Option
+import arrow.core.None
+import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
-import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GetAllGradeScalesUseCaseTest {
 
     private lateinit var fakeRepository: FakeGradeScaleRepository
     private lateinit var mockGenerator: MockGradeScalesGenerator
     private lateinit var useCase: GetAllGradeScalesUseCaseImpl
+    private val shipped get() = mockGenerator.gradeScales
 
     @BeforeTest
     fun setup() {
@@ -50,6 +55,7 @@ class GetAllGradeScalesUseCaseTest {
             ),
         )
         fakeRepository.addGradeScale(testGradeScale)
+        fakeRepository.builtInScalesCreated = true
 
         // When/Then
         useCase().test {
@@ -99,24 +105,16 @@ class GetAllGradeScalesUseCaseTest {
     }
 
     @Test
-    fun `concurrent collectors on empty repository seed exactly once without duplicate upserts`() = runTest {
+    fun `concurrent collectors on a new install create the scales exactly once`() = runTest {
         var generatorCalls = 0
-        var upsertCalls = 0
-        val delegate = FakeGradeScaleRepository()
-        val countingRepository = object : GradeScaleRepository by delegate {
-            override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String> {
-                upsertCalls++
-                return delegate.upsertGradeScale(gradeScale)
-            }
-        }
         val slowGenerator = object : GradeScaleGenerator {
             override suspend fun getGradeScales(): List<GradeScale> {
                 generatorCalls++
                 delay(20)
-                return mockGenerator.getGradeScales()
+                return shipped
             }
         }
-        val synchronizedUseCase = GetAllGradeScalesUseCaseImpl(countingRepository, slowGenerator)
+        val synchronizedUseCase = GetAllGradeScalesUseCaseImpl(fakeRepository, slowGenerator)
 
         val results = listOf(
             async { synchronizedUseCase().first() },
@@ -125,33 +123,86 @@ class GetAllGradeScalesUseCaseTest {
         ).awaitAll()
 
         assertEquals(1, generatorCalls)
-        assertEquals(mockGenerator.gradeScales.size, upsertCalls)
-        results.forEach { scales ->
-            assertEquals(mockGenerator.gradeScales.size, scales.size)
+        assertEquals(listOf(shipped), fakeRepository.createCalls)
+        results.forEach { assertEquals(shipped, it) }
+    }
+
+    @Test
+    fun `scales the teacher deleted do not come back`() = runTest {
+        fakeRepository.builtInScalesCreated = true
+        val unusedGenerator = object : GradeScaleGenerator {
+            override suspend fun getGradeScales() = fail("nothing may be generated")
         }
-    }
-
-    @Test
-    fun `a damaged scale is never seeded over while the missing default scales are`() = runTest {
-        val damagedId = mockGenerator.gradeScales[1].id
-        fakeRepository.damagedIds = setOf(damagedId)
-
-        val seeded = useCase().first()
-
-        assertEquals(mockGenerator.gradeScales.map { it.id } - damagedId, seeded.map { it.id })
-    }
-
-    @Test
-    fun `nothing is seeded when only damaged default scales are stored`() = runTest {
-        fakeRepository.damagedIds = mockGenerator.gradeScales.map { it.id }.toSet()
+        val useCase = GetAllGradeScalesUseCaseImpl(fakeRepository, unusedGenerator)
 
         assertTrue(useCase().first().isEmpty())
+
+        assertTrue(fakeRepository.createCalls.isEmpty())
+        assertEquals(1, fakeRepository.flagReadCount)
     }
 
     @Test
-    fun `nothing is seeded when the stored ids cannot be read`() = runTest {
+    fun `a new install with scales of the teacher gets the shipped ones too`() = runTest {
+        val own = shipped.first().copy(id = "own")
+        fakeRepository.addGradeScale(own)
+
+        assertEquals(listOf(own) + shipped, useCase().first())
+    }
+
+    @Test
+    fun `a stored id is left out, also of a damaged scale`() = runTest {
+        val damagedId = shipped[1].id
+        fakeRepository.damagedIds = setOf("other", damagedId)
+
+        assertEquals(shipped.map { it.id } - damagedId, useCase().first().map { it.id })
+        assertTrue(fakeRepository.builtInScalesCreated)
+    }
+
+    @Test
+    fun `a flag that can be read at the third attempt still creates the scales`() = runTest {
+        fakeRepository.flagReads += listOf(None, None, Some(false))
+
+        assertEquals(shipped, useCase().first())
+
+        assertEquals(3, fakeRepository.flagReadCount)
+        assertEquals(400, currentTime)
+    }
+
+    @Test
+    fun `a flag that cannot be read writes nothing, still shows the list, and is read again by the next collection`() = runTest {
+        fakeRepository.flagReads += List(3) { None }
+        val own = shipped.first().copy(id = "own")
+        fakeRepository.addGradeScale(own)
+
+        assertEquals(listOf(own), useCase().first())
+        assertEquals(3, fakeRepository.flagReadCount)
+        assertEquals(400, currentTime)
+        assertTrue(fakeRepository.createCalls.isEmpty())
+
+        assertEquals(listOf(own) + shipped, useCase().first())
+    }
+
+    @Test
+    fun `stored ids that cannot be read write nothing and are tried again`() = runTest {
         fakeRepository.storedIdsReadFails = true
 
         assertTrue(useCase().first().isEmpty())
+        assertTrue(fakeRepository.createCalls.isEmpty())
+        assertEquals(3, fakeRepository.flagReadCount)
+
+        fakeRepository.storedIdsReadFails = false
+        assertEquals(shipped, useCase().first())
+    }
+
+    @Test
+    fun `a failed creation is repeated by the next collection, not at once`() = runTest {
+        fakeRepository.createFails = true
+
+        assertTrue(useCase().first().isEmpty())
+        assertEquals(1, fakeRepository.createCalls.size)
+
+        fakeRepository.createFails = false
+        assertEquals(shipped, useCase().first())
+        assertEquals(2, fakeRepository.createCalls.size)
     }
 }

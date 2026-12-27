@@ -26,18 +26,17 @@ class ClassesMigrationSqlTest {
 
     private val classesTables = listOf(
         "rubric", "criterion", "custom_level", "descriptor", "evaluation", "evaluation_student", "criterion_grade",
-        "school_class", "student", "class_student",
+        "school_class", "student", "class_student", "grade_scale", "grade", "weighted_grade", "built_in_scales_created",
     )
 
     @Test
     fun sql_migration_canonical_fixture() = runBlocking {
-        SqlClassesDaosFactory.inMemoryDriver(foreignKeys = true).use { driver ->
+        OldDatabase.create(version = 4).use { driver ->
             createLegacyDatabase(driver)
-            driver.execute(null, "PRAGMA user_version = 4", 0).await()
 
             DatabaseSchemaInitializer(driver).initSchema()
 
-            assertEquals(5L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(7L, driver.queryLong("PRAGMA user_version"))
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
             assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
@@ -45,11 +44,11 @@ class ClassesMigrationSqlTest {
 
     @Test
     fun sql_migration_with_foreign_keys_off() = runBlocking {
-        SqlClassesDaosFactory.inMemoryDriver(foreignKeys = false).use { driver ->
+        OldDatabase.create(version = 4, foreignKeys = false).use { driver ->
             createLegacyDatabase(driver)
             assertEquals(0L, driver.queryLong("PRAGMA foreign_keys"))
 
-            Database(driver).transaction { Database.Schema.migrate(driver, 4, 5).await() }
+            Database(driver).transaction { Database.Schema.migrate(driver, 4, 7).await() }
 
             driver.execute(null, "PRAGMA foreign_keys = ON", 0).await()
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
@@ -60,9 +59,8 @@ class ClassesMigrationSqlTest {
     /** Migrated student ids contain `/`, which the server does not allow in a key. */
     @Test
     fun migrated_ids_become_server_keys_and_back() = runBlocking {
-        SqlClassesDaosFactory.inMemoryDriver().use { driver ->
+        OldDatabase.create(version = 4).use { driver ->
             createLegacyDatabase(driver)
-            driver.execute(null, "PRAGMA user_version = 4", 0).await()
             DatabaseSchemaInitializer(driver).initSchema()
             val daos = SqlClassesDaosFactory.create(driver, initializeSchema = false)
             val students = daos.studentDao.getAllStudents().first()
@@ -98,8 +96,8 @@ class ClassesMigrationSqlTest {
 
     @Test
     fun sql_migrated_schema_equals_fresh_schema() = runBlocking {
-        SqlClassesDaosFactory.inMemoryDriver().use { migrated ->
-            Database.Schema.migrate(migrated, 3, 5).await()
+        OldDatabase.create(version = 4).use { migrated ->
+            Database.Schema.migrate(migrated, 4, 7).await()
             SqlClassesDaosFactory.inMemoryDriver().use { fresh ->
                 Database.Schema.create(fresh).await()
                 classesTables.forEach { table ->
@@ -113,23 +111,19 @@ class ClassesMigrationSqlTest {
 
     @Test
     fun sql_migration_empty_database() = runBlocking {
-        SqlClassesDaosFactory.inMemoryDriver().use { driver ->
-            Database.Schema.migrate(driver, 3, 4).await()
-            driver.execute(null, "PRAGMA user_version = 4", 0).await()
-
+        OldDatabase.create(version = 4).use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
 
             val daos = SqlClassesDaosFactory.create(driver, initializeSchema = false)
             assertTrue(daos.classDao.getAllClasses().first().isEmpty())
             assertTrue(daos.studentDao.getAllStudents().first().isEmpty())
             assertTrue(daos.evaluationDao.getAllEvaluations().first().isEmpty())
-            assertEquals(5L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(7L, driver.queryLong("PRAGMA user_version"))
         }
     }
 
     /** Version-4 tables come from the real 3.sqm; the rows are the fixture in its old (per-evaluation) shape. */
     private suspend fun createLegacyDatabase(driver: JdbcSqliteDriver) {
-        Database.Schema.migrate(driver, 3, 4).await()
         driver.execute(
             null,
             "INSERT INTO rubric (id, name, grade_scale_id, level_mode_type) VALUES ('r1', 'Oral', 'de', 'ONE_PER_GRADE')",
