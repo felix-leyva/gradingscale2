@@ -14,7 +14,9 @@ import kotlinx.serialization.json.longOrNull
 internal class FakeSharedRules(private val tree: FakeSharedTree) {
     fun allows(body: JsonObject, claims: TokenClaims, now: Long): Boolean {
         val published = body.entries.firstOrNull { it.key.startsWith("items/") && it.value != JsonNull }
-        return if (published == null) {
+        return if (published == null && body.keys.all { it.startsWith("reports/") }) {
+            body.keys.all { allowsReport(it, claims.uid) }
+        } else if (published == null) {
             body.keys.all { allowsDelete(it, body, claims.uid) }
         } else {
             allowsPublish(published.key.removePrefix("items/"), body, claims, now)
@@ -35,6 +37,14 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
             !(needsReview && (listed != false || body.keys.any { it.startsWith("index/") })) &&
             (lastPublish == null || lastPublish < now - RATE_LIMIT_MILLIS) &&
             (owner == JsonNull || owner == JsonPrimitive(uid))
+    }
+
+    /** One report per user and version of an item. */
+    private fun allowsReport(path: String, uid: String): Boolean {
+        val (_, id, reporter) = path.split('/')
+        val createdAt = (tree["shared/v1/items/$id/createdAt"] as? JsonPrimitive)?.longOrNull ?: return false
+        val reportedAt = (tree["shared/v1/$path/at"] as? JsonPrimitive)?.longOrNull
+        return reporter == uid && (reportedAt == null || reportedAt < createdAt)
     }
 
     private fun allowsDelete(path: String, body: JsonObject, uid: String): Boolean {

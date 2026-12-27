@@ -3,7 +3,10 @@ package de.felixlf.gradingscale2.network.sharing
 import arrow.core.Either
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.sharing.NewShare
+import de.felixlf.gradingscale2.entities.sharing.OwnShare
 import de.felixlf.gradingscale2.entities.sharing.PublishedShare
+import de.felixlf.gradingscale2.entities.sharing.ReportReason
+import de.felixlf.gradingscale2.entities.sharing.ReportReceipt
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
@@ -22,4 +25,8 @@ internal object UnconfiguredSharedCatalog : SharedCatalog {
         SharingError.Disabled.left()
 
     override suspend fun item(id: ShareId): Either<SharingError, SharedItem> = SharingError.Disabled.left()
+
+    override suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>> = SharingError.Disabled.left()
+
+    override suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt> = SharingError.Disabled.left()
 }
