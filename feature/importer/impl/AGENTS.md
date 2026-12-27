@@ -11,6 +11,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
+- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has no link yet: #135 adds it before a release with sharing.
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
 - `isImporting` blocks a double submit, `isOpening` a second tap on a row while one scale is being fetched. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.

@@ -36,6 +36,7 @@
     <string name="add_grade">Add Grade</string>
     <string name="default_grade_name">new grade</string>
     <string name="import_filter_by_country">Filter by country</string>
+    <string name="import_privacy_policy">Privacy policy</string>
     <string name="import_country_and_scale_name">Country and grade scale name</string>
     <string name="import_grade_get_remote_grades_error">An error occurred while trying to load the selected grade scale</string>
     <string name="import_grade_open_import_dialog_error">An error occurred while trying to load the selected grade scale</string>
