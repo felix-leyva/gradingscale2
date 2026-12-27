@@ -42,7 +42,8 @@ internal class ImportedCopies(
 
     fun onOpenCopy(part: ImportPart, itemId: String) = when (part) {
         ImportPart.GradeScales -> show(part, itemId)
-        ImportPart.Rubrics -> appNavController.openCopy(itemId)
+        // A tap on another tab in the same frame wins, as it does for a grade scale.
+        ImportPart.Rubrics -> appNavController.whileOnTop(Destinations.GradeImporter) { openCopy(itemId) }
     }
 
     fun onScaleShown() {
