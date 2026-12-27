@@ -250,35 +250,35 @@ class ParkingTest {
         orphans.forEach { assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(it.key)], "${it.key}") }
     }
 
-    /** No foreign key sees that, so the writer says no. */
+    /** No foreign key sees that, so the writer says no. The rubric was changed here, so nobody can say that the criterion is gone. */
     @Test
     fun a_grade_for_a_criterion_the_rubric_does_not_have_waits() = syncedTest {
         val grade = SyncItem.CriterionGrade("e1", ADA, "d1", "l1")
+        edit(renamedHere)
         account.put(grade, rev = 1)
         assertPull()
         assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(grade.key)])
     }
 
     @Test
-    fun a_child_of_a_deleted_parent_waits_and_arrives_when_the_parent_is_revived() = syncedTest {
-        val member = SyncItem.ClassMember("k1", ADA, position = 8)
+    fun a_child_of_a_deleted_parent_waits_until_the_parent_is_revived_on_a_later_page() = syncedTest {
+        val member = SyncItem.ClassMember("k0", ADA, position = 8)
         account.delete(ada.key, rev = 4)
         assertPull()
+        leaveOverlap()
         account.put(member, rev = 4)
-        assertPull()
-        assertEquals(waits(ParkReason.MISSING_PARENT, 4), snapshot()[parked(member.key)])
-        assertEquals(alive(SyncRowSamples.member, 3), snapshot()[known(member.key)], "the old rev, so that it is not skipped")
-
+        account.put(eve, rev = 1)
         account.put(ada, rev = 5)
-        assertPull()
+        assertEquals(waits(ParkReason.MISSING_PARENT, 4), pullInPages()[parked(member.key)])
         assertTrue(stored(member))
         assertEquals(alive(member, 4), snapshot()[known(member.key)])
         assertFalse(parked(member.key) in snapshot())
+        assertFalse(entry(member.key) in snapshot())
     }
 
     @Test
     fun a_child_arrives_when_its_revived_parent_was_parked_itself() = syncedTest {
-        val member = SyncItem.ClassMember("k1", ADA, position = 8)
+        val member = SyncItem.ClassMember("k0", ADA, position = 8)
         account.delete(ada.key, rev = 4)
         assertPull()
         account.batch {
@@ -539,6 +539,8 @@ class ParkingTest {
         assertPull()
         assertEquals(dead(4, base = club), snapshot()[known(club.key)])
         assertEquals(waits(ParkReason.NEWER_SCHEMA, 4), snapshot()[parked(club.key)])
+        val member = key(SyncCollectionType.ClassMembers, "k0", "ben")
+        assertEquals(mapOf(entry(member) to PENDING), changesOf { assertPull(isNews = false) }, "its only member goes one pull later")
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
 
         val again = version(club, 1) as SyncItem.SchoolClass

@@ -171,7 +171,7 @@ class TwoDevicesTest {
 
     /**
      * The laptop splits a criterion, the phone grades it offline. The grades are on the phone's list only, in no result and
-     * not on the server. The other order, in which the grades are sent first, needs the rule for waiting rows (#113, PR 4).
+     * not on the server. The other order: [grades_sent_just_before_the_split_arrives_are_listed].
      */
     @Test
     fun a_criterion_split_while_graded_sets_the_grades_aside() = listOf(false, true).forEach { isRubricEdited ->
@@ -342,4 +342,129 @@ class TwoDevicesTest {
         onTablet = { it.delete(SyncRowSamples.scale.key) },
         check = { assertEquals(scaleLevels, it.levelsOf("r2")) },
     )
+
+    /** A child of the deleted pupil that the tablet did not know. */
+    @Test
+    fun both_devices_delete_the_same_orphan() {
+        val member = SyncItem.ClassMember("k0", ADA, position = 5)
+        bothRepair(
+            prepare = { it.edit(member) },
+            onTablet = { it.delete(key(SyncCollectionType.Students, ADA)) },
+            check = {
+                assertFalse(PullTestDevice.row(member.key) in it.snapshot())
+                val sent = it.world.server.read("users/${it.world.uid}/rows/${ServerAccount.encoded(member.key)}")
+                assertTrue("deletedAt" in checkNotNull(sent).toString())
+            },
+        )
+    }
+
+    /**
+     * The tablet adds Ada and an evaluation, the laptop deletes the class, and the phone has pulled both. The phone finds the
+     * membership as an orphan; it must not take Ada out of the class that the tablet brings back. [isPhoneLate]: only its
+     * second pull, which marks the orphan, comes before the class is back; its push comes after.
+     */
+    @Test
+    fun a_third_device_takes_no_member_out_of_a_class_that_comes_back() = listOf(false, true).forEach { isPhoneLate ->
+        twoDevices { phone, laptop ->
+            SyncWorld.open(phone.world.server, deviceId = "tablet").use { world ->
+                val tablet = PullTestDevice(world, phone.account)
+                assertTrue(tablet.pull().isRight())
+                val member = SyncItem.ClassMember("k0", ADA, position = 5)
+                tablet.edit(member)
+                tablet.sync()
+                phone.sync()
+                laptop.delete(club)
+                assertEquals(PushResult.Done, laptop.world.worker().push())
+                tablet.edit(exam, examRoster)
+
+                assertTrue(phone.pull().isRight())
+                assertEquals(emptyList(), phone.world.inStore { changes.pending() })
+                if (isPhoneLate) {
+                    assertTrue(phone.pull().isRight())
+                    assertEquals(listOf(member.key), phone.world.inStore { changes.pending() })
+                }
+                tablet.sync()
+
+                repeat(2) { listOf(phone, laptop, tablet).forEach { it.sync() } }
+                listOf(phone, laptop, tablet).forEach { device ->
+                    assertTrue(PullTestDevice.row(member.key) in device.snapshot(), "${device.world.deviceId} $isPhoneLate")
+                    assertEquals(emptyList(), device.world.driver.rows("SELECT * FROM syncable"))
+                }
+                assertEquals(tablet.content(), phone.content())
+            }
+        }
+    }
+
+    /** The laptop has sent the deletion before the phone's evaluation and member arrive. */
+    @Test
+    fun a_member_added_with_the_evaluation_of_a_deleted_class_stays_a_member() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            phone.edit(SyncItem.ClassMember("k0", ADA, position = 5), exam, examRoster, examRoster.copy(studentId = ADA, position = 1))
+            laptop.delete(club)
+        },
+        check = { device ->
+            listOf(ADA, "ben").forEach {
+                assertTrue(PullTestDevice.row(key(SyncCollectionType.ClassMembers, "k0", it)) in device.snapshot(), it)
+            }
+        },
+    )
+
+    // Grades and the criteria they need
+
+    private val halves = persistentListOf(Criterion("c2a", "Words", 0.5), Criterion("c2b", "Grammar", 0.5))
+
+    private suspend fun PullTestDevice.splitStyle() = editEssay {
+        copy(
+            criteria = persistentListOf(criteria.first(), criteria.last().copy(subCriteria = halves)),
+            descriptors = persistentListOf(descriptors.first()),
+        )
+    }
+
+    /** The phone's rubric fails, so the laptop must not see the grades on its new criteria: it would delete them for both. */
+    @Test
+    fun grades_on_a_new_criterion_survive_a_rubric_that_arrives_late() = twoDevices { phone, laptop ->
+        val words = SyncItem.CriterionGrade("e1", ADA, "c2a", "l1")
+        val facts = SyncItem.CriterionGrade("e1", ADA, "c1a", "l2")
+        phone.world.server.refusesRow = { rowKey, _ -> rowKey == "rubrics~r1" }
+        phone.splitStyle()
+        phone.edit(words, facts)
+        phone.world.worker().push()
+        repeat(2) {
+            laptop.sync()
+            assertTrue(phone.pull().isRight())
+        }
+        assertEquals(ContentHash.of(facts), laptop.snapshot()[PullTestDevice.row(facts.key)], "its criterion is on both")
+        assertEquals(PullTestDevice.PENDING, phone.snapshot()[PullTestDevice.entry(words.key)])
+
+        phone.world.server.refusesRow = { _, _ -> false }
+        phone.world.inStore { changes.mark(SyncRowSamples.rubric.key) }
+        phone.sync()
+        laptop.sync()
+        listOf(phone, laptop).forEach { device ->
+            assertEquals(ContentHash.of(words), device.snapshot()[PullTestDevice.row(words.key)])
+            assertEquals(emptyList(), device.world.driver.rows("SELECT * FROM syncable"))
+        }
+    }
+
+    /** The grades are on the server before the laptop, which has split their criterion, knows them. Each is listed on one device. */
+    @Test
+    fun grades_sent_just_before_the_split_arrives_are_listed() = twoDevices { phone, laptop ->
+        val edited = SyncItem.CriterionGrade("e1", ADA, "c2", "l1")
+        val added = SyncItem.CriterionGrade("e1", "ben", "c2", "l1", exactPercent = 0.8)
+        laptop.splitStyle()
+        phone.edit(edited, added)
+        phone.sync()
+        repeat(2) {
+            laptop.sync()
+            phone.sync()
+        }
+        // The laptop deleted Ada's older grade itself, so only it can list the newer one. The phone lists what only the phone knew.
+        listOf(laptop to edited, phone to added).forEach { (device, grade) ->
+            val listed = device.world.inStore { setAsideGrades.all() }.single()
+            assertEquals(grade, listed.grade)
+            assertEquals("Style", listed.criterionName)
+        }
+        val rowKeys = listOf(edited.key, added.key).map { PullTestDevice.row(it) }
+        listOf(phone, laptop).forEach { device -> assertTrue(rowKeys.none { it in device.snapshot() }) }
+    }
 }

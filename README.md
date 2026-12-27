@@ -361,7 +361,7 @@ GradingScale2/
 - **[Koin](https://insert-koin.io/)** (4.2.2) & **Koin Compiler Plugin** (1.2.3) - Compile-time verified multiplatform DI
 
 ### Platform Integration & Observability
-- **[Firebase](https://firebase.google.com/)** - Authentication & Analytics
+- **[Firebase](https://firebase.google.com/)** - Authentication & Realtime Database
   - Android/iOS: GitLive Firebase SDK (2.7.0)
   - Desktop: Firebase Auth REST API, no SDK
   - Web: Firebase JS interop

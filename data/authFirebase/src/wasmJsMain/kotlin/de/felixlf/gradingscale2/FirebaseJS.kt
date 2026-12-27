@@ -26,16 +26,11 @@ external interface FirebaseUser : JsAny {
     fun getIdToken(forceRefresh: Boolean = definedExternally): JsPromise<JsString>
 }
 
-external interface FirebaseAnalytics : JsAny {
-    fun logEvent(eventName: String, eventParams: JsAny? = definedExternally)
-}
-
 // Package-level functions required for js() usage in Kotlin/WASM
 fun getFirebaseApp(): FirebaseApp? = js(
     "(typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0) ? firebase.apps[0] : null",
 )
 fun getFirebaseAuth(): FirebaseAuth? = js("(typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth() : null")
-fun getFirebaseAnalytics(): FirebaseAnalytics? = js("(typeof firebase !== 'undefined' && firebase.analytics) ? firebase.analytics() : null")
 fun isFirebaseInitialized(): Boolean = js("!!(typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0)")
 
 // Helper functions to create and manipulate JavaScript objects

@@ -28,3 +28,79 @@ SELECT COALESCE(MAX(position), -1) + 1 FROM class_student WHERE class_id = ?;
 
 countGradesOnRosterRow:
 SELECT COUNT(*) FROM criterion_grade WHERE evaluation_id = ? AND student_id = ?;
+
+selectMembersOfClass:
+SELECT class_id, student_id FROM class_student WHERE class_id = ? ORDER BY position ASC, student_id ASC;
+
+selectNextRosterPosition:
+SELECT COALESCE(MAX(position), -1) + 1 FROM evaluation_student WHERE evaluation_id = ?;
+
+-- What the server has alive, although no table here has it and nobody is going to say so. "Stored" is the row alone, damaged
+-- or not. Rows that name their parents in the key count only if one of these is gone too: never delete on doubt.
+selectChildrenOnlyOnServer:
+SELECT sync_row.collection, sync_row.k1, sync_row.k2, sync_row.k3
+FROM sync_row
+WHERE sync_row.deleted = 0
+  AND (
+      (sync_row.collection = 'grades' AND NOT EXISTS (SELECT 1 FROM grade WHERE grade.uuid = sync_row.k1))
+      OR (sync_row.collection = 'evaluations' AND NOT EXISTS (SELECT 1 FROM evaluation WHERE evaluation.id = sync_row.k1))
+      OR (
+          sync_row.collection = 'classMembers'
+          AND NOT EXISTS (
+              SELECT 1 FROM class_student
+              WHERE class_student.class_id = sync_row.k1 AND class_student.student_id = sync_row.k2
+          )
+          AND (
+              NOT EXISTS (SELECT 1 FROM school_class WHERE school_class.id = sync_row.k1)
+              OR NOT EXISTS (SELECT 1 FROM student WHERE student.id = sync_row.k2)
+          )
+      )
+      OR (
+          sync_row.collection = 'rosterRows'
+          AND NOT EXISTS (
+              SELECT 1 FROM evaluation_student
+              WHERE evaluation_student.evaluation_id = sync_row.k1 AND evaluation_student.student_id = sync_row.k2
+          )
+          AND (
+              NOT EXISTS (SELECT 1 FROM evaluation WHERE evaluation.id = sync_row.k1)
+              OR NOT EXISTS (SELECT 1 FROM student WHERE student.id = sync_row.k2)
+          )
+      )
+      OR (
+          sync_row.collection = 'criterionGrades'
+          AND NOT EXISTS (
+              SELECT 1 FROM criterion_grade
+              WHERE criterion_grade.evaluation_id = sync_row.k1 AND criterion_grade.student_id = sync_row.k2
+                AND criterion_grade.criterion_id = sync_row.k3
+          )
+          AND (
+              NOT EXISTS (SELECT 1 FROM evaluation WHERE evaluation.id = sync_row.k1)
+              OR NOT EXISTS (SELECT 1 FROM student WHERE student.id = sync_row.k2)
+          )
+      )
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM syncable
+      WHERE syncable.collection = sync_row.collection
+        AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2 AND syncable.k3 = sync_row.k3
+        AND syncable.status IN ('PENDING', 'FAILED')
+  )
+ORDER BY sync_row.collection, sync_row.k1, sync_row.k2, sync_row.k3;
+
+selectRootsOnlyOnServer:
+SELECT sync_row.collection, sync_row.k1, sync_row.k2, sync_row.k3
+FROM sync_row
+WHERE sync_row.deleted = 0
+  AND (
+      (sync_row.collection = 'gradeScales' AND NOT EXISTS (SELECT 1 FROM grade_scale WHERE grade_scale.id = sync_row.k1))
+      OR (sync_row.collection = 'rubrics' AND NOT EXISTS (SELECT 1 FROM rubric WHERE rubric.id = sync_row.k1))
+      OR (sync_row.collection = 'classes' AND NOT EXISTS (SELECT 1 FROM school_class WHERE school_class.id = sync_row.k1))
+      OR (sync_row.collection = 'students' AND NOT EXISTS (SELECT 1 FROM student WHERE student.id = sync_row.k1))
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM syncable
+      WHERE syncable.collection = sync_row.collection
+        AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2 AND syncable.k3 = sync_row.k3
+        AND syncable.status IN ('PENDING', 'FAILED')
+  )
+ORDER BY sync_row.collection, sync_row.k1;

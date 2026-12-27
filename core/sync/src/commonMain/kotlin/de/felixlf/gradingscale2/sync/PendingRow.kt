@@ -7,7 +7,7 @@ internal sealed interface PendingRow {
 
     class Tombstone(val row: BatchRow) : PendingRow
 
-    /** Its parent, or the server's version of the row itself, has to be settled first. It stays pending. */
+    /** Its parent, its criterion or the server's version of the row itself has to be settled first. It stays pending. */
     data object Waits : PendingRow
 
     /** Nothing to send, or it can never be sent: it has left the pending ones. */

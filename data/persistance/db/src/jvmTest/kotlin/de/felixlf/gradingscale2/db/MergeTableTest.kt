@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedAndDeletedBy
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedBy
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.emptyTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
@@ -77,7 +78,12 @@ class MergeTableTest {
         ),
     )
 
-    private fun rowsGone(key: RowKey): Map<String, String> = (childrenOf[key].orEmpty() + key).associate { row(it) to GONE }
+    /** The server gets tombstones for the children. Those of a class wait for the next pull ([ServerOrphansTest]). */
+    private fun rowsGone(key: RowKey): Map<String, String> {
+        val children = childrenOf[key].orEmpty()
+        val marked = children.filter { it.collection != SyncCollectionType.ClassMembers || key.collection != SyncCollectionType.Classes }
+        return (children + key).associate { row(it) to GONE } + marked.associate { entry(it) to PENDING }
+    }
 
     /** A class keeps what this device knew of its content, because it may have to come back. */
     private fun knownDeleted(item: SyncItem, rev: Long) = known(item.key) to dead(rev, base = item.takeIf { it is SyncItem.SchoolClass })
@@ -269,14 +275,14 @@ class MergeTableTest {
             account.delete(ada.key, rev = 4)
             assertPull()
         }
-        val expected = rowsGone(ada.key) - row(deletedHere) + knownDeleted(ada, 4) + mapOf(
-            entry(pending.key) to discardedBy(ada.key),
-            entry(failed) to discardedBy(ada.key),
-            entry(onlyMarked) to GONE,
+        val unchanged = setOf(row(deletedHere), entry(deletedHere), entry(onlyMarked))
+        val expected = rowsGone(ada.key) - unchanged + knownDeleted(ada, 4) + mapOf(
+            entry(pending.key) to discardedAndDeletedBy(ada.key),
+            entry(failed) to discardedAndDeletedBy(ada.key),
             cursor to "${account.now}",
         )
         assertChanged(expected, changed, "the deleted member keeps its entry, and Ben's grade is not touched")
-        assertEquals(PENDING, snapshot()[entry(deletedHere)])
+        listOf(deletedHere, onlyMarked).forEach { assertEquals(PENDING, snapshot()[entry(it)]) }
         assertEquals(PENDING, snapshot()[entry(ofBen.key)])
     }
 
@@ -407,7 +413,7 @@ class MergeTableTest {
         }
         val expected = rowsGone(exam.key) + knownDeleted(exam, 4) + mapOf(
             entry(exam.key) to discardedBy(exam.key),
-            entry(SyncRowSamples.criterionGrade.key) to discardedBy(exam.key),
+            entry(SyncRowSamples.criterionGrade.key) to discardedAndDeletedBy(exam.key),
             cursor to "${account.now}",
         )
         assertChanged(expected, changed)

@@ -64,6 +64,10 @@ class PullChangesTest {
         assertEquals(false.right(), pull(transport = transport))
         assertEquals(1, transport.pulls.size)
         assertEquals(1L, epoch())
+
+        val nextTransport = PullTransport(world.transport)
+        assertEquals(false.right(), pull(transport = nextTransport))
+        assertEquals(1, nextTransport.metaRequests, "nothing can be missing")
     }
 
     /** It moves behind the time at which the pull began. With an upper limit it would be in no page and look deleted. */
@@ -176,6 +180,34 @@ class PullChangesTest {
                     assertEquals(1L, epoch(), "the old epoch stays, so that others notice too")
                 }
             }
+        }
+    }
+
+    /** The row that set the cursor comes with every pull. So one page without any row is no sign of rest. */
+    @Test
+    fun an_empty_answer_after_a_first_pull_is_checked_before_a_waiting_deletion_runs() {
+        val ada = SyncRowSamples.student.key
+        fun PullTestDevice.deleteData() = account.server.write("users/${world.uid}/rows", JsonNull)
+        syncedTest {
+            leaveOverlap()
+            account.delete(ada, rev = 4)
+            fillLastPage()
+            pullFirstPageOnly()
+            val before = snapshot()
+            assertEquals(waits(ParkReason.IN_USE, 4), before[parked(ada)])
+            val transport = PullTransport(world.transport)
+            transport.onMetaAsked = {
+                if (it == 1) deleteData()
+                if (it == 2) account.setEpoch(null)
+            }
+            assertEquals(PullProblem.EpochChanged.left(), pull(transport = transport))
+            assertEquals(before, snapshot())
+        }
+        syncedTest {
+            deleteData()
+            val transport = PullTransport(world.transport)
+            assertEquals(false.right(), pull(transport = transport))
+            assertEquals(2, transport.metaRequests, "asked, and the epoch is the same")
         }
     }
 

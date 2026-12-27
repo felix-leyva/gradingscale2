@@ -14,9 +14,6 @@ const firebaseConfig = {
 // Initialize Firebase
 firebase.initializeApp(firebaseConfig);
 
-// Initialize Analytics
-firebase.analytics();
-
 // Sign in anonymously
 firebase.auth().signInAnonymously()
     .then(() => {

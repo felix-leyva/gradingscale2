@@ -132,15 +132,15 @@ class LostGradesTest {
         assertEquals(listOf(0.09), setAsideGrades().map { it.percent })
     }
 
-    /** That version waits for a decision of its own, and this device must not delete it. */
+    /** The list has what the teacher gave last, on whatever device. */
     @Test
-    fun a_clean_grade_with_a_newer_version_on_the_server_is_not_set_aside() = listOf(false, true).forEach { hasIdleEntry ->
+    fun a_clean_grade_with_a_newer_version_on_the_server_is_set_aside_with_that_version() = listOf(false, true).forEach { hasIdleEntry ->
         syncedTest {
             if (hasIdleEntry) mark(lost.key)
             val changed = pullOf(withoutStyle, version(lost, 5))
-            val entry = if (hasIdleEntry) mapOf(entry(lost.key) to GONE) else emptyMap()
-            val waiting = mapOf(row(lost.key) to GONE, parked(lost.key) to waits(ParkReason.MISSING_PARENT, 4))
-            assertEquals(taken(withoutStyle) + entry + waiting, changed)
+            val ofAda = wasSetAside(lost.key, entry = PENDING.takeIf { !hasIdleEntry })
+            assertEquals(taken(withoutStyle) + ofAda + (known(lost.key) to UNKNOWN_CONTENT), changed)
+            assertSetAside(listOf(version(lost, 5), "r1", "Essay", "Exam", "Ada", "Style", "Basic", 0.05))
             assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
         }
     }
@@ -156,14 +156,17 @@ class LostGradesTest {
         assertEquals(taken(withoutStyle) + (row(lost.key) to GONE) - "cursor", changed)
     }
 
-    /** Both graded the same empty cell. The list has the grade of this device; the server's one waits beside it. */
+    /** Both graded the same empty cell. The list has the grade of this device, and the server's one is deleted. */
     @Test
-    fun the_grade_of_this_device_and_the_one_of_the_server_can_both_exist() = syncedTest {
+    fun the_grade_of_this_device_wins_over_the_one_of_the_server() = syncedTest {
         edit(lostOfBen)
         val changed = pullOf(withoutStyle, version(lostOfBen, 5)) { delete(lost.key, rev = 4) }
-        val waiting = parked(lostOfBen.key) to waits(ParkReason.MISSING_PARENT, 4)
         val ofAda = mapOf(row(lost.key) to GONE, known(lost.key) to dead(4))
-        assertEquals(taken(withoutStyle) + ofAda + wasSetAside(lostOfBen.key, entry = GONE) + waiting, changed)
+        assertEquals(
+            taken(withoutStyle) + ofAda + wasSetAside(lostOfBen.key) + (known(lostOfBen.key) to UNKNOWN_CONTENT) - entry(lostOfBen.key),
+            changed,
+        )
+        assertEquals(PENDING, snapshot()[entry(lostOfBen.key)])
         assertEquals(listOf(lostOfBen), setAsideGrades().map { it.grade })
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
     }
@@ -217,10 +220,20 @@ class LostGradesTest {
         edit(lostOfBen)
         val changed = pullOf(withoutStyle)
         assertEquals(taken(withoutStyle) + wasSetAside(lost.key) + wasSetAside(lostOfBen.key, entry = GONE), changed)
+        // The names come from the server's version.
         assertSetAside(
-            listOf(lostOfBen, "r1", null, "Exam", "Ben", null, null, 0.55),
-            listOf(lost, "r1", null, "Exam", "Ada", null, null, null),
+            listOf(lostOfBen, "r1", "Essay", "Exam", "Ben", "Style", "Good", 0.55),
+            listOf(lost, "r1", "Essay", "Exam", "Ada", "Style", "Basic", 0.245),
         )
+    }
+
+    @Test
+    fun without_any_readable_rubric_a_grade_is_kept_without_names() = syncedTest {
+        world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
+        world.driver.sql("UPDATE sync_row SET body = NULL WHERE collection = 'rubrics'")
+        world.inStore { changes.drop(essay.key) }
+        pullOf(withoutStyle)
+        assertSetAside(listOf(lost, "r1", null, "Exam", "Ada", null, null, null))
     }
 
     @Test
@@ -256,8 +269,8 @@ class LostGradesTest {
                 pullOf(essay.with(onlyOrder)) { delete(owner, rev = 4) }
                 val after = snapshot()
                 assertFalse(row(owner) in after)
-                assertEquals(discardedBy(owner), after[entry(lostOfBen.key)])
-                assertFalse(entry(clean.key) in after, "like every clean child of a deleted row")
+                assertEquals(discardedBy(owner), after[entry(lostOfBen.key)], "the server never had it")
+                assertEquals(PENDING, after[entry(clean.key)], "like every clean child of a deleted row")
                 assertEquals(alive(clean, 3), after[known(clean.key)])
                 assertFalse(setAsideGrades().any { it.grade.key in setOf(clean.key, lostOfBen.key) })
             }
@@ -354,5 +367,155 @@ class LostGradesTest {
     fun the_teachers_own_removal_of_a_criterion_deletes_as_before() = syncedTest {
         val changed = changesOf { world.daos.rubricDao.upsertRubric(withoutStyle.rubric) }
         assertEquals(mapOf(stored(withoutStyle), row(lost.key) to GONE, entry(lost.key) to PENDING, entry(essay.key) to PENDING), changed)
+    }
+
+    // The tombstone comes before the rubric
+
+    /** The other device removed the criterion with its grade, but this one cannot take over the rubric yet. */
+    @Test
+    fun the_deletion_of_an_unsent_grade_waits_for_the_version_of_the_rubric_that_is_parked() {
+        val edited = version(lost, 9)
+        listOf<ServerAccount.() -> Unit>({ put(withoutStyle, rev = 4) }, { putUnreadable(essay.key, rev = 4) }).forEach { putRubric ->
+            syncedTest {
+                edit(edited)
+                world.driver.failOn = "UPDATE rubric"
+                account.batch {
+                    putRubric()
+                    delete(lost.key, rev = 4)
+                }
+                assertPull()
+                assertEquals(waits(ParkReason.IN_USE, 4), snapshot()[parked(lost.key)])
+                assertEquals(PENDING, snapshot()[entry(lost.key)])
+                assertEquals(1, reports.size, "of the rubric only: $reports")
+                val before = world.driver.dump()
+                assertPull(isNews = false)
+                assertEquals(before, world.driver.dump())
+
+                world.driver.failOn = null
+                account.put(withoutStyle, rev = 5)
+                assertPull()
+                assertEquals(listOf(edited), setAsideGrades().map { it.grade })
+                assertEquals(dead(4), snapshot()[known(lost.key)])
+                assertFalse(entry(lost.key) in snapshot())
+                assertEquals(emptyList(), world.inStore { parkedRows.all() })
+            }
+        }
+    }
+
+    @Test
+    fun it_ends_as_a_notice_if_the_rubric_still_has_the_criterion() = syncedTest {
+        edit(version(lost, 9))
+        account.batch {
+            putUnreadable(essay.key, rev = 4)
+            delete(lost.key, rev = 4)
+        }
+        assertPull()
+        account.put(essay, rev = 5)
+        assertPull()
+        assertEquals(discardedBy(lost.key), snapshot()[entry(lost.key)])
+        assertEquals(emptyList(), setAsideGrades())
+    }
+
+    /** A grade that the server has goes as always, and so does one whose pupil or evaluation goes, or whose rubric is only held. */
+    @Test
+    fun no_other_deletion_of_a_grade_waits_for_the_rubric() {
+        syncedTest {
+            account.batch {
+                putUnreadable(essay.key, rev = 4)
+                delete(lost.key, rev = 4)
+            }
+            assertPull()
+            assertFalse(row(lost.key) in snapshot())
+        }
+        listOf(SyncRowSamples.student.key, SyncRowSamples.evaluation.key).forEach { owner ->
+            syncedTest {
+                edit(version(lost, 9))
+                account.batch {
+                    putUnreadable(essay.key, rev = 4)
+                    delete(lost.key, rev = 4)
+                    delete(owner, rev = 4)
+                }
+                assertPull()
+                assertEquals(discardedBy(lost.key), snapshot()[entry(lost.key)])
+                assertFalse(parked(lost.key) in snapshot())
+            }
+        }
+        syncedTest {
+            edit(version(lost, 9))
+            account.put(version(essay, 1), rev = 4, schema = 2)
+            account.delete(lost.key, rev = 4)
+            assertPull()
+            assertEquals(discardedBy(lost.key), snapshot()[entry(lost.key)])
+        }
+    }
+
+    private fun ServerAccount.putUnreadable(key: RowKey, rev: Long) =
+        putRaw(ServerAccount.encoded(key)) { JsonObject(ServerAccount.envelope(rev, time = it)) }
+
+    // The criterion was removed here
+
+    /** The other device graded once more before it knew. The deletion stays, and the teacher can still see that grade. */
+    @Test
+    fun a_newer_version_of_a_grade_that_went_with_its_criterion_here_is_listed() = syncedTest {
+        edit(withoutStyle)
+        val changed = pullOf(version(lost, 8))
+        val expected = mapOf(
+            known(lost.key) to alive(version(lost, 8), 4),
+            setAside(lost.key) to SET_ASIDE,
+            "cursor" to "${account.now}",
+        )
+        assertEquals(expected, changed)
+        assertEquals(PENDING, snapshot()[entry(lost.key)])
+        assertSetAside(listOf(version(lost, 8), "r1", "Essay", "Exam", "Ada", "Style", "Basic", 0.08))
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+    }
+
+    /** Cleared by the teacher, or deleted with the pupil or the evaluation: that was meant for whatever grade there is. */
+    @Test
+    fun a_newer_version_of_a_grade_that_was_deleted_itself_is_not_listed() {
+        val deletions = listOf(lost.key, SyncRowSamples.student.key, SyncRowSamples.evaluation.key)
+        deletions.forEach { deleted ->
+            syncedTest {
+                if (deleted != lost.key) edit(withoutStyle)
+                delete(deleted)
+                pullOf(version(lost, 8))
+                assertEquals(emptyList(), setAsideGrades(), "$deleted")
+                assertEquals(PENDING, snapshot()[entry(lost.key)])
+                assertEquals(alive(version(lost, 8), 4), snapshot()[known(lost.key)], "taken over, not refused: $deleted")
+                assertFalse(parked(lost.key) in snapshot(), "$deleted")
+            }
+        }
+    }
+
+    /** The unsent grade of this device is listed first; the server's newer one of the same cell must not replace it. */
+    @Test
+    fun an_unsent_grade_of_this_device_stays_in_the_list_beside_a_newer_one_of_the_server() = syncedTest {
+        edit(version(lost, 9))
+        pullOf(withoutStyle, version(lost, 5))
+        assertEquals(listOf(0.09), setAsideGrades().map { it.percent })
+        assertEquals(PENDING, snapshot()[entry(lost.key)])
+        assertEquals(alive(version(lost, 5), 4), snapshot()[known(lost.key)])
+    }
+
+    /**
+     * Known limit: the merge keeps a criterion that was edited here, but the tombstones of the device that removed it still
+     * delete the grades on it. A clean one goes without a word, an unsent one with a notice.
+     */
+    @Test
+    fun a_criterion_that_a_merge_keeps_loses_the_grades_that_the_other_device_deleted() = syncedTest {
+        val heavier = essay.with(content.copy(weight = 0.1), style.copy(weight = 0.9))
+        edit(heavier, lostOfBen)
+        pullOf(withoutStyle) { delete(lost.key, rev = 4) }
+        val after = snapshot()
+        assertEquals(ContentHash.of(heavier), after[row(essay.key)])
+        assertFalse(row(lost.key) in after)
+        assertFalse(entry(lost.key) in after)
+        assertTrue(row(lostOfBen.key) in after, "nobody deleted this one")
+        assertEquals(emptyList(), setAsideGrades())
+    }
+
+    private companion object {
+        /** `sync_row` of a living row at `rev` 4 that this device is going to delete. */
+        const val UNKNOWN_CONTENT = "4 alive null null"
     }
 }

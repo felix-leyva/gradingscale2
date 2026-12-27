@@ -32,6 +32,7 @@ internal class ReadingTransaction(
     present: List<SyncItem> = emptyList(),
     private val damaged: Set<RowKey> = emptySet(),
     known: List<KnownRow> = emptyList(),
+    private val failedKeys: Set<RowKey> = emptySet(),
     private val heldKeys: Set<String> = emptySet(),
     private val heldTombstoneKeys: Set<String> = emptySet(),
 ) : SyncTransaction {
@@ -68,7 +69,11 @@ internal class ReadingTransaction(
 
         override suspend fun mark(key: RowKey) = error("not read")
 
-        override suspend fun unsent(key: RowKey) = error("not read")
+        override suspend fun unsent(key: RowKey): SyncableStatus? = when (key) {
+            in pending -> SyncableStatus.PENDING
+            in failedKeys -> SyncableStatus.FAILED
+            else -> null
+        }
 
         override suspend fun failed(error: String, collection: SyncCollectionType) = error("not read")
     }
