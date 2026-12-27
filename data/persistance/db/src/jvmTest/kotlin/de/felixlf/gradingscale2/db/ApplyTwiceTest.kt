@@ -95,7 +95,9 @@ class ApplyTwiceTest {
         assertEquals(PushResult.Done, world.worker().push())
         val waiting = SyncItem.Grade("g7a", "1", 0.9, scaleId = "g7", sortKey = 1)
         val childOfDead = SyncItem.Grade("g0z", "F", 0.1, scaleId = "g0", sortKey = 3)
+        val kim = SyncItem.Student("kim", "Kim", sortKey = 20)
         account.batch {
+            put(listOf(kim, SyncItem.ClassMember("k1", "kim", position = 5)), rev = 1)
             put(listOf(exam, SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false)), rev = 1)
             put(listOf(waiting, childOfDead, SyncItem.CriterionGrade("e1", "ben", "c9", "l1")), rev = 1)
             put(SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"), rev = 1)
@@ -111,6 +113,7 @@ class ApplyTwiceTest {
             SyncCollectionType.Grades,
         )
         assertEquals(repaired, marked)
+        assertTrue(key(SyncCollectionType.RosterRows, "e1", "kim") in world.inStore { changes.pending() })
         world.inStore { changes.settle(childOfDead.key, SyncableStatus.FAILED, "REFUSED") }
         val before = world.driver.dump()
         val lastEntry = world.driver.rows("SELECT * FROM sqlite_sequence")

@@ -4,9 +4,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
 /**
- * [PullChanges] for the account [uid]. [appVersion] decides when unreadable rows are tried again. Not to be run in the app
- * before #113 is complete: until then rows that belong together can stay apart after a pull, such as a roster
- * that does not fit its class.
+ * [PullChanges] for the account [uid]. [appVersion] decides when unreadable rows are tried again. Push after it: its repairs
+ * are changes of this device, and the others get them only from there.
  */
 fun pullChanges(
     uid: String,

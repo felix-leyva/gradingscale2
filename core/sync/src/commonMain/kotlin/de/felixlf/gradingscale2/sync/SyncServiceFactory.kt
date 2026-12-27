@@ -5,8 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * The one [SyncService] of the app. [scope] must live as long as the process, with a `SupervisorJob` and
- * `Dispatchers.Default`: in the scope of a screen, sync would end with the screen. Not to be started in the app before #113,
- * because it pulls.
+ * `Dispatchers.Default`: in the scope of a screen, sync would end with the screen.
  */
 fun syncService(parts: SyncParts, scope: CoroutineScope): SyncService = SyncServiceImpl(parts, scope) { permit ->
     val transport = parts.server.transport(permit.uid, permit.deviceId)

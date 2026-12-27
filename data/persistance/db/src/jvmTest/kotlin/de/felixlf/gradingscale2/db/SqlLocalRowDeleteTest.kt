@@ -39,6 +39,7 @@ class SqlLocalRowDeleteTest {
             rosterRow,
             key(SyncCollectionType.RosterRows, "e1", "ben"),
             key(SyncCollectionType.RosterRows, "e3", ADA),
+            key(SyncCollectionType.RosterRows, "e3", "ben"),
             key(SyncCollectionType.CriterionGrades, "e1", ADA, "c1a"),
             key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"),
             key(SyncCollectionType.CriterionGrades, "e1", "ben", "c1a"),
