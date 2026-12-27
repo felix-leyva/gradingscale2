@@ -4,6 +4,8 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
+import de.felixlf.gradingscale2.entities.sync.store.NewNotice
+import de.felixlf.gradingscale2.entities.sync.store.RowNames
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /**
@@ -11,6 +13,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * class stay with it; a pupil whose membership went before is known only from the rosters.
  */
 internal class ClassReturn(private val transaction: SyncTransaction) {
+    private val names = RowNames(transaction.localRows)
+
     /**
      * Call it in the savepoint of the class, after evaluations and pupils that are deleted in the same pull have gone. A pupil
      * who left the class does not come back to it, and one whose membership is parked waits for that row.
@@ -48,4 +52,19 @@ internal class ClassReturn(private val transaction: SyncTransaction) {
     suspend fun forgetDeletedMembers(classKey: RowKey) = transaction.changes.pending()
         .filter { it.collection == SyncCollectionType.ClassMembers && it.components.first() == classKey.components.first() }
         .forEach { transaction.changes.drop(it) }
+
+    /**
+     * Call it in the savepoint of the class, when its evaluations are stored: the first one of the list says why it is back.
+     * [deviceOf] an evaluation is the other device, whichever of the two had deleted the class.
+     */
+    suspend fun tell(classKey: RowKey, wasDeletedHere: Boolean, deviceOf: (evaluationKey: RowKey) -> String?) {
+        val evaluationKey = transaction.relations.evaluationsOf(classKey.components.first()).first()
+        val notice = NewNotice.ClassIsBack(
+            subject = classKey,
+            className = checkNotNull(names.nameOf(classKey)),
+            evaluationName = checkNotNull(names.nameOf(evaluationKey)),
+            wasDeletedHere = wasDeletedHere,
+        )
+        transaction.notices.put(notice, deviceOf(evaluationKey))
+    }
 }

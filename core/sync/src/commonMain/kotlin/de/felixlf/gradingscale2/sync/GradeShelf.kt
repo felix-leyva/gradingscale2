@@ -4,10 +4,11 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
+import de.felixlf.gradingscale2.entities.sync.store.NewNotice
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
-/** Sets grades aside with the names of now, for one page. */
+/** Sets grades aside with the names of now, for one page. The only place that does: a grade without a notice is on no list. */
 internal class GradeShelf(private val transaction: SyncTransaction) {
     /** May outlive a refusal: what was refused is tried again only by the next page, which has a shelf of its own. */
     private val putInThisPage = mutableSetOf<RowKey>()
@@ -15,13 +16,15 @@ internal class GradeShelf(private val transaction: SyncTransaction) {
 
     /**
      * Of one cell the first grade counts, which is that of this device: the server's version of it is looked at later. One of
-     * an earlier pull is replaced. Evaluations and pupils of [grades] have to be stored.
+     * an earlier pull is replaced. Evaluations and pupils of [grades] have to be stored. [deviceId] wrote the row that caused it.
      */
-    suspend fun put(rubricKey: RowKey, grades: List<SyncItem.CriterionGrade>) {
+    suspend fun put(rubricKey: RowKey, grades: List<SyncItem.CriterionGrade>, deviceId: String) {
         val newGrades = grades.filter { putInThisPage.add(it.key) }
         if (newGrades.isEmpty()) return
         rememberNames(rubricKey)
         newGrades.forEach { transaction.setAsideGrades.put(nameGrade(it, rubricKey, namesOfRubric.getValue(rubricKey))) }
+        // After the grades, and for each of them again: with a new id an OK or a deletion for the old list does nothing
+        transaction.notices.put(NewNotice.GradesSetAside(rubricKey), deviceId)
     }
 
     /** Call it before a rubric that loses criteria is written: another version of a grade on them can come later in the page. */

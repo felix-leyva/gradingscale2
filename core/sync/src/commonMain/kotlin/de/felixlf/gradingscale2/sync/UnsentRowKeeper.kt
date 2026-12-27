@@ -31,14 +31,14 @@ internal class UnsentRowKeeper(
     suspend fun keep(
         known: KnownRow?,
         local: RowChange.Upsert,
-        server: SyncItem,
+        server: RemoteContent.Upsert,
         serverHash: String,
     ): Either<ParkReason, Unit> = either {
         // Not merged if equal: a merge could drop a text whose level is long gone, and send what both devices agree on.
-        val result = if (local.hash == serverHash) local.item else merged(known, local.item, server)
+        val result = if (local.hash == serverHash) local.item else merged(known, local.item, server.item)
         val resultHash = ContentHash.of(result)
         val isNewContent = resultHash != local.hash
-        if (isNewContent) writer.write(result).bind()
+        if (isNewContent) writer.write(result, server.by).bind()
         when {
             resultHash == serverHash -> transaction.changes.drop(result.key)
             // Makes a `FAILED` entry `PENDING`, because the content is new.

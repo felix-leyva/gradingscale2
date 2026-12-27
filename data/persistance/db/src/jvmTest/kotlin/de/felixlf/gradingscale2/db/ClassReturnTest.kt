@@ -85,6 +85,17 @@ class ClassReturnTest {
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
     }
 
+    /** Of two evaluations the first of the list, which has the higher id. The device that deleted it, whoever wrote the class. */
+    @Test
+    fun the_teacher_is_told_which_class_came_back_and_why() = syncedTest {
+        account.delete(key(SyncCollectionType.Classes, "k1"), rev = 4, by = "tablet")
+        assertPull()
+        assertEquals(listOf("back classes~k1 (9b, Talk), deleted here: false"), notices())
+        assertEquals(listOf("1 tablet"), storedNotices())
+        assertPull(isNews = false)
+        assertEquals(listOf("1 tablet"), storedNotices())
+    }
+
     /** Her roster row stayed for the grades and was marked as left, so the later return of the class does not name her any more. */
     @Test
     fun a_pupil_who_was_taken_out_in_an_earlier_pull_is_not_added_again() = listOf(false, true).forEach { isPushed ->
@@ -142,6 +153,7 @@ class ClassReturnTest {
             listOf("e3", "e4").forEach { delete(key(SyncCollectionType.Evaluations, it), rev = 4) }
         }
         assertPull()
+        assertEquals(emptyList(), notices())
         assertFalse(row(classK2) in snapshot())
         assertFalse(world.inStore { changes.pending() }.any { it.collection == SyncCollectionType.ClassMembers })
     }
@@ -174,6 +186,7 @@ class ClassReturnTest {
                 isRefused = after[parked(classK2)] == waits(ParkReason.REFUSED, 4)
                 assertEquals("true", after["capture"])
                 if (isRefused) assertEquals(emptyList(), world.inStore { changes.pending() }, "undone with the class")
+                if (isRefused) assertEquals(emptyList(), notices(), "so is the notice")
                 assertPulled()
                 assertEquals(undisturbed, snapshotWithoutPlaces(), "write $place")
             }
