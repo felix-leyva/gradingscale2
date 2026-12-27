@@ -18,14 +18,15 @@ insertShareOriginIfMissing:
 INSERT OR IGNORE INTO share_origin (share_id, country, city, imported_at)
 VALUES (?, ?, ?, ?);
 
+-- The newest copy first (sort_key is the creation time): copies of one share have the same imported_at
 selectImportedRubrics:
 SELECT rubric.id, rubric.source_share_id, share_origin.country, share_origin.city, share_origin.imported_at
 FROM rubric LEFT JOIN share_origin ON share_origin.share_id = rubric.source_share_id
 WHERE rubric.source_share_id IS NOT NULL
-ORDER BY rubric.id;
+ORDER BY rubric.sort_key DESC, rubric.id;
 
 selectImportedGradeScales:
 SELECT grade_scale.id, grade_scale.source_share_id, share_origin.country, share_origin.city, share_origin.imported_at
 FROM grade_scale LEFT JOIN share_origin ON share_origin.share_id = grade_scale.source_share_id
 WHERE grade_scale.source_share_id IS NOT NULL
-ORDER BY grade_scale.id;
+ORDER BY grade_scale.sort_key DESC, grade_scale.id;

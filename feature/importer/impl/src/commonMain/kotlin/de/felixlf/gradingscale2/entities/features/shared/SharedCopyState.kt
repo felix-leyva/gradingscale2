@@ -9,5 +9,7 @@ internal data class SharedCopyState(
     /** A rubric whose grade scale is there already, so that the import adds none. */
     val reusesScale: Boolean = false,
     val isImporting: Boolean = false,
+    /** False while any item is being imported: only one runs at a time. */
+    val canImport: Boolean = true,
     val error: ImportSharedError? = null,
 )

@@ -5,13 +5,14 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedContent
 import de.felixlf.gradingscale2.entities.sharing.SharedType
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 class SharedCopyStatesTest {
     private val id = SharedTestData.id(1)
@@ -59,7 +60,11 @@ class SharedCopyStatesTest {
         val own = OwnItems(persistentListOf(), persistentListOf())
 
         val running = SharedCopyStates.of(id, content, own, ImportProgress.Running(SharedTestData.id(2)))
+        val failed = SharedCopyStates.of(id, content, own, ImportProgress.Failed(SharedTestData.id(2), ImportSharedError.NotSaved))
 
         assertFalse(running.isImporting)
+        assertFalse(running.canImport, "one import at a time")
+        assertNull(failed.error)
+        assertTrue(failed.canImport)
     }
 }

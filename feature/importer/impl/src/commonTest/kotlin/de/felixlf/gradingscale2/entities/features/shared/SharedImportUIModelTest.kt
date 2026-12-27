@@ -229,7 +229,7 @@ class SharedImportUIModelTest {
         model.open(1)
         assertNull(model.copy()?.own)
 
-        importedItems.value = persistentListOf(imported(2), imported(1, "older", 3), imported(1, "newer", 9))
+        importedItems.value = persistentListOf(imported(2), imported(1, "newer", 9), imported(1, "older", 9))
         assertEquals(OwnCopy("newer", 9), model.copy()?.own)
     }
 

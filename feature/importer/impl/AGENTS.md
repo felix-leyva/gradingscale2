@@ -27,12 +27,12 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
-- No report button yet (#131).
+- No report button yet (#131). `GRADINGSCALE_SHARED_URL` must not be set in a release before the release switch (#225) hides sharing.
 
 ### Importing a copy (#129)
-- `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time. The use case fetches again, so a removed share cannot be imported.
+- `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time, and the import buttons are off meanwhile. Leaving the tab clears the ViewModel and cancels it (the write is one transaction: all or nothing). The use case fetches again, so a removed share cannot be imported.
 - Success closes the preview and sends `SharedImportEvent.Imported`, which the screen passes to the entry's `onImported`. It is not sent when the teacher has opened something else meanwhile.
-- `SharedCopyStates` says what the teacher has already: the newest copy imported from this share, else (grade scales only) an own scale with the same name and grades. Then the bar offers "Open mine" and "Import again"; "Open mine" goes out through `onOpenCopy`.
+- `SharedCopyStates` says what the teacher has already: the newest copy imported from this share (`GetImportedItemsUseCase` lists the newest first), else (grade scales only) an own scale with the same name and grades. Then the bar offers "Open mine" and "Import again"; "Open mine" goes out through `onOpenCopy`.
 - For a rubric whose scale the teacher has already (`SharedScaleMatch`), the preview says that it is not added twice.
 
 ## Depends on / used by

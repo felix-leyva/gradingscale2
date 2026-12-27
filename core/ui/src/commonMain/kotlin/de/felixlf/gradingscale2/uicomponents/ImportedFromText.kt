@@ -1,14 +1,14 @@
 package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.runtime.Composable
-import de.felixlf.gradingscale2.entities.sharing.ImportedItem
-import de.felixlf.gradingscale2.entities.sharing.SharedType
-import de.felixlf.gradingscale2.uicomponents.country.Countries
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_country
 import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_place
 import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_rubric
 import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_scale
+import de.felixlf.gradingscale2.entities.sharing.ImportedItem
+import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.uicomponents.country.Countries
 import org.jetbrains.compose.resources.stringResource
 
 /** Where a copy came from; without a place where this device did not import it itself. */

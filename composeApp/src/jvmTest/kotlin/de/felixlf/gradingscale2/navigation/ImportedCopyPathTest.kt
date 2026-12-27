@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,17 +67,50 @@ class ImportedCopyPathTest {
         assertEquals(listOf("s7"), probes.shownScales)
     }
 
-    /** The editor which was open keeps its unsaved work; the new rubric is in the list behind it. */
+    /** With an editor open the teacher stays on Import: that editor must not pass for the copy. */
     @Test
-    fun anOpenRubricEditor_stays() = app.run {
+    fun withARubricEditorOpen_theImportStays_andOpenShowsTheCopyOnTop() = app.run {
         with(app) {
             navigate { selectTab(Destinations.RubricsAndClasses) }
             navigate { open(EditRubricRoute("mine")) }
             navigate { selectTab(Destinations.GradeImporter) }
 
             call("onImportedRubric", "r7")
+            awaitSnackbar()
+            assertEquals(ProbeScreens.IMPORTER, probes.shown.name)
+            onNodeWithText("Open").performClick()
+            waitForIdle()
 
+            assertEquals("${ProbeScreens.EDITOR} r7", probes.shown.name)
+            navigate { back() }
             assertEquals("${ProbeScreens.EDITOR} mine", probes.shown.name)
         }
+    }
+
+    @Test
+    fun openMine_withAnUnfinishedWizard_opensOnTopOfIt() = app.run {
+        with(app) {
+            navigate { selectTab(Destinations.RubricsAndClasses) }
+            navigate { open(CreateRubricRoute) }
+            navigate { selectTab(Destinations.GradeImporter) }
+
+            call("onOpenMyRubric", "r7")
+            assertEquals("${ProbeScreens.EDITOR} r7", probes.shown.name)
+            navigate { back() }
+
+            assertEquals(ProbeScreens.WIZARD, probes.shown.name)
+        }
+    }
+
+    @Test
+    fun open_worksAlsoAfterTheTeacherWentElsewhere() = onImport(ImportPart.Rubrics) {
+        call("onImportedRubric", "r7")
+        awaitSnackbar()
+        with(app) { navigate { selectTab(Destinations.GradeScaleList) } }
+
+        onNodeWithText("Open").performClick()
+        waitForIdle()
+
+        assertEquals("${ProbeScreens.EDITOR} r7", probes.shown.name)
     }
 }

@@ -10,7 +10,6 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.shared_imported
 import de.felixlf.gradingscale2.core.ui.resources.shared_imported_open
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
-import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -37,13 +36,13 @@ internal class ImportedCopies(
                 actionLabel = getString(Res.string.shared_imported_open).takeIf { part == ImportPart.Rubrics },
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) appNavController.open(EditRubricRoute(itemId))
+            if (result == SnackbarResult.ActionPerformed) appNavController.openCopy(itemId)
         }
     }
 
-    fun onOpenCopy(part: ImportPart, itemId: String) {
-        show(part, itemId)
-        if (part == ImportPart.Rubrics) appNavController.open(EditRubricRoute(itemId))
+    fun onOpenCopy(part: ImportPart, itemId: String) = when (part) {
+        ImportPart.GradeScales -> show(part, itemId)
+        ImportPart.Rubrics -> appNavController.openCopy(itemId)
     }
 
     fun onScaleShown() {
@@ -51,7 +50,6 @@ internal class ImportedCopies(
     }
 
     private fun show(part: ImportPart, itemId: String) {
-        if (part == ImportPart.GradeScales) scaleToShow = itemId
-        appNavController.showCopies(part)
+        if (appNavController.showCopies(part) && part == ImportPart.GradeScales) scaleToShow = itemId
     }
 }

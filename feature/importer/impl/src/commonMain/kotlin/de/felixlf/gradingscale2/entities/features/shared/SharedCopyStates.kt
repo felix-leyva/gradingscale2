@@ -10,9 +10,9 @@ import kotlinx.collections.immutable.toImmutableMap
 /** What a preview says about the teacher's own items. */
 internal object SharedCopyStates {
     fun of(id: ShareId, content: SharedContent, own: OwnItems, progress: ImportProgress?): SharedCopyState {
+        // The items come newest first; the date is the same for all copies of one share.
         val latest = own.imported
-            .filter { it.type == content.type && it.shareId == id.value }
-            .maxByOrNull { it.importedAt ?: 0L }
+            .firstOrNull { it.type == content.type && it.shareId == id.value }
             ?.let { OwnCopy(it.itemId, it.importedAt) }
         val sources = own.imported.filter { it.type == SharedType.GradeScales }.associate { it.itemId to it.shareId }
         val scales = OwnScales(own.scales, sources.toImmutableMap())
@@ -24,6 +24,7 @@ internal object SharedCopyStates {
             reusesScale = content is SharedContent.RubricWithScale &&
                 SharedScaleMatch.reusableScale(content, id, scales) != null,
             isImporting = running is ImportProgress.Running,
+            canImport = progress !is ImportProgress.Running,
             error = (running as? ImportProgress.Failed)?.error,
         )
     }

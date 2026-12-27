@@ -16,13 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
-import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.shared_full_months
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_body
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_body_dated
 import de.felixlf.gradingscale2.core.ui.resources.shared_own_title
+import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
+import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 

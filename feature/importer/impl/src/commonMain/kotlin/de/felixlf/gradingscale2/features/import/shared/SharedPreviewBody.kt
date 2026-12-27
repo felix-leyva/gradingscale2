@@ -19,10 +19,10 @@ import de.felixlf.gradingscale2.core.ui.resources.shared_descriptors
 import de.felixlf.gradingscale2.core.ui.resources.shared_descriptors_written
 import de.felixlf.gradingscale2.core.ui.resources.shared_grade_count
 import de.felixlf.gradingscale2.core.ui.resources.shared_scale_card
+import de.felixlf.gradingscale2.core.ui.resources.shared_scale_reused
 import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
 import de.felixlf.gradingscale2.uicomponents.country.Countries
-import de.felixlf.gradingscale2.core.ui.resources.shared_scale_reused
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
