@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import de.felixlf.gradingscale2.utils.NumericInputFilter
 import de.felixlf.gradingscale2.utils.onPreviewTab
 
@@ -43,6 +44,8 @@ fun CalculatorTextField(
     textStyle: TextStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     inputTransformation: InputTransformation? = null,
+    /** 1 where the room above the field fits one line: a wrapped floating label reaches twice as high. */
+    labelMaxLines: Int = Int.MAX_VALUE,
 ) {
     val isFocused by interactionSource.collectIsFocusedAsState()
     LaunchedEffect(isFocused, selectAllOnFocus) {
@@ -85,7 +88,7 @@ fun CalculatorTextField(
                 innerTextField = innerTextField,
                 enabled = enabled,
                 singleLine = singleLine,
-                label = { label?.let { Text(it) } },
+                label = { label?.let { Text(it, maxLines = labelMaxLines, overflow = TextOverflow.Ellipsis) } },
                 interactionSource = interactionSource,
                 visualTransformation = visualTransformation,
             )

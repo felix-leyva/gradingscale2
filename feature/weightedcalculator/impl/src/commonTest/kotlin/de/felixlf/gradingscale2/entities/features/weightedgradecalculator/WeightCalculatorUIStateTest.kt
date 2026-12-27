@@ -5,9 +5,11 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -269,5 +271,25 @@ class WeightCalculatorUIStateTest {
         // Assert
         assertEquals("69.99", state.weightedGrades.single().pointsText)
         assertEquals("69.99", state.weightedGradeSummary?.earnedPoints)
+    }
+
+    @Test
+    fun `the total weight shows without the last bit of the sum`() {
+        // Arrange: added in this order the weights give 1.0000000000000002.
+        val state = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+            selectedGradeScale = testGradeScale,
+            grades = listOf(0.4, 0.3, 0.2, 0.1)
+                .mapIndexed { index, weight -> WeightedGrade(percentage = 0.7, weight = weight, uuid = "UUID$index") }
+                .toPersistentList(),
+            selectedGrade = null,
+        )
+
+        // Assert: the sum is off, what the teacher reads and the grade are not.
+        assertNotEquals(1.0, state.totalWeight)
+        assertEquals("1", state.totalWeightText)
+        assertEquals("1", state.weightedGradeSummary?.totalPoints)
+        assertEquals("C", state.weightedGradeSummary?.totalGradeName)
+        assertEquals("70 %", state.weightedGradeSummary?.weightedPercentage)
     }
 }

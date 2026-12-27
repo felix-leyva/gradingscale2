@@ -27,6 +27,9 @@ internal class WeightCalculatorUIState(
 
     val totalWeight: Double = grades.sumOf { it.weight }
 
+    /** Never [totalWeight] as it is: 0.4 + 0.3 + 0.2 + 0.1 adds up to 1.0000000000000002. */
+    val totalWeightText: String = totalWeight.stringWithDecimals()
+
     val weightedGradeSummary = selectedGradeScale?.let { gradeScale ->
         if (grades.isEmpty()) return@let null
         val totalPoints = grades.sumOf { it.percentage * it.weight }
@@ -40,7 +43,7 @@ internal class WeightCalculatorUIState(
             totalGradeName = totalGradeName,
             weightedPercentage = "${weightedPercentage.gradedPercentText()} %",
             earnedPoints = gradeScale.gradedPointsText(totalPoints, totalWeight),
-            totalPoints = totalWeight.stringWithDecimals(),
+            totalPoints = totalWeightText,
             weightedPercentageDouble = weightedPercentage,
         )
     }

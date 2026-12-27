@@ -82,5 +82,6 @@ fun GradeScaleSelectorDropdown(
         },
         modifier = modifier,
         label = stringResource(Res.string.gradescale_list_select_grade_scale),
+        labelMaxLines = 1,
     )
 }

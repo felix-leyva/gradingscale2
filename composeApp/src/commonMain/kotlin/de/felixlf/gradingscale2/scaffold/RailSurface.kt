@@ -40,7 +40,12 @@ internal fun RailSurface(
             Box(modifier = Modifier.width(width - RailBorderWidth).windowInsetsPadding(verticalInsets)) {
                 content()
             }
-            VerticalDivider(thickness = RailBorderWidth, color = MaterialTheme.colorScheme.outlineVariant)
+            // Starts below the status bar: at full height the line runs through the clock.
+            VerticalDivider(
+                modifier = Modifier.windowInsetsPadding(verticalInsets.only(WindowInsetsSides.Top)),
+                thickness = RailBorderWidth,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
         }
     }
 }
