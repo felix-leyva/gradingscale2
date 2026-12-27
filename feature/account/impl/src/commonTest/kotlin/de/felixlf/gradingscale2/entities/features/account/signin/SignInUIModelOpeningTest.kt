@@ -34,9 +34,23 @@ class SignInUIModelOpeningTest {
     }
 
     @Test
-    fun `AC-2 it finishes at once for a confirmed account`() = runTest {
-        val sut = signInModel(FakeAccountService(AccountSession.SignedIn(testAccount(), survivesRestart = true)))
+    fun `AC-6 for a confirmed account it stays open and shows who is signed in`() = runTest {
+        val sut = signInModel(FakeAccountService(AccountSession.SignedIn(testAccount(email = "a@b.example"), survivesRestart = true)))
 
-        assertEquals(1, sut.finishedEvents())
+        assertEquals(SignInStep.SignedIn, sut.uiState.value.step)
+        assertEquals("a@b.example", sut.uiState.value.email)
+        assertEquals(0, sut.finishedEvents())
+    }
+
+    /** The process ended between the sign-in and the end of its window; the window that comes back asks for no sign-in. */
+    @Test
+    fun `AC-6 a window restored after a completed sign-in shows who is signed in`() = runTest {
+        val service = FakeAccountService()
+        modelAt(SignInStep.EmailSignIn, service).sendCommand(SignInCommand.SubmitSignIn("password1"))
+
+        val restored = signInModel(service)
+
+        assertEquals(SignInStep.SignedIn, restored.uiState.value.step)
+        assertEquals("teacher@example.com", restored.uiState.value.email)
     }
 }

@@ -8,8 +8,6 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 internal sealed interface SignInStart {
     data class Show(val step: SignInStep, val email: String = "") : SignInStart
 
-    data object NothingToDo : SignInStart
-
     /** The session is not known yet. */
     data object Wait : SignInStart
 
@@ -32,7 +30,7 @@ internal sealed interface SignInStart {
             if (account.needsConfirmation()) {
                 Show(SignInStep.CheckInbox(ConfirmationMail.Earlier), account.email.orEmpty())
             } else {
-                NothingToDo
+                Show(SignInStep.SignedIn, account.email.orEmpty())
             }
     }
 }

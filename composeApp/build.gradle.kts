@@ -147,6 +147,8 @@ kotlin {
             implementation(projects.feature.rubric.impl)
             implementation(projects.feature.classes.api)
             implementation(projects.feature.classes.impl)
+            implementation(projects.feature.account.api)
+            implementation(projects.feature.account.impl)
             implementation(projects.feature.sharing.api)
             implementation(projects.feature.sharing.impl)
             implementation(projects.data.authFirebase)

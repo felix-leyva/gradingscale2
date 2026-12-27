@@ -27,4 +27,7 @@ internal sealed interface SignInCommand {
     data object ResendConfirmation : SignInCommand
 
     data object UseAnotherAddress : SignInCommand
+
+    /** Only from [SignInStep.SignedIn]. Local data is never touched. */
+    data object SignOut : SignInCommand
 }

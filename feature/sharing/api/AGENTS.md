@@ -6,7 +6,7 @@ The contracts through which `composeApp` offers "Share a copy" on a grade scale 
 ## Public surface
 In `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/sharing/api/`.
 - `ShareTarget`: `GradeScale(gradeScaleId)` or `Rubric(rubricId)`, the stored item to copy.
-- `ShareWindowEntry` (`fun interface`): `@Composable invoke(target, onDismiss, signInWindow)`, a sheet or dialog. `signInWindow` null offers no "Sign in" (accounts are not part of the app before #100).
+- `ShareWindowEntry` (`fun interface`): `@Composable invoke(target, onDismiss, signInWindow)`, a sheet or dialog. `signInWindow` null offers no "Sign in"; `composeApp` passes null for now, also with accounts switched on.
 - `ReportWindowEntry` (`fun interface`): `@Composable invoke(id, type, onDismiss)`; it closes by itself once the report arrived. `composeApp` hands it to `ImporterScreenEntry` as a lambda, for "Report" in the preview of a shared item.
 
 ## How it works
