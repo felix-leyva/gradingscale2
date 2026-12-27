@@ -19,6 +19,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
+- Desktop: while the port publishes `browserSignIn`, `SignInContent` shows only `BrowserWaitStep` (the code, the page again, cancel). `SignInCommand.Browser` is taken while busy. Closing the window cancels the wait, also one which starts after the close.
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
 - The email forms lead back to the providers, because an account may have become a Google one on another device. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
 - `AccountStatusUIModelImpl`: `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
@@ -39,5 +40,5 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 ## Gotchas and open work
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
-- Open: Google on iPhone (#102) and desktop (#105); connecting providers and the screen "This email already has an account" (#104, `SignInError.EmailHasOtherSignIn` carries the address); the account panel, and removing the data at sign-out, are #120/#121.
+- Open: Google on iPhone (#102); connecting providers and the screen "This email already has an account" (#104, `SignInError.EmailHasOtherSignIn` carries the address); the account panel, and removing the data at sign-out, are #120/#121.
 - `SignedIn.survivesRestart = false` is not shown here: it belongs to the account panel (#121).

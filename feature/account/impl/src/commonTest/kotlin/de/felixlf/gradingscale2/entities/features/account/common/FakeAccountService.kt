@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CompletableDeferred
@@ -22,6 +23,17 @@ internal class FakeAccountService(
     val calls = mutableListOf<String>()
     val passwords = mutableListOf<String>()
     var gate: CompletableDeferred<Unit>? = null
+
+    /** What the port publishes while it waits for the browser. */
+    override val browserSignIn = MutableStateFlow<BrowserSignIn?>(null)
+
+    override fun openBrowserAgain() {
+        calls += "openBrowserAgain"
+    }
+
+    override fun cancelBrowserSignIn() {
+        calls += "cancelBrowserSignIn"
+    }
 
     var createResult: Either<AccountError, Account> = testAccount(isEmailConfirmed = false).right()
     var signInResult: Either<AccountError, Account> = testAccount().right()

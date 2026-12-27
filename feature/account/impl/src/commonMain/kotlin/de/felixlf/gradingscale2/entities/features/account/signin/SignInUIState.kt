@@ -7,4 +7,6 @@ internal data class SignInUIState(
     val error: SignInError? = null,
     val notice: SignInNotice? = null,
     val canUseGoogle: Boolean = false,
+    /** Not null while a sign-in waits for the browser (desktop); the window then shows only that. */
+    val browserCode: String? = null,
 )

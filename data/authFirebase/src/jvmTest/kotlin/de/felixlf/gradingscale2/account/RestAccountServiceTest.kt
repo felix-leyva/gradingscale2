@@ -56,9 +56,8 @@ class RestAccountServiceTest {
     private fun account(uid: String = "uid-1", email: String = TEACHER, isEmailConfirmed: Boolean = false) =
         Account(uid, email, AccountProvider.Password, isEmailConfirmed)
 
-    /** The defaults of the port: desktop has no Google sign-in yet (#105). */
     @Test
-    fun google_is_not_available() = runBlocking<Unit> {
+    fun without_a_web_app_address_google_is_not_available() = runBlocking<Unit> {
         val sut = createSUT()
 
         assertFalse(sut.canSignInWithGoogle)

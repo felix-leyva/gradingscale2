@@ -10,5 +10,11 @@ sealed interface ProviderSignInError {
     /** The address has an account with another way to sign in. [email] is what #104 shows; null if not told. */
     data class EmailHasOtherSignIn(val email: String?) : ProviderSignInError
 
+    /** The computer's browser could not be opened. */
+    data object BrowserNotOpened : ProviderSignInError
+
+    /** Nothing came back from the browser in time. */
+    data object BrowserTimedOut : ProviderSignInError
+
     data class Failed(val error: AccountError) : ProviderSignInError
 }
