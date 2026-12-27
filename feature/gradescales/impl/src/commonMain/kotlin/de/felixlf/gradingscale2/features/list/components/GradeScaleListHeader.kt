@@ -1,13 +1,16 @@
 package de.felixlf.gradingscale2.features.list.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.icons.Icons
@@ -45,6 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 /** 115 dp at the default text size, in multiples of the floating label's 12 sp font. */
 private const val TOTAL_POINTS_WIDTH_IN_LABEL_FONTS = 115f / 12f
 
+private val SCALE_NAME_MIN_WIDTH = 96.dp
+
 /**
  * Header component for GradeScaleListScreen.
  *
@@ -70,11 +75,10 @@ internal fun GradeScaleListHeader(
     totalPointsInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     // A floating label stands half above its field, and the card cuts what reaches over its edge.
-    val (labelRoom, totalPointsWidth) = with(LocalDensity.current) {
-        val labelStyle = MaterialTheme.typography.bodySmall
-        // The width grows with the label's font: at a fixed width "Total Points" wraps with large text.
-        labelStyle.lineHeight.toDp() / 2 to labelStyle.fontSize.toDp() * TOTAL_POINTS_WIDTH_IN_LABEL_FONTS
-    }
+    val labelStyle = MaterialTheme.typography.bodySmall
+    val labelRoom = with(LocalDensity.current) { labelStyle.lineHeight.toDp() / 2 }
+    // The width grows with the label's font: at a fixed width "Total Points" wraps with large text.
+    val totalPointsWidth = with(LocalDensity.current) { labelStyle.fontSize.toDp() * TOTAL_POINTS_WIDTH_IN_LABEL_FONTS }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -84,12 +88,14 @@ internal fun GradeScaleListHeader(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         if (isListPaneVisible) {
-            // Single-row horizontal layout for landscape / wide screen
-            Row(
+            // One row where it fits. Narrow tablets and large text move the buttons down, which would else be cut off.
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 12.dp, top = labelRoom + 2.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End,
+                verticalArrangement = Arrangement.spacedBy(labelRoom),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = selectedGradeScaleName,
@@ -98,10 +104,8 @@ internal fun GradeScaleListHeader(
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).widthIn(min = SCALE_NAME_MIN_WIDTH).padding(end = 10.dp),
                 )
-
-                Spacer(modifier = Modifier.width(10.dp))
 
                 CalculatorTextField(
                     modifier = Modifier.width(totalPointsWidth),
@@ -114,25 +118,27 @@ internal fun GradeScaleListHeader(
                     labelMaxLines = 1,
                 )
 
-                Spacer(modifier = Modifier.width(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.width(4.dp))
 
-                IconButton(onClick = onToggleViewMode) {
-                    Icon(
-                        imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
-                        contentDescription = stringResource(
-                            if (isGridView) Res.string.gradescale_list_view_mode_list else Res.string.gradescale_list_view_mode_grid,
-                        ),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                    IconButton(onClick = onToggleViewMode) {
+                        Icon(
+                            imageVector = if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView,
+                            contentDescription = stringResource(
+                                if (isGridView) Res.string.gradescale_list_view_mode_list else Res.string.gradescale_list_view_mode_grid,
+                            ),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
 
-                selectedGradeScaleId?.let { id ->
-                    DialogActionsMenu(
-                        gradeScaleId = id,
-                        isExtended = true,
-                        canShare = canShare,
-                        onAction = onOpenDialog,
-                    )
+                    selectedGradeScaleId?.let { id ->
+                        DialogActionsMenu(
+                            gradeScaleId = id,
+                            isExtended = true,
+                            canShare = canShare,
+                            onAction = onOpenDialog,
+                        )
+                    }
                 }
             }
         } else {
