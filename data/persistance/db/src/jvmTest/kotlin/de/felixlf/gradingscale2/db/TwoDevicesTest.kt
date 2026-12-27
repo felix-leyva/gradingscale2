@@ -9,10 +9,14 @@ import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.sync.ContentHash
+import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
@@ -405,6 +409,110 @@ class TwoDevicesTest {
         check = { device ->
             listOf(ADA, "ben").forEach {
                 assertTrue(PullTestDevice.row(key(SyncCollectionType.ClassMembers, "k0", it)) in device.snapshot(), it)
+            }
+        },
+    )
+
+    // Rosters. The teacher's own changes go through the DAOs here, which keep each device right for itself.
+
+    private val zoe = Student("zoe", "Zoe")
+
+    private suspend fun PullTestDevice.addZoe() =
+        assertTrue(world.daos.classDao.addMembers("k1", listOf("zoe"), newStudents = listOf(zoe)).isSome())
+
+    private suspend fun PullTestDevice.addExam() =
+        assertTrue(world.daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", classId = "k1")).isSome())
+
+    /** `student id`, with ` left` for one who is no longer in the class, sorted. */
+    private suspend fun PullTestDevice.roster(evaluationId: String): List<String> =
+        world.driver.rows("SELECT student_id, left_class FROM evaluation_student WHERE evaluation_id = '$evaluationId'")
+            .map { "${it["student_id"]}" + if (it["left_class"] == "1") " left" else "" }.sorted()
+
+    @Test
+    fun a_pupil_added_while_an_evaluation_is_created_is_on_its_roster() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            phone.addZoe()
+            laptop.addExam()
+        },
+        check = { device ->
+            listOf("e1", "e2", "e9").forEach { assertEquals(listOf("ben", ADA, "zoe"), device.roster(it), it) }
+        },
+    )
+
+    @Test
+    fun a_pupil_taken_out_while_an_evaluation_is_created_is_not_on_its_roster() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            assertTrue(phone.world.daos.classDao.removeMembers("k1", listOf("ben")).isSome())
+            laptop.addExam()
+            laptop.edit(SyncItem.CriterionGrade("e9", ADA, "c2", "l1"))
+        },
+        check = { device ->
+            assertEquals(listOf(ADA), device.roster("e9"))
+            assertEquals(listOf(ADA), device.roster("e2"))
+            assertEquals(listOf("ben left", ADA), device.roster("e1"))
+        },
+    )
+
+    /** The other device grades the pupil in the new evaluation too, so the row has to stay there. */
+    @Test
+    fun a_pupil_taken_out_while_graded_in_a_new_evaluation_is_listed_as_left() = inBothSyncOrders(
+        edits = { phone, laptop ->
+            assertTrue(phone.world.daos.classDao.removeMembers("k1", listOf("ben")).isSome())
+            laptop.addExam()
+            laptop.edit(SyncItem.CriterionGrade("e9", "ben", "c2", "l1"))
+        },
+        check = { device -> assertEquals(listOf("ben left", ADA), device.roster("e9")) },
+    )
+
+    /** The tablet adds the pupil, and neither the phone nor the laptop has seen the row that the other one adds. */
+    @Test
+    fun both_devices_add_the_same_roster_row() = bothRepair(
+        prepare = { it.addExam() },
+        onTablet = { it.addZoe() },
+        check = { assertEquals(listOf("ben", ADA, "zoe"), it.roster("e9")) },
+    )
+
+    /**
+     * The server refuses [membership] of the phone for good and takes the roster rows. Then the devices never agree about the
+     * class, and must not send the roster to and fro. Once the server takes it, all is well again.
+     */
+    private fun refusedMembership(
+        membership: RowKey,
+        change: suspend (phone: PullTestDevice) -> Unit,
+        whileRefused: suspend (phone: PullTestDevice, laptop: PullTestDevice) -> Unit,
+    ) = twoDevices { phone, laptop ->
+        val server = phone.world.server
+        server.refusesRow = { rowKey, _ -> rowKey == ServerAccount.encoded(membership) }
+        change(phone)
+        repeat(2) { listOf(phone, laptop).forEach { it.sync() } }
+        val onServer = server.read("users/${phone.world.uid}")
+        repeat(2) { listOf(phone, laptop).forEach { it.sync() } }
+        assertEquals(onServer, server.read("users/${phone.world.uid}"), "nobody sent anything")
+        assertEquals(SyncableStatus.FAILED, phone.world.inStore { changes.unsent(membership) })
+        listOf(phone, laptop).forEach { assertEquals(emptyList(), it.world.inStore { changes.pending() }) }
+        whileRefused(phone, laptop)
+
+        server.refusesRow = { _, _ -> false }
+        phone.mark(membership)
+        repeat(2) { listOf(phone, laptop).forEach { it.sync() } }
+        listOf(phone, laptop).forEach { assertEquals(emptyList(), it.world.driver.rows("SELECT * FROM syncable")) }
+    }
+
+    @Test
+    fun a_refused_membership_starts_no_endless_exchange() = refusedMembership(
+        membership = key(SyncCollectionType.ClassMembers, "k1", "zoe"),
+        change = { it.addZoe() },
+        whileRefused = { phone, laptop -> listOf(phone, laptop).forEach { assertEquals(listOf("ben", ADA), it.roster("e1")) } },
+    )
+
+    @Test
+    fun a_refused_removal_of_a_member_starts_no_endless_exchange() = refusedMembership(
+        membership = key(SyncCollectionType.ClassMembers, "k1", "ben"),
+        change = { assertTrue(it.world.daos.classDao.removeMembers("k1", listOf("ben")).isSome()) },
+        whileRefused = { phone, laptop ->
+            listOf(phone, laptop).forEach {
+                assertEquals(listOf("ben", ADA), it.roster("e1"))
+                assertEquals(listOf("ben", ADA), it.roster("e2"))
             }
         },
     )

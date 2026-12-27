@@ -60,6 +60,7 @@ internal class PageApplier(
         deletedInPull: Set<RowKey>,
     ) {
         WaitingRows.of(transaction, UpsertApplier(transaction, writer, shelf), shelf).settle()
+        RosterRepair(transaction).settle()
         ServerOrphans(transaction).markDeleted(deletedInPull)
         transaction.setAsideGrades.removeWithoutOwner()
     }

@@ -56,6 +56,12 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
             mapOf("cursor" to "${state.cursor}", "capture" to "${state.isCapturing}", "epoch" to "${state.epoch}")
     }
 
+    /** [snapshot] with "left or not" for the content of roster rows: the place of an added one depends on what came before it. */
+    suspend fun snapshotWithoutPlaces(): Map<String, String> = snapshot() +
+        world.driver.rows("SELECT evaluation_id, student_id, left_class FROM evaluation_student").associate {
+            row(SyncRowSamples.key(SyncCollectionType.RosterRows, it["evaluation_id"]!!, it["student_id"]!!)) to "left ${it["left_class"]}"
+        }
+
     private suspend fun storedRows(): Map<String, String> {
         val tables = world.driver.dump()
         val keys = SyncedTable.entries.flatMap { synced -> tables.getValue(synced.table).map(synced::keyOf) }.distinct()

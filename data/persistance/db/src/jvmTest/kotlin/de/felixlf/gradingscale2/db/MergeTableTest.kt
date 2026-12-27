@@ -52,6 +52,7 @@ class MergeTableTest {
             key(SyncCollectionType.RosterRows, "e1", ADA),
             key(SyncCollectionType.RosterRows, "e1", "ben"),
             key(SyncCollectionType.RosterRows, "e3", ADA),
+            key(SyncCollectionType.RosterRows, "e3", "ben"),
             key(SyncCollectionType.CriterionGrades, "e1", ADA, "c1a"),
             key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"),
             key(SyncCollectionType.CriterionGrades, "e1", "ben", "c1a"),
@@ -95,6 +96,15 @@ class MergeTableTest {
     private fun assertChanged(expected: Map<String, String>, changed: Map<String, String>, message: String = "") =
         assertEquals(expected.toSortedMap(), changed.toSortedMap(), message)
 
+    /** An evaluation that comes back alone gets the members of its class ([RosterRepairTest]). Their entries were tombstones. */
+    private fun membersOnRosterOf(item: SyncItem): Map<String, String> =
+        if (item is SyncItem.Evaluation) {
+            listOf("ben", ADA).mapIndexed { index, id -> SyncItem.RosterRow(item.id, id, position = index, leftClass = false) }
+                .associate { row(it.key) to content(it) }
+        } else {
+            emptyMap()
+        }
+
     // Line 0
 
     @Test
@@ -126,7 +136,7 @@ class MergeTableTest {
                 account.delete(item.key, rev = 4)
                 assertPull(isNews = false)
             }
-            assertChanged(mapOf(cursor to "${account.now}"), changed, "${item.key}")
+            assertChanged(membersOnRosterOf(item) + (cursor to "${account.now}"), changed, "${item.key}")
         }
     }
 
@@ -177,7 +187,7 @@ class MergeTableTest {
                 assertPull()
             }
             val expected = mapOf(row(item.key) to content(item), known(item.key) to alive(item, 5), cursor to "${account.now}")
-            assertChanged(expected, changed, "${item.key}")
+            assertChanged(expected + membersOnRosterOf(item), changed, "${item.key}")
         }
     }
 
