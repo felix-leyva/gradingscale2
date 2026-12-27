@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -47,12 +47,14 @@ internal fun ShareFields(
             enabled = !form.isSending,
             errorText = nameErrorOf(form.error),
         )
+        // The width is what FlowRow plans the line with; without it a text field asks for more than half a phone.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val halfLine = Modifier.weight(1f).width(halfWidth)
             CountrySelector(
                 selectedCode = details.country,
                 onSelectCountry = { code -> edit { it.copy(country = code) } },
                 label = stringResource(Res.string.share_country),
-                modifier = Modifier.weight(1f).widthIn(min = halfWidth),
+                modifier = halfLine,
                 errorText = if (details.country == null) stringResource(Res.string.country_field_missing) else null,
             )
             ShareTextField(
@@ -62,7 +64,7 @@ internal fun ShareFields(
                 enabled = !form.isSending,
                 placeholder = stringResource(Res.string.share_city_placeholder),
                 errorText = cityErrorOf(form.error),
-                modifier = Modifier.weight(1f).widthIn(min = halfWidth),
+                modifier = halfLine,
             )
         }
         if (form.isRubric) {

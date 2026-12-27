@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,5 +49,5 @@ internal fun ShareCard(
 @Preview(widthDp = 390)
 @Composable
 private fun ShareCardPreview() = AppTheme(darkTheme = false) {
-    Surface { ShareCard(icon = Icons.Outlined.Share, title = "Title", text = "Others get a copy.", actionText = "Sign in") }
+    Surface { ShareCard(icon = Icons.Outlined.IosShare, title = "Title", text = "Others get a copy.", actionText = "Sign in") }
 }

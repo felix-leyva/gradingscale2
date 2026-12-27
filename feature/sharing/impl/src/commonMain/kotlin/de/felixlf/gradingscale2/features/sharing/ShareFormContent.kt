@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.features.sharing
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +33,7 @@ internal fun ShareFormContent(
     onCancel: () -> Unit = {},
 ) {
     ShareColumn(title = stringResource(Res.string.share_title, form.itemName)) {
-        ShareCard(icon = Icons.Outlined.Share, text = stringResource(Res.string.share_note))
+        ShareCard(icon = Icons.Outlined.IosShare, text = stringResource(Res.string.share_note))
         ShareFields(form = form, onCommand = onCommand)
         ShareNoticeCard(notice = form.notice, onSignIn = onSignIn)
         unreachableErrorOf(form.error)?.let {
