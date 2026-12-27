@@ -25,11 +25,11 @@ import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** The real wizard with its real Koin module in a stack that is not displayed. */
 @OptIn(ExperimentalTestApi::class)

@@ -36,12 +36,12 @@ import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.theme.AppTheme
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 private const val SCREEN = "screen"
 private const val WIDTH = 500

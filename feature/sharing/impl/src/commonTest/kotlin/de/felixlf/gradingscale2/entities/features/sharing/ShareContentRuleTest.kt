@@ -72,9 +72,9 @@ class ShareContentRuleTest {
     fun copy_keepsItsContent_whenTheOriginalChanges() {
         val shared = rubricOf(ShareFixtures.item).rubric
 
-        val changed = ShareItem.Rubric(rubric.copy(criteria = rubric.criteria.removingAt(1).toPersistentList().let { rest ->
-            persistentListOf(rest.first().copy(weight = 1.0))
-        }), scale)
+        val remaining = rubric.criteria.removingAt(1).toPersistentList()
+        val onlyLanguage = persistentListOf(remaining.first().copy(weight = 1.0))
+        val changed = ShareItem.Rubric(rubric.copy(criteria = onlyLanguage), scale)
 
         assertEquals(listOf("language", "grammar"), shared.criteria.map { it.id })
         assertEquals(listOf("language"), rubricOf(changed).rubric.criteria.map { it.id })

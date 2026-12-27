@@ -34,13 +34,13 @@ import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.di.weightedCalculatorFeatureModule
-import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.koin.dsl.module
+import kotlin.test.Test
 
 /** Deleted built-in scales do not come back (#97), so every tab must work without any scale and lead to a new one. */
 @OptIn(ExperimentalTestApi::class)
