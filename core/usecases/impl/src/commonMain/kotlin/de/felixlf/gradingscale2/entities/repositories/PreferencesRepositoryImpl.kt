@@ -12,10 +12,10 @@ internal class PreferencesRepositoryImpl(private val preferencesDao: Preferences
 
     /**
      * Set the last selected grade scale ID.
-     * @param gradeScaleId The ID of the grade scale to set as last selected.
+     * @param gradeScaleId The ID of the grade scale to set as last selected, null to forget it.
      * @return An [Option] containing Unit if the operation was successful, or None if it failed.
      */
-    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> =
+    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit> =
         preferencesDao.setLastSelectedGradeScaleId(gradeScaleId)
 
     override fun getGradingAutoAdvance(): Flow<Boolean> = preferencesDao.getGradingAutoAdvance()
