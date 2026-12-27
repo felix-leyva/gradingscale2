@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
@@ -36,6 +38,7 @@ internal fun QuickAddGroup(uiState: ClassUIState, onCommand: (ClassCommand) -> U
     val showsSuggestions = uiState.quickAdd.showsSuggestions
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     var isFocused by remember { mutableStateOf(false) }
+    val fieldFocus = remember { FocusRequester() }
     // The height is a key because the new rows have a place to scroll to only once they are measured.
     var groupHeight by remember { mutableIntStateOf(0) }
     LaunchedEffect(uiState.quickAdd.query, groupHeight) {
@@ -52,13 +55,18 @@ internal fun QuickAddGroup(uiState: ClassUIState, onCommand: (ClassCommand) -> U
                 uiState,
                 onCommand,
                 isDesktop = false,
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 4.dp).focusRequester(fieldFocus),
             )
         }
         if (showsSuggestions) {
             // The suggestions and the new-student row are one "Suggestions" group for accessibility (AC-8).
             InnerSegment(innerPosition = SegmentPosition.Middle, showsDivider = false) {
-                QuickAddSuggestions(uiState = uiState, onCommand = onCommand, rowModifier = Modifier.padding(horizontal = 8.dp))
+                QuickAddSuggestions(
+                    uiState = uiState,
+                    onCommand = onCommand,
+                    fieldFocus = fieldFocus,
+                    rowModifier = Modifier.padding(horizontal = 8.dp),
+                )
             }
         }
         InnerSegment(innerPosition = SegmentPosition.Bottom, showsDivider = false, outerPosition = SegmentPosition.Bottom) {
