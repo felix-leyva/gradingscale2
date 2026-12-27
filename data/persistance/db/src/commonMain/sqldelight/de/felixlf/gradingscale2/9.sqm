@@ -1,0 +1,228 @@
+-- Schema 9 -> 10: change capture (#107), described in SyncCapture.sq. No stored row is touched, and nothing is recorded until
+-- an account turns sync_state.capture on. Only SQLite 3.18 syntax, as in 4.sqm.
+CREATE VIEW sync_mark AS SELECT collection, k1, k2, k3 FROM syncable;
+CREATE TRIGGER sync_mark_insert INSTEAD OF INSERT ON sync_mark
+WHEN (SELECT capture FROM sync_state) = 1
+BEGIN
+  DELETE FROM syncable
+  WHERE collection = new.collection AND k1 = new.k1 AND k2 = new.k2 AND k3 = new.k3 AND status = 'FAILED';
+  INSERT INTO syncable (collection, k1, k2, k3, status, created_at)
+  SELECT new.collection, new.k1, new.k2, new.k3, 'PENDING', CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM syncable
+    WHERE collection = new.collection AND k1 = new.k1 AND k2 = new.k2 AND k3 = new.k3 AND status = 'PENDING'
+  );
+END;
+CREATE TRIGGER sync_grade_scale_insert AFTER INSERT ON grade_scale
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('gradeScales', new.id, '', '');
+END;
+CREATE TRIGGER sync_grade_scale_update AFTER UPDATE ON grade_scale
+WHEN old.id IS NOT new.id
+  OR old.grade_scale_name IS NOT new.grade_scale_name
+  OR old.total_points IS NOT new.total_points
+  OR old.sort_key IS NOT new.sort_key
+  OR old.source_share_id IS NOT new.source_share_id
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('gradeScales', old.id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('gradeScales', new.id, '', '');
+END;
+CREATE TRIGGER sync_grade_scale_delete AFTER DELETE ON grade_scale
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('gradeScales', old.id, '', '');
+END;
+CREATE TRIGGER sync_grade_insert AFTER INSERT ON grade
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('grades', new.uuid, '', '');
+END;
+CREATE TRIGGER sync_grade_update AFTER UPDATE ON grade
+WHEN old.uuid IS NOT new.uuid
+  OR old.named_grade IS NOT new.named_grade
+  OR old.percentage IS NOT new.percentage
+  OR old.scale_id IS NOT new.scale_id
+  OR old.sort_key IS NOT new.sort_key
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('grades', old.uuid, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('grades', new.uuid, '', '');
+END;
+CREATE TRIGGER sync_grade_delete AFTER DELETE ON grade
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('grades', old.uuid, '', '');
+END;
+CREATE TRIGGER sync_rubric_insert AFTER INSERT ON rubric
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.id, '', '');
+END;
+CREATE TRIGGER sync_rubric_update AFTER UPDATE ON rubric
+WHEN old.id IS NOT new.id
+  OR old.name IS NOT new.name
+  OR old.subject IS NOT new.subject
+  OR old.grade_scale_id IS NOT new.grade_scale_id
+  OR old.level_mode_type IS NOT new.level_mode_type
+  OR old.is_draft IS NOT new.is_draft
+  OR old.sort_key IS NOT new.sort_key
+  OR old.source_share_id IS NOT new.source_share_id
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.id, '', '');
+END;
+CREATE TRIGGER sync_rubric_delete AFTER DELETE ON rubric
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.id, '', '');
+END;
+CREATE TRIGGER sync_criterion_insert AFTER INSERT ON criterion
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_criterion_update AFTER UPDATE ON criterion
+WHEN old.rubric_id IS NOT new.rubric_id
+  OR old.id IS NOT new.id
+  OR old.parent_id IS NOT new.parent_id
+  OR old.name IS NOT new.name
+  OR old.weight IS NOT new.weight
+  OR old.position IS NOT new.position
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_criterion_delete AFTER DELETE ON criterion
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_custom_level_insert AFTER INSERT ON custom_level
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_custom_level_update AFTER UPDATE ON custom_level
+WHEN old.rubric_id IS NOT new.rubric_id
+  OR old.id IS NOT new.id
+  OR old.name IS NOT new.name
+  OR old.start_percent IS NOT new.start_percent
+  OR old.position IS NOT new.position
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_custom_level_delete AFTER DELETE ON custom_level
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_descriptor_insert AFTER INSERT ON descriptor
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_descriptor_update AFTER UPDATE ON descriptor
+WHEN old.rubric_id IS NOT new.rubric_id
+  OR old.criterion_id IS NOT new.criterion_id
+  OR old.level_key IS NOT new.level_key
+  OR old.text IS NOT new.text
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', new.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_descriptor_delete AFTER DELETE ON descriptor
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rubrics', old.rubric_id, '', '');
+END;
+CREATE TRIGGER sync_school_class_insert AFTER INSERT ON school_class
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classes', new.id, '', '');
+END;
+CREATE TRIGGER sync_school_class_update AFTER UPDATE ON school_class
+WHEN old.id IS NOT new.id
+  OR old.name IS NOT new.name
+  OR old.archived IS NOT new.archived
+  OR old.sort_key IS NOT new.sort_key
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classes', old.id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classes', new.id, '', '');
+END;
+CREATE TRIGGER sync_school_class_delete AFTER DELETE ON school_class
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classes', old.id, '', '');
+END;
+CREATE TRIGGER sync_student_insert AFTER INSERT ON student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('students', new.id, '', '');
+END;
+CREATE TRIGGER sync_student_update AFTER UPDATE ON student
+WHEN old.id IS NOT new.id
+  OR old.name IS NOT new.name
+  OR old.sort_key IS NOT new.sort_key
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('students', old.id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('students', new.id, '', '');
+END;
+CREATE TRIGGER sync_student_delete AFTER DELETE ON student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('students', old.id, '', '');
+END;
+CREATE TRIGGER sync_class_student_insert AFTER INSERT ON class_student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classMembers', new.class_id, new.student_id, '');
+END;
+CREATE TRIGGER sync_class_student_update AFTER UPDATE ON class_student
+WHEN old.class_id IS NOT new.class_id
+  OR old.student_id IS NOT new.student_id
+  OR old.position IS NOT new.position
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classMembers', old.class_id, old.student_id, '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classMembers', new.class_id, new.student_id, '');
+END;
+CREATE TRIGGER sync_class_student_delete AFTER DELETE ON class_student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('classMembers', old.class_id, old.student_id, '');
+END;
+CREATE TRIGGER sync_evaluation_insert AFTER INSERT ON evaluation
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('evaluations', new.id, '', '');
+END;
+CREATE TRIGGER sync_evaluation_update AFTER UPDATE ON evaluation
+WHEN old.id IS NOT new.id
+  OR old.rubric_id IS NOT new.rubric_id
+  OR old.name IS NOT new.name
+  OR old.class_id IS NOT new.class_id
+  OR old.sort_key IS NOT new.sort_key
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('evaluations', old.id, '', '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('evaluations', new.id, '', '');
+END;
+CREATE TRIGGER sync_evaluation_delete AFTER DELETE ON evaluation
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('evaluations', old.id, '', '');
+END;
+CREATE TRIGGER sync_evaluation_student_insert AFTER INSERT ON evaluation_student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rosterRows', new.evaluation_id, new.student_id, '');
+END;
+CREATE TRIGGER sync_evaluation_student_update AFTER UPDATE ON evaluation_student
+WHEN old.evaluation_id IS NOT new.evaluation_id
+  OR old.student_id IS NOT new.student_id
+  OR old.position IS NOT new.position
+  OR old.left_class IS NOT new.left_class
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rosterRows', old.evaluation_id, old.student_id, '');
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rosterRows', new.evaluation_id, new.student_id, '');
+END;
+CREATE TRIGGER sync_evaluation_student_delete AFTER DELETE ON evaluation_student
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('rosterRows', old.evaluation_id, old.student_id, '');
+END;
+CREATE TRIGGER sync_criterion_grade_insert AFTER INSERT ON criterion_grade
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('criterionGrades', new.evaluation_id, new.student_id, new.criterion_id);
+END;
+CREATE TRIGGER sync_criterion_grade_update AFTER UPDATE ON criterion_grade
+WHEN old.evaluation_id IS NOT new.evaluation_id
+  OR old.student_id IS NOT new.student_id
+  OR old.criterion_id IS NOT new.criterion_id
+  OR old.level_key IS NOT new.level_key
+  OR old.exact_percent IS NOT new.exact_percent
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('criterionGrades', old.evaluation_id, old.student_id, old.criterion_id);
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('criterionGrades', new.evaluation_id, new.student_id, new.criterion_id);
+END;
+CREATE TRIGGER sync_criterion_grade_delete AFTER DELETE ON criterion_grade
+BEGIN
+  INSERT INTO sync_mark (collection, k1, k2, k3) VALUES ('criterionGrades', old.evaluation_id, old.student_id, old.criterion_id);
+END;

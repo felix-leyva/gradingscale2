@@ -1,4 +1,5 @@
--- Bookkeeping of the sync engine (sync/sync-engine-architecture.md §10 in gradingscale2design). No DAO reads or writes it.
+-- Bookkeeping of the sync engine (sync/sync-engine-architecture.md §10 in gradingscale2design). No DAO reads or writes it;
+-- the triggers of SyncCapture.sq write syncable.
 
 -- One local change that has to reach the server. It names a row and holds no content: that is read when a batch is built.
 CREATE TABLE syncable (
@@ -69,3 +70,8 @@ CREATE TABLE sync_state (
 
 -- Without a label it runs when a database is created, so a new install has the row too
 INSERT INTO sync_state (only_row) VALUES (1);
+
+-- Whether local changes are recorded. Call it inside the transaction whose writes it is meant for, so that no other writer
+-- sees it changed and a crash restores it. It must change exactly one row: without that row nothing is ever recorded.
+setCapture:
+UPDATE sync_state SET capture = ?;
