@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.classes.newclass
+package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,9 +27,19 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 
-/** One radio card (boards 51/64): 2 dp primary border + primaryContainer when selected, a 20 dp ring with dot. */
+/**
+ * One choice as a card (boards 51/64, sync v2 09): 2 dp primary border + primaryContainer when selected, a 20 dp ring with
+ * dot. Put the cards of a choice into one `selectableGroup`.
+ */
 @Composable
-internal fun NewClassModeOption(title: String, subtitle: String, isSelected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier) {
+fun RadioCard(
+    title: String,
+    subtitle: String,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
     val shape = RoundedCornerShape(12.dp)
     val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Row(
@@ -39,7 +49,7 @@ internal fun NewClassModeOption(title: String, subtitle: String, isSelected: Boo
             .clip(shape)
             .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.rubricColors.raisedCard)
             .border(2.dp, if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent, shape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onSelect)
+            .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -61,11 +71,11 @@ private fun RadioRing(isSelected: Boolean) {
 }
 
 @Composable
-private fun NewClassModeOptionPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun RadioCardPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            NewClassModeOption("Start empty", "Add students afterwards: type, paste or pick them.", isSelected = false, onSelect = {})
-            NewClassModeOption(
+            RadioCard("Start empty", "Add students afterwards: type, paste or pick them.", isSelected = false, onSelect = {})
+            RadioCard(
                 title = "Copy the students of a class",
                 subtitle = "Same students under a new name, e.g. next school year.",
                 isSelected = true,
@@ -77,8 +87,8 @@ private fun NewClassModeOptionPreview(darkTheme: Boolean) = AppTheme(darkTheme =
 
 @Preview(widthDp = 360)
 @Composable
-private fun NewClassModeOptionLightPreview() = NewClassModeOptionPreview(darkTheme = false)
+private fun RadioCardLightPreview() = RadioCardPreview(darkTheme = false)
 
 @Preview(widthDp = 360)
 @Composable
-private fun NewClassModeOptionDarkPreview() = NewClassModeOptionPreview(darkTheme = true)
+private fun RadioCardDarkPreview() = RadioCardPreview(darkTheme = true)
