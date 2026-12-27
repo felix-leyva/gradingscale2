@@ -44,11 +44,18 @@ class SignInStartTest {
     }
 
     @Test
-    fun `AC-2 a confirmed account or a social one has nothing to do`() {
-        val accounts = listOf(testAccount(), testAccount(provider = AccountProvider.Apple, isEmailConfirmed = false))
+    fun `AC-6 a confirmed account or one of a provider can sign out`() {
+        val accounts = mapOf(
+            testAccount(email = "a@b.example") to "a@b.example",
+            testAccount(email = "g@b.example", provider = AccountProvider.Google, isEmailConfirmed = false) to "g@b.example",
+            testAccount(email = null, provider = AccountProvider.Google) to "",
+        )
 
-        accounts.forEach { account ->
-            assertEquals(SignInStart.NothingToDo, SignInStart.of(AccountSession.SignedIn(account, survivesRestart = true)))
+        accounts.forEach { (account, address) ->
+            assertEquals(
+                SignInStart.Show(SignInStep.SignedIn, address),
+                SignInStart.of(AccountSession.SignedIn(account, survivesRestart = true)),
+            )
         }
     }
 }
