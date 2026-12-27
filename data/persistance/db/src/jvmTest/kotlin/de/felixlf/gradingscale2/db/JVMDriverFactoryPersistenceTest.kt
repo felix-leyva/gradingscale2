@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.db
 import app.cash.sqldelight.db.QueryResult
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
@@ -179,5 +180,11 @@ class JVMDriverFactoryPersistenceTest {
             ).await()
             assertEquals(1L, fkEnabled, "A3-06: JVMDriverFactory must enable PRAGMA foreign_keys = ON")
         }
+    }
+
+    /** The driver's own 3 s would fail a save that waits for a page of server rows (#111). */
+    @Test
+    fun a_write_waits_ten_seconds_for_another_connection() = runBlocking {
+        JVMDriverFactory().createDriver().use { assertEquals("10000", it.value("PRAGMA busy_timeout")) }
     }
 }

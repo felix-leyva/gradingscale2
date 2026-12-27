@@ -13,6 +13,8 @@ import java.util.Properties
 
 internal fun createJvmSqliteProperties(): Properties = Properties().apply {
     put("foreign_keys", "true")
+    // The driver's 3 s are too short: a save waits while sync writes a whole page of server rows, and would fail.
+    put("busy_timeout", "10000")
 }
 
 internal class JVMDriverFactory : DriverFactory {

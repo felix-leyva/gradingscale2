@@ -1,0 +1,40 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import app.cash.sqldelight.async.coroutines.awaitAsOne
+import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.SyncApplyQueries
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
+import kotlinx.collections.immutable.ImmutableList
+
+internal class SqlLocalRowWriter(
+    private val upserts: RowUpserts,
+    private val deletes: RowDeletes,
+    private val unsent: UnsentBelow,
+    private val referenceValidator: RubricSqlReferenceValidator,
+    private val classesQueries: ClassesQueries,
+    private val applyQueries: SyncApplyQueries,
+) : LocalRowWriter {
+    override suspend fun write(item: SyncItem): Boolean {
+        if (item is SyncItem.CriterionGrade && !hasTarget(item)) return false
+        upserts.upsert(item)
+        return true
+    }
+
+    override suspend fun delete(key: RowKey) = deletes.delete(key)
+
+    override suspend fun unsentBelow(key: RowKey): ImmutableList<RowKey> = unsent.of(key)
+
+    override suspend fun isInUse(key: RowKey): Boolean = when (key.collection) {
+        SyncCollectionType.Classes -> classesQueries.countEvaluationsForClass(key.components.first()).awaitAsOne() > 0L
+        SyncCollectionType.GradeScales -> applyQueries.countRubricsNeedingScale(key.components.first()).awaitAsOne() > 0L
+        else -> false
+    }
+
+    private suspend fun hasTarget(grade: SyncItem.CriterionGrade): Boolean = referenceValidator.isValidGradeTarget(
+        CriterionGrade(grade.evaluationId, grade.studentId, grade.criterionId, grade.levelKey, grade.exactPercent),
+    )
+}

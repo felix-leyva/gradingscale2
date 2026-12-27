@@ -11,7 +11,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
 - `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
-- `sync.store`: the port to the database for the engine in `:core:sync`: `SyncStore.transaction` gives a `SyncTransaction` with `LocalRows`, `LocalChanges`, `KnownRows`, `Outbox`, `ParkedRows` (read side; #111 adds the writing) and `SyncStateRecord`. Implemented in `:data:persistance:db`.
+- `sync.store`: the port to the database for the engine in `:core:sync`: `SyncStore.transaction` gives a `SyncTransaction` with `LocalRows`, `LocalRowWriter`, `LocalChanges`, `KnownRows`, `Outbox`, `ParkedRows` (`ParkedRow`), `SyncStateRecord` and `savepoint`. Implemented in `:data:persistance:db`.
 - `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). `:feature:sharing` publishes through it (#130); search and import follow (#128, #129, #131).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
@@ -45,9 +45,11 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 
 ## Sync store
 - One `transaction` is all or nothing; `None` = nothing was written. A broken rule (another batch, capture off, a lost state row) throws inside and ends as `None`, so callers never catch in the block.
+- `savepoint` is the part that can fail alone: one server row with its content, `KnownRow`, entries and parked copy. `None` = this row was refused and undone. A broken rule and a cancellation still end the whole transaction, so a bug never looks like a refused row.
+- `LocalRowWriter` writes and deletes rows as the server has them, without the rules of the DAOs. Invariant: after `write(item)`, `LocalRows.read` gives the same `ContentHash`, or the row would be sent back for ever.
 - Every `Outbox` call names its batch, because a late answer may belong to one that another worker has replaced.
 - `LocalRow.Damaged` is not `Gone`: a gone row becomes a tombstone on the server.
-- A parked server row is held: never pushed. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
+- A parked server row is held: never pushed. `ParkedRow.source` is the whole row as the server sent it, because `heldTombstoneKeys` reads its `deletedAt`. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
 - `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others.
 
 ## Sync transport

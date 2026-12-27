@@ -7,34 +7,37 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.collections.immutable.ImmutableList
 
 /**
- * Writes or deletes a whole rubric aggregate in a single transaction so readers never observe a rubric
- * whose criteria, levels and descriptors disagree. Callers validate the rubric beforehand.
+ * Writes or deletes a whole rubric aggregate. Callers validate the rubric beforehand, and run it in one transaction, so
+ * that readers never observe a rubric whose criteria, levels and descriptors disagree: the DAO through [upsertRubric] and
+ * [deleteRubric], the sync store in its own transaction, in which no other may be opened.
  */
 internal class RubricSyncExecutor(
     private val rubricQueries: RubricQueries,
     private val mapper: RubricDbMapper,
     private val criteriaSync: RubricCriteriaSync,
 ) {
-    suspend fun upsertRubric(rubric: Rubric) {
-        rubricQueries.transaction {
-            upsertRubricRow(rubric)
-            criteriaSync.syncCriteria(rubric)
-            replaceCustomLevels(rubric)
-            insertDescriptors(rubric)
-        }
+    suspend fun upsertRubric(rubric: Rubric) = rubricQueries.transaction { writeRubric(rubric) }
+
+    suspend fun deleteRubric(rubricId: String): Long = rubricQueries.transactionWithResult { removeRubric(rubricId) }
+
+    suspend fun writeRubric(rubric: Rubric) {
+        upsertRubricRow(rubric)
+        criteriaSync.syncCriteria(rubric)
+        replaceCustomLevels(rubric)
+        insertDescriptors(rubric)
     }
 
-    suspend fun deleteRubric(rubricId: String): Long =
-        rubricQueries.transactionWithResult {
-            rubricQueries.deleteGradesForRubric(rubricId)
-            rubricQueries.deleteStudentsByRubricId(rubricId)
-            rubricQueries.deleteEvaluationsByRubricId(rubricId)
-            rubricQueries.deleteDescriptorsByRubricId(rubricId)
-            rubricQueries.deleteCustomLevelsByRubricId(rubricId)
-            rubricQueries.deleteSubCriteriaByRubricId(rubricId)
-            rubricQueries.deleteCriteriaByRubricId(rubricId)
-            rubricQueries.deleteRubricById(rubricId)
-        }
+    /** The number of deleted rubrics. */
+    suspend fun removeRubric(rubricId: String): Long {
+        rubricQueries.deleteGradesForRubric(rubricId)
+        rubricQueries.deleteStudentsByRubricId(rubricId)
+        rubricQueries.deleteEvaluationsByRubricId(rubricId)
+        rubricQueries.deleteDescriptorsByRubricId(rubricId)
+        rubricQueries.deleteCustomLevelsByRubricId(rubricId)
+        rubricQueries.deleteSubCriteriaByRubricId(rubricId)
+        rubricQueries.deleteCriteriaByRubricId(rubricId)
+        return rubricQueries.deleteRubricById(rubricId)
+    }
 
     private suspend fun upsertRubricRow(rubric: Rubric) {
         val levelModeType = mapper.levelModeType(rubric.levelMode)

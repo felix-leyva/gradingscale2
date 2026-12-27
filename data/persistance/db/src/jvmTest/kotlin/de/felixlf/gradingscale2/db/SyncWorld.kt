@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import app.cash.sqldelight.Query
 import app.cash.sqldelight.db.SqlDriver
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.Database
@@ -10,17 +11,25 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
+import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
+import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
+import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
@@ -48,7 +57,7 @@ internal class SyncWorld private constructor(
     val scaleDao: GradeScaleDao =
         GradeScaleDaoImpl(database.gradeScaleQueries, dispatcherProvider, JoinGradeScaleMapper { _, _, _ -> })
     val gradesDao: GradesDao = GradesDaoImpl(database.gradeScaleQueries, dispatcherProvider, GradeMapper { _, _, _ -> })
-    val store: SyncStore = syncStore(database, dispatcherProvider)
+    val store: SyncStore = syncStore(driver, database, dispatcherProvider)
     val network = FakeNetwork()
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)
     val transport: SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
@@ -56,6 +65,16 @@ internal class SyncWorld private constructor(
     /** A transaction that must succeed. */
     suspend fun <T> inStore(block: suspend SyncTransaction.() -> T): T =
         store.transaction(block).getOrElse { fail("the transaction failed") }
+
+    /** The entity tables whose open queries [write] runs again. */
+    suspend fun reportedTables(write: suspend () -> Unit): Set<String> {
+        val reported = mutableSetOf<String>()
+        val listeners = SyncedTable.entries.associate { synced -> synced.table to Query.Listener { reported += synced.table } }
+        listeners.forEach { (table, listener) -> driver.addListener(table, listener = listener) }
+        write()
+        listeners.forEach { (table, listener) -> driver.removeListener(table, listener = listener) }
+        return reported
+    }
 
     companion object {
         suspend fun open(
@@ -71,11 +90,19 @@ internal class SyncWorld private constructor(
             return SyncWorld(failingDriver, daos, server, uid, deviceId, dispatcherProvider)
         }
 
+        /** The database behind [driver] as it is, for a look at it through another connection. */
+        suspend fun reopen(driver: SqlDriver): SyncWorld {
+            val failingDriver = FailingDriver(driver)
+            val daos = SqlClassesDaosFactory.create(failingDriver, initializeSchema = false)
+            return SyncWorld(failingDriver, daos, FakeSyncServer(), "uid-1", "device-1", SqlTestDispatchers)
+        }
+
         fun syncTest(block: suspend SyncWorld.() -> Unit) = runBlocking { open().use { it.block() } }
 
         /** Wired like sqlDaoModule. */
-        private fun syncStore(database: Database, dispatcherProvider: DispatcherProvider): SyncStore {
+        private fun syncStore(driver: SqlDriver, database: Database, dispatcherProvider: DispatcherProvider): SyncStore {
             val queries = database.syncStoreQueries
+            val rubricMapper = RubricDbMapper { _, _, _ -> }
             return SqlSyncStore(
                 queries = queries,
                 transaction = SqlSyncTransaction(
@@ -83,15 +110,36 @@ internal class SyncWorld private constructor(
                         database.syncRowsQueries,
                         database.rubricQueries,
                         database.classesQueries,
-                        RubricDbMapper { _, _, _ -> },
+                        rubricMapper,
                     ),
+                    rowWriter = rowWriter(database, rubricMapper),
                     changes = SqlLocalChanges(queries),
                     knownRows = SqlKnownRows(queries),
                     outbox = SqlOutbox(queries),
-                    parkedRows = SqlParkedRows(queries),
+                    parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
+                    savepoint = SqlSavepoint(driver),
                 ),
                 dispatcherProvider = dispatcherProvider,
+            )
+        }
+
+        private fun rowWriter(database: Database, rubricMapper: RubricDbMapper): SqlLocalRowWriter {
+            val applyQueries = database.syncApplyQueries
+            val rubricSync = RubricSyncExecutor(database.rubricQueries, rubricMapper, RubricCriteriaSync(database.rubricQueries))
+            return SqlLocalRowWriter(
+                upserts = RowUpserts(applyQueries, database.classesQueries, rubricSync),
+                deletes = RowDeletes(
+                    database.gradeScaleQueries,
+                    database.rubricQueries,
+                    database.classesQueries,
+                    applyQueries,
+                    rubricSync,
+                ),
+                unsent = UnsentBelow(applyQueries),
+                referenceValidator = RubricSqlReferenceValidator(database.rubricQueries),
+                classesQueries = database.classesQueries,
+                applyQueries = applyQueries,
             )
         }
     }

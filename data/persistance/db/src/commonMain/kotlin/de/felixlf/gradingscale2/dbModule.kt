@@ -41,19 +41,25 @@ import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMap
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
+import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -112,6 +118,8 @@ private fun provideClassesQueries(database: Database): ClassesQueries = database
 
 private fun provideSyncQueries(database: Database): SyncQueries = database.syncQueries
 
+private fun provideSyncApplyQueries(database: Database): SyncApplyQueries = database.syncApplyQueries
+
 private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = database.syncRowsQueries
 
 private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
@@ -153,14 +161,20 @@ internal val sqlDaoModule = module {
     single<SchoolClassDaoImpl>() bind SchoolClassDao::class
 
     single { create(::provideSyncQueries) }
+    single { create(::provideSyncApplyQueries) }
     single { create(::provideSyncRowsQueries) }
     single { create(::provideSyncStoreQueries) }
     single<SqlLocalRows>() bind LocalRows::class
+    single<RowUpserts>()
+    single<RowDeletes>()
+    single<UnsentBelow>()
+    single<SqlLocalRowWriter>() bind LocalRowWriter::class
     single<SqlLocalChanges>() bind LocalChanges::class
     single<SqlKnownRows>() bind KnownRows::class
     single<SqlOutbox>() bind Outbox::class
     single<SqlParkedRows>() bind ParkedRows::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
+    single<SqlSavepoint>()
     single<SqlSyncTransaction>()
     single<SqlSyncStore>() bind SyncStore::class
 
