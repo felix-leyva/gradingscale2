@@ -650,4 +650,32 @@ class WeightedGradeCalculatorUIModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun withoutScalesLoadingEnds_andTheStoredGradesReturnWithAScale() = runTest {
+        val scales = MutableStateFlow(persistentListOf<GradeScale>())
+        val stored = WeightedGrade(0.85, 2.0, "UUID1")
+        grades.value = listOf(stored)
+        getAllGradeScalesUseCase = GetAllGradeScalesUseCase { scales }
+        getGradeScaleByIdUseCase = GetGradeScaleByIdUseCase { id -> scales.map { list -> list.find { it.id == id } } }
+        initSUT()
+
+        weightedGradeCalculatorUIModel.uiState.test {
+            assertTrue(awaitItem().isLoading)
+            runCurrent()
+            val withoutScales = expectMostRecentItem()
+            assertFalse(withoutScales.isLoading)
+            assertTrue(withoutScales.hasNoGradeScales)
+            assertEquals(listOf(stored), withoutScales.grades)
+
+            scales.value = persistentListOf(testGradeScale)
+            weightedGradeCalculatorUIModel.sendCommand(WeightedCalculatorCommand.SelectGradeScale(testGradeScaleId))
+            runCurrent()
+            val withScale = expectMostRecentItem()
+            assertFalse(withScale.hasNoGradeScales)
+            assertEquals(listOf(stored), withScale.weightedGrades.map { it.grade })
+            assertEquals(listOf(stored), grades.value)
+        }
+    }
 }

@@ -14,6 +14,8 @@ import { schema } from './cases/schema.mjs';
 import { parents } from './cases/parents.mjs';
 import { deletion } from './cases/deletion.mjs';
 import { keys } from './cases/keys.mjs';
+import { content } from './cases/content.mjs';
+import { meta } from './cases/meta.mjs';
 import { publish } from './cases/publish.mjs';
 import { limits } from './cases/limits.mjs';
 import { ownership } from './cases/ownership.mjs';
@@ -32,6 +34,8 @@ export const cases = [
   ...parents,
   ...deletion,
   ...keys,
+  ...content,
+  ...meta,
   ...publish,
   ...limits,
   ...ownership,

@@ -132,9 +132,32 @@ export const versions = [
         await attempt(client, 'no c', without('c')),
         await attempt(client, 'no s', without('s')),
         await attempt(client, 'an s that is text', { ...valid, [`rows/${key}/s`]: '1' }),
+        await attempt(client, 's 0', { ...valid, [`rows/${key}/s`]: 0 }),
+        await attempt(client, 's 1.5', { ...valid, [`rows/${key}/s`]: 1.5 }),
+        await attempt(client, 'no by', without('by')),
+        await attempt(client, 'no rev', without('rev')),
+        await attempt(client, 'an unknown field', { ...valid, [`rows/${key}/later`]: 1 }),
       ];
     },
-    control: async (client, { key, body }) => [acceptance('complete', await push(client, 'A', { ...body, ...upsert(key) }))],
+    control: async (client, { key, body }) => [
+      acceptance('complete', await push(client, 'A', { ...body, ...upsert(key) })),
+      acceptance('s 2', await push(client, 'A', await batch(client, 'A', [upsert(key, { rev: 2, s: 2 })]))),
+    ],
+  },
+  {
+    group: 'versions',
+    name: 'a row needs the epoch, a burn and the doorbell do not',
+    real: null,
+    arrange: async (client) => {
+      const { 'meta/epoch': epoch, 'meta/acks/d1/epoch': ackEpoch, ...body } = await batch(client, 'A', fresh());
+      return { body };
+    },
+    refused: async (client, { body }) => [await attempt(client, 'a batch without an epoch', body)],
+    control: async (client) => [
+      acceptance('a burn', await push(client, 'A', { 'meta/acks/d1/seq': 1, 'meta/acks/d1/at': NOW })),
+      acceptance('the doorbell', await push(client, 'A', { 'meta/lastWrite': NOW })),
+      acceptance('a batch with the epoch', await push(client, 'A', await batch(client, 'A', fresh()))),
+    ],
   },
   {
     group: 'versions',

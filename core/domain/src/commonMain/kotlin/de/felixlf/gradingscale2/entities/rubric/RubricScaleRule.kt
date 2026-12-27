@@ -5,8 +5,9 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 
 /**
- * Whether a scale with the id of a rubric's scale really is that one. After all scales were deleted the shipped ones are
- * created again with their old ids but new grade ids, and the texts of a "one per grade" rubric belong to grade ids.
+ * Whether a scale with the id of a rubric's scale really is that one. In versions before #97, after all scales were
+ * deleted the shipped ones were created again with their old ids but new grade ids, and such data is still stored. The
+ * texts of a "one per grade" rubric belong to grade ids.
  */
 object RubricScaleRule {
     /**

@@ -15,6 +15,9 @@ internal class LegacyWebMigration(
     /**
      * Copies once. Rows and marker commit together, so a closed tab or a full disk leaves nothing behind and the next
      * start tries again. [readText] is not called when the marker is already there.
+     *
+     * The documents hold the ids that built-in scales had before #97, and no schema migration runs on the new database
+     * they are copied into. So the migration that maps those ids runs again here, on the copied rows.
      */
     suspend fun migrate(readText: () -> LegacyWebText): Either<LegacyMigrationError, LegacyMigrationOutcome> = either {
         val marker = LegacyMigrationMarker(driver)
@@ -32,6 +35,8 @@ internal class LegacyWebMigration(
     private suspend fun copy(rows: LegacyWebRows, text: LegacyWebText, marker: LegacyMigrationMarker) {
         database.transaction {
             writer.write(rows)
+            if (!text.gradeScales.isNullOrEmpty()) database.gradeScaleQueries.markBuiltInScalesCreated()
+            Database.Schema.migrate(driver, BUILT_IN_IDS_FROM_VERSION, BUILT_IN_IDS_TO_VERSION).await()
             marker.set(rows, text)
         }
     }
@@ -39,4 +44,10 @@ internal class LegacyWebMigration(
     private fun writeFailed(error: Throwable) = LegacyMigrationError.WriteFailed(error.causeName())
 
     private fun Throwable.causeName(): String = this::class.simpleName.orEmpty()
+
+    private companion object {
+        /** Bounds of 6.sqm, which is data only and re-runnable. Constants: later migrations must not run again. */
+        const val BUILT_IN_IDS_FROM_VERSION = 6L
+        const val BUILT_IN_IDS_TO_VERSION = 7L
+    }
 }

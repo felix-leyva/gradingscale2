@@ -1,7 +1,7 @@
 # core — shared layers
 
 ## Map
-- `domain/` — pure models, grading and rubric math, the ports (DAOs, API, platform services) and the server format of synced rows.
+- `domain/` — pure models, grading and rubric math, the ports (DAOs, API, platform services), the server format of synced rows and the sync transport port.
 - `usecases/` — the features' only door to stored data: `api` (contracts) and `impl` (repositories and use cases).
 - `presentation/` — `UIModel`, `UiText` and the legacy Molecule `StateProducer`.
 - `ui/` — theme, shared composables, all string resources, shipped grade scales.

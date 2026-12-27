@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.daos
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Option
@@ -39,6 +40,41 @@ internal class GradeScaleDaoImpl(
         withContext(dispatcherProvider.io) {
             Option.catch { gradeScaleQueries.getAllGradeScaleIds().awaitAsList().toImmutableSet() }
         }
+
+    override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> =
+        withContext(dispatcherProvider.io) {
+            Option.catch { isFlagSet() }
+        }
+
+    override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> =
+        withContext(dispatcherProvider.io) {
+            Option.catch {
+                gradeScaleQueries.transaction {
+                    if (!isFlagSet()) {
+                        scales.forEach { insertWithGrades(it) }
+                        gradeScaleQueries.markBuiltInScalesCreated()
+                    }
+                }
+            }
+        }
+
+    private suspend fun isFlagSet(): Boolean = gradeScaleQueries.countBuiltInScalesCreated().awaitAsOne() > 0L
+
+    private suspend fun insertWithGrades(gradeScale: GradeScale) {
+        gradeScaleQueries.insertGradeScale(
+            id = gradeScale.id,
+            grade_scale_name = gradeScale.gradeScaleName,
+            total_points = gradeScale.totalPoints,
+        )
+        gradeScale.sortedPointedGrades.forEach { grade ->
+            gradeScaleQueries.insertGrade(
+                uuid = grade.uuid,
+                named_grade = grade.namedGrade,
+                percentage = grade.percentage,
+                scale_id = gradeScale.id,
+            )
+        }
+    }
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> =
         withContext(dispatcherProvider.io) {

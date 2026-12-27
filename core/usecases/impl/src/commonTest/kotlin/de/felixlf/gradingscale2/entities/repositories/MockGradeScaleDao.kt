@@ -32,6 +32,19 @@ class MockGradeScaleDao(
     override suspend fun getStoredGradeScaleIds(): Option<ImmutableSet<String>> =
         Some(gradeScales.value.map { it.id }.toImmutableSet())
 
+    var builtInScalesCreated = false
+
+    override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> = option {
+        ensure(success)
+        builtInScalesCreated
+    }
+
+    override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = option {
+        ensure(success)
+        gradeScales.value = (gradeScales.value + scales).toImmutableList()
+        builtInScalesCreated = true
+    }
+
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = option {
         ensure(success)
 

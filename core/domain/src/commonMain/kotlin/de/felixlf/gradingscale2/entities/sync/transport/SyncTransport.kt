@@ -1,0 +1,28 @@
+package de.felixlf.gradingscale2.entities.sync.transport
+
+import arrow.core.Either
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The server as the sync engine sees it (architecture §5.1 and §6 in gradingscale2design), for one signed-in account
+ * and one device. The plain calls never retry or refresh a token: after a refusal only the engine knows whether to ask
+ * again (§4.3).
+ */
+interface SyncTransport {
+    /** Sends [FrozenBatch.body] unchanged, so a resend is the same request. */
+    suspend fun push(batch: FrozenBatch): PushOutcome
+
+    suspend fun meta(): Either<TransportError, ServerMeta>
+
+    /** `/config/sync`: the gates the engine reads before it pushes (§6.5). */
+    suspend fun config(): Either<TransportError, ServerSyncConfig>
+
+    /** Whether the account is marked for deletion, which stops every device (§4.3, §13.3). */
+    suspend fun isAccountDeleting(): Either<TransportError, Boolean>
+
+    /** Rows with `since <= updatedAt <= until`, oldest first, about [limit] per page. */
+    suspend fun pull(since: Long, until: Long, limit: Int): Either<TransportError, PullPage>
+
+    /** Cold. Reconnects with backoff until the collector is cancelled. */
+    fun doorbell(): Flow<DoorbellSignal>
+}

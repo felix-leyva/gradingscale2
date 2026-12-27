@@ -1,14 +1,14 @@
 # :data:persistance:sharedprefs — user preferences
 
 ## Purpose
-Persists the few user preferences as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
+Persists the few user preferences and the signed-in account's marker as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
 
 ## Public surface
-- `preferencesModule` — binds `PreferencesDao` (interface in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
-- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`.
+- `preferencesModule` — binds `PreferencesDao` and `SignedInAccountDao` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
+- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`.
 
 ## How it works
-- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false).
+- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token).
 - `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
 - Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory if only that one exists).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.

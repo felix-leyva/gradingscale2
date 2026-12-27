@@ -4,6 +4,12 @@ package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.AuthInitializerImpl
 import de.felixlf.gradingscale2.AuthTokenProviderImpl
+import de.felixlf.gradingscale2.account.GitLiveAccountGateway
+import de.felixlf.gradingscale2.account.SdkAccountService
+import de.felixlf.gradingscale2.account.accountAuth
+import de.felixlf.gradingscale2.account.accountScope
+import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
+import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
 import dev.gitlive.firebase.Firebase
@@ -26,8 +32,12 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
         ),
     )
 
+private fun provideAccountService(marker: SignedInAccountDao): AccountService =
+    SdkAccountService(GitLiveAccountGateway(accountAuth()), marker, accountScope())
+
 internal actual fun authPlatformModule(): Module =
     module {
         single<AuthInitializerImpl>() bind AuthInitializer::class
         single { create(::provideAuthTokenProvider) }
+        single { create(::provideAccountService) }
     }
