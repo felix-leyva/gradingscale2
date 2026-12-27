@@ -39,4 +39,18 @@ class OfficialScalesTest {
     fun theCatalogueNameGoesWithTheScale_forTheImport() {
         assertEquals(OfficialScale("USA", "Letter grades"), officialScales(catalogue, "US", "letter").single())
     }
+
+    /** A repeated name would give two rows the same key, which the list refuses. */
+    @Test
+    fun aNameTheCatalogueRepeats_isListedOnce() {
+        val repeated = listOf(
+            CountryGradingScales("Germany", listOf("A", "A")),
+            CountryGradingScales("Germany", listOf("B", "A")),
+        )
+
+        val scales = officialScales(repeated, "DE", "")
+
+        assertEquals(listOf("A", "B"), scales.map { it.name })
+        assertEquals(2, scales.map { it.key }.toSet().size)
+    }
 }

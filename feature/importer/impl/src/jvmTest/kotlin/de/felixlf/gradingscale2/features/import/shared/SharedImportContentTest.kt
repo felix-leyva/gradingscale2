@@ -151,13 +151,38 @@ class SharedImportContentTest {
     }
 
     @Test
-    fun aGoneItem_saysSo() = screen(state(preview = SharedPreviewState.Failed(entry.id, SharingError.NotFound))) {
+    fun aGoneItem_saysSo_andOffersNoRetry() = screen(
+        state(preview = SharedPreviewState.Failed(entry.id, SharingError.NotFound)),
+    ) {
         onNodeWithText("This item is no longer shared").assertExists()
         onNodeWithText(entry.name).assertExists()
+        onNodeWithText("Retry").assertDoesNotExist()
+    }
 
+    @Test
+    fun aPreviewWhichCouldNotBeFetched_canBeRetried() = screen(
+        state(preview = SharedPreviewState.Failed(entry.id, SharingError.Unreachable)),
+    ) {
         onNodeWithText("Retry").performClick()
 
         assertEquals(listOf<SharedImportCommand>(SharedImportCommand.RetryPreview), commands)
+    }
+
+    @Test
+    fun aListOfANewerApp_offersNoRetry() = screen(state(list = SharedListState.Failed(SharingError.NewerApp))) {
+        onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test
+    fun nothingFound_isNotClaimedWhileTheOfficialScalesAreNotKnown() = screen(
+        state(
+            part = ImportPart.GradeScales,
+            list = SharedListState.Results(persistentListOf()),
+            query = "x",
+            official = OfficialListState(isLoading = true),
+        ),
+    ) {
+        onNodeWithText("Nothing found").assertDoesNotExist()
     }
 
     @Test

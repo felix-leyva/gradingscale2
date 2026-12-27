@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.features.import.shared
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,8 +21,11 @@ import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.features.import.ImportViewModelWithEvents
 import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
+import de.felixlf.gradingscale2.theme.LocalHazeState
+import de.felixlf.gradingscale2.uicomponents.LoadingContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.country.deviceCountryCode
+import dev.chrisbanes.haze.hazeSource
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Import where sharing is available: the public grade scales as "Official" beside what teachers shared. */
@@ -33,8 +38,9 @@ internal fun SharedImportScreen(
     sharedViewModel: SharedImportViewModel = koinViewModel(),
 ) {
     val imported by importViewModel.uiState.collectAsStateWithLifecycle()
-    val shared by sharedViewModel.uiState.collectAsStateWithLifecycle()
+    val latest by sharedViewModel.uiState.collectAsStateWithLifecycle()
     val country = place.country ?: deviceCountryCode()
+    val shared = latest.shownFor(place.part.type, country)
     LaunchedEffect(place.part, country) {
         sharedViewModel.sendCommand(SharedImportCommand.Show(place.part.type, country))
     }
@@ -44,25 +50,37 @@ internal fun SharedImportScreen(
     val official = remember(imported.countryGradingScales, country, shared.query) {
         officialScales(imported.countryGradingScales, country, shared.query)
     }
-    SharedImportContent(
-        state = SharedScreenState(
-            part = place.part,
-            country = country,
-            shared = shared,
-            official = OfficialListState(scales = official, isLoading = imported.isLoading, error = imported.error),
-        ),
-        layout = currentAdaptiveLayout(),
-        callbacks = SharedScreenCallbacks(
-            onCommand = sharedViewModel::sendCommand,
-            onSelectPart = { onPlaceChange(place.copy(part = it)) },
-            onSelectCountry = { onPlaceChange(place.copy(country = it)) },
-            onOpenOfficial = {
-                importViewModel.sendCommand(ImportCommand.OpenImportDialog(CountryAndName(it.country, it.name)))
-            },
-            onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
-        ),
-        modifier = modifier,
-    )
+    Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
+        SharedImportContent(
+            state = SharedScreenState(
+                part = place.part,
+                country = country,
+                shared = shared,
+                official = OfficialListState(
+                    scales = official,
+                    isLoading = imported.isLoading && imported.countryGradingScales.isEmpty(),
+                    error = imported.error.takeUnless { imported.openFailed },
+                ),
+            ),
+            layout = currentAdaptiveLayout(),
+            callbacks = SharedScreenCallbacks(
+                onCommand = sharedViewModel::sendCommand,
+                onSelectPart = { onPlaceChange(place.copy(part = it)) },
+                onSelectCountry = { onPlaceChange(place.copy(country = it)) },
+                onOpenOfficial = {
+                    importViewModel.sendCommand(ImportCommand.OpenImportDialog(CountryAndName(it.country, it.name)))
+                },
+                onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
+            ),
+        )
+        // Over the whole screen, as the tapped row can be anywhere in the list.
+        if (imported.isLoading && imported.countryGradingScales.isNotEmpty() && imported.displayedGradeScaleDTO == null) {
+            LoadingContent()
+        }
+    }
+    if (imported.openFailed) {
+        OpenFailedDialog(onDismiss = { importViewModel.sendCommand(ImportCommand.DismissImportDialog) })
+    }
     imported.displayedGradeScaleDTO?.let { scale ->
         ImportDialog(
             gradeScale = scale,

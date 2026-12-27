@@ -100,6 +100,7 @@ internal class ImportUIModelWithEvents(
 
             is ImportCommand.OpenImportDialog -> {
                 saveFailed = false
+                error = null
                 doLoadingOperation {
                     getRemoteGradeScaleUseCase(command.countryAndName)
                         .onRight { displayedGradeScaleDTO = it }

@@ -48,7 +48,7 @@ internal fun SharedPreviewPane(
 
             is SharedPreviewState.Failed -> SharedMessage(
                 text = state.error.message(),
-                onRetry = { onCommand(SharedImportCommand.RetryPreview) },
+                onRetry = { onCommand(SharedImportCommand.RetryPreview) }.takeIf { state.error.canRetry() },
             )
 
             is SharedPreviewState.Shown -> if (state.showsDescriptors && state.preview is SharedPreview.Rubric) {

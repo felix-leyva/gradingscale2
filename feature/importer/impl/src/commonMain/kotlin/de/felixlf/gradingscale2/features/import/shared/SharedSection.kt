@@ -34,7 +34,10 @@ internal fun LazyListScope.sharedSection(state: SharedScreenState, callbacks: Sh
         }
 
         is SharedListState.Failed -> item(key = "shared-message") {
-            SharedMessage(list.error.message(), onRetry = { callbacks.onCommand(SharedImportCommand.RetryList) })
+            SharedMessage(
+                text = list.error.message(),
+                onRetry = { callbacks.onCommand(SharedImportCommand.RetryList) }.takeIf { list.error.canRetry() },
+            )
         }
 
         is SharedListState.Results -> results(list, state, callbacks)
@@ -45,7 +48,9 @@ private fun LazyListScope.results(list: SharedListState.Results, state: SharedSc
     if (list.entries.isEmpty()) {
         val isSearch = state.shared.query.isNotBlank()
         // "Nothing found" only if the official scales have nothing either.
-        if (isSearch && state.part == ImportPart.GradeScales && state.official.scales.isNotEmpty()) return
+        val official = state.official
+        val officialMayHaveSome = official.scales.isNotEmpty() || official.isLoading || official.error != null
+        if (isSearch && state.part == ImportPart.GradeScales && officialMayHaveSome) return
         item(key = "shared-message") {
             SharedMessage(stringResource(if (isSearch) Res.string.shared_nothing_found else Res.string.shared_empty))
         }

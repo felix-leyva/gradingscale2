@@ -19,3 +19,6 @@ internal fun SharingError.message(): String = stringResource(
         else -> Res.string.shared_error_other
     },
 )
+
+/** A removed item stays removed, and a newer format needs an app update. */
+internal fun SharingError.canRetry(): Boolean = this != SharingError.NotFound && this != SharingError.NewerApp

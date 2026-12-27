@@ -896,6 +896,7 @@
     <string name="shared_error_not_found">This item is no longer shared</string>
     <string name="shared_error_newer_app">Update the app to open this item</string>
     <string name="shared_error_other">Something went wrong</string>
+    <string name="shared_close">Close</string>
     <string name="shared_retry">Retry</string>
     <string name="shared_context_scale">Shared grade scale · %1$s</string>
     <string name="shared_context_rubric">Shared rubric · %1$s</string>

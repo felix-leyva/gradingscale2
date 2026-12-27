@@ -22,5 +22,7 @@ internal fun officialScales(
         .filter { countryCode == null || Countries.named(it.country)?.code.let { code -> code == null || code == countryCode } }
         .flatMap { country -> country.gradesScalesNames.map { OfficialScale(country.country, it) } }
         .filter { scale -> words.all { it in SearchKey.of(scale.name) || it in SearchKey.of(scale.country) } }
+        // The catalogue can name a scale twice; both would open the same one.
+        .distinct()
         .toImmutableList()
 }

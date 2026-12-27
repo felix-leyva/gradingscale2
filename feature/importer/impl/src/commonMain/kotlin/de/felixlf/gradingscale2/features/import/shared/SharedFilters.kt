@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -37,7 +38,8 @@ internal fun SharedFilters(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PartSelector(state.part, callbacks.onSelectPart)
         if (layout == AdaptiveLayout.Desktop) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // By the fields, also when one label takes two lines.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 CountryFilterField(state, callbacks, Modifier.weight(1f))
                 SearchField(state, callbacks, Modifier.weight(1f))
             }

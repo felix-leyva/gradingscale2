@@ -26,7 +26,7 @@ internal fun LazyListScope.officialSection(state: OfficialListState, callbacks: 
             Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
     }
-    items(state.scales, key = { "official-${it.country}-${it.name}" }) { scale ->
+    items(state.scales, key = { it.key }) { scale ->
         OfficialScaleRow(name = scale.name, onClick = { callbacks.onOpenOfficial(scale) })
     }
 }

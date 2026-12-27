@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,7 +44,7 @@ internal fun SharedImportContent(
         if (layout == AdaptiveLayout.Desktop) {
             ListTopBar(title = stringResource(Res.string.shared_import_title), layout = layout)
             Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                SharedListPane(state, layout, callbacks, listState, Modifier.weight(1f).widthIn(max = 520.dp))
+                SharedListPane(state, layout, callbacks, listState, Modifier.weight(1f))
                 PreviewCard(preview, entryName, layout, callbacks, Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 16.dp))
             }
         } else if (preview is SharedPreviewState.Open) {

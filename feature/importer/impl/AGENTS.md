@@ -18,7 +18,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - `CountryFilter` lists "All countries" first (sends `SelectCountry(null)`) and always passes `DropboxSelector` a selection, so restored text never outlives the UIModel's filter.
 - The preview formats thresholds with `fractionToPercentText()` (half up), as the Grade Scales list does.
 - `ImportDialogContent` holds the dialog title and scrolls it with the grades, so buttons and the failure message stay on screen with large text on a phone held sideways.
-- Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`, which replaces the whole screen with a retry view (also when only opening the dialog failed).
+- Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`. The old screen replaces itself with a retry view (also when only opening the dialog failed, `openFailed`); the new one keeps its list and shows a failed open as a dialog.
 
 
 ### Shared scales and rubrics (#128)

@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -34,12 +35,14 @@ internal class SharedImportUIModel(
 
     // Lazily: a stop while the app is in the background would ask the server again, and show an error if it is offline.
     override val uiState: StateFlow<SharedImportUIState> = combine(
-        search.flatMapLatest(::listStateOf),
+        search.flatMapLatest { wanted -> listStateOf(wanted).map { SharedListing(wanted, it) } },
         opened.flatMapLatest(::previewOf),
         query,
         showsDescriptors,
-    ) { list, preview, typed, descriptors ->
+    ) { listing, preview, typed, descriptors ->
+        val list = listing.state
         SharedImportUIState(
+            search = listing.search,
             query = typed,
             list = if (list is SharedListState.Results) SharedListState.Results(list.entries.matching(typed)) else list,
             preview = if (preview is SharedPreviewState.Shown) preview.copy(showsDescriptors = descriptors) else preview,
