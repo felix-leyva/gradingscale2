@@ -57,6 +57,7 @@ class BrowserGoogleSignInTest {
 
     @Test
     fun an_address_with_another_sign_in_is_kept() = runTest {
+        // `zza` is how the SDK itself sets the address; obfuscated, so a new BoM may rename it
         val collision = FirebaseAuthUserCollisionException("ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL", "exists")
             .zza("teacher@school.org")
 
