@@ -14,8 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import org.koin.dsl.module
@@ -23,6 +25,22 @@ import org.koin.dsl.module
 /** The account entries as tagged boxes, in a build with the release switch on. */
 internal class AccountProbes {
     var isExpired by mutableStateOf(false)
+
+    var isDeletionOpen by mutableStateOf(false)
+
+    /** How often the start asked for an unfinished deletion. */
+    var resumedDeletions = 0
+        private set
+
+    /** Of the sign-in window that is open. */
+    lateinit var askForDeletion: () -> Unit
+        private set
+
+    /** Of the delete window that is open. */
+    lateinit var askForSignIn: () -> Unit
+        private set
+    lateinit var leaveScreens: suspend () -> Unit
+        private set
 
     /** How often a window was created, not drawn again. */
     var createdWindows = 0
@@ -42,13 +60,17 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInExpiredNoticeEntry { modifier, onSignInAgain ->
+            SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion ->
                 if (isExpired) Box(modifier.fillMaxWidth().height(48.dp).testTag(NOTICE).clickable(onClick = onSignInAgain))
+                if (isDeletionOpen) {
+                    Box(modifier.fillMaxWidth().height(48.dp).testTag(DELETION_NOTICE).clickable(onClick = onFinishDeletion))
+                }
             }
         }
         single {
-            SignInWindowEntry { onDismiss ->
+            SignInWindowEntry { onDismiss, onDeleteAccount ->
                 dismissWindow = onDismiss
+                askForDeletion = onDeleteAccount
                 DisposableEffect(Unit) {
                     createdWindows++
                     onDispose {}
@@ -56,6 +78,15 @@ internal class AccountProbes {
                 Box(Modifier.testTag(WINDOW))
             }
         }
+        single {
+            DeleteAccountWindowEntry { onDismiss, onSignIn, leaveScreens ->
+                dismissWindow = onDismiss
+                askForSignIn = onSignIn
+                this@AccountProbes.leaveScreens = leaveScreens
+                Box(Modifier.testTag(DELETE_WINDOW))
+            }
+        }
+        single { ResumeDeletionUseCase { resumedDeletions++ } }
     }
 
     val switchedOn = module { single { AccountFeatures(isEnabled = true) } }
@@ -64,7 +95,9 @@ internal class AccountProbes {
         const val BUTTON = "account button"
         const val RAIL_ITEM = "account rail item"
         const val NOTICE = "expired notice"
+        const val DELETION_NOTICE = "deletion notice"
         const val WINDOW = "sign-in window"
+        const val DELETE_WINDOW = "delete window"
         const val LABEL = "Probe account"
     }
 }

@@ -53,6 +53,11 @@ class AppNavControllerTest {
     }
 
     @Test
+    fun startOver_leavesNothingOpen_whereverTheUserIs() = listOf(deep, deep.copy(tab = Destinations.GradeImporter)).forEach {
+        assertChange(it, AppNavState.Start) { startOver() }
+    }
+
+    @Test
     fun current_isTheTopOfTheLitPart_orTheLitTab() {
         fun current(state: AppNavState) = AppNavControllerImpl(state).current
         assertEquals(student, current(deep))
