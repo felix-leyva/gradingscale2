@@ -1,7 +1,7 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending works except for refused batches (#110), taking rows over is here (#111), and nothing in the app starts it yet (#115).
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending works except for refused batches (#110), taking rows over (#111) and merging a rubric that both sides changed (#112) are here, and nothing in the app starts it yet (#115).
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
@@ -17,11 +17,11 @@ Package `de.felixlf.gradingscale2.sync`.
 - A marked row need not have changed: only `RowChange` tells. Dirty (§7.1) = `changes.unsent(key) != null` **and** `RowChange` is `Upsert` or `Delete`.
 - A damaged local row is neither sent nor a deletion; the server's copy may repair it.
 - While a batch is in flight nothing is applied: the transaction that applies checks `outbox.batch() == null` itself.
-- **Do not run a pull in the app before #113**: a pulled rubric deletes unsent grades on the criteria it no longer has.
+- **Do not run a pull in the app before #113**: a pulled rubric, also a merged one, deletes unsent grades on the criteria it no longer has.
 - `minReadSchema` is checked by the caller, before it calls `PullChanges`.
 
 ### A pull (§6.5, §7)
-- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #112 or #113 belongs into this order.
+- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #113 belongs into this order.
 - A first download stores the epoch only after its last page and a second `meta()`. Another epoch fetches nothing.
 - `RowApplier` gives each row one savepoint for content, `sync_row`, entries and its parked copy. Parking comes after it.
 - Line 0 is `KnownRevisionRule`, the other lines `RemoteRowRule`:
@@ -31,7 +31,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | 0 | any | known `rev` | skip, unless the row is parked and was not taken over | – |
 | 1 | clean | upsert | write | dropped if there is one without a change |
 | 2 | clean | tombstone | delete with children | unsent children `DISCARDED` |
-| 3 | unsent, stored | upsert | keep local | stays; dropped if the content is the same now |
+| 3 | unsent, stored | upsert | keep the local change; a rubric is merged | see "Line 3" |
 | 4 | unsent, stored | tombstone | delete with children | it and unsent children `DISCARDED` |
 | 5 | unsent, deleted | upsert | stay deleted | stays, so the tombstone is sent |
 | 6 | unsent, deleted | tombstone | nothing | dropped |
@@ -40,6 +40,15 @@ Package `de.felixlf.gradingscale2.sync`.
 - `DISCARDED` has the row key of the deleted thing in `last_error`. A child with a tombstone of its own names itself, not its parent.
 - Children that go with their parent keep their `sync_row` alive with the old `rev`, as the server has them. #113 finds them by it.
 - A tombstone is applied without readable content, but not if `c` does not fit its key. A class keeps its content in `sync_row`, for #113.
+
+### Line 3 (`UnsentRowKeeper`, §7.3)
+- Same content on both sides: nothing is merged or written, the entry is dropped. Else a rubric becomes the result of `RubricRowMerge` (`RubricThreeWayMerge` for the parts, the same rule for `sortKey` and `sourceShareId`); every other row stays as it is here. Contents are compared by `ContentHash`, never by `equals`.
+- Entry: dropped if the result is the server's row; untouched, `FAILED` too, if it is the local row; else `PENDING`, also if it was `FAILED`, because the content is new. Capture is on for that one mark only.
+- `sync_row` gets the **server's** row, never the merged one: it is the base of the next merge, also of a second pull before the push.
+- No usable base (`sync_row` missing, known as deleted, body damaged) or a result with ids that a save would refuse: local is kept and sent.
+- SQLite refuses the merged rubric: parked as `REFUSED`, nothing changed, and it is held, so later edits of this rubric wait with it. It is freed when the cause goes, when a newer server version can be merged, or when the local edit wins the refused part. Never "keep local" instead: that would send it over the other device's work.
+- Levels come from the stored scales, and the page has applied its scales and grades before its rubrics. A scale that is not stored only means that no text is dropped. Known limit: one grade deleted from a scale that stays leaves its text in the rubric.
+- **For #113**: lines 1 and 3 write through `ContentWriter`, the one place to hook in. Unsent grades must be set aside **before** that write (`rowWriter.unsentBelow` lists candidates), because a pass after the rows no longer finds them, and their entries must be settled there too, or the next push sends tombstones for grades the server has. `RubricMergeTableTest.a_merge_that_takes_the_server_tree_deletes_grades_like_line_1` states today's behaviour and changes with it.
 
 ### Parking (`RowParking`)
 | Reason | Tried again |
@@ -69,8 +78,8 @@ Package `de.felixlf.gradingscale2.sync`.
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts, in `src/commonTest`.
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RowChange`, `BatchBuilder` and what it uses. Mutants of `Push*`, `Pull*`, `OwnStore`, the freezer, the confirmer and the appliers show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `RowChange`, `BatchBuilder` and what it uses. Mutants of `Push*`, `Pull*`, `OwnStore`, the freezer, the confirmer, the appliers and `UnsentRowKeeper` show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
-- Open: refused batches (#110), rubric merge (#112; `KEEP_LOCAL` in `UpsertApplier` is the place, and `DueRow.known` has the old base), reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).
+- Open: refused batches (#110), reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).

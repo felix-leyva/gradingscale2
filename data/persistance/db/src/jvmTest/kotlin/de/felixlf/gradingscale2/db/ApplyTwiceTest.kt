@@ -18,6 +18,8 @@ class ApplyTwiceTest {
     private suspend fun PullTestDevice.everything() {
         edit(version(SyncRowSamples.criterionGrade, 1), version(SyncRowSamples.scale, 1))
         delete(SyncRowSamples.member.key, key(SyncCollectionType.Grades, "g0a"))
+        val merged = SyncItem.Rubric(SyncRowSamples.rubric2, sortKey = 1)
+        edit(version(merged, 1))
         val refusedRubric = SyncItem.Rubric(SyncRowSamples.rubric1.copy(id = "r9"), sortKey = 1)
         account.batch {
             put(version(SyncRowSamples.schoolClass, 1), rev = 4)
@@ -28,6 +30,7 @@ class ApplyTwiceTest {
             delete(key(SyncCollectionType.Evaluations, "e2"), rev = 4)
             delete(key(SyncCollectionType.Classes, "k2"), rev = 4)
             put(refusedRubric, rev = 1)
+            put(merged.copy(rubric = merged.rubric.copy(subject = "There")), rev = 4)
             put(SyncItem.Grade("g7a", "1", 0.9, scaleId = "g7", sortKey = 1), rev = 1)
             put(version(SyncRowSamples.student, 1), rev = 4, schema = 2)
             putRaw("comments~1") { JsonObject(mapOf("updatedAt" to JsonPrimitive(it))) }

@@ -2,25 +2,35 @@ package de.felixlf.gradingscale2.entities.sync.store
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
+import arrow.core.Option
+import arrow.core.firstOrNone
 import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.GradeScaleQueries
 import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.SyncRowsQueries
+import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 
-/** Reads columns, not models: a value a model would refuse must be seen here, not look like a deleted row. */
+/**
+ * Rows are columns, not models: a value a model would refuse must be seen here, not look like a deleted row. Only
+ * [gradeScale] gives a model.
+ */
 internal class SqlLocalRows(
     private val syncRowsQueries: SyncRowsQueries,
     private val rubricQueries: RubricQueries,
     private val classesQueries: ClassesQueries,
     private val rubricMapper: RubricDbMapper,
+    private val gradeScaleQueries: GradeScaleQueries,
+    private val gradeScaleMapper: JoinGradeScaleMapper,
 ) : LocalRows {
     override suspend fun read(key: RowKey): LocalRow {
         val ids = key.components
         return when (key.collection) {
-            SyncCollectionType.GradeScales -> gradeScale(id = ids[0]).orGone()
+            SyncCollectionType.GradeScales -> gradeScaleRow(id = ids[0]).orGone()
             SyncCollectionType.Grades -> grade(id = ids[0]).orGone()
             SyncCollectionType.Rubrics -> rubric(id = ids[0])
             SyncCollectionType.Classes -> schoolClass(id = ids[0]).orGone()
@@ -33,9 +43,13 @@ internal class SqlLocalRows(
         }
     }
 
+    override suspend fun gradeScale(id: String): Option<GradeScale> = gradeScaleMapper.mapToGradeScale(
+        gradeScaleQueries.getGradeScaleWithGrades(id, gradeScaleMapper::mapToJoinedGradeScaleWithGradeDao).awaitAsList(),
+    ).firstOrNone()
+
     private fun SyncItem?.orGone(): LocalRow = if (this == null) LocalRow.Gone else LocalRow.Present(this)
 
-    private suspend fun gradeScale(id: String): SyncItem? = syncRowsQueries.selectGradeScaleRow(id).awaitAsOneOrNull()?.let {
+    private suspend fun gradeScaleRow(id: String): SyncItem? = syncRowsQueries.selectGradeScaleRow(id).awaitAsOneOrNull()?.let {
         SyncItem.GradeScale(it.id, it.grade_scale_name, it.total_points, it.sort_key, it.source_share_id)
     }
 

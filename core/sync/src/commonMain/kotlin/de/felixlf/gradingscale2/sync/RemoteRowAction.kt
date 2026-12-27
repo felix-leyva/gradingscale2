@@ -8,7 +8,7 @@ internal enum class RemoteRowAction {
     /** 2: the row and its children go. */
     DELETE,
 
-    /** 3: the next push wins. */
+    /** 3: the local change is kept and sent. For a rubric it is merged into the server's version ([UnsentRowKeeper]). */
     KEEP_LOCAL,
 
     /** 4: delete wins over a change that was never sent. */

@@ -17,10 +17,13 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 internal class UpsertApplier(private val transaction: SyncTransaction) {
     /** So that 200 grades of one student do not read the same evaluation 200 times. No upsert deletes a parent. */
     private val storedParents = mutableSetOf<RowKey>()
+    private val writer = ContentWriter(transaction)
+    private val unsentRows = UnsentRowKeeper(transaction, writer)
 
     /**
      * Call it in a savepoint. Left: nothing was written and the row waits. The rule goes first: a row deleted here is not
-     * parked for a missing parent, or its tombstone would never be sent.
+     * parked for a missing parent, or its tombstone would never be sent. What is known afterwards is the server's row, never a
+     * merged one: that is what both devices agree on until the push is confirmed.
      */
     suspend fun apply(row: DueRow, upsert: RemoteContent.Upsert): Either<ParkReason, Unit> = either {
         val item = upsert.item
@@ -28,14 +31,14 @@ internal class UpsertApplier(private val transaction: SyncTransaction) {
         val hash = ContentHash.of(item)
         when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
             RemoteRowAction.WRITE -> write(item, local)
-            RemoteRowAction.KEEP_LOCAL -> if (hasContent(local, hash)) transaction.changes.drop(item.key)
+            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, item, hash)
             else -> Unit
         }
         transaction.knownRows.put(KnownRow(item.key, upsert.rev, isDeleted = false, hash = hash, base = SyncBase.of(item)))
     }
 
     private suspend fun Raise<ParkReason>.write(item: SyncItem, local: LocalVersion) {
-        ensure(item.parents.all { isStored(it) } && transaction.rowWriter.write(item)) { ParkReason.MISSING_PARENT }
+        ensure(item.parents.all { isStored(it) } && writer.write(item)) { ParkReason.MISSING_PARENT }
         if (local.hasEntry) transaction.changes.drop(item.key)
     }
 
@@ -43,7 +46,4 @@ internal class UpsertApplier(private val transaction: SyncTransaction) {
         if (parent !in storedParents && transaction.localRows.read(parent) != LocalRow.Gone) storedParents += parent
         return parent in storedParents
     }
-
-    /** The same edit was made on both devices: there is nothing left to send. */
-    private fun hasContent(local: LocalVersion, hash: String): Boolean = (local.change as? RowChange.Upsert)?.hash == hash
 }

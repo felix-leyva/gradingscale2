@@ -424,6 +424,72 @@ class ParkingTest {
         assertEquals(setOf(ServerAccount.encoded(ada.key)), world.inStore { parkedRows.heldKeys() }, "it is held")
     }
 
+    // A rubric that was changed here too
+
+    private val essay = SyncRowSamples.rubric
+    private val renamedHere = essay.copy(rubric = essay.rubric.copy(name = "Here"))
+    private val otherSubject = essay.copy(rubric = essay.rubric.copy(subject = "There"))
+    private val bothChanges = essay.copy(rubric = essay.rubric.copy(name = "Here", subject = "There"))
+
+    @Test
+    fun an_unreadable_rubric_is_merged_once_it_can_be_read() = syncedTest {
+        val rowKey = ServerAccount.encoded(essay.key)
+        account.put(otherSubject, rev = 4)
+        world.inStore {
+            state.setCursor(account.now + OVERLAP)
+            parkedRows.park(ParkedRow(rowKey, rev = 4, account.row(essay.key).toString(), ParkReason.UNDECODABLE, "6"))
+        }
+        edit(renamedHere)
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false, appVersion = "6") })
+        assertEquals(setOf(rowKey), world.inStore { parkedRows.heldKeys() }, "the edit waits")
+
+        val changed = changesOf { assertPull(appVersion = "7") }
+        val expected = mapOf(
+            row(essay.key) to ContentHash.of(bothChanges),
+            known(essay.key) to alive(otherSubject, 4),
+            parked(essay.key) to GONE,
+        )
+        assertEquals(expected, changed)
+        assertEquals(PENDING, snapshot()[entry(essay.key)])
+    }
+
+    @Test
+    fun a_merged_rubric_of_a_newer_schema_is_held() = syncedTest {
+        edit(renamedHere)
+        account.put(otherSubject, rev = 4, schema = 2)
+        val changed = changesOf { assertPull() }
+        val expected = mapOf(
+            row(essay.key) to ContentHash.of(bothChanges),
+            known(essay.key) to alive(otherSubject, 4),
+            parked(essay.key) to waits(ParkReason.NEWER_SCHEMA, 4),
+            "cursor" to "${account.now}",
+        )
+        assertEquals(expected, changed)
+        assertEquals(PENDING, snapshot()[entry(essay.key)])
+        assertEquals(setOf(ServerAccount.encoded(essay.key)), world.inStore { parkedRows.heldKeys() })
+    }
+
+    /** The base is now the server's row itself, so only what the old app could not see is new. */
+    @Test
+    fun it_is_merged_once_more_at_the_same_rev() = listOf("There", "Seen only now").forEach { subject ->
+        syncedTest {
+            edit(renamedHere)
+            account.put(otherSubject, rev = 4, schema = 2)
+            assertPull()
+            val full = essay.copy(rubric = essay.rubric.copy(subject = subject))
+            account.put(full, rev = 4)
+            parkAsAppliedByOldApp(essay.key, isInOverlap = false)
+            val changed = changesOf { assertPull() }
+            val isSame = subject == otherSubject.rubric.subject
+            val seen = mapOf(
+                row(essay.key) to ContentHash.of(full.copy(rubric = full.rubric.copy(name = "Here"))),
+                known(essay.key) to alive(full, 4),
+            )
+            assertEquals((if (isSame) emptyMap() else seen) + (parked(essay.key) to GONE), changed, "no longer held")
+            assertEquals(PENDING, snapshot()[entry(essay.key)])
+        }
+    }
+
     /** The server refuses an old `s` over a newer one, and a refused batch would hold back everything else. */
     @Test
     fun a_grade_made_again_after_a_tombstone_of_a_newer_schema_waits_and_stops_nobody() = syncedTest {

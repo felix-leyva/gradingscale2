@@ -49,6 +49,8 @@ internal class ReadingTransaction(
             readKeys += key
             return if (key in damaged) LocalRow.Damaged else items[key]?.let { LocalRow.Present(it) } ?: LocalRow.Gone
         }
+
+        override suspend fun gradeScale(id: String) = error("not read")
     }
 
     override val changes = object : LocalChanges {
