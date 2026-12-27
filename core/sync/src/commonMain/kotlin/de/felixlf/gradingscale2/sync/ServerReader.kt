@@ -4,13 +4,17 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.entities.sync.transport.syncToken
 
-/** What one call of [PushChanges] reads from the server. A refused read is explained here, so that Left is always a result. */
+/**
+ * What one call of [PushChanges], or the check in a [SyncRound], reads from the server. A refused read is explained here, so
+ * that Left is always a result.
+ */
 internal class ServerReader(
     private val uid: String,
     private val transport: SyncTransport,
@@ -37,6 +41,17 @@ internal class ServerReader(
     /** An account that is being deleted refuses every write, but can still be read (§13.3). */
     suspend fun isAccountDeleting(): Either<PushResult, Boolean> = transport.isAccountDeleting().mapLeft {
         if (it == TransportError.Refused) PushResult.Paused(SyncPause.SIGN_IN_EXPIRED) else it.toPushResult()
+    }
+
+    /**
+     * [stop], unless it is a full resync of a deleted account. Its data is gone from the server while the marker stays, so it
+     * looks like another epoch, and a resync would take the empty account for the truth (§13.3). The marker comes first and
+     * goes last, so asking after the epoch is early enough.
+     */
+    suspend fun unlessDeleted(stop: PushResult): PushResult = if (stop == PushResult.FullResyncNeeded) {
+        isAccountDeleting().fold(ifLeft = { it }, ifRight = { if (it) PushResult.Paused(SyncPause.ACCOUNT_DELETED) else stop })
+    } else {
+        stop
     }
 
     private suspend fun metaWithFreshToken(): Either<PushResult, ServerMeta> = either {

@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 

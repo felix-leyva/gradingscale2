@@ -70,6 +70,11 @@ kotlin {
 
     jvmToolchain(libs2.versions.java.get().toInt())
 
+    // The web app's sign-in page for the desktop app (#105) ships only in builds with accounts (release switch, #225).
+    if (providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()) {
+        sourceSets.named("wasmJsMain") { resources.srcDir("src/accountWebResources") }
+    }
+
     // No iosX64: Compose Multiplatform 1.11 dropped the Intel Apple targets
     listOf(
         iosArm64(),
@@ -147,6 +152,8 @@ kotlin {
             implementation(projects.feature.rubric.impl)
             implementation(projects.feature.classes.api)
             implementation(projects.feature.classes.impl)
+            implementation(projects.feature.account.api)
+            implementation(projects.feature.account.impl)
             implementation(projects.feature.sharing.api)
             implementation(projects.feature.sharing.impl)
             implementation(projects.data.authFirebase)
@@ -182,6 +189,13 @@ kotlin {
         }
     }
 }
+// What AccountWebResourcesTest checks the release switch of the web pages with.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    val webFolders = kotlin.sourceSets.getByName("wasmJsMain").resources.srcDirs
+    systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
+    systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
+}
+
 compose.desktop {
     application {
         mainClass = libs2.versions.mainClassName.get()
@@ -197,7 +211,7 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = libs2.versions.desktopPackageName.get()
             packageVersion = libs2.versions.appVersion.get()
-            modules("java.instrument", "java.management", "java.sql", "jdk.unsupported")
+            modules("java.instrument", "java.management", "java.sql", "jdk.httpserver", "jdk.unsupported")
 
             macOS {
                 iconFile.set(project.file("src/commonMain/composeResources/drawable/app_icon.icns"))

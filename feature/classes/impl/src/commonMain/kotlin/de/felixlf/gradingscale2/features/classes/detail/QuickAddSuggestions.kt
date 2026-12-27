@@ -50,6 +50,7 @@ internal fun SuggestionRow(item: SuggestionItem, onAdd: () -> Unit, modifier: Mo
     val classes = item.classesText ?: stringResource(Res.string.classes_in_no_class)
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+            .leaveFocusOnPress()
             .clickable(role = Role.Button, onClick = onAdd)
             .padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -89,6 +90,7 @@ internal fun NewStudentRow(query: String, className: String, isBlocked: Boolean,
     val color = if (isBlocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp))
+            .leaveFocusOnPress()
             .then(if (isBlocked) Modifier.disabledButton() else Modifier.clickable(role = Role.Button, onClick = onAddNew))
             .padding(start = 4.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

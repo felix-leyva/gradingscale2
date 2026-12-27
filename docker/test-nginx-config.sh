@@ -415,6 +415,21 @@ expect_proxied GET /__/auth/iframe
 expect_security_headers /__/auth/iframe      200
 expect_security_headers /__/auth/iframe.js   200
 
+# --- the desktop app's sign-in page: 404 in a build without it, never the app --
+expect_404 /desktop-signin
+expect_404 /desktop-signin/
+printf '<!DOCTYPE html><title>desktop-signin fixture</title>\n' > "$SITE/desktop-signin.html"
+chmod a+r "$SITE/desktop-signin.html"
+request /desktop-signin
+if [[ "$STATUS" == 200 ]] && grep -q 'desktop-signin fixture' "$BODY"; then
+  pass "/desktop-signin: serves the sign-in page"
+else
+  fail "/desktop-signin: expected the sign-in page, got $STATUS"
+fi
+expect_exact_cache_control /desktop-signin 'no-cache'
+expect_security_headers /desktop-signin 200
+expect_404 /desktop-signin/
+
 echo
 if [[ "$FAILS" -eq 0 ]]; then
   echo "RESULT: PASS ($CHECKS checks)"

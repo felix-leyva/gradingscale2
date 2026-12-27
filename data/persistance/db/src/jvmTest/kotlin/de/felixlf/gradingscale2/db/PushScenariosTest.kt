@@ -26,8 +26,8 @@ import de.felixlf.gradingscale2.entities.sharing.ShareOrigin
 import de.felixlf.gradingscale2.entities.sharing.SharedCopy
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.sync.PushResult
-import de.felixlf.gradingscale2.sync.SyncPause
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonNull

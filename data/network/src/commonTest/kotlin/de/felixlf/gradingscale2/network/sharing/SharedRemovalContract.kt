@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.network.sharing.SharedContractSession.Companion.share
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -72,6 +73,16 @@ abstract class SharedRemovalContract {
 
         assertEquals(Unit.right(), teacher.remove(id))
         assertEquals(false, exists("byOwner/$TEACHER/${id.value}"))
+    }
+
+    /** The review script holds the owner while the owner of the app decides; the app keeps the line and tries later. */
+    @Test
+    fun aShareHeldByTheReviewScriptStaysAndTheRemovalIsRejected() = contract {
+        val id = publishedByTeacher()
+        server.write("shared/v1/owners/${id.value}", JsonPrimitive("held $TEACHER"))
+
+        assertEquals(SharingError.Rejected.left(), teacher.remove(id))
+        assertEquals(4, places(id).size)
     }
 
     @Test

@@ -1,16 +1,21 @@
 package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.right
+import de.felixlf.gradingscale2.account.browser.BrowserHandOff
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
@@ -18,14 +23,16 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Email/password account over the Firebase Auth REST API, for desktop where the SDK cannot keep one safely.
- * The clock is the wall clock because a monotonic one may stop while the computer sleeps.
+ * The teacher's account over the Firebase Auth REST API, for desktop where the SDK cannot keep one safely. Google goes
+ * through [browser], which is null without a web app address. The clock is the wall clock because a monotonic one may
+ * stop while the computer sleeps.
  */
 internal class RestAccountService(
     private val api: AuthRestApi,
     vault: AccountVault,
     private val clock: Clock,
     io: CoroutineDispatcher,
+    private val browser: BrowserHandOff?,
 ) : AccountService {
     private val state = AccountState(vault, io)
 
@@ -33,6 +40,27 @@ internal class RestAccountService(
     private val calls = Mutex()
 
     override val session = state.session
+
+    override val canSignInWithGoogle: Boolean = browser != null
+
+    override val browserSignIn: StateFlow<BrowserSignIn?> get() = browser?.waiting ?: super.browserSignIn
+
+    override fun openBrowserAgain() {
+        browser?.openAgain()
+    }
+
+    override fun cancelBrowserSignIn() {
+        browser?.cancel()
+    }
+
+    /** The wait for the browser is outside [calls], so it holds up nothing. */
+    override suspend fun signInWithGoogle(): Either<ProviderSignInError, Account> {
+        val page = browser ?: return super.signInWithGoogle()
+        val before = state.snapshot
+        return page.refreshToken().flatMap { refreshToken ->
+            calls.withLock { startWithToken(before, refreshToken) }.mapLeft(ProviderSignInError::Failed)
+        }
+    }
 
     /** Blank input is refused here: a sign-up without an address would create an anonymous user. */
     override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> {
@@ -95,6 +123,18 @@ internal class RestAccountService(
         account = StoredAccount(response.localId, email, AccountProvider.Password, isEmailConfirmed, response.refreshToken),
         token = cached(response.localId, response.idToken, response.expiresIn),
     )
+
+    /** A token which the server refuses here says nothing about a stored session, so it is not expired. */
+    private suspend fun startWithToken(before: AccountState.Snapshot, refreshToken: String): Either<AccountError, Account> = either {
+        val tokens = api.refresh(refreshToken).mapLeft { it.error }.bind()
+        val user = api.lookup(tokens.idToken).mapLeft { it.error }.bind()
+        val uid = user.localId ?: raise(AccountError.Unexpected("NO_UID"))
+        state.start(
+            since = before,
+            account = StoredAccount(uid, user.email, AccountProvider.Google, user.emailVerified, tokens.refreshToken),
+            token = cached(uid, tokens.idToken, tokens.expiresIn),
+        ).bind()
+    }
 
     private suspend fun currentToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {
         val before = state.snapshot

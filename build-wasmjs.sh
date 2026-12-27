@@ -17,6 +17,9 @@ DIST_DIR="composeApp/build/dist/wasmJs/productionExecutable"
 DEPLOY_DIR="docker/wasmjs-app"
 mkdir -p "$DEPLOY_DIR"
 
+# Pages of builds with accounts must not stay behind from an earlier build
+rm -f "$DEPLOY_DIR"/desktop-signin*
+
 # Copy distribution files
 echo "Copying distribution files to $DEPLOY_DIR..."
 cp -r "$DIST_DIR"/* "$DEPLOY_DIR/"

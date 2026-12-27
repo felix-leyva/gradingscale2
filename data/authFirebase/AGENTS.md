@@ -1,7 +1,7 @@
 # :data:authFirebase — Firebase auth: anonymous token, teacher account
 
 ## Purpose
-Signs the user in to Firebase anonymously and publishes the ID token that `:data:network` sends with its requests. It also holds the teacher's account, a separate identity: email/password everywhere, Google on Android and web (#102).
+Signs the user in to Firebase anonymously and publishes the ID token that `:data:network` sends with its requests. It also holds the teacher's account, a separate identity: email/password everywhere, Google on Android and web (#102) and on desktop through a page of the web app (#105).
 
 ## Public surface
 - `authModule` — binds `AuthTokenProvider`, `AuthInitializer` and `AccountService` (interfaces in `:core:domain`); on desktop also `AnalyticsProvider`.
@@ -25,8 +25,8 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Without `firebase-config.js` on web, sign-in, create and reset give `Unexpected("no-firebase")`, sign-out `Unexpected("sign_out")`, token, reload and confirmation `NotSignedIn` or `SessionExpired`.
 
 ## Google sign-in (Android and web, #102)
-- `AccountService.signInWithGoogle` opens Google's dialog and signs in to Firebase in one call; it takes the queue and the state steps of an email sign-in. `canSignInWithGoogle` is false on iOS (needs the GoogleSignIn package in Xcode), on desktop (#105), on Android without a web OAuth client in google-services.json (no text `default_web_client_id`) and on web without `firebase-config.js`.
-- Android: `CredentialManagerTokenSource` gets the ID token, `GitLiveAccountGateway` signs in with it. `ForegroundActivity` supplies the Activity; it is a Koin `single` created at start, because it must see the first one. If the Activity which was asked is destroyed, the dialog ends as `cancelled`: it holds the call queue, so it must always end. A token that arrived is still exchanged. Watch the asked Activity, not the latest: the play-services library puts its `HiddenActivity` in our process, on top.
+- `AccountService.signInWithGoogle` opens Google's dialog and signs in to Firebase in one call; it takes the queue and the state steps of an email sign-in. `canSignInWithGoogle` is false on iOS (needs the GoogleSignIn package in Xcode), on desktop without a web app address (below), on Android without a web OAuth client in google-services.json (no text `default_web_client_id`) and on web without `firebase-config.js`.
+- Android: `CredentialManagerTokenSource` gets the ID token, `GitLiveAccountGateway` signs in with it. `ForegroundActivity` supplies the Activity; it is a Koin `single` created at start, because it must see the first one. That is also so in a build with the release switch off (accepted: it only remembers the Activity, no UI, no I/O). If the Activity which was asked is destroyed, the dialog ends as `cancelled`: it holds the call queue, so it must always end. A token that arrived is still exchanged. Watch the asked Activity, not the latest: the play-services library puts its `HiddenActivity` in our process, on top.
 - Web: `signInWithPopup`. Nothing of ours may suspend, delay or change dispatcher between the click and the SDK call.
 - `accountProviderOf`: Google wins over a password. Google with the address of a password account signs in to the same uid; a confirmed password is kept, one that was never confirmed is removed without a word (#104 has to tell the teacher). `account-exists-with-different-credential` becomes `EmailHasOtherSignIn`; the pending Google credential is not kept.
 - `SdkFailureCodes.providerErrorOf` never gives an error about a password. `SdkFailure.email` is never logged.
@@ -37,6 +37,16 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
   - The web SDK waits about 8 s after the pop-up was closed before it says so; the window stays busy for that time. A pop-up that the page loses track of keeps the call open.
   - Without Google Play services the button is shown but ends in the general error. "No network" is recognised only by status 7 in an interruption's message; in other cases it is the general error too.
   - Resource shrinking (off today) would need a `keep` for `default_web_client_id`, which is read by name.
+
+## Google sign-in on desktop (`src/jvmMain/…/account/browser`, #105)
+- There is no SDK: `BrowserHandOff` listens on 127.0.0.1, opens `<web app>/desktop-signin#port&state&key` (`composeApp/src/accountWebResources`), and the page sends the Firebase refresh token back. `RestAccountService` then refreshes, looks the account up and stores it like a password sign-in. Change the page and these classes together; the code and the encryption have vectors on both sides (`HandOffKeyTest`, `composeApp/web-tests`).
+- The address is `GRADINGSCALE_WEB_APP_URL` in `local.properties` → `BuildResources.WEB_APP_URL`; `https`, or `http` to this computer. Without it there is no Google button.
+- The wait is outside the queue of server calls; the session snapshot is taken before it, so a sign-out drops a late answer. It ends after 5 minutes. Whoever claims `PendingHandOff` first wins: the page's answer, `cancelBrowserSignIn` or the timeout.
+- The listener takes `POST /complete` only with its own `Host` and `Origin`, the `state` of this attempt and a token which opens with this attempt's key. Wrong answers are refused and the wait goes on. Never log the address, the `state` or a body.
+- Threat model: a web page cannot answer, it does not know `state`. A local process which can read the opened address (process list, browser history) can answer first with its own token and sign the app in to its account: accepted, such a process can act as the user anyway. A link from somebody else carries their key; only the teacher stops it, because no app shows that code. The four digits are no secret.
+- On GNOME (Wayland) a Chrome which is already open gets the tab but stays behind the app: `Desktop.browse` sends no activation token, and AWT gives none without native code. The waiting text therefore says to switch to the browser.
+- Packaged apps need the `jdk.httpserver` module (`composeApp/build.gradle.kts`).
+- Not checked against real Google: the page's content security policy and popup are tested with the Auth emulator only (#100).
 
 ## Desktop account (`src/jvmMain/…/account`)
 - `RestAccountService` talks to the Auth REST API with its own Ktor client: no SDK, no logging plugin, never the anonymous identity. Never log a throwable or a server message: both can quote input.

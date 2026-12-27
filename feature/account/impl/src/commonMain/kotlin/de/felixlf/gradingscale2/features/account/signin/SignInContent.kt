@@ -18,6 +18,8 @@ internal fun SignInContent(
     onCommand: (SignInCommand) -> Unit = {},
     onNotNow: () -> Unit = {},
 ) {
+    // The browser has the turn: nothing of the step is offered meanwhile.
+    uiState.browserCode?.let { return BrowserWaitStep(it, onCommand) }
     when (val step = uiState.step) {
         SignInStep.Loading -> LoadingStep()
         SignInStep.Providers -> ProvidersStep(uiState, onCommand, onNotNow)
@@ -26,6 +28,7 @@ internal fun SignInContent(
         SignInStep.ForgotPassword -> ForgotPasswordStep(uiState, onCommand)
         SignInStep.ResetSent -> ResetSentStep(uiState, onCommand)
         is SignInStep.CheckInbox -> CheckInboxStep(uiState, step.mail, onCommand)
+        SignInStep.SignedIn -> SignedInStep(uiState, onCommand)
     }
 }
 

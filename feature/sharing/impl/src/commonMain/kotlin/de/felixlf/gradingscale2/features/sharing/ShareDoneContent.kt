@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Where others find the copy, or that it waits for a review. */
 @Composable
-internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}) {
+internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}, onMySharedItems: () -> Unit = {}) {
     val countryName = Countries.byCode(done.country)?.name ?: done.country
     ShareColumn(
         title = stringResource(if (done.waitsForReview) Res.string.share_done_review_title else Res.string.share_done_title),
@@ -51,6 +51,7 @@ internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}) 
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(Res.string.share_done))
         }
+        MySharedItemsButton(onClick = onMySharedItems)
         SharingContactLine()
     }
 }

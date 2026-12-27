@@ -18,9 +18,12 @@ internal class PushRun(
     private val pull: PullAfterRefusal,
     private val sendLoop: SendLoop,
 ) {
+    /** Ends as a full resync only by [RefusalCheck], which has asked for a deletion. */
     suspend fun resolve(): Either<PushResult, Unit> = settleOpenBatch().map { }
 
-    suspend fun push(): Either<PushResult, Unit> = either {
+    suspend fun push(): Either<PushResult, Unit> = settleAndSend().mapLeft { server.unlessDeleted(it) }
+
+    private suspend fun settleAndSend(): Either<PushResult, Unit> = either {
         val givenUp = settleOpenBatch().bind()
         givenUp?.reason?.let { raise(it) }
         if (givenUp != null) pull.pull().bind()

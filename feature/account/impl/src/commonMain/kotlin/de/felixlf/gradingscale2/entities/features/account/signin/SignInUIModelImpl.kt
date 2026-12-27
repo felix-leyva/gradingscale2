@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * the background does not pull the form away. While a call runs, [SignInUIState.isBusy] stays true until everything that
  * belongs to it is done (creating an account includes its confirmation mail), and all commands are ignored, also typing:
  * the screen after a call names the address the call used. [SignInUIEvent.Finished] is queued before busy ends, so a
- * window that waits for the call can look for it then.
+ * window that waits for the call can look for it then. Only [SignInCommand.Browser] is taken while busy.
  */
 internal class SignInUIModelImpl(
     override val scope: CoroutineScope,
@@ -34,9 +34,11 @@ internal class SignInUIModelImpl(
 
     init {
         scope.launch { open(accountService.session.first { it != AccountSession.Restoring }) }
+        scope.launch { accountService.browserSignIn.collect { waiting -> state.update { it.copy(browserCode = waiting?.code) } } }
     }
 
     override fun sendCommand(command: SignInCommand) {
+        if (command is SignInCommand.Browser) return onBrowser(command)
         val current = state.value
         if (current.isBusy || current.step == SignInStep.Loading || isFinished) return
         when (command) {
@@ -52,13 +54,20 @@ internal class SignInUIModelImpl(
             SignInCommand.ConfirmLinkOpened -> confirm()
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
+            SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
+            is SignInCommand.Browser -> Unit
         }
+    }
+
+    /** The port ignores both when nothing waits. */
+    private fun onBrowser(command: SignInCommand.Browser) = when (command) {
+        SignInCommand.OpenBrowserAgain -> accountService.openBrowserAgain()
+        SignInCommand.CancelBrowserSignIn -> accountService.cancelBrowserSignIn()
     }
 
     private suspend fun open(session: AccountSession) {
         when (val start = SignInStart.of(session)) {
             is SignInStart.Show -> state.update { it.copy(step = start.step, email = start.email) }
-            SignInStart.NothingToDo -> finish()
             SignInStart.Wait -> Unit
         }
     }
@@ -126,6 +135,11 @@ internal class SignInUIModelImpl(
             state.update { it.copy(email = "") }
             show(SignInStep.CreateAccount)
         }
+    }
+
+    /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
+    private fun signOut() = work {
+        accountService.signOut().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
     }
 
     private fun show(step: SignInStep) = state.update { it.copy(step = step, error = null, notice = null) }

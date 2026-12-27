@@ -1,0 +1,16 @@
+-- What wakes the sync worker (#115). Both queries run again after every write to their table, so they stay small.
+
+selectOwner:
+SELECT uid, device_id FROM sync_state;
+
+-- waiting counts a row once, also when it was edited again while it is being sent. newest_entry: an id is given only to a new
+-- entry (AUTOINCREMENT), so the way of an entry through a batch never raises it. A mark does, also one of the engine: a refused
+-- row that is tried again or goes to the end of the queue, and a failed rubric that got new content from a merge.
+selectQueue:
+SELECT
+  (
+    SELECT COUNT(*) FROM (
+      SELECT DISTINCT collection, k1, k2, k3 FROM syncable WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN')
+    )
+  ) AS waiting,
+  (SELECT COALESCE(MAX(id), 0) FROM syncable) AS newest_entry;

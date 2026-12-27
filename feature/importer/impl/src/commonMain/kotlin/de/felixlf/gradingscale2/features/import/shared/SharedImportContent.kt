@@ -48,7 +48,7 @@ internal fun SharedImportContent(
                 PreviewCard(preview, entryName, layout, callbacks, Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 16.dp))
             }
         } else if (preview is SharedPreviewState.Open) {
-            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize(), entryName)
+            SharedPreviewPane(preview, layout, callbacks, Modifier.fillMaxSize(), entryName)
         } else {
             ListTopBar(title = stringResource(Res.string.shared_import_title), layout = layout)
             SharedListPane(state, layout, callbacks, listState, Modifier.fillMaxSize())
@@ -76,7 +76,7 @@ private fun PreviewCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         if (preview is SharedPreviewState.Open) {
-            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize(), entryName)
+            SharedPreviewPane(preview, layout, callbacks, Modifier.fillMaxSize(), entryName)
         } else {
             Box(contentAlignment = Alignment.Center) {
                 Text(

@@ -1,13 +1,15 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111) and merging a rubric that both sides changed (#112) work, and nothing in the app starts them yet (#115).
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112) and the worker that decides when (#115) work, and nothing in the app starts them yet: `:composeApp` does not depend on this module.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
-- `PushChanges` (`resolve`, `push`), `PushResult`, `SyncPause`, made by `pushChanges(...)` for one account and device.
-- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and #115 call it.
+- `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker calls, and nothing else.
+- `syncService(SyncParts, scope)` — the `SyncService` of the app, not bound yet. `SyncParts` has no defaults: a new part is a compile error in the app.
+- `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
+- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
 
 ## How it works
@@ -18,7 +20,33 @@ Package `de.felixlf.gradingscale2.sync`.
 - A damaged local row is neither sent nor a deletion; the server's copy may repair it.
 - While a batch is in flight nothing is applied: the transaction that applies checks `outbox.batch() == null` itself.
 - **Do not run a pull in the app before #113 is complete**: until then rows that belong together can stay apart after a pull (a grade that waits for its criterion, a class that is still needed, a roster that does not fit its class).
-- `minReadSchema` is checked by the caller, before it calls `PullChanges`.
+- `minReadSchema` is checked by the caller, before it calls `PullChanges`: `SyncRound` does.
+
+### A round (#115)
+- `SyncRound.run`: drop unchanged rows (offline too, so that the number of waiting changes is right), settle an open batch, `meta` and the gates, pull, push. It stops at the first step that is not done, so nothing is pulled in a pause or beside an open batch. An idle round is four small requests; the push reads `meta` and the gates again, but only if it has something to send.
+- `sendOnly` is the push alone: no pull unless a row is refused, and no request without changes.
+- `TryLater` of the push also covers "no connection". After it, and only then, the round asks `config()` once more to tell `Unreachable` from `TryLater`: "offline" would be untrue while the server refuses rows.
+- An account that is being deleted can still be read, so an idle device notices it only when a change is refused or the data is gone. A device that never downloaded anything (no epoch) and has nothing to send does not notice it even then: a server without an epoch looks like a new account, and the round ends `Done`. The first sign-in (#116) has to ask for the marker itself.
+- **A deleted account is never `FullResyncNeeded`.** `/users/{uid}` is gone then and `accountState/{uid}` stays, so the server has no epoch while the device knows one. Before a call ends as `FullResyncNeeded`, `ServerReader.unlessDeleted` asks for the marker first: `Paused(ACCOUNT_DELETED)` if it is there, the mapping of the error if it cannot be read. `PushRun.push` and the pull of `SyncRoundImpl` go through it, and `resolve` can end so only after `RefusalCheck` has asked; `PullChanges` itself only says `EpochChanged`, so a new caller has to ask too.
+- Two pure rules: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
+
+### The worker (#115)
+- `SyncServiceImpl` follows `SyncPermit` (owner in the database + session): `Off`, `Blocked` with a reason, or one `SyncWorker` for the account, which has ended before the next one begins. While the address is not confirmed, "app visible" and "Sync now" call `AccountService.reload()`.
+- `SyncWorker` has two parts: the last send when the app is hidden, and `RoundLoop` (round, wait, round) while it is awake. On a phone it is awake until the last send is over, then the doorbell closes too; elsewhere always.
+- `RoundLoop` puts every signal into one channel and decides in one coroutine. `RoundTiming` holds the decision and has no coroutine in it: change the rules there, with `StreamWatch` and `LocalChangeWatch`.
+
+| Signal | After `Done` | After a failure | In a pause |
+|---|---|---|---|
+| "Sync now", network back, visible again | at once | at once, waits begin small again | at once |
+| Ring on a connected stream | at once | 30 s after the last round at the latest, the failure count goes on | – |
+| First ring of a connection | – (30 s until a round has proven the stream) | the same 30 s | – |
+| Local change | 1.5 s after the last, 10 s after the first at the latest | – | – |
+
+- A signal during a round is kept and gives one more round.
+- A local change is a `SyncQueue.newestEntry` above the highest seen. A `changes.mark` of the engine looks the same (`BlameStore`, the merge of a `FAILED` rubric, the tombstones of `LostGrades`): it costs one more round after `Done`. **#113 must not mark rows again in every round**: sync would never rest.
+- Hidden, on every platform: 500 ms for what screens still save, then a running round, then `sendOnly()`, once more if something was recorded meanwhile; 25 s for all of it. Its result is ignored on purpose. Visible again cancels it, and the round that starts settles what it left open.
+- `SerialRounds` is the only caller of `SyncRound`: two calls at once would end as `TryLater`.
+- Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure. A flow of a part goes through `withoutStrayCancellation`, or such a timeout would end its collector without a trace; a new flow needs it too, and a call of a part outside of a round needs `attempt` (`BackgroundTime.during`, `AccountService.reload`).
 
 ### A pull (§6.5, §7)
 - `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. The last page then removes grades that were set aside for pupils or evaluations that are gone. A new step of #113 belongs into this order.
@@ -100,16 +128,18 @@ The server never says why, so the engine finds out (§4.3).
 - An accused row need not be bad: wrong rules refuse good rows too. `Blame` judges per `RowGroup` (collection + upsert or deletion). `FAILED` needs an accepted row of the group in the same call, or that at most two rows of it were refused in all. Three without an accepted one close the group for the call; they stay `PENDING`, go to the end of the queue, and the result is `TryLater`. Ten accused rows end the call.
 - Codes in `last_error`, never rename one: `REFUSED_UPSERT` / `REFUSED_DELETE` are provisional and tried once more (five per call) when a row of the group is accepted; `REFUSED` is final, and only an edit sends the row again.
 - `BlameStore` compares row and rev again in the transaction that settles, because an edit of a `PENDING` row leaves no trace.
-- For #115: a `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. It needs a long backoff and must not wake on the engine's own writes to `syncable`. Moving and retrying rows uses `changes.mark`, which needs capture on.
+- A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min, and no entry wakes it after a failure. Moving and retrying rows uses `changes.mark`, which needs capture on and makes a new entry.
 
 ## Depends on / used by
-- Depends on `:core:domain` only. Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring before #115.
+- Depends on `:core:domain` only (and Napier for the log). Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring yet (last part of #115, not before #113).
 
 ## Verify
-- `./gradlew :core:sync:jvmTest` — pure parts, in `src/commonTest`.
-- `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `LostGradeNames`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems. Mutants of all else (`Push*`, `Pull*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:jvmTest` — pure parts and the worker, in `src/commonTest`. The worker runs in virtual time over a `ScriptedRound` (`WorkerRun`).
+- `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices; `SelfSyncingDevice` runs the whole service on one in virtual time, and `SyncByItselfTest` is the acceptance test of #115: #113 has to pass it). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `LostGradeNames`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
-- Open: reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).
+- Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
+- Open: reconcile (#113), the wiring (#115), account and capture (#116), full resync (#117).
+- **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.
