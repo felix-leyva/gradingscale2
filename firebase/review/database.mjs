@@ -91,6 +91,8 @@ export const heldIds = async (db) => held((await read(db, 'owners')) ?? {});
 export const reportsSince = (reports, createdAt) => (createdAt === null ? [] : reports.filter((report) => report?.at >= createdAt));
 
 /** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
+const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
+
 export async function readQueue(db) {
   const [pending, index, owners, reports] = await Promise.all(
     ['pending', 'index', 'owners', 'reports'].map(async (node) => (await read(db, node)) ?? {}),
@@ -106,6 +108,8 @@ export async function readQueue(db) {
     const current = reportsSince(Object.values(byUser), createdAt);
     if (current.length > 0) reported.push({ id, reports: current.sort((a, b) => b.at - a.at) });
   }
+  // The app promises that reports which name a person are looked at first.
+  reported.sort((a, b) => Number(namesSomeone(b)) - Number(namesSomeone(a)));
   const oldestFirst = Object.entries(pending)
     .map(([id, entry]) => ({ id, createdAt: entry?.createdAt ?? 0 }))
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
