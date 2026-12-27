@@ -233,6 +233,7 @@ class ClassUIModelTest {
 
         assertEquals(listOf(Triple("9b", listOf("sofia"), emptyList<String>())), adds)
         assertEquals("", sut.uiState.value.quickAdd.query)
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
         assertEquals(listOf("memberAdded:Sofia Wolf:9b:false"), snackbars.texts)
     }
 
@@ -254,6 +255,7 @@ class ClassUIModelTest {
         send(sut, ClassCommand.QuickAddQueryChanged("  "), ClassCommand.QuickAddSubmit)
         assertTrue(adds.isEmpty())
         assertEquals("  ", sut.uiState.value.quickAdd.query)
+        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
     }
 
     @Test
@@ -263,6 +265,7 @@ class ClassUIModelTest {
         send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
 
         assertEquals("So", sut.uiState.value.quickAdd.query)
+        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
         assertEquals(listOf("saveFailed"), snackbars.texts)
     }
 
@@ -300,8 +303,12 @@ class ClassUIModelTest {
         assertEquals(listOf(Triple("9b", emptyList<String>(), listOf("So"))), adds)
         assertEquals("", sut.uiState.value.quickAdd.query)
 
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
+
+        // The query is already empty, so this add clears nothing.
         send(sut, ClassCommand.AddSuggestion("sofia"))
         assertEquals(2, adds.size)
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
     }
 
     @Test
@@ -315,9 +322,11 @@ class ClassUIModelTest {
         runCurrent()
         assertEquals(listOf(Triple("9b", emptyList<String>(), listOf("So"))), adds)
         assertEquals("Ben", sut.uiState.value.quickAdd.query)
+        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
 
         send(sut, ClassCommand.QuickAddSubmit)
         assertEquals(Triple("9b", emptyList<String>(), listOf("Ben")), adds.last())
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
     }
 
     @Test
@@ -333,6 +342,7 @@ class ClassUIModelTest {
         nineBGate.complete(Unit)
         runCurrent()
         assertEquals("Ben", sut.uiState.value.quickAdd.query)
+        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
         // club's add is still running: 9b's completion did not reset club's isAdding, so this second Enter is ignored.
         send(sut, ClassCommand.QuickAddSubmit)
         assertEquals(listOf("9b"), adds.map { it.first })
@@ -341,6 +351,7 @@ class ClassUIModelTest {
         runCurrent()
         assertEquals(listOf("9b", "club"), adds.map { it.first })
         assertEquals("", sut.uiState.value.quickAdd.query)
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
     }
 
     @Test

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.classes.detail
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
@@ -10,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.AnnotatedString
@@ -20,16 +22,18 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class QuickAddFieldTest {
     private var query by mutableStateOf("")
+    private var clearCount by mutableIntStateOf(0)
     private val submitted = mutableListOf<String>()
 
-    /** Runs after the cleared query was composed, but before the field has followed. */
+    /** Runs after a cleared query or a new clear was composed, but before the field has followed. */
     private var beforeTheFieldIsReset: () -> Unit = {}
 
     private fun ComposeUiTest.showField() {
         setContent {
-            LaunchedEffect(query) { if (query.isEmpty()) beforeTheFieldIsReset() }
+            LaunchedEffect(query, clearCount) { if (query.isEmpty()) beforeTheFieldIsReset() }
             QuickAddField(
                 query = query,
+                clearCount = clearCount,
                 onQueryChange = { query = it },
                 // Like ClassQuickAdd: a blank query adds nobody.
                 onSubmit = { if (query.isNotBlank()) submitted += query },
@@ -56,6 +60,12 @@ class QuickAddFieldTest {
 
     private fun SemanticsConfiguration.pressEnter() {
         this[SemanticsActions.OnImeAction].action?.invoke()
+    }
+
+    /** What the UIState shows once an add has cleared the query. */
+    private fun clearAfterAdd() {
+        query = ""
+        clearCount++
     }
 
     private fun ComposeUiTest.addPaula() {
@@ -130,5 +140,71 @@ class QuickAddFieldTest {
         inOneFrame { "Ole".forEach { type(it.toString()) } }
         assertEquals("Ole", query)
         assertEquals("Ole", fieldText())
+    }
+
+    @Test
+    fun `an add that starts and ends between two compositions still clears the field`() = runComposeUiTest {
+        showField()
+        inOneFrame {
+            type("Paula")
+            pressEnter()
+            clearAfterAdd()
+        }
+        assertEquals("", fieldText())
+        assertEquals("", query)
+
+        inOneFrame {
+            type("Paula")
+            pressEnter()
+        }
+        assertEquals(listOf("Paula", "Paula"), submitted)
+    }
+
+    @Test
+    fun `text typed after the send is kept when the add ends between two compositions`() = runComposeUiTest {
+        showField()
+        inOneFrame {
+            beforeTheFieldIsReset = {
+                beforeTheFieldIsReset = {}
+                type("x")
+            }
+            type("Paula")
+            pressEnter()
+            clearAfterAdd()
+        }
+        assertEquals("Paulax", fieldText())
+        assertEquals("Paulax", query)
+    }
+
+    @Test
+    fun `deleting all text is sent although a late answer showed the query empty before`() = runComposeUiTest {
+        var shown by mutableStateOf("")
+        val sent = mutableListOf<String>()
+        setContent {
+            QuickAddField(
+                query = shown,
+                clearCount = 0,
+                onQueryChange = { sent += it },
+                onSubmit = {},
+                placeholder = "Add a student",
+                contentDescription = "Add a student to 9b",
+            )
+        }
+        val field = onNode(hasSetTextAction())
+        field.performTextInput("B")
+        waitForIdle()
+        shown = "B"
+        waitForIdle()
+        field.performTextClearance()
+        waitForIdle()
+        field.performTextInput("A")
+        waitForIdle()
+        shown = ""
+        waitForIdle()
+        shown = "A"
+        waitForIdle()
+        field.performTextClearance()
+        waitForIdle()
+        assertEquals(listOf("B", "", "A", ""), sent)
     }
 }

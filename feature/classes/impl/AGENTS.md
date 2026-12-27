@@ -38,5 +38,6 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:classes:impl:jvmTest --tests 
 - Package roots differ by one letter: `feature/classes/di` (singular) vs `features/classes` (UI) vs `entities/features/classes` (logic).
 - A new UIModel constructor parameter must be added to its `provide*` function too.
 - Text fields own their text while typing (`rememberSyncedTextFieldState`; `PasteNamesField` is never written back). Do not push state back into them naively.
+- A clear can fall between two compositions and leave the query unchanged for the screen, so `QuickAddField` also follows `QuickAddState.clearCount`.
 - `NewClassWindow` calls exactly one of `onCreated` / `onDismiss`, waiting for a running create; keep that when changing events.
 - KDoc tags such as "OQ-6 A" mark design decisions of the ticket; do not reverse them silently.

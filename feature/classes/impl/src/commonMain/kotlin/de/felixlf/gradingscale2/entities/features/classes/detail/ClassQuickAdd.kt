@@ -46,8 +46,9 @@ internal class ClassQuickAdd(
             local.update { state ->
                 // A Load meanwhile reset the state: the query and the flag of the new visit are not this add's.
                 if (state.visit != visit) return@update state
-                val query = if (isAdded && state.quickQuery == submittedQuery) "" else state.quickQuery
-                state.copy(quickQuery = query, isAdding = false)
+                val clearsQuery = isAdded && submittedQuery.isNotEmpty() && state.quickQuery == submittedQuery
+                if (!clearsQuery) return@update state.copy(isAdding = false)
+                state.copy(quickQuery = "", quickQueryClears = state.quickQueryClears + 1, isAdding = false)
             }
         }
     }
