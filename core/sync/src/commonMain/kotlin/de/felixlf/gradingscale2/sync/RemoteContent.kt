@@ -8,10 +8,11 @@ import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 
 /** What a server row says. No data classes: items hold names. */
 internal sealed interface RemoteContent {
-    class Upsert(val item: SyncItem, val rev: Long) : RemoteContent
+    /** [by]: the device that wrote this version. */
+    class Upsert(val item: SyncItem, val rev: Long, val by: String) : RemoteContent
 
     /** [keptItem]: a class keeps its content, so that it can come back. Null if it has none or nobody can read it. */
-    class Tombstone(val key: RowKey, val rev: Long, val keptItem: SyncItem?) : RemoteContent {
+    class Tombstone(val key: RowKey, val rev: Long, val by: String, val keptItem: SyncItem?) : RemoteContent {
         /** Nobody can fetch the content of a class again after its tombstone, and [WaitingRows] needs it to bring the class back. */
         fun asKnown(before: KnownRow?): KnownRow {
             val isOfClass = key.collection == SyncCollectionType.Classes

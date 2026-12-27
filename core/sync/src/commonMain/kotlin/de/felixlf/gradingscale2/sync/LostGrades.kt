@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.sync
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import kotlinx.collections.immutable.ImmutableList
@@ -23,38 +22,33 @@ internal class LostGrades(
     private val transaction: SyncTransaction,
     due: List<DueRow>,
     private val shelf: GradeShelf,
+    private val deletedElsewhere: DeletedElsewhere,
 ) {
     private val dueKeys: Set<RowKey> = due.mapNotNull { it.row.key }.toSet()
 
-    /** With the row key as the server has it, which names the cause of a discarded change. */
-    private val deletedRows: Map<RowKey, String> = due
-        .mapNotNull { row -> (row.row.content as? RemoteContent.Tombstone)?.let { it.key to row.row.rowKey } }
-        .toMap()
-
-    /** Call it before the rubric [rubricKey] is written and in the same savepoint; the write deletes [grades]. */
-    suspend fun settle(rubricKey: RowKey, grades: ImmutableList<SyncItem.CriterionGrade>) {
+    /**
+     * Call it before the rubric [rubricKey] is written and in the same savepoint; the write deletes [grades]. [deviceId] wrote
+     * the server's version of the rubric.
+     */
+    suspend fun settle(rubricKey: RowKey, grades: ImmutableList<SyncItem.CriterionGrade>, deviceId: String) {
         if (grades.isEmpty()) return
         shelf.rememberNames(rubricKey)
+        val (ownerless, withOwner) = grades.partition { deletedOwnerOf(it) != null }
+        deletedElsewhere.settle(ownerless.map { UnsentRow(it.key, versionOf(it), cause = checkNotNull(deletedOwnerOf(it))) })
         val unreadableKeys = unreadableKeys()
-        val toSetAside = grades.filter { settleAlone(it, hasNews = it.key in dueKeys || it.key in unreadableKeys) }
-        setAside(rubricKey, toSetAside)
+        val toSetAside = withOwner.filter { versionOf(it).isUnsent || (it.key !in dueKeys && it.key !in unreadableKeys) }
+        withOwner.forEach { transaction.changes.drop(it.key) }
+        setAside(rubricKey, toSetAside, deviceId)
     }
 
-    /** Ends the entry of [grade]. True if the grade has to be set aside. */
-    private suspend fun settleAlone(grade: SyncItem.CriterionGrade, hasNews: Boolean): Boolean {
-        val isUnsent = LocalVersion.read(transaction, grade.key, transaction.knownRows.find(grade.key)).isUnsent
-        val owner = grade.owners.firstNotNullOfOrNull { deletedRows[it] }
-        if (isUnsent && owner != null) {
-            transaction.changes.settle(grade.key, SyncableStatus.DISCARDED, error = deletedRows[grade.key] ?: owner)
-        } else {
-            transaction.changes.drop(grade.key)
-        }
-        return owner == null && (isUnsent || !hasNews)
-    }
+    private suspend fun versionOf(grade: SyncItem.CriterionGrade): LocalVersion =
+        LocalVersion.read(transaction, grade.key, transaction.knownRows.find(grade.key))
 
-    private suspend fun setAside(rubricKey: RowKey, grades: List<SyncItem.CriterionGrade>) {
+    private fun deletedOwnerOf(grade: SyncItem.CriterionGrade): RowKey? = grade.owners.firstOrNull { it in deletedElsewhere.keys }
+
+    private suspend fun setAside(rubricKey: RowKey, grades: List<SyncItem.CriterionGrade>, deviceId: String) {
         if (grades.isEmpty()) return
-        shelf.put(rubricKey, grades)
+        shelf.put(rubricKey, grades, deviceId)
         val onServer = grades.map { it.key }.filter { transaction.knownRows.find(it)?.isDeleted == false }
         transaction.recorded { onServer.forEach { changes.mark(it) } }
     }
