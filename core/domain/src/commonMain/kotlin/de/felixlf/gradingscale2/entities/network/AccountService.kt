@@ -58,7 +58,8 @@ interface AccountService {
 
     /**
      * Signs in to the same account again, which a deletion needs. Not a sign-in: whatever account is chosen in Google's
-     * dialog, the signed-in one stays. On web call it directly from the click.
+     * dialog, the signed-in one stays. On web call it directly from the click. On desktop Google waits for the browser like
+     * [signInWithGoogle], with [browserSignIn] and [cancelBrowserSignIn].
      * Left leaves the session as it was, unless the server has ended it.
      */
     suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> =

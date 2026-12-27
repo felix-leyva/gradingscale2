@@ -37,13 +37,10 @@ class FakeSyncServer {
         val identity = identityOf(idToken) ?: return UNAUTHORIZED
         val writes = parse(body)?.takeIf { FakePaths.areValid(it.keys) } ?: return BAD_REQUEST
         val now = clock.updateAndGet { it + 1 }
-        var status = UNAUTHORIZED
-        database.update { root ->
+        return changing { root ->
             val batch = FakeBatch(root, uid, identity, writes.mapValues { resolve(it.value, now) }, now)
-            status = if (FakeRules.allows(batch) && !isRefused(batch)) OK else UNAUTHORIZED
-            if (status == OK) batch.result else root
+            batch.result.takeIf { FakeRules.allows(batch) && !isRefused(batch) }
         }
-        return status
     }
 
     /** `GET /users/{uid}/meta`. */
@@ -68,6 +65,21 @@ class FakeSyncServer {
     fun accountState(uid: String, idToken: String?): FakeAnswer =
         reading(identityOf(idToken)?.uid == uid) { at("accountState/$uid") }
 
+    /** `PUT /accountState/{uid}/deleting` with the server's time. Returns the status. */
+    fun markForDeletion(uid: String, idToken: String?): Int {
+        val now = clock.updateAndGet { it + 1 }
+        return changing { root ->
+            val isAllowed = identityOf(idToken)?.uid == uid && !FakeValues.exists(root.at("accountState/$uid"))
+            if (isAllowed) FakePaths.set(root, listOf("accountState", uid, "deleting"), JsonPrimitive(now)) else null
+        }
+    }
+
+    /** `DELETE /users/{uid}`: like the marker also for a session that may not sync. Returns the status. */
+    fun deleteUser(uid: String, idToken: String?): Int = changing { root ->
+        val isAllowed = identityOf(idToken)?.uid == uid && FakeValues.exists(root.at("accountState/$uid/deleting"))
+        if (isAllowed) FakePaths.set(root, listOf("users", uid), JsonNull) else null
+    }
+
     /** The time of the last accepted write of [uid], for the doorbell. */
     fun lastWrites(uid: String): Flow<JsonElement> = database.map { it.at("users/$uid/meta/lastWrite") }.distinctUntilChanged()
 
@@ -77,6 +89,17 @@ class FakeSyncServer {
     }
 
     fun read(path: String): JsonElement = database.value.at(path)
+
+    /** Applies [change] as a whole; null refuses it. */
+    private fun changing(change: (JsonObject) -> JsonObject?): Int {
+        var status = UNAUTHORIZED
+        database.update { root ->
+            val changed = change(root)
+            status = if (changed == null) UNAUTHORIZED else OK
+            changed ?: root
+        }
+        return status
+    }
 
     private fun identityOf(idToken: String?): FakeIdentity? = FakeIdentity.of(idToken?.takeUnless { it in expiredTokens.value })
 

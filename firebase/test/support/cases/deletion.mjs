@@ -97,4 +97,24 @@ export const deletion = [
       ];
     },
   },
+  {
+    group: 'deletion',
+    // Why the app sends one request for the whole tree and may send it again when the answer got lost.
+    name: 'after the marker the tree goes as a whole, also when it is gone already',
+    real: null,
+    arrange: async (client) => {
+      const key = rowKey('classes');
+      await pushed(client, 'C', [upsert(key), upsert(rowKey('students'))]);
+      await mark(client, 'C');
+      return { row: `${userPath(client, 'C')}/rows/${key}` };
+    },
+    refused: async (client, { row }) => {
+      const response = await client.send('DELETE', row, { token: client.token('C') });
+      return [refusal('a single row', response, { intact: (await client.peek(row)) !== null })];
+    },
+    control: async (client) => [
+      acceptance('the tree', await removeTree(client, 'C'), { holds: (await client.peek(userPath(client, 'C'))) === null }),
+      acceptance('the empty tree', await removeTree(client, 'C')),
+    ],
+  },
 ];

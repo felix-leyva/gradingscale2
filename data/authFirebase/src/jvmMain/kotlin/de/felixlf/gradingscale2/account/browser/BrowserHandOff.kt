@@ -45,7 +45,8 @@ internal class BrowserHandOff(
     /** Not null while a wait is open; null again before [refreshToken] returns. */
     val waiting: StateFlow<BrowserSignIn?> = published.asStateFlow()
 
-    suspend fun refreshToken(): Either<ProviderSignInError, String> {
+    /** [isConfirmation] tells the page that the account exists already, so it must not leave a new one behind. */
+    suspend fun refreshToken(isConfirmation: Boolean = false): Either<ProviderSignInError, String> {
         val pending = PendingHandOff()
         current.getAndUpdate { Attempt(pending) }?.pending?.end(ProviderSignInError.Cancelled)
         var listener: LoopbackListener? = null
@@ -55,7 +56,7 @@ internal class BrowserHandOff(
                 Either.catch { HandOffKey.create(random).also { listener = listen(it, pending) } }
             }
             val key = started.getOrElse { return ProviderSignInError.Failed(AccountError.Unexpected("loopback")).left() }
-            val address = addressFor(checkNotNull(listener).port, key)
+            val address = addressFor(checkNotNull(listener).port, key, isConfirmation)
             current.update { if (it?.pending === pending) Attempt(pending, address) else it }
             open(pending, address, key.code)
             return await(pending)
@@ -92,6 +93,8 @@ internal class BrowserHandOff(
         }
 
     /** In the fragment, which the browser does not send to the web server. */
-    private fun addressFor(port: Int, key: HandOffKey): URI =
-        URI("$page#port=$port&state=${key.state}&key=${key.publicKey}")
+    private fun addressFor(port: Int, key: HandOffKey, isConfirmation: Boolean): URI {
+        val purpose = if (isConfirmation) "&confirm=1" else ""
+        return URI("$page#port=$port&state=${key.state}&key=${key.publicKey}$purpose")
+    }
 }
