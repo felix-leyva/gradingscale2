@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.db
 
 import arrow.core.Either
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
@@ -9,7 +10,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 
-/** Runs [before] and [after] around each request of a push and its pull, by its name. What they throw stops the worker there. */
+/** Runs [before] and [after] around each request of a round, by its name. What they throw stops the worker there. */
 internal class StoppableTransport(
     private val delegate: SyncTransport,
     var before: suspend (request: String) -> Unit = {},
@@ -36,6 +37,9 @@ internal class StoppableTransport(
 
     override suspend fun pull(since: Long, until: Long, limit: Int): Either<TransportError, PullPage> =
         around(PULL) { delegate.pull(since, until, limit) }
+
+    override suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit> =
+        around(DEVICE) { delegate.writeOwnDevice(device) }
 
     private suspend fun <T> around(name: String, request: suspend () -> T): T {
         before(name)
@@ -68,5 +72,6 @@ internal class StoppableTransport(
         const val CONFIG = "config"
         const val PULL = "pull"
         const val ACCOUNT = "account"
+        const val DEVICE = "device"
     }
 }

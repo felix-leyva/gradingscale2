@@ -32,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -63,10 +64,12 @@ class StrayCancellationTest {
             connection = ConnectionReturns { connection.leakingAs(Part.Connection) },
             visibility = FakeAppVisibility(runsWhileHidden = true),
             backgroundTime = BackgroundTime { it() },
+            ownDevice = { error("Only a real round asks") },
             appVersion = "1",
             onParked = { _, _ -> },
             newId = { "id" },
             timeSource = scope.testScheduler.timeSource,
+            clock = Clock.System,
         )
         private val sut = SyncServiceImpl(parts, scope.backgroundScope) {
             AccountLine(ScriptedRound { scope.currentTime }.also { rounds += it }, doorbell.leakingAs(Part.Doorbell))
