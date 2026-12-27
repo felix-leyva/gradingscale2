@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -17,6 +20,7 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedImportEvent
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
 import de.felixlf.gradingscale2.entities.features.shared.officialScales
 import de.felixlf.gradingscale2.entities.models.remote.CountryAndName
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
@@ -38,6 +42,7 @@ internal fun SharedImportScreen(
     onImported: (part: ImportPart, itemId: String) -> Unit,
     onOpenCopy: (part: ImportPart, itemId: String) -> Unit,
     modifier: Modifier = Modifier,
+    reportWindow: (@Composable (part: ImportPart, shareId: String, onDismiss: () -> Unit) -> Unit)? = null,
     importViewModel: ImportViewModelWithEvents = koinViewModel(),
     sharedViewModel: SharedImportViewModel = koinViewModel(),
 ) {
@@ -45,6 +50,11 @@ internal fun SharedImportScreen(
     val latest by sharedViewModel.uiState.collectAsStateWithLifecycle()
     val country = place.country ?: deviceCountryCode()
     val shared = latest.shownFor(place.part.type, country)
+    val previewed = (shared.preview as? SharedPreviewState.Open)?.id?.value
+    // Saved, so that the window outlives a recreated screen. The preview does not outlive the process: without the one
+    // it belongs to, the window is dropped, as nothing would show what is being reported.
+    var reportedShare by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(previewed) { if (reportedShare != previewed) reportedShare = null }
     ObserveAsEvents(sharedViewModel.eventFlow()) { event ->
         when (event) {
             is SharedImportEvent.Imported -> onImported(event.item.type.part, event.item.itemId)
@@ -81,6 +91,7 @@ internal fun SharedImportScreen(
                 },
                 onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
                 onOpenMine = { onOpenCopy(place.part, it) },
+                onReport = reportWindow?.let { { id: ShareId -> reportedShare = id.value } },
             ),
         )
         // Over the whole screen, as the tapped row can be anywhere in the list.
@@ -90,6 +101,9 @@ internal fun SharedImportScreen(
     }
     if (imported.openFailed) {
         OpenFailedDialog(onDismiss = { importViewModel.sendCommand(ImportCommand.DismissImportDialog) })
+    }
+    reportedShare?.takeIf { it == previewed }?.let { shareId ->
+        reportWindow?.invoke(place.part, shareId) { reportedShare = null }
     }
     imported.displayedGradeScaleDTO?.let { scale ->
         ImportDialog(

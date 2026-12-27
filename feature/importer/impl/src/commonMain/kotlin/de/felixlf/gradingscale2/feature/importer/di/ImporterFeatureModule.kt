@@ -31,13 +31,14 @@ val importerFeatureModule = module {
 
 /** Without sharing the screen is the plain list of the public grade scales. */
 private fun provideImporterScreenEntry(sharing: SharingAvailability): ImporterScreenEntry =
-    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy ->
+    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow ->
         if (sharing.isAvailable) {
             SharedImportScreen(
                 place = place,
                 onPlaceChange = onPlaceChange,
                 onImported = onImported,
                 onOpenCopy = onOpenCopy,
+                reportWindow = reportWindow,
                 modifier = modifier,
             )
         } else {

@@ -18,7 +18,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 private fun ContentPreview(state: SharedScreenState, darkTheme: Boolean, layout: AdaptiveLayout = AdaptiveLayout.Phone) =
     AppTheme(darkTheme = darkTheme) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks())
+            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks(onReport = {}))
         }
     }
 
