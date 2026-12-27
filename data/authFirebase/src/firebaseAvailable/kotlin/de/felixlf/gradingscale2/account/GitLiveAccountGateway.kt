@@ -7,14 +7,13 @@ import arrow.core.right
 import dev.gitlive.firebase.auth.EmailAuthProvider
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
-import dev.gitlive.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Android and iOS over GitLive; [auth] is the one of the `account` app. */
 internal class GitLiveAccountGateway(
     private val auth: FirebaseAuth,
-    private val googleIdTokens: GoogleIdTokenSource?,
+    private val google: GoogleSignIn?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
         get() = auth.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
@@ -27,30 +26,25 @@ internal class GitLiveAccountGateway(
     override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
         gitLiveCall { auth.signInWithEmailAndPassword(email, password) }.map { }
 
-    override val canSignInWithGoogle: Boolean = googleIdTokens != null
+    override val canSignInWithGoogle: Boolean = google != null
 
-    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> {
-        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
-        return source.ask().flatMap { token ->
-            gitLiveCall { auth.signInWithCredential(GoogleAuthProvider.credential(token.value, accessToken = null)) }
-                .mapLeft { SdkFailureCodes.failure(it.code, token.email) }
-                .map { }
-        }
-    }
+    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = google?.signIn() ?: googleUnavailable()
 
     override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = withUser { user ->
         user.reauthenticate(EmailAuthProvider.credential(user.email.orEmpty(), password))
     }
 
-    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> {
-        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
-        return source.ask().flatMap { token ->
-            withUser { it.reauthenticate(GoogleAuthProvider.credential(token.value, accessToken = null)) }
-        }
-    }
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> = google?.reauthenticate() ?: googleUnavailable()
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
+
+    /**
+     * On Android a null removes the field, on the server too. The iOS SDK does not send it, so there only the local
+     * user loses it; iOS has no Google sign-in, and the other platforms remove it at their next sign-in (#279).
+     */
+    override suspend fun removeProfile(): Either<SdkFailure, Unit> =
+        withUser { it.updateProfile(displayName = null, photoUrl = null) }
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 
@@ -63,8 +57,16 @@ internal class GitLiveAccountGateway(
 
     override suspend fun signOut(): Either<SdkFailure, Unit> = gitLiveCall { auth.signOut() }
 
+    private fun googleUnavailable(): Either<SdkFailure, Unit> = SdkFailure("google-unavailable").left()
+
     private fun FirebaseUser.toSdkUser() =
-        SdkUser(uid, email, isEmailVerified, accountProviderOf(providerData.map { it.providerId }))
+        SdkUser(
+            uid = uid,
+            email = email,
+            isEmailConfirmed = isEmailVerified,
+            provider = accountProviderOf(providerData.map { it.providerId }),
+            hasProfile = !displayName.isNullOrEmpty() || !photoURL.isNullOrEmpty(),
+        )
 
     private suspend fun <T> withUser(uid: String? = null, call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
         val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()

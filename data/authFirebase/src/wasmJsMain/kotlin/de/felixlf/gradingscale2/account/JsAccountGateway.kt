@@ -51,6 +51,11 @@ internal class JsAccountGateway(
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> = withUser(uid) { it.delete() }.map { }
 
+    override suspend fun removeProfile(): Either<SdkFailure, Unit> {
+        val app = auth ?: return SdkFailure(NO_FIREBASE).left()
+        return withUser { removeJsProfile(app, it) }.map { }
+    }
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }.map { }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }.map { }
@@ -63,7 +68,13 @@ internal class JsAccountGateway(
     override suspend fun signOut(): Either<SdkFailure, Unit> = withAuth { it.signOut() }.map { }
 
     private fun AccountJsUser.toSdkUser() =
-        SdkUser(uid, email, emailVerified, accountProviderOf(providerData.toList().map { it.providerId }))
+        SdkUser(
+            uid = uid,
+            email = email,
+            isEmailConfirmed = emailVerified,
+            provider = accountProviderOf(providerData.toList().map { it.providerId }),
+            hasProfile = !displayName.isNullOrEmpty() || !photoURL.isNullOrEmpty(),
+        )
 
     private suspend fun withAuth(call: (AccountJsAuth) -> Promise<JsAny?>): Either<SdkFailure, JsAny?> =
         auth?.let { outcomeOf { call(it) } } ?: SdkFailure(NO_FIREBASE).left()
