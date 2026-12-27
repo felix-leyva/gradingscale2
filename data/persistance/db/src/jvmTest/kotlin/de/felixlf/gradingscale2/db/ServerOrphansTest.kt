@@ -156,11 +156,14 @@ class ServerOrphansTest {
             }
         }
 
-    /** The teacher deleted it, or the server's newer version waits. Both explain why it is not here. */
+    /**
+     * The teacher deleted it, or the server's newer version waits. Both explain why it is not here.
+     * Its own children wait for that version, which may bring it back.
+     */
     @Test
     fun a_root_row_with_an_entry_or_parked_stops_nothing() = syncedTest {
         delete(club)
-        account.delete(ada, rev = 4)
+        account.batch { listOf(ada, exam).forEach { delete(it, rev = 4) } }
         assertPull()
         assertTrue(SyncRowSamples.member.key in marked())
         val broken = JsonPrimitive(5)
@@ -169,7 +172,8 @@ class ServerOrphansTest {
         account.putRaw(ServerAccount.encoded(ada)) { JsonObject(mapOf("rev" to broken, "updatedAt" to JsonPrimitive(it))) }
         assertPull()
         assertEquals(waits(ParkReason.UNDECODABLE, 5), snapshot()[parked(ada)])
-        assertTrue(SyncRowSamples.rosterRow.key in marked())
+        assertTrue(gradeOfBen.key in marked())
+        assertFalse(SyncRowSamples.member.key in marked())
     }
 
     @Test
