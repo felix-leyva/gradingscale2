@@ -22,6 +22,7 @@ internal class DataExportDaoImpl(
                         tables = (
                             exportQueries.readScaleTables() +
                                 exportQueries.readRubricTables() +
+                                exportQueries.readShareTables() +
                                 exportQueries.readClassTables()
                             ).toImmutableList(),
                     )
