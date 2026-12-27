@@ -10,7 +10,7 @@ In `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/sharing/api/`.
 - `ReportWindowEntry` (`fun interface`): `@Composable invoke(id, type, onDismiss)`; it closes by itself once the report arrived. Not linked yet: the preview of a shared item gets "Report" with #129.
 
 ## How it works
-- `:feature:sharing:impl` binds the entry as a Koin `single`; `composeApp` hands it, per screen, to the grade scale list and the rubric editor as a plain composable lambda, or null without a server for shared items. So `gradescales` and `rubric` know nothing of this module.
+- `:feature:sharing:impl` binds the entry as a Koin `single`; `composeApp` hands it, per screen, to the grade scale list and the rubric editor as a plain composable lambda, or null with the release switch off (#225) or without a server for shared items. So `gradescales` and `rubric` know nothing of this module.
 - The window closes at once on `onDismiss`; a publish which is still running finishes and reports by snackbar.
 
 ## Depends on / used by

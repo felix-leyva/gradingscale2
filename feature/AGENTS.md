@@ -8,7 +8,7 @@
 - `rubric/` — rubrics, evaluations and grading.
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
 - `account/` — signing in (#103); not linked into the app yet.
-- `sharing/` — "Share a copy" of a grade scale or rubric (#130), "My shared items" with stop sharing, and "Report" (#131); shown only in a build with a server for shared items.
+- `sharing/` — "Share a copy" of a grade scale or rubric (#130), "My shared items" with stop sharing, and "Report" (#131); shown only in a build with the release switch on (#225) and a server for shared items.
 
 ## Shared pattern
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.
