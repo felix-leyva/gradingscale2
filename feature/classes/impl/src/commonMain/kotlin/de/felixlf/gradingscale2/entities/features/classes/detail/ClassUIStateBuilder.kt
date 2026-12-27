@@ -32,7 +32,7 @@ internal object ClassUIStateBuilder {
             saveStatus = saveStatus,
             members = stored.details.members.map { memberOf(it, schoolClass.id) }.toImmutableList(),
             evaluations = stored.details.evaluations.map(::evaluationOf).toImmutableList(),
-            quickAdd = QuickAddStateBuilder.of(local.quickQuery, schoolClass, stored.students),
+            quickAdd = QuickAddStateBuilder.of(local.quickQuery, schoolClass, stored.students, local.quickQueryClears),
             copySources = CopySourceOptions.of(stored.classes),
             isBusy = local.isBusy,
             addStudents = AddStudentsStateBuilder.of(schoolClass, stored.students, stored.classes, name, local.addStudents),

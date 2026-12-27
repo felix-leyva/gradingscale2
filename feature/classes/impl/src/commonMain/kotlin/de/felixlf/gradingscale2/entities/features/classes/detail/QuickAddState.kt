@@ -9,6 +9,8 @@ internal data class QuickAddState(
     /** Non-members containing the query, A–Z, at most four. */
     val suggestions: ImmutableList<SuggestionItem>,
     val hint: QuickAddHint,
+    /** Goes up when an add clears the query, which [query] alone cannot show if the screen never saw the added text. */
+    val clearCount: Int = 0,
 ) {
     val showsSuggestions: Boolean = query.isNotBlank()
 
