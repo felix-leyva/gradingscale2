@@ -926,7 +926,7 @@
     <string name="share_error_blocked_word">“%1$s” can’t be shared. Change it and try again.</string>
     <string name="share_error_blocked_word_rubric">“%1$s” in the rubric can’t be shared. Change it there and try again.</string>
     <string name="share_error_blocked_word_scale">“%1$s” in the grade scale can’t be shared. Change it there and try again.</string>
-    <string name="share_contact">Questions, or something to remove? Write to %1$s</string>
+    <string name="share_contact">Questions, or something to remove? Write to</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
