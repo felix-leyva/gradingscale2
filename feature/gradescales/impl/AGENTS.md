@@ -14,6 +14,7 @@ Each part is a UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entiti
 - Export: `ExportExamTableUIModel` builds rows with `ExamTableDataBuilder`, formats HTML/TSV and writes through `TableClipboardExporter` (implemented per platform in `composeApp`).
 - Dialog ViewModels come from `dialogScopedViewModel`, so their state dies with the dialog.
 - Total points typed in the header only changes this view (default 10); it is not saved. The selected scale id is persisted and read once at start.
+- With a `shareWindow` the scale menu (and the wide row) offers "Share a copy…" (`GradeScaleListDialogCommand.Share`); without one there is no trace of it.
 - Deleting a scale uses `DeleteGradeScaleUseCase`, which first copies the levels into rubrics that need them, then the next scale is selected. A failed delete shows a snackbar and changes nothing.
 
 ## Depends on / used by
