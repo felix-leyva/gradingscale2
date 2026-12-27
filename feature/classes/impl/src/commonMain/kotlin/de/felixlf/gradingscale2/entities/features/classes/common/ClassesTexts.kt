@@ -20,8 +20,6 @@ internal interface ClassesTexts {
 
     fun classRestored(className: String): UiText
 
-    fun classDeleted(className: String): UiText
-
     /** A chip's ×: "Lena Hoffmann removed from 9b. Their grades stay." */
     fun studentRemovedFrom(studentName: String, className: String): UiText
 
@@ -36,8 +34,6 @@ internal interface ClassesTexts {
     fun namesNotAdded(names: ImmutableList<String>, className: String): UiText
 
     val createFailed: UiText
-
-    val deleteClassFailed: UiText
 
     val deleteStudentFailed: UiText
 

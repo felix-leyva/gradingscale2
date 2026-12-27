@@ -1,8 +1,6 @@
 package de.felixlf.gradingscale2.entities.usecases.classes
 
 import arrow.core.Either
-import arrow.core.None
-import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepository
@@ -104,44 +102,6 @@ class DeleteClassUseCaseTest {
 
         assertEquals(Either.Left(DeleteClassError.NotFound), result.await())
         assertEquals(unused, harness.schoolClass(unused.id))
-        assertTrue(harness.state.writes.isEmpty())
-    }
-
-    @Test
-    fun restore_class_round_trip() = runTest {
-        val harness = seeded()
-        val deleted = harness.deleteClass(unused.id).getOrNull()!!
-
-        assertEquals(Some(Unit), harness.restoreClass(deleted))
-
-        assertEquals(unused, harness.schoolClass(unused.id))
-        assertEquals(listOf("class-club", "class-9b", "class-old"), harness.state.snapshot.value.classes.map { it.id })
-    }
-
-    @Test
-    fun restore_class_leaves_out_members_deleted_in_between() = runTest {
-        val harness = seeded()
-        val deleted = harness.deleteClass(unused.id).getOrNull()!!
-        assertTrue(harness.deleteStudent(mia.id, confirmedGradedEvaluations = 0).isRight())
-
-        assertEquals(Some(Unit), harness.restoreClass(deleted))
-
-        assertEquals(unused.copy(studentIds = persistentListOf("anna", "lena")), harness.schoolClass(unused.id))
-    }
-
-    @Test
-    fun restore_class_refused_without_writing_when_the_id_exists_again() = runTest {
-        val harness = seeded()
-        val deleted = harness.deleteClass(unused.id).getOrNull()!!
-        assertEquals(Some(Unit), harness.restoreClass(deleted))
-        assertEquals(Some(Unit), harness.renameClass(unused.id, "8a new"))
-        val current = harness.schoolClass(unused.id)
-        harness.state.writes.clear()
-
-        assertEquals(None, harness.restoreClass(deleted))
-
-        assertEquals(current, harness.schoolClass(unused.id))
-        assertEquals("8a new", current?.name)
         assertTrue(harness.state.writes.isEmpty())
     }
 }

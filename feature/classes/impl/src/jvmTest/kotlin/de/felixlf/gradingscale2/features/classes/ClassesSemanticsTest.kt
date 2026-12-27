@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -27,6 +28,7 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.detail.ClassActionsSheetContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopContent
+import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopHeader
 import de.felixlf.gradingscale2.features.classes.detail.ClassPhoneContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassRouteDesktopContent
 import de.felixlf.gradingscale2.features.classes.detail.EvaluationRow
@@ -80,17 +82,19 @@ class ClassesSemanticsTest {
     }
 
     @Test
-    fun actionRows_haveButtonRole_alsoWhenDisabled() = runComposeUiTest {
+    fun actionRows_haveButtonRole_andNoneDeletesAnUnusedClass() = runComposeUiTest {
         show {
-            ClassActionsSheetContent(
-                uiState = ClassesPreviewData.classNineB,
-                onCopyToNewClass = {},
-                onSetArchived = {},
-                onDelete = {},
-            )
+            ClassActionsSheetContent(uiState = ClassesPreviewData.unusedClass, onCopyToNewClass = {}, onSetArchived = {})
         }
         onNode(hasText("Archive class") and isButton).assertIsEnabled().assertHasClickAction()
-        onNode(hasText("Delete class") and isButton).assertIsNotEnabled()
+        onAllNodesWithText("Delete", substring = true, ignoreCase = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun desktopHeader_unusedClass_offersArchiveButNoDelete() = runComposeUiTest {
+        show { ClassDesktopHeader(uiState = ClassesPreviewData.unusedClass, onCommand = {}, onCopyToNewClass = {}) }
+        onNodeWithText("Archive").assertIsEnabled()
+        onAllNodesWithText("Delete", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     @Test
