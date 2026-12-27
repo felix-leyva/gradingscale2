@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -37,29 +35,23 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_archive_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_archive_sub
 import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new_sub
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_blocked
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_class
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_sub
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_sub
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
-import de.felixlf.gradingscale2.features.classes.components.disabledButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Phone ⋮ sheet (board 57): Copy to a new class, Archive ↔ Restore, Delete. Delete stays visible but disabled while
- * evaluations use the class, with the reason as its subtitle (spec §5.2), so the teacher learns why.
+ * Phone ⋮ sheet (board 57): Copy to a new class and Archive ↔ Restore. The board's Delete is gone: classes are only
+ * archived (#269).
  */
 @Composable
 internal fun ClassActionsSheetContent(
     uiState: ClassUIState,
     onCopyToNewClass: () -> Unit,
     onSetArchived: (archived: Boolean) -> Unit,
-    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 16.dp)) {
@@ -95,47 +87,23 @@ internal fun ClassActionsSheetContent(
                 onClick = { onSetArchived(true) },
             )
         }
-        ActionRow(
-            icon = Icons.Outlined.Delete,
-            title = stringResource(Res.string.classes_delete_class),
-            subtitle = if (uiState.isUsed) {
-                pluralStringResource(Res.plurals.classes_delete_blocked, uiState.evaluationCount, uiState.evaluationCount)
-            } else {
-                stringResource(Res.string.classes_delete_sub)
-            },
-            onClick = onDelete,
-            enabled = uiState.canDelete,
-            titleColor = if (uiState.isUsed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-        )
     }
 }
 
 @Composable
-private fun ActionRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    titleColor: Color = MaterialTheme.colorScheme.onSurface,
-) {
+private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.disabledButton())
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (enabled) titleColor else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = titleColor)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -144,22 +112,22 @@ private fun ActionRow(
 @Composable
 private fun ClassActionsSheetContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        ClassActionsSheetContent(uiState = uiState, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
+        ClassActionsSheetContent(uiState = uiState, onCopyToNewClass = {}, onSetArchived = {})
     }
 }
 
 @Preview(widthDp = 360)
 @Composable
-private fun ClassActionsSheetContentUsedPreview() = ClassActionsSheetContentPreview(
+private fun ClassActionsSheetContentLightPreview() = ClassActionsSheetContentPreview(
     darkTheme = false,
     uiState = ClassesPreviewData.classNineB,
 )
 
 @Preview(widthDp = 360)
 @Composable
-private fun ClassActionsSheetContentUnusedDarkPreview() = ClassActionsSheetContentPreview(
+private fun ClassActionsSheetContentDarkPreview() = ClassActionsSheetContentPreview(
     darkTheme = true,
-    uiState = ClassesPreviewData.unusedClass,
+    uiState = ClassesPreviewData.classNineB,
 )
 
 @Preview(widthDp = 320, fontScale = 2f)

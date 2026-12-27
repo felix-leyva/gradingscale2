@@ -23,8 +23,6 @@ internal sealed interface ClassCommand {
 
     data class SetArchived(val archived: Boolean) : ClassCommand
 
-    data object Delete : ClassCommand
-
     /** Phone "Copy to a new class" (the desktop routes it to the list's UIModel). */
     data class CreateClass(val name: String, val copyFromClassId: String?) : ClassCommand
 

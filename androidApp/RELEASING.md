@@ -21,9 +21,12 @@ Both files live in `~/.config/gradingscale2/release/`, never in the repository.
 
    Instead of the file, the variable `ANDROID_PUBLISHER_CREDENTIALS` can hold the JSON.
 
+## The 2.0 release branch
+Version 2.0 is built and uploaded from `release/2.0`, cut at version code 101 (576f31f8), because `main` goes on with later work: the branch has no export screen (#134). A fix goes into `main` first and then into `release/2.0`, each with its own pull request; CI runs for both. A new upload needs a new `versionCode`, raised the same way.
+
 ## Each release
 1. Raise `versionCode` in `gradle/libs.versions.toml` if it was uploaded before: Play takes each number once.
-2. On an up-to-date `main`, with the real `SENTRY_DSN`, `androidApp/google-services.json` and `GRADINGSCALE_BASE_URL` in `local.properties`:
+2. On an up-to-date `release/2.0` for version 2.0 (`main` for a later one), with the real `SENTRY_DSN`, `androidApp/google-services.json` and `GRADINGSCALE_BASE_URL` in `local.properties`:
    ```
    ./gradlew clean :androidApp:publishReleaseBundle
    ```

@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.sync
 
 import arrow.core.getOrElse
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
@@ -17,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class BatchBuilderTest {
     private val sut = BatchBuilder("phone")
@@ -312,5 +316,75 @@ class BatchBuilderTest {
     @Test
     fun nothing_pending_builds_nothing() = runTest {
         assertEquals(emptyList(), keysOf(ReadingTransaction(pending = emptyList())))
+    }
+
+    // A grade needs its criterion on the server
+
+    private fun rubric(name: String, vararg criteria: Criterion) = SyncItem.Rubric(
+        Rubric("r1", name, gradeScaleId = "g1", levelMode = LevelMode.OnePerGrade, criteria = persistentListOf(*criteria)),
+        sortKey = 1,
+    )
+
+    private val oldCriterion = Criterion("c1", "Old", 1.0)
+    private val split = oldCriterion.copy(subCriteria = persistentListOf(Criterion("c1a", "New", 0.5), Criterion("c1b", "Newer", 0.5)))
+    private val onServer = rubric("Old", oldCriterion)
+    private val gradeOnOld = grade.copy(evaluationId = "e2")
+    private val gradeOnNew = grade.copy(criterionId = "c1a")
+
+    /** Which grades go. The evaluation e2 uses the rubric too, and e3 another one whose content nobody knows. */
+    private suspend fun gradesSent(
+        local: SyncItem.Rubric?,
+        base: SyncItem.Rubric? = onServer,
+        isRubricFailed: Boolean = false,
+        isRubricPending: Boolean = false,
+        scope: BatchScope = BatchScope(),
+        grades: List<SyncItem.CriterionGrade> = listOf(gradeOnNew, gradeOnOld),
+    ): List<SyncItem.CriterionGrade> {
+        val evaluations = listOf("e1", "e2").map { evaluation.copy(id = it) } + evaluation.copy(id = "e3", rubricId = "r3")
+        val stray = grade.copy(evaluationId = "e3", criterionId = "c9")
+        val all = listOf(stray) + grades
+        val rubricRow = base?.let { known(rubricKey, hash = ContentHash.of(it), base = SyncBase.of(it)) } ?: known(rubricKey, base = "{")
+        val transaction = ReadingTransaction(
+            pending = all.map { it.key } + listOfNotNull(rubricKey.takeIf { isRubricPending }),
+            present = all + evaluations + listOfNotNull(local),
+            damaged = setOfNotNull(rubricKey.takeIf { local == null }),
+            known = evaluations.flatMap { listOf(known(it.key), known(rosterRow.copy(evaluationId = it.id).key)) } +
+                known(ana.key) + rubricRow,
+            failedKeys = setOfNotNull(rubricKey.takeIf { isRubricFailed }),
+        )
+        val sent = keysOf(sut.build(transaction, scope))
+        assertEquals(emptyList(), transaction.dropped, "a waiting grade stays pending")
+        assertTrue(stray.key in sent, "a rubric without a change holds nothing back")
+        return grades.filter { it.key in sent }
+    }
+
+    @Test
+    fun a_grade_on_a_new_criterion_waits_for_its_rubric_and_one_on_an_old_criterion_does_not() = runTest {
+        val local = rubric("New", split)
+        assertEquals(listOf(gradeOnNew, gradeOnOld), gradesSent(local, isRubricPending = true), "in the same batch")
+        assertEquals(listOf(gradeOnOld), gradesSent(local, isRubricFailed = true))
+        val apart = BatchScope(leftOut = setOf(rubricKey))
+        assertEquals(listOf(gradeOnOld), gradesSent(local, isRubricPending = true, scope = apart), "a refused batch was split")
+    }
+
+    @Test
+    fun without_a_readable_version_of_the_server_every_grade_waits() = runTest {
+        assertEquals(emptyList(), gradesSent(rubric("New", split), base = null, isRubricFailed = true))
+    }
+
+    /** Such as one saved as it was, or one that only got a new name. */
+    @Test
+    fun a_rubric_without_a_change_holds_no_grade_back() = runTest {
+        val local = rubric("New", split)
+        assertEquals(listOf(gradeOnNew, gradeOnOld), gradesSent(local), "no entry: the server's copy may still arrive")
+        assertEquals(listOf(gradeOnNew, gradeOnOld), gradesSent(local, base = local, isRubricFailed = true), "an entry without a change")
+        val renamedOnly = rubric("Renamed", oldCriterion)
+        assertEquals(listOf(gradeOnOld), gradesSent(renamedOnly, isRubricFailed = true, grades = listOf(gradeOnOld)))
+    }
+
+    @Test
+    fun a_damaged_rubric_that_was_changed_holds_a_new_grade_back() = runTest {
+        assertEquals(listOf(gradeOnOld), gradesSent(local = null, isRubricFailed = true))
+        assertEquals(listOf(gradeOnNew, gradeOnOld), gradesSent(local = null))
     }
 }

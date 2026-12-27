@@ -4,7 +4,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import de.felixlf.gradingscale2.ClassesQueries
 import de.felixlf.gradingscale2.RubricQueries
-import de.felixlf.gradingscale2.SyncApplyQueries
+import de.felixlf.gradingscale2.SyncReconcileQueries
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.sync.RowKey
@@ -21,7 +21,7 @@ internal class SqlLocalRowWriter(
     private val referenceValidator: RubricSqlReferenceValidator,
     private val rubricQueries: RubricQueries,
     private val classesQueries: ClassesQueries,
-    private val applyQueries: SyncApplyQueries,
+    private val reconcileQueries: SyncReconcileQueries,
 ) : LocalRowWriter {
     override suspend fun write(item: SyncItem): Boolean {
         if (item is SyncItem.CriterionGrade && !hasTarget(item)) return false
@@ -44,7 +44,8 @@ internal class SqlLocalRowWriter(
 
     override suspend fun isInUse(key: RowKey): Boolean = when (key.collection) {
         SyncCollectionType.Classes -> classesQueries.countEvaluationsForClass(key.components.first()).awaitAsOne() > 0L
-        SyncCollectionType.GradeScales -> applyQueries.countRubricsNeedingScale(key.components.first()).awaitAsOne() > 0L
+        SyncCollectionType.RosterRows ->
+            reconcileQueries.countGradesOnRosterRow(evaluation_id = key.components[0], student_id = key.components[1]).awaitAsOne() > 0L
         else -> false
     }
 

@@ -56,6 +56,12 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
             mapOf("cursor" to "${state.cursor}", "capture" to "${state.isCapturing}", "epoch" to "${state.epoch}")
     }
 
+    /** [snapshot] with "left or not" for the content of roster rows: the place of an added one depends on what came before it. */
+    suspend fun snapshotWithoutPlaces(): Map<String, String> = snapshot() +
+        world.driver.rows("SELECT evaluation_id, student_id, left_class FROM evaluation_student").associate {
+            row(SyncRowSamples.key(SyncCollectionType.RosterRows, it["evaluation_id"]!!, it["student_id"]!!)) to "left ${it["left_class"]}"
+        }
+
     private suspend fun storedRows(): Map<String, String> {
         val tables = world.driver.dump()
         val keys = SyncedTable.entries.flatMap { synced -> tables.getValue(synced.table).map(synced::keyOf) }.distinct()
@@ -71,9 +77,13 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
     }
 
     private suspend fun entries(): Map<String, String> =
-        world.driver.rows("SELECT collection, k1, k2, k3, status, last_error FROM syncable").associate { entry ->
-            "entry ${sqlKey(entry)}" to listOfNotNull(entry["status"], entry["last_error"]).joinToString(" by ")
-        }
+        world.driver.rows("SELECT collection, k1, k2, k3, status, last_error FROM syncable ORDER BY id")
+            .groupBy { "entry ${sqlKey(it)}" }
+            .mapValues { (_, entries) ->
+                entries.joinToString(
+                    " + ",
+                ) { listOfNotNull(it["status"], it["last_error"]).joinToString(" by ") }
+            }
 
     private suspend fun knownRows(): Map<String, String> = world.driver.rows("SELECT * FROM sync_row").associate { row ->
         val state = if (row["deleted"] == "1") "deleted" else "alive"
@@ -132,6 +142,9 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
         fun dead(rev: Long, base: SyncItem? = null) = "$rev deleted null ${base?.let(SyncBase::of)}"
 
         fun discardedBy(key: RowKey) = "DISCARDED by ${ServerAccount.encoded(key)}"
+
+        /** An unsent change that went with the deleted [key], and the tombstone that the server still needs. */
+        fun discardedAndDeletedBy(key: RowKey) = "${discardedBy(key)} + $PENDING"
 
         fun waits(reason: ParkReason, rev: Long?) = "$reason ${rev ?: 0}"
 

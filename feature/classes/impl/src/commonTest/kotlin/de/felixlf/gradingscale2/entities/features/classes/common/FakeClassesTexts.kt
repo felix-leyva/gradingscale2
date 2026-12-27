@@ -18,8 +18,6 @@ internal object FakeClassesTexts : ClassesTexts {
 
     override fun classRestored(className: String): UiText = UiText.Dynamic("classRestored:$className")
 
-    override fun classDeleted(className: String): UiText = UiText.Dynamic("classDeleted:$className")
-
     override fun studentRemovedFrom(studentName: String, className: String): UiText =
         UiText.Dynamic("studentRemovedFrom:$studentName:$className")
 
@@ -33,8 +31,6 @@ internal object FakeClassesTexts : ClassesTexts {
         UiText.Dynamic("namesNotAdded:${names.joinToString("|")}:$className")
 
     override val createFailed: UiText = UiText.Dynamic("createFailed")
-
-    override val deleteClassFailed: UiText = UiText.Dynamic("deleteClassFailed")
 
     override val deleteStudentFailed: UiText = UiText.Dynamic("deleteStudentFailed")
 

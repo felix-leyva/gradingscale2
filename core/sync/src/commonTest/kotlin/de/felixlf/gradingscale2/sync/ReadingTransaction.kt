@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
+import de.felixlf.gradingscale2.entities.sync.store.StoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import kotlinx.collections.immutable.ImmutableList
@@ -31,6 +32,7 @@ internal class ReadingTransaction(
     present: List<SyncItem> = emptyList(),
     private val damaged: Set<RowKey> = emptySet(),
     known: List<KnownRow> = emptyList(),
+    private val failedKeys: Set<RowKey> = emptySet(),
     private val heldKeys: Set<String> = emptySet(),
     private val heldTombstoneKeys: Set<String> = emptySet(),
 ) : SyncTransaction {
@@ -67,7 +69,11 @@ internal class ReadingTransaction(
 
         override suspend fun mark(key: RowKey) = error("not read")
 
-        override suspend fun unsent(key: RowKey) = error("not read")
+        override suspend fun unsent(key: RowKey): SyncableStatus? = when (key) {
+            in pending -> SyncableStatus.PENDING
+            in failedKeys -> SyncableStatus.FAILED
+            else -> null
+        }
 
         override suspend fun failed(error: String, collection: SyncCollectionType) = error("not read")
     }
@@ -95,6 +101,7 @@ internal class ReadingTransaction(
 
     override val rowWriter: LocalRowWriter get() = error("not read")
     override val setAsideGrades: SetAsideGrades get() = error("not read")
+    override val relations: StoredRelations get() = error("not read")
     override val outbox: Outbox get() = error("not read")
     override val state: SyncStateRecord get() = error("not read")
 

@@ -27,7 +27,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The class as a route (phone; a pushed route at desktop width shows the desktop body full width under a Back). Owns its
- * snackbar host. Archive / Delete close their own route; a copy replaces it ([onOpenClass] = replace, OQ-13 A).
+ * snackbar host. Archive closes its own route; a copy replaces it ([onOpenClass] = replace, OQ-13 A).
  */
 @Composable
 internal fun ClassScreen(

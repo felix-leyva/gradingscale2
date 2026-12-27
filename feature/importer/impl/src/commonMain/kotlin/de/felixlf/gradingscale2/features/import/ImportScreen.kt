@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.features.import.components.CountryFilter
 import de.felixlf.gradingscale2.features.import.components.ImportErrorContent
 import de.felixlf.gradingscale2.features.import.components.ImportGradeScalesList
+import de.felixlf.gradingscale2.features.import.components.PrivacyPolicyLink
 import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
@@ -59,19 +60,26 @@ internal fun ImportScreen(
     uiState: ImportUIState,
     onSendCommand: (ImportCommand) -> Unit,
 ) {
-    Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize(), contentAlignment = Alignment.Center) {
-        when {
-            uiState.isLoading && uiState.countryGradingScales.isEmpty() -> LoadingContent()
+    Column(
+        modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            when {
+                uiState.isLoading && uiState.countryGradingScales.isEmpty() -> LoadingContent()
 
-            uiState.error != null -> ImportErrorContent(error = stringResource(uiState.error!!)) {
-                onSendCommand(ImportCommand.Refresh)
+                uiState.error != null -> ImportErrorContent(error = stringResource(uiState.error!!)) {
+                    onSendCommand(ImportCommand.Refresh)
+                }
+
+                else -> MainContent(
+                    uiState = uiState,
+                    onSendCommand = onSendCommand,
+                )
             }
-
-            else -> MainContent(
-                uiState = uiState,
-                onSendCommand = onSendCommand,
-            )
         }
+        // Outside the states above: the policy must be readable while the catalogue loads or fails too.
+        PrivacyPolicyLink()
     }
 
     uiState.displayedGradeScaleDTO?.let { loadedGradeScaleDTO ->

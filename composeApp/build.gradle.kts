@@ -189,9 +189,11 @@ kotlin {
         }
     }
 }
-// What AccountWebResourcesTest checks the release switch of the web pages with.
+// What AccountWebResourcesTest and WebAnalyticsTest read the web pages from.
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     val webFolders = kotlin.sourceSets.getByName("wasmJsMain").resources.srcDirs
+    // The source folders only: webFolders also has a generated one, which would need its task as a dependency.
+    inputs.files("src/wasmJsMain/resources", "src/jsMain/resources", "src/accountWebResources").withPropertyName("webResources")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
     systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
 }

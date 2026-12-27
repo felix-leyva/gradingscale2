@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.RowKey
-import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 
 /**
@@ -20,6 +19,5 @@ internal class LivingParents(
     private suspend fun isAliveOnServer(parent: RowKey): Boolean =
         knownRows.find(parent)?.isDeleted == false && !isHeldTombstone(parent)
 
-    private fun isHeldTombstone(parent: RowKey): Boolean =
-        SyncRowEncoder.encodeKey(parent).fold(ifLeft = { false }, ifRight = { it in heldTombstoneKeys })
+    private fun isHeldTombstone(parent: RowKey): Boolean = heldTombstoneKeys.holds(parent)
 }

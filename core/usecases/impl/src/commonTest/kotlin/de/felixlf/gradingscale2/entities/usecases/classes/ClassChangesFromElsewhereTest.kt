@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.entities.usecases.classes
 
-import arrow.core.None
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.repositories.FakeRubricSnapshot
 import de.felixlf.gradingscale2.entities.repositories.FakeSchoolClassDao
@@ -10,13 +9,10 @@ import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Com
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.mia
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassesTestHarness.Companion.schoolClass
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * A student added elsewhere (written past the repository, like sync does) stays in the class (#114). The class reads are
@@ -68,25 +64,6 @@ class ClassChangesFromElsewhereTest {
         val added = harness.addMembers(nineB.id, listOf(jonas.id), emptyList()).getOrNull()!!
         harness.undoAdd(added)
         assertEquals(listOf("lena", "mia", "anna"), harness.memberIds(nineB.id))
-    }
-
-    /** A second Undo, or sync, brings the class back while this Undo is on its way to the store. */
-    @Test
-    fun restore_keeps_the_class_that_came_back_meanwhile() = runTest {
-        val harness = ClassesTestHarness(this)
-        harness.state.snapshot.value = FakeRubricSnapshot(students = persistentListOf(lena, anna, mia))
-        harness.classDao.holdNextWrite()
-        val restore = async { harness.restoreClass(nineB) }
-        runCurrent()
-        val cameBack = nineB.copy(name = "10b", studentIds = persistentListOf(mia.id))
-        FakeSchoolClassDao(harness.state).upsertClass(cameBack)
-        harness.state.writes.clear()
-
-        harness.classDao.release()
-
-        assertEquals(None, restore.await())
-        assertEquals(cameBack, harness.schoolClass(nineB.id))
-        assertTrue(harness.state.writes.isEmpty())
     }
 
     @Test

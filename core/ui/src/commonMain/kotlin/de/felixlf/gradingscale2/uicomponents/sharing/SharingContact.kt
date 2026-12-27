@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.uicomponents.sharing
 
-/** Where people write about public shares. One place for it, replaced when the real address exists (#141). */
+/** Where people write about public shares. The app's own address, so that nobody's personal one is published. */
 object SharingContact {
-    const val EMAIL: String = "<CONTACT_EMAIL>"
+    const val EMAIL: String = "gradingscaleapp@gmail.com"
 }

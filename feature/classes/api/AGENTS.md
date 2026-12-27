@@ -13,7 +13,7 @@ The contract for classes and students: two `NavKey` routes and five composable e
 
 ## How it works
 - All are `fun interface`s bound in `classesFeatureModule` (`impl`). Navigation is owned by `composeApp`: entries only report taps through callbacks.
-- `onBack` also answers a successful Archive / Delete; `ClassScreenEntry.onOpenClass` answers "Copy to a new class", and `composeApp` replaces the route so Back returns to the list.
+- `onBack` also answers a successful Archive; `ClassScreenEntry.onOpenClass` answers "Copy to a new class", and `composeApp` replaces the route so Back returns to the list.
 - On desktop `ClassesScreenEntry` selects panes inside itself, so it rarely calls `onOpenClass` / `onOpenAllStudents`.
 - Both windows choose sheet or dialog themselves. `EditClassWindowEntry` saves every change at once and hosts snackbars while open: the caller must not show them then.
 - `composeApp` hands the windows to rubric and evaluation screens as lambdas, so `feature:rubric` does not depend on this feature.

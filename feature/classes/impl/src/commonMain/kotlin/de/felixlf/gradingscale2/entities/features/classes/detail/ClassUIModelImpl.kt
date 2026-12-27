@@ -71,12 +71,7 @@ internal class ClassUIModelImpl(
             ClassCommand.QuickAddNew -> quickAdd.addNew(found, className(found))
             is ClassCommand.AddSuggestion -> quickAdd.addSuggestion(found, className(found), command.studentId)
             is ClassCommand.RemoveMember -> remove(found, command.studentId)
-            is ClassCommand.SetArchived -> runBusy(found, closeReason = ClassUIEvent.CloseReason.Archived.takeIf { command.archived }) {
-                lifecycleActions.setArchived(found.classId, className(found), command.archived)
-            }
-            ClassCommand.Delete -> if (!found.details.isUsed) {
-                runBusy(found, closeReason = ClassUIEvent.CloseReason.Deleted) { lifecycleActions.delete(found.classId, className(found)) }
-            }
+            is ClassCommand.SetArchived -> setArchived(found, command.archived)
             is ClassCommand.CreateClass -> createClass(found, command.name, command.copyFromClassId)
             is ClassCommand.AddStudents -> addStudents.handle(found, className(found), command.command)
             is ClassCommand.Load -> Unit
@@ -124,11 +119,11 @@ internal class ClassUIModelImpl(
         }
     }
 
-    /** Archive / Delete: one at a time; [closeReason] is sent only after a successful write. */
-    private fun runBusy(found: ClassStored.Found, closeReason: ClassUIEvent.CloseReason?, action: suspend () -> Boolean) =
-        busy { isCurrent ->
-            if (action() && closeReason != null && isCurrent()) events.send(ClassUIEvent.Closed(found.classId, closeReason))
-        }
+    /** Archive closes the screen, only after a successful write; Restore keeps it open. */
+    private fun setArchived(found: ClassStored.Found, archived: Boolean) = busy { isCurrent ->
+        val isWritten = lifecycleActions.setArchived(found.classId, className(found), archived)
+        if (isWritten && archived && isCurrent()) events.send(ClassUIEvent.Closed(found.classId))
+    }
 
     private fun createClass(found: ClassStored.Found, name: String, copyFromClassId: String?) = busy { isCurrent ->
         classCreator.create(name, copyFromClassId, CopySourceOptions.of(found.classes))

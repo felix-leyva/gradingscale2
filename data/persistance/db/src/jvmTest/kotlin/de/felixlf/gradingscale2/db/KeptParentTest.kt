@@ -1,133 +1,223 @@
 package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
-import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedBy
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedAndDeletedBy
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
-import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
-import kotlinx.collections.immutable.persistentListOf
+import de.felixlf.gradingscale2.sync.PushResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The border to #113: a class or a scale that is deleted on the server and needed here stays, with what belongs to it. */
+/** A class or a roster row that is deleted on the server and needed here stays and goes back to the server. */
 class KeptParentTest {
-    private val classK2 = key(SyncCollectionType.Classes, "k2")
+    private val classK1 = SyncRowSamples.schoolClass
+    private val classK2 = SyncRowSamples.all.first { it is SyncItem.SchoolClass && it.id == "k2" }
     private val memberOfK2 = key(SyncCollectionType.ClassMembers, "k2", ADA)
     private val examOfK2 = key(SyncCollectionType.Evaluations, "e3")
-    private val scale = SyncRowSamples.scale.key
-    private val gradesOfScale = listOf(key(SyncCollectionType.Grades, "g1a"), key(SyncCollectionType.Grades, "g1b"))
-    private val inUse = waits(ParkReason.IN_USE, 4)
 
     private fun PullTestDevice.deleteOnServer(vararg keys: RowKey) = account.batch { keys.forEach { delete(it, rev = 4) } }
 
-    @Test
-    fun a_class_with_an_evaluation_stays_with_its_members() = syncedTest {
-        deleteOnServer(classK2, memberOfK2)
-        val changed = changesOf { assertPull() }
-        assertEquals(mapOf(parked(classK2) to inUse, parked(memberOfK2) to inUse, "cursor" to "${account.now}"), changed)
-        assertEquals(emptyList(), reports, "to wait is no fault")
-        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+    private suspend fun PullTestDevice.assertNothingWaits() = assertEquals(emptyList(), world.inStore { parkedRows.all() })
 
-        delete(examOfK2)
-        val later = changesOf { assertPull() }
-        val gone = listOf(row(classK2), row(memberOfK2), parked(classK2), parked(memberOfK2)).associateWith { GONE }
-        val base = SyncRowSamples.all.first { it.key == classK2 }
-        assertEquals(gone + mapOf(known(classK2) to dead(4, base), known(memberOfK2) to dead(4)), later)
+    @Test
+    fun a_class_with_an_evaluation_comes_back_with_its_members() = syncedTest {
+        deleteOnServer(classK2.key, memberOfK2)
+        val changed = changesOf { assertPull() }
+        val expected = mapOf(
+            known(classK2.key) to dead(4, classK2),
+            known(memberOfK2) to dead(4),
+            entry(classK2.key) to PENDING,
+            entry(memberOfK2) to PENDING,
+            "cursor" to "${account.now}",
+        )
+        assertEquals(expected, changed)
+        assertEquals(emptyList(), reports)
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) }, "the tombstones come again")
+
+        assertEquals(PushResult.Done, world.worker().push())
+        assertEquals(alive(classK2, 5), snapshot()[known(classK2.key)])
+        assertEquals("5", "${account.row(memberOfK2)["rev"]}")
+        assertFalse("deletedAt" in account.row(classK2.key))
+        assertFalse(entry(classK2.key) in snapshot())
+    }
+
+    @Test
+    fun an_unsent_name_of_the_class_goes_back_with_it() = listOf(PENDING, "FAILED").forEach { status ->
+        syncedTest {
+            val renamed = version(classK2, 1)
+            edit(renamed)
+            if (status != PENDING) world.inStore { changes.settle(classK2.key, SyncableStatus.FAILED, "REFUSED") }
+            deleteOnServer(classK2.key)
+            assertPull()
+            val after = snapshot()
+            assertEquals(ContentHash.of(renamed), after[row(classK2.key)])
+            assertEquals(PENDING, after[entry(classK2.key)], status)
+            assertEquals(dead(4, classK2), after[known(classK2.key)])
+            assertNothingWaits()
+        }
     }
 
     @Test
     fun the_evaluation_that_goes_in_the_same_page_no_longer_counts() = syncedTest {
-        deleteOnServer(classK2, memberOfK2, examOfK2)
-        assertPull()
-        listOf(classK2, memberOfK2, examOfK2).forEach { assertFalse(row(it) in snapshot(), "$it") }
-        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        deleteOnServer(classK2.key, memberOfK2, examOfK2)
+        val changed = changesOf { assertPull() }
+        listOf(classK2.key, memberOfK2, examOfK2).forEach {
+            assertEquals(GONE, changed[row(it)], "$it")
+            assertFalse(entry(it) in changed, "$it")
+        }
+        assertNothingWaits()
     }
 
     /** The evaluation goes with its rubric and has no tombstone in this page: it must not keep the class or its member. */
     @Test
     fun a_class_goes_with_the_rubric_of_its_only_evaluation() = syncedTest {
-        deleteOnServer(classK2, memberOfK2, SyncRowSamples.rubric.key)
+        deleteOnServer(classK2.key, memberOfK2, SyncRowSamples.rubric.key)
         assertPull()
-        listOf(classK2, memberOfK2, examOfK2, SyncRowSamples.rubric.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
-        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        listOf(classK2.key, memberOfK2, examOfK2, SyncRowSamples.rubric.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
+        assertNothingWaits()
         assertEquals(emptyList(), reports)
     }
 
     /** An evaluation keeps its class, but it does not keep itself. */
     @Test
     fun one_of_two_evaluations_goes_and_the_class_stays() = syncedTest {
-        val classK1 = key(SyncCollectionType.Classes, "k1")
-        deleteOnServer(classK1, SyncRowSamples.evaluation.key)
+        deleteOnServer(classK1.key, SyncRowSamples.evaluation.key)
         assertPull()
-        assertFalse(row(SyncRowSamples.evaluation.key) in snapshot())
-        assertEquals(inUse, snapshot()[parked(classK1)])
-        assertTrue(row(classK1) in snapshot())
+        val after = snapshot()
+        assertFalse(row(SyncRowSamples.evaluation.key) in after)
+        assertTrue(row(classK1.key) in after)
+        assertEquals(dead(4, classK1), after[known(classK1.key)])
+        assertEquals(PENDING, after[entry(classK1.key)])
     }
 
     @Test
     fun a_member_of_a_class_that_is_not_deleted_goes() = syncedTest {
-        deleteOnServer(key(SyncCollectionType.Classes, "k1"), memberOfK2)
+        deleteOnServer(classK1.key, memberOfK2)
         assertPull()
         assertFalse(row(memberOfK2) in snapshot())
+        assertFalse(entry(memberOfK2) in snapshot())
+    }
+
+    /** Kept and marked first, the membership would end as a change that was taken from the teacher. */
+    @Test
+    fun a_member_who_is_deleted_too_does_not_stay_with_the_class() = syncedTest {
+        val memberBen = key(SyncCollectionType.ClassMembers, "k1", "ben")
+        val memberAda = SyncRowSamples.member.key
+        deleteOnServer(classK1.key, memberAda, memberBen, key(SyncCollectionType.Students, ADA))
+        assertPull()
+        val after = snapshot()
+        assertFalse(row(memberAda) in after)
+        assertFalse(entry(memberAda) in after)
+        assertTrue(row(memberBen) in after)
+        assertEquals(PENDING, after[entry(memberBen)])
+        assertEquals(PENDING, after[entry(classK1.key)])
+        assertTrue(after.values.none { it.startsWith("DISCARDED") })
+    }
+
+    /** The server refuses a row with a lower `s`, so nothing is sent before this app is updated. */
+    @Test
+    fun a_class_deleted_by_a_newer_app_stays_and_is_held() = syncedTest {
+        account.delete(classK2.key, rev = 4, schema = 2)
+        assertPull()
+        val after = snapshot()
+        assertTrue(row(classK2.key) in after)
+        assertEquals(waits(ParkReason.NEWER_SCHEMA, 4), after[parked(classK2.key)])
+        assertEquals(PENDING, after[entry(classK2.key)])
+        assertEquals(PushResult.Done, world.worker().push())
+        assertEquals(after, snapshot(), "nothing was sent")
+        assertEquals("4", "${account.row(classK2.key)["rev"]}")
+    }
+
+    /** Another device that has the evaluation was faster. */
+    @Test
+    fun a_class_that_another_device_brought_back_is_not_sent_again() = syncedTest {
+        deleteOnServer(classK2.key, memberOfK2)
+        assertPull()
+        account.batch { SyncRowSamples.all.filter { it.key == classK2.key || it.key == memberOfK2 }.forEach { put(it, rev = 5) } }
+        assertPull()
+        val after = snapshot()
+        assertEquals(alive(classK2, 5), after[known(classK2.key)])
+        listOf(classK2.key, memberOfK2).forEach { assertFalse(entry(it) in after, "$it") }
+        assertNothingWaits()
+    }
+
+    // Roster rows. Taking a pupil out of a class never deletes grades, and the other device did not know of any.
+
+    private val rosterRow = SyncRowSamples.rosterRow
+
+    @Test
+    fun a_roster_row_with_grades_stays_and_is_marked_as_left() = listOf(false, true).forEach { isGradeUnsent ->
+        syncedTest {
+            if (isGradeUnsent) edit(version(SyncRowSamples.criterionGrade, 1))
+            deleteOnServer(SyncRowSamples.leaversRow.key, rosterRow.key, SyncRowSamples.member.key)
+            val changed = changesOf { assertPull() }
+            val hasLeft = rosterRow.copy(leftClass = true)
+            val inOtherExam = SyncItem.RosterRow("e2", ADA, position = 0, leftClass = true)
+            val expected = mapOf(
+                row(SyncRowSamples.leaversRow.key) to GONE,
+                known(SyncRowSamples.leaversRow.key) to dead(4),
+                row(SyncRowSamples.member.key) to GONE,
+                known(SyncRowSamples.member.key) to dead(4),
+                row(rosterRow.key) to ContentHash.of(hasLeft),
+                known(rosterRow.key) to dead(4),
+                entry(rosterRow.key) to PENDING,
+                row(inOtherExam.key) to ContentHash.of(inOtherExam),
+                entry(inOtherExam.key) to PENDING,
+                "cursor" to "${account.now}",
+            )
+            assertEquals(expected, changed)
+            assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+
+            assertEquals(PushResult.Done, world.worker().push())
+            assertEquals(alive(hasLeft, 5), snapshot()[known(rosterRow.key)])
+        }
     }
 
     @Test
-    fun a_deleted_class_in_use_with_an_unsent_name_stays_unchanged() = syncedTest {
-        edit(version(SyncRowSamples.all.first { it.key == classK2 }, 1))
-        deleteOnServer(classK2)
-        val changed = changesOf { assertPull() }
-        assertEquals(mapOf(parked(classK2) to inUse, "cursor" to "${account.now}"), changed)
+    fun a_roster_row_whose_grades_are_deleted_too_goes() = syncedTest {
+        val grades = listOf(SyncRowSamples.criterionGrade.key, key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"))
+        deleteOnServer(rosterRow.key, SyncRowSamples.member.key, *grades.toTypedArray())
+        assertPull()
+        assertFalse(row(rosterRow.key) in snapshot())
+        assertFalse(entry(rosterRow.key) in snapshot())
     }
 
+    /** A grade of a deleted pupil or evaluation is dropped with a notice; the roster row must not hold it. */
     @Test
-    fun a_scale_stays_with_its_grades_while_a_rubric_needs_them() = syncedTest {
-        deleteOnServer(scale, *gradesOfScale.toTypedArray())
-        val changed = changesOf { assertPull() }
-        assertEquals((gradesOfScale + scale).associate { parked(it) to inUse } + ("cursor" to "${account.now}"), changed)
+    fun a_roster_row_with_grades_goes_with_its_pupil_or_evaluation() =
+        listOf(SyncRowSamples.student.key, SyncRowSamples.evaluation.key).forEach { parent ->
+            syncedTest {
+                val grade = version(SyncRowSamples.criterionGrade, 1)
+                edit(grade)
+                deleteOnServer(parent, rosterRow.key)
+                assertPull()
+                val after = snapshot()
+                listOf(parent, rosterRow.key, grade.key).forEach { assertFalse(row(it) in after, "$it") }
+                assertEquals(discardedAndDeletedBy(rosterRow.key), after[entry(grade.key)])
+                assertEquals(1, after.values.count { it.startsWith("DISCARDED") })
+            }
+        }
 
-        // The deleting device copied the levels first; that version of the rubric arrives now.
-        val copied = SyncRowSamples.rubric2.copy(deletedScaleLevels = persistentListOf(CustomLevel("g1a", "1+", 0.0)))
-        account.put(SyncItem.Rubric(copied, sortKey = 1), rev = 4)
-        assertPull()
-        (gradesOfScale + scale).forEach { assertFalse(row(it) in snapshot(), "$it") }
-        assertEquals(emptyList(), world.inStore { parkedRows.all() })
-    }
-
-    @Test
-    fun a_grade_of_a_scale_in_use_that_is_not_deleted_goes() = syncedTest {
-        deleteOnServer(gradesOfScale.last())
-        assertPull()
-        assertFalse(row(gradesOfScale.last()) in snapshot())
-    }
-
-    @Test
-    fun a_class_that_is_revived_without_one_member_loses_that_member() = syncedTest {
-        deleteOnServer(classK2, memberOfK2)
-        assertPull()
-        val revived = SyncItem.SchoolClass("k2", "9c again", archived = false, sortKey = 12)
-        account.put(revived, rev = 5)
-        assertPull()
-        assertEquals(alive(revived, 5), snapshot()[known(classK2)])
-        assertFalse(row(memberOfK2) in snapshot())
-        assertEquals(emptyList(), world.inStore { parkedRows.all() })
-    }
-
-    /** #113 finds them by it: alive on the server, and neither stored nor parked here. */
+    /** [ServerOrphansTest]: that is how they are found. */
     @Test
     fun rows_that_went_with_their_parent_stay_known_as_the_server_has_them() = syncedTest {
         val clean = key(SyncCollectionType.RosterRows, "e1", ADA)
@@ -144,7 +234,7 @@ class KeptParentTest {
         assertEquals(alive(SyncRowSamples.rosterRow, 3), after[known(clean)])
         assertEquals(alive(unsent, 3), after[known(unsent.key)])
         assertEquals(alive(inSamePage, 4), after[known(inSamePage.key)])
-        assertEquals(discardedBy(SyncRowSamples.evaluation.key), after[entry(unsent.key)])
+        assertEquals(discardedAndDeletedBy(SyncRowSamples.evaluation.key), after[entry(unsent.key)])
     }
 
     /** The evaluation moved off the rubric that is deleted in the same page. */
@@ -164,7 +254,7 @@ class KeptParentTest {
     @Test
     fun held_rows_and_tombstones_are_told_apart() = syncedTest {
         account.batch {
-            delete(classK2, rev = 4)
+            delete(classK2.key, rev = 4, schema = 2)
             delete(key(SyncCollectionType.Grades, "g0a"), rev = 4)
             put(SyncItem.Grade("g7a", "1", 0.9, scaleId = "g7", sortKey = 1), rev = 1)
         }

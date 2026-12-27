@@ -6,7 +6,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
 /**
  * [SyncRound] for one account and device, with a push and a pull of its own: see [pushChanges] and [pullChanges] for the
- * parameters. Not to be run in the app before #113, because it pulls.
+ * parameters.
  */
 fun syncRound(
     uid: String,
