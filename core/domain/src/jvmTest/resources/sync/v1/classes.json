@@ -5,6 +5,6 @@
     "rev": 1,
     "updatedAt": 1782500000000,
     "by": "device-1",
-    "v": { "id": "class-e1", "name": "9b", "archived": false }
+    "v": { "id": "class-e1", "name": "9b", "archived": false, "sortKey": 1782400000000 }
   }
 }

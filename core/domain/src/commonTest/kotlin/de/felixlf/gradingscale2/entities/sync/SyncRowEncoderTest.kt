@@ -34,13 +34,13 @@ class SyncRowEncoderTest {
     fun writes_every_field_of_every_collection() {
         assertEquals(
             listOf(
-                setOf("id", "name", "totalPoints"),
-                setOf("id", "name", "percentage", "scaleId"),
-                setOf("id", "body"),
-                setOf("id", "name", "archived"),
-                setOf("id", "name"),
+                setOf("id", "name", "totalPoints", "sortKey", "sourceShareId"),
+                setOf("id", "name", "percentage", "scaleId", "sortKey"),
+                setOf("id", "body", "sortKey", "sourceShareId"),
+                setOf("id", "name", "archived", "sortKey"),
+                setOf("id", "name", "sortKey"),
                 setOf("classId", "studentId", "position"),
-                setOf("id", "rubricId", "name", "classId"),
+                setOf("id", "rubricId", "name", "classId", "sortKey"),
                 setOf("evaluationId", "studentId", "position", "leftClass"),
                 setOf("evaluationId", "studentId", "criterionId", "levelKey", "exactPercent"),
             ),
@@ -54,7 +54,9 @@ class SyncRowEncoderTest {
         assertEquals(JsonNull, content.getValue("exactPercent"))
 
         val empty = SyncFixtures.rubric.copy(subject = null, criteria = persistentListOf(), descriptors = persistentListOf())
-        val body = SyncFixtures.encoded(SyncItem.Rubric(empty)).fields.getValue("v").jsonObject.getValue("body").jsonPrimitive.content
+        val body = SyncFixtures.encoded(
+            SyncFixtures.rubricItem(empty),
+        ).fields.getValue("v").jsonObject.getValue("body").jsonPrimitive.content
         assertEquals(
             """{"name":"Oral exam","subject":null,"gradeScaleId":"de-1-6","levelMode":"CUSTOM",""" +
                 """"levels":[{"id":"cl-1","name":"Excellent","startPercent":0.8},{"id":"cl-2","name":"Not yet","startPercent":0.0}],""" +
@@ -97,7 +99,7 @@ class SyncRowEncoderTest {
             SyncFixtures.criterionGrade.copy(exactPercent = -0.01),
             SyncFixtures.criterionGrade.copy(exactPercent = 1.01),
             SyncFixtures.criterionGrade.copy(exactPercent = Double.NaN),
-            SyncItem.Rubric(duplicatedCriteria),
+            SyncFixtures.rubricItem(duplicatedCriteria),
         ).forEach { assertEquals(EncodeProblem.INVALID_VALUE.left(), SyncRowEncoder.encode(it), "$it") }
     }
 

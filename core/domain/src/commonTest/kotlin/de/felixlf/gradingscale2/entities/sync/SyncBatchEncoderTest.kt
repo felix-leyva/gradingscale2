@@ -55,6 +55,7 @@ class SyncBatchEncoderTest {
               "rows/grades~g-1/v/name": "1",
               "rows/grades~g-1/v/percentage": 0.875,
               "rows/grades~g-1/v/scaleId": "de-1-6",
+              "rows/grades~g-1/v/sortKey": 2,
               "rows/students~s1": {"c":"students","s":1,"rev":2,"updatedAt":$now,"deletedAt":$now,"by":"phone"},
               "rows/classes~c1": {"c":"classes","s":1,"rev":5,"updatedAt":$now,"deletedAt":$now,"by":"phone","v":{"id":"c1","name":"9b"}}
             }

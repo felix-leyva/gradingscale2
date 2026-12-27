@@ -26,7 +26,7 @@ class SyncRowDecoderTest {
 
     private fun rubricRow(body: String): String {
         val escaped = body.replace("\\", "\\\\").replace("\"", "\\\"")
-        return row("rubrics", """{"id":"r","body":"$escaped"}""")
+        return row("rubrics", """{"id":"r","body":"$escaped","sortKey":1}""")
     }
 
     private fun body(
@@ -55,10 +55,13 @@ class SyncRowDecoderTest {
 
     @Test
     fun refuses_missing_and_wrongly_typed_fields() {
-        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s"}""")
-        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":7}""")
-        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":null}""")
-        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":{}}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","sortKey":1}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":"n"}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":"n","sortKey":null}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":"n","sortKey":1.5}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":7,"sortKey":1}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":null,"sortKey":1}""")
+        assertStudentProblem(DecodeProblem.MALFORMED, """{"id":"s","name":{},"sortKey":1}""")
         assertStudentProblem(DecodeProblem.MALFORMED, """"s"""")
         assertStudentProblem(DecodeProblem.MALFORMED, "null")
         assertEquals(DecodeProblem.MALFORMED.left(), contentOf("students~s", row("students", content = null)))
@@ -66,12 +69,13 @@ class SyncRowDecoderTest {
 
     @Test
     fun refuses_values_out_of_range() {
-        fun grade(percentage: String) = row("grades", """{"id":"g","name":"1","percentage":$percentage,"scaleId":"s"}""")
+        fun grade(percentage: String) =
+            row("grades", """{"id":"g","name":"1","percentage":$percentage,"scaleId":"s","sortKey":1}""")
         assertEquals(DecodeProblem.INVALID_VALUE.left(), contentOf("grades~g", grade("1.5")))
         assertEquals(DecodeProblem.MALFORMED.left(), contentOf("grades~g", grade("\"x\"")))
         assertEquals(
             DecodeProblem.INVALID_VALUE.left(),
-            contentOf("gradeScales~s", row("gradeScales", """{"id":"s","name":"n","totalPoints":0}""")),
+            contentOf("gradeScales~s", row("gradeScales", """{"id":"s","name":"n","totalPoints":0,"sortKey":1}""")),
         )
     }
 
@@ -79,10 +83,10 @@ class SyncRowDecoderTest {
     fun refuses_a_key_that_disagrees_with_the_row() {
         assertEquals(
             DecodeProblem.KEY_MISMATCH.left(),
-            contentOf("students~s", row("classes", """{"id":"s","name":"n"}""")),
+            contentOf("students~s", row("classes", """{"id":"s","name":"n","sortKey":1}""")),
         )
-        assertStudentProblem(DecodeProblem.KEY_MISMATCH, """{"id":"other","name":"n"}""")
-        assertEquals(DecodeProblem.BAD_KEY.left(), contentOf("students~a/b", row("students", """{"id":"a/b","name":"n"}""")))
+        assertStudentProblem(DecodeProblem.KEY_MISMATCH, """{"id":"other","name":"n","sortKey":1}""")
+        assertEquals(DecodeProblem.BAD_KEY.left(), contentOf("students~a/b", row("students", """{"id":"a/b","name":"n","sortKey":1}""")))
     }
 
     @Test
@@ -164,9 +168,9 @@ class SyncRowDecoderTest {
 
     @Test
     fun a_class_tombstone_keeps_the_class() {
-        val kept = row("classes", """{"id":"k","name":"9b","archived":false}""", more = ""","deletedAt":2""")
+        val kept = row("classes", """{"id":"k","name":"9b","archived":false,"sortKey":7}""", more = ""","deletedAt":2""")
 
-        assertEquals(SyncItem.SchoolClass("k", "9b", archived = false).right(), contentOf("classes~k", kept))
+        assertEquals(SyncItem.SchoolClass("k", "9b", archived = false, sortKey = 7).right(), contentOf("classes~k", kept))
         assertEquals(null.right(), contentOf("classes~k", row("classes", content = null, more = ""","deletedAt":2""")))
         assertEquals(null.right(), contentOf("classes~k", row("classes", content = "null", more = ""","deletedAt":2""")))
     }
@@ -185,10 +189,10 @@ class SyncRowDecoderTest {
 
     @Test
     fun one_row_is_decoded_from_an_object_of_rows() {
-        val rows = Json.parseToJsonElement("""{"students~s":${row("students", """{"id":"s","name":"n"}""")}}""").jsonObject
+        val rows = Json.parseToJsonElement("""{"students~s":${row("students", """{"id":"s","name":"n","sortKey":1}""")}}""").jsonObject
 
         val read = rows.map { (rowKey, json) -> SyncRowDecoder.decode(rowKey, json).getOrNull()?.content }
 
-        assertEquals(listOf(SyncItem.Student("s", "n").right()), read)
+        assertEquals(listOf(SyncItem.Student("s", "n", sortKey = 1).right()), read)
     }
 }
