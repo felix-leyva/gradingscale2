@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -18,6 +19,7 @@ class SyncParts(
     val feed: SyncFeed,
     val server: SyncServer,
     val accounts: AccountService,
+    val deletions: AccountDeletionDao,
     val connection: ConnectionReturns,
     val visibility: AppVisibility,
     val backgroundTime: BackgroundTime,

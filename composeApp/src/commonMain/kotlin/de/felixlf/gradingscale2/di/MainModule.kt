@@ -36,6 +36,8 @@ val mainModule = module {
         accountFeatureModule,
         sharingFeatureModule,
         exportFeatureModule,
+        // In every build too: with the release switch off it makes a service that does nothing.
+        syncModule,
         preferencesModule,
         diagnosticsModule,
     )

@@ -136,6 +136,7 @@ kotlin {
             implementation(libs2.arrow.core)
 
             implementation(projects.core.domain)
+            implementation(projects.core.sync)
             implementation(projects.core.usecases.api)
             implementation(projects.core.usecases.impl)
             implementation(projects.core.presentation)
@@ -203,6 +204,17 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     ).withPropertyName("signInSources")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
     systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
+}
+
+// ReleaseSwitchTest looks for uses of the sync engine in them. Not in build/, whose files are written by tasks.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    val sources = listOf("src", "../androidApp/src", "../feature", "../core", "../data").map { folder ->
+        fileTree(folder) {
+            include("**/*.kt")
+            exclude("**/build/**")
+        }
+    }
+    inputs.files(sources).withPropertyName("appSources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 compose.desktop {
