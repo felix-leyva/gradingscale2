@@ -64,6 +64,18 @@ class AuthRestApiTest {
     }
 
     @Test
+    fun anonymous_sign_up_sends_no_credentials() = runBlocking<Unit> {
+        assertTrue(api.signUpAnonymously().isRight())
+
+        val request = server.requests.single()
+        assertEquals("POST", request.method.value)
+        assertEquals("identitytoolkit.googleapis.com", request.url.host)
+        assertEquals("/v1/accounts:signUp", request.url.encodedPath)
+        assertEquals("test-api-key", request.url.parameters["key"])
+        assertEquals(mapOf("returnSecureToken" to "true"), server.fieldsOf(request))
+    }
+
+    @Test
     fun server_codes_and_timeouts_become_account_errors() = runBlocking<Unit> {
         val rejected = listOf(
             "TOO_MANY_ATTEMPTS_TRY_LATER : Try again later." to AccountError.TooManyAttempts,

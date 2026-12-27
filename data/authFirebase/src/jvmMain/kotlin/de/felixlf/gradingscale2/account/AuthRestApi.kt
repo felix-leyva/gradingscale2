@@ -38,6 +38,10 @@ internal class AuthRestApi(
     suspend fun signUp(email: String, password: String): Either<AuthRestFailure, PasswordAuthResponse> =
         accounts("signUp", PasswordAuthResponse.serializer(), credentials(email, password))
 
+    /** Without email and password the server creates an anonymous user. */
+    suspend fun signUpAnonymously(): Either<AuthRestFailure, PasswordAuthResponse> =
+        accounts("signUp", PasswordAuthResponse.serializer(), buildJsonObject { put("returnSecureToken", true) })
+
     suspend fun signInWithPassword(email: String, password: String): Either<AuthRestFailure, PasswordAuthResponse> =
         accounts("signInWithPassword", PasswordAuthResponse.serializer(), credentials(email, password))
 

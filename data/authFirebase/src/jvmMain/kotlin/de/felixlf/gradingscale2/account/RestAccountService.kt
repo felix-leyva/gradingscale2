@@ -109,7 +109,7 @@ internal class RestAccountService(
         uid: String,
         refreshToken: String,
     ): Either<AccountError, AccountIdToken> = api.refresh(refreshToken).fold(
-        ifLeft = { if (it.code in REJECTED_REFRESH_CODES) state.expire(before) else it.error.left() },
+        ifLeft = { if (it.code in AuthRestErrors.REJECTED_REFRESH_CODES) state.expire(before) else it.error.left() },
         ifRight = { state.renew(before, it.refreshToken, cached(uid, it.idToken, it.expiresIn)) },
     )
 
@@ -128,7 +128,6 @@ internal class RestAccountService(
 
     private companion object {
         val REFRESH_MARGIN = 5.minutes
-        val REJECTED_REFRESH_CODES = setOf("TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN")
         val STALE_ID_TOKEN_CODES = setOf("INVALID_ID_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND")
     }
 }

@@ -10,6 +10,9 @@ internal object AuthRestErrors {
     private val json = Json { ignoreUnknownKeys = true }
     private val serverCode = Regex("^[A-Z0-9_]+$")
 
+    /** The only refresh answers which prove that the stored refresh token is useless. */
+    val REJECTED_REFRESH_CODES = setOf("TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN")
+
     /** A 429 or 5xx says nothing about the account, whatever its body claims. */
     fun rejected(status: Int, body: String): AuthRestFailure {
         val isAboutTheRequest = status in 400..499 && status != 429
