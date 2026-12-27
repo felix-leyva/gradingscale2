@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
@@ -23,6 +24,9 @@ import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.daos.export.DataExportDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
@@ -136,6 +140,8 @@ private fun provideShareOriginQueries(database: Database): ShareOriginQueries = 
 
 private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
 
+private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
+
 /** The SQL DAOs, the only DAO implementations, the sync store and its feed: every platform module includes them and binds a [DriverFactory]. */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
@@ -196,6 +202,11 @@ internal val sqlDaoModule = module {
 
     single { create(::provideExportQueries) }
     single<DataExportDaoImpl>() bind DataExportDao::class
+
+    single { create(::provideLocalDataQueries) }
+    single<LocalDataSql>()
+    single<LocalDataRemovalMark>()
+    single<LocalDataDaoImpl>() bind LocalDataDao::class
 }
 
 val dbModule = module {

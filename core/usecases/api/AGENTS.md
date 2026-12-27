@@ -9,6 +9,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `usecases.rubric`: rubric CRUD and `DuplicateRubric`, `SaveEditedRubric`, `UpsertEvaluation`, `SetCriterionGrade`, `ClearCriterionGrade`, `GetEvaluationResults`, `GetEvaluationProgress`, usage and grade counts.
 - `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown).
 - `usecases.classes`: class list/detail, create/rename/archive/delete, add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
+- `usecases.account` (#123, no screen calls it yet): `DeleteAccount` (`DeleteAccountProblem`), `FinishLocalDeletion`, `ResumeDeletion`, `GetUnfinishedDeletion` (`UnfinishedDeletion`: what to offer), `ConfirmAccountGone`, `CancelDeletion`, `GetDeletionOverview`, and `SignOut`, which replaces `AccountService.signOut` for screens.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
 - Data export (#134): `ExportDataAsJson` and `ExportGradesAsCsv` (in `usecases`), with `DataExportError`, `CsvDialect`, `GradesCsvTexts` and `GradesCsvExport` (in `features.export`). They build files; no screen calls them or saves them yet.
@@ -22,6 +23,9 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `DeleteStudentUseCase` takes the number of graded evaluations the user already confirmed: call with 0, then with the count from `NeedsConfirmation`.
 - A null count or status in the read models means "unknown" (rubric or scale missing), never zero.
 - The KDoc on these interfaces is the behaviour contract; change it together with the implementation.
+
+- Deleting an account is `DeleteAccount` (online data, then login), then `FinishLocalDeletion` for the same tap. At a start or opening: `ResumeDeletion`, then `GetUnfinishedDeletion`. On web `DeleteAccount` must be called directly from the click: confirming with Google is its first call.
+- Only `DeleteAccountProblem.NotStarted` allows a screen to say that nothing has changed.
 
 ## Depends on / used by
 - Depends on `:core:domain` only (pure Kotlin, no Koin, no Compose).

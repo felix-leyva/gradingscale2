@@ -34,7 +34,7 @@ class GetAllGradeScalesUseCaseTest {
     fun setup() {
         fakeRepository = FakeGradeScaleRepository()
         mockGenerator = MockGradeScalesGenerator(size = 3) // Smaller size for tests
-        useCase = GetAllGradeScalesUseCaseImpl(fakeRepository, mockGenerator)
+        useCase = GetAllGradeScalesUseCaseImpl(fakeRepository, BuiltInGradeScaleSeederImpl(fakeRepository, mockGenerator))
     }
 
     @Test
@@ -114,7 +114,7 @@ class GetAllGradeScalesUseCaseTest {
                 return shipped
             }
         }
-        val synchronizedUseCase = GetAllGradeScalesUseCaseImpl(fakeRepository, slowGenerator)
+        val synchronizedUseCase = GetAllGradeScalesUseCaseImpl(fakeRepository, BuiltInGradeScaleSeederImpl(fakeRepository, slowGenerator))
 
         val results = listOf(
             async { synchronizedUseCase().first() },
@@ -133,7 +133,7 @@ class GetAllGradeScalesUseCaseTest {
         val unusedGenerator = object : GradeScaleGenerator {
             override suspend fun getGradeScales() = fail("nothing may be generated")
         }
-        val useCase = GetAllGradeScalesUseCaseImpl(fakeRepository, unusedGenerator)
+        val useCase = GetAllGradeScalesUseCaseImpl(fakeRepository, BuiltInGradeScaleSeederImpl(fakeRepository, unusedGenerator))
 
         assertTrue(useCase().first().isEmpty())
 

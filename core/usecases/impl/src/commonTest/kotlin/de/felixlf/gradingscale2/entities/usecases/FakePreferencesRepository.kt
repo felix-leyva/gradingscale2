@@ -17,7 +17,7 @@ internal class FakePreferencesRepository : PreferencesRepository {
 
     override fun getLastSelectedGradeScaleId(): Flow<String?> = flow
 
-    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> {
+    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit> {
         savedId = gradeScaleId
         return if (shouldFail) {
             None

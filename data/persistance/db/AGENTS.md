@@ -4,7 +4,7 @@
 Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`; on Android, the data of the app that this one replaces on Google Play.
 
 ## Public surface
-- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`.
+- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`, `LocalDataDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`, and `SyncFeed`, which wakes its worker. Nothing in the app asks for either yet (#115).
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
@@ -44,6 +44,12 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
   - Written again without a change and still marked: a rubric (its levels and descriptors are replaced) and a criterion grade (`INSERT OR REPLACE`).
   - A real change replaces a `FAILED` entry. Saving the row unchanged does not retry it; a retry needs its own action.
   - A new column of a synced table goes into its update trigger, or its changes are lost silently. A new writing DAO method gets a test in `ChangeCaptureDaoTest`.
+- **After an account was deleted** (#123, `LocalData.sq`, `entities/daos/localdata`): `LocalDataDaoImpl` counts, leaves the account (sync tables emptied, teacher's tables untouched) or removes everything.
+  - One transaction: the owner in `sync_state` is checked (null or the uid, else nothing happens), then `sync_state` goes back to its defaults, which turns capture off **before** the first delete, then the sync tables, then the teacher's tables, children first and each by name.
+  - `account_data_removed` (outside the schema, one row with the uid) is written in the same transaction. With it a second `removeAll` deletes nothing, so data made since is safe. `forgetRemoval` clears it before a new deletion of the account.
+  - **A new table must be deleted there or named as kept** in `LocalDataDaoSqlTest`. Kept: `sync_state` with its defaults, that mark, `web_storage_migration` and `old_app_import` (or the old data would be copied in again).
+  - The copies that earlier versions left outside of this database (web keys, the old app's file) are not touched; whether a removal should take them is an open question to the owner. Their place would be `endRemoval`, which runs after the commit and is repeated until it succeeds.
+  - Open, Android: an old-app import that never succeeded has no `old_app_import` marker, so the start after a removal tries it again and can bring the old data back. The later PR of #123 for the old copies fixes it.
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades) or a `sort_key` (it would move to the end): update, else insert (`updateOrInsertGrade`). Weighted grades are not synced and have no `sort_key`: their query orders by `rowid`, so the same rule holds for them.
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
 - `SchoolClassDao` changes a stored class only through `addMembers`, `removeMembers`, `renameClass`, `setClassArchived` (#114): each is one transaction and writes only the rows it changes, none for a no-op, because sync counts a written row as a local change (`ClassCommandWritesSqlTest`). `upsertClass` sets the exact member list and renumbers positions: new classes only. `restoreClass` (undo of a deletion) checks that the id is free and writes in one transaction (#111).
