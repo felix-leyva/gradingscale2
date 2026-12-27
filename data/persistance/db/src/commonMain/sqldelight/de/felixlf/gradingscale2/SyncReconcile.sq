@@ -1,0 +1,30 @@
+-- Questions over several tables, for the repairs after a pull (#113). Queries only, and nothing is decided here.
+
+-- The levels of such a rubric are the grades of its scale. A copy of them is in custom_level (Rubric.deletedScaleLevels).
+selectRubricsWithoutLevelsOfScale:
+SELECT rubric.id
+FROM rubric
+WHERE rubric.grade_scale_id = ? AND rubric.level_mode_type = 'ONE_PER_GRADE'
+  AND NOT EXISTS (SELECT 1 FROM custom_level WHERE custom_level.rubric_id = rubric.id)
+ORDER BY rubric.id ASC;
+
+selectStudentsMissingInClass:
+SELECT student.id
+FROM student
+WHERE EXISTS (
+      SELECT 1 FROM evaluation
+      JOIN evaluation_student ON evaluation_student.evaluation_id = evaluation.id
+      WHERE evaluation.class_id = :classId
+        AND evaluation_student.student_id = student.id AND evaluation_student.left_class = 0
+  )
+  AND NOT EXISTS (
+      SELECT 1 FROM class_student
+      WHERE class_student.class_id = :classId AND class_student.student_id = student.id
+  )
+ORDER BY student.sort_key ASC, student.id ASC;
+
+selectNextMemberPosition:
+SELECT COALESCE(MAX(position), -1) + 1 FROM class_student WHERE class_id = ?;
+
+countGradesOnRosterRow:
+SELECT COUNT(*) FROM criterion_grade WHERE evaluation_id = ? AND student_id = ?;

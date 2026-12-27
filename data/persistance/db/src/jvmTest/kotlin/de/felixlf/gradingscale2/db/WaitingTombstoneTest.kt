@@ -39,7 +39,7 @@ class WaitingTombstoneTest {
         ada.key,
         SyncRowSamples.member.key,
         SyncRowSamples.evaluation.key,
-        SyncRowSamples.rosterRow.key,
+        SyncRowSamples.ungradedRosterRow.key,
         SyncRowSamples.criterionGrade.key,
     )
 
@@ -104,7 +104,7 @@ class WaitingTombstoneTest {
 
     /** The member comes before anybody can see that its class goes too, and has to stay with it. */
     @Test
-    fun a_member_from_a_page_before_stays_with_its_class_in_use() = syncedTest {
+    fun a_member_from_a_page_before_comes_back_with_its_class() = syncedTest {
         val classK2 = key(SyncCollectionType.Classes, "k2")
         val member = key(SyncCollectionType.ClassMembers, "k2", ADA)
         val rowsBefore = snapshot().filterKeys { it.startsWith("row") }
@@ -115,8 +115,11 @@ class WaitingTombstoneTest {
         pullInPages()
         val after = snapshot()
         assertEquals(rowsBefore + (row(eve.key) to ContentHash.of(eve)), after.filterKeys { it.startsWith("row") })
-        listOf(classK2, member).forEach { assertEquals(inUse, after[parked(it)], "$it") }
-        assertEquals(emptyList(), reports)
+        listOf(classK2, member).forEach {
+            assertTrue(after.getValue(known(it)).startsWith("4 deleted"), "$it")
+            assertEquals(PENDING, after[entry(it)], "$it")
+        }
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
 
         account.put(eve.copy(name = "Eva"), rev = 2)
         fillLastPage()
@@ -135,7 +138,8 @@ class WaitingTombstoneTest {
         pullInPages()
         assertTrue(row(club) in snapshot())
         assertEquals(ContentHash.of(exam), snapshot()[row(exam.key)])
-        assertEquals(inUse, snapshot()[parked(club)])
+        assertEquals(PENDING, snapshot()[entry(club)])
+        assertFalse(parked(club) in snapshot())
     }
 
     /** Deleted and restored on another device while this one reads: what hangs on the row here is not touched. */

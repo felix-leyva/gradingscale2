@@ -39,8 +39,8 @@ interface LocalRowWriter {
     suspend fun unsentBelow(key: RowKey): ImmutableList<RowKey>
 
     /**
-     * A stored class with evaluations, or a stored scale whose levels a rubric needs and has no copy of: deleting it is not
-     * decided here (#113). False for every other row.
+     * Whether other rows still need this one, so that it must outlive its tombstone: a stored class with evaluations, or a
+     * stored roster row with grades. False for every other row, a scale too: its levels are copied first.
      */
     suspend fun isInUse(key: RowKey): Boolean
 }

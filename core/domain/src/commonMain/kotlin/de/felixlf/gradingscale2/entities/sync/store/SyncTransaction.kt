@@ -11,6 +11,7 @@ interface SyncTransaction {
     val outbox: Outbox
     val parkedRows: ParkedRows
     val setAsideGrades: SetAsideGrades
+    val relations: StoredRelations
     val state: SyncStateRecord
 
     /**

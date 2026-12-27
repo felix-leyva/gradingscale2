@@ -1,11 +1,13 @@
 package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -29,6 +31,7 @@ class ApplyTwiceTest {
             delete(SyncRowSamples.criterionGrade.key, rev = 4)
             delete(key(SyncCollectionType.Evaluations, "e2"), rev = 4)
             delete(key(SyncCollectionType.Classes, "k2"), rev = 4)
+            delete(key(SyncCollectionType.RosterRows, "e1", "ben"), rev = 4)
             put(refusedRubric, rev = 1)
             put(merged.copy(rubric = merged.rubric.copy(subject = "There")), rev = 4)
             put(SyncItem.Grade("g7a", "1", 0.9, scaleId = "g7", sortKey = 1), rev = 1)
@@ -42,13 +45,43 @@ class ApplyTwiceTest {
         everything()
         assertPull()
         val before = world.driver.dump()
-        assertEquals(5, before.getValue("sync_parked").size, "${before["sync_parked"]}")
+        assertEquals(4, before.getValue("sync_parked").size, "${before["sync_parked"]}")
         world.driver.writes.clear()
 
         repeat(2) { assertPull(isNews = false) }
         assertEquals(before, world.driver.dump(), "all tables, with their rowids")
         assertTrue(world.driver.writes.none { "sync_parked" in it || "INTO sync_row" in it })
-        assertEquals(4, reports.size, "all but the class that is still in use: $reports")
+        assertEquals(4, reports.size, "$reports")
+    }
+
+    /**
+     * What stands still must leave no trace, or sync would wake itself after every pull (#115): a class and a roster row that
+     * came back and whose upload failed, a repair that SQLite refuses, a waiting row and a held one.
+     */
+    @Test
+    fun a_pull_without_a_repair_marks_nothing() = syncedTest {
+        val classK2 = key(SyncCollectionType.Classes, "k2")
+        val rosterRow = SyncRowSamples.rosterRow.key
+        everything()
+        account.batch {
+            delete(rosterRow, rev = 4)
+            // Its rubric r2 needs the levels.
+            delete(SyncRowSamples.scale.key, rev = 5)
+        }
+        world.driver.failOn = "INSERT INTO custom_level"
+        assertPull()
+        world.inStore { listOf(classK2, rosterRow).forEach { changes.settle(it, SyncableStatus.FAILED, "REFUSED") } }
+        val before = world.driver.dump()
+        val reasons = before.getValue("sync_parked").map { it["reason"] }.toSet()
+        assertEquals(setOf<String?>("REFUSED", "MISSING_PARENT", "NEWER_SCHEMA", "UNDECODABLE"), reasons)
+        assertEquals("REFUSED", before.getValue("sync_parked").first { it["row_key"] == "gradeScales~g1" }["reason"])
+        val lastEntry = world.driver.rows("SELECT * FROM sqlite_sequence")
+
+        repeat(2) { assertPull(isNews = false) }
+        world.inStore { state.setCursor(0) }
+        assertPull(isNews = false)
+        assertEquals(before, world.driver.dump(), "all tables, with their rowids")
+        assertEquals(lastEntry, world.driver.rows("SELECT * FROM sqlite_sequence"))
     }
 
     @Test

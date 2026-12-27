@@ -1,0 +1,46 @@
+package de.felixlf.gradingscale2.db
+
+import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
+import de.felixlf.gradingscale2.db.SyncRowSamples.key
+import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
+import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
+import kotlinx.collections.immutable.persistentListOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SqlStoredRelationsTest {
+    private suspend fun SyncWorld.rubricsWithoutLevels(scaleId: String) = inStore { relations.rubricsWithoutLevelsOf(scaleId) }
+
+    @Test
+    fun a_rubric_needs_the_levels_of_its_scale_until_it_has_a_copy() = syncTest {
+        takeOver()
+        val talk = key(SyncCollectionType.Rubrics, "r2")
+        assertEquals(emptyList(), rubricsWithoutLevels("g0"))
+        assertEquals(listOf(talk), rubricsWithoutLevels("g1"), "r1 has its own levels")
+
+        val levels = persistentListOf(CustomLevel("g1a", "1+", 0.0))
+        takeOver(listOf(SyncItem.Rubric(SyncRowSamples.rubric2.copy(deletedScaleLevels = levels), sortKey = 1)))
+        assertEquals(emptyList(), rubricsWithoutLevels("g1"))
+
+        val draft = SyncRowSamples.rubric2.copy(levelMode = LevelMode.Custom(persistentListOf()))
+        takeOver(listOf(SyncItem.Rubric(draft, sortKey = 1)))
+        assertEquals(emptyList(), rubricsWithoutLevels("g1"), "the own levels of a draft can still be missing")
+    }
+
+    @Test
+    fun students_who_are_missing_in_a_class_are_those_on_its_rosters() = syncTest {
+        takeOver()
+        assertEquals(emptyList(), inStore { relations.studentsMissingInClass("k2") }, "Ada is a member")
+        assertEquals(1, inStore { relations.nextMemberPosition("k2") })
+        assertEquals(4, inStore { relations.nextMemberPosition("k1") }, "after the last one, whatever is missing before it")
+
+        inStore { rowWriter.delete(key(SyncCollectionType.ClassMembers, "k2", ADA)) }
+        assertEquals(listOf(ADA), inStore { relations.studentsMissingInClass("k2") })
+        assertEquals(0, inStore { relations.nextMemberPosition("k2") })
+        assertEquals(emptyList(), inStore { relations.studentsMissingInClass("k0") })
+    }
+}

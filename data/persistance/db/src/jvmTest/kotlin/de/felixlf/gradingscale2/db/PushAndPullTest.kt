@@ -18,7 +18,6 @@ import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.sync.PullProblem
 import de.felixlf.gradingscale2.sync.PushResult
@@ -310,9 +309,9 @@ class PushAndPullTest {
         assertEquals(3L, phone.serverRevs()["students~ben"])
     }
 
-    /** Until #113 brings the class back: its evaluation waits here, is not blamed, and stops nothing else. */
+    /** The laptop did not know the evaluation. The refusal makes the push pull, which brings the class back in the same call. */
     @Test
-    fun an_evaluation_in_a_class_deleted_elsewhere_waits_and_the_rest_arrives() = twoDevices { phone, laptop ->
+    fun an_evaluation_in_a_class_deleted_elsewhere_brings_the_class_back() = twoDevices { phone, laptop ->
         laptop.daos.evaluationDao.deleteEvaluation("e1").assertWritten()
         laptop.daos.classDao.deleteClass("k1").assertWritten()
         laptop.assertPush()
@@ -321,20 +320,14 @@ class PushAndPullTest {
 
         phone.assertPush()
 
+        phone.assertInSync()
+        assertEquals(emptyList(), phone.inStore { parkedRows.all() })
         assertEquals(1L, phone.serverRevs()["students~ana"])
-        assertEquals(emptyList(), phone.failures())
-        assertEquals(emptyList(), phone.discarded())
-        assertEquals(null, phone.serverRevs()["evaluations~e9"])
-        val parked = phone.inStore { parkedRows.all() }.associate { it.rowKey to it.reason }
-        assertEquals(ParkReason.IN_USE, parked["classes~k1"])
+        assertEquals(1L, phone.serverRevs()["evaluations~e9"])
         assertEquals(listOf("e9"), phone.driver.rows("SELECT id FROM evaluation").map { it["id"] })
-        val waiting = phone.entries()
-        assertEquals(setOf("PENDING"), waiting.map { it.substringAfter(": ") }.toSet())
-
-        val second = StoppableTransport(phone.transport)
-        assertEquals(PushResult.Done, phone.worker(second).push())
-        assertEquals(0, second.sent.size, "waiting costs no refused batch")
-        assertEquals(waiting, phone.entries())
+        laptop.assertPull()
+        laptop.assertInSync()
+        assertEquals(setOf("e1/s0", "ben"), laptop.driver.rows("SELECT student_id FROM class_student").map { it["student_id"] }.toSet())
     }
 
     /** A newer app has added a field. This app would drop it, so its own edit waits for the update. */
