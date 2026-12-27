@@ -1,12 +1,15 @@
 package de.felixlf.gradingscale2.feature.account.di
 
+import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -33,9 +36,10 @@ class AccountFeatureModuleTest {
             }
             single<AccountService> { FakeAccountService() }
         }
-        val koin = koinApplication { modules(accountFeatureModule, fakes) }.koin
+        val koin = koinApplication { modules(accountFeatureModule, fakes, deletionFakesModule(DeletionFakes(FakeAccountService()))) }.koin
 
         koin.get<SignInWindowEntry>()
+        koin.get<DeleteAccountWindowEntry>()
         koin.get<AccountButtonEntry>()
         koin.get<AccountRailItemEntry>()
         koin.get<SignInExpiredNoticeEntry>()
@@ -43,6 +47,7 @@ class AccountFeatureModuleTest {
         val second = koin.get<SignInUIModel>()
         assertNotSame(first, second)
         val status = koin.get<AccountStatusUIModel>()
-        listOf(first.scope, second.scope, status.scope).forEach { it.cancel() }
+        val deletion = koin.get<DeleteAccountUIModel>()
+        listOf(first.scope, second.scope, status.scope, deletion.scope).forEach { it.cancel() }
     }
 }

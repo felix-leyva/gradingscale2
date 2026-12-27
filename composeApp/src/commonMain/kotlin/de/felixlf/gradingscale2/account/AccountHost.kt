@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,34 +9,52 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import org.koin.compose.koinInject
 
 /**
  * The only place that asks [AccountFeatures] about account screens. Off: [content] gets null and no entry is asked for,
- * because drawing one creates the AccountService. On: it also hosts the sign-in window, above the navigation, so that a
- * running call survives a change of tab or window size.
+ * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
+ * running call survives a change of tab or window size. [leaveScreens] returns when no screen can write any more.
  */
 @Composable
-internal fun AccountHost(content: @Composable (AccountSlots?) -> Unit) {
-    if (koinInject<AccountFeatures>().isEnabled) AccountHostSwitchedOn(content) else content(null)
+internal fun AccountHost(leaveScreens: suspend () -> Unit, content: @Composable (AccountSlots?) -> Unit) {
+    if (koinInject<AccountFeatures>().isEnabled) AccountHostSwitchedOn(leaveScreens, content) else content(null)
 }
 
 @Composable
-private fun AccountHostSwitchedOn(content: @Composable (AccountSlots?) -> Unit) {
+private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Composable (AccountSlots?) -> Unit) {
     val signInWindow = koinInject<SignInWindowEntry>()
-    var isWindowOpen by rememberSaveable { mutableStateOf(false) }
+    val deleteAccountWindow = koinInject<DeleteAccountWindowEntry>()
+    val resumeDeletion = koinInject<ResumeDeletionUseCase>()
+    var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
+    // A window that was closed during a call is still the open one: replacing it would cut the call off.
+    val open = { window: AccountWindow -> openWindow = openWindow ?: window }
+    LaunchedEffect(resumeDeletion) { resumeDeletion() }
 
-    content(rememberAccountSlots(onOpen = { isWindowOpen = true }))
-    if (isWindowOpen) signInWindow(onDismiss = { isWindowOpen = false })
+    content(rememberAccountSlots(onOpen = { open(AccountWindow.SignIn) }, onFinishDeletion = { open(AccountWindow.DeleteAccount) }))
+
+    when (openWindow) {
+        AccountWindow.SignIn ->
+            signInWindow(onDismiss = { openWindow = null }, onDeleteAccount = { openWindow = AccountWindow.DeleteAccount })
+        AccountWindow.DeleteAccount ->
+            deleteAccountWindow(
+                onDismiss = { openWindow = null },
+                onSignIn = { openWindow = AccountWindow.SignIn },
+                leaveScreens = leaveScreens,
+            )
+        null -> Unit
+    }
 }
 
-/** Kept, with the first [onOpen]: new slots would draw every title bar again. */
+/** Kept, with the first callbacks: new slots would draw every title bar again. */
 @Composable
-private fun rememberAccountSlots(onOpen: () -> Unit): AccountSlots {
+private fun rememberAccountSlots(onOpen: () -> Unit, onFinishDeletion: () -> Unit): AccountSlots {
     val button = koinInject<AccountButtonEntry>()
     val railItem = koinInject<AccountRailItemEntry>()
     val expiredNotice = koinInject<SignInExpiredNoticeEntry>()
@@ -43,7 +62,9 @@ private fun rememberAccountSlots(onOpen: () -> Unit): AccountSlots {
         AccountSlots(
             button = { button(modifier = Modifier, onClick = onOpen) },
             railItem = { showLabel -> railItem(modifier = Modifier, showLabel = showLabel, onClick = onOpen) },
-            expiredNotice = { modifier -> expiredNotice(modifier = modifier, onSignInAgain = onOpen) },
+            expiredNotice = { modifier ->
+                expiredNotice(modifier = modifier, onSignInAgain = onOpen, onFinishDeletion = onFinishDeletion)
+            },
         )
     }
 }

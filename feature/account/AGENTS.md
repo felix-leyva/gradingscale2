@@ -1,8 +1,12 @@
 # feature/account — the teacher's account
 
 ## Map
-- `api/` — the four entries `composeApp` places: sign-in window, title bar button, rail item, expired notice.
+- `api/` — the five entries `composeApp` places: sign-in window, delete window, title bar button, rail item, notice (sign-in expired, deletion not finished).
 - `impl/` — UI models, screens and Koin module.
 
 ## Together
-Sign-in screens (#103), with Google on Android and web (#102), on top of the `AccountService` port in `core:domain`. Linked into `composeApp` behind the release switch (#225): only its `AccountHost` may place the entries, and with the switch off, as in every release, nothing of this is drawn or created. The window promises "Sync your devices", so the switch must stay off until sync and account deletion work (#116, #120, #123). Sign-in must also be set up for the real project (#100). Google on iPhone is not built.
+Sign-in screens (#103), with Google on Android and web (#102), on top of the `AccountService` port in `core:domain`. Linked into `composeApp` behind the release switch (#225): only its `AccountHost` may place the entries, and with the switch off, as in every release, nothing of this is drawn or created. The window promises "Sync your devices", so the switch must stay off until sync works (#116, #120) and what follows is true. Sign-in must also be set up for the real project (#100). Google on iPhone is not built.
+
+## Before the switch is turned on (#123)
+- #138: deleting the account does not remove the shared items, and afterwards nobody can stop them in the app.
+- The sync engine (#115, #116, #117): no worker runs while `AccountDeletionDao.isDeletionPending()`; a missing epoch is not a new epoch (the online copy may just have been deleted, and downloading the empty tree would remove local data); before it adopts data, #116 asks for the marker (`isAccountDeleting`) and `isDeletionPending`.

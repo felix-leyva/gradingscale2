@@ -59,7 +59,7 @@ class AccountHostTest {
     }
 
     @Composable
-    private fun Host() = AccountHost { handedOver ->
+    private fun Host() = AccountHost(leaveScreens = {}) { handedOver ->
         slots = handedOver
         Column {
             handedOver?.button?.invoke()
@@ -148,5 +148,44 @@ class AccountHostTest {
         reopen(::switchedOn)
 
         assertWindows(1)
+    }
+
+    private fun ComposeUiTest.assertOnlyWindow(tag: String) = listOf(AccountProbes.WINDOW, AccountProbes.DELETE_WINDOW).forEach {
+        onAllNodesWithTag(it).assertCountEquals(if (it == tag) 1 else 0)
+    }
+
+    @Test
+    fun oneWindowIsOpenAtATime_andEachCanLeadToTheOther() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+
+        runOnIdle { account.askForDeletion() }
+        waitForIdle()
+        assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+        // Closed during a call it is hidden but still open: another window must not cut the call off.
+        tap(AccountProbes.BUTTON)
+        assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+
+        runOnIdle { account.askForSignIn() }
+        waitForIdle()
+        assertOnlyWindow(AccountProbes.WINDOW)
+    }
+
+    @Test
+    fun theDeletionNoticeOpensTheDeleteWindow_whichComesBackAfterTheProcessEnded() = runComposeUiTest {
+        account.isExpired = false
+        account.isDeletionOpen = true
+        start(switchedOn())
+        assertEquals(1, account.resumedDeletions)
+
+        tap(AccountProbes.DELETION_NOTICE)
+        assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+        reopen(::switchedOn)
+
+        assertOnlyWindow(AccountProbes.DELETE_WINDOW)
+        assertEquals(2, account.resumedDeletions)
+        runOnIdle { account.dismissWindow() }
+        waitForIdle()
+        onAllNodesWithTag(AccountProbes.DELETE_WINDOW).assertCountEquals(0)
     }
 }

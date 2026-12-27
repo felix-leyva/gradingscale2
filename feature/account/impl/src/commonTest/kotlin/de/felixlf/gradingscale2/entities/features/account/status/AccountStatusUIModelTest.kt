@@ -1,16 +1,25 @@
 package de.felixlf.gradingscale2.entities.features.account.status
 
 import app.cash.turbine.test
+import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AccountStatusUIModelTest {
-    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(backgroundScope, service)
+    private val deletions = FakeAccountDeletionDao()
+
+    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(backgroundScope, service, deletions)
 
     private fun signedIn(email: String?) = AccountSession.SignedIn(testAccount(email = email), survivesRestart = true)
 
@@ -50,5 +59,52 @@ class AccountStatusUIModelTest {
 
         assertEquals(AccountStatusUIState.Expired("M"), model(known).uiState.value)
         assertEquals(AccountStatusUIState.Expired(null), model(unreadable).uiState.value)
+    }
+
+    private fun TestScope.shownFor(session: AccountSession, pending: PendingAccountDeletion?): AccountStatusUIState {
+        deletions.record.value = pending
+        val sut = model(FakeAccountService(session))
+        backgroundScope.launch { sut.uiState.collect {} }
+        runCurrent()
+        return sut.uiState.value
+    }
+
+    private fun pending(stage: AccountDeletionStage, uid: String = "uid-1") =
+        PendingAccountDeletion(uid, removesLocalData = false, stage = stage)
+
+    @Test
+    fun `AC-4 an unfinished deletion is told while its account is signed in or expired`() = runTest {
+        val beforeLocal = AccountDeletionStage.entries - AccountDeletionStage.Local
+        listOf(signedIn("ana@example.com"), AccountSession.SignInExpired(testAccount(email = "ana@example.com"))).forEach { session ->
+            beforeLocal.forEach { stage ->
+                val expected = AccountStatusUIState.DeletionOpen("A", DeletionNotice.AccountNotDeleted)
+                assertEquals(expected, shownFor(session, pending(stage)), "$stage")
+            }
+        }
+    }
+
+    @Test
+    fun `AC-4 signed out only a deletion that may have reached the account is told`() = runTest {
+        listOf(AccountDeletionStage.Online, AccountDeletionStage.Account).forEach { stage ->
+            assertEquals(AccountStatusUIState.SignedOut, shownFor(AccountSession.SignedOut, pending(stage)), "$stage")
+        }
+        assertEquals(
+            AccountStatusUIState.DeletionOpen(null, DeletionNotice.AccountNotDeleted),
+            shownFor(AccountSession.SignedOut, pending(AccountDeletionStage.AccountRequested)),
+        )
+    }
+
+    @Test
+    fun `AC-4 data left behind is told to whoever is there, another account's deletion only then`() = runTest {
+        listOf(AccountSession.SignedOut to null, signedIn("ben@example.com") to "B").forEach { (session, initial) ->
+            assertEquals(
+                AccountStatusUIState.DeletionOpen(initial, DeletionNotice.DataLeft),
+                shownFor(session, pending(AccountDeletionStage.Local, uid = "earlier")),
+            )
+        }
+        assertEquals(
+            AccountStatusUIState.SignedIn("B"),
+            shownFor(signedIn("ben@example.com"), pending(AccountDeletionStage.AccountRequested, uid = "earlier")),
+        )
     }
 }
