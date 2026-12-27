@@ -1,13 +1,13 @@
 # :feature:importer:impl — public grade scales and what teachers shared
 
 ## Purpose
-Lists ready-made grade scales from the remote API, previews one and copies it into the local database. With a sharing server it also lists and previews shared scales and rubrics, and imports them as copies.
+Lists ready-made grade scales from the remote API, previews one and copies it into the local database. Where the build offers sharing it also lists and previews shared scales and rubrics, and imports them as copies.
 
 ## Public surface
 - `importerFeatureModule` (Koin): the only public symbol; binds `ImporterScreenEntry`. Everything else is `internal`.
 
 ## How it works
-- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): without a server it is the old `ImportScreen`; with one it is `SharedImportScreen`. `GRADINGSCALE_SHARED_URL` is empty today, so released apps show the old one.
+- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): with the release switch off (#225) or without a server it is the old `ImportScreen`; else `SharedImportScreen`. Released apps have the switch off, so they show the old one.
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
@@ -27,7 +27,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
-- No report button yet (#131). `GRADINGSCALE_SHARED_URL` must not be set in a release before the release switch (#225) hides sharing.
+- No report button yet (#131).
 
 ### Importing a copy (#129)
 - `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time, and the import buttons are off meanwhile. Leaving the tab clears the ViewModel and cancels it (the write is one transaction: all or nothing). The use case fetches again, so a removed share cannot be imported.
