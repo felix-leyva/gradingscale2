@@ -79,3 +79,7 @@ private fun QuickAdjustSteppersPreview() = AppTheme {
         onIncrementOne = {},
     )
 }
+
+@Preview(widthDp = 300)
+@Composable
+private fun QuickAdjustSteppersNarrowPreview() = QuickAdjustSteppersPreview()
