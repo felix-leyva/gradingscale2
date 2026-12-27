@@ -19,6 +19,7 @@ object ServerAnswers {
             epoch = meta?.value("epoch")?.let(::number),
             lastWrite = meta?.value("lastWrite")?.let(::number),
             ack = meta?.value("acks")?.jsonObject?.value(deviceId)?.jsonObject?.let(::ack),
+            devices = AccountDeviceAnswers.of(meta),
         )
     }
 
