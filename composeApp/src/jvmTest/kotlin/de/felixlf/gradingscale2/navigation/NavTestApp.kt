@@ -1,7 +1,5 @@
 package de.felixlf.gradingscale2.navigation
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.runtime.Composable
@@ -29,9 +27,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
-import de.felixlf.gradingscale2.AppState
-import de.felixlf.gradingscale2.LocalAppState
-import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
+import de.felixlf.gradingscale2.AppShell
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.scaffold.testKeyboard
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
@@ -42,18 +39,21 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
+import org.koin.dsl.module
 
 /** App() with the bars, the system's Back and Esc, in a window of any size. [systemBars] = what the phone itself covers. */
 @OptIn(
     ExperimentalMaterial3Api::class,
     ExperimentalTestApi::class,
-    ExperimentalSharedTransitionApi::class,
     ExperimentalCoroutinesApi::class,
     InternalComposeUiApi::class,
 )
-internal class NavTestApp(private val modules: List<Module>, private val systemBars: TestSystemBars = TestSystemBars.None) {
+internal class NavTestApp(modules: List<Module>, private val systemBars: TestSystemBars = TestSystemBars.None) {
+    /** The release switch is off, as in a release, unless a test brings its own. */
+    private val modules = listOf(module { single { AccountFeatures(isEnabled = false) } }) + modules
+
     /** Null while no process runs. */
-    private var process by mutableStateOf<NavTestProcess?>(NavTestProcess(modules))
+    private var process by mutableStateOf<NavTestProcess?>(NavTestProcess(this.modules))
 
     /** The clock of the UIModels. The one of the screens is the test's own. */
     private val scheduler = TestCoroutineScheduler()
@@ -144,12 +144,9 @@ internal class NavTestApp(private val modules: List<Module>, private val systemB
             val appNavController = rememberAppNavController()
             controller = appNavController
             AppTheme {
-                SharedTransitionLayout(modifier = Modifier.then(systemKeys.keyEvents).testKeyboard { keyboardHeight }) {
-                    val appState = remember(this) { AppState(sharedTransitionScope = this) }
-                    // Without ripples: each tap would otherwise draw their whole fading, which took a quarter of the time of these tests.
-                    CompositionLocalProvider(LocalAppState provides appState, LocalRippleConfiguration provides null) {
-                        AppNavigationSuite(appNavController) { MainNavHost(appNavController) }
-                    }
+                // Without ripples: each tap would otherwise draw their whole fading, which took a quarter of the time of these tests.
+                CompositionLocalProvider(LocalRippleConfiguration provides null) {
+                    AppShell(appNavController, Modifier.then(systemKeys.keyEvents).testKeyboard { keyboardHeight })
                 }
             }
         }

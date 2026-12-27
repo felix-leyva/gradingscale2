@@ -1,12 +1,17 @@
 package de.felixlf.gradingscale2.features.import.shared
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -74,6 +79,8 @@ class ImporterScreenEntryTest {
     private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
     private val importedCopies = mutableListOf<String>()
     private val openedCopies = mutableListOf<String>()
+    private val reports = mutableListOf<String>()
+    private var offersReport = true
     private var place by mutableStateOf(ImportPlace(ImportPart.Rubrics, "DE"))
     private val deviceLocale = Locale.getDefault()
 
@@ -144,6 +151,7 @@ class ImporterScreenEntryTest {
                                 { place = it },
                                 { part, itemId -> importedCopies += "$part $itemId" },
                                 { part, itemId -> openedCopies += "$part $itemId" },
+                                reportWindow(),
                             )
                         }
                     }
@@ -154,6 +162,60 @@ class ImporterScreenEntryTest {
         }
         host.viewModelStore.clear()
         app.close()
+    }
+
+    /** Stands for the window of the sharing feature: it notes what it was opened for and closes on a tap. */
+    private fun reportWindow(): (@Composable (ImportPart, String, () -> Unit) -> Unit)? {
+        if (!offersReport) return null
+        return { part, shareId, onDismiss ->
+            LaunchedEffect(shareId) { reports += "$part $shareId" }
+            Text("Close the report", Modifier.clickable(onClick = onDismiss))
+        }
+    }
+
+    @Test
+    fun aPreviewOpensTheReportWindow_forItsItem_untilItIsClosed() = screen(isSharingAvailable = true) {
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Report").performClick()
+        waitForIdle()
+        assertEquals(listOf("Rubrics ${SharedTestData.id(1).value}"), reports)
+
+        onNodeWithText("Close the report").performClick()
+        waitForIdle()
+        onNodeWithText("Close the report").assertDoesNotExist()
+    }
+
+    /** As after the process was killed: the window is remembered, the preview is not. */
+    @Test
+    fun theReportWindowGoesWithItsPreview_andDoesNotComeBack() = screen(isSharingAvailable = true) {
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Report").performClick()
+        waitForIdle()
+
+        place = ImportPlace(ImportPart.Rubrics, "AT")
+        waitForIdle()
+        onNodeWithText("Close the report").assertDoesNotExist()
+
+        place = ImportPlace(ImportPart.Rubrics, "DE")
+        waitForIdle()
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithText("Close the report").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutAReportWindow_thePreviewHasNoReport() {
+        offersReport = false
+
+        screen(isSharingAvailable = true) {
+            onNodeWithText("Oral exam").performClick()
+            waitForIdle()
+
+            onNodeWithText("Import a copy").assertExists()
+            onNodeWithContentDescription("Report").assertDoesNotExist()
+        }
     }
 
     @Test

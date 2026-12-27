@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.core.presentation.di.presentationModule
 import de.felixlf.gradingscale2.core.ui.di.coreUiModule
 import de.felixlf.gradingscale2.core.usecases.di.usecasesModule
 import de.felixlf.gradingscale2.dbModule
+import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
@@ -30,6 +31,8 @@ val mainModule = module {
         gradeScalesFeatureModule,
         rubricFeatureModule,
         classesFeatureModule,
+        // Also with the release switch off: it creates nothing before it is asked, and AccountHost does not ask then.
+        accountFeatureModule,
         sharingFeatureModule,
         preferencesModule,
         diagnosticsModule,
