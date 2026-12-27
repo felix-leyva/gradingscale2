@@ -30,8 +30,9 @@ object PullPager {
             asked *= 2
             rows = rowsOf(query(asked).bind()) ?: raise(TransportError.BadAnswer)
         }
-        val nextSince = if (rows.size >= asked) rows.values.mapNotNull(::updatedAt).maxOrNull() else null
-        decode(rows, nextSince)
+        val newestUpdatedAt = rows.values.mapNotNull(::updatedAt).maxOrNull()
+        val nextSince = if (rows.size >= asked) newestUpdatedAt else null
+        decode(rows, nextSince, newestUpdatedAt)
     }
 
     private fun rowsOf(answer: JsonElement): JsonObject? = when (answer) {
@@ -40,16 +41,19 @@ object PullPager {
         else -> null
     }
 
-    private fun updatedAt(row: JsonElement): Long? = ((row as? JsonObject)?.get("updatedAt") as? JsonPrimitive)?.longOrNull
+    private fun updatedAt(row: JsonElement): Long? = wholeNumber(row, "updatedAt")
 
-    private fun decode(rows: JsonObject, nextSince: Long?): PullPage {
+    private fun wholeNumber(row: JsonElement, field: String): Long? = ((row as? JsonObject)?.get(field) as? JsonPrimitive)?.longOrNull
+
+    private fun decode(rows: JsonObject, nextSince: Long?, newestUpdatedAt: Long?): PullPage {
         val decoded = rows.entries
             .sortedWith(compareBy<Map.Entry<String, JsonElement>> { updatedAt(it.value) }.thenBy { it.key })
-            .map { (key, row) -> SyncRowDecoder.decode(key, row).mapLeft { UnreadableRow(key, it) } }
+            .map { (key, row) -> SyncRowDecoder.decode(key, row).mapLeft { UnreadableRow(key, it, wholeNumber(row, "rev"), row) } }
         return PullPage(
             rows = decoded.mapNotNull<Either<UnreadableRow, ServerRow>, ServerRow> { it.getOrNull() }.toImmutableList(),
             unreadable = decoded.mapNotNull { it.leftOrNull() }.toImmutableList(),
             nextSince = nextSince,
+            newestUpdatedAt = newestUpdatedAt,
         )
     }
 }

@@ -15,7 +15,8 @@ import kotlinx.serialization.json.JsonObject
 object SyncRowDecoder {
     /** Left only when the envelope itself is unreadable; see [ServerRow.content] for everything else. */
     fun decode(rowKey: String, row: JsonElement): Either<DecodeProblem, ServerRow> = either {
-        val envelope = catch({ syncJson.decodeFromJsonElement(RowEnvelope.serializer(), row) }) { _: IllegalArgumentException ->
+        val source = ensureNotNull(row as? JsonObject) { DecodeProblem.BAD_ENVELOPE }
+        val envelope = catch({ syncJson.decodeFromJsonElement(RowEnvelope.serializer(), source) }) { _: IllegalArgumentException ->
             raise(DecodeProblem.BAD_ENVELOPE)
         }
         ServerRow(
@@ -26,6 +27,7 @@ object SyncRowDecoder {
             deletedAt = envelope.deletedAt,
             by = envelope.by,
             content = content(rowKey, envelope),
+            source = source,
         )
     }
 

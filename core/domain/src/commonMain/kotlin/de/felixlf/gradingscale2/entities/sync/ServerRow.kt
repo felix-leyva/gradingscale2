@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.sync
 
 import arrow.core.Either
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A row read from the server. The envelope is kept when this app cannot read the [content], for example a row of a
@@ -16,4 +17,10 @@ data class ServerRow(
     val deletedAt: Long?,
     val by: String,
     val content: Either<DecodeProblem, SyncItem?>,
-)
+    /** The row as the server sent it, for `sync_parked`: a newer app version may read what this one cannot. */
+    val source: JsonObject,
+) {
+    /** Without [source]: it holds names, also of a row whose [content] is only a problem. */
+    override fun toString(): String = "ServerRow(rowKey=$rowKey, schema=$schema, rev=$rev, updatedAt=$updatedAt, " +
+        "deletedAt=$deletedAt, by=$by, content=$content)"
+}
