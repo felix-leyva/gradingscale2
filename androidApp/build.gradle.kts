@@ -14,7 +14,7 @@ android {
     compileSdk = libs2.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = libs2.versions.applicationId.get()
+        applicationId = libs2.versions.androidApplicationId.get()
         minSdk = libs2.versions.android.minSdk.get().toInt()
         targetSdk = libs2.versions.android.targetSdk.get().toInt()
         versionCode = libs2.versions.versionCode.get().toInt()

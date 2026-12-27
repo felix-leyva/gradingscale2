@@ -191,6 +191,25 @@ abstract class SharedPublishContract {
     }
 
     @Test
+    fun aBannedUidCannotPublishButOthersCan() = contract {
+        server.write("banned/$TEACHER", JsonPrimitive(true))
+        val share = share()
+
+        assertEquals(SharingError.Rejected.left(), teacher.publish(share))
+        assertEquals(false, exists("items/${share.id.value}"))
+        colleague.published(share())
+    }
+
+    @Test
+    fun aBannedUidCanStillStopSharing() = contract {
+        val earlier = share()
+        teacher.published(earlier)
+        server.write("banned/$TEACHER", JsonPrimitive(true))
+
+        assertEquals(Unit.right(), teacher.remove(earlier.id))
+    }
+
+    @Test
     fun switchedOffForEveryone() = contract {
         switch("enabled", on = false)
 
