@@ -68,6 +68,7 @@ abstract class SyncWriteContract {
             put("id", schoolClass.id)
             put("name", schoolClass.name)
             put("archived", schoolClass.archived)
+            put("sortKey", schoolClass.sortKey)
         }
 
         phone.commit(tombstone(student), RowWrite.Tombstone(keyOf(schoolClass), SyncCollectionType.Classes, rev = 2, kept))

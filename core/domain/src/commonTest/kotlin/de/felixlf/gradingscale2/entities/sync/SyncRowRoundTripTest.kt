@@ -59,13 +59,13 @@ class SyncRowRoundTripTest {
                 ).toPersistentList(),
         )
 
-        assertEquals(SyncItem.Rubric(SyncFixtures.rubric).right(), readBack(SyncItem.Rubric(messy))?.content)
+        assertEquals(SyncFixtures.rubricItem().right(), readBack(SyncFixtures.rubricItem(messy))?.content)
     }
 
     @Test
     fun drops_deleted_scale_levels_of_a_custom_rubric() {
         val leftover = SyncFixtures.rubric.copy(deletedScaleLevels = persistentListOf(CustomLevel("grade-1", "1", 0.5)))
 
-        assertEquals(SyncItem.Rubric(SyncFixtures.rubric).right(), readBack(SyncItem.Rubric(leftover))?.content)
+        assertEquals(SyncFixtures.rubricItem().right(), readBack(SyncFixtures.rubricItem(leftover))?.content)
     }
 }

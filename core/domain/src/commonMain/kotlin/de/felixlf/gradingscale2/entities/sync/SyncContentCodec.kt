@@ -9,7 +9,7 @@ internal object SyncContentCodec {
     fun encode(item: SyncItem): JsonObject = when (item) {
         is SyncItem.Rubric -> {
             val body = syncJson.encodeToString(RubricBody.serializer(), RubricBodyMapper.toBody(item.rubric))
-            json(RubricContent.serializer(), RubricContent(item.rubric.id, body))
+            json(RubricContent.serializer(), RubricContent(item.rubric.id, body, item.sortKey, item.sourceShareId))
         }
         is SyncItem.GradeScale -> json(SyncItem.GradeScale.serializer(), item)
         is SyncItem.Grade -> json(SyncItem.Grade.serializer(), item)
@@ -45,7 +45,7 @@ internal object SyncContentCodec {
     private fun decodeRubric(content: JsonObject): SyncItem.Rubric {
         val rubric = value(RubricContent.serializer(), content)
         val body = syncJson.decodeFromString(RubricBody.serializer(), rubric.body)
-        return SyncItem.Rubric(RubricBodyMapper.toRubric(rubric.id, body))
+        return SyncItem.Rubric(RubricBodyMapper.toRubric(rubric.id, body), rubric.sortKey, rubric.sourceShareId)
     }
 
     private fun <T> json(serializer: KSerializer<T>, value: T): JsonObject =

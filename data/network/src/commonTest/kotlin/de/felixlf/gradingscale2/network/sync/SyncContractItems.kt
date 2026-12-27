@@ -11,8 +11,8 @@ const val PUPIL_NAME = "Zoe Pupilname"
 
 /** One row per collection which belong together, parents first. The student id has the `/` of migrated ids. */
 object SyncContractItems {
-    val scale = SyncItem.GradeScale(id = "scale", name = "Scale", totalPoints = 100.0)
-    val grade = SyncItem.Grade(id = "grade", name = "A", percentage = 0.875, scaleId = "scale")
+    val scale = SyncItem.GradeScale(id = "scale", name = "Scale", totalPoints = 100.0, sortKey = 1)
+    val grade = SyncItem.Grade(id = "grade", name = "A", percentage = 0.875, scaleId = "scale", sortKey = 2)
     val rubric = SyncItem.Rubric(
         Rubric(
             id = "rubric",
@@ -23,11 +23,12 @@ object SyncContractItems {
             criteria = persistentListOf(Criterion("criterion", "Range", 1.0)),
             descriptors = persistentListOf(Descriptor("rubric", "criterion", "grade", "Wide")),
         ),
+        sortKey = 3,
     )
-    val schoolClass = SyncItem.SchoolClass(id = "class", name = "9b", archived = false)
-    val student = SyncItem.Student(id = "e1/s0", name = PUPIL_NAME)
+    val schoolClass = SyncItem.SchoolClass(id = "class", name = "9b", archived = false, sortKey = 4)
+    val student = SyncItem.Student(id = "e1/s0", name = PUPIL_NAME, sortKey = 5)
     val classMember = SyncItem.ClassMember(classId = "class", studentId = "e1/s0", position = 0)
-    val evaluation = SyncItem.Evaluation(id = "evaluation", rubricId = "rubric", name = "May", classId = "class")
+    val evaluation = SyncItem.Evaluation(id = "evaluation", rubricId = "rubric", name = "May", classId = "class", sortKey = 6)
     val rosterRow = SyncItem.RosterRow(evaluationId = "evaluation", studentId = "e1/s0", position = 0, leftClass = false)
     val criterionGrade = SyncItem.CriterionGrade("evaluation", "e1/s0", "criterion", levelKey = "grade", exactPercent = null)
 
@@ -35,5 +36,5 @@ object SyncContractItems {
         listOf(scale, grade, rubric, schoolClass, student, classMember, evaluation, rosterRow, criterionGrade)
 
     fun students(prefix: String, count: Int): List<SyncItem.Student> =
-        (1..count).map { SyncItem.Student(id = "$prefix$it", name = PUPIL_NAME) }
+        (1..count).map { SyncItem.Student(id = "$prefix$it", name = PUPIL_NAME, sortKey = it.toLong()) }
 }

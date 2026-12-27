@@ -9,11 +9,13 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric as RubricModel
 
 /**
  * The synced content of one row. The `@SerialName`s are the server format (schema 1): they follow the tables, not the
- * domain models, so that renaming a model property cannot change what is stored. A new field needs a default, or rows
- * written before it stop decoding.
+ * domain models, so that renaming a model property cannot change what is stored. A field added after the first release
+ * that syncs needs a default, or rows written before it stop decoding.
  *
  * No variant checks its values: the database can hold ones the server must not get, and [SyncRowEncoder] has to
  * report them instead of throwing.
+ *
+ * `sortKey` is the place in lists, the same on every device. `sourceShareId` is the share an item was copied from.
  *
  * [parents] are the rows the server rules require to be alive before this one is written.
  */
@@ -26,6 +28,8 @@ sealed interface SyncItem {
         @SerialName("id") val id: String,
         @SerialName("name") val name: String,
         @SerialName("totalPoints") val totalPoints: Double,
+        @SerialName("sortKey") val sortKey: Long,
+        @SerialName("sourceShareId") val sourceShareId: String? = null,
     ) : SyncItem {
         @Transient
         override val key: RowKey = gradeScaleKey(id)
@@ -40,6 +44,7 @@ sealed interface SyncItem {
         @SerialName("name") val name: String,
         @SerialName("percentage") val percentage: Double,
         @SerialName("scaleId") val scaleId: String,
+        @SerialName("sortKey") val sortKey: Long,
     ) : SyncItem {
         @Transient
         override val key: RowKey = RowKey(SyncCollectionType.Grades, persistentListOf(id))
@@ -49,7 +54,11 @@ sealed interface SyncItem {
     }
 
     /** The whole aggregate, so that sibling weights always come from one device. Has no parents: its scale may be deleted. */
-    data class Rubric(val rubric: RubricModel) : SyncItem {
+    data class Rubric(
+        val rubric: RubricModel,
+        val sortKey: Long,
+        val sourceShareId: String? = null,
+    ) : SyncItem {
         override val key: RowKey = rubricKey(rubric.id)
         override val parents: ImmutableList<RowKey> = persistentListOf()
     }
@@ -59,6 +68,7 @@ sealed interface SyncItem {
         @SerialName("id") val id: String,
         @SerialName("name") val name: String,
         @SerialName("archived") val archived: Boolean,
+        @SerialName("sortKey") val sortKey: Long,
     ) : SyncItem {
         @Transient
         override val key: RowKey = classKey(id)
@@ -71,6 +81,7 @@ sealed interface SyncItem {
     data class Student(
         @SerialName("id") val id: String,
         @SerialName("name") val name: String,
+        @SerialName("sortKey") val sortKey: Long,
     ) : SyncItem {
         @Transient
         override val key: RowKey = studentKey(id)
@@ -98,6 +109,7 @@ sealed interface SyncItem {
         @SerialName("rubricId") val rubricId: String,
         @SerialName("name") val name: String,
         @SerialName("classId") val classId: String,
+        @SerialName("sortKey") val sortKey: Long,
     ) : SyncItem {
         @Transient
         override val key: RowKey = evaluationKey(id)
