@@ -35,10 +35,12 @@ internal class PullChangesImpl(
      */
     private suspend fun Raise<PullProblem>.pull(start: PullBasis, epoch: Long): PulledPages {
         var pulled = PulledPages(start, isNews = false)
-        var since: Long? = maxOf(0L, start.cursor - OVERLAP_MS)
+        val firstSince = maxOf(0L, start.cursor - OVERLAP_MS)
+        var since: Long? = firstSince
         while (since != null) {
             val page = transport.pull(since, until = Long.MAX_VALUE, PAGE_SIZE).mapLeft { PullProblem.Server(it) }.bind()
-            if (page.nextSince == null && start.epoch == null) ensureSameEpoch(epoch)
+            val isOnlyPage = since == firstSince
+            if (page.nextSince == null && (start.epoch == null || !isOnlyPage)) ensureSameEpoch(epoch)
             val applied = pages.apply(pulled.basis, page, epoch).bind()
             pulled = PulledPages(pulled.basis.copy(cursor = applied.cursor), isNews = pulled.isNews || applied.isNews)
             since = page.nextSince
@@ -47,8 +49,9 @@ internal class PullChangesImpl(
     }
 
     /**
-     * The epoch says "this device has everything of it", so the server must still have it after a first download. Asked before
-     * the last page is applied, because what waits for that page must not be decided from a mix of two epochs.
+     * The epoch says "this device has everything of it", so the server must still have it after a first download. A longer pull
+     * asks too: an account that was deleted between two pages answers with an empty last one. Asked before that page is applied,
+     * because what waits for it must not be decided from a mix of two epochs. One page alone comes right after the first question.
      */
     private suspend fun Raise<PullProblem>.ensureSameEpoch(epoch: Long) =
         ensure(meta().epoch == epoch) { PullProblem.EpochChanged }

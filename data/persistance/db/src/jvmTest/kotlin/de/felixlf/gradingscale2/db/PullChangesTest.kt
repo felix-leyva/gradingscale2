@@ -4,15 +4,20 @@ import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.emptyTest
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
+import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.sync.PullProblem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -127,7 +132,51 @@ class PullChangesTest {
         account.put(student(1), rev = 1)
         val transport = PullTransport(world.transport)
         assertEquals(true.right(), pull(transport = transport))
-        assertEquals(1, transport.metaRequests, "only a first download asks again")
+        assertEquals(1, transport.metaRequests, "a single page needs no second question")
+    }
+
+    @Test
+    fun a_pull_of_several_pages_asks_for_the_known_epoch_once_more() = syncedTest {
+        leaveOverlap()
+        (1..5).forEach { account.put(student(it), rev = 1) }
+        val transport = PullTransport(world.transport, limit = 2)
+        val pagesBefore = mutableListOf<Int>()
+        transport.onMetaAsked = { pagesBefore += transport.pulls.size }
+        assertEquals(true.right(), pull(transport = transport))
+        assertEquals(listOf(0, transport.pulls.size), pagesBefore, "before the first page and before the last one is applied")
+        assertEquals((1..5).toList(), storedStudents())
+        assertEquals(1L, epoch())
+    }
+
+    /** A deleted account answers with an empty page, which looks like the last one of a complete pull. */
+    @Test
+    fun a_known_epoch_that_changed_between_two_pages_leaves_the_waiting_deletion_alone() {
+        val changes = mapOf<String, PullTestDevice.() -> Unit>(
+            "restored" to { account.setEpoch(2) },
+            "deleted" to { account.server.write("users/${world.uid}", JsonNull) },
+        )
+        changes.forEach { (name, change) ->
+            (1..3).forEach { page ->
+                syncedTest {
+                    val ada = SyncRowSamples.student.key
+                    leaveOverlap()
+                    account.delete(ada, rev = 4)
+                    fillLastPage()
+                    var beforeLastPage = emptyMap<String, String>()
+                    val transport = PullTransport(world.transport, limit = 2)
+                    transport.onPageAnswered = { if (it == page) change() }
+                    transport.onMetaAsked = { if (it == 2) beforeLastPage = snapshot() }
+
+                    assertEquals(PullProblem.EpochChanged.left(), pull(transport = transport), "$name after page $page")
+
+                    val after = snapshot()
+                    assertEquals(beforeLastPage, after, "$name after page $page")
+                    assertTrue(row(ada) in after, "$name after page $page")
+                    assertEquals(waits(ParkReason.IN_USE, 4), after[parked(ada)], "$name after page $page")
+                    assertEquals(1L, epoch(), "the old epoch stays, so that others notice too")
+                }
+            }
+        }
     }
 
     @Test
