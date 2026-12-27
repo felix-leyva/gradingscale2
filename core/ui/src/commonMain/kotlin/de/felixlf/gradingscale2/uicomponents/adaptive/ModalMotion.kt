@@ -13,11 +13,18 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.seconds
 
 /** As Material: within half a pixel the sheet has arrived. */
 private const val ARRIVED_WITHIN_PX = 0.5f
+
+/** Far longer than a sheet needs to slide in and to be put right, so only a finger that holds it lasts longer. */
+private val LONGEST_WAIT = 5.seconds
 
 /**
  * Tells a window whether its sheet is on the move. A sheet asks to be dismissed only after it has slid out, so until then
@@ -39,10 +46,23 @@ class ModalMotion {
     val isMoving: Boolean get() = sheet?.standsAt(openOffset) == false
 
     /**
-     * Returns when nothing moves, also because the sheet is gone: the caller must know by itself whether it was dismissed.
-     * Looks again a frame later, because a sheet starts to slide only after the event that closes it. Needs a frame clock.
+     * True as soon as nothing moves, also because the sheet is gone: the caller must know by itself whether it was dismissed.
+     * False if that takes too long: then nobody can tell whether the sheet is closing, and the caller must not go on, but
+     * must not stay blocked either. Needs a frame clock. Not `withTimeout`, which ignores the clock of Compose tests.
      */
-    suspend fun awaitRest() {
+    suspend fun awaitRest(): Boolean = merge(
+        flow {
+            awaitStanding()
+            emit(true)
+        },
+        flow {
+            delay(LONGEST_WAIT)
+            emit(false)
+        },
+    ).first()
+
+    /** Looks again a frame later, because a sheet starts to slide only after the event that closes it. */
+    private suspend fun awaitStanding() {
         do {
             snapshotFlow { isMoving }.first { isMoving -> !isMoving }
             withFrameNanos {}

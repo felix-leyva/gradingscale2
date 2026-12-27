@@ -24,6 +24,8 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -46,6 +48,9 @@ private const val FRAMES_OF_CLOSING = 14
 /** Beyond the touch slop of 18 dp, but far from the 56 dp more after which Material lets the sheet go. */
 private const val SHORT_DRAG = 45f
 
+/** Longer than the window waits for a sheet that neither closes nor comes back. */
+private const val TOO_LONG_MILLIS = 6_000L
+
 /** The real sheet asks to be dismissed only after it has slid out; what happens on the way must not remove anything. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class DeleteAccountWindowClosingTest {
@@ -56,6 +61,7 @@ class DeleteAccountWindowClosingTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val service = signedInWith(AccountProvider.Google)
+    private val deletion = DeletionFakes(service)
     private var screensClosed = CompletableDeferred<Unit>()
     private var backKey = DirectNavigationEventInput()
     private var dismissals = 0
@@ -69,7 +75,7 @@ class DeleteAccountWindowClosingTest {
         val system = object : NavigationEventDispatcherOwner {
             override val navigationEventDispatcher = NavigationEventDispatcher().apply { addInput(backKey) }
         }
-        val viewModel = deleteAccountViewModel(service, DeletionFakes(service))
+        val viewModel = deleteAccountViewModel(service, deletion)
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalNavigationEventDispatcherOwner provides system) {
                 AppTheme {
@@ -202,6 +208,30 @@ class DeleteAccountWindowClosingTest {
         finishClosing()
 
         assertRemovedAndTold()
+    }
+
+    /** Nobody knows what the finger will do, so nothing is removed; but the teacher must be able to go on. */
+    @Test
+    fun aSheetHeldForTooLong_removesNothingAndAsksAgain() = runWhileScreensClose {
+        deletion.unfinished = UnfinishedDeletion.LocalData("uid-1")
+        service.session.value = AccountSession.SignedOut
+        sheet().performTouchInput {
+            down(topCenter + Offset(0f, 8f))
+            repeat(2) { moveBy(Offset(0f, SHORT_DRAG / 2)) }
+        }
+        screensClosed.complete(Unit)
+        mainClock.advanceTimeBy(TOO_LONG_MILLIS)
+        sheet().performTouchInput {
+            advanceEventTime(500)
+            up()
+        }
+        finishClosing()
+        assertTrue(REMOVAL !in service.calls)
+        assertEquals(0, dismissals)
+
+        onNodeWithText("Remove from this device").performScrollTo().performClick()
+        finishClosing()
+        assertEquals(REMOVAL, service.calls.last())
     }
 
     @Test

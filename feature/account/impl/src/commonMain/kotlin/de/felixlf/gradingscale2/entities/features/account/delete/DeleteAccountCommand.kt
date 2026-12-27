@@ -28,6 +28,9 @@ internal sealed interface DeleteAccountCommand {
     data object CancelBrowser : DuringCall
     data object ScreensLeft : DuringCall
 
+    /** Instead of [ScreensLeft], when nobody can tell whether the window is being closed: remove nothing, ask again. */
+    data object MayBeClosing : DuringCall
+
     /** The window was closed. The deletion goes on, but nothing is removed from this device any more. */
     data object Dismissed : DuringCall
 }

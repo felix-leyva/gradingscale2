@@ -38,7 +38,7 @@ internal class DeleteAccountUIModelImpl(
     override val events: Channel<DeleteAccountUIEvent> = Channel(Channel.BUFFERED)
     private val state = MutableStateFlow(DeleteAccountUIState())
     override val uiState: StateFlow<DeleteAccountUIState> = state.asStateFlow()
-    private val screensLeft = Channel<Unit>(Channel.CONFLATED)
+    private val leaving = Channel<DeleteAccountCommand.DuringCall>(Channel.CONFLATED)
     private var isDismissed = false
 
     init {
@@ -57,7 +57,7 @@ internal class DeleteAccountUIModelImpl(
         when (command) {
             DeleteAccountCommand.OpenBrowserAgain -> accountService.openBrowserAgain()
             DeleteAccountCommand.CancelBrowser -> accountService.cancelBrowserSignIn()
-            DeleteAccountCommand.ScreensLeft -> screensLeft.trySend(Unit)
+            DeleteAccountCommand.ScreensLeft, DeleteAccountCommand.MayBeClosing -> leaving.trySend(command)
             DeleteAccountCommand.Dismissed -> isDismissed = true
         }
     }
@@ -145,8 +145,8 @@ internal class DeleteAccountUIModelImpl(
     }
 
     private suspend fun finishOnDevice(removes: Boolean, isAccountDeletedNow: Boolean) {
-        // The record stays, and the notice asks again with the counts of then.
-        if (removes && !leaveScreens()) return
+        // The record stays, and the notice, or this window if it is still open, asks again with the counts of then.
+        if (removes && !leaveScreens()) return if (isDismissed) Unit else open()
         val step = when (finishLocalDeletion(removes)) {
             LocalDeletionResult.Done ->
                 DeleteAccountStep.Done(if (removes) LocalDataEnd.Removed else LocalDataEnd.Kept, isAccountDeletedNow)
@@ -156,12 +156,12 @@ internal class DeleteAccountUIModelImpl(
         state.update { it.copy(step = step) }
     }
 
-    /** False if the window was closed, also while the screens were closing: then nothing may be removed. */
+    /** False if the window was closed, or may be closing, also while the screens were closing: then nothing may be removed. */
     private suspend fun leaveScreens(): Boolean {
         if (isDismissed) return false
         events.send(DeleteAccountUIEvent.LeaveScreens)
-        screensLeft.receive()
-        return !isDismissed
+        val answer = leaving.receive()
+        return answer == DeleteAccountCommand.ScreensLeft && !isDismissed
     }
 
     private fun cancel(step: DeleteAccountStep.Finish) = work {

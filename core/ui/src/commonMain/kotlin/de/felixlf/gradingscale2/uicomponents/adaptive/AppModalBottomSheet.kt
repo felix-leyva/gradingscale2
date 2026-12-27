@@ -74,14 +74,18 @@ fun AppModalBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var height by remember { mutableIntStateOf(0) }
-    KeepSheetAtItsHeight(sheetState = sheetState, height = height, openOffset = motion?.openOffset)
+    var isDismissed by remember { mutableStateOf(false) }
+    KeepSheetAtItsHeight(sheetState = sheetState, height = height, openOffset = motion?.openOffset, isDismissed = { isDismissed })
     motion?.Follow(sheetState)
     val keyboardOfWindow = WindowInsets.ime
     // Reported from inside the sheet, because the window behind may know nothing of a keyboard that belongs to the sheet.
     var room by remember { mutableStateOf(KeyboardRoom.Full) }
     val isFull = room == KeyboardRoom.Full
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = {
+            isDismissed = true
+            onDismissRequest()
+        },
         modifier = modifier
             .windowInsetsPadding(sheetInsets(if (isFull) topInset else AppSheetDefaults.MinTopInset))
             .onSizeChanged { height = it.height }
@@ -116,13 +120,17 @@ private fun sheetInsets(topInset: Dp): WindowInsets = WindowInsets.statusBars
  * was, with its lowest button cut off and no scrim. It happens when the content loads late, for example after the system
  * stopped the app. So once the height has settled, an open sheet is sent to its position again; mostly it is there.
  * The [openOffset] of a watched sheet also changes with the window alone; nobody may wait for a sheet left beside its place.
+ *
+ * Material calls a sheet hidden until its opening has ended in the right place, so a sheet left beside it stays "hidden"
+ * although it can be seen. Only [isDismissed] tells it from a sheet that was closed, which must not come back.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun KeepSheetAtItsHeight(sheetState: SheetState, height: Int, openOffset: Int?) {
+private fun KeepSheetAtItsHeight(sheetState: SheetState, height: Int, openOffset: Int?, isDismissed: () -> Boolean) {
     LaunchedEffect(sheetState, height, openOffset) {
         delay(HEIGHT_SETTLED_MILLIS)
         snapshotFlow { sheetState.isAnimationRunning }.first { isRunning -> !isRunning }
-        if (sheetState.currentValue != SheetValue.Hidden) sheetState.show()
+        val wasLeftWhileOpening = !isDismissed() && sheetState.hasExpandedState
+        if (sheetState.currentValue != SheetValue.Hidden || wasLeftWhileOpening) sheetState.show()
     }
 }

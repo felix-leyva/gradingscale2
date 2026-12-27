@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
@@ -129,6 +130,40 @@ class DeleteAccountUIModelTest {
         sut.sendCommand(DeleteAccountCommand.ScreensLeft)
 
         assertFalse(service.calls.any { it.startsWith("local") })
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    /** The account is gone by then, so the question must be the one about the data, and a second tap must work. */
+    @Test
+    fun `AC-4 a window that may be closing removes nothing and asks again`() = runTest {
+        val sut = deletionModel(service, deletion)
+        sut.sendCommand(DeleteAccountCommand.ChooseLocalData(removes = true))
+        sut.delete()
+        deletion.unfinished = UnfinishedDeletion.LocalData("uid-1")
+        service.session.value = AccountSession.SignedOut
+
+        sut.sendCommand(DeleteAccountCommand.MayBeClosing)
+
+        assertFalse(service.calls.any { it.startsWith("local") })
+        assertEquals("count uid-1", service.calls.last())
+        assertEquals(DeleteAccountStep.LocalData, sut.uiState.value.step)
+        assertFalse(sut.uiState.value.isBusy)
+
+        sut.sendCommand(DeleteAccountCommand.RemoveLocalData)
+        sut.sendCommand(DeleteAccountCommand.ScreensLeft)
+        assertEquals("local removes=true", service.calls.last())
+    }
+
+    @Test
+    fun `AC-4 a window that was closed after all asks nothing`() = runTest {
+        val sut = deletionModel(service, deletion)
+        sut.sendCommand(DeleteAccountCommand.ChooseLocalData(removes = true))
+        sut.delete()
+
+        sut.sendCommand(DeleteAccountCommand.Dismissed)
+        sut.sendCommand(DeleteAccountCommand.MayBeClosing)
+
+        assertTrue(service.calls.last().startsWith("delete"))
         assertFalse(sut.uiState.value.isBusy)
     }
 

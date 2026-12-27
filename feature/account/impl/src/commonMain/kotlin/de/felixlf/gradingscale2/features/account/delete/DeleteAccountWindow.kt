@@ -45,8 +45,8 @@ internal fun DeleteAccountWindow(
             DeleteAccountUIEvent.LeaveScreens -> scope.launch {
                 currentLeaveScreens()
                 // A sheet on its way out has not asked to be dismissed yet, and what follows cannot be undone.
-                motion.awaitRest()
-                viewModel.sendCommand(DeleteAccountCommand.ScreensLeft)
+                val isAtRest = motion.awaitRest()
+                viewModel.sendCommand(if (isAtRest) DeleteAccountCommand.ScreensLeft else DeleteAccountCommand.MayBeClosing)
             }
         }
     }
