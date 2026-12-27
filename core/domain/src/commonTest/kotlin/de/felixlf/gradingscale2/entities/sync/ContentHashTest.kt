@@ -58,11 +58,11 @@ class ContentHashTest {
     @Test
     fun has_the_same_value_on_every_platform() {
         assertEquals(
-            """{"id":"g-1","name":"1","percentage":n3fec000000000000,"scaleId":"de-1-6"}""",
+            """{"id":"g-1","name":"1","percentage":n3fec000000000000,"scaleId":"de-1-6","sortKey":n4000000000000000}""",
             ContentHash.canonical(SyncContentCodec.tree(SyncFixtures.grade)),
         )
-        assertEquals("412337f5306d29cf", ContentHash.of(SyncFixtures.grade))
-        assertEquals("17049d68c434d74c", ContentHash.of(SyncItem.Rubric(SyncFixtures.rubric)))
+        assertEquals("9d2d4a52cd126534", ContentHash.of(SyncFixtures.grade))
+        assertEquals("5ef4e3d34793f933", ContentHash.of(SyncFixtures.rubricItem()))
     }
 
     @Test
@@ -82,6 +82,23 @@ class ContentHashTest {
         assertEquals(variants.size, variants.map(ContentHash::of).toSet().size)
     }
 
+    /** A row that only moved in its list, or got a source, has to be sent. */
+    @Test
+    fun changes_with_the_sort_key_and_the_source() {
+        val rubric = SyncFixtures.rubricItem()
+        val scale = SyncFixtures.gradeScale
+        val variants = listOf(
+            rubric,
+            rubric.copy(sortKey = rubric.sortKey + 1),
+            rubric.copy(sourceShareId = null),
+            scale,
+            scale.copy(sortKey = 2),
+            scale.copy(sourceShareId = "share-9"),
+        )
+
+        assertEquals(variants.size, variants.map(ContentHash::of).toSet().size)
+    }
+
     @Test
     fun changes_with_the_parts_of_a_rubric() {
         val rubric = SyncFixtures.rubric
@@ -94,13 +111,13 @@ class ContentHashTest {
             rubric.copy(descriptors = persistentListOf()),
         )
 
-        assertEquals(variants.size, variants.map { ContentHash.of(SyncItem.Rubric(it)) }.toSet().size)
+        assertEquals(variants.size, variants.map { ContentHash.of(SyncFixtures.rubricItem(it)) }.toSet().size)
     }
 
     @Test
     fun is_the_same_for_the_same_rubric_in_any_descriptor_order() {
         val reordered = SyncFixtures.rubric.copy(descriptors = SyncFixtures.rubric.descriptors.reversed().toPersistentList())
 
-        assertEquals(ContentHash.of(SyncItem.Rubric(SyncFixtures.rubric)), ContentHash.of(SyncItem.Rubric(reordered)))
+        assertEquals(ContentHash.of(SyncFixtures.rubricItem()), ContentHash.of(SyncFixtures.rubricItem(reordered)))
     }
 }

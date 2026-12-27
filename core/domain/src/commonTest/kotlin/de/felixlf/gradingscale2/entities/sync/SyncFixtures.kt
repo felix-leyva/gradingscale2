@@ -13,12 +13,24 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** One item per collection, plus the variations that are easy to lose on the way to the server and back. */
 internal object SyncFixtures {
-    val gradeScale = SyncItem.GradeScale(id = "de-1-6", name = "Deutschland 1–6", totalPoints = 100.0)
-    val grade = SyncItem.Grade(id = "g-1", name = "1", percentage = 0.875, scaleId = "de-1-6")
-    val schoolClass = SyncItem.SchoolClass(id = "class-e1", name = "9b", archived = false)
-    val student = SyncItem.Student(id = "e1/s0", name = "Ada Example")
+    val gradeScale = SyncItem.GradeScale(
+        id = "de-1-6",
+        name = "Deutschland 1–6",
+        totalPoints = 100.0,
+        sortKey = 1,
+        sourceShareId = "share-1",
+    )
+    val grade = SyncItem.Grade(id = "g-1", name = "1", percentage = 0.875, scaleId = "de-1-6", sortKey = 2)
+    val schoolClass = SyncItem.SchoolClass(id = "class-e1", name = "9b", archived = false, sortKey = 1_782_400_000_000)
+    val student = SyncItem.Student(id = "e1/s0", name = "Ada Example", sortKey = 1_782_400_000_001)
     val classMember = SyncItem.ClassMember(classId = "class-e1", studentId = "e1/s0", position = 0)
-    val evaluation = SyncItem.Evaluation(id = "e1", rubricId = "r-1", name = "Oral exam, May", classId = "class-e1")
+    val evaluation = SyncItem.Evaluation(
+        id = "e1",
+        rubricId = "r-1",
+        name = "Oral exam, May",
+        classId = "class-e1",
+        sortKey = 1_782_400_000_002,
+    )
     val rosterRow = SyncItem.RosterRow(evaluationId = "e1", studentId = "e1/s0", position = 3, leftClass = true)
     val criterionGrade =
         SyncItem.CriterionGrade(evaluationId = "e1", studentId = "e1/s0", criterionId = "c-range", levelKey = "cl-1", exactPercent = 0.81)
@@ -57,10 +69,13 @@ internal object SyncFixtures {
         deletedScaleLevels = persistentListOf(CustomLevel("grade-1", "1", 0.875), CustomLevel("grade-2", "2", 0.0)),
     )
 
+    fun rubricItem(content: Rubric = rubric, sourceShareId: String? = "share-2") =
+        SyncItem.Rubric(content, sortKey = 1_782_400_000_003, sourceShareId = sourceShareId)
+
     val allItems: List<SyncItem> = listOf(
         gradeScale,
         grade,
-        SyncItem.Rubric(rubric),
+        rubricItem(),
         schoolClass,
         student,
         classMember,
@@ -70,13 +85,15 @@ internal object SyncFixtures {
     )
 
     val variations: List<SyncItem> = listOf(
-        SyncItem.Rubric(rubricOfDeletedScale),
-        SyncItem.Rubric(rubric.copy(id = "", name = "", subject = "", criteria = persistentListOf(), descriptors = persistentListOf())),
+        rubricItem(rubricOfDeletedScale, sourceShareId = null),
+        rubricItem(rubric.copy(id = "", name = "", subject = "", criteria = persistentListOf(), descriptors = persistentListOf())),
         schoolClass.copy(archived = true, name = ""),
         rosterRow.copy(leftClass = false, position = 0),
         criterionGrade.copy(exactPercent = null, levelKey = ""),
         criterionGrade.copy(exactPercent = 0.0),
-        grade.copy(percentage = 0.8099999999999999),
+        grade.copy(percentage = 0.8099999999999999, sortKey = 0),
+        gradeScale.copy(sourceShareId = null),
+        gradeScale.copy(sourceShareId = ""),
         student.copy(id = "", name = "Zoë ~ !"),
     )
 

@@ -25,6 +25,11 @@ class SyncGoldenFilesTest {
         return GoldenRow(entry.key, entry.value.jsonObject)
     }
 
+    /** The server keeps no `null`, so the files hold none. */
+    private fun asStored(fields: JsonObject): JsonObject = JsonObject(
+        fields.filterValues { it !is JsonNull }.mapValues { (_, value) -> if (value is JsonObject) asStored(value) else value },
+    )
+
     @Test
     fun there_is_a_file_per_collection_and_each_reads_and_writes_as_it_is() {
         SyncFixtures.allItems.forEach { item ->
@@ -35,17 +40,17 @@ class SyncGoldenFilesTest {
 
             val written = SyncFixtures.encoded(item)
             assertEquals(rowKey, written.key, name)
-            assertEquals(row - writeFields, written.fields.filterValues { it !is JsonNull }, name)
+            assertEquals(row - writeFields, asStored(written.fields), name)
         }
     }
 
     @Test
     fun a_rubric_of_a_deleted_scale_reads_and_writes_as_it_is() {
-        val item = SyncItem.Rubric(SyncFixtures.rubricOfDeletedScale)
+        val item = SyncFixtures.rubricItem(SyncFixtures.rubricOfDeletedScale, sourceShareId = null)
         val (rowKey, row) = golden("rubrics-one-per-grade")
 
         assertEquals(item.right(), SyncRowDecoder.decode(rowKey, row).getOrNull()?.content)
-        assertEquals(row - writeFields, SyncFixtures.encoded(item).fields.filterValues { it !is JsonNull })
+        assertEquals(row - writeFields, asStored(SyncFixtures.encoded(item).fields))
     }
 
     @Test

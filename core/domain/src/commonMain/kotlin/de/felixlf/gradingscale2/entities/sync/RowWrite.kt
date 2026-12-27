@@ -14,7 +14,7 @@ sealed interface RowWrite {
 
     /**
      * Replaces the whole row with the envelope, so that names and grades leave the server. [keptContent] is for a class
-     * only, which may have to come back (§7.2).
+     * only, which may have to come back (§7.2): the whole `v` that [SyncRowEncoder] writes, or it cannot be read back.
      */
     class Tombstone(
         override val key: String,

@@ -6,6 +6,6 @@
     "updatedAt": 1782500000000,
     "by": "device-1",
     "deletedAt": 1782500100000,
-    "v": { "id": "class-e1", "name": "9b", "archived": false }
+    "v": { "id": "class-e1", "name": "9b", "archived": false, "sortKey": 1782400000000 }
   }
 }

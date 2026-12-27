@@ -7,6 +7,6 @@
     "by": "device-1",
     "p1": "rubrics~r-1",
     "p2": "classes~class-e1",
-    "v": { "id": "e1", "rubricId": "r-1", "name": "Oral exam, May", "classId": "class-e1" }
+    "v": { "id": "e1", "rubricId": "r-1", "name": "Oral exam, May", "classId": "class-e1", "sortKey": 1782400000002 }
   }
 }
