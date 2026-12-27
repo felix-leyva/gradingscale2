@@ -11,6 +11,7 @@ Included build (`pluginManagement { includeBuild }` in `/settings.gradle.kts`) h
 - `kmp-compose-feature-impl` — runtime plus Material 3, Haze, Koin Compose, resources; `jvmTest` gets Compose UI test and `:tools:preview-renderer`. All feature `:impl` and `:core:ui`.
 - `multiplatform-plugin` = `multiplatform-lib` (targets) + `multiplatform-dependencies` (Koin, coroutines, Arrow, test libs). The `:data:*` modules except `wasmjs-storage`.
 - `android-backup-exclusion` (with `VerifyBackupExclusionTask`) — build check that no app data reaches a system backup. `:androidApp`.
+- `android-release-publishing` — release signing from a file outside the repository and Gradle Play Publisher (internal testing track, refuses `gradingscale.accountFeatures`). `:androidApp`, see its `RELEASING.md`.
 - `sonarqube-base` — root `/build.gradle.kts`. `sentry-android` — applied nowhere (commented out in `/androidApp`).
 - Helpers in `src/main/kotlin/extensions`: `configureFirebaseBuildConfig()` (used by `/data/authFirebase`), `sonarQubeBaseConfig()`, `skipSonarqube()` (unused), `gitBranch()`.
 
