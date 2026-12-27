@@ -3,8 +3,8 @@ package de.felixlf.gradingscale2.entities.sharing
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.SyncFixtures
 import kotlinx.collections.immutable.persistentListOf
 

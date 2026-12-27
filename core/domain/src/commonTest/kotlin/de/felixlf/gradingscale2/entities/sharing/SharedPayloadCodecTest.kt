@@ -80,6 +80,9 @@ class SharedPayloadCodecTest {
             rubricPayload.changed("\"weight\":0.4", "\"weight\":0.7"),
             rubricPayload.changed("\"id\":\"c-choice\"", "\"id\":\"c-range\""),
             rubricPayload.changed("\"levelMode\":\"CUSTOM\"", "\"levelMode\":\"FUTURE\""),
+            // Levels of a deleted scale: a share always carries its scale, so it has none.
+            SharedPayloadCodec.encode(SharingFixtures.onePerGradeContent)
+                .changed("\"levels\":[]", "\"levels\":[{\"id\":\"z\",\"name\":\"q\",\"startPercent\":-5e300}]"),
         ).forEach { assertNull(readRubric(it), it) }
     }
 

@@ -65,7 +65,11 @@ class SharedContractSession(val server: SharedTestServer) {
             id: ShareId = ShareId.random(),
             content: SharedContent = SharedContent.RubricWithScale(rubric, scale),
             country: String = "DE",
-        ) = NewShare(id, ShareMeta(country = country, name = "Oral exam", city = "München"), content)
+        ) = NewShare(
+            id,
+            ShareMeta(country = country, name = "Oral exam", language = "de", city = "München", subject = "English", sharedBy = "Ms K"),
+            content,
+        )
     }
 }
 

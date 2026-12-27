@@ -24,6 +24,7 @@ internal object SharedContentValidator {
         !rubric.isDraft &&
             rubric.criteria.isNotEmpty() &&
             rubric.gradeScaleId == scale.id &&
+            rubric.deletedScaleLevels.isEmpty() &&
             RubricStructureValidator.isValid(rubric) &&
             hasValidLevels(rubric, scale) &&
             RubricScaleRule.belongsTo(rubric, scale)

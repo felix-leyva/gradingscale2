@@ -72,7 +72,12 @@ class SharedRequestsTest {
     @Test
     fun removing_names_every_place_of_a_share() {
         val all = setOf(
-            "items/$id", "index/gradeScales/$id", "index/rubrics/$id", "pending/$id", "owners/$id", "byOwner/u1/$id",
+            "items/$id",
+            "index/gradeScales/$id",
+            "index/rubrics/$id",
+            "pending/$id",
+            "owners/$id",
+            "byOwner/u1/$id",
         )
 
         assertEquals(JsonObject(all.associateWith { JsonNull }), SharedRequests.removal("u1", SharingFixtures.id))

@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import arrow.core.raise.ensureNotNull
 import de.felixlf.gradingscale2.entities.sharing.NewShare
 import de.felixlf.gradingscale2.entities.sharing.PublishedShare
 import de.felixlf.gradingscale2.entities.sharing.ShareId
@@ -34,9 +35,13 @@ internal class SharedPublishing(
         if (answer != null && answer.isSuccess) {
             committed(identity, prepared.id, identity.waitsForReview)
         } else {
-            readBack(identity, prepared.id, refused = answer != null && !answer.isTransient)
+            readBack(identity, prepared.id, refusal(identity, answer))
         }
     }
+
+    /** Taken when the answer arrives: reading back takes time, in which the limit may run out. Null if not refused. */
+    private fun refusal(identity: SharingIdentity, answer: SharedResponse?): Refusal? =
+        answer?.takeUnless { it.isTransient }?.let { Refusal(recent.wasJustNow(identity.uid), it.serverTime) }
 
     /** A missing switch means "on". */
     private fun isOpenTo(switches: JsonObject, identity: SharingIdentity): Boolean =
@@ -49,11 +54,11 @@ internal class SharedPublishing(
         return PublishedShare(id, waitsForReview)
     }
 
-    private suspend fun Raise<SharingError>.readBack(identity: SharingIdentity, id: ShareId, refused: Boolean): PublishedShare {
+    private suspend fun Raise<SharingError>.readBack(identity: SharingIdentity, id: ShareId, refusal: Refusal?): PublishedShare {
         val listed = storedListing(identity, id)
         if (listed != null) return committed(identity, id, waitsForReview = !listed)
-        ensure(refused) { SharingError.Unreachable }
-        raise(if (isTooSoon(identity)) SharingError.TooSoon else SharingError.Rejected)
+        ensureNotNull(refusal) { SharingError.Unreachable }
+        raise(if (isTooSoon(identity, refusal)) SharingError.TooSoon else SharingError.Rejected)
     }
 
     /** Whether the own item with [id] is listed; null if there is none. */
@@ -68,11 +73,13 @@ internal class SharedPublishing(
         return (listed.json() as? JsonPrimitive)?.booleanOrNull
     }
 
-    private suspend fun Raise<SharingError>.isTooSoon(identity: SharingIdentity): Boolean {
-        if (recent.wasJustNow(identity.uid)) return true
+    private suspend fun Raise<SharingError>.isTooSoon(identity: SharingIdentity, refusal: Refusal): Boolean {
+        if (refusal.followedOwnPublish) return true
         val ownList = connection.get(identity, urls.ownList(identity.uid))
         ensure(ownList != null && ownList.isSuccess) { SharingError.Unreachable }
         val newest = ownList.json()?.let(SharedAnswers::newestCreatedAt) ?: return false
-        return recent.isWithinLimit(newest, ownList.serverTime)
+        return recent.isWithinLimit(newest, refusal.serverTime)
     }
+
+    private class Refusal(val followedOwnPublish: Boolean, val serverTime: Long?)
 }
