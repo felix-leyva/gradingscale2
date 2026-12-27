@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.features.calculator.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +19,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stepper buttons (-1.0, -0.5, +0.5, +1.0) allowing rapid score adjustments during grading.
+ * They wrap to new lines, because a `Row` squeezes the last chip when the card is narrow.
  */
 @Composable
 internal fun QuickAdjustSteppers(
@@ -30,10 +31,10 @@ internal fun QuickAdjustSteppers(
     onIncrementOne: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    FlowRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(Res.string.calculator_quick_adjust),
@@ -41,7 +42,7 @@ internal fun QuickAdjustSteppers(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AssistChip(
                 onClick = onDecrementOne,
                 label = { Text("-1.0") },
@@ -78,3 +79,7 @@ private fun QuickAdjustSteppersPreview() = AppTheme {
         onIncrementOne = {},
     )
 }
+
+@Preview(widthDp = 300)
+@Composable
+private fun QuickAdjustSteppersNarrowPreview() = QuickAdjustSteppersPreview()

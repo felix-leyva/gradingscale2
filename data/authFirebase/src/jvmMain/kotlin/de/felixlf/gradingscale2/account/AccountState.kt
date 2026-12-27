@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.account
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.either
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
@@ -25,7 +26,7 @@ internal class AccountState(
     private val vault: AccountVault,
     private val io: CoroutineDispatcher,
 ) {
-    /** [generation] counts sign-outs, so the answer to a call which started before one is dropped. */
+    /** [generation] counts sign-outs and deletions, so the answer to a call which started before one is dropped. */
     class Snapshot(val generation: Int, val account: StoredAccount?, val idToken: CachedToken?)
 
     class CachedToken(val idToken: AccountIdToken, val expiresAt: Instant)
@@ -93,6 +94,17 @@ internal class AccountState(
             snapshot = Snapshot(snapshot.generation + 1, account = null, idToken = null)
             published.value = AccountSession.SignedOut
         }
+    }
+
+    /**
+     * The account of [since] is deleted. A file which cannot be erased does not make that an error: the server rejects
+     * its refresh token at the next start. Counts as a sign-out, or a browser sign-in which began before would still sign in.
+     */
+    suspend fun forget(since: Snapshot): Either<AccountError, Unit> = changeUnlessSignedOut(since) {
+        vault.erase()
+        snapshot = Snapshot(since.generation + 1, account = null, idToken = null)
+        published.value = AccountSession.SignedOut
+        Unit.right()
     }
 
     private fun sessionOf(account: StoredAccount?): AccountSession = when {

@@ -28,6 +28,9 @@ internal fun googleJsProvider(): JsAny = js(
     }""",
 )
 
+internal fun passwordJsCredential(email: String, password: String): JsAny =
+    js("firebase.auth.EmailAuthProvider.credential(email, password)")
+
 /** Turns a rejection into a value, so nothing depends on how Wasm wraps a rejected promise. */
 internal fun settle(promise: Promise<JsAny?>): Promise<JsOutcome> = js(
     """promise.then(v => ({ value: v }), e => ({
