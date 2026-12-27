@@ -27,8 +27,11 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-15.11.0
-      - name: Rules tests against the database emulator
+      - name: Install the review script
+        working-directory: firebase/review
+        run: npm ci
+      - name: Rules and review script tests against the database emulator
         working-directory: firebase
         run: >-
           npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale
-          "bash test/run.sh"
+          "bash test/run.sh && bash test/run.sh review/test"

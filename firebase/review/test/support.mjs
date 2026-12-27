@@ -1,0 +1,60 @@
+// Shares are made the way the app makes them; the script's functions work on them through the Admin SDK.
+import { randomBytes } from 'node:crypto';
+import { after, before, beforeEach } from 'node:test';
+import { emulatorClient, loadRules } from '../../test/support/emulator.mjs';
+import { published, removal, SHARED } from '../../test/support/sharing.mjs';
+import { connect, targetFrom } from '../database.mjs';
+import { commands, confirmation } from '../review.mjs';
+
+export { SHARED };
+
+export const emulator = process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+if (!emulator) throw new Error('These tests write to the database: run them under the emulator only.');
+
+/** A namespace per test file, the committed rules in it, an empty tree before each test. */
+export function reviewGroup(group) {
+  const namespace = `demo-gradingscale-review-${group}`;
+  const env = { FIREBASE_DATABASE_EMULATOR_HOST: emulator, REVIEW_DATABASE_URL: `http://${emulator}?ns=${namespace}` };
+  const context = { namespace, env, client: emulatorClient(namespace, randomBytes(4).toString('hex')) };
+  let connection;
+
+  before(async () => {
+    await loadRules(namespace);
+    connection = connect(targetFrom(env), null);
+    context.db = connection.db;
+  });
+  beforeEach(async () => {
+    await context.client.seed('/shared', null);
+    await context.client.seed('/config', { sharing: { enabled: true, anonymousEnabled: true } });
+  });
+  after(() => connection.close());
+
+  context.peek = (path) => context.client.peek(`${SHARED}/${path}`);
+  context.seed = (path, value) => context.client.seed(`${SHARED}/${path}`, value);
+  context.everything = () => context.client.peek(SHARED);
+  context.waiting = (role, options = {}) => published(context.client, role, { anonymous: true, ...options });
+  context.listed = (role, options = {}) => published(context.client, role, options);
+  context.createdAt = (id) => context.peek(`items/${id}/createdAt`);
+  context.patch = (role, body) => context.client.send('PATCH', SHARED, { token: context.client.token(role), body });
+  context.stopSharing = (role, id) => context.patch(role, removal(context.client.uid(role), id));
+  context.setOwner = async (role, id, owner) => {
+    const response = await context.patch(role, { [`owners/${id}`]: owner });
+    if (response.status !== 200) throw new Error(`Changing the owner failed: ${response.status}`);
+  };
+  return context;
+}
+
+/** A run of one command with prepared answers; `asked` and `said` are what a person would have seen. */
+export async function run(context, command, answers = [], id = undefined) {
+  const said = [];
+  const asked = [];
+  // An answer may be a function: what happens while the person thinks, and then their answer.
+  const ask = async (prompt) => {
+    asked.push(prompt);
+    const answer = answers.shift();
+    return (typeof answer === 'function' ? await answer() : answer) ?? null;
+  };
+  const say = (text) => said.push(text);
+  await commands[command]({ db: context.db, ask, say, confirm: confirmation(context.namespace, ask) }, id);
+  return { asked, said: said.join('\n'), unused: answers };
+}
