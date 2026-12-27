@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.sharedprefs
 
 import arrow.core.None
-import de.felixlf.gradingscale2.entities.daos.isDeletionPending
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
@@ -12,7 +11,6 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -41,13 +39,11 @@ class AccountDeletionDaoImplTest {
 
             val sut = AccountDeletionDaoImpl(reopened(directory))
             assertEquals(pending, sut.getPendingDeletion().first())
-            assertTrue(sut.isDeletionPending().first(), stage.name)
         }
         assertTrue(AccountDeletionDaoImpl(reopened(directory)).setPendingDeletion(null).isSome())
 
         val sut = AccountDeletionDaoImpl(reopened(directory))
         assertNull(sut.getPendingDeletion().first())
-        assertFalse(sut.isDeletionPending().first())
         assertEquals(account, SignedInAccountDaoImpl(reopened(directory)).getSignedInAccount().first())
         assertEquals("s", PreferencesDaoImpl(reopened(directory)).getLastSelectedGradeScaleId().first())
     }

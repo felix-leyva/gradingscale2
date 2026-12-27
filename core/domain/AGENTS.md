@@ -18,7 +18,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `sharing`, import (#129): `SharedCopyPlanner` turns a `SharedItem` into a `SharedCopy` (written through `daos.SharedCopyDao`), `SharedScaleMatch` says which own scale a shared one is (`reusableScale` for a rubric's import, `identicalScale` for "you already have this"), `ImportedItem` / `ShareOrigin` say where a copy came from.
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...). For deleting the account (#123): `AccountDeletionDao`, the stored record, and `LocalDataDao`, which counts, leaves or removes what is on this device.
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`; `ProviderSignInError`, how a Google sign-in can end (apart from `AccountError`, which sync and sharing match exhaustively). For deleting the account (#123): `SignInProof`, `ConfirmSignInError`, and `DeleteAccountError`, whose cases say whether the account may be gone; `PendingAccountDeletion` with its `AccountDeletionStage` (what this device still has to do; the names are stored, never rename one), `LocalDataOverview` and `LocalDataResult`.
-- `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports. `AccountService.deleteAccount` deletes only the login: the online data has to go first. Only `DeleteAccountUseCase` calls it and `confirmSignIn` (#123); no screen does yet.
+- `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports. `AccountService.deleteAccount` deletes only the login: the online data has to go first. Only `DeleteAccountUseCase` calls it and `confirmSignIn` (#123), called by the delete window of `:feature:account:impl`.
 - `features.export`: `TableClipboardExporter`; for "Export my data" (#134) `DataExportJson` over a `DataSnapshot` of `ExportTable`s (read through `daos.DataExportDao`) and `ExportFile`. There is no port for saving a file yet.
 - `de.felixlf.gradingscale2.utils` (beside `entities/`): `fractionToPercentText`, `gradedPercentText`, `PercentRounding`, shared by the screens and the CSV export.
 - `util`: `DispatcherProvider`, `GradeScaleGenerator`, `stringWithDecimals`, `toLocaleDoubleOrNull`, `MockGradeScalesGenerator` (previews/tests).
@@ -77,7 +77,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 
 ## Deleting the account (#123)
 - Nothing counts as "the account is deleted" without proof: `deleteAccount` was Right, or the teacher said so. A missing user never proves it, because a revoked login looks the same.
-- `AccountDeletionDao.isDeletionPending()`: while true nothing may sync, whatever the uid and stage of the record. An emptied account looks like one whose data was all deleted. The sync worker does not ask it yet; it has to before sync is turned on.
+- `AccountDeletionDao.isDeletionPending(localData)`: while true nothing may sync, whatever the uid and stage of the open deletion. An emptied account looks like one whose data was all deleted. The sync worker does not ask it yet; it has to before sync is turned on.
+- A record at `Local` whose removal was committed only repeats the clear-up (old copies). It must look like no record everywhere: use `getOpenDeletion(localData)`, `isDeletionPending` or `isOnlyClearUpLeft` (`OpenDeletion.kt`, the one place of that rule), never `getPendingDeletion` alone. The record does not change at the commit; `LocalDataDao.observeRemoval` tells it.
 - `LocalDataDao.removeAll` cannot be undone: only a tap of the teacher, with counts read just before, may lead to it. Its KDoc says what the mark of a removal is for.
 
 ## Shares

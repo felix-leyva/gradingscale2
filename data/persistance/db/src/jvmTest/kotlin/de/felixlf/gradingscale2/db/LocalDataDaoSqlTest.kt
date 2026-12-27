@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.daos.wasRemoved
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -208,6 +209,24 @@ class LocalDataDaoSqlTest {
 
         assertEquals(before, driver.dump())
         assertNotEquals("0", driver.value("SELECT sort_key FROM school_class"))
+    }
+
+    /** The stored deletion does not change with the commit, so its observers depend on this. */
+    @Test
+    fun the_mark_is_told_when_it_comes_and_goes() = syncedTest { dao ->
+        dao.observeRemoval("uid-a").test {
+            assertEquals(Some(false), awaitItem())
+            driver.failOn = "DELETE FROM student"
+            assertEquals(None, dao.removeAll("uid-a"))
+            driver.failOn = null
+            expectNoEvents()
+
+            dao.removeAll("uid-a").assertWritten()
+            assertEquals(Some(true), awaitItem())
+
+            dao.forgetRemoval().assertWritten()
+            assertEquals(Some(false), awaitItem())
+        }
     }
 
     /** The mark of the first deletion would make the second one keep everything and say that it was removed. */

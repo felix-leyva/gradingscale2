@@ -4,6 +4,7 @@ import arrow.core.Option
 import arrow.core.Some
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.wasRemoved
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository

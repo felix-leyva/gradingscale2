@@ -3,6 +3,8 @@ package de.felixlf.gradingscale2.entities.daos
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /**
  * What a deleted account leaves behind in the database of this device. None is a failure with nothing written. The owner of
@@ -22,8 +24,12 @@ interface LocalDataDao {
      */
     suspend fun removeAll(uid: String): Option<LocalDataResult>
 
-    /** True if [removeAll] was committed for [uid]: then nothing may be asked any more, also if [endRemoval] keeps failing. */
-    suspend fun wasRemoved(uid: String): Option<Boolean>
+    /**
+     * True while the mark of a committed [removeAll] for [uid] is there: then nothing may be asked any more, also if
+     * [endRemoval] keeps failing. Emits the present state at once and again when [removeAll] or [forgetRemoval] changes it,
+     * because the stored deletion stays the same at that moment.
+     */
+    fun observeRemoval(uid: String): Flow<Option<Boolean>>
 
     /**
      * What follows the commit of [removeAll]: removes the copies that earlier versions of the app left outside the database.
@@ -34,3 +40,6 @@ interface LocalDataDao {
     /** Before a new deletion: the mark of an earlier one would make [removeAll] skip its work. */
     suspend fun forgetRemoval(): Option<Unit>
 }
+
+/** [LocalDataDao.observeRemoval] as it is now. */
+suspend fun LocalDataDao.wasRemoved(uid: String): Option<Boolean> = observeRemoval(uid).first()

@@ -5,6 +5,8 @@ import arrow.core.None
 import arrow.core.Some
 import arrow.core.left
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.daos.getOpenDeletion
+import de.felixlf.gradingscale2.entities.daos.isDeletionPending
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Local
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
@@ -14,6 +16,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.TEACHER
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -142,6 +145,24 @@ class LocalDeletionTest {
         assertFalse(device.localData.hasOldCopies)
         assertEquals(1, device.localData.classes)
         assertNull(device.record)
+    }
+
+    /** The record stays the same at the commit, so watching it alone would leave the notice and the pause of sync standing. */
+    @Test
+    fun `with the removal the deletion is over for whoever watches, also while old copies stay`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        val left = device.record
+
+        device.recordDao.getOpenDeletion(device.localData).test {
+            assertEquals(left, awaitItem())
+            device.start().finish(true)
+            assertNull(awaitItem())
+            restart()
+            expectNoEvents()
+        }
+
+        assertEquals(left, device.record)
+        assertFalse(device.recordDao.isDeletionPending(device.localData).first())
     }
 
     @Test

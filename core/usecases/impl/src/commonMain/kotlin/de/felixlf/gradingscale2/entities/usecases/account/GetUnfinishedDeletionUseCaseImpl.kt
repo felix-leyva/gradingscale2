@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.usecases.account
 
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.isOnlyClearUpLeft
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
