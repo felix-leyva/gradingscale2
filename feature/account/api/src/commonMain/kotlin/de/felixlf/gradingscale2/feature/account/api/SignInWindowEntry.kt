@@ -1,0 +1,12 @@
+package de.felixlf.gradingscale2.feature.account.api
+
+import androidx.compose.runtime.Composable
+
+/**
+ * Sheet or dialog to sign in. Keep it composed until [invoke]'s onDismiss: a window closed during a call hides at once
+ * but lets the call finish first, because cancelling it could leave an account without its session or confirmation mail.
+ */
+fun interface SignInWindowEntry {
+    @Composable
+    operator fun invoke(onDismiss: () -> Unit)
+}
