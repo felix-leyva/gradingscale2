@@ -19,7 +19,10 @@ internal class SyncRoundImpl(
 ) : SyncRound {
     override suspend fun run(): RoundResult = fetch().fold(ifLeft = { resultOf(it) }, ifRight = { sendAfter(it) })
 
-    /** The devices come last, so that no change waits for them, and only after a round in which all went well. */
+    /**
+     * The devices come last, so that no change of this round waits for them, and only after a round in which all went well. A
+     * change made while the entry is in flight waits for that one request (15 s limit).
+     */
     private suspend fun sendAfter(meta: ServerMeta): RoundResult {
         val end = push.push()
         if (end == PushResult.Done) devices.keep(meta.devices)

@@ -16,7 +16,7 @@ CREATE UNIQUE INDEX idx_sync_notice_subject ON sync_notice(kind, subject);
 CREATE TABLE sync_device (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT,
-    kind TEXT, -- DeviceKind.wireName, or one that only a newer app knows
+    kind TEXT, -- DeviceKind.wireName; NULL if there is none or only a newer app knows it
     last_seen INTEGER NOT NULL -- server time in ms
 );
 

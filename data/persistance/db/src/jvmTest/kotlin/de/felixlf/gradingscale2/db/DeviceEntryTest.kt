@@ -217,10 +217,16 @@ class DeviceEntryTest {
                     awaitCancellation()
                 }
             }
-            val round = async { process.run() }
+            var roundWentOn = false
+            val round = async {
+                process.run()
+                // A cancelled `await` throws anyway: only this shows a round that swallowed the cancellation
+                roundWentOn = true
+            }
             stop = { round.cancel() }
             assertFailsWith<CancellationException> { round.await() }
             assertEquals(DEVICE, requests.last())
+            assertFalse(roundWentOn, "the cancellation was swallowed")
         }
     }
 
@@ -243,6 +249,14 @@ class DeviceEntryTest {
         process.before = { if (it == PULL) network.setOnline(false) }
         assertEquals(RoundResult.Unreachable, process.run())
         assertFalse(DEVICE in requests, "offline")
+        network.setOnline(true)
+
+        // Only here does the round get past its pull, so that the push decides
+        saveStudent("ben", "Ben")
+        process.before = { if (it == PUSH) network.setOnline(false) }
+        assertEquals(RoundResult.Unreachable, process.run())
+        assertTrue(PUSH in requests)
+        assertFalse(DEVICE in requests, "offline at the push")
         network.setOnline(true)
 
         process.before = {}
