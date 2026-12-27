@@ -15,6 +15,8 @@ import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
+import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
@@ -33,8 +35,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 /**
  * A [SyncWorld] whose app is open: the real service over the real feed, so that nobody calls a round. Each request takes
@@ -84,6 +88,12 @@ internal class SelfSyncingDevice(
             dispatchers,
         )
     }
+
+    /** Runs with virtual time, from any day. */
+    private val wallClock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(1_800_000_000_000 + scope.currentTime)
+    }
+
     private var process: CoroutineScope? = null
     private var status: (() -> SyncStatus)? = null
     private var batchCount = 0
@@ -121,10 +131,12 @@ internal class SelfSyncingDevice(
         connection = ConnectionReturns { world.network.isOnline.drop(1).filter { it && noticesConnection }.map { } },
         visibility = visibility,
         backgroundTime = BackgroundTime { it() },
+        ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
         appVersion = "7",
         onParked = { _, _ -> },
         newId = { "${world.deviceId}-${++batchCount}" },
         timeSource = scope.testScheduler.timeSource,
+        clock = wallClock,
     )
 
     companion object {

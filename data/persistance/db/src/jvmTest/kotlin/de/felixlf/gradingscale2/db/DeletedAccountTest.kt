@@ -35,7 +35,7 @@ class DeletedAccountTest {
     private val roundDeleted = RoundResult.Paused(SyncPause.ACCOUNT_DELETED)
 
     private fun SyncWorld.round(transport: SyncTransport = this.transport): SyncRound =
-        syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }) {
+        syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }, ownDeviceEntry()) {
             "$deviceId-${++batchCount}"
         }
 

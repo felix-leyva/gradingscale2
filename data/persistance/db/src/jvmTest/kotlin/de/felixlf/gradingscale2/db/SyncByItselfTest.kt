@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.db.PushSupport.serverRevs
 import de.felixlf.gradingscale2.db.PushSupport.serverRow
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.db.PushSupport.worker
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.DEVICE
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
@@ -30,6 +31,7 @@ import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -50,6 +52,9 @@ import kotlin.time.Duration.Companion.seconds
 
 private val SYNCED = SyncStatus(SyncPhase.Synced, waitingChanges = 0)
 private const val REQUESTS_OF_AN_IDLE_ROUND = 4
+
+/** Of an app that stays open. */
+private val BETWEEN_DEVICE_ENTRIES = 1.hours
 
 /**
  * The "Done when" lines of #115: two devices of one teacher whose apps are only open. Nobody calls the engine; the tests edit,
@@ -87,15 +92,19 @@ class SyncByItselfTest {
             assertEquals(0, it.world.daos.foreignKeyViolations(), message)
         }
 
-        /** Nothing but the fallback for [duration], which is what is left when no device finds anything to do. */
+        /** Nothing but the fallback for [duration] and once an hour the entry of the device: what is left when nobody has anything to do. */
         fun assertRests(duration: Duration = 1.hours) {
             val before = both.map { it.world.network.requestCount }
             both.forEach { it.requests.clear() }
             pass(duration)
             both.forEachIndexed { index, device ->
                 val rounds = (duration / 10.minutes).toInt()
+                val entries = device.requests.count { it.name == DEVICE }
                 val asked = device.world.network.requestCount - before[index]
-                assertTrue(asked in (rounds - 1) * REQUESTS_OF_AN_IDLE_ROUND..rounds * REQUESTS_OF_AN_IDLE_ROUND, "$asked requests")
+                val hours = (duration / BETWEEN_DEVICE_ENTRIES).toInt()
+                assertTrue(entries in hours - 1..hours, "$entries entries")
+                val idleRounds = (rounds - 1) * REQUESTS_OF_AN_IDLE_ROUND..rounds * REQUESTS_OF_AN_IDLE_ROUND
+                assertTrue(asked - entries in idleRounds, "$asked requests, $entries of them entries")
                 assertEquals(asked, device.requests.size, "The stream stays open")
                 assertEquals(0, device.requests.count { it.name == PUSH })
             }
@@ -447,7 +456,7 @@ class SyncByItselfTest {
         pass(1.hours)
 
         assertTrue(phone.pulls.groupBy { it.inWholeMinutes }.size in 11..13, "${phone.pulls}")
-        assertEquals(6 * REQUESTS_OF_AN_IDLE_ROUND, laptop.requests.size)
+        assertEquals(6 * REQUESTS_OF_AN_IDLE_ROUND, laptop.requests.count { it.name != DEVICE })
         assertEquals(SyncStatus(SyncPhase.Syncing, waitingChanges = 3), phone.syncStatus)
 
         phone.world.refuseNothing()
@@ -525,6 +534,36 @@ class SyncByItselfTest {
             assertEquals(2 * REQUESTS_OF_AN_IDLE_ROUND, device.requests.size)
             assertEquals(2, device.requests.count { it.name == PULL })
         }
+    }
+
+    /** The entry wakes nobody, so the other device learns the name with the next round that it makes anyway. */
+    @Test
+    fun the_devices_know_each_other_by_name() = twoDevices {
+        pass(11.minutes)
+        both.zip(both.reversed()).forEach { (device, other) ->
+            val shown = device.world.accountDevices.observe().first()
+            assertEquals(listOf(device, other).map { "Model of ${it.world.deviceId}" }, shown.map { it.name })
+        }
+        assertAllArrived()
+    }
+
+    /** A worker that starts again, as after a deletion that was cancelled, is no new process. */
+    @Test
+    fun an_entry_goes_out_once_an_hour_and_with_a_new_process() = twoDevices {
+        assertEquals(0, phone.requests.count { it.name == DEVICE }, "the first round has sent it")
+        phone.pendingDeletion.value = PendingAccountDeletion("another account", removesLocalData = false, AccountDeletionStage.Online)
+        pass(1.seconds)
+        phone.pendingDeletion.value = null
+        pass(5.seconds)
+        assertEquals(1, phone.pulls.size, "it syncs again")
+        pass(30.minutes)
+        assertEquals(0, phone.requests.count { it.name == DEVICE })
+        pass(40.minutes)
+        assertEquals(1, phone.requests.count { it.name == DEVICE })
+        phone.killApp()
+        phone.openApp()
+        pass(1.minutes)
+        assertEquals(2, phone.requests.count { it.name == DEVICE })
     }
 
     /** Both changed another part. The merge marks the rubric during a pull, which must cost one round and not one after the other. */

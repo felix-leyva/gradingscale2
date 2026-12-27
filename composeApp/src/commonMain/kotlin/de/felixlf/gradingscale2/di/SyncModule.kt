@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
+import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -49,6 +51,7 @@ private fun provideSyncParts(
     connection: ConnectionReturns,
     visibility: AppVisibility,
     backgroundTime: BackgroundTime,
+    ownDevice: OwnDevice,
 ): SyncParts = SyncParts(
     store = store,
     feed = feed,
@@ -59,10 +62,12 @@ private fun provideSyncParts(
     connection = connection,
     visibility = visibility,
     backgroundTime = backgroundTime,
+    ownDevice = ownDevice,
     appVersion = BuildConfigs.VERSION_CODE,
     onParked = { collection, reason -> Napier.w { "A synced row was not taken over: $collection, $reason" } },
     newId = { Uuid.random().toString() },
     timeSource = TimeSource.Monotonic,
+    clock = Clock.System,
 )
 
 /** Never cancelled: sync ends with the process, not with a screen. */

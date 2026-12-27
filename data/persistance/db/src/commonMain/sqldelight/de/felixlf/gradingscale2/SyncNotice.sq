@@ -16,7 +16,7 @@ CREATE UNIQUE INDEX idx_sync_notice_subject ON sync_notice(kind, subject);
 CREATE TABLE sync_device (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT,
-    kind TEXT, -- DeviceKind.wireName, or one that only a newer app knows
+    kind TEXT, -- DeviceKind.wireName; NULL if there is none or only a newer app knows it
     last_seen INTEGER NOT NULL -- server time in ms
 );
 
@@ -62,6 +62,23 @@ GROUP BY lost.last_error, lost.collection;
 
 selectRefused:
 SELECT collection, k1, k2, k3, last_error FROM syncable WHERE status = 'FAILED' ORDER BY id DESC;
+
+-- This device first, then the last seen
+selectDevices:
+SELECT
+    sync_device.id,
+    sync_device.name,
+    sync_device.kind,
+    sync_device.last_seen,
+    EXISTS (SELECT 1 FROM sync_state WHERE sync_state.device_id = sync_device.id) AS is_own
+FROM sync_device
+ORDER BY is_own DESC, sync_device.last_seen DESC, sync_device.id;
+
+deleteDevices:
+DELETE FROM sync_device;
+
+insertDevice:
+INSERT INTO sync_device (id, name, kind, last_seen) VALUES (?, ?, ?, ?);
 
 selectNoticeById:
 SELECT kind, subject FROM sync_notice WHERE id = ?;

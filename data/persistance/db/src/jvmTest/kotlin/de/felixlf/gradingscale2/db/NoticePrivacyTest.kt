@@ -50,6 +50,7 @@ class NoticePrivacyTest {
             accounts = accounts,
             appVersion = "7",
             onParked = { collection, reason -> outgoing += "$collection $reason" },
+            ownEntry = ownDeviceEntry(),
             newId = { "$deviceId-${++batchCount}" },
         )
         assertEquals(RoundResult.Done, round.run(), deviceId)

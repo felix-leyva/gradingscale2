@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
@@ -82,8 +83,8 @@ class ReleaseSwitchTest {
     }
 
     /**
-     * The server of the tripwires has an address, so the switch alone keeps sync off, also in a build without one. Only here
-     * nothing overrides the switch: this is what a release does.
+     * The server of the tripwires has an address, so the switch alone keeps sync off, also in a build without one. Nor does it
+     * read what this device is called (`OwnDevice`). Only here nothing overrides the switch: this is what a release does.
      */
     @Test
     fun aDefaultBuildGetsNoSyncEngine() = runComposeUiTest {
@@ -117,6 +118,7 @@ class ReleaseSwitchTest {
             ConnectionReturns::class,
             AppVisibility::class,
             BackgroundTime::class,
+            OwnDevice::class,
         )
         assertEquals<Set<KClass<*>>>(parts, tripwires.touched)
     }

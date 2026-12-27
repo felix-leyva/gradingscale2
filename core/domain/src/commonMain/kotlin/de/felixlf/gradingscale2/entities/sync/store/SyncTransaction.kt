@@ -12,6 +12,7 @@ interface SyncTransaction {
     val parkedRows: ParkedRows
     val setAsideGrades: SetAsideGrades
     val notices: NoticeBook
+    val devices: KnownDevices
     val relations: StoredRelations
     val state: SyncStateRecord
 
