@@ -112,7 +112,8 @@ internal class SyncServiceImpl(
     }
 
     /** Nothing runs before the record was read, because [combine] waits for each of its flows. */
-    private fun isDeletionPending(): Flow<Boolean> = parts.deletions.isDeletionPending().withoutStrayCancellation()
+    private fun isDeletionPending(): Flow<Boolean> =
+        parts.deletions.isDeletionPending(parts.localData).withoutStrayCancellation()
 
     private fun owner(): Flow<SyncOwner> = parts.feed.owner().withoutStrayCancellation()
 

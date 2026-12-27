@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.account.AccountSlots
 import de.felixlf.gradingscale2.account.accountTripwires
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
@@ -110,6 +111,7 @@ class ReleaseSwitchTest {
         val parts = setOf(
             AccountService::class,
             AccountDeletionDao::class,
+            LocalDataDao::class,
             SyncStore::class,
             SyncFeed::class,
             SyncServer::class,

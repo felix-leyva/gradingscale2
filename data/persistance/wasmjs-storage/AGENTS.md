@@ -7,7 +7,7 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 - `PersistentStoreFactory.create(default, serializer, storageKey, config)` → `KStore<T>` — the entry point others use.
 - `StorageConfig` (`enableLogging`, `clearOnError`, `json`), `WasmJsStorageCodec<T>`.
 - `KeyValueStorage` (test seam), `expect object WasmJsStorage` (actual in `src/webMain`).
-- `StorageUtils.Keys`: `GRADE_SCALES`, `WEIGHTED_GRADES`, `PREFERENCES`, `RUBRICS`.
+- `StorageUtils.Keys`: `GRADE_SCALES`, `WEIGHTED_GRADES`, `PREFERENCES`, `RUBRICS`. `StorageUtils.replacedKeys`: the keys of the old data and their backups, without the preferences.
 
 ## How it works
 - One JSON string per key; `encode(null)` removes the key.
@@ -18,7 +18,7 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 
 ## Depends on / used by
 - Depends only on KStore, kotlinx-serialization and coroutines (no project modules).
-- Used by the `wasmJsMain` code of `:data:persistance:sharedprefs` (preferences store) and of `:data:persistance:db`, which only calls `WasmJsStorage.getItem` to copy the old web data into SQL. The data keys of that old data must never be written again (`db/AGENTS.md`).
+- Used by the `wasmJsMain` code of `:data:persistance:sharedprefs` (preferences store) and of `:data:persistance:db`, which calls `WasmJsStorage.getItem` to copy the old web data into SQL and `removeItem` on `replacedKeys` when the teacher removes all data from the device (#123). The data keys of that old data must never be written again (`db/AGENTS.md`).
 
 ## Verify
 - `./gradlew :data:persistance:wasmjs-storage:wasmJsNodeTest` (`src/commonTest`, with a fake `KeyValueStorage`).

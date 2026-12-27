@@ -61,6 +61,7 @@ class StrayCancellationTest {
             server = OfflineSyncServer,
             accounts = FakeSessions().apply { signIn("a") },
             deletions = FakeDeletionRecord(),
+            localData = FakeRemovalMark(),
             connection = ConnectionReturns { connection.leakingAs(Part.Connection) },
             visibility = FakeAppVisibility(runsWhileHidden = true),
             backgroundTime = BackgroundTime { it() },

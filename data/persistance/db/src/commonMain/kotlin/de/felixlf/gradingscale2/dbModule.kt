@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.daos.export.DataExportDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
@@ -83,6 +84,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -160,8 +162,8 @@ private fun provideExportQueries(database: Database): ExportQueries = database.e
 private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
 
 /**
- * The SQL DAOs, the only DAO implementations, and the sync store with its feed, its notices and the devices: every platform
- * module includes them and binds a [DriverFactory].
+ * The SQL DAOs, the only DAO implementations, and the sync store with its feed, its notices and the devices: every
+ * platform module includes them and binds a [DriverFactory] and [OldDataCopies].
  */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
@@ -236,6 +238,7 @@ internal val sqlDaoModule = module {
     single { create(::provideLocalDataQueries) }
     single<LocalDataSql>()
     single<LocalDataRemovalMark>()
+    single<OldAppImportMarker>()
     single<LocalDataDaoImpl>() bind LocalDataDao::class
 }
 

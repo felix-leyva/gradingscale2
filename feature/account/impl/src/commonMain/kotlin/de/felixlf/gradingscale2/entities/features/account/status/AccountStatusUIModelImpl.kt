@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.account.status
 
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.getOpenDeletion
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -17,9 +19,10 @@ internal class AccountStatusUIModelImpl(
     override val scope: CoroutineScope,
     accountService: AccountService,
     deletionDao: AccountDeletionDao,
+    localData: LocalDataDao,
 ) : AccountStatusUIModel {
     override val uiState: StateFlow<AccountStatusUIState> =
-        combine(accountService.session, deletionDao.getPendingDeletion().catch { emit(null) }) { session, pending ->
+        combine(accountService.session, deletionDao.getOpenDeletion(localData).catch { emit(null) }) { session, pending ->
             pending?.let { deletionOf(it, session) } ?: statusOf(session)
         }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), statusOf(accountService.session.value))
 

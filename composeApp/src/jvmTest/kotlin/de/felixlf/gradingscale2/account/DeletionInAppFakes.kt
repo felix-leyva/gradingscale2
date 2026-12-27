@@ -5,6 +5,7 @@ import arrow.core.Option
 import arrow.core.Some
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
@@ -60,6 +61,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
     val module = module {
         single<AccountDeletionServer> { server }
         single<AccountDeletionDao> { dao }
+        single<LocalDataDao> { RemovalMarkFake() }
         single { ResumeDeletionUseCase {} }
         single {
             GetUnfinishedDeletionUseCase {

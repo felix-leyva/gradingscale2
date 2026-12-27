@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.feature.account.di
 
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
@@ -113,5 +114,10 @@ private fun provideAccountStatusUIModel(
     dispatcherProvider: DispatcherProvider,
     accountService: AccountService,
     deletionDao: AccountDeletionDao,
-): AccountStatusUIModelImpl =
-    AccountStatusUIModelImpl(scope = uiModelScope(dispatcherProvider), accountService = accountService, deletionDao = deletionDao)
+    localData: LocalDataDao,
+): AccountStatusUIModelImpl = AccountStatusUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    accountService = accountService,
+    deletionDao = deletionDao,
+    localData = localData,
+)
