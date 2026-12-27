@@ -405,8 +405,10 @@ class MergeTableTest {
                     account.delete(item.key, rev = 4)
                     assertPull()
                 }
+                // Nobody made a change to a roster row.
+                val end = if (item is SyncItem.RosterRow) PullTestDevice.GONE else discardedBy(item.key)
                 val expected = rowsGone(item.key) + knownDeleted(item, 4) +
-                    mapOf(entry(item.key) to discardedBy(item.key), cursor to "${account.now}")
+                    mapOf(entry(item.key) to end, cursor to "${account.now}")
                 assertChanged(expected, changed, "${item.key}")
                 assertEquals(PENDING, snapshot()[entry(neighbour.key)])
             }

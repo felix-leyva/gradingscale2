@@ -57,8 +57,14 @@ class SqlSyncNoticesTest {
     private fun gradeKey(evaluationId: String, studentId: String, criterionId: String) =
         key(SyncCollectionType.CriterionGrades, evaluationId, studentId, criterionId)
 
-    private fun setAside(criterionId: String, studentId: String = ADA, rubricId: String = "r1", percent: Double? = 0.75) = SetAsideGrade(
-        grade = SyncItem.CriterionGrade("e1", studentId, criterionId, "l1", percent),
+    private fun setAside(
+        criterionId: String,
+        studentId: String = ADA,
+        rubricId: String = "r1",
+        percent: Double? = 0.75,
+        evaluationId: String = "e1",
+    ) = SetAsideGrade(
+        grade = SyncItem.CriterionGrade(evaluationId, studentId, criterionId, "l1", percent),
         rubricId = rubricId,
         rubricName = "Essay",
         evaluationName = "Exam",
@@ -495,6 +501,21 @@ class SqlSyncNoticesTest {
 
         daos.studentDao.restoreStudent(deleted!!).assertWritten()
         assertEquals(left.map(::fields), shown().map(::fields), "Undo brings none back")
+    }
+
+    /** Its evaluations go with it. The notice names no evaluation: it is no longer shown once its last grade is gone. */
+    @Test
+    fun deleting_a_rubric_here_removes_its_grades_set_aside_and_their_notice() = syncTest {
+        takeOver()
+        val talk = key(SyncCollectionType.Rubrics, "r2")
+        val ofTalk = setAside("d1", rubricId = "r2", evaluationId = "e2")
+        putAside(ofTalk, rubric = talk)
+        putAside(setAside("c2"), setAside("c1b", evaluationId = "e3"))
+
+        daos.rubricDao.deleteRubric("r1").assertWritten()
+
+        assertEquals(talk, only<SyncNotice.GradesSetAside>().subject)
+        assertEquals(listOf(ofTalk.grade), inStore { setAsideGrades.all() }.map { it.grade })
     }
 
     @Test

@@ -55,9 +55,9 @@ internal class RemoteRow private constructor(
         )
 
         private fun contentOf(row: ServerRow, key: RowKey?): RemoteContent = when {
-            row.deletedAt == null -> row.content.getOrNull()?.let { RemoteContent.Upsert(it, row.rev) } ?: RemoteContent.Unreadable
+            row.deletedAt == null -> row.content.getOrNull()?.let { RemoteContent.Upsert(it, row.rev, row.by) } ?: RemoteContent.Unreadable
             key == null || !isOfCollection(row, key) -> RemoteContent.Unreadable
-            else -> RemoteContent.Tombstone(key, row.rev, keptItem = row.content.getOrNull())
+            else -> RemoteContent.Tombstone(key, row.rev, row.by, keptItem = row.content.getOrNull())
         }
 
         /** A tombstone needs no content, so only a wrong `c` leaves open which row was deleted. */

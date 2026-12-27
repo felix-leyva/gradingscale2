@@ -33,16 +33,17 @@ internal class UpsertApplier(
         val local = LocalVersion.read(transaction, item.key, row.known)
         val hash = ContentHash.of(item)
         when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
-            RemoteRowAction.WRITE -> write(item, local)
-            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, item, hash).bind()
-            else -> if (item is SyncItem.CriterionGrade) keepLost(item)
+            RemoteRowAction.WRITE -> write(upsert, local)
+            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, upsert, hash).bind()
+            else -> if (item is SyncItem.CriterionGrade) keepLost(item, upsert.by)
         }
         transaction.knownRows.put(KnownRow(item.key, upsert.rev, isDeleted = false, hash = hash, base = SyncBase.of(item)))
     }
 
-    private suspend fun Raise<ParkReason>.write(item: SyncItem, local: LocalVersion) {
+    private suspend fun Raise<ParkReason>.write(upsert: RemoteContent.Upsert, local: LocalVersion) {
+        val item = upsert.item
         ensure(item.parents.all { isStored(it) }) { ParkReason.MISSING_PARENT }
-        writer.write(item).bind()
+        writer.write(item, upsert.by).bind()
         if (item is SyncItem.SchoolClass && !local.isStored) ClassReturn(transaction).forgetDeletedMembers(item.key)
         if (local.hasEntry) transaction.changes.drop(item.key)
     }
@@ -51,10 +52,10 @@ internal class UpsertApplier(
      * [grade] stays deleted here. If it went with its criterion, the teacher has not decided about this version, which the
      * tombstone is going to replace. A criterion that is still there was cleared on purpose.
      */
-    private suspend fun keepLost(grade: SyncItem.CriterionGrade) {
+    private suspend fun keepLost(grade: SyncItem.CriterionGrade, deviceId: String) {
         val rubricKey = transaction.localRows.rubricKeyOf(grade) ?: return
         val leaves = transaction.localRows.read(rubricKey).leafCriterionIds ?: return
-        if (grade.criterionId !in leaves && grade.owners.all { isStored(it) }) shelf.put(rubricKey, listOf(grade))
+        if (grade.criterionId !in leaves && grade.owners.all { isStored(it) }) shelf.put(rubricKey, listOf(grade), deviceId)
     }
 
     private suspend fun isStored(parent: RowKey): Boolean {
