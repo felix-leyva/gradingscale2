@@ -134,6 +134,27 @@ class PushAndPullTest {
         assertEquals(3L, phone.serverRevs()["students~ben"])
     }
 
+    /** As with any row the push is refused and pulls, but the pull merges the rubric (§7.3). */
+    @Test
+    fun a_stale_edit_of_a_rubric_is_merged_by_the_pull_and_sent_again() = twoDevices { phone, laptop ->
+        phone.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Phone")).assertWritten()
+        phone.assertPull(isNews = false)
+        laptop.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(subject = "Laptop")).assertWritten()
+        laptop.assertPush()
+        val transport = StoppableTransport(phone.transport)
+
+        assertEquals(PushResult.Done, phone.worker(transport).push())
+
+        assertEquals(listOf(PushOutcome.Refused, PushOutcome.Committed), transport.outcomes)
+        laptop.assertPull()
+        val both = listOf(mapOf("name" to "Phone", "subject" to "Laptop"))
+        listOf(phone, laptop).forEach {
+            assertEquals(both, it.driver.rows("SELECT name, subject FROM rubric WHERE id = 'r1'"))
+            it.assertInSync()
+        }
+        assertEquals(3L, phone.serverRevs()["rubrics~r1"])
+    }
+
     /** The batch arrived, the row was edited again, and another device edited it too. */
     @Test
     fun an_edit_after_a_lost_answer_is_sent_on_top_of_the_other_device() = twoDevices { phone, laptop ->

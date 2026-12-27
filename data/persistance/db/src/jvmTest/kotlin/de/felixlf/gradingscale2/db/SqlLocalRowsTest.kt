@@ -3,16 +3,20 @@ package de.felixlf.gradingscale2.db
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
+import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.sync.EncodeProblem
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 /** In every table a row that shares part of the key is stored before the one that is read. */
 class SqlLocalRowsTest {
@@ -80,6 +84,23 @@ class SqlLocalRowsTest {
             key(SyncCollectionType.CriterionGrades, "e0", "e1/s0", "c0"),
         ).also { assertEquals(SyncCollectionType.entries.toList(), it.map(RowKey::collection)) }
             .forEach { assertEquals(LocalRow.Gone, read(it), "$it") }
+    }
+
+    @Test
+    fun a_scale_is_read_with_its_grades() = syncTest {
+        storeRows()
+        driver.sql("INSERT INTO grade VALUES ('g/1~', '1-', 0.9, 'g/s~1', 7)")
+        driver.sql("INSERT INTO grade_scale VALUES ('empty', 'Empty', 10.0, 2, NULL), ('damaged', 'Damaged', 0.0, 3, NULL)")
+        suspend fun scale(id: String) = inStore { localRows.gradeScale(id) }.getOrNull()
+
+        val grades = persistentListOf(
+            Grade("1-", 0.9, idOfGradeScale = "g/s~1", nameOfScale = "Scale", uuid = "g/1~"),
+            Grade("2+", 0.8099999999999999, idOfGradeScale = "g/s~1", nameOfScale = "Scale", uuid = "g/2~"),
+        )
+        assertEquals(GradeScale("g/s~1", "Scale", 12.5, grades), scale("g/s~1"))
+        assertEquals(GradeScale("empty", "Empty", 10.0, persistentListOf()), scale("empty"))
+        assertNull(scale("g1"), "the id of a grade")
+        assertNull(scale("damaged"))
     }
 
     /** As gone they would be deleted on the server. */

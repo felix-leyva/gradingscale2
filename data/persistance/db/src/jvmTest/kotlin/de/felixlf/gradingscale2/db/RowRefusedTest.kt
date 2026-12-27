@@ -15,11 +15,15 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.seed
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.sync.ContentHash
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PullProblem
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
 import java.nio.file.Path
@@ -131,20 +135,100 @@ class RowRefusedTest {
         assertEquals(GONE, changed[parked(rubric.key)])
     }
 
-    /**
-     * Whatever write of the page fails: if it belongs to a row, that row alone is missing and parked; if not, nothing of the
-     * page is stored. Here one row has all a row can have: content, `sync_row`, an entry and a parked copy.
-     */
+    @Test
+    fun a_refused_merge_waits_and_is_merged_later() {
+        val rubric = SyncRowSamples.rubric.rubric
+        val other = SyncItem.Rubric(SyncRowSamples.rubric2, sortKey = 1)
+        // d1 belongs to r2, which is stored, so its insert fails after the row of the rubric is written.
+        val takenId = persistentListOf(rubric.criteria.first(), Criterion("d1", "Taken", 0.4))
+        val server = SyncRowSamples.rubric.copy(
+            rubric = rubric.copy(subject = "There", criteria = takenId, descriptors = persistentListOf(rubric.descriptors.first())),
+        )
+        val named = { name: String -> SyncRowSamples.rubric.copy(rubric = rubric.copy(name = name)) }
+        suspend fun PullTestDevice.refuse() {
+            edit(named("Here"))
+            val changed = changesOf {
+                account.put(server, rev = 4)
+                assertPull()
+            }
+            assertEquals(mapOf(parked(server.key) to waits(ParkReason.REFUSED, 4), "cursor" to "${account.now}"), changed)
+            assertEquals(PENDING, snapshot()[entry(server.key)])
+            assertEquals(setOf(ServerAccount.encoded(server.key)), world.inStore { parkedRows.heldKeys() }, "it is not sent")
+        }
+        syncedTest {
+            refuse()
+            edit(named("Later"))
+            delete(other.key)
+            val changed = changesOf { assertPull() }
+            val merged = server.copy(rubric = server.rubric.copy(name = "Later"))
+            val lostGrade = SyncRowSamples.key(SyncCollectionType.CriterionGrades, "e1", SyncRowSamples.ADA, "c2")
+            val expected = mapOf(
+                row(server.key) to ContentHash.of(merged),
+                known(server.key) to alive(server, 4),
+                parked(server.key) to GONE,
+                row(lostGrade) to GONE,
+            )
+            assertEquals(expected, changed)
+            assertEquals(PENDING, snapshot()[entry(server.key)])
+        }
+        syncedTest {
+            refuse()
+            val ownTree = persistentListOf(rubric.criteria.first().copy(weight = 0.3), rubric.criteria.last().copy(weight = 0.7))
+            val edited = rubric.copy(name = "Later", criteria = ownTree)
+            edit(SyncRowSamples.rubric.copy(rubric = edited))
+            val changed = changesOf { assertPull() }
+            val expected = mapOf(
+                row(server.key) to ContentHash.of(SyncRowSamples.rubric.copy(rubric = edited.copy(subject = "There"))),
+                known(server.key) to alive(server, 4),
+                parked(server.key) to GONE,
+            )
+            assertEquals(expected, changed, "the local tree wins, so nothing is left that SQLite could refuse")
+            assertEquals(PENDING, snapshot()[entry(server.key)])
+        }
+    }
+
     @Test
     fun each_write_of_a_page_can_fail_alone() {
         val target = version(SyncRowSamples.rubric, 1) as SyncItem.Rubric
+        failEachWrite(target, prepare = { mark(target.key) }) { it + takenOver(target, 5) - entry(target.key) }
+    }
+
+    /** `FAILED`, so that a mark that got lost would be seen. */
+    @Test
+    fun each_write_of_a_merge_can_fail_alone() {
+        val essay = SyncRowSamples.rubric
+        val target = essay.copy(rubric = essay.rubric.copy(subject = "There"))
+        val merged = target.copy(rubric = target.rubric.copy(name = "Here"))
+        val failedWrites = failEachWrite(
+            target = target,
+            prepare = {
+                edit(essay.copy(rubric = essay.rubric.copy(name = "Here")))
+                world.inStore { changes.settle(essay.key, SyncableStatus.FAILED, "REFUSED") }
+            },
+        ) { before ->
+            before + takenOver(target, 5) + mapOf(row(essay.key) to ContentHash.of(merged), entry(essay.key) to PENDING)
+        }
+        assertEquals(2, failedWrites.count { "SET capture" in it }, "$failedWrites")
+        assertEquals(1, failedWrites.count { "INTO sync_mark" in it }, "$failedWrites")
+    }
+
+    /**
+     * Whatever write of the page fails: if it belongs to a row, that row alone is missing and parked; if not, nothing of the
+     * page is stored. Here one row has all a row can have: content, `sync_row`, an entry and a parked copy. [prepare] makes
+     * the local version that [target] meets, [repaired] tells what the next pull leaves of it. Returns the writes of that row.
+     */
+    private fun failEachWrite(
+        target: SyncItem.Rubric,
+        prepare: suspend PullTestDevice.() -> Unit,
+        repaired: (before: Map<String, String>) -> Map<String, String>,
+    ): List<String> {
+        val ofTheRow = mutableListOf<String>()
         var place = 0
-        var ofTheRow = 0
         var ofThePage = 0
         var isPastTheEnd = false
         while (!isPastTheEnd) {
             syncedTest {
-                mark(target.key)
+                prepare()
                 account.put(target.copy(sortKey = 99), rev = 4)
                 world.driver.failOn = "UPDATE rubric"
                 assertPull()
@@ -172,7 +256,7 @@ class RowRefusedTest {
                 when {
                     isPastTheEnd -> assertTrue(result.isRight())
                     isInTarget -> {
-                        ofTheRow++
+                        ofTheRow += world.driver.writes[place]
                         val expected = before + takenOver(scale, 1) + takenOver(eve, 1) +
                             mapOf(parked(target.key) to waits(ParkReason.REFUSED, 5), "cursor" to "${account.now}")
                         assertEquals(expected, snapshot(), world.driver.writes[place])
@@ -185,14 +269,15 @@ class RowRefusedTest {
                 }
                 if (!isPastTheEnd) {
                     assertPull()
-                    val expected = before + takenOver(scale, 1) + takenOver(target, 5) + takenOver(eve, 1) + ("cursor" to "${account.now}")
-                    assertEquals(expected - parked(target.key) - entry(target.key), snapshot(), "the next pull repairs it")
+                    val expected = repaired(before) + takenOver(scale, 1) + takenOver(eve, 1) + ("cursor" to "${account.now}")
+                    assertEquals(expected - parked(target.key), snapshot(), "the next pull repairs it")
                 }
             }
             place++
         }
-        assertTrue(ofTheRow >= 6, "$ofTheRow")
+        assertTrue(ofTheRow.size >= 6, "$ofTheRow")
         assertTrue(ofThePage >= 6, "$ofThePage")
+        return ofTheRow
     }
 
     /** On a full disk SQLite can end the transaction by itself. Then there is no savepoint left. */
