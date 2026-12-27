@@ -8,7 +8,7 @@ All rubric screens and presentation logic: list, 5-step wizard, auto-saving edit
 
 ## Map
 UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logic (UIModel, UIState, Command, pure rules) in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/rubric/`. Names below are folders in one or both.
-- **list**: rubric list, drafts apart, and the card to shared rubrics (`FindSharedCard`, only when the app passes `onFindShared`). **wizard**: create flow, `CreateRubricSessionReducer`, saved state. **editor**: edit flow, auto-save, lock and evaluation rules.
+- **list**: rubric list, drafts apart, the card to shared rubrics (`FindSharedCard`, only when the app passes `onFindShared`), and under an imported rubric where it came from (`GetImportedItemsUseCase`, empty without a sharing server). **wizard**: create flow, `CreateRubricSessionReducer`, saved state. **editor**: edit flow, auto-save, lock and evaluation rules.
 - **weights**: donut weights modal, used by wizard and editor. **evaluations**: all-evaluations list, filter, "New evaluation" windows. **students**: one evaluation, rename, delete.
 - **grading** (UI subfolder "desktop"): phone screen and desktop grid on one `GradeStudentUIModel`.
 - **components** (UI only): criteria tree with drag, split, delete, undo; route back/Esc helpers. Subfolders: levels, descriptors, share (grade pie).

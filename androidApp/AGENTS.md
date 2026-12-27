@@ -9,7 +9,7 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 ## How it works
 - `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`, then `startOldAppImport()` of `:composeApp`.
 - `MainActivity` calls `enableEdgeToEdge()` and sets `App()` from `:composeApp`.
-- The manifest asks only for `INTERNET`, uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
+- The manifest asks only for `INTERNET` and `ACCESS_NETWORK_STATE` (for `:data:network`; Firebase Auth brings it anyway), both granted at install without a dialog. It uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
 - `applicationId`, `versionCode`, `versionName` and SDK levels come from `/gradle/libs.versions.toml`.
 - The `applicationId` is `androidApplicationId` = `de.felixlf.gradingscale`, the package of the app already on Google Play, so that a release updates it (#221). The `namespace`, the Kotlin packages and the other platforms stay `de.felixlf.gradingscale2`: `adb` commands use the former, class names the latter (`am start -n de.felixlf.gradingscale/de.felixlf.gradingscale2.MainActivity`).
 - A release needs a `versionCode` above every one already uploaded to Play; the published 0.17 is below 100.

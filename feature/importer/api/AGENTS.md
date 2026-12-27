@@ -4,7 +4,7 @@
 The contract through which the app shell shows the Import tab without seeing its implementation.
 
 ## Public surface
-- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, place, onPlaceChange)`, the whole screen. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow)`, the whole screen; `onImported` / `onOpenCopy` name the own grade scale or rubric (`ImportPart`, id) which the app has to show. `reportWindow` (part, share code, `onDismiss`) is the app's window to report a shared item; null offers no "Report". Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
 - `ImportPlace` (`@Serializable`): which `ImportPart` is shown (grade scales or rubrics) and for which country (`null`: the device's).
 
 ## How it works

@@ -14,6 +14,6 @@ interface SharedCopyDao {
      */
     suspend fun insert(copy: SharedCopy): Option<Unit>
 
-    /** Every stored item with a source, also those whose origin this device does not know. */
+    /** Every stored item with a source, also those whose origin this device does not know; the newest copy of a type first. */
     fun getImportedItems(): Flow<ImmutableList<ImportedItem>>
 }

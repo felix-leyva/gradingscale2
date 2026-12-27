@@ -10,18 +10,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
 import de.felixlf.gradingscale2.entities.features.shared.OfficialScale
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
 import de.felixlf.gradingscale2.entities.features.shared.SharedListState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
-import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalTestApi::class)
 class SharedImportContentTest {
@@ -40,6 +43,7 @@ class SharedImportContentTest {
     private fun screen(
         state: SharedScreenState,
         layout: AdaptiveLayout = AdaptiveLayout.Phone,
+        onReport: ((ShareId) -> Unit)? = null,
         block: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = if (layout == AdaptiveLayout.Desktop) 1200 else 400, height = 1000) {
         setContent {
@@ -47,7 +51,11 @@ class SharedImportContentTest {
                 SharedImportContent(
                     state = state,
                     layout = layout,
-                    callbacks = SharedScreenCallbacks(onCommand = { commands += it }, onOpenOfficial = { openedOfficial += it }),
+                    callbacks = SharedScreenCallbacks(
+                        onCommand = { commands += it },
+                        onOpenOfficial = { openedOfficial += it },
+                        onReport = onReport,
+                    ),
                 )
             }
         }
@@ -110,7 +118,7 @@ class SharedImportContentTest {
     }
 
     @Test
-    fun thePreviewOnAPhone_coversTheList_andOffersNoImportOrReport() = screen(
+    fun thePreviewOnAPhone_coversTheList_andOffersNoImportOrReportUnasked() = screen(
         state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric)),
     ) {
         onNodeWithText("Shared rubric · Dec 2026").assertExists()
@@ -119,12 +127,32 @@ class SharedImportContentTest {
         onNodeWithText("Grade scale: German grades 1–6").assertExists()
         onNodeWithText("2 shared rubrics").assertDoesNotExist()
         onNodeWithText("Import", substring = true).assertDoesNotExist()
-        onNodeWithText("Report").assertDoesNotExist()
+        onNodeWithContentDescription("Report").assertDoesNotExist()
 
         onNodeWithText("32 of 36 written").performClick()
         onNodeWithContentDescription("Back").performClick()
 
         assertEquals(listOf(SharedImportCommand.OpenDescriptors, SharedImportCommand.Close), commands)
+    }
+
+    @Test
+    fun aShownPreview_canBeReported_fromTheFlagOnAPhone_andTheButtonOnADesktop() {
+        val reported = mutableListOf<ShareId>()
+        val shown = state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric))
+
+        screen(shown, onReport = { reported += it }) { onNodeWithContentDescription("Report").performClick() }
+        screen(shown, layout = AdaptiveLayout.Desktop, onReport = { reported += it }) {
+            onNodeWithText("Report").performClick()
+        }
+
+        assertEquals(listOf(entry.id, entry.id), reported)
+    }
+
+    @Test
+    fun aPreviewWhichShowsNothing_canNotBeReported() {
+        listOf(SharedPreviewState.Loading(entry.id), SharedPreviewState.Failed(entry.id, SharingError.Unreachable)).forEach {
+            screen(state(preview = it), onReport = {}) { onNodeWithContentDescription("Report").assertDoesNotExist() }
+        }
     }
 
     @Test
@@ -180,6 +208,18 @@ class SharedImportContentTest {
             list = SharedListState.Results(persistentListOf()),
             query = "x",
             official = OfficialListState(isLoading = true),
+        ),
+    ) {
+        onNodeWithText("Nothing found").assertDoesNotExist()
+    }
+
+    @Test
+    fun nothingFound_isNotClaimedWhenTheOfficialScalesCouldNotBeRead() = screen(
+        state(
+            part = ImportPart.GradeScales,
+            list = SharedListState.Results(persistentListOf()),
+            query = "x",
+            official = OfficialListState(error = Res.string.import_grade_get_remote_grades_error),
         ),
     ) {
         onNodeWithText("Nothing found").assertDoesNotExist()

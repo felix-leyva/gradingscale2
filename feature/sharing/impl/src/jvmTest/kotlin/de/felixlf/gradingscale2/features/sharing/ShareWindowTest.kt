@@ -81,6 +81,52 @@ class ShareWindowTest {
     }
 
     @Test
+    fun mySharedItemsIsReachedFromTheForm() = runComposeUiTest {
+        val viewModel = viewModel()
+        var opened = 0
+        setContent {
+            AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel, mySharedItems = { _, _ -> opened++ }) }
+        }
+        waitForIdle()
+
+        onNodeWithText("My shared items").performScrollTo().performClick()
+        waitForIdle()
+
+        assertEquals(true, opened > 0)
+    }
+
+    @Test
+    fun aListClosedDuringAStop_closesTheShareWindowToo() = runComposeUiTest {
+        val viewModel = viewModel()
+        var closed = 0
+        var closeList: () -> Unit = {}
+        var closeDuringStop: () -> Unit = {}
+        setContent {
+            AppTheme {
+                ShareWindow(
+                    target = ShareTarget.Rubric("rubric"),
+                    onDismiss = { closed++ },
+                    signInWindow = null,
+                    viewModel = viewModel,
+                    mySharedItems = { onDismissList, onDismissWhileStopping ->
+                        closeList = onDismissList
+                        closeDuringStop = onDismissWhileStopping
+                    },
+                )
+            }
+        }
+        waitForIdle()
+        onNodeWithText("My shared items").performScrollTo().performClick()
+        waitForIdle()
+
+        closeList()
+        assertEquals(0, closed)
+        closeDuringStop()
+
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun aTooLongName_isSaidAtItsField() = assertRefused(
         ShareFixtures.rubric.copy(name = "n".repeat(121)),
         "Use 1 to 120 characters.",

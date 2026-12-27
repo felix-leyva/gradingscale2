@@ -76,6 +76,7 @@ class AccountPreviewRenderTest {
         ),
         "05-forgot" to SignInUIState(step = SignInStep.ForgotPassword, email = address),
         "06-reset-sent" to SignInUIState(step = SignInStep.ResetSent, email = address),
+        "07-signed-in" to SignInUIState(step = SignInStep.SignedIn, email = address),
     )
 
     @Test

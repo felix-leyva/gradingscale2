@@ -1,0 +1,116 @@
+package de.felixlf.gradingscale2.sync
+
+import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
+import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
+import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.minutes
+
+private val OFF = SyncStatus(SyncPhase.Off, waitingChanges = 0)
+
+/** A failure after this long has nothing to do with the one before, so the waits begin small again. */
+private val STEADY = 5.minutes
+
+/** At most one [SyncWorker], for the account that [SyncPermit] allows. It ends before the one of another account begins. */
+internal class SyncServiceImpl(
+    private val parts: SyncParts,
+    scope: CoroutineScope,
+    private val lineOf: (SyncPermit.Run) -> AccountLine,
+) : SyncService {
+    private val mutableStatus = MutableStateFlow(OFF)
+    private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Lazy, because a job can be started only once, by whichever thread. */
+    private val job = scope.launch(start = CoroutineStart.LAZY) { keepFollowing() }
+
+    override val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
+
+    override fun start() {
+        job.start()
+    }
+
+    override fun syncNow() {
+        syncNowRequests.tryEmit(Unit)
+    }
+
+    /** Whatever throws outside of a round is a bug too, and sync goes on after a wait, like after a round that failed. */
+    private suspend fun keepFollowing() {
+        var failuresInARow = 0
+        while (true) {
+            val start = parts.timeSource.markNow()
+            attempt("Sync") { followPermit() }
+            failuresInARow = if (start.elapsedNow() >= STEADY) 1 else failuresInARow + 1
+            mutableStatus.update { if (it.phase == SyncPhase.Off) it else it.copy(phase = SyncPhase.Syncing) }
+            val wait = waitAfter(RoundResult.TryLater, failuresInARow, StreamHealth.Down, isVisible = true)
+            withTimeoutOrNull(wait) { syncNowRequests.first() }
+        }
+    }
+
+    private suspend fun followPermit() = combine(owner(), parts.accounts.session, SyncPermit::of)
+        .distinctUntilChanged()
+        .collectLatest { permit ->
+            when (permit) {
+                SyncPermit.Off -> mutableStatus.value = OFF
+                is SyncPermit.Blocked -> showBlocked(permit.reason)
+                is SyncPermit.Run -> work(lineOf(permit))
+            }
+        }
+
+    /** The number goes on, because the teacher should know what is only on this device. */
+    private suspend fun showBlocked(reason: SyncPause) = coroutineScope {
+        if (reason == SyncPause.EMAIL_NOT_CONFIRMED) launch { askWhetherConfirmed() }
+        queue().collect { mutableStatus.value = SyncStatus(SyncPhase.Paused(reason), it.waiting) }
+    }
+
+    /**
+     * The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. A failure is
+     * caught here, because a timeout let out would end this coroutine without a trace, and nobody would ask again.
+     */
+    private suspend fun askWhetherConfirmed() = merge(parts.visibility.isVisible.filter { it }.map { }, syncNowRequests)
+        .conflate()
+        .collect { attempt("Reading the account") { parts.accounts.reload() } }
+
+    private suspend fun work(line: AccountLine) = coroutineScope {
+        val queue = queue().stateIn(this)
+        val signals = WorkerSignals(
+            starts = merge(syncNowRequests, parts.connection.signals().withoutStrayCancellation()),
+            doorbell = line.doorbell.withoutStrayCancellation(),
+            newestEntry = queue.map { it.newestEntry }.stateIn(this),
+            visibility = parts.visibility,
+        )
+        val worker = SyncWorker(line.round, signals, parts.backgroundTime, parts.timeSource)
+        launch {
+            combine(worker.progress, queue) { progress, changes ->
+                SyncStatus(syncPhaseOf(progress.last, progress.isRunning, changes.waiting), changes.waiting)
+            }.collect { mutableStatus.value = it }
+        }
+        worker.run()
+    }
+
+    private fun owner(): Flow<SyncOwner> = parts.feed.owner().withoutStrayCancellation()
+
+    private fun queue(): Flow<SyncQueue> = parts.feed.queue().withoutStrayCancellation()
+}
