@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.sync.SyncPause
+
 sealed interface PushResult {
     /** What is still pending has to wait for something else, such as a parent the server refused. */
     data object Done : PushResult
