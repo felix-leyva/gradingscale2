@@ -16,20 +16,19 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import arrow.core.left
+import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
-import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
-import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -48,14 +47,15 @@ class SignedInWindowTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private var dismissals = 0
+    private var deletions = 0
 
     private fun serviceFor(email: String?) = FakeAccountService(
         AccountSession.SignedIn(testAccount(email = email, provider = AccountProvider.Google), survivesRestart = true),
     )
 
     private fun ComposeUiTest.showWindow(accountService: FakeAccountService) {
-        val viewModel = SignInViewModel(SignInUIModelImpl(CoroutineScope(Dispatchers.Unconfined + SupervisorJob()), accountService))
-        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, viewModel = viewModel) } }
+        val viewModel = signInViewModel(accountService)
+        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = { deletions++ }, viewModel = viewModel) } }
         waitForIdle()
     }
 
@@ -110,5 +110,38 @@ class SignedInWindowTest {
         onNodeWithText("Something went wrong. Try again.").assertExists()
         onNodeWithText("Signed in as ana@example.com").assertExists()
         assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun signedInStep_leadsToDeletingTheAccount_insteadOfADismissal() = runComposeUiTest {
+        showWindow(serviceFor("ana@example.com"))
+
+        onNodeWithText("Delete account and online copy…").performClick()
+        waitForIdle()
+
+        assertEquals(1, deletions)
+        assertEquals(0, dismissals)
+    }
+
+    /** No window opens by itself for a teacher who closed this one; the next opening asks. */
+    @Test
+    fun aHalfDeletedAccountFoundBehindAClosedWindow_onlyDismisses() = runComposeUiTest {
+        val accountService = FakeAccountService()
+        val gate = CompletableDeferred<Unit>().also { accountService.gate = it }
+        val halfDeleted = UnfinishedDeletion.Account(removesLocalData = false, canCancel = false)
+        val viewModel = signInViewModel(accountService, DeletionFakes(accountService).apply { unfinished = halfDeleted })
+        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = { deletions++ }, viewModel = viewModel) } }
+        viewModel.sendCommand(SignInCommand.ContinueWithEmail)
+        viewModel.sendCommand(SignInCommand.SetEmail("ana@example.com"))
+        viewModel.sendCommand(SignInCommand.SubmitSignIn("password1"))
+        waitForIdle()
+
+        onNode(isDialog()).performMouseInput { click(Offset(2f, 2f)) }
+        waitForIdle()
+        gate.complete(Unit)
+        waitForIdle()
+
+        assertEquals(1, dismissals)
+        assertEquals(0, deletions)
     }
 }

@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
+import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -27,6 +28,7 @@ internal class RubricDaoImpl(
     private val mapper: RubricDbMapper,
     private val syncExecutor: RubricSyncExecutor,
     private val referenceValidator: RubricSqlReferenceValidator,
+    private val syncTraces: SyncTraces,
 ) : RubricDao {
     override fun getRubrics(): Flow<ImmutableList<Rubric>> =
         rubricQueries.observeRubricTables()
@@ -79,9 +81,11 @@ internal class RubricDaoImpl(
 
     override suspend fun deleteRubric(rubricId: String): Option<Unit> =
         withContext(dispatcherProvider.io) {
-            Option.catch { syncExecutor.deleteRubric(rubricId) }
-                .filter { deletedRows -> deletedRows > 0L }
-                .map {}
+            Option.catch {
+                rubricQueries.transactionWithResult {
+                    syncExecutor.removeRubric(rubricId).also { syncTraces.removeWithoutOwner() }
+                }
+            }.filter { deletedRows -> deletedRows > 0L }.map {}
         }
 
     override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> =

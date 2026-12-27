@@ -55,7 +55,7 @@ class AccountEntryPointsTest {
         val app = app(accountTripwires)
         app.run(widthDp = width, heightDp = height) {
             onEveryPlace(app) { _, _ ->
-                listOf("Sign in", "Account").forEach { text ->
+                listOf("Sign in", "Account", "Delete account").forEach { text ->
                     onAllNodes(hasText(text, substring = true) or hasContentDescription(text, substring = true)).assertCountEquals(0)
                 }
             }

@@ -12,7 +12,11 @@ interface LocalDataDao {
     /** Counted in the tables, so that damaged items count too. */
     suspend fun getOverview(): Option<LocalDataOverview>
 
-    /** Forgets the account and everything about syncing, not the data. Otherwise it would stay "data of another account". */
+    /**
+     * Forgets the account and everything about syncing, not the data. Otherwise it would stay "data of another account".
+     * Grades that sync has set aside are data: this device has the only copy, so they stay with their notices, which name no
+     * device any more. All other notices and the list of devices go.
+     */
     suspend fun leaveAccount(uid: String): Option<LocalDataResult>
 
     /**

@@ -118,6 +118,8 @@ internal class ChangeCaptureTriggerTest {
             "sync_batch",
             "sync_row",
             "sync_parked",
+            "sync_notice",
+            "sync_device",
             "sync_state",
         )
         val tables = driver.rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")

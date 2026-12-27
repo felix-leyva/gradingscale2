@@ -12,6 +12,7 @@ internal object FakeRules {
         keys == listOf("meta", "epoch") -> !FakeValues.exists(batch.old("meta/epoch")) && FakeValues.long(batch.new("meta/epoch")) == 1L
         keys == listOf("meta", "lastWrite") -> FakeValues.long(batch.new("meta/lastWrite")) == batch.now
         keys.size >= 3 && keys[0] == "meta" && keys[1] == "acks" -> FakeAckRule.allows(batch, keys[2])
+        keys.size >= 3 && keys[0] == "meta" && keys[1] == "devices" -> FakeDeviceRule.allows(batch, keys[2])
         keys.size >= 2 && keys[0] == "rows" -> FakeRowRule.allows(batch, keys[1])
         else -> false
     }

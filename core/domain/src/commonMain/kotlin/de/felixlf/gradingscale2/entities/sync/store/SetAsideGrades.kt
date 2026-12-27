@@ -10,6 +10,7 @@ interface SetAsideGrades {
     /**
      * One per cell: a newer one replaces it. What the server has for the same cell can be in [ParkedRows] beside it. Throws
      * for a cell whose key the server format cannot express, so that the caller's savepoint keeps the grade where it is.
+     * Afterwards its rubric needs a [NewNotice.GradesSetAside], or no screen lists the grade.
      */
     suspend fun put(grade: SetAsideGrade)
 

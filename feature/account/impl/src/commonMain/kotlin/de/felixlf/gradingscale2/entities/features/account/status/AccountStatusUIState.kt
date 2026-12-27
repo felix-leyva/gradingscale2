@@ -11,4 +11,7 @@ internal sealed interface AccountStatusUIState {
 
     /** [initial] is null if the stored account cannot be opened. */
     data class Expired(val initial: String?) : AccountStatusUIState
+
+    /** Comes before the others, because it also explains them. [initial] is null when nobody is signed in. */
+    data class DeletionOpen(val initial: String?, val notice: DeletionNotice) : AccountStatusUIState
 }

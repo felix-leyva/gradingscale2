@@ -17,20 +17,25 @@ import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlNoticeBook
 import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlStoredRelations
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
+import de.felixlf.gradingscale2.entities.sync.store.StoredNoticeReader
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
@@ -69,6 +74,7 @@ internal class SyncWorld private constructor(
         dispatcherProvider,
     )
     val store: SyncStore = syncStore(driver, database, dispatcherProvider)
+    val notices: SyncNotices = syncNotices(database, dispatcherProvider)
     val network = FakeNetwork()
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)
     val transport: SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
@@ -117,20 +123,14 @@ internal class SyncWorld private constructor(
             return SqlSyncStore(
                 queries = queries,
                 transaction = SqlSyncTransaction(
-                    localRows = SqlLocalRows(
-                        database.syncRowsQueries,
-                        database.rubricQueries,
-                        database.classesQueries,
-                        rubricMapper,
-                        database.gradeScaleQueries,
-                        JoinGradeScaleMapper { _, _, _ -> },
-                    ),
+                    localRows = localRows(database, rubricMapper),
                     rowWriter = rowWriter(database, rubricMapper),
                     changes = SqlLocalChanges(queries),
                     knownRows = SqlKnownRows(queries),
                     outbox = SqlOutbox(queries),
                     parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
-                    setAsideGrades = SqlSetAsideGrades(database.syncApplyQueries, database.syncRowsQueries, database.classesQueries),
+                    setAsideGrades = setAsideGrades(database),
+                    notices = SqlNoticeBook(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
                     savepoint = SqlSavepoint(driver),
@@ -138,6 +138,36 @@ internal class SyncWorld private constructor(
                 dispatcherProvider = dispatcherProvider,
             )
         }
+
+        /** Wired like sqlDaoModule, too. */
+        private fun syncNotices(database: Database, dispatcherProvider: DispatcherProvider): SyncNotices {
+            val queries = database.syncNoticeQueries
+            val refusedChanges = RefusedChangeReader(
+                queries,
+                localRows(database, RubricDbMapper { _, _, _ -> }),
+                SqlKnownRows(database.syncStoreQueries),
+            )
+            val setAsideGrades = setAsideGrades(database)
+            return SqlSyncNotices(
+                queries = queries,
+                reader = StoredNoticeReader(queries, setAsideGrades, refusedChanges),
+                setAsideGrades = setAsideGrades,
+                changes = SqlLocalChanges(database.syncStoreQueries),
+                dispatcherProvider = dispatcherProvider,
+            )
+        }
+
+        private fun setAsideGrades(database: Database) =
+            SqlSetAsideGrades(database.syncApplyQueries, database.syncRowsQueries, database.classesQueries)
+
+        private fun localRows(database: Database, rubricMapper: RubricDbMapper) = SqlLocalRows(
+            database.syncRowsQueries,
+            database.rubricQueries,
+            database.classesQueries,
+            rubricMapper,
+            database.gradeScaleQueries,
+            JoinGradeScaleMapper { _, _, _ -> },
+        )
 
         private fun rowWriter(database: Database, rubricMapper: RubricDbMapper): SqlLocalRowWriter {
             val applyQueries = database.syncApplyQueries

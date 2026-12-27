@@ -88,6 +88,9 @@ internal interface AppNavController {
      */
     fun openCopy(rubricId: String)
 
+    /** As after an installation: Grades List, and nothing above the lists. What was unfinished is lost. */
+    fun startOver()
+
     /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
 }
@@ -180,6 +183,10 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
             part = RubricPart.Rubrics,
             rubrics = state.rubrics.removing(route).adding(route),
         )
+    }
+
+    override fun startOver() {
+        state = AppNavState.Start
     }
 
     override fun back() {

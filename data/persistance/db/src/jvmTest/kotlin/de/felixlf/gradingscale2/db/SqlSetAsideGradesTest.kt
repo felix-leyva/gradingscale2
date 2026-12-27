@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRow
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
+import de.felixlf.gradingscale2.entities.sync.store.SetAsideGradeBody
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -112,5 +113,5 @@ class SqlSetAsideGradesTest {
     }
 
     @Test
-    fun no_name_is_printed() = assertFalse("Zoë" in setAside().toString())
+    fun no_name_is_printed() = listOf(setAside(), SetAsideGradeBody.of(setAside())).forEach { assertFalse("Zoë" in it.toString()) }
 }

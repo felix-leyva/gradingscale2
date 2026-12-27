@@ -23,6 +23,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 - Wizard: nothing is stored until "Save" or "Save as draft". `WizardSnapshot` goes into `SavedStateHandle` (size-capped by `WizardSnapshotCodec`). `MaterialiseLevelSuggestion` in the screen supplies localized level names.
 - A damaged grade (`CriterionGrade.isDamaged`) shows "Can't be read. Choose again." on the phone card and the desktop header, with a clear action in the level sheet and the header; result texts and student status lines name it in the error colour, and the evaluation counts as started.
 - Grading: each choice is written at once by `GradeWriter` (serialized, `NonCancellable`); `PendingGrades` bridges until the results flow shows it, so "saved", counts and auto-advance agree.
+- A class is shown as "Class 9b" (`classText`); a name that already holds the word ("Class 8B") stands alone.
 - `UIEvent`s are buffered channels; navigation goes through entry callbacks, taps guarded by resumed state. Snackbars use `ShowSnackbarUseCase` and start before the navigating event.
 - Screens can be hidden by a tab change without disposal of their ViewModel: the editor saves on hide (`OnRouteHidden`), `PendingUndos` offers Undo again, list filter and graded student are saved on each change.
 

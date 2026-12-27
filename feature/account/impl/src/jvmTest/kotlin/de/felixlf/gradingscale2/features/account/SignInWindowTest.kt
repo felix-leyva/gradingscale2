@@ -22,18 +22,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
-import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
-import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -53,11 +49,11 @@ class SignInWindowTest {
 
     private var accountService = FakeAccountService()
     private var dismissals = 0
+    private var deletions = 0
 
     private fun ComposeUiTest.showWindow() {
-        val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
-        val viewModel = SignInViewModel(SignInUIModelImpl(scope, accountService))
-        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, viewModel = viewModel) } }
+        val viewModel = signInViewModel(accountService)
+        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = { deletions++ }, viewModel = viewModel) } }
         waitForIdle()
     }
 

@@ -36,7 +36,7 @@ class LocalDataDaoSqlTest {
         "old_app_import" to "or the data of the replaced app would come back",
     )
 
-    private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state")
+    private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state", "sync_notice", "sync_device")
 
     private fun daoOf(driver: SqlDriver): LocalDataDao {
         val queries = Database(driver).localDataQueries
@@ -55,6 +55,10 @@ class LocalDataDaoSqlTest {
                 "INSERT INTO sync_batch (id, seq, body) VALUES ('b1', 4, 'Ana')",
                 "INSERT INTO sync_row (collection, k1, rev, body) VALUES ('classes', 'k1', 7, 'Ana')",
                 "INSERT INTO sync_parked VALUES ('students~x', 3, 'Ana', 'REFUSED', '1')",
+                "INSERT INTO sync_parked VALUES ('lost:criterionGrades~e1~ana~x', 0, 'Ana', 'LOST_CRITERION', '')",
+                "INSERT INTO sync_notice VALUES (3, 'DELETED_ELSEWHERE', 'students~x', 'Ana', 'd2', 0, 1)",
+                "INSERT INTO sync_notice VALUES (4, 'GRADES_SET_ASIDE', 'rubrics~r1', '{}', 'd2', 1, 1)",
+                "INSERT INTO sync_device VALUES ('d2', 'Pixel 8', 'phone', 5)",
                 "CREATE TABLE web_storage_migration (id INTEGER PRIMARY KEY NOT NULL)",
                 "INSERT INTO web_storage_migration VALUES (1)",
                 "CREATE TABLE old_app_import (id INTEGER PRIMARY KEY NOT NULL)",
@@ -224,8 +228,37 @@ class LocalDataDaoSqlTest {
 
         val after = driver.dump()
         assertEquals(before - syncTables, after - syncTables)
-        assertEquals(listOf("sync_state"), syncTables.filter { after.getValue(it).isNotEmpty() })
+        assertEquals(setOf("sync_state", "sync_parked", "sync_notice"), syncTables.filter { after.getValue(it).isNotEmpty() }.toSet())
         assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
+    }
+
+    /** This device has the only copy of them. */
+    @Test
+    fun leaving_the_account_keeps_the_grades_that_were_set_aside_and_their_notice() = syncedTest { dao ->
+        val setAside = driver.rows("SELECT * FROM sync_parked WHERE reason = 'LOST_CRITERION'")
+        val notice = driver.rows("SELECT * FROM sync_notice WHERE kind = 'GRADES_SET_ASIDE'").single()
+
+        dao.leaveAccount("uid-a").assertWritten()
+
+        assertEquals(setAside, driver.rows("SELECT * FROM sync_parked"))
+        assertEquals(listOf(notice + ("device_id" to null)), driver.rows("SELECT * FROM sync_notice"))
+    }
+
+    /** No pull tidies up any more. */
+    @Test
+    fun after_leaving_a_deletion_takes_the_grades_that_were_set_aside_along() = listOf<suspend CaptureWorld.() -> Unit>(
+        { daos.studentDao.deleteStudent("ana").assertWritten() },
+        { daos.evaluationDao.deleteEvaluation("e1").assertWritten() },
+        { daos.rubricDao.deleteRubric("r1").assertWritten() },
+    ).forEach { delete ->
+        syncedTest { dao ->
+            dao.leaveAccount("uid-a").assertWritten()
+            driver.sql("INSERT INTO sync_parked VALUES ('lost:criterionGrades~e3~ben~x', 0, 'Ben', 'LOST_CRITERION', '')")
+
+            delete()
+
+            assertEquals(listOf("lost:criterionGrades~e3~ben~x"), driver.rows("SELECT row_key FROM sync_parked").map { it["row_key"] })
+        }
     }
 
     @Test

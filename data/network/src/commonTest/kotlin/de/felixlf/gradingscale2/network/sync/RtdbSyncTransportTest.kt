@@ -1,7 +1,11 @@
 package de.felixlf.gradingscale2.network.sync
 
 import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.sync.DeviceEntryEncoder
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
+import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
@@ -31,6 +35,8 @@ class RtdbSyncTransportTest {
     private val requests = mutableListOf<HttpRequestData>()
     private val accounts = FakeAccountService.signedIn("teacher")
     private val batch = FrozenBatch(id = "b", seq = 1, body = """{"meta/lastWrite":{".sv":"timestamp"}}""")
+
+    private val device = DeviceDescription("Pixel 8", DeviceKind.Phone)
 
     private fun client(answer: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) = HttpClient(
         MockEngine { request ->
@@ -123,6 +129,28 @@ class RtdbSyncTransportTest {
     }
 
     @Test
+    fun theDeviceEntryIsOneSmallPatchOfTheAccount() = runTest {
+        assertEquals(Unit.right(), answering(200).writeOwnDevice(device))
+
+        val request = requests.single()
+        assertEquals(HttpMethod.Patch, request.method)
+        assertEquals("/users/teacher.json", request.url.encodedPath)
+        assertEquals(accounts.token.getOrNull()?.value, request.url.parameters["auth"])
+        assertEquals(DeviceEntryEncoder.body("phone", device), (request.body as TextContent).text)
+        assertEquals(ContentType.Application.Json, request.body.contentType)
+        assertEquals<Pair<Long?, Long?>>(15_000L to 15_000L, timeouts(request))
+    }
+
+    @Test
+    fun aDeviceEntryWhichIsNotWrittenSaysWhy() = runTest {
+        assertEquals(TransportError.Refused.left(), answering(401).writeOwnDevice(device))
+        assertEquals(TransportError.Unreachable.left(), answering(503).writeOwnDevice(device))
+        assertEquals(TransportError.BadAnswer.left(), answering(400).writeOwnDevice(device))
+        assertEquals(TransportError.Unreachable.left(), transport { throw IllegalStateException("offline") }.writeOwnDevice(device))
+        assertEquals(4, requests.size, "none is sent twice")
+    }
+
+    @Test
     fun noTokenNoRequest() = runTest {
         val expected = mapOf(
             AccountError.TooManyAttempts to TransportError.Unreachable,
@@ -135,6 +163,7 @@ class RtdbSyncTransportTest {
             accounts.token = accountError.left()
             assertEquals(PushOutcome.NotSent(error), transport.push(batch))
             assertEquals(error.left(), transport.config())
+            assertEquals(error.left(), transport.writeOwnDevice(device))
         }
         assertEquals(0, requests.size)
     }
