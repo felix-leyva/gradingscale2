@@ -83,7 +83,8 @@ namespaces are created at once.
   after the marker, and `/accountState` has no such clause either: an account with a mistyped address must be deletable.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
-  No real instance has accepted this file as it is now (size, expression length, nested groups in the key pattern).
+  A test instance accepted the file as of 2026-12-27 (size, expression length, nested groups in the key pattern);
+  only signed-out requests were tried there.
   Measured on the emulator only: `replace`, `beginsWith` and `%`, the email clause with real tokens, `getPriority()` and
   writes with a `.priority`, and what `.length` and `.val()` do with a number or an object. So a type check stays in
   front of them even where the emulator does not need it.
