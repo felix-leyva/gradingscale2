@@ -60,6 +60,34 @@ class DeviceDecimalSeparatorTest {
         }
     }
 
+    @Test
+    fun theDevice_followsTheFormatLocale_notTheDisplayLanguage() = asMacOs {
+        // As macOS, where the variables of the machine which runs this test are not read.
+        assertEquals(',', deviceSeparator(display = Locale.US, format = Locale.GERMANY))
+        assertEquals('.', deviceSeparator(display = Locale.GERMANY, format = Locale.US))
+    }
+
+    private fun deviceSeparator(display: Locale, format: Locale): Char {
+        Locale.setDefault(Locale.Category.DISPLAY, display)
+        Locale.setDefault(Locale.Category.FORMAT, format)
+        return deviceDecimalSeparator()
+    }
+
+    /** Puts the system name and both locales back, as they belong to the whole test process. */
+    private fun asMacOs(test: () -> Unit) {
+        val osName = System.getProperty("os.name")
+        val display = Locale.getDefault(Locale.Category.DISPLAY)
+        val format = Locale.getDefault(Locale.Category.FORMAT)
+        try {
+            System.setProperty("os.name", "Mac OS X")
+            test()
+        } finally {
+            System.setProperty("os.name", osName)
+            Locale.setDefault(Locale.Category.DISPLAY, display)
+            Locale.setDefault(Locale.Category.FORMAT, format)
+        }
+    }
+
     private fun separator(osName: String, environment: Map<String, String>, javaFormatLocale: Locale): Char =
         decimalSeparatorOf(osName, environment::get, javaFormatLocale)
 }
