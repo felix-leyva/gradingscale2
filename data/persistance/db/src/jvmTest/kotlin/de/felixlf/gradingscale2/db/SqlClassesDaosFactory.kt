@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.db
 
 import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
@@ -32,7 +33,7 @@ internal object SqlClassesDaosFactory {
         )
 
     suspend fun create(
-        driver: JdbcSqliteDriver = inMemoryDriver(),
+        driver: SqlDriver = inMemoryDriver(),
         initializeSchema: Boolean = true,
         dispatcherProvider: DispatcherProvider = SqlTestDispatchers,
     ): ClassesDaos {
@@ -59,7 +60,7 @@ internal object SqlClassesDaosFactory {
         )
     }
 
-    private suspend fun JdbcSqliteDriver.foreignKeyViolations(): Int = executeQuery(
+    private suspend fun SqlDriver.foreignKeyViolations(): Int = executeQuery(
         identifier = null,
         sql = "PRAGMA foreign_key_check",
         // The JDBC driver is synchronous, so cursor.next() is always an immediate QueryResult.Value.

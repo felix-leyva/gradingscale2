@@ -17,7 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The sync tables (#107) on a new database and after 8.sqm. Android upgrades with foreign keys off, the others with them on. */
+/** The sync tables and triggers (#107) on a new database and after 8.sqm and 9.sqm. Android upgrades with foreign keys off, the others with them on. */
 class SyncTablesTest {
 
     /** Runs [block] on a new database and on one upgraded from each earlier version that holds a teacher's data. */
@@ -28,7 +28,7 @@ class SyncTablesTest {
                     DatabaseSchemaInitializer(driver).initSchema()
                     block(driver, "new, foreignKeys=$foreignKeys")
                 }
-                (1L..8L).forEach { version ->
+                (1L..9L).forEach { version ->
                     OldDatabase.create(version, foreignKeys).use { driver ->
                         storeTeacherData(driver, version)
                         DatabaseSchemaInitializer(driver).initSchema()
@@ -40,7 +40,7 @@ class SyncTablesTest {
 
     @Test
     fun a_database_starts_with_capture_off_and_empty_tables() = syncTablesTest { driver, case ->
-        assertEquals("9", driver.value("PRAGMA user_version"), case)
+        assertEquals("10", driver.value("PRAGMA user_version"), case)
         assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty(), case)
         assertEquals(listOf(INITIAL_STATE), driver.rows("SELECT * FROM sync_state"), case)
         (SYNC_TABLES - "sync_state").forEach { table ->
@@ -62,7 +62,7 @@ class SyncTablesTest {
         }
     }
 
-    /** Whole statements: a lost AUTOINCREMENT, CHECK or index condition shows nowhere else. */
+    /** Whole statements: a lost AUTOINCREMENT, CHECK, index condition or compared column of a trigger shows nowhere else. */
     @Test
     fun an_upgraded_database_has_the_statements_of_a_new_one() = runBlocking {
         val upgraded = OldDatabase.create(version = 8).use { driver ->
@@ -74,7 +74,8 @@ class SyncTablesTest {
             driver.syncStatements()
         }
 
-        assertEquals(SYNC_TABLES + SYNC_INDEXES, new.keys)
+        val triggers = SyncedTable.entries.flatMap { synced -> listOf("insert", "update", "delete").map { "sync_${synced.table}_$it" } }
+        assertEquals(SYNC_TABLES + SYNC_INDEXES + "sync_mark" + "sync_mark_insert" + triggers, new.keys)
         assertEquals(new, upgraded)
     }
 
@@ -151,9 +152,11 @@ class SyncTablesTest {
 
     private suspend fun SqlDriver.statuses(): List<String?> = rows("SELECT status FROM syncable ORDER BY id").map { it["status"] }
 
-    /** Without comments and line breaks, which 8.sqm does not share with Sync.sq. */
+    /** Without comments and line breaks, which the migrations do not share with the .sq files. */
     private suspend fun SqlDriver.syncStatements(): Map<String?, String> =
-        rows("SELECT name, sql FROM sqlite_master WHERE tbl_name LIKE 'sync%' AND sql IS NOT NULL").associate { row ->
+        rows(
+            "SELECT name, sql FROM sqlite_master WHERE (name LIKE 'sync%' OR name LIKE 'idx_sync%') AND sql IS NOT NULL",
+        ).associate { row ->
             row["name"] to row.getValue("sql")!!.replace(Regex("--.*"), "").replace(Regex("\\s+"), " ")
         }
 
