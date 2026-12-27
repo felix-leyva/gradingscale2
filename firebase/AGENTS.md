@@ -62,7 +62,7 @@ namespaces are created at once.
   name must therefore keep its type everywhere.
 - **`sortKey` is any whole number, `sourceShareId` any text of at most 1,000.** The app's decoder takes no fraction.
   The keys it writes are times in ms or old `rowid`s, but no sign or range is required. `sourceShareId` has no form:
-  nothing writes one yet (#129), and the golden rows carry other text than the 22 characters of `/shared`.
+  an import writes the 22 characters of a `/shared` id to the database (#129), nothing uploads one yet, and the golden rows carry other text.
 - **Every `.validate` in the file starts with `newData.getPriority() === null`.** A priority is stored beside a value,
   in any size, and `$other` does not see it.
 - **An entry says the same as its item.** `index`, `pending` and `byOwner` are compared with the item in the

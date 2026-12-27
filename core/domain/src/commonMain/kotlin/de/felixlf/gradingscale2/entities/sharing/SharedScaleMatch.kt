@@ -19,10 +19,6 @@ object SharedScaleMatch {
             ?: alike.firstOrNull { builtInId.matches(it.id) }
     }
 
-    /** The teacher's own scale which has the name and the grades of [shared]. */
-    fun identicalScale(shared: GradeScale, own: OwnScales): GradeScale? =
-        own.scales.firstOrNull { it.gradeScaleName == shared.gradeScaleName && it.gradesLike(shared) }
-
     private fun GradeScale.gradesLike(other: GradeScale): Boolean =
         totalPoints == other.totalPoints && gradeLines() == other.gradeLines()
 
