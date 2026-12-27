@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.network.sync
 
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -33,6 +34,8 @@ class EmulatorSyncTestServer private constructor(private val namespace: String) 
 
     override fun transport(uid: String, deviceId: String, accounts: AccountService): SyncTransport =
         RtdbSyncTransport(client, databaseUrl, uid, deviceId, accounts)
+
+    override fun deletion(accounts: AccountService): AccountDeletionServer = RtdbAccountDeletionServer(client, databaseUrl, accounts)
 
     override val requestCount: Int get() = faults.requestCount
 

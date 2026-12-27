@@ -11,6 +11,7 @@ internal class RtdbSyncUrls(private val databaseUrl: String, uid: String) {
     val rows: String = node("users", uid, "rows.json")
     val config: String = node("config", "sync.json")
     val accountState: String = node("accountState", "$uid.json")
+    val deletionMarker: String = node("accountState", uid, "deleting.json")
 
     private fun node(vararg segments: String): String =
         URLBuilder(databaseUrl).apply { appendPathSegments(segments.toList(), encodeSlash = true) }.buildString()
