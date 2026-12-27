@@ -5,7 +5,6 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.left
-import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -17,6 +16,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase

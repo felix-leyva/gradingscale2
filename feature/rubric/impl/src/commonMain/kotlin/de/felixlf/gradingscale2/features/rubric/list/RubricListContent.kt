@@ -144,7 +144,13 @@ private val previewState = RubricListUIState(
 @Preview(widthDp = 390, heightDp = 600)
 @Composable
 private fun RubricListContentLightPreview() = AppTheme(darkTheme = false) {
-    RubricListContent(uiState = previewState, layout = CriteriaTreeLayout.Phone, onCreateRubric = {}, onOpenRubric = {})
+    RubricListContent(
+        uiState = previewState,
+        layout = CriteriaTreeLayout.Phone,
+        onCreateRubric = {},
+        onOpenRubric = {},
+        onFindShared = {},
+    )
 }
 
 @Preview(widthDp = 390, heightDp = 600)
@@ -155,5 +161,6 @@ private fun RubricListContentEmptyDarkPreview() = AppTheme(darkTheme = true) {
         layout = CriteriaTreeLayout.Phone,
         onCreateRubric = {},
         onOpenRubric = {},
+        onFindShared = {},
     )
 }

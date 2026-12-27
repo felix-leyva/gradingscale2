@@ -2,12 +2,12 @@ package de.felixlf.gradingscale2.navigation
 
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
-import de.felixlf.gradingscale2.feature.importer.api.ImportPart
-import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.DeserializationStrategy

@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
@@ -22,7 +23,6 @@ import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
-import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import org.koin.dsl.module
