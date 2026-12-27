@@ -7,18 +7,23 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
+import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -44,7 +49,7 @@ class SignInWindowTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private val accountService = FakeAccountService()
+    private var accountService = FakeAccountService()
     private var dismissals = 0
 
     private fun ComposeUiTest.showWindow() {
@@ -187,6 +192,90 @@ class SignInWindowTest {
 
         assertEquals(1, dismissals)
         onNodeWithText("Sync your devices").assertDoesNotExist()
+    }
+
+    private fun useGoogle() {
+        accountService = FakeAccountService(canSignInWithGoogle = true)
+    }
+
+    @Test
+    fun withoutGoogle_onlyEmailIsOffered() = runComposeUiTest {
+        showWindow()
+
+        onNodeWithText("Continue with email").assertIsEnabled()
+        onNodeWithText("Continue with Google").assertDoesNotExist()
+        onNodeWithText("Already signed in on another device?").assertDoesNotExist()
+        click("Continue with email")
+        onNodeWithText("Other ways to sign in").assertDoesNotExist()
+        click("New here? Create an account")
+        onNodeWithText("Other ways to sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun google_isOffered_andATapSignsIn() = runComposeUiTest {
+        useGoogle()
+        showWindow()
+        onNodeWithText("Already signed in on another device?").assertExists()
+        onAllNodesWithText("Apple", substring = true).assertCountEquals(0)
+
+        click("Continue with Google")
+
+        assertEquals(listOf("google"), accountService.calls)
+        assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun whileGoogleIsOpen_onlyNotNowTakesATap() = runComposeUiTest {
+        useGoogle()
+        val dialog = CompletableDeferred<Unit>().also { accountService.gate = it }
+        showWindow()
+
+        click("Continue with Google")
+
+        onNodeWithContentDescription("Please wait", useUnmergedTree = true).assertExists()
+        onNodeWithText("Continue with Google").assertDoesNotExist()
+        onNodeWithText("Continue with email").assertIsNotEnabled()
+        click("Not now")
+        onNodeWithText("Sync your devices").assertDoesNotExist()
+        assertEquals(0, dismissals)
+
+        dialog.complete(Unit)
+        waitForIdle()
+        assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun googleErrors_areAnnouncedOnTheFirstScreen() = runComposeUiTest {
+        useGoogle()
+        showWindow()
+        mapOf(
+            ProviderSignInError.PopupBlocked to "The sign-in window did not open.",
+            ProviderSignInError.EmailHasOtherSignIn("t@example.com") to "another way to sign in. Use that way.",
+            ProviderSignInError.Failed(AccountError.Offline) to "No internet connection.",
+        ).forEach { (error, text) ->
+            accountService.googleResult = error.left()
+            click("Continue with Google")
+            onNodeWithText(text, substring = true).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion))
+        }
+
+        accountService.googleResult = ProviderSignInError.Cancelled.left()
+        click("Continue with Google")
+        onNodeWithText("No internet connection.", substring = true).assertDoesNotExist()
+        onNodeWithText("Continue with Google").assertIsEnabled()
+        assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun emailForms_leadBackToGoogle() = runComposeUiTest {
+        useGoogle()
+        openEmailSignIn()
+        click("New here? Create an account")
+
+        click("Other ways to sign in")
+        click("Continue with email")
+        click("Other ways to sign in")
+
+        onNodeWithText("Continue with Google").assertIsEnabled()
     }
 
     private companion object {

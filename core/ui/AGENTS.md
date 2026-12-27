@@ -1,7 +1,7 @@
 # :core:ui — Theme, shared composables, strings and UI services
 
 ## Purpose
-The design system and everything Compose that two or more features share, including all string resources.
+The design system and everything Compose that two or more features share, including all string resources and `drawable/google_g.png`, Google's official logo (taken from its branding assets; do not tint or redraw it).
 
 ## Public surface
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.

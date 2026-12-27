@@ -19,7 +19,19 @@ internal fun accountJsAuth(name: String): AccountJsAuth? = js(
     }""",
 )
 
+/** Asks for the account every time: without it Google silently takes the one the browser knows. */
+internal fun googleJsProvider(): JsAny = js(
+    """{
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        return provider;
+    }""",
+)
+
 /** Turns a rejection into a value, so nothing depends on how Wasm wraps a rejected promise. */
 internal fun settle(promise: Promise<JsAny?>): Promise<JsOutcome> = js(
-    "promise.then(v => ({ value: v }), e => ({ code: String((e && e.code) || 'unknown') }))",
+    """promise.then(v => ({ value: v }), e => ({
+        code: String((e && e.code) || 'unknown'),
+        email: e?.email ?? e?.customData?.email,
+    }))""",
 )

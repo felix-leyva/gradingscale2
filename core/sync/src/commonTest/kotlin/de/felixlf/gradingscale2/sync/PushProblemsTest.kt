@@ -36,4 +36,34 @@ class PushProblemsTest {
         assertEquals(SyncPause.WRITING_PAUSED, pauseOf(pushEnabled = false, minWriteSchema = 2))
         assertEquals(null, pauseOf(minReadSchema = 2), "concerns reading only")
     }
+
+    @Test
+    fun a_server_with_newer_rows_than_this_app_can_read_stops_the_pull_too() {
+        fun pauseOfSync(pushEnabled: Boolean = true, minWriteSchema: Int? = null, minReadSchema: Int? = null) =
+            ServerSyncConfig(pushEnabled, minWriteSchema, minReadSchema).pauseOfSync()
+
+        assertEquals(null, pauseOfSync())
+        assertEquals(null, pauseOfSync(minReadSchema = 1))
+        assertEquals(SyncPause.APP_TOO_OLD, pauseOfSync(minReadSchema = 2))
+        assertEquals(SyncPause.APP_TOO_OLD, pauseOfSync(minWriteSchema = 2))
+        assertEquals(SyncPause.WRITING_PAUSED, pauseOfSync(pushEnabled = false, minReadSchema = 2))
+    }
+
+    @Test
+    fun a_pull_that_stops_ends_the_push_for_the_same_reason() {
+        val results = listOf(
+            PullProblem.Server(TransportError.SignInNeeded),
+            PullProblem.Server(TransportError.Unreachable),
+            PullProblem.EpochChanged,
+            PullProblem.BatchInFlight,
+            PullProblem.StateChanged,
+            PullProblem.NotStored,
+        ).map { it.toPushResult() }
+
+        assertEquals(
+            listOf(PushResult.Paused(SyncPause.SIGN_IN_EXPIRED), PushResult.TryLater, PushResult.FullResyncNeeded) +
+                List(3) { PushResult.TryLater },
+            results,
+        )
+    }
 }

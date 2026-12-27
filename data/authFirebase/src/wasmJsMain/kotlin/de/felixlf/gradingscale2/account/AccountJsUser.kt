@@ -9,6 +9,7 @@ internal external interface AccountJsUser : JsAny {
     val email: String?
     val emailVerified: Boolean
     val isAnonymous: Boolean
+    val providerData: JsArray<AccountJsUserInfo>
 
     fun sendEmailVerification(): Promise<JsAny?>
 

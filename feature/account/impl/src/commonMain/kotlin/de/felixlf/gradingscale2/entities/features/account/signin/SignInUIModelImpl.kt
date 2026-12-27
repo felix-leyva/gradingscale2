@@ -27,7 +27,7 @@ internal class SignInUIModelImpl(
 ) : SignInUIModel {
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
-    private val state = MutableStateFlow(SignInUIState())
+    private val state = MutableStateFlow(SignInUIState(canUseGoogle = accountService.canSignInWithGoogle))
     override val uiState: StateFlow<SignInUIState> = state.asStateFlow()
 
     private var isFinished = false
@@ -42,6 +42,8 @@ internal class SignInUIModelImpl(
         when (command) {
             is SignInCommand.SetEmail -> state.update { it.copy(email = command.email) }
             SignInCommand.ContinueWithEmail, SignInCommand.ShowSignIn -> show(SignInStep.EmailSignIn)
+            SignInCommand.ContinueWithGoogle -> signInWithGoogle()
+            SignInCommand.ShowProviders -> show(SignInStep.Providers)
             SignInCommand.ShowCreateAccount -> show(SignInStep.CreateAccount)
             SignInCommand.ShowForgotPassword -> show(SignInStep.ForgotPassword)
             is SignInCommand.SubmitSignIn -> signIn(command.password)
@@ -59,6 +61,14 @@ internal class SignInUIModelImpl(
             SignInStart.NothingToDo -> finish()
             SignInStart.Wait -> Unit
         }
+    }
+
+    /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */
+    private fun signInWithGoogle() = work {
+        accountService.signInWithGoogle().fold(
+            ifLeft = { error -> error.toSignInError()?.let(::reject) },
+            ifRight = { continueWith(it) },
+        )
     }
 
     private fun signIn(password: String) {

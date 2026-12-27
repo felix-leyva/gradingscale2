@@ -1,20 +1,32 @@
 package de.felixlf.gradingscale2.entities.network
 
 import arrow.core.Either
+import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import kotlinx.coroutines.flow.StateFlow
 
 /** The teacher's account. Never yields an anonymous identity; that one stays behind [AuthTokenProvider]. */
 interface AccountService {
     val session: StateFlow<AccountSession>
 
+    /** False where Google is not set up or not built, so that no button leads nowhere. Fixed for the life of the app. */
+    val canSignInWithGoogle: Boolean get() = false
+
     /** Does not send the confirmation mail: the caller must know whether that succeeded before saying so. */
     suspend fun createAccount(email: String, password: String): Either<AccountError, Account>
 
     suspend fun signIn(email: String, password: String): Either<AccountError, Account>
+
+    /**
+     * Opens Google's own dialog. On web call it directly from the click, or the browser blocks the pop-up.
+     * Left leaves the session as it was.
+     */
+    suspend fun signInWithGoogle(): Either<ProviderSignInError, Account> =
+        ProviderSignInError.Failed(AccountError.Unexpected("google-unavailable")).left()
 
     suspend fun sendConfirmationEmail(): Either<AccountError, Unit>
 

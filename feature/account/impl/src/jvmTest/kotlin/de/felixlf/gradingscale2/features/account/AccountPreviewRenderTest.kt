@@ -25,7 +25,6 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInNotice
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.models.account.AccountError
-import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.features.account.signin.SignInContent
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
@@ -35,17 +34,27 @@ import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
 import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
 /** PNGs of every account screen; renders only when PREVIEW_OUTPUT_DIR is set. */
 class AccountPreviewRenderTest {
     private val address = "felix@example.com"
-    private val allProviders = persistentListOf(AccountProvider.Google, AccountProvider.Apple)
+    private val withGoogle = SignInUIState(step = SignInStep.Providers, canUseGoogle = true)
 
     private val states = mapOf(
         "01-providers" to SignInUIState(step = SignInStep.Providers),
+        "01-google" to withGoogle,
+        "01-google-busy" to withGoogle.copy(isBusy = true),
+        "01-google-popup-blocked" to withGoogle.copy(error = SignInError.PopupBlocked),
+        "01-google-other-sign-in" to withGoogle.copy(error = SignInError.EmailHasOtherSignIn(address)),
+        "01-google-offline" to withGoogle.copy(error = SignInError.Account(AccountError.Offline)),
+        "02-email-google" to SignInUIState(step = SignInStep.EmailSignIn, email = address, canUseGoogle = true),
+        "03-create-in-use-google" to SignInUIState(
+            step = SignInStep.CreateAccount,
+            email = address,
+            error = SignInError.Account(AccountError.EmailInUse),
+            canUseGoogle = true,
+        ),
         "02-email" to SignInUIState(step = SignInStep.EmailSignIn, email = address),
         "02-email-wrong-password" to SignInUIState(
             step = SignInStep.EmailSignIn,
@@ -75,8 +84,8 @@ class AccountPreviewRenderTest {
             states.forEach { (name, state) ->
                 listOf(false, true).forEach { dark ->
                     val theme = if (dark) "dark" else "light"
-                    render(phone("phone-$name-$theme.png")) { Phone(dark, state, persistentListOf()) }
-                    render(desktop("desktop-$name-$theme.png")) { Desktop(dark, state, persistentListOf()) }
+                    render(phone("phone-$name-$theme.png")) { Phone(dark, state) }
+                    render(desktop("desktop-$name-$theme.png")) { Desktop(dark, state) }
                 }
             }
             renderExtremes()
@@ -84,12 +93,19 @@ class AccountPreviewRenderTest {
     }
 
     private fun PreviewRenderScope.renderExtremes() {
-        render(phone("phone-01-providers-all-light.png")) { Phone(false, states.getValue("01-providers"), allProviders) }
-        listOf("01-providers", "03-create", "04-inbox-not-confirmed", "02-email-wrong-password").forEach { name ->
+        listOf(
+            "01-google",
+            "01-google-other-sign-in",
+            "01-google-popup-blocked",
+            "02-email-google",
+            "02-email-wrong-password",
+            "03-create",
+            "03-create-in-use-google",
+            "04-inbox-not-confirmed",
+        ).forEach { name ->
             val state = states.getValue(name)
-            val social = if (name == "01-providers") allProviders else persistentListOf()
-            render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Phone(false, state, social) }
-            render(phone("font200-$name.png").copy(fontScale = 2f)) { Phone(false, state, social) }
+            render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Phone(false, state) }
+            render(phone("font200-$name.png").copy(fontScale = 2f)) { Phone(false, state) }
         }
     }
 
@@ -110,7 +126,7 @@ class AccountPreviewRenderTest {
 
     /** The sheet by hand: windows do not render headlessly. */
     @Composable
-    private fun Phone(dark: Boolean, state: SignInUIState, social: ImmutableList<AccountProvider>) = AppTheme(dark) {
+    private fun Phone(dark: Boolean, state: SignInUIState) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))) {
                 Surface(
@@ -118,14 +134,14 @@ class AccountPreviewRenderTest {
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
-                    SignInContent(uiState = state, password = TextFieldState(), socialProviders = social)
+                    SignInContent(uiState = state, password = TextFieldState())
                 }
             }
         }
     }
 
     @Composable
-    private fun Desktop(dark: Boolean, state: SignInUIState, social: ImmutableList<AccountProvider>) = AppTheme(dark) {
+    private fun Desktop(dark: Boolean, state: SignInUIState) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
@@ -136,7 +152,7 @@ class AccountPreviewRenderTest {
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    SignInContent(uiState = state, password = TextFieldState("secret123"), socialProviders = social)
+                    SignInContent(uiState = state, password = TextFieldState("secret123"))
                 }
             }
         }

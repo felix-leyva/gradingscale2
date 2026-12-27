@@ -21,4 +21,10 @@ interface SharedCatalog {
     suspend fun search(type: SharedType, country: String): Either<SharingError, ImmutableList<SharedEntry>>
 
     suspend fun item(id: ShareId): Either<SharingError, SharedItem>
+
+    /** What the current identity shared, newest first. Items which are gone are left out. */
+    suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>>
+
+    /** Needs no account and no ownership. An item which is gone is [SharingError.NotFound]. */
+    suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt>
 }

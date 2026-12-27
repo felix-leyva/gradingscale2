@@ -1,7 +1,7 @@
 # :data:authFirebase — Firebase auth: anonymous token, teacher account
 
 ## Purpose
-Signs the user in to Firebase anonymously and publishes the ID token that `:data:network` sends with its requests. It also holds the teacher's email/password account, a separate identity.
+Signs the user in to Firebase anonymously and publishes the ID token that `:data:network` sends with its requests. It also holds the teacher's account, a separate identity: email/password everywhere, Google on Android and web (#102).
 
 ## Public surface
 - `authModule` — binds `AuthTokenProvider`, `AuthInitializer` and `AccountService` (interfaces in `:core:domain`); on desktop also `AnalyticsProvider`.
@@ -24,6 +24,20 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - A sign-in or create which has reached the SDK is not cancellable (waiting in the queue is): cancelled with no sign-out, it still signs in.
 - Without `firebase-config.js` on web, sign-in, create and reset give `Unexpected("no-firebase")`, sign-out `Unexpected("sign_out")`, token, reload and confirmation `NotSignedIn` or `SessionExpired`.
 
+## Google sign-in (Android and web, #102)
+- `AccountService.signInWithGoogle` opens Google's dialog and signs in to Firebase in one call; it takes the queue and the state steps of an email sign-in. `canSignInWithGoogle` is false on iOS (needs the GoogleSignIn package in Xcode), on desktop (#105), on Android without a web OAuth client in google-services.json (no text `default_web_client_id`) and on web without `firebase-config.js`.
+- Android: `CredentialManagerTokenSource` gets the ID token, `GitLiveAccountGateway` signs in with it. `ForegroundActivity` supplies the Activity; it is a Koin `single` created at start, because it must see the first one. If the Activity which was asked is destroyed, the dialog ends as `cancelled`: it holds the call queue, so it must always end. A token that arrived is still exchanged. Watch the asked Activity, not the latest: the play-services library puts its `HiddenActivity` in our process, on top.
+- Web: `signInWithPopup`. Nothing of ours may suspend, delay or change dispatcher between the click and the SDK call.
+- `accountProviderOf`: Google wins over a password. Google with the address of a password account signs in to the same uid; a confirmed password is kept, one that was never confirmed is removed without a word (#104 has to tell the teacher). `account-exists-with-different-credential` becomes `EmailHasOtherSignIn`; the pending Google credential is not kept.
+- `SdkFailureCodes.providerErrorOf` never gives an error about a password. `SdkFailure.email` is never logged.
+- No nonce, on purpose: Firebase's Google credential has no field to compare it with.
+- Traps:
+  - Google reports some set-up mistakes (wrong SHA or client id) as a cancellation. "The button does nothing" → check the SHA first.
+  - The first click after a fresh load on desktop Chrome or Firefox can end as `popup-blocked`: the SDK initialises before it opens the window, and on a slow network the click is over by then. The second click works.
+  - The web SDK waits about 8 s after the pop-up was closed before it says so; the window stays busy for that time. A pop-up that the page loses track of keeps the call open.
+  - Without Google Play services the button is shown but ends in the general error. "No network" is recognised only by status 7 in an interruption's message; in other cases it is the general error too.
+  - Resource shrinking (off today) would need a `keep` for `default_web_client_id`, which is read by name.
+
 ## Desktop account (`src/jvmMain/…/account`)
 - `RestAccountService` talks to the Auth REST API with its own Ktor client: no SDK, no logging plugin, never the anonymous identity. Never log a throwable or a server message: both can quote input.
 - `AccountState` is the only writer of the session. Except password reset, network calls run one at a time; `signOut` does not wait for them and drops the answers of calls made before it, queued ones too. Only a rejected refresh gives `SignInExpired`; offline, 429 and 5xx change nothing.
@@ -45,11 +59,11 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Every keychain call has a 5 s limit, so a first launch with a locked keychain stays on the file fallback for good, and a late unlock gives a throwaway user for that run.
 
 ## Depends on / used by
-- Depends on `:core:domain`, Napier, Arrow; GitLive `firebase-auth` on Android and iOS; Firebase BoM on Android; `jna-platform`, `appdirs`, Ktor (OkHttp) and kotlinx.serialization JSON on desktop.
+- Depends on `:core:domain`, Napier, Arrow; GitLive `firebase-auth` on Android and iOS; Firebase BoM, Credential Manager with its play-services provider and `googleid` on Android; `jna-platform`, `appdirs`, Ktor (OkHttp) and kotlinx.serialization JSON on desktop.
 - Used by `:composeApp`. The token is consumed by `:data:network` through `AuthTokenProvider`.
 
 ## Verify
-- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine; `src/androidHostTest` the GitLive token machine and its failure mapping; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
+- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine; `src/androidHostTest` the GitLive token machine, its failure mapping and the Google dialog without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
 - `LibSecretRoundTripTest` is skipped by default (CI has no keyring); its KDoc says how to run it against a throwaway `gnome-keyring`. Run it after touching the libsecret code.
 - `./gradlew :data:authFirebase:compileKotlinWasmJs` — CI does not compile Wasm, and the Wasm test task is disabled.
 

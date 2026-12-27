@@ -1,0 +1,156 @@
+-- Server rows written, deleted and parked as they are (#111). Queries only. They name every synced column, sort_key too, which
+-- the queries of the DAOs never do. An update that finds no row is followed by the insert: no REPLACE, whose cascade would wipe
+-- the children.
+updateGradeScaleRow:
+UPDATE grade_scale SET grade_scale_name = ?, total_points = ?, sort_key = ?, source_share_id = ? WHERE id = ?;
+
+insertGradeScaleRow:
+INSERT INTO grade_scale (id, grade_scale_name, total_points, sort_key, source_share_id) VALUES (?, ?, ?, ?, ?);
+
+updateGradeRow:
+UPDATE grade SET named_grade = ?, percentage = ?, scale_id = ?, sort_key = ? WHERE uuid = ?;
+
+insertGradeRow:
+INSERT INTO grade (uuid, named_grade, percentage, scale_id, sort_key) VALUES (?, ?, ?, ?, ?);
+
+-- The columns that RubricSyncExecutor leaves alone
+updateRubricOrigin:
+UPDATE rubric SET sort_key = ?, source_share_id = ? WHERE id = ?;
+
+updateClassRow:
+UPDATE school_class SET name = ?, archived = ?, sort_key = ? WHERE id = ?;
+
+insertClassRow:
+INSERT INTO school_class (id, name, archived, sort_key) VALUES (?, ?, ?, ?);
+
+updateStudentRow:
+UPDATE student SET name = ?, sort_key = ? WHERE id = ?;
+
+insertStudentRow:
+INSERT INTO student (id, name, sort_key) VALUES (?, ?, ?);
+
+updateEvaluationRow:
+UPDATE evaluation SET rubric_id = ?, name = ?, class_id = ?, sort_key = ? WHERE id = ?;
+
+insertEvaluationRow:
+INSERT INTO evaluation (id, rubric_id, name, class_id, sort_key) VALUES (?, ?, ?, ?, ?);
+
+updateRosterRow:
+UPDATE evaluation_student SET position = ?, left_class = ? WHERE evaluation_id = ? AND student_id = ?;
+
+insertRosterRow:
+INSERT INTO evaluation_student (evaluation_id, student_id, position, left_class) VALUES (?, ?, ?, ?);
+
+deleteRosterRow:
+DELETE FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
+
+updateCriterionGradeRow:
+UPDATE criterion_grade SET level_key = ?, exact_percent = ? WHERE evaluation_id = ? AND student_id = ? AND criterion_id = ?;
+
+insertCriterionGradeRow:
+INSERT INTO criterion_grade (evaluation_id, student_id, criterion_id, level_key, exact_percent) VALUES (?, ?, ?, ?, ?);
+
+-- Stored rows below a row that have an unsent entry. The collections are SyncCollectionType.wireNames.
+selectUnsentBelowGradeScale:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM grade
+JOIN syncable ON syncable.collection = 'grades' AND syncable.k1 = grade.uuid
+WHERE grade.scale_id = ? AND syncable.status IN ('PENDING', 'FAILED');
+
+-- A grade can hang on a criterion of the rubric while its evaluation has another one, and goes with the criterion
+selectUnsentBelowRubric:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM evaluation
+JOIN syncable ON syncable.collection = 'evaluations' AND syncable.k1 = evaluation.id
+WHERE evaluation.rubric_id = :rubricId AND syncable.status IN ('PENDING', 'FAILED')
+UNION
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM evaluation
+JOIN evaluation_student ON evaluation_student.evaluation_id = evaluation.id
+JOIN syncable ON syncable.collection = 'rosterRows'
+    AND syncable.k1 = evaluation_student.evaluation_id AND syncable.k2 = evaluation_student.student_id
+WHERE evaluation.rubric_id = :rubricId AND syncable.status IN ('PENDING', 'FAILED')
+UNION
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM evaluation
+JOIN criterion_grade ON criterion_grade.evaluation_id = evaluation.id
+JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = criterion_grade.evaluation_id
+    AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
+WHERE evaluation.rubric_id = :rubricId AND syncable.status IN ('PENDING', 'FAILED')
+UNION
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM criterion
+JOIN criterion_grade ON criterion_grade.criterion_id = criterion.id
+JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = criterion_grade.evaluation_id
+    AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
+WHERE criterion.rubric_id = :rubricId AND syncable.status IN ('PENDING', 'FAILED');
+
+selectUnsentBelowClass:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM class_student
+JOIN syncable ON syncable.collection = 'classMembers'
+    AND syncable.k1 = class_student.class_id AND syncable.k2 = class_student.student_id
+WHERE class_student.class_id = ? AND syncable.status IN ('PENDING', 'FAILED');
+
+selectUnsentBelowStudent:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM class_student
+JOIN syncable ON syncable.collection = 'classMembers'
+    AND syncable.k1 = class_student.class_id AND syncable.k2 = class_student.student_id
+WHERE class_student.student_id = :studentId AND syncable.status IN ('PENDING', 'FAILED')
+UNION ALL
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM evaluation_student
+JOIN syncable ON syncable.collection = 'rosterRows'
+    AND syncable.k1 = evaluation_student.evaluation_id AND syncable.k2 = evaluation_student.student_id
+WHERE evaluation_student.student_id = :studentId AND syncable.status IN ('PENDING', 'FAILED')
+UNION ALL
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM criterion_grade
+JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = criterion_grade.evaluation_id
+    AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
+WHERE criterion_grade.student_id = :studentId AND syncable.status IN ('PENDING', 'FAILED');
+
+selectUnsentBelowEvaluation:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM evaluation_student
+JOIN syncable ON syncable.collection = 'rosterRows'
+    AND syncable.k1 = evaluation_student.evaluation_id AND syncable.k2 = evaluation_student.student_id
+WHERE evaluation_student.evaluation_id = :evaluationId AND syncable.status IN ('PENDING', 'FAILED')
+UNION ALL
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM criterion_grade
+JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = criterion_grade.evaluation_id
+    AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
+WHERE criterion_grade.evaluation_id = :evaluationId AND syncable.status IN ('PENDING', 'FAILED');
+
+selectUnsentBelowRosterRow:
+SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
+FROM criterion_grade
+JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = criterion_grade.evaluation_id
+    AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
+WHERE criterion_grade.evaluation_id = ? AND criterion_grade.student_id = ? AND syncable.status IN ('PENDING', 'FAILED');
+
+-- Rubrics whose levels are the grades of this stored scale and that have no copy of them (Rubric.deletedScaleLevels)
+countRubricsNeedingScale:
+SELECT COUNT(*)
+FROM grade_scale
+JOIN rubric ON rubric.grade_scale_id = grade_scale.id
+WHERE grade_scale.id = ? AND rubric.level_mode_type = 'ONE_PER_GRADE'
+  AND NOT EXISTS (SELECT 1 FROM custom_level WHERE custom_level.rubric_id = rubric.id);
+
+-- sync_parked. A LOST_CRITERION entry is a local grade, all others are server rows.
+selectParkedServerRows:
+SELECT row_key, rev, body, reason, app_version FROM sync_parked WHERE reason <> 'LOST_CRITERION' ORDER BY row_key;
+
+selectParkedRow:
+SELECT row_key, rev, body, reason, app_version FROM sync_parked WHERE row_key = ?;
+
+updateParkedRow:
+UPDATE sync_parked SET rev = ?, body = ?, reason = ?, app_version = ? WHERE row_key = ?;
+
+insertParkedRow:
+INSERT INTO sync_parked (row_key, rev, body, reason, app_version) VALUES (?, ?, ?, ?, ?);
+
+deleteParkedRow:
+DELETE FROM sync_parked WHERE row_key = ?;

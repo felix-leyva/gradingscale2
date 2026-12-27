@@ -32,6 +32,10 @@ kotlin {
                 implementation(project.dependencies.platform(libs2.firebase.bom))
                 implementation(libs2.firebase.common.android)
                 implementation(libs2.firebase.auth.android)
+                // Google sign-in: the dialog, its Google Play provider, and the option and token types
+                implementation(libs2.androidx.credentials)
+                implementation(libs2.androidx.credentials.playServices)
+                implementation(libs2.googleid)
             }
         }
 

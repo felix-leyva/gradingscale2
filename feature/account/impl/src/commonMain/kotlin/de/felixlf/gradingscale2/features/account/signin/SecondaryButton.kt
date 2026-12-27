@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -15,7 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -23,7 +24,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 
 /**
  * An outlined button with a border and label strong enough not to read as disabled, which the Material defaults do.
- * [contentColor] is the accent for an action, or the text colour for one choice among equals.
+ * [contentColor] is the accent for an action, or the text colour for one choice among equals. [iconTint] is
+ * [Color.Unspecified] for a logo that must keep its colours.
  */
 @Composable
 internal fun SecondaryButton(
@@ -31,21 +33,32 @@ internal fun SecondaryButton(
     enabled: Boolean,
     onClick: () -> Unit,
     contentColor: Color = MaterialTheme.colorScheme.primary,
-    icon: ImageVector? = null,
+    icon: Painter? = null,
+    iconTint: Color? = null,
+    isBusy: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
-        enabled = enabled,
+        enabled = enabled && !isBusy,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
-        border = BorderStroke(1.dp, if (enabled) colors.outline else colors.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)),
+        border = BorderStroke(1.dp, if (enabled && !isBusy) colors.outline else colors.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)),
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
-        icon?.let {
-            Icon(imageVector = it, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-            Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        if (isBusy) {
+            WorkingIndicator()
+        } else {
+            icon?.let {
+                Icon(
+                    painter = it,
+                    contentDescription = null,
+                    tint = iconTint ?: LocalContentColor.current,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+            }
+            Text(text = text, textAlign = TextAlign.Center)
         }
-        Text(text = text, textAlign = TextAlign.Center)
     }
 }
 

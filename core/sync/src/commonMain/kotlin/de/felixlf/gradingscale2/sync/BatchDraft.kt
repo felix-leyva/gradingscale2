@@ -10,19 +10,21 @@ import kotlinx.collections.immutable.persistentSetOf
 /** The rows of a batch so far, within the limits of §6.5. */
 internal class BatchDraft private constructor(
     private val deviceId: String,
+    private val maxRows: Int,
     private val bytes: Int,
     val rows: PersistentList<BatchRow>,
     val keys: PersistentSet<RowKey>,
 ) {
-    val isFull: Boolean = rows.size >= MAX_ROWS
+    val isFull: Boolean = rows.size >= maxRows
 
-    constructor(deviceId: String) : this(deviceId, bytes = 0, rows = persistentListOf(), keys = persistentSetOf())
+    constructor(deviceId: String, maxRows: Int = MAX_ROWS) :
+        this(deviceId, maxRows, bytes = 0, rows = persistentListOf(), keys = persistentSetOf())
 
     /** Null if there is no room. A row that is too large for any batch goes alone. */
     fun plus(row: BatchRow): BatchDraft? {
         val newBytes = bytes + SyncBatchEncoder.sizeOf(row.write, deviceId)
         val hasRoom = rows.isEmpty() || (!isFull && newBytes <= MAX_BYTES)
-        return if (hasRoom) BatchDraft(deviceId, newBytes, rows.adding(row), keys.adding(row.frozen.key)) else null
+        return if (hasRoom) BatchDraft(deviceId, maxRows, newBytes, rows.adding(row), keys.adding(row.frozen.key)) else null
     }
 
     companion object {
