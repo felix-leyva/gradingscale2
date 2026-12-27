@@ -67,7 +67,8 @@ class MySharedAndReportWindowTest {
         onNodeWithText("Rubric · Germany, Berlin · 1 Jan 1970").assertExists()
         onNodeWithText("Grade scale · Germany · 1 Jan 1970").assertExists()
         onNodeWithText("Waiting for review · not in search yet").assertExists()
-        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+        onNodeWithText("Questions, or something to remove? Write to").assertExists()
+        onNodeWithText("gradingscaleapp@gmail.com").assertExists()
         onNodeWithContentDescription("Stop sharing “Grades 1–6”").performScrollTo().performClick()
         waitForIdle()
 
@@ -148,7 +149,8 @@ class MySharedAndReportWindowTest {
         waitForIdle()
 
         onNodeWithText("Report this rubric").assertExists()
-        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+        onNodeWithText("Questions, or something to remove? Write to").assertExists()
+        onNodeWithText("gradingscaleapp@gmail.com").assertExists()
         onNodeWithText("Send report").assertIsNotEnabled()
         onNodeWithText("We look at these first.").performScrollTo().performClick()
         onNodeWithText("Send report").performScrollTo().performClick()

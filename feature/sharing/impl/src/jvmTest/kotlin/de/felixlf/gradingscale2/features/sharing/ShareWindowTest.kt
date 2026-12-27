@@ -153,7 +153,8 @@ class ShareWindowTest {
         waitForIdle()
 
         onNodeWithText("Your copy is online").assertExists()
-        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+        onNodeWithText("Questions, or something to remove? Write to").assertExists()
+        onNodeWithText("gradingscaleapp@gmail.com").assertExists()
     }
 
     @Test
@@ -162,7 +163,8 @@ class ShareWindowTest {
         setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
         waitForIdle()
 
-        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+        onNodeWithText("Questions, or something to remove? Write to").assertExists()
+        onNodeWithText("gradingscaleapp@gmail.com").assertExists()
     }
 
     private fun assertRefused(rubric: Rubric, message: String) = runComposeUiTest {
