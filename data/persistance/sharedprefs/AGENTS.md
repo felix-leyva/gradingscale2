@@ -1,14 +1,14 @@
 # :data:persistance:sharedprefs — user preferences
 
 ## Purpose
-Persists the few user preferences and the signed-in account's marker as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
+Persists the few user preferences, the signed-in account's marker and an unfinished account deletion as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
 
 ## Public surface
-- `preferencesModule` — binds `PreferencesDao` and `SignedInAccountDao` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
-- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`.
+- `preferencesModule` — binds `PreferencesDao`, `SignedInAccountDao` and `AccountDeletionDao` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
+- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`, `AccountDeletionDaoImpl`.
 
 ## How it works
-- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token).
+- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token), `pendingAccountDeletion` (default null; uid, choice, stage as text; an unknown stage is read as `Online`, #123).
 - `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
 - Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory `1` if only that one exists; that name is fixed and does not follow `versionCode`).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.

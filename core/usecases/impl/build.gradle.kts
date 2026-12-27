@@ -13,6 +13,10 @@ kotlin {
             implementation(projects.core.usecases.api)
             implementation(libs2.napier)
         }
+
+        commonTest.dependencies {
+            implementation(projects.tools.fakeSync)
+        }
     }
 }
 

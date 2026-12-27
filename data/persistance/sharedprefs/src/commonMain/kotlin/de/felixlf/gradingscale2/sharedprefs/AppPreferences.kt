@@ -11,6 +11,8 @@ data class AppPreferences(
     val gradingAxesSwapped: Boolean = false,
     /** null = nobody is signed in, also in files written before #101. */
     val signedInAccount: StoredSignedInAccount? = null,
+    /** null = no account is being deleted, also in files written before #123. */
+    val pendingAccountDeletion: StoredAccountDeletion? = null,
 ) {
     companion object {
         val default = AppPreferences(

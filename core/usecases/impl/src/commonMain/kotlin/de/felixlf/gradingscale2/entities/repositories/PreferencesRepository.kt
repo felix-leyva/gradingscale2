@@ -11,10 +11,10 @@ internal interface PreferencesRepository {
 
     /**
      * Set the last selected grade scale ID.
-     * @param gradeScaleId The ID of the grade scale to set as last selected.
+     * @param gradeScaleId The ID of the grade scale to set as last selected, null to forget it.
      * @return An [Option] containing Unit if the operation was successful, or None if it failed.
      */
-    suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit>
+    suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit>
 
     /** The grading screen's auto-advance checkbox; true when never set. */
     fun getGradingAutoAdvance(): Flow<Boolean>
