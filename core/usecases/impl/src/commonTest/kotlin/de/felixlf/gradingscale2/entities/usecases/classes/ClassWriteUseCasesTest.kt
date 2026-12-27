@@ -78,10 +78,10 @@ class ClassWriteUseCasesTest {
 
         assertEquals(Some(Unit), harness.renameClass(nineB.id, "10b "))
         assertEquals(nineB.copy(name = "10b "), harness.schoolClass(nineB.id))
-        assertEquals(listOf("upsertClass"), harness.state.writes)
+        assertEquals(listOf("renameClass"), harness.state.writes)
 
         assertEquals(Some(Unit), harness.renameClass(nineB.id, "10b "))
-        assertEquals(listOf("upsertClass"), harness.state.writes, "unchanged → no write")
+        assertEquals(listOf("renameClass"), harness.state.writes, "unchanged → no write")
         assertEquals(evaluationsBefore, harness.state.snapshot.value.evaluations)
         assertEquals("10b ", harness.storedEvaluation("e1").className)
         assertEquals(None, harness.renameClass("missing", "X"))

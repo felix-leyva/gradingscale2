@@ -66,7 +66,7 @@ class ClassMemberUseCasesTest {
 
         val added = harness.addMembers(nineB.id, listOf(mia.id, anna.id, mia.id), listOf(" Nina ", "", "  ", "Nina")).getOrNull()!!
 
-        assertEquals(listOf("upsertClass"), harness.state.writes)
+        assertEquals(listOf("addMembers"), harness.state.writes)
         val nina1 = Student("gen-1", "Nina")
         val nina2 = Student("gen-2", "Nina")
         assertEquals(AddedClassMembers(nineB.id, persistentListOf("mia", "gen-1", "gen-2"), persistentListOf(nina1, nina2)), added)
@@ -100,7 +100,7 @@ class ClassMemberUseCasesTest {
         assertEquals(None, harness.addMembers("missing", listOf(mia.id), emptyList()))
 
         assertEquals(before, harness.state.snapshot.value)
-        assertEquals(listOf("upsertClass"), harness.state.writes, "the unknown class is never written")
+        assertTrue(harness.state.writes.isEmpty())
     }
 
     @Test
@@ -113,7 +113,7 @@ class ClassMemberUseCasesTest {
         assertEquals(listOf("lena", "anna"), harness.memberIds(nineB.id))
         assertEquals(listOf("lena", "anna"), harness.rosterIds("e1"))
         assertEquals(listOf(zoe, lena, anna, mia, jonas), harness.state.snapshot.value.students, "Mia stays, Nina is gone")
-        assertEquals(listOf("upsertClass", "upsertClass", "deleteStudent"), harness.state.writes)
+        assertEquals(listOf("addMembers", "removeMembers", "deleteStudent"), harness.state.writes)
     }
 
     @Test
@@ -184,7 +184,7 @@ class ClassMemberUseCasesTest {
         assertEquals(RemovedClassMember(nineB.id, lena).right(), first.await())
         assertEquals(notMember, second.await())
         assertEquals(listOf("anna"), harness.memberIds(nineB.id))
-        assertEquals(listOf("upsertClass"), harness.state.writes)
+        assertEquals(listOf("removeMembers"), harness.state.writes)
     }
 
     @Test

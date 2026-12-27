@@ -33,18 +33,20 @@ internal class SchoolClassRepositoryImpl(
     override suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit> =
         writeLock.withLock { schoolClassDao.upsertClass(schoolClass, newStudents) }
 
-    override suspend fun updateClass(
+    override suspend fun addMembers(
         classId: String,
+        studentIds: Collection<String>,
         newStudents: Collection<Student>,
-        transform: (SchoolClass) -> SchoolClass,
-    ): Option<ClassUpdate> = writeLock.withLock {
-        option {
-            val before = ensureNotNull(ReadCap.firstOf(getClassById(classId)))
-            val after = transform(before)
-            if (after != before) schoolClassDao.upsertClass(after, newStudents).bind()
-            ClassUpdate(before = before, after = after)
-        }
-    }
+    ): Option<ImmutableList<String>> = writeLock.withLock { schoolClassDao.addMembers(classId, studentIds, newStudents) }
+
+    override suspend fun removeMembers(classId: String, studentIds: Collection<String>): Option<ImmutableList<String>> =
+        writeLock.withLock { schoolClassDao.removeMembers(classId, studentIds) }
+
+    override suspend fun renameClass(classId: String, name: String): Option<Unit> =
+        writeLock.withLock { schoolClassDao.renameClass(classId, name) }
+
+    override suspend fun setClassArchived(classId: String, archived: Boolean): Option<Unit> =
+        writeLock.withLock { schoolClassDao.setClassArchived(classId, archived) }
 
     override suspend fun deleteClass(classId: String): Option<SchoolClass> = writeLock.withLock {
         option {

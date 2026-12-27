@@ -41,14 +41,34 @@ internal class SchoolClassDaoImpl(
 
     override suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit> {
         if (!SchoolClassStructureValidator.isValid(schoolClass, newStudents)) return None
-        return withContext(dispatcherProvider.io) {
-            Option.catch {
-                classesQueries.transactionWithResult {
-                    if (!syncExecutor.upsertClass(schoolClass, newStudents)) rollback(false)
-                    true
-                }
-            }.filter { written -> written }.map {}
-        }
+        return write { Unit.takeIf { syncExecutor.upsertClass(schoolClass, newStudents) } }
+    }
+
+    override suspend fun addMembers(
+        classId: String,
+        studentIds: Collection<String>,
+        newStudents: Collection<Student>,
+    ): Option<ImmutableList<String>> {
+        if (!SchoolClassStructureValidator.isValidAddition(studentIds, newStudents)) return None
+        return write { syncExecutor.addMembers(classId, studentIds, newStudents) }
+    }
+
+    override suspend fun removeMembers(classId: String, studentIds: Collection<String>): Option<ImmutableList<String>> =
+        write { syncExecutor.removeMembers(classId, studentIds) }
+
+    override suspend fun renameClass(classId: String, name: String): Option<Unit> =
+        write { syncExecutor.updateDetails(classId) { it.copy(name = name) } }
+
+    override suspend fun setClassArchived(classId: String, archived: Boolean): Option<Unit> =
+        write { syncExecutor.updateDetails(classId) { it.copy(archived = if (archived) 1L else 0L) } }
+
+    /** One transaction; a null result of [block] rolls everything back. */
+    private suspend fun <T : Any> write(block: suspend () -> T?): Option<T> = withContext(dispatcherProvider.io) {
+        Option.catch {
+            classesQueries.transactionWithResult {
+                block() ?: rollback(null)
+            }
+        }.flatMap { Option.fromNullable(it) }
     }
 
     /** Memberships are deleted explicitly first so their observers re-emit (the cascade is only a safety net). */

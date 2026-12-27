@@ -10,10 +10,7 @@ internal class UndoAddClassMembersUseCaseImpl(
     private val studentRepository: StudentRepository,
 ) : UndoAddClassMembersUseCase {
     override suspend fun invoke(added: AddedClassMembers): Option<Unit> = option {
-        val addedIds = added.addedStudentIds.toSet()
-        schoolClassRepository.updateClass(added.classId, emptyList()) { schoolClass ->
-            schoolClass.copy(studentIds = schoolClass.studentIds.removeAll { it in addedIds })
-        }.bind()
+        schoolClassRepository.removeMembers(added.classId, added.addedStudentIds).bind()
         added.createdStudents.forEach { student -> studentRepository.deleteStudent(student.id) }
     }
 }
