@@ -14,10 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.editableText
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +34,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
 import de.felixlf.gradingscale2.utils.onPreviewTab
 import org.jetbrains.compose.resources.stringResource
+
+private const val MASK = "\u2022"
 
 /**
  * A masked password. The caller owns [state] and must not create it with `rememberTextFieldState`: that would write the
@@ -58,6 +63,7 @@ fun PasswordField(
                     contentDescription = label
                     contentType = if (isNewPassword) ContentType.NewPassword else ContentType.Password
                     errorText?.let { error(it) }
+                    maskEditableText(state)
                 },
             enabled = enabled,
             isError = errorText != null,
@@ -72,6 +78,14 @@ fun PasswordField(
             textStyle = MaterialTheme.typography.bodyLarge,
         )
     }
+}
+
+/**
+ * Compose publishes a password field's real text to accessibility services; only the drawn text is masked. This wins over the field's own value because it is set on the caller's modifier. One mask per UTF-16
+ * unit keeps the selection offsets valid. Autofill reads other properties and still gets the real text.
+ */
+private fun SemanticsPropertyReceiver.maskEditableText(state: TextFieldState) {
+    editableText = AnnotatedString(MASK.repeat(state.text.length))
 }
 
 @Composable
