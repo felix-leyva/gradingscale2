@@ -53,7 +53,8 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
             }
             is SyncNotice.GradesSetAside -> "aside $subject: ${notice.grades.map { it.percent }}"
             is SyncNotice.ClassIsBack -> with(notice) { "back $subject ($className, $evaluationName), deleted here: $wasDeletedHere" }
-            is SyncNotice.RubricCombined, is SyncNotice.NotAccepted -> "$notice"
+            is SyncNotice.RubricCombined -> with(notice) { "combined $subject ($rubricName): took $taken, overruled $overruled" }
+            is SyncNotice.NotAccepted -> "$notice"
         }
     }
 

@@ -55,14 +55,15 @@ internal class ClassReturn(private val transaction: SyncTransaction) {
 
     /**
      * Call it in the savepoint of the class, when its evaluations are stored: the first one of the list says why it is back.
-     * [deviceOf] an evaluation is the other device, whichever of the two had deleted the class.
+     * [deviceOf] an evaluation is the other device, whichever of the two had deleted the class. Without a name there is no
+     * notice: throwing would undo the return of the class.
      */
     suspend fun tell(classKey: RowKey, wasDeletedHere: Boolean, deviceOf: (evaluationKey: RowKey) -> String?) {
-        val evaluationKey = transaction.relations.evaluationsOf(classKey.components.first()).first()
+        val evaluationKey = transaction.relations.evaluationsOf(classKey.components.first()).firstOrNull() ?: return
         val notice = NewNotice.ClassIsBack(
             subject = classKey,
-            className = checkNotNull(names.nameOf(classKey)),
-            evaluationName = checkNotNull(names.nameOf(evaluationKey)),
+            className = names.nameOf(classKey) ?: return,
+            evaluationName = names.nameOf(evaluationKey) ?: return,
             wasDeletedHere = wasDeletedHere,
         )
         transaction.notices.put(notice, deviceOf(evaluationKey))

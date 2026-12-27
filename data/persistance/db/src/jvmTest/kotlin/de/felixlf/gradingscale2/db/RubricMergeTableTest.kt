@@ -19,6 +19,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -70,18 +71,23 @@ class RubricMergeTableTest {
     private suspend fun PullTestDevice.assertStatus(status: String?, item: SyncItem) = assertEquals(status, snapshot()[entry(item.key)])
 
     /** One part of a rubric, as this device and as another one changes it. */
-    private class Part(val name: String, val here: Rubric.() -> Rubric, val there: Rubric.() -> Rubric)
+    private class Part(val name: String, val told: RubricPart?, val here: Rubric.() -> Rubric, val there: Rubric.() -> Rubric)
+
+    /** What the teacher reads about r1, whose name is now [name]. */
+    private fun combined(name: String, taken: List<RubricPart> = emptyList(), overruled: List<RubricPart> = emptyList()) =
+        listOf("combined rubrics~r1 ($name): took $taken, overruled $overruled").filterNot { taken.isEmpty() && overruled.isEmpty() }
 
     private val third = 1.0 / 3
     private val content = base.rubric.criteria.first()
     private val style = base.rubric.criteria.last()
 
     private val parts = listOf(
-        Part("name", { copy(name = "Here") }, { copy(name = "There") }),
-        Part("subject", { copy(subject = "Here") }, { copy(subject = null) }),
-        Part("subject", { copy(subject = null) }, { copy(subject = "There") }),
+        Part("name", RubricPart.Name, { copy(name = "Here") }, { copy(name = "There") }),
+        Part("subject", RubricPart.Subject, { copy(subject = "Here") }, { copy(subject = null) }),
+        Part("subject", RubricPart.Subject, { copy(subject = null) }, { copy(subject = "There") }),
         Part(
             name = "levels",
+            told = RubricPart.Levels,
             here = {
                 val levels = persistentListOf(CustomLevel("l1", "Best", 0.7), CustomLevel("l2", "Fair", 0.3), CustomLevel("l3", "Low", 0.0))
                 copy(gradeScaleId = "g0", levelMode = LevelMode.Custom(levels))
@@ -91,17 +97,18 @@ class RubricMergeTableTest {
                 copy(gradeScaleId = "deleted", levelMode = LevelMode.OnePerGrade, deletedScaleLevels = levels)
             },
         ),
-        Part("draft", { copy(isDraft = true) }, { copy(isDraft = true) }),
+        Part("draft", null, { copy(isDraft = true) }, { copy(isDraft = true) }),
         Part(
             name = "criteria",
+            told = RubricPart.Criteria,
             here = {
                 val added = Criterion("c3", "Added", third)
                 copy(criteria = persistentListOf(style.copy(weight = third), added, content.copy(weight = third)))
             },
             there = { copy(criteria = persistentListOf(content.copy(weight = 0.3), style.copy(name = "Form", weight = 0.7))) },
         ),
-        Part("text", { withText("c1b", "l1", "Here") }, { withText("c1b", "l1", "There") }),
-        Part("removed text", { withText("c1a", "l1", null) }, { withText("c1a", "l1", "There") }),
+        Part("text", RubricPart.Descriptors, { withText("c1b", "l1", "Here") }, { withText("c1b", "l1", "There") }),
+        Part("removed text", RubricPart.Descriptors, { withText("c1a", "l1", null) }, { withText("c1a", "l1", "There") }),
     )
 
     @Test
@@ -113,6 +120,7 @@ class RubricMergeTableTest {
                 val changed = pullOf(server)
                 val merged = base.with(ours.here).with(theirs.there)
                 assertEquals(serverIsKnown(server) + stored(merged), changed, "${ours.name} here, ${theirs.name} there")
+                assertEquals(combined(merged.rubric.name, taken = listOfNotNull(theirs.told)), notices(), "${ours.name}, ${theirs.name}")
                 assertStatus(PENDING, base)
             }
         }
@@ -129,12 +137,15 @@ class RubricMergeTableTest {
             assertPulled(server, emptyMap(), message = part.name)
             assertEquals(ContentHash.of(local), snapshot()[row(base.key)])
             assertStatus(PENDING, base)
+            assertEquals(combined(local.rubric.name, overruled = listOfNotNull(part.told)), notices())
         }
         syncedTest {
             edit(base.with(part.here))
             val server = base.with(part.there).with(other.there)
             assertPulled(server, mapOf(stored(base.with(part.here).with(other.there))), message = part.name)
             assertStatus(PENDING, base)
+            val name = base.with(part.here).with(other.there).rubric.name
+            assertEquals(combined(name, listOfNotNull(other.told), listOfNotNull(part.told)), notices())
         }
     }
 
@@ -144,6 +155,7 @@ class RubricMergeTableTest {
         val server = base.copy(sortKey = 77, sourceShareId = null)
         assertPulled(server, mapOf(stored(server.with { copy(name = "Here") })))
         assertStatus(PENDING, base)
+        assertEquals(emptyList(), storedNotices(), "nothing that the teacher edits")
     }
 
     // Texts whose place is gone
@@ -240,6 +252,7 @@ class RubricMergeTableTest {
         world.driver.writes.clear()
         assertPulled(same, mapOf(entry(base.key) to GONE))
         assertTrue(world.driver.writes.none { "UPDATE rubric" in it }, "nothing is written")
+        assertEquals(emptyList(), storedNotices())
     }
 
     @Test
@@ -304,6 +317,7 @@ class RubricMergeTableTest {
                 assertPulled(server, emptyMap(), message = name)
                 assertEquals(ContentHash.of(local), snapshot()[row(base.key)], name)
                 assertStatus(PENDING, base)
+                assertEquals(combined("Here", overruled = listOf(RubricPart.Name, RubricPart.Subject)), notices(), name)
             }
         }
     }
@@ -325,6 +339,47 @@ class RubricMergeTableTest {
             assertEquals(serverIsKnown(base, 5) + stored(base.with { copy(name = "Here") }), changed, "taken back there and here")
             assertStatus(PENDING, base)
         }
+    }
+
+    // What the teacher is told
+
+    @Test
+    fun a_second_merge_adds_its_parts_until_the_first_is_seen() = syncedTest {
+        edit(base.with { copy(name = "Here") })
+        pullOf(base.with { copy(subject = "Four") })
+        val server = base.with { copy(name = "Five", subject = "Four") }
+        pullOf(server, rev = 5)
+        assertEquals(combined("Here", listOf(RubricPart.Subject), listOf(RubricPart.Name)), notices())
+        assertEquals(listOf("2 laptop"), storedNotices())
+        assertPull(isNews = false)
+        assertEquals(listOf("2 laptop"), storedNotices(), "the same row again tells nothing")
+
+        assertTrue(world.notices.markSeen(setOf(2L)).isSome())
+        pullOf(server.with { withText("c1b", "l1", "Six") }, rev = 6)
+        assertEquals(combined("Here", listOf(RubricPart.Descriptors)), notices())
+    }
+
+    @Test
+    fun a_merge_that_is_refused_tells_nothing_until_it_is_done() = syncedTest {
+        edit(base.with { copy(name = "Here") })
+        account.put(base.with { copy(subject = "There") }, rev = 4)
+        world.driver.failOn = "UPDATE rubric"
+        assertPull()
+        assertEquals(alive(base, 3), snapshot()[known(base.key)], "still the base of the merge")
+        assertEquals(emptyList(), storedNotices())
+
+        world.driver.failOn = null
+        assertPull()
+        assertEquals(combined("Here", listOf(RubricPart.Subject)), notices())
+    }
+
+    /** Only a rubric is merged. */
+    @Test
+    fun another_row_that_keeps_local_tells_nothing() = syncedTest {
+        edit(version(SyncRowSamples.student, 1))
+        pullOf(version(SyncRowSamples.student, 2))
+        assertStatus(PENDING, SyncRowSamples.student)
+        assertEquals(emptyList(), storedNotices())
     }
 
     // Grades
@@ -351,6 +406,9 @@ class RubricMergeTableTest {
             assertPulled(server, lost + stored(rubric), message = "the grades on c1b and c2 stay")
             assertStatus(PENDING, edited)
             assertStatus(PENDING.takeIf { isMerged }, base)
+            val taken = combined("Here", listOf(RubricPart.Criteria)).takeIf { isMerged }.orEmpty()
+            assertEquals(taken, notices().filterNot { it.startsWith("aside rubrics~r1") }, "beside the one about the grades")
+            assertEquals(1 + taken.size, notices().size)
         }
     }
 }
