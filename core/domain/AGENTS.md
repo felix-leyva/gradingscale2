@@ -39,7 +39,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 ## Imported copies
 - A copy has only new ids (rubric, criteria, custom levels, scale, grades); descriptors follow. Level keys of a one-per-grade rubric map by the index in `sortedGrades`.
 - An own scale is used instead of a copy only if total points and the best-first (name, percentage) list are equal, so a reused scale never grades differently from the preview. Preference: copy of the same share, same name, built-in id. An edited copy is not used again. A shared grade scale alone is always copied.
-- For the sync engine (not written yet): equal `source_share_id` does not mean duplicate. "Import again" makes two on purpose, and copies get edited, so a first-sign-in dedupe must also require equal content and must not merge two copies of one side.
+- For the sync engine's first-sign-in dedupe (not written yet): equal `source_share_id` does not mean duplicate. "Import again" makes two on purpose, and copies get edited, so a first-sign-in dedupe must also require equal content and must not merge two copies of one side.
 
 ## Sync rows
 - Design: `sync/sync-engine-architecture.md` §5.1 and §6 (gradingscale2design). The `@SerialName`s, key encoding and golden files (`src/jvmTest/resources/sync/v1/`) are the server format: once a release syncs, do not change them. A field added after the first release that syncs needs a default; a change to the rubric body raises the `rubrics` schema.
