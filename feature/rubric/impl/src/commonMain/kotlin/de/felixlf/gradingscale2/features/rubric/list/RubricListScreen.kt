@@ -12,6 +12,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun RubricListScreen(
     onCreateRubric: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
+    onFindShared: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: RubricListViewModel = koinViewModel(),
 ) {
@@ -21,6 +22,7 @@ internal fun RubricListScreen(
         layout = currentCriteriaTreeLayout(),
         onCreateRubric = onCreateRubric,
         onOpenRubric = onOpenRubric,
+        onFindShared = onFindShared,
         modifier = modifier,
     )
 }
