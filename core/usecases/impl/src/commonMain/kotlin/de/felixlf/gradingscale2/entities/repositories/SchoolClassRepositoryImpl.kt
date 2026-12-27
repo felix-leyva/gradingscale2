@@ -33,6 +33,9 @@ internal class SchoolClassRepositoryImpl(
     override suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit> =
         writeLock.withLock { schoolClassDao.upsertClass(schoolClass, newStudents) }
 
+    override suspend fun restoreClass(schoolClass: SchoolClass): Option<Unit> =
+        writeLock.withLock { schoolClassDao.restoreClass(schoolClass) }
+
     override suspend fun addMembers(
         classId: String,
         studentIds: Collection<String>,

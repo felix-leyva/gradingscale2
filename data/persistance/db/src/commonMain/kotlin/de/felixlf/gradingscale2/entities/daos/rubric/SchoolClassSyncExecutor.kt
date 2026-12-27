@@ -26,6 +26,14 @@ internal class SchoolClassSyncExecutor(
         return true
     }
 
+    /** False when the id exists again. The check is here so that it shares the transaction of the write. */
+    suspend fun restoreClass(schoolClass: SchoolClass): Boolean {
+        if (classExists(schoolClass.id)) return false
+        val remainingIds = classesQueries.selectExistingStudentIds(schoolClass.studentIds).awaitAsList().toSet()
+        val remaining = schoolClass.copy(studentIds = schoolClass.studentIds.removeAll { it !in remainingIds })
+        return upsertClass(remaining, emptyList())
+    }
+
     suspend fun addMembers(
         classId: String,
         studentIds: Collection<String>,

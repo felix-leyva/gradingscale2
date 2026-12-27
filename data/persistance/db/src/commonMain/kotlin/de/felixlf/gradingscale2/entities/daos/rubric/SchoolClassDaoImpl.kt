@@ -44,6 +44,11 @@ internal class SchoolClassDaoImpl(
         return write { Unit.takeIf { syncExecutor.upsertClass(schoolClass, newStudents) } }
     }
 
+    override suspend fun restoreClass(schoolClass: SchoolClass): Option<Unit> {
+        if (!SchoolClassStructureValidator.isValid(schoolClass)) return None
+        return write { Unit.takeIf { syncExecutor.restoreClass(schoolClass) } }
+    }
+
     override suspend fun addMembers(
         classId: String,
         studentIds: Collection<String>,

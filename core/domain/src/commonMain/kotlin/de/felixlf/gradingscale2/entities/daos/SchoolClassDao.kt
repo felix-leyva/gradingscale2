@@ -21,8 +21,9 @@ interface SchoolClassDao {
     fun getClassById(id: String): Flow<SchoolClass?>
 
     /**
-     * For creating or restoring a class only: inserts or updates name/archived and makes the membership exactly
-     * studentIds, so it undoes changes made since the list was read. Edits of a stored class use the commands below.
+     * For creating a class only: inserts or updates name/archived and makes the membership exactly studentIds, so it
+     * undoes changes made since the list was read. Edits of a stored class use the commands below, undo of a deletion
+     * [restoreClass].
      * None for blank/duplicate ids or an unknown student; nothing is written then.
      */
     suspend fun upsertClass(schoolClass: SchoolClass): Option<Unit> = upsertClass(schoolClass, emptyList())
@@ -32,6 +33,12 @@ interface SchoolClassDao {
      * exist yet (an existing id → None, nothing written; renames go through StudentDao.upsertStudents).
      */
     suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit>
+
+    /**
+     * Undo of a deletion, in one transaction: None if the id exists again (nothing written), so a class that sync brought
+     * back meanwhile keeps its members. Members that no longer exist are left out. None also for blank/duplicate ids.
+     */
+    suspend fun restoreClass(schoolClass: SchoolClass): Option<Unit>
 
     /**
      * Appends those of [studentIds] that are not members yet, in this order, after inserting [newStudents], so "add new

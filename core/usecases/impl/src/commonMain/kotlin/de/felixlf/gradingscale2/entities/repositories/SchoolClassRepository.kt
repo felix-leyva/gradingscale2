@@ -17,8 +17,11 @@ internal interface SchoolClassRepository {
 
     fun getClassById(id: String): Flow<SchoolClass?>
 
-    /** For a new or a restored class only: membership becomes exactly [schoolClass]'s studentIds. */
+    /** For a new class only: membership becomes exactly [schoolClass]'s studentIds. */
     suspend fun upsertClass(schoolClass: SchoolClass, newStudents: Collection<Student>): Option<Unit>
+
+    /** See [de.felixlf.gradingscale2.entities.daos.SchoolClassDao.restoreClass]. */
+    suspend fun restoreClass(schoolClass: SchoolClass): Option<Unit>
 
     /** See [de.felixlf.gradingscale2.entities.daos.SchoolClassDao.addMembers]. */
     suspend fun addMembers(
