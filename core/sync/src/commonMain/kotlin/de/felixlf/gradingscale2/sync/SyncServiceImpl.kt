@@ -85,10 +85,13 @@ internal class SyncServiceImpl(
         queue().collect { mutableStatus.value = SyncStatus(SyncPhase.Paused(reason), it.waiting) }
     }
 
-    /** The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. */
+    /**
+     * The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. A failure is
+     * caught here, because a timeout let out would end this coroutine without a trace, and nobody would ask again.
+     */
     private suspend fun askWhetherConfirmed() = merge(parts.visibility.isVisible.filter { it }.map { }, syncNowRequests)
         .conflate()
-        .collect { parts.accounts.reload() }
+        .collect { attempt("Reading the account") { parts.accounts.reload() } }
 
     private suspend fun work(line: AccountLine) = coroutineScope {
         val queue = queue().stateIn(this)

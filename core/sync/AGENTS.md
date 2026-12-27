@@ -1,7 +1,7 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112) and the worker that decides when (#115) work, and nothing in the app starts them yet: the platform ports of the worker (`entities.sync.device`) have no implementation and `:composeApp` does not depend on this module.
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112) and the worker that decides when (#115) work, and nothing in the app starts them yet: `:composeApp` does not depend on this module.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
@@ -26,7 +26,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - `SyncRound.run`: drop unchanged rows (offline too, so that the number of waiting changes is right), settle an open batch, `meta` and the gates, pull, push. It stops at the first step that is not done, so nothing is pulled in a pause or beside an open batch. An idle round is four small requests; the push reads `meta` and the gates again, but only if it has something to send.
 - `sendOnly` is the push alone: no pull unless a row is refused, and no request without changes.
 - `TryLater` of the push also covers "no connection". After it, and only then, the round asks `config()` once more to tell `Unreachable` from `TryLater`: "offline" would be untrue while the server refuses rows.
-- An account that is being deleted can still be read, so an idle device notices it only when a change is refused or the data is gone.
+- An account that is being deleted can still be read, so an idle device notices it only when a change is refused or the data is gone. A device that never downloaded anything (no epoch) and has nothing to send does not notice it even then: a server without an epoch looks like a new account, and the round ends `Done`. The first sign-in (#116) has to ask for the marker itself.
 - **A deleted account is never `FullResyncNeeded`.** `/users/{uid}` is gone then and `accountState/{uid}` stays, so the server has no epoch while the device knows one. Before a call ends as `FullResyncNeeded`, `ServerReader.unlessDeleted` asks for the marker first: `Paused(ACCOUNT_DELETED)` if it is there, the mapping of the error if it cannot be read. `PushRun.push` and the pull of `SyncRoundImpl` go through it, and `resolve` can end so only after `RefusalCheck` has asked; `PullChanges` itself only says `EpochChanged`, so a new caller has to ask too.
 - Two pure rules: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
 
@@ -46,7 +46,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - A local change is a `SyncQueue.newestEntry` above the highest seen. **#113 must not mark rows again in every round**: sync would never rest.
 - Hidden, on every platform: 500 ms for what screens still save, then a running round, then `sendOnly()`, once more if something was recorded meanwhile; 25 s for all of it. Its result is ignored on purpose. Visible again cancels it, and the round that starts settles what it left open.
 - `SerialRounds` is the only caller of `SyncRound`: two calls at once would end as `TryLater`.
-- Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure. A flow of a part goes through `withoutStrayCancellation`, or such a timeout would end its collector without a trace; a new flow needs it too.
+- Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure. A flow of a part goes through `withoutStrayCancellation`, or such a timeout would end its collector without a trace; a new flow needs it too, and a call of a part outside of a round needs `attempt` (`BackgroundTime.during`, `AccountService.reload`).
 
 ### A pull (§6.5, §7)
 - `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #113 belongs into this order.
@@ -121,5 +121,5 @@ The server never says why, so the engine finds out (§4.3).
 
 ## Gotchas and open work
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: reconcile (#113), the platform ports of the worker and the wiring (#115), account and capture (#116), full resync (#117).
+- Open: reconcile (#113), the wiring (#115), account and capture (#116), full resync (#117).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.
