@@ -1,21 +1,35 @@
 package de.felixlf.gradingscale2.feature.account.di
 
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
+import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
+import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.delete.DeletionOffers
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModelImpl
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
+import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
+import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.features.account.status.AccountButton
 import de.felixlf.gradingscale2.features.account.status.AccountRailButton
 import de.felixlf.gradingscale2.features.account.status.AccountStatusViewModel
-import de.felixlf.gradingscale2.features.account.status.ExpiredNotice
+import de.felixlf.gradingscale2.features.account.status.StatusNotice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
@@ -32,9 +46,20 @@ import org.koin.plugin.module.dsl.viewModel
 val accountFeatureModule = module {
     factory { create(::provideSignInUIModel) } bind SignInUIModel::class
     factory { create(::provideAccountStatusUIModel) } bind AccountStatusUIModel::class
+    factory { create(::provideDeleteAccountUIModel) } bind DeleteAccountUIModel::class
+    factory<UnfinishedDeletionCheck>()
+    factory<DeletionOffers>()
     viewModel<SignInViewModel>()
+    viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
-    single<SignInWindowEntry> { SignInWindowEntry { onDismiss -> SignInWindow(onDismiss = onDismiss) } }
+    single<SignInWindowEntry> {
+        SignInWindowEntry { onDismiss, onDeleteAccount -> SignInWindow(onDismiss = onDismiss, onDeleteAccount = onDeleteAccount) }
+    }
+    single<DeleteAccountWindowEntry> {
+        DeleteAccountWindowEntry { onDismiss, onSignIn, leaveScreens ->
+            DeleteAccountWindow(onDismiss = onDismiss, onSignIn = onSignIn, leaveScreens = leaveScreens)
+        }
+    }
     single<AccountButtonEntry> {
         AccountButtonEntry { modifier, onClick -> AccountButton(modifier = modifier, onClick = onClick) }
     }
@@ -44,8 +69,8 @@ val accountFeatureModule = module {
         }
     }
     single<SignInExpiredNoticeEntry> {
-        SignInExpiredNoticeEntry { modifier, onSignInAgain ->
-            ExpiredNotice(modifier = modifier, onSignInAgain = onSignInAgain)
+        SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion ->
+            StatusNotice(modifier = modifier, onSignInAgain = onSignInAgain, onFinishDeletion = onFinishDeletion)
         }
     }
 }
@@ -58,10 +83,35 @@ private fun uiModelScope(
 private fun provideSignInUIModel(
     dispatcherProvider: DispatcherProvider,
     accountService: AccountService,
-): SignInUIModelImpl = SignInUIModelImpl(scope = uiModelScope(dispatcherProvider), accountService = accountService)
+    deletionServer: AccountDeletionServer,
+    unfinishedDeletionCheck: UnfinishedDeletionCheck,
+    signOut: SignOutUseCase,
+): SignInUIModelImpl =
+    SignInUIModelImpl(uiModelScope(dispatcherProvider), accountService, deletionServer, unfinishedDeletionCheck, signOut)
+
+private fun provideDeleteAccountUIModel(
+    dispatcherProvider: DispatcherProvider,
+    accountService: AccountService,
+    offers: DeletionOffers,
+    deleteAccount: DeleteAccountUseCase,
+    finishLocalDeletion: FinishLocalDeletionUseCase,
+    cancelDeletion: CancelDeletionUseCase,
+    confirmAccountGone: ConfirmAccountGoneUseCase,
+    signOut: SignOutUseCase,
+): DeleteAccountUIModelImpl = DeleteAccountUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    accountService = accountService,
+    offers = offers,
+    deleteAccount = deleteAccount,
+    finishLocalDeletion = finishLocalDeletion,
+    cancelDeletion = cancelDeletion,
+    confirmAccountGone = confirmAccountGone,
+    signOut = signOut,
+)
 
 private fun provideAccountStatusUIModel(
     dispatcherProvider: DispatcherProvider,
     accountService: AccountService,
+    deletionDao: AccountDeletionDao,
 ): AccountStatusUIModelImpl =
-    AccountStatusUIModelImpl(scope = uiModelScope(dispatcherProvider), accountService = accountService)
+    AccountStatusUIModelImpl(scope = uiModelScope(dispatcherProvider), accountService = accountService, deletionDao = deletionDao)

@@ -38,13 +38,16 @@ internal fun AccountRailButton(
 }
 
 @Composable
-internal fun ExpiredNotice(
+internal fun StatusNotice(
     modifier: Modifier,
     onSignInAgain: () -> Unit,
+    onFinishDeletion: () -> Unit,
     viewModel: AccountStatusViewModel = koinViewModel(),
 ) {
     val status by viewModel.uiState.collectAsStateWithLifecycle()
-    if (status is AccountStatusUIState.Expired) {
-        SignInExpiredNotice(onSignInAgain = onSignInAgain, modifier = modifier)
+    when (val shown = status) {
+        is AccountStatusUIState.Expired -> SignInExpiredNotice(onSignInAgain = onSignInAgain, modifier = modifier)
+        is AccountStatusUIState.DeletionOpen -> DeletionOpenNotice(shown.notice, onFinishDeletion, modifier)
+        AccountStatusUIState.Restoring, AccountStatusUIState.SignedOut, is AccountStatusUIState.SignedIn -> Unit
     }
 }

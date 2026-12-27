@@ -42,6 +42,7 @@ fun DropboxSelector(
     defaultText: String? = null,
     label: String? = null,
     textStyle: TextStyle = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface),
+    labelMaxLines: Int = Int.MAX_VALUE,
 ) {
     var expandedDropdown by remember { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState(defaultText ?: selectedElement ?: "")
@@ -59,6 +60,7 @@ fun DropboxSelector(
             modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).exposedDropdownSize(),
             state = textFieldState,
             label = label,
+            labelMaxLines = labelMaxLines,
             readOnly = true,
             selectAllOnFocus = false,
             keyboardOptions = KeyboardOptions.Default,

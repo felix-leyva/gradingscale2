@@ -34,6 +34,7 @@ internal fun SignedInStep(uiState: SignInUIState, onCommand: (SignInCommand) -> 
             isBusy = uiState.isBusy,
             onClick = { onCommand(SignInCommand.SignOut) },
         )
+        DeleteAccountLink(uiState, onCommand)
     }
 }
 

@@ -24,8 +24,10 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInNotice
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
+import de.felixlf.gradingscale2.entities.features.account.status.DeletionNotice
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.features.account.signin.SignInContent
+import de.felixlf.gradingscale2.features.account.status.DeletionOpenNotice
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
@@ -77,7 +79,12 @@ class AccountPreviewRenderTest {
         ),
         "05-forgot" to SignInUIState(step = SignInStep.ForgotPassword, email = address),
         "06-reset-sent" to SignInUIState(step = SignInStep.ResetSent, email = address),
-        "07-signed-in" to SignInUIState(step = SignInStep.SignedIn, email = address),
+        "07-signed-in" to SignInUIState(step = SignInStep.SignedIn, email = address, canDeleteAccount = true),
+        "07-inbox-delete" to SignInUIState(
+            step = SignInStep.CheckInbox(ConfirmationMail.Earlier),
+            email = address,
+            canDeleteAccount = true,
+        ),
     )
 
     @Test
@@ -117,8 +124,8 @@ class AccountPreviewRenderTest {
         ComposePreviewRenderer.renderIfEnabled(subdir = "account") {
             listOf(false, true).forEach { dark ->
                 val theme = if (dark) "dark" else "light"
-                render(phone("entry-points-$theme.png").copy(heightDp = 560)) { EntryPoints(dark) }
-                render(phone("entry-points-font200-$theme.png").copy(heightDp = 760, fontScale = 2f)) { EntryPoints(dark) }
+                render(phone("entry-points-$theme.png").copy(heightDp = 980)) { EntryPoints(dark) }
+                render(phone("entry-points-font200-$theme.png").copy(heightDp = 1500, fontScale = 2f)) { EntryPoints(dark) }
             }
         }
     }
@@ -174,6 +181,7 @@ class AccountPreviewRenderTest {
                     }
                 }
                 SignInExpiredNotice(onSignInAgain = {})
+                DeletionNotice.entries.forEach { DeletionOpenNotice(it, onFinishDeletion = {}) }
             }
         }
     }

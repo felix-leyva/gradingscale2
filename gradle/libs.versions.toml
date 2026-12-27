@@ -21,7 +21,7 @@ applicationId = "de.felixlf.gradingscale2" # Project specific
 # The package of the app already on Google Play: only with it is a release an update of that app. Never change it.
 androidApplicationId = "de.felixlf.gradingscale" # Project specific
 # Above the published app (0.17): 18-99 stay free for a fix of the old app
-versionCode = "101" # Project specific
+versionCode = "102" # Project specific
 versionName = "2.0" # Project specific
 appVersion = "1.0.0" # App version for desktop distributions
 appDisplayName = "Grading Scale" # Display name for desktop apps
