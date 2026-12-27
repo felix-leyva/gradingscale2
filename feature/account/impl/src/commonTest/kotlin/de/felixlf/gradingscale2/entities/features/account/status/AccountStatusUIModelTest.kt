@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.account.status
 import app.cash.turbine.test
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -18,8 +19,9 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountStatusUIModelTest {
     private val deletions = FakeAccountDeletionDao()
+    private val localData = FakeLocalDataDao()
 
-    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(backgroundScope, service, deletions)
+    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(backgroundScope, service, deletions, localData)
 
     private fun signedIn(email: String?) = AccountSession.SignedIn(testAccount(email = email), survivesRestart = true)
 
@@ -106,5 +108,30 @@ class AccountStatusUIModelTest {
             AccountStatusUIState.SignedIn("B"),
             shownFor(signedIn("ben@example.com"), pending(AccountDeletionStage.AccountRequested, uid = "earlier")),
         )
+    }
+
+    @Test
+    fun `AC-4 a record that only repeats the clear-up is no deletion, whoever is there`() = runTest {
+        localData.removedFor.value = "earlier"
+        listOf(
+            AccountSession.SignedOut to AccountStatusUIState.SignedOut,
+            signedIn("ben@example.com") to AccountStatusUIState.SignedIn("B"),
+            AccountSession.SignInExpired(testAccount(email = "ben@example.com")) to AccountStatusUIState.Expired("B"),
+        ).forEach { (session, expected) ->
+            assertEquals(expected, shownFor(session, pending(AccountDeletionStage.Local, uid = "earlier")))
+        }
+    }
+
+    @Test
+    fun `AC-4 the notice goes with the removal, though the record stays`() = runTest {
+        localData.removedFor.value = "somebody else"
+        deletions.record.value = pending(AccountDeletionStage.Local)
+
+        model(FakeAccountService(AccountSession.SignedOut)).uiState.test {
+            assertEquals(AccountStatusUIState.SignedOut, awaitItem())
+            assertEquals(AccountStatusUIState.DeletionOpen(null, DeletionNotice.DataLeft), awaitItem())
+            localData.removedFor.value = "uid-1"
+            assertEquals(AccountStatusUIState.SignedOut, awaitItem())
+        }
     }
 }

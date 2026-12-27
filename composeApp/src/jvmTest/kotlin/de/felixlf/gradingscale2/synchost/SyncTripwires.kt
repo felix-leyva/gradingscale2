@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.synchost
 
 import de.felixlf.gradingscale2.device.AppVisibilityState
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -28,6 +29,7 @@ internal class SyncTripwires(private val isServerConfigured: Boolean = true) {
     val module = module {
         tripwire<AccountService> { unusable() }
         tripwire<AccountDeletionDao> { unusable() }
+        tripwire<LocalDataDao> { unusable() }
         tripwire<SyncStore> { unusable() }
         tripwire<SyncFeed> { unusable() }
         tripwire<SyncServer> { server }

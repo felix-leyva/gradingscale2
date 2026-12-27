@@ -131,8 +131,8 @@ class WasmJsStorageCodec<T : Any>(
 
     /** At most two copies, each can be as large as the store: the first one is never replaced, the second is the newest. */
     private fun freeBackupKey(): String {
-        val firstBackupKey = "${storageKey}_corrupt"
-        return if (storage.getItem(firstBackupKey) == null) firstBackupKey else "${firstBackupKey}_2"
+        val firstBackupKey = StorageUtils.firstBackupKey(storageKey)
+        return if (storage.getItem(firstBackupKey) == null) firstBackupKey else StorageUtils.secondBackupKey(storageKey)
     }
 
     private fun tryStorage(action: String, block: KeyValueStorage.() -> Unit): Boolean =

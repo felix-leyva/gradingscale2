@@ -1,15 +1,23 @@
 package de.felixlf.gradingscale2.db
 
+import app.cash.sqldelight.db.SqlDriver
+import arrow.core.Some
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.oldapp.OldAppDatabaseSource
 import de.felixlf.gradingscale2.oldapp.OldAppImportImpl
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import de.felixlf.gradingscale2.oldapp.OldAppImportResult
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
@@ -26,7 +34,18 @@ class OldAppImportTest {
         private val database = Database(driver)
         val scaleDao = GradeScaleDaoImpl(database.gradeScaleQueries, SqlTestDispatchers, JoinGradeScaleMapper { _, _, _ -> })
         val weightedDao = WeightedGradeDaoImpl(DbToWeightedGradeMapperImpl(), database.weightedGradeQueries, SqlTestDispatchers)
-        val import = OldAppImportImpl(old, driver, database)
+        val import = importFrom(old)
+
+        fun importFrom(source: OldAppDatabaseSource) = OldAppImportImpl(source, database, OldAppImportMarker(driver))
+
+        suspend fun removeAllData() = LocalDataDaoImpl(
+            database.localDataQueries,
+            LocalDataSql(database.localDataQueries),
+            LocalDataRemovalMark(driver),
+            OldAppImportMarker(driver),
+            { Some(Unit) },
+            SqlTestDispatchers,
+        ).removeAll("uid-a").assertWritten()
 
         suspend fun scales(): List<GradeScale> = scaleDao.getGradeScales().first()
 
@@ -162,6 +181,32 @@ class OldAppImportTest {
         scaleDao.deleteGradeScale("s-1")
 
         assertEquals(OldAppImportResult.AlreadyDone, import.run())
+
+        assertEquals(emptyList(), scales())
+    }
+
+    @Test
+    fun data_that_was_removed_does_not_come_back_from_an_import_that_failed_before() = importTest {
+        old.install().edit(scale("s-1", "Mine"), weightedGrade("w-1", 0.5, 1.0))
+        driver.failOn = "weighted_grade"
+        assertEquals(OldAppImportResult.Failed, import.run())
+        driver.failOn = null
+
+        removeAllData()
+
+        assertEquals(OldAppImportResult.AlreadyDone, import.run())
+        assertEquals(emptyList(), scales())
+        assertEquals(emptyList(), weighted())
+    }
+
+    @Test
+    fun a_removal_while_the_import_reads_wins() = importTest {
+        old.install().edit(scale("s-1", "Mine"))
+        val slowSource = object : OldAppDatabaseSource by old {
+            override suspend fun <T> withCopy(read: suspend (SqlDriver) -> T): T = old.withCopy(read).also { removeAllData() }
+        }
+
+        assertEquals(OldAppImportResult.AlreadyDone, importFrom(slowSource).run())
 
         assertEquals(emptyList(), scales())
     }

@@ -4,7 +4,7 @@
 The account screens (#103): the sign-in window (email, Google), the account button, rail item and "sign-in expired" notice.
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountDeletionDao` and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
@@ -23,7 +23,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
 - The email forms lead back to the providers, because an account may have become a Google one on another device. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
 - Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
-- `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
+- `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. It uses `getOpenDeletion` of `:core:domain`, never the raw record: one that only repeats the clear-up of old copies after a removal is no deletion, so the notice goes with the removal although the record stays. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.

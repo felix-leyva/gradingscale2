@@ -14,4 +14,15 @@ object StorageUtils {
 
         val all = listOf(GRADE_SCALES, WEIGHTED_GRADES, PREFERENCES, RUBRICS)
     }
+
+    /**
+     * Every key that can hold what the app kept here before it used SQLite, with the copies of text it could not decode. The
+     * preferences are not among them: the app still uses those.
+     */
+    val replacedKeys: List<String> = listOf(Keys.GRADE_SCALES, Keys.WEIGHTED_GRADES, Keys.RUBRICS)
+        .flatMap { listOf(it, firstBackupKey(it), secondBackupKey(it)) }
+
+    internal fun firstBackupKey(key: String) = "${key}_corrupt"
+
+    internal fun secondBackupKey(key: String) = "${key}_corrupt_2"
 }

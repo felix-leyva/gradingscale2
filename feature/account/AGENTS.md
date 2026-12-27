@@ -9,4 +9,4 @@ Sign-in screens (#103), with Google on Android and web (#102), on top of the `Ac
 
 ## Before the switch is turned on (#123)
 - #138: deleting the account does not remove the shared items, and afterwards nobody can stop them in the app.
-- The sync engine (#115, #116, #117): no worker runs while `AccountDeletionDao.isDeletionPending()`; a missing epoch is not a new epoch (the online copy may just have been deleted, and downloading the empty tree would remove local data); before it adopts data, #116 asks for the marker (`isAccountDeleting`) and `isDeletionPending`.
+- The sync engine (#115, #116, #117): no worker runs while `AccountDeletionDao.isDeletionPending(localData)`; a missing epoch is not a new epoch (the online copy may just have been deleted, and downloading the empty tree would remove local data); before it adopts data, #116 asks for the marker (`isAccountDeleting`) and `isDeletionPending`.

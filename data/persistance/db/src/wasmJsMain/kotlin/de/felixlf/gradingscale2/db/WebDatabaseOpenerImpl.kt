@@ -48,11 +48,10 @@ internal class WebDatabaseOpenerImpl(
 
     /**
      * Backups of documents the former web stores could not decode are older than the current keys: importing them could
-     * bring back data the user deleted. They stay where they are.
+     * bring back data the user deleted. They stay until the teacher removes all data from this device.
      */
     private fun reportOldBackups() {
-        listOf(StorageUtils.Keys.GRADE_SCALES, StorageUtils.Keys.WEIGHTED_GRADES, StorageUtils.Keys.RUBRICS)
-            .flatMap { listOf("${it}_corrupt", "${it}_corrupt_2") }
+        StorageUtils.replacedKeys.filterNot { it in StorageUtils.Keys.all }
             .filter { key -> Either.catch { WasmJsStorage.getItem(key) != null }.getOrNull() == true }
             .forEach { key -> Napier.w { "$key is not imported and stays in localStorage" } }
     }
