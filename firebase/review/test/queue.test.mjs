@@ -57,6 +57,20 @@ describe('queue', () => {
     assert.match((await run(context, 'list')).said, /reported .* reports: 2$/m);
   });
 
+  test('reports which name a person come first, older ones about an earlier item do not count', async () => {
+    const [spam, outdated, named] = [newShareId(), newShareId(), newShareId()].sort();
+    for (const id of [spam, outdated, named]) await context.seed(`items/${id}`, item(1000, true));
+    await context.seed(`reports/${spam}/u`, { reason: 'offensive', at: 2000 });
+    await context.seed(`reports/${outdated}/early`, { reason: 'person', at: 999 });
+    await context.seed(`reports/${outdated}/late`, { reason: 'other', at: 2000 });
+    await context.seed(`reports/${named}/a`, { reason: 'other', at: 3000 });
+    await context.seed(`reports/${named}/b`, { reason: 'person', at: 2000 });
+
+    const { reported } = await readQueue(context.db);
+
+    assert.deepEqual(reported.map((entry) => entry.id), [named, spam, outdated]);
+  });
+
   test('reports offers takedown or skip, and prints a capped number of reports', async () => {
     const id = newShareId();
     await context.seed(`items/${id}`, item(1, true));

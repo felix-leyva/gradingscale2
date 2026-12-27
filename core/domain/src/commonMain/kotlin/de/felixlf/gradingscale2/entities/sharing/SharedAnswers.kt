@@ -40,6 +40,20 @@ object SharedAnswers {
             .sortedWith(compareByDescending<SharedEntry> { it.createdAt }.thenBy { it.id.value })
             .toImmutableList()
 
+    /** The ids in the owner's list. */
+    fun ownIds(ownList: JsonElement): ImmutableList<ShareId> =
+        (ownList as? JsonObject).orEmpty().keys.mapNotNull(ShareId::parseOrNull).toImmutableList()
+
+    /**
+     * The owner's list, newest first. [listedById] says, for each item which still exists, whether it is in search: a
+     * line without one is left out, like a damaged one.
+     */
+    fun ownShares(ownList: JsonElement, listedById: Map<ShareId, Boolean>): ImmutableList<OwnShare> =
+        (ownList as? JsonObject).orEmpty()
+            .mapNotNull { (key, value) -> ownShare(key, value, listedById) }
+            .sortedWith(compareByDescending<OwnShare> { it.createdAt }.thenBy { it.id.value })
+            .toImmutableList()
+
     /** When the newest entry of the owner's list was made, null for an empty list. */
     fun newestCreatedAt(ownList: JsonElement): Long? =
         (ownList as? JsonObject).orEmpty().values.mapNotNull { (it as? JsonObject)?.number("createdAt") }.maxOrNull()
@@ -57,6 +71,22 @@ object SharedAnswers {
             count = fields.number("count")?.toInt(),
             levelCount = fields.number("levelCount")?.toInt(),
             createdAt = fields.number("createdAt") ?: return null,
+        )
+    }
+
+    private fun ownShare(key: String, value: JsonElement, listedById: Map<ShareId, Boolean>): OwnShare? {
+        val id = ShareId.parseOrNull(key) ?: return null
+        val listed = listedById[id] ?: return null
+        val fields = value as? JsonObject ?: return null
+        val typeName = fields.text("type")
+        return OwnShare(
+            id = id,
+            type = SharedType.entries.firstOrNull { it.wireName == typeName } ?: return null,
+            name = fields.text("name") ?: return null,
+            country = fields.text("country") ?: return null,
+            city = fields.text("city"),
+            createdAt = fields.number("createdAt") ?: return null,
+            waitsForReview = !listed,
         )
     }
 

@@ -23,12 +23,14 @@ Set the two variables (the database URL is shown in the console under Realtime D
 |---|---|
 | `node review.mjs list` | One line per id that needs a look. Writes nothing |
 | `node review.mjs review` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
-| `node review.mjs reports` | Walks the reported shares: take down, skip, quit |
+| `node review.mjs reports` | Walks the reported shares, those naming a person first: take down, skip, quit |
 | `node review.mjs takedown <shareId>` | Removes one share, or whatever is left under its id. Asks first |
 
 - Each run prints its target first. Before the first write it asks you to type the database name.
 - **Reject and take down are the same**: the share, its entries and its reports are removed for good.
 - A skipped report stays, so the share is listed again next time.
+- The app sends one of three reasons: `person` (it names a student or another person; the app says these are
+  looked at first), `offensive`, `other`. A hand-made request can send any text.
 - "Changed meanwhile" means the owner changed or removed the share after it was shown. Run again.
 - Run **one at a time**.
 

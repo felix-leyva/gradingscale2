@@ -25,9 +25,13 @@ internal fun ShareWindow(
     onDismiss: () -> Unit,
     signInWindow: (@Composable (onDismiss: () -> Unit) -> Unit)?,
     viewModel: ShareViewModel = dialogScopedViewModel(),
+    mySharedItems: @Composable (onDismiss: () -> Unit, onDismissWhileStopping: () -> Unit) -> Unit = { dismiss, dismissAll ->
+        MySharedItemsWindow(onDismiss = dismiss, onDismissWhileStopping = dismissAll)
+    },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var isSigningIn by rememberSaveable { mutableStateOf(false) }
+    var isShowingMine by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, target) { viewModel.sendCommand(ShareCommand.Load(target)) }
     DisposableEffect(viewModel) { onDispose { viewModel.sendCommand(ShareCommand.Leave) } }
     val layout = currentAdaptiveLayout()
@@ -38,7 +42,10 @@ internal fun ShareWindow(
             onCommand = viewModel::sendCommand,
             onSignIn = signInWindow?.let { { isSigningIn = true } },
             onClose = onDismiss,
+            onMySharedItems = { isShowingMine = true },
         )
     }
     if (isSigningIn) signInWindow?.invoke { isSigningIn = false }
+    // While a stop is running this window goes with the list: it would hide the snackbar which tells the outcome.
+    if (isShowingMine) mySharedItems({ isShowingMine = false }, onDismiss)
 }

@@ -6,7 +6,10 @@ import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
 import de.felixlf.gradingscale2.entities.sharing.NewShare
+import de.felixlf.gradingscale2.entities.sharing.OwnShare
 import de.felixlf.gradingscale2.entities.sharing.PublishedShare
+import de.felixlf.gradingscale2.entities.sharing.ReportReason
+import de.felixlf.gradingscale2.entities.sharing.ReportReceipt
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.ShareProblem
 import de.felixlf.gradingscale2.entities.sharing.SharedAnswers
@@ -35,6 +38,8 @@ internal class RtdbSharedCatalog(
     private val connection = SharedConnection(SharedRest(client), urls, SharingIdentities(accounts, anonymous))
     private val publishing = SharedPublishing(connection, urls, RecentPublish(timeSource, now))
     private val removal = SharedRemoval(connection, urls)
+    private val ownList = SharedOwnList(connection, urls)
+    private val reporting = SharedReporting(connection, urls)
 
     override suspend fun publish(share: NewShare): Either<SharingError, PublishedShare> = publishing.publish(share)
 
@@ -52,4 +57,8 @@ internal class RtdbSharedCatalog(
     override suspend fun item(id: ShareId): Either<SharingError, SharedItem> = either {
         SharedAnswers.item(id, connection.publicRead(urls.item(id)).bind()).bind()
     }
+
+    override suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>> = ownList.mine()
+
+    override suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt> = reporting.report(id, reason)
 }
