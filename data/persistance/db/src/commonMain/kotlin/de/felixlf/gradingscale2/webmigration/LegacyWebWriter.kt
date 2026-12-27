@@ -6,8 +6,9 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.store.StoredEvaluation
 
 /**
- * Inserts the rows with the DAOs' own queries, in list order: rowid order is the order the lists have today. Parents come
- * first, and every parent id is the one of the containing item. Runs in the caller's transaction.
+ * Inserts the rows with the DAOs' own queries, in list order, and then makes that order (rowid) the stored order, as
+ * 7.sqm does on the other platforms. Parents come first, and every parent id is the one of the containing item. Runs in
+ * the caller's transaction.
  */
 internal class LegacyWebWriter(
     private val database: Database,
@@ -30,6 +31,17 @@ internal class LegacyWebWriter(
                 exact_percent = it.exactPercent,
             )
         }
+        fillSortKeys()
+    }
+
+    /** Small keys like those of an upgraded phone, so that untouched built-in scales are equal on both. */
+    private suspend fun fillSortKeys() {
+        database.gradeScaleQueries.fillGradeScaleSortKeys()
+        database.gradeScaleQueries.fillGradeSortKeys()
+        database.rubricQueries.fillRubricSortKeys()
+        database.rubricQueries.fillEvaluationSortKeys()
+        database.classesQueries.fillClassSortKeys()
+        database.classesQueries.fillStudentSortKeys()
     }
 
     private suspend fun writeGradeScale(scale: LegacyGradeScale) {
@@ -39,7 +51,7 @@ internal class LegacyWebWriter(
             total_points = scale.totalPoints,
         )
         scale.grades.forEach { grade ->
-            database.gradeScaleQueries.upsertGrade(
+            database.gradeScaleQueries.insertGrade(
                 uuid = grade.uuid,
                 named_grade = grade.namedGrade,
                 percentage = grade.percentage,

@@ -33,12 +33,14 @@ internal class GradesDaoImpl(
     override suspend fun upsertGrade(grade: Grade): Option<Long> =
         withContext(dispatcherProvider.io) {
             Option.catch {
-                gradeScaleQueries.upsertGrade(
-                    uuid = grade.uuid,
-                    named_grade = grade.namedGrade,
-                    percentage = grade.percentage,
-                    scale_id = grade.idOfGradeScale,
-                )
+                gradeScaleQueries.transactionWithResult {
+                    gradeScaleQueries.updateOrInsertGrade(
+                        uuid = grade.uuid,
+                        namedGrade = grade.namedGrade,
+                        percentage = grade.percentage,
+                        scaleId = grade.idOfGradeScale,
+                    )
+                }
             }
         }
 

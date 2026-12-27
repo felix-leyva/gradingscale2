@@ -97,8 +97,8 @@ class DamagedRowsSqlTest {
             val gradesDao = GradesDaoImpl(queries, SqlTestDispatchers, GradeMapper(reporter))
             queries.insertGradeScale("no-points", "Bad", 0.0)
             queries.insertGradeScale("bad-grade", "Bad", 10.0)
-            queries.upsertGrade("g-fine", "2", 0.5, "bad-grade")
-            queries.upsertGrade("g-bad", "1", 2.0, "bad-grade")
+            queries.insertGrade("g-fine", "2", 0.5, "bad-grade")
+            queries.insertGrade("g-bad", "1", 2.0, "bad-grade")
             val good = GradeScale("s-ok", "Ok", 10.0, persistentListOf())
 
             assertTrue(dao.upsertGradeScale(good).isSome())

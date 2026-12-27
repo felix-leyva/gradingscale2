@@ -1,7 +1,9 @@
 CREATE TABLE grade_scale (
     id TEXT PRIMARY KEY NOT NULL,
     grade_scale_name TEXT NOT NULL,
-    total_points REAL NOT NULL DEFAULT 10.0
+    total_points REAL NOT NULL DEFAULT 10.0,
+    sort_key INTEGER NOT NULL DEFAULT 0, -- the order in lists, then the id
+    source_share_id TEXT -- the share this scale was copied from; NULL for own scales
 );
 
 CREATE TABLE grade (
@@ -9,6 +11,7 @@ CREATE TABLE grade (
     named_grade TEXT NOT NULL,
     percentage REAL NOT NULL,
     scale_id TEXT NOT NULL,
+    sort_key INTEGER NOT NULL DEFAULT 0,
     FOREIGN KEY (scale_id) REFERENCES grade_scale(id) ON DELETE CASCADE
 );
 
@@ -24,10 +27,18 @@ SELECT COUNT(*) FROM built_in_scales_created;
 markBuiltInScalesCreated:
 INSERT OR IGNORE INTO built_in_scales_created (only_row) VALUES (1);
 
--- Insert a new grade scale
+-- The sort_key of a new row, in all six tables that have one: creation time in ms, but always after every stored row. So a
+-- list saved in one go keeps its order, and a clock that was set back does not put a new row in the middle.
 insertGradeScale:
-INSERT INTO grade_scale (id, grade_scale_name, total_points)
-VALUES (?, ?, ?);
+INSERT INTO grade_scale (id, grade_scale_name, total_points, sort_key)
+SELECT :id, :grade_scale_name, :total_points,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM grade_scale;
+
+-- Built-in scales have fixed keys, so that they are the same on every new install and on an upgraded one (7.sqm)
+insertBuiltInGradeScale:
+INSERT INTO grade_scale (id, grade_scale_name, total_points, sort_key)
+VALUES (?, ?, ?, ?);
 
 -- Update an existing grade scale in place without triggering ON DELETE CASCADE
 updateGradeScale:
@@ -35,15 +46,29 @@ UPDATE grade_scale
 SET grade_scale_name = ?, total_points = ?
 WHERE id = ?;
 
--- Insert a grade; a stored uuid is an error, where upsertGrade would silently move that grade to this scale
+-- Insert a grade; a stored uuid is an error
 insertGrade:
-INSERT INTO grade (uuid, named_grade, percentage, scale_id)
-VALUES (?, ?, ?, ?);
+INSERT INTO grade (uuid, named_grade, percentage, scale_id, sort_key)
+SELECT :uuid, :named_grade, :percentage, :scale_id,
+    MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
+FROM grade;
 
--- Upsert a grade
-upsertGrade:
-INSERT OR REPLACE INTO grade (uuid, named_grade, percentage, scale_id)
-VALUES (?, ?, ?, ?);
+insertBuiltInGrade:
+INSERT INTO grade (uuid, named_grade, percentage, scale_id, sort_key)
+VALUES (?, ?, ?, ?, ?);
+
+-- An upsert is an update, else an insert: INSERT OR REPLACE would move the grade to the end
+updateGrade:
+UPDATE grade
+SET named_grade = ?, percentage = ?, scale_id = ?
+WHERE uuid = ?;
+
+-- For the web copy, which writes rows in list order: the same keys as 7.sqm gives
+fillGradeScaleSortKeys:
+UPDATE grade_scale SET sort_key = rowid;
+
+fillGradeSortKeys:
+UPDATE grade SET sort_key = rowid;
 
 -- Delete a grade by uuid
 deleteGradesByUuid:
@@ -74,10 +99,11 @@ WHERE uuid = ?;
 
 -- Get all grades from a grade scale id
 getAllGradesByGradeScaleId:
-SELECT grade_scale.grade_scale_name, grade.*
+SELECT grade_scale.grade_scale_name, grade.uuid, grade.named_grade, grade.percentage, grade.scale_id
 FROM grade_scale
 INNER JOIN grade ON grade_scale.id = grade.scale_id
-WHERE grade_scale.id = ?;
+WHERE grade_scale.id = ?
+ORDER BY grade.sort_key ASC, grade.uuid ASC;
 
 
 -- Get a grade scale with all its associated grades (1-to-many)
@@ -85,11 +111,12 @@ getGradeScaleWithGrades:
 SELECT grade_scale.id AS grade_scale_id, grade_scale.grade_scale_name, grade_scale.total_points, grade.uuid AS grade_uuid, grade.named_grade, grade.percentage, grade.scale_id
 FROM grade_scale
 LEFT JOIN grade ON grade_scale.id = grade.scale_id
-WHERE grade_scale.id = ?;
+WHERE grade_scale.id = ?
+ORDER BY grade.sort_key ASC, grade.uuid ASC;
 
 -- Get all grade scales with all their associated grades (1-to-many), in creation order: the ids are random
 getAllGradeScalesWithGrades:
 SELECT grade_scale.id AS grade_scale_id, grade_scale.grade_scale_name, grade_scale.total_points, grade.uuid AS grade_uuid, grade.named_grade, grade.percentage, grade.scale_id
 FROM grade_scale
 LEFT JOIN grade ON grade_scale.id = grade.scale_id
-ORDER BY grade_scale.rowid, grade.rowid;
+ORDER BY grade_scale.sort_key ASC, grade_scale.id ASC, grade.sort_key ASC, grade.uuid ASC;
