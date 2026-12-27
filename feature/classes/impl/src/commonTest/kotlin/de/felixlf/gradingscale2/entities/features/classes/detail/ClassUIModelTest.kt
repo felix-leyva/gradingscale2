@@ -27,7 +27,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
@@ -59,6 +62,8 @@ class ClassUIModelTest {
     private var addResult: Option<AddedClassMembers> = Some(AddedClassMembers("9b", persistentListOf("x"), persistentListOf()))
     private var addGate: CompletableDeferred<Unit>? = null
     private val addGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    private val nameGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    private val failingNames = mutableSetOf<String>()
     private val removals = mutableListOf<Pair<String, String>>()
     private val archiveCalls = mutableListOf<Pair<String, Boolean>>()
     private val archiveGates = mutableMapOf<String, CompletableDeferred<Unit>>()
@@ -91,9 +96,9 @@ class ClassUIModelTest {
             },
             memberActions = ClassMemberActions(
                 addClassMembers = { classId, ids, names ->
-                    (addGates[classId] ?: addGate)?.await()
+                    (names.firstOrNull()?.let(nameGates::get) ?: addGates[classId] ?: addGate)?.await()
                     adds += Triple(classId, ids.toList(), names.toList())
-                    addResult
+                    if (names.firstOrNull() in failingNames) None else addResult
                 },
                 undoAddClassMembers = { Some(Unit) },
                 removeClassMember = { classId, studentId ->
@@ -259,14 +264,128 @@ class ClassUIModelTest {
     }
 
     @Test
-    fun quickAdd_submit_failure_keepsQuery() = runTest {
-        addResult = None
+    fun quickAdd_submit_clearsQueryBeforeTheWriteEnds() = runTest {
+        addGate = CompletableDeferred()
         val sut = createSut()
         send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
 
+        assertTrue(adds.isEmpty())
+        assertEquals("", sut.uiState.value.quickAdd.query)
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
+    }
+
+    @Test
+    fun quickAdd_submit_failure_putsQueryBack_andTheNameCanBeAddedAgain() = runTest {
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("  So "), ClassCommand.QuickAddSubmit)
+        assertEquals("", sut.uiState.value.quickAdd.query)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("  So ", sut.uiState.value.quickAdd.query)
+        assertEquals(listOf("namesNotAdded:So:9b"), snackbars.texts)
+        assertNull(snackbars.single().onUndo)
+
+        send(sut, ClassCommand.QuickAddSubmit)
+        assertEquals(listOf(listOf("So"), listOf("So")), adds.map { it.third })
+    }
+
+    @Test
+    fun quickAdd_failureWithNewerText_newerTextKept() = runTest {
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Be"))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("Be", sut.uiState.value.quickAdd.query)
+        assertEquals(listOf("namesNotAdded:So:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun quickAdd_twoQueuedAddsFail_oneSnackbarNamingBothAfterTheLast() = runTest {
+        addResult = None
+        val soGate = CompletableDeferred<Unit>().also { nameGates["So"] = it }
+        val benGate = CompletableDeferred<Unit>().also { nameGates["Ben"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+
+        soGate.complete(Unit)
+        runCurrent()
+        assertTrue(snackbars.isEmpty(), "Reported before the last write ended: ${snackbars.texts}")
+
+        benGate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("namesNotAdded:So|Ben:9b"), snackbars.texts)
         assertEquals("So", sut.uiState.value.quickAdd.query)
-        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
-        assertEquals(listOf("saveFailed"), snackbars.texts)
+
+        // Reported names are forgotten: the next failure names only itself.
+        send(sut, ClassCommand.QuickAddQueryChanged("Ole"), ClassCommand.QuickAddSubmit)
+        assertEquals("namesNotAdded:Ole:9b", snackbars.texts.last())
+    }
+
+    @Test
+    fun quickAdd_firstFailsSecondSucceeds_failureShownLast() = runTest {
+        failingNames += "So"
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("memberAdded:Ben:9b:true", "namesNotAdded:So:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun quickAdd_retrySucceedsWhileAnotherWritePends_retriedNameNotReported() = runTest {
+        failingNames += "So"
+        val soGate = CompletableDeferred<Unit>().also { nameGates["So"] = it }
+        val benGate = CompletableDeferred<Unit>().also { nameGates["Ben"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+        soGate.complete(Unit)
+        runCurrent()
+
+        // So is back in the field: Enter retries it while Ben is still being written.
+        failingNames -= "So"
+        send(sut, ClassCommand.QuickAddSubmit)
+        benGate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("memberAdded:Ben:9b:true", "memberAdded:So:9b:true"), snackbars.texts)
+    }
+
+    @Test
+    fun quickAdd_failuresOfTwoClasses_reportedPerClass() = runTest {
+        detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.Load("club"))
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.Load("9b"))
+        send(sut, ClassCommand.QuickAddQueryChanged("Ole"), ClassCommand.QuickAddSubmit)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("namesNotAdded:Ben:Spanish club", "namesNotAdded:So|Ole:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun quickAdd_failedSuggestion_putsTheTypedQueryBack() = runTest {
+        addResult = None
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.AddSuggestion("sofia"))
+
+        assertEquals("So", sut.uiState.value.quickAdd.query)
+        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
     }
 
     @Test
@@ -292,66 +411,117 @@ class ClassUIModelTest {
     }
 
     @Test
-    fun quickAdd_whileAdding_furtherAddsIgnored() = runTest {
-        val gate = CompletableDeferred<Unit>().also { addGate = it }
+    fun quickAdd_secondNameWhileSaving_writtenAfterTheFirst() = runTest {
+        val soGate = CompletableDeferred<Unit>().also { nameGates["So"] = it }
         val sut = createSut()
         send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
-        send(sut, ClassCommand.QuickAddSubmit, ClassCommand.QuickAddNew, ClassCommand.AddSuggestion("sofia"))
-
-        gate.complete(Unit)
-        runCurrent()
-        assertEquals(listOf(Triple("9b", emptyList<String>(), listOf("So"))), adds)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
         assertEquals("", sut.uiState.value.quickAdd.query)
+        assertEquals(2, sut.uiState.value.quickAdd.clearCount)
+        assertTrue(adds.isEmpty(), "Ben must wait for So: $adds")
 
-        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
-
-        // The query is already empty, so this add clears nothing.
-        send(sut, ClassCommand.AddSuggestion("sofia"))
-        assertEquals(2, adds.size)
-        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
+        soGate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(listOf("So"), listOf("Ben")), adds.map { it.third })
     }
 
     @Test
-    fun quickAdd_queryChangedWhileAdding_newTextKept() = runTest {
+    fun quickAdd_sameNameWhileSaving_inAnyCase_addedOnce() = runTest {
         val gate = CompletableDeferred<Unit>().also { addGate = it }
         val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
         send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
-        send(sut, ClassCommand.QuickAddQueryChanged("Ben"))
+        send(sut, ClassCommand.QuickAddQueryChanged(" sO "), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddNew)
+        // Not accepted, so the typed text stays.
+        assertEquals(" sO ", sut.uiState.value.quickAdd.query)
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf(Triple("9b", emptyList<String>(), listOf("So"))), adds)
-        assertEquals("Ben", sut.uiState.value.quickAdd.query)
-        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
+        assertEquals(listOf(listOf("Ben"), listOf("So")), adds.map { it.third })
 
+        // The write is over: the name is no longer held back.
         send(sut, ClassCommand.QuickAddSubmit)
-        assertEquals(Triple("9b", emptyList<String>(), listOf("Ben")), adds.last())
-        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
+        assertEquals(listOf(listOf("Ben"), listOf("So"), listOf("sO")), adds.map { it.third })
     }
 
     @Test
-    fun quickAdd_loadOtherClassWhileAdding_newClassQueryAndFlagUntouched() = runTest {
+    fun quickAdd_suggestionWhileSaving_otherNameAdded_sameNameNot() = runTest {
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.AddSuggestion("sofia"), ClassCommand.AddSuggestion("sofia"))
+        send(sut, ClassCommand.QuickAddQueryChanged("SOFIA WOLF"), ClassCommand.QuickAddSubmit)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(
+            listOf(Triple("9b", emptyList(), listOf("So")), Triple("9b", listOf("sofia"), emptyList<String>())),
+            adds,
+        )
+    }
+
+    @Test
+    fun quickAdd_loadOtherClassWhileQueued_bothWritten_newClassUntouched() = runTest {
         detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
-        val nineBGate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
-        val clubGate = CompletableDeferred<Unit>().also { addGates["club"] = it }
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.Load("club"))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("9b" to listOf("So"), "9b" to listOf("Ben")), adds.map { it.first to it.third })
+        // 9b's failed names do not show up in club's field.
+        assertEquals("", sut.uiState.value.quickAdd.query)
+        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
+    }
+
+    @Test
+    fun quickAdd_sameNameInAnotherClassWhileSaving_added() = runTest {
+        detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
+        val gate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
         val sut = createSut()
         send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
         send(sut, ClassCommand.Load("club"))
-        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
 
-        nineBGate.complete(Unit)
-        runCurrent()
-        assertEquals("Ben", sut.uiState.value.quickAdd.query)
-        assertEquals(0, sut.uiState.value.quickAdd.clearCount)
-        // club's add is still running: 9b's completion did not reset club's isAdding, so this second Enter is ignored.
-        send(sut, ClassCommand.QuickAddSubmit)
-        assertEquals(listOf("9b"), adds.map { it.first })
-
-        clubGate.complete(Unit)
+        gate.complete(Unit)
         runCurrent()
         assertEquals(listOf("9b", "club"), adds.map { it.first })
-        assertEquals("", sut.uiState.value.quickAdd.query)
-        assertEquals(1, sut.uiState.value.quickAdd.clearCount)
+    }
+
+    @Test
+    fun quickAdd_uiModelClearedWhileSaving_acceptedNamesStillWritten() = runTest {
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val uiModelScope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        val sut = createSut(scope = uiModelScope)
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+
+        uiModelScope.cancel()
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf(listOf("So"), listOf("Ben")), adds.map { it.third })
+    }
+
+    @Test
+    fun quickAdd_uiModelClearedWhileSaving_failureStillReported() = runTest {
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val uiModelScope = CoroutineScope(backgroundScope.coroutineContext + Job(backgroundScope.coroutineContext.job))
+        val sut = createSut(scope = uiModelScope)
+        send(sut, ClassCommand.QuickAddQueryChanged("So"), ClassCommand.QuickAddSubmit)
+        send(sut, ClassCommand.QuickAddQueryChanged("Ben"), ClassCommand.QuickAddSubmit)
+
+        uiModelScope.cancel()
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("namesNotAdded:So|Ben:9b"), snackbars.texts)
     }
 
     @Test
@@ -582,20 +752,29 @@ class ClassUIModelTest {
 
     @Test
     fun loadABA_duringQuickAdd_addsOnce() = runTest {
-        val ninaGate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
         val sut = createSut()
         send(sut, ClassCommand.QuickAddQueryChanged("Nina"), ClassCommand.QuickAddSubmit)
         leaveAndReturnTo9b(sut)
-        val oleGate = CompletableDeferred<Unit>().also { addGates["9b"] = it }
-        send(sut, ClassCommand.QuickAddQueryChanged("Ole"), ClassCommand.QuickAddSubmit)
+        // Nina is still being written: the new visit must not create her twice.
+        send(sut, ClassCommand.QuickAddQueryChanged("nina"), ClassCommand.QuickAddSubmit)
 
-        ninaGate.complete(Unit)
+        gate.complete(Unit)
         runCurrent()
-        // Ole is still being written: a second Enter must not create him twice.
-        send(sut, ClassCommand.QuickAddSubmit)
-        oleGate.complete(Unit)
+        assertEquals(listOf(listOf("Nina")), adds.map { it.third })
+        assertEquals("nina", sut.uiState.value.quickAdd.query)
+    }
+
+    @Test
+    fun loadABA_failedAddOfTheEarlierVisit_notPutBack() = runTest {
+        addResult = None
+        val gate = CompletableDeferred<Unit>().also { addGate = it }
+        val sut = createSut()
+        send(sut, ClassCommand.QuickAddQueryChanged("Nina"), ClassCommand.QuickAddSubmit)
+        leaveAndReturnTo9b(sut)
+
+        gate.complete(Unit)
         runCurrent()
-        assertEquals(listOf(listOf("Nina"), listOf("Ole")), adds.map { it.third })
         assertEquals("", sut.uiState.value.quickAdd.query)
     }
 

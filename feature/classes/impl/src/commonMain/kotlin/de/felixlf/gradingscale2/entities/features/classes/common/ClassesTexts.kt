@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.classes.common
 
 import de.felixlf.gradingscale2.entities.uimodel.UiText
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Every user text a classes UIModel or collaborator produces (presentation-uimodel §4): UIModels hold UiText, never a
@@ -31,13 +32,16 @@ internal interface ClassesTexts {
     /** Plural on [count]: "1 student added to 9b." / "3 students added to 9b."; blank class → "Name missing". */
     fun studentsAdded(count: Int, className: String): UiText
 
+    /** Quick add: "Couldn't add So, Ben to 9b. Try again." */
+    fun namesNotAdded(names: ImmutableList<String>, className: String): UiText
+
     val createFailed: UiText
 
     val deleteClassFailed: UiText
 
     val deleteStudentFailed: UiText
 
-    /** A failed add, remove or archive write: the generic "Couldn't save the change." */
+    /** A failed add (not quick add), remove or archive write: the generic "Couldn't save the change." */
     val saveFailed: UiText
 
     val undoFailed: UiText
