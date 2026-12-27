@@ -32,6 +32,16 @@ class ClassUIStateBuilderTest {
     }
 
     @Test
+    fun load_quickAddCarriesTheClearCount() {
+        val local = ClassLocalState(classId = "9b", quickQuery = "So", quickQueryClears = 3)
+
+        val state = ClassUIStateBuilder.of(found, local, NameSaveStatus.Saved)
+
+        assertEquals("So", state.quickAdd.query)
+        assertEquals(3, state.quickAdd.clearCount)
+    }
+
+    @Test
     fun load_mapsDetails_evaluations() {
         val noRubric = oralExam.copy(
             evaluation = oralExam.evaluation.copy(id = "e2", name = "Essay"),

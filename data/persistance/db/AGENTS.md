@@ -10,7 +10,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
-- Schema version 8 (migrations 1.sqm–7.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
+- Schema version 9 (migrations 1.sqm–8.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
 - Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
 - iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
@@ -23,6 +23,9 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - **List order** (#98): grade scales, grades, rubrics, classes, students and evaluations are ordered by `sort_key`, then id, so the order is the same on every device. Never order them by `rowid`. Class members and criteria keep their `position`. `GradeScale.grades` comes in creation order, not by percentage: UI code uses `sortedGrades`.
 - The insert queries make the key: creation time in ms, but always after the highest key of the table (a pasted list keeps its order, a clock set back does no harm). It is an order, not a date. Update queries never name `sort_key` or `source_share_id`, so an edited item keeps its place; a restored student is a new row, at the end. Old rows have their old `rowid` as key (7.sqm; `LegacyWebWriter` does the same for the web copy). The built-in scales get the same small keys (1–10, grades 1–158) on a new install, but only while `grade_scale` is empty; next to stored scales they are appended.
 - `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from. NULL everywhere until #129 writes it. Neither column is in the domain models or, yet, in the sync format.
+- **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. Nothing uses them yet: no trigger marks changes, no engine reads them (#110, #111). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
+- `sync_state` has exactly one row, on new and upgraded databases; `capture` 0 and mode `LOCAL_ONLY` mean "no account". Never delete that row.
+- A unique index allows one `PENDING` syncable per row. So a `SENDING` entry that goes back to `PENDING` is deleted instead when the row was edited meanwhile and has a `PENDING` entry already.
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades) or a `sort_key` (it would move to the end): update, else insert (`updateOrInsertGrade`). Weighted grades are not synced and have no `sort_key`: their query orders by `rowid`, so the same rule holds for them.
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
 - `SchoolClassDao` changes a stored class only through `addMembers`, `removeMembers`, `renameClass`, `setClassArchived` (#114): each is one transaction and writes only the rows it changes, none for a no-op, because sync counts a written row as a local change (`ClassCommandWritesSqlTest`). `upsertClass` sets the exact member list and renumbers positions: new and restored classes only.
@@ -52,7 +55,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
 ## Gotchas and open work
-- Schema change: edit the `.sq`, add migration 8.sqm, update the version assertions in `ClassesMigrationSqlTest` and `SqlDaosReliabilityTest`. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
+- Schema change: edit the `.sq`, add the next migration (9.sqm is reserved for the change-capture triggers of #107), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
 - Not covered by the damaged-data handling: a non-numeric `criterion_grade` value or a bad `weighted_grade` value in the database. SQLite reads TEXT in a REAL column as a number (and throws on a bad weighted grade). The web copy never writes one.
 - `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data; its rubric store also wrote NaN and ±∞.

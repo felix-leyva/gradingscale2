@@ -10,6 +10,8 @@ internal data class ClassLocalState(
     val visit: Int = 0,
     val nameDraft: NameDraft? = null,
     val quickQuery: String = "",
+    /** How often an add cleared [quickQuery]: the screen may never see the query it cleared. */
+    val quickQueryClears: Int = 0,
     val isBusy: Boolean = false,
     /** A quick add is being written: further adds are ignored until it finishes (no duplicate new students). */
     val isAdding: Boolean = false,
