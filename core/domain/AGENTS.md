@@ -1,8 +1,8 @@
-# :core:domain — Domain models, grading math, data ports and sync row formats
+# :core:domain — Domain models, grading math, data ports and server formats
 
 ## Purpose
 Pure Kotlin heart of the app: grade scales, rubrics, classes and evaluations, the rules that compute grades from them,
-the interfaces (DAOs, API, platform services) that outer modules implement, and how a synced row looks on the server.
+the interfaces (DAOs, API, platform services) that outer modules implement, and how a synced row and a public share look on the server.
 
 ## Public surface
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages (`entities.*`, not `core.domain`).
@@ -11,6 +11,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
 - `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`.
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
+- `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). No use case or screen calls it yet (#128-#131).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports. `features.export`: `TableClipboardExporter`.
@@ -42,6 +43,12 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - A token comes only from `AccountService` through `syncToken(uid)`: another account's is `OtherAccount` and nothing is sent. Transports never retry or refresh on their own (the doorbell alone asks for a fresh token after a refusal). `Refused` speaks for one request only: an earlier copy of the batch may have landed.
 - All rows of one batch share `updatedAt`, so `PullPager` asks again with twice the limit while a full page holds one time. It judges the raw rows, before decoding.
 - Errors and outcomes carry no texts: exception messages can quote the URL with the token. Types which hold rows are not data classes.
+
+## Shares
+- Design: `sync/sharing.md` §2-§4. The payload is one JSON string with the `@SerialName`s of `ScalePayload` / `RubricPayload`; golden files in `src/jvmTest/resources/sharing/v1/`. Shares are never rewritten: a change which an older app would read wrongly raises `SharedType.payloadVersion`. `RubricPayload` holds the synced `RubricBody`, so a change to that body does too.
+- A payload comes from anyone: `SharedContentValidator` checks it the same way before sending and after reading; bad content is `Unreadable`, never a throw.
+- The server compares the search entry and the owner's list with the item, so a field without a value is not sent. Its limits (`SharePreparation`) come from the rules.
+- `SearchKey` has its own, longer fold table than `NameOrder`; entries compute their keys when read, so the table can grow.
 
 ## Depends on / used by
 - Depends on no project module; coroutines, Arrow, immutable collections, kotlinx.serialization (`api`: sync codecs expose `JsonElement`).

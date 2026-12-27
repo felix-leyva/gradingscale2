@@ -31,6 +31,8 @@ for ever when several namespaces are created at once.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
   `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
   a change to those goes into the fake and the contract in the same PR.
+- The contract of the shared catalogue (`data/network`, `Shared*Contract`) runs against the `/shared` rules too;
+  `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
 
 ## Rules for changing them
 
