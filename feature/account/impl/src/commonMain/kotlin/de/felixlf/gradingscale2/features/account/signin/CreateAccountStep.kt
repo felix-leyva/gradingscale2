@@ -51,6 +51,7 @@ internal fun CreateAccountStep(uiState: SignInUIState, password: TextFieldState,
                 onClick = { onCommand(SignInCommand.ShowSignIn) },
             )
         }
+        OtherWaysLink(uiState, onCommand)
     }
 }
 

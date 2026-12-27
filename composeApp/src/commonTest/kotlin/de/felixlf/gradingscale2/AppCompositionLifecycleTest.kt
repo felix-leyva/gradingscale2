@@ -19,13 +19,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AppCompositionLifecycleTest {
+    /** Without the instances created at start: on Android one needs an Application, which a host test has not. */
+    private fun mainModuleApp() = koinApplication(createEagerInstances = false) { modules(mainModule) }
 
     @OptIn(KoinInternalApi::class)
     @Test
     fun mainModuleDoesNotRegisterCompositionScopedAppNavControllerOrAppStateAsSingletons() {
-        val koinApp = koinApplication {
-            modules(mainModule)
-        }
+        val koinApp = mainModuleApp()
         try {
             assertNull(
                 koinApp.koin.getOrNull<AppNavController>(),
@@ -59,9 +59,7 @@ class AppCompositionLifecycleTest {
 
     @Test
     fun rubricsScreenEntryIsRegisteredInMainModule() {
-        val koinApp = koinApplication {
-            modules(mainModule)
-        }
+        val koinApp = mainModuleApp()
         try {
             assertNotNull(
                 koinApp.koin.getOrNull<RubricListScreenEntry>(),

@@ -137,9 +137,14 @@ class PushCrashTest {
         }
 
         val requests = stopEverywhere(atRequest, { beBehind() }) { verify(it) }
-        assertEquals(2 * (3 + 3 + 2 + 2), requests, "until refused; meta, account, config; burn and meta; again and meta")
+        assertEquals(
+            2 * (3 + 3 + 2 + 2 + 2),
+            requests,
+            "until refused; meta, account, config; burn and meta; pull: meta, page; again and meta",
+        )
+        // The pull: capture off, savepoint, known rev, its release, cursor, capture on
         val writes = stopEverywhere(atWrite, { beBehind() }) { verify(it) }
-        assertEquals(4 + 3 + 1 + 4 + 1 + 4, writes, "freeze; release; known rev; freeze; sent; confirm")
+        assertEquals(4 + 3 + 6 + 4 + 1 + 4, writes, "freeze; release; pull; freeze; sent; confirm")
     }
 
     /** One bad row among others: whatever is interrupted, the others arrive once and only the bad one fails. */

@@ -49,6 +49,7 @@ internal fun EmailSignInStep(uiState: SignInUIState, password: TextFieldState, o
             enabled = !uiState.isBusy,
             onClick = { onCommand(SignInCommand.ShowCreateAccount) },
         )
+        OtherWaysLink(uiState, onCommand)
     }
 }
 

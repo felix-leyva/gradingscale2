@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.secrets.EncryptedFileSecretStore
 import de.felixlf.gradingscale2.secrets.FakeKeyProtector
 import de.felixlf.gradingscale2.secrets.SecretStoreError
@@ -54,6 +55,16 @@ class RestAccountServiceTest {
 
     private fun account(uid: String = "uid-1", email: String = TEACHER, isEmailConfirmed: Boolean = false) =
         Account(uid, email, AccountProvider.Password, isEmailConfirmed)
+
+    /** The defaults of the port: desktop has no Google sign-in yet (#105). */
+    @Test
+    fun google_is_not_available() = runBlocking<Unit> {
+        val sut = createSUT()
+
+        assertFalse(sut.canSignInWithGoogle)
+        assertEquals(ProviderSignInError.Failed(AccountError.Unexpected("google-unavailable")).left(), sut.signInWithGoogle())
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+    }
 
     @Test
     fun wrong_password_and_unknown_address_look_alike() = runBlocking<Unit> {

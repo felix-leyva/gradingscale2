@@ -8,24 +8,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
-import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.theme.AppTheme
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 
 /** The body of the sign-in window: one screen per step. */
 @Composable
 internal fun SignInContent(
     uiState: SignInUIState,
     password: TextFieldState,
-    socialProviders: ImmutableList<AccountProvider>,
     onCommand: (SignInCommand) -> Unit = {},
-    onProvider: (AccountProvider) -> Unit = {},
     onNotNow: () -> Unit = {},
 ) {
     when (val step = uiState.step) {
         SignInStep.Loading -> LoadingStep()
-        SignInStep.Providers -> ProvidersStep(socialProviders, onCommand, onProvider, onNotNow)
+        SignInStep.Providers -> ProvidersStep(uiState, onCommand, onNotNow)
         SignInStep.EmailSignIn -> EmailSignInStep(uiState, password, onCommand)
         SignInStep.CreateAccount -> CreateAccountStep(uiState, password, onCommand)
         SignInStep.ForgotPassword -> ForgotPasswordStep(uiState, onCommand)
@@ -41,7 +36,6 @@ private fun SignInContentPreview() = AppTheme(darkTheme = false) {
         SignInContent(
             uiState = SignInUIState(step = SignInStep.EmailSignIn, email = "felix@example.com"),
             password = remember { TextFieldState() },
-            socialProviders = persistentListOf(),
         )
     }
 }

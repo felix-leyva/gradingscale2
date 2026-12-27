@@ -2,11 +2,11 @@ package de.felixlf.gradingscale2.db
 
 import arrow.core.right
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
-import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.entries
 import de.felixlf.gradingscale2.db.PushSupport.failures
-import de.felixlf.gradingscale2.db.PushSupport.pullRevs
+import de.felixlf.gradingscale2.db.PushSupport.puller
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
 import de.felixlf.gradingscale2.db.PushSupport.refuseStudents
 import de.felixlf.gradingscale2.db.PushSupport.refused
@@ -18,18 +18,13 @@ import de.felixlf.gradingscale2.db.PushSupport.studentIds
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
-import de.felixlf.gradingscale2.entities.sync.RowKey
-import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
-import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.sync.PullChanges
 import de.felixlf.gradingscale2.sync.PushResult
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -174,23 +169,24 @@ class BadRowTest {
         assertEquals(listOf("s1: REFUSED_UPSERT"), failures())
     }
 
+    /** The pull after the refusal of the second row brings news about the first one. */
     @Test
-    fun an_accused_row_whose_known_rev_rose_goes_again() = syncTest {
-        val key = RowKey(SyncCollectionType.Students, persistentListOf("s1"))
+    fun an_accused_row_that_another_device_wrote_meanwhile_goes_again() = syncTest {
         saveStudent("s1", "One")
         assertEquals(PushResult.Done, worker().push())
-        listOf("s1" to "Bad", "s2" to "Two", "s3" to "Three").forEach { (id, name) -> saveStudent(id, name) }
-        refuseName("Bad")
+        listOf("s1" to "Bad", "s2" to "Worse", "s3" to "Three").forEach { (id, name) -> saveStudent(id, name) }
+        refuseName("Bad", "Worse")
         val transport = StoppableTransport(transport)
         transport.beforeBatch(4) {
             server.write("users/$uid/rows/students~s1/rev", JsonPrimitive(5))
-            inStore { knownRows.put(KnownRow(key, rev = 5, isDeleted = false, hash = "other", base = null)) }
-            refuseNothing()
+            refuseName("Worse")
         }
 
         assertEquals(PushResult.Done, worker(transport).push())
-        assertInSync()
-        assertEquals(6L, serverRevs()["students~s1"])
+
+        assertEquals(listOf("s2: REFUSED_UPSERT"), failures())
+        assertEquals(1, entries().size)
+        assertEquals(mapOf("students~s1" to 6L, "students~s3" to 1L), serverRevs())
     }
 
     @Test
@@ -251,23 +247,29 @@ class BadRowTest {
         assertEquals(listOf("ana: PENDING"), entries())
     }
 
+    /** A newer app wrote it between the first pull and the second, and this app cannot read it. */
     @Test
-    fun a_refused_row_that_another_device_holds_is_not_blamed() = syncTest {
+    fun a_refused_row_that_the_pull_parks_is_not_blamed() = syncTest {
+        saveStudent("ben", "Ben")
+        assertEquals(PushResult.Done, worker().push())
+        val otherDevice = ServerAccount(server)
         saveStudent("ana", "Ana")
         refuseStudents(listOf("ana"))
-        var pulls = 0
-        val pull = PullChanges {
-            if (++pulls == 2) {
-                driver.sql(
-                    "INSERT INTO sync_parked (row_key, rev, body, reason, app_version) " +
-                        "VALUES ('students~ana', 2, '{}', 'UNDECODABLE', '1')",
+        val transport = StoppableTransport(transport)
+        transport.beforeBatch(2) {
+            otherDevice.putRaw("students~ana") { time ->
+                JsonObject(
+                    ServerAccount.envelope(rev = 1, time) +
+                        mapOf("c" to JsonPrimitive("students"), "s" to JsonPrimitive(2), "v" to JsonPrimitive("new")),
                 )
             }
-            false.right()
         }
 
-        assertEquals(PushResult.Done, worker(pull = pull).push())
+        assertEquals(PushResult.Done, worker(transport).push())
+
+        assertEquals(2, transport.sent.size)
         assertEquals(listOf("ana: PENDING"), entries())
+        assertEquals(setOf("students~ana"), inStore { parkedRows.heldKeys() })
     }
 
     /** The first half has nothing to send any more. */
@@ -286,38 +288,27 @@ class BadRowTest {
         assertEquals(listOf("s4: FAILED"), entries())
     }
 
+    /** The first of its writes creates the epoch, which this device learns from the pull. */
     @Test
     fun another_device_that_writes_before_every_pull_does_not_stop_the_good_rows() = syncTest {
         val ids = studentIds(100)
         saveStudents(ids)
         refuseStudents(listOf("s70"))
-        var written = 0
-        val pull = PullChanges {
-            server.write("users/$uid/rows/students~other${++written}", studentRow("other$written"))
-            pullRevs().invoke().also { assertEquals(true.right(), it) }
+        SyncWorld.open(server, uid, deviceId = "device-2").use { other ->
+            var written = 0
+            val pull = PullChanges {
+                other.saveStudent("other${++written}", "Other")
+                assertEquals(PushResult.Done, other.worker().push())
+                puller().invoke().also { assertEquals(true.right(), it) }
+            }
+
+            assertEquals(PushResult.Done, worker(pull = pull).push())
+
+            assertTrue(written > 1)
+            assertEquals(listOf("s70: REFUSED_UPSERT"), failures())
+            assertEquals(studentKeys(ids - "s70") + (1..written).map { "students~other$it" }, serverRevs().keys)
+            assertEquals(99 + written + 1, driver.rows("SELECT id FROM student").size)
         }
-
-        assertEquals(PushResult.Done, worker(pull = pull).push())
-
-        assertTrue(written > 1)
-        assertEquals(listOf("s70: REFUSED_UPSERT"), failures())
-        assertEquals(studentKeys(ids - "s70"), serverRevs().keys.filterNot { "other" in it }.toSet())
-    }
-
-    private fun studentRow(id: String) = buildJsonObject {
-        put("c", "students")
-        put("s", 1)
-        put("rev", 1)
-        put("updatedAt", 5)
-        put("by", "device-2")
-        put(
-            "v",
-            buildJsonObject {
-                put("id", id)
-                put("name", "Other")
-                put("sortKey", 1)
-            },
-        )
     }
 
     @Test

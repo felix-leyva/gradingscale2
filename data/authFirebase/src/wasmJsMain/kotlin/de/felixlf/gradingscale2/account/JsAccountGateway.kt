@@ -18,7 +18,7 @@ internal class JsAccountGateway(
     private val auth: AccountJsAuth?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
-        get() = auth?.currentUser?.takeUnless { it.isAnonymous }?.let { SdkUser(it.uid, it.email, it.emailVerified) }
+        get() = auth?.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
 
     override val changes: Flow<Unit>
         get() = if (auth == null) {
@@ -36,6 +36,12 @@ internal class JsAccountGateway(
     override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
         withAuth { it.signInWithEmailAndPassword(email, password) }.map { }
 
+    /** The page cannot know whether the project allows Google or this domain; that ends in the general error. */
+    override val canSignInWithGoogle: Boolean = auth != null
+
+    /** Nothing may suspend before the SDK call: the browser opens a pop-up only during the click. */
+    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = withAuth { it.signInWithPopup(googleJsProvider()) }.map { }
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }.map { }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }.map { }
@@ -46,6 +52,9 @@ internal class JsAccountGateway(
     override suspend fun sendPasswordReset(email: String): Either<SdkFailure, Unit> = withAuth { it.sendPasswordResetEmail(email) }.map { }
 
     override suspend fun signOut(): Either<SdkFailure, Unit> = withAuth { it.signOut() }.map { }
+
+    private fun AccountJsUser.toSdkUser() =
+        SdkUser(uid, email, emailVerified, accountProviderOf(providerData.toList().map { it.providerId }))
 
     private suspend fun withAuth(call: (AccountJsAuth) -> Promise<JsAny?>): Either<SdkFailure, JsAny?> =
         auth?.let { outcomeOf { call(it) } } ?: SdkFailure(NO_FIREBASE).left()
@@ -60,7 +69,7 @@ internal class JsAccountGateway(
     private suspend fun outcomeOf(call: () -> Promise<JsAny?>): Either<SdkFailure, JsAny?> =
         Either.catch { settle(call()).await<JsOutcome>() }
             .mapLeft { SdkFailure("unknown") }
-            .flatMap { outcome -> outcome.code?.let { SdkFailureCodes.failure(it).left() } ?: outcome.value.right() }
+            .flatMap { outcome -> outcome.code?.let { SdkFailureCodes.failure(it, outcome.email).left() } ?: outcome.value.right() }
 
     private companion object {
         const val NO_FIREBASE = "no-firebase"

@@ -7,7 +7,7 @@ import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.entries
-import de.felixlf.gradingscale2.db.PushSupport.pullRevs
+import de.felixlf.gradingscale2.db.PushSupport.puller
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
 import de.felixlf.gradingscale2.db.PushSupport.refuseStudents
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
@@ -38,6 +38,7 @@ import kotlin.test.assertNotNull
 
 /** The server refuses a batch without a reason. The reason is found, and the batch taken back only when it can never land. */
 class RefusalTest {
+    /** A stand-in that fails the test if the push pulls where it must not. */
     private val pullFails = PullChanges { error("no pull expected") }
 
     private suspend fun SyncWorld.syncAna() {
@@ -307,7 +308,7 @@ class RefusalTest {
 
         assertEquals(
             PushResult.Done,
-            worker(transport, pull = { pullRevs().invoke().also { pulls++ } }).push(),
+            worker(transport, pull = { puller().invoke().also { pulls++ } }).push(),
         )
 
         assertEquals(3, transport.sent.size, "lost, refused, and refused alone")
@@ -424,6 +425,7 @@ class RefusalTest {
         assertEquals(mapOf("students~ana" to 1L), serverRevs())
     }
 
+    /** A stand-in for the pull: every problem it can have, some of which need a race. */
     @Test
     fun a_pull_that_stops_leaves_the_rows_pending() = mapOf(
         PullProblem.Server(TransportError.Unreachable) to PushResult.TryLater,
@@ -448,7 +450,7 @@ class RefusalTest {
         refuseStudents(listOf("ana"))
         val pull = PullChanges {
             driver.sql("UPDATE sync_state SET uid = 'uid-2'")
-            PullProblem.Server(TransportError.OtherAccount).left()
+            puller().invoke().also { assertEquals(PullProblem.Server(TransportError.OtherAccount).left(), it) }
         }
 
         assertEquals(PushResult.StateMismatch, worker(pull = pull).push())

@@ -4,6 +4,10 @@ package de.felixlf.gradingscale2.entities.features.account.signin
 internal sealed interface SignInCommand {
     data object ContinueWithEmail : SignInCommand
 
+    data object ContinueWithGoogle : SignInCommand
+
+    data object ShowProviders : SignInCommand
+
     data object ShowSignIn : SignInCommand
 
     data object ShowCreateAccount : SignInCommand

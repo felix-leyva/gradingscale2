@@ -2,13 +2,16 @@
 
 package de.felixlf.gradingscale2.di
 
+import android.app.Application
 import android.content.Context
 import de.felixlf.gradingscale2.AuthInitializerImpl
 import de.felixlf.gradingscale2.AuthTokenProviderImpl
+import de.felixlf.gradingscale2.account.ForegroundActivity
 import de.felixlf.gradingscale2.account.GitLiveAccountGateway
 import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
+import de.felixlf.gradingscale2.account.googleIdTokenSourceOrNull
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
@@ -33,12 +36,24 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
         ),
     )
 
-private fun provideAccountService(context: Context, marker: SignedInAccountDao): AccountService =
-    SdkAccountService(GitLiveAccountGateway(accountAuth(context)), marker, accountScope())
+private fun provideForegroundActivity(context: Context): ForegroundActivity =
+    ForegroundActivity().also((context.applicationContext as Application)::registerActivityLifecycleCallbacks)
+
+private fun provideAccountService(
+    context: Context,
+    foreground: ForegroundActivity,
+    marker: SignedInAccountDao,
+): AccountService = SdkAccountService(
+    gateway = GitLiveAccountGateway(accountAuth(context), googleIdTokenSourceOrNull(context, foreground)),
+    marker = marker,
+    scope = accountScope(),
+)
 
 internal actual fun authPlatformModule(): Module =
     module {
         single<AuthInitializerImpl>() bind AuthInitializer::class
         single { create(::provideAuthTokenProvider) }
+        // At start, or it would miss the first Activity
+        single(createdAtStart = true) { create(::provideForegroundActivity) }
         single { create(::provideAccountService) }
     }
