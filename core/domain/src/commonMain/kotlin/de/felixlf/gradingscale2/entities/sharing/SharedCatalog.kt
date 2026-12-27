@@ -1,0 +1,24 @@
+package de.felixlf.gradingscale2.entities.sharing
+
+import arrow.core.Either
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * Public copies of grade scales and rubrics on the server (sharing §2 and §3 in the design repository). Reading works
+ * without an account; [publish] and [remove] act as the account if one is signed in, else as the anonymous session.
+ */
+interface SharedCatalog {
+    /**
+     * Safe to call again with the same [NewShare]: a publish whose answer was lost is not made twice. A [ShareId] belongs
+     * to one unchanged [NewShare]; edited content needs a new id, or the call succeeds with the old content online.
+     */
+    suspend fun publish(share: NewShare): Either<SharingError, PublishedShare>
+
+    /** Also Right when the item is already gone. Only the identity which shared can remove. */
+    suspend fun remove(id: ShareId): Either<SharingError, Unit>
+
+    /** The listed items of one country, newest first. Filtering by text is up to the caller, with [SearchKey]. */
+    suspend fun search(type: SharedType, country: String): Either<SharingError, ImmutableList<SharedEntry>>
+
+    suspend fun item(id: ShareId): Either<SharingError, SharedItem>
+}

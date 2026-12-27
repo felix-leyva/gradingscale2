@@ -29,8 +29,10 @@ class EmulatorSyncTestServer private constructor(private val namespace: String) 
         install(faults.plugin)
     }
 
+    val databaseUrl: String get() = "$origin/?ns=$namespace"
+
     override fun transport(uid: String, deviceId: String, accounts: AccountService): SyncTransport =
-        RtdbSyncTransport(client, "$origin/?ns=$namespace", uid, deviceId, accounts)
+        RtdbSyncTransport(client, databaseUrl, uid, deviceId, accounts)
 
     override val requestCount: Int get() = faults.requestCount
 

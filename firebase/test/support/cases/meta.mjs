@@ -52,7 +52,12 @@ async function wholeNodes(client) {
       updatedAt: NOW,
       by: 'd1',
       ...Object.fromEntries((parents[collection] ?? []).map((parent, i) => [`p${i + 1}`, parent])),
-      v: { ...contents[collection], ...(collection === 'criterionGrades' ? { exactPercent: 0.5 } : {}), later: 1 },
+      v: {
+        ...contents[collection],
+        ...(collection === 'criterionGrades' ? { exactPercent: 0.5 } : {}),
+        ...(collection === 'gradeScales' || collection === 'rubrics' ? { sourceShareId: 's' } : {}),
+        later: 1,
+      },
     },
   ]);
   const deleted = rowKey('students');

@@ -9,13 +9,13 @@ export const rowKey = (collection, ...ids) => [collection, ...(ids.length ? ids 
 
 /** The content of a row per collection, with every field the app always writes (architecture 5.1). */
 export const contents = {
-  gradeScales: { id: 'x', name: 'x', totalPoints: 100 },
-  grades: { id: 'x', name: 'x', percentage: 0.5, scaleId: 'x' },
-  rubrics: { id: 'x', body: '{}' },
-  classes: { id: 'x', name: 'x', archived: false },
-  students: { id: 'x', name: 'x' },
+  gradeScales: { id: 'x', name: 'x', totalPoints: 100, sortKey: 1 },
+  grades: { id: 'x', name: 'x', percentage: 0.5, scaleId: 'x', sortKey: 1 },
+  rubrics: { id: 'x', body: '{}', sortKey: 1 },
+  classes: { id: 'x', name: 'x', archived: false, sortKey: 1 },
+  students: { id: 'x', name: 'x', sortKey: 1 },
   classMembers: { classId: 'x', studentId: 'x', position: 0 },
-  evaluations: { id: 'x', rubricId: 'x', name: 'x', classId: 'x' },
+  evaluations: { id: 'x', rubricId: 'x', name: 'x', classId: 'x', sortKey: 1 },
   rosterRows: { evaluationId: 'x', studentId: 'x', position: 0, leftClass: false },
   criterionGrades: { evaluationId: 'x', studentId: 'x', criterionId: 'x', levelKey: 'x' },
 };

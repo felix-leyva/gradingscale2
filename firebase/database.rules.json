@@ -100,16 +100,16 @@
               ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/)"
             },
             "p1": {
-              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
             },
             "p2": {
-              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
             },
             "p3": {
-              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
+              ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 768 && newData.val().matches(/^[A-Za-z0-9_!~-]+$/)"
             },
             "v": {
-              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
+              ".validate": "newData.getPriority() === null && (newData.parent().child('c').val() === 'gradeScales' ? newData.hasChildren(['id', 'name', 'totalPoints', 'sortKey']) : newData.parent().child('c').val() === 'grades' ? newData.hasChildren(['id', 'name', 'percentage', 'scaleId', 'sortKey']) : newData.parent().child('c').val() === 'rubrics' ? newData.hasChildren(['id', 'body', 'sortKey']) : newData.parent().child('c').val() === 'classes' ? newData.hasChildren(['id', 'name', 'archived', 'sortKey']) : newData.parent().child('c').val() === 'students' ? newData.hasChildren(['id', 'name', 'sortKey']) : newData.parent().child('c').val() === 'classMembers' ? newData.hasChildren(['classId', 'studentId', 'position']) : newData.parent().child('c').val() === 'evaluations' ? newData.hasChildren(['id', 'rubricId', 'name', 'classId', 'sortKey']) : newData.parent().child('c').val() === 'rosterRows' ? newData.hasChildren(['evaluationId', 'studentId', 'position', 'leftClass']) : newData.parent().child('c').val() === 'criterionGrades' ? newData.hasChildren(['evaluationId', 'studentId', 'criterionId', 'levelKey']) : false)",
               "id": {
                 ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
               },
@@ -137,6 +137,9 @@
               "levelKey": {
                 ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
               },
+              "sourceShareId": {
+                ".validate": "newData.getPriority() === null && newData.isString() && newData.val().length <= 1000"
+              },
               "totalPoints": {
                 ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() > 0"
               },
@@ -147,6 +150,9 @@
                 ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
               },
               "position": {
+                ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0"
+              },
+              "sortKey": {
                 ".validate": "newData.getPriority() === null && newData.isNumber() && newData.val() % 1 === 0"
               },
               "archived": {

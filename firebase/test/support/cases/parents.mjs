@@ -8,6 +8,9 @@ const idOf = (key) => key.slice(key.indexOf('~') + 1);
 
 const childCollections = Object.keys(family().parents);
 
+/** The longest key the server takes. */
+const KEY = 768;
+
 export const parents = [
   rowCase(
     'parents',
@@ -123,6 +126,29 @@ export const parents = [
       refusal('by with a slash at its end', await write(client, [upsert(key, { parents: [living], by: 'd1/' })])),
     ],
     control: async (client, { living, key }) => [acceptance('the parent itself', await write(client, [upsert(key, { parents: [living, living, living] })]))],
+  },
+  {
+    group: 'parents',
+    // A living row's parents have to exist; nothing else bounds what a tombstone names.
+    name: 'what a tombstone names as a parent is no longer than a key and stays in its alphabet',
+    real: null,
+    refused: async (client) => {
+      const results = [];
+      for (const field of ['p1', 'p2', 'p3']) {
+        for (const [what, value] of [[`of ${KEY + 1}`, 'x'.repeat(KEY + 1)], ['with a slash', 'a/b'], ['that is a number', 5]]) {
+          results.push(refusal(`${field} ${what}`, await write(client, [tombstone(rowKey('students'), { rev: 1, extra: { [field]: value } })])));
+        }
+      }
+      return results;
+    },
+    control: async (client) => {
+      const results = [];
+      for (const field of ['p1', 'p2', 'p3']) {
+        const extra = { [field]: `a!~_-${'x'.repeat(KEY - 5)}` };
+        results.push(acceptance(`${field} of ${KEY}`, await write(client, [tombstone(rowKey('students'), { rev: 1, extra })])));
+      }
+      return results;
+    },
   },
   {
     group: 'parents',

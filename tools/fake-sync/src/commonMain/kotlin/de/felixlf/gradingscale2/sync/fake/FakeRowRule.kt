@@ -20,7 +20,7 @@ internal object FakeRowRule {
     fun allows(batch: FakeBatch, key: String): Boolean {
         val row = "rows/$key"
         return isWritable(batch, row) && isOfItsKey(batch, key) && hasEnvelope(batch, row) && isNextVersion(batch, row) &&
-            isAccompanied(batch, row) && (isTombstone(batch, row) || isLiving(batch, key))
+            isAccompanied(batch, row) && FakeParentRule.namesKeys(batch, key) && (isTombstone(batch, row) || isLiving(batch, key))
     }
 
     private fun isWritable(batch: FakeBatch, row: String): Boolean =

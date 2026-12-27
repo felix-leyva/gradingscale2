@@ -1,0 +1,11 @@
+{
+  "gradeScale": {
+    "id": "de-1-6",
+    "name": "Deutschland 1–6",
+    "totalPoints": 100.0,
+    "grades": [
+      { "id": "grade-1", "name": "1", "percentage": 0.875 },
+      { "id": "grade-6", "name": "6", "percentage": 0.0 }
+    ]
+  }
+}
