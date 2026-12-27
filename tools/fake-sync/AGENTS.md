@@ -17,7 +17,7 @@ Test-only: stands in for the Realtime Database and for the network to it, so tha
 - Token signatures and expiry are not checked.
 
 ## Depends on / used by
-- Depends on `:core:domain`. Used by the tests of `:data:network`; the engine tests of #110 and later will too.
+- Depends on `:core:domain`. Used by the tests of `:data:network` and, for the sync engine, of `:data:persistance:db` (`SyncWorld`).
 
 ## Verify
 - No tests of its own: the contract in `:data:network` is its test, run against this and against the emulator. A change to the rules changes `firebase/`, this module and the contract in one PR.
