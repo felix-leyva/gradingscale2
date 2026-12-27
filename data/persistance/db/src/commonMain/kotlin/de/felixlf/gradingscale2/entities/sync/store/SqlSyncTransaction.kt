@@ -1,11 +1,17 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
+import arrow.core.Option
+
 /** Holds no state of its own: which transaction is open is a matter of the driver. */
 internal class SqlSyncTransaction(
     override val localRows: LocalRows,
+    override val rowWriter: LocalRowWriter,
     override val changes: LocalChanges,
     override val knownRows: KnownRows,
     override val outbox: Outbox,
     override val parkedRows: ParkedRows,
     override val state: SyncStateRecord,
-) : SyncTransaction
+    private val savepoint: SqlSavepoint,
+) : SyncTransaction {
+    override suspend fun <T> savepoint(block: suspend SyncTransaction.() -> T): Option<T> = savepoint.run { block() }
+}

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import arrow.core.Option
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -8,8 +9,10 @@ import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
+import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 import de.felixlf.gradingscale2.entities.sync.store.Outbox
+import de.felixlf.gradingscale2.entities.sync.store.ParkedRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -76,11 +79,20 @@ internal class ReadingTransaction(
     }
 
     override val parkedRows = object : ParkedRows {
+        override suspend fun all() = error("not read")
+
+        override suspend fun park(row: ParkedRow) = error("not read")
+
+        override suspend fun remove(rowKey: String) = error("not read")
+
         override suspend fun heldKeys(): ImmutableSet<String> = heldKeys.toImmutableSet()
 
         override suspend fun heldTombstoneKeys(): ImmutableSet<String> = heldTombstoneKeys.toImmutableSet()
     }
 
+    override val rowWriter: LocalRowWriter get() = error("not read")
     override val outbox: Outbox get() = error("not read")
     override val state: SyncStateRecord get() = error("not read")
+
+    override suspend fun <T> savepoint(block: suspend SyncTransaction.() -> T): Option<T> = error("not read")
 }

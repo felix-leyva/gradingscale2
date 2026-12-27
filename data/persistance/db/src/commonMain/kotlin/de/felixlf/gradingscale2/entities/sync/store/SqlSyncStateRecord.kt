@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
-import app.cash.sqldelight.async.coroutines.awaitAsOne
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.SyncQueries
 import de.felixlf.gradingscale2.SyncStoreQueries
 
@@ -8,14 +8,15 @@ internal class SqlSyncStateRecord(
     private val queries: SyncStoreQueries,
     private val syncQueries: SyncQueries,
 ) : SyncStateRecord {
-    override suspend fun read(): SyncState = queries.selectState().awaitAsOne().let {
-        SyncState(
-            uid = it.uid,
-            deviceId = it.device_id,
-            epoch = it.epoch,
-            nextSeq = it.next_seq,
-            cursor = it.cursor,
-            isCapturing = it.capture != 0L,
+    override suspend fun read(): SyncState {
+        val stored = queries.selectState().awaitAsOneOrNull() ?: throw FailedTransaction(LOST_ROW)
+        return SyncState(
+            uid = stored.uid,
+            deviceId = stored.device_id,
+            epoch = stored.epoch,
+            nextSeq = stored.next_seq,
+            cursor = stored.cursor,
+            isCapturing = stored.capture != 0L,
         )
     }
 
@@ -27,5 +28,9 @@ internal class SqlSyncStateRecord(
 
     override suspend fun setCursor(updatedAt: Long) = requireOneRow(queries.setCursor(updatedAt))
 
-    private fun requireOneRow(changedRows: Long) = check(changedRows == 1L) { "sync_state has lost its row" }
+    private fun requireOneRow(changedRows: Long) = failTransactionUnless(changedRows == 1L) { LOST_ROW }
+
+    private companion object {
+        const val LOST_ROW = "sync_state has lost its row"
+    }
 }
