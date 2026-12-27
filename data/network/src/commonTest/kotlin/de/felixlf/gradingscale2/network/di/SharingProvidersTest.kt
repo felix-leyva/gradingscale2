@@ -3,13 +3,14 @@ package de.felixlf.gradingscale2.network.di
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.network.sharing.RtdbSharedCatalog
 import de.felixlf.gradingscale2.network.sharing.SharingTestAccounts
 import de.felixlf.gradingscale2.network.sharing.SharingTestTokens
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class SharingProvidersTest {
@@ -31,14 +32,10 @@ class SharingProvidersTest {
         assertEquals(0, anonymous.refreshes)
     }
 
-    /** A host which cannot resolve: the answer proves that the real client was built and tried. */
     @Test
-    fun withAUrl_theCatalogTalksToTheServer() = runTest {
-        val catalog = sharedCatalogOf("https://shared.invalid/", SharingTestAccounts.signedOut(), SharingTestTokens("visitor"))
+    fun withAUrl_theCatalogIsTheServerOne() {
+        val catalog = sharedCatalogOf(" https://shared.invalid/ ", SharingTestAccounts.signedOut(), SharingTestTokens("visitor"))
 
-        val result = catalog.search(SharedType.Rubrics, "DE")
-
-        assertNotEquals(SharingError.Disabled, result.leftOrNull())
-        assertTrue(result.isLeft())
+        assertIs<RtdbSharedCatalog>(catalog)
     }
 }

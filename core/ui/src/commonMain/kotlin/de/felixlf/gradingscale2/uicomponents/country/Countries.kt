@@ -12,10 +12,22 @@ object Countries {
 
     fun byCode(code: String): CountryOption? = byCode[code]
 
-    /** The countries whose name contains [query], whatever its case and accents; those which start with it first. */
+    private val nameKeys: Map<String, String> = countryTable.associate { it.code to countrySearchKey(it.name) }
+
+    private val aliasKeys: Map<String, List<String>> = countryAliases.mapValues { (_, aliases) -> aliases.map(::countrySearchKey) }
+
+    /**
+     * The countries for what was typed, whatever its case and accents: first one which is also known by exactly that
+     * ("UK"), then names which start with it, then names which contain it.
+     */
     fun matching(query: String): ImmutableList<CountryOption> {
-        val key = SearchKey.of(query)
-        val (starting, rest) = all.partition { SearchKey.of(it.name).startsWith(key) }
-        return (starting + rest.filter { key in SearchKey.of(it.name) }).toImmutableList()
+        val key = countrySearchKey(query)
+        if (key.isEmpty()) return all
+        val known = all.filter { key in aliasKeys[it.code].orEmpty() }
+        val starting = all.filter { country -> keysOf(country).any { it.startsWith(key) } }
+        val containing = all.filter { key in nameKeys.getValue(it.code) }
+        return (known + starting + containing).distinct().toImmutableList()
     }
+
+    private fun keysOf(country: CountryOption): List<String> = listOf(nameKeys.getValue(country.code)) + aliasKeys[country.code].orEmpty()
 }

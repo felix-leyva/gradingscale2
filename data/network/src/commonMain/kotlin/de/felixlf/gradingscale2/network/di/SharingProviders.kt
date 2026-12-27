@@ -18,7 +18,7 @@ internal fun sharingAvailabilityOf(sharedUrl: String): SharingAvailability =
 
 internal fun sharedCatalogOf(sharedUrl: String, accounts: AccountService, anonymous: AuthTokenProvider): SharedCatalog =
     if (sharingAvailabilityOf(sharedUrl).isAvailable) {
-        rtdbSharedCatalog(sharedUrl, accounts, anonymous)
+        rtdbSharedCatalog(sharedUrl.trim(), accounts, anonymous)
     } else {
         UnconfiguredSharedCatalog
     }

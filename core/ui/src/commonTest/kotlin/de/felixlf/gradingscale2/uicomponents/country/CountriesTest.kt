@@ -46,6 +46,23 @@ class CountriesTest {
     }
 
     @Test
+    fun matching_findsCountriesByTheirOtherNames() {
+        assertEquals("US", Countries.matching("usa").first().code)
+        assertEquals(listOf("GB", "UA"), Countries.matching("uk").take(2).map { it.code })
+        assertEquals(listOf("GB"), Countries.matching("Engl").map { it.code })
+        assertEquals(listOf("TR"), Countries.matching("turkey").map { it.code })
+    }
+
+    @Test
+    fun matching_acceptsTheOtherSpellings() {
+        assertEquals("LC", Countries.matching("saint lucia").single().code)
+        assertEquals("BA", Countries.matching("bosnia and").single().code)
+        assertEquals("CI", Countries.matching("Côte d’Ivoire").single().code)
+        assertEquals("TL", Countries.matching("timor leste").single().code)
+        assertEquals("EE", Countries.matching("eston").single().code)
+    }
+
+    @Test
     fun matching_blankIsEverything_andNonsenseIsNothing() {
         assertEquals(Countries.all, Countries.matching("  "))
         assertTrue(Countries.matching("xyzzy").isEmpty())
