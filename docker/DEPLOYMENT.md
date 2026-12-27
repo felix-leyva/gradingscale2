@@ -158,6 +158,7 @@ nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the conta
 The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`; without it `/desktop-signin` is a 404. Do not use that property for a release (#225).
 
 - The page reads `firebase-config.js`, which must be there; it needs the sign-in settings above.
+- If the web API key is restricted to websites, allow this site and the `authDomain`.
 - The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` in `local.properties` (`https://…`). Without it the desktop app shows no Google button.
 
 ## Security Considerations

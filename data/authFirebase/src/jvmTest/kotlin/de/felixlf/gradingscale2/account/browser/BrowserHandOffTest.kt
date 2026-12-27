@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.account.browser
 
 import arrow.core.left
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import kotlinx.coroutines.CoroutineScope
@@ -11,6 +12,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.net.ConnectException
 import java.net.URI
 import kotlin.test.Test
@@ -105,9 +108,29 @@ class BrowserHandOffTest {
         val address = page.awaitOpened()
 
         result.cancelAndJoin()
+        sut.openAgain()
 
         assertNull(sut.waiting.value)
         assertClosed(address)
+        assertNull(withTimeoutOrNull(300) { page.awaitOpened() })
+    }
+
+    @Test
+    fun a_listener_which_cannot_start_is_an_error_and_the_next_try_works() = test {
+        var canListen = false
+        val sut = BrowserHandOff(URI("https://school.test/desktop-signin"), page, Dispatchers.IO) { key, pending ->
+            if (!canListen) throw IOException("loopback forbidden")
+            LoopbackListener(key, pending)
+        }
+
+        assertEquals(ProviderSignInError.Failed(AccountError.Unexpected("loopback")).left(), sut.refreshToken())
+        assertNull(sut.waiting.value)
+        assertTrue(page.addresses.isEmpty())
+
+        canListen = true
+        val result = async { sut.refreshToken() }
+        page.answer(page.awaitOpened(), "the-token")
+        assertEquals("the-token".right(), result.await())
     }
 
     @Test

@@ -189,6 +189,13 @@ kotlin {
         }
     }
 }
+// What AccountWebResourcesTest checks the release switch of the web pages with.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    val webFolders = kotlin.sourceSets.getByName("wasmJsMain").resources.srcDirs
+    systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
+    systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
+}
+
 compose.desktop {
     application {
         mainClass = libs2.versions.mainClassName.get()

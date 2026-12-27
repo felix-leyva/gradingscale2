@@ -66,6 +66,11 @@ async function handOver(auth, request) {
     }
 }
 
+function stop(reason) {
+    show('code-box', false);
+    say(reason);
+}
+
 async function start() {
     const request = readRequest(window.desktopSignInFragment ?? '');
     if (!request) {
@@ -75,12 +80,14 @@ async function start() {
     element('code').textContent = await codeOf(request);
     show('code-box');
     show('note');
+    const config = window.desktopSignInConfig;
+    if (!config) return stop('Sign-in is not set up on this website.');
     let auth;
     try {
-        auth = await ownAuth(window.desktopSignInConfig);
+        auth = await ownAuth(config);
     } catch {
-        show('code-box', false);
-        return say('Sign-in is not set up on this website.');
+        // The SDK did not load. The address is cleared already, so a reload is not enough.
+        return stop('Sign-in could not be loaded. Check your internet connection and start again in the app.');
     }
     say('Sign in with Google, then check that the app on this computer shows the same code.');
     element('google').addEventListener('click', () => signInWithGoogle(auth));

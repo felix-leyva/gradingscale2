@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- nginx cannot add this header for one page without losing the server's others. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://apis.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
-    <meta name="referrer" content="no-referrer">
+    <!-- The origin only, and nothing to plain HTTP: a web API key restricted by referrer needs it. -->
+    <meta name="referrer" content="strict-origin">
     <title>Sign in to the computer app - GradingScale</title>
     <link rel="stylesheet" href="desktop-signin.css">
 </head>

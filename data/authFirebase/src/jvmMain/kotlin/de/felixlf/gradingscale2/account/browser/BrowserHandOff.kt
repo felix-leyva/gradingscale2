@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.account.browser
 
 import arrow.core.Either
+import arrow.core.getOrElse
+import arrow.core.left
+import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +33,7 @@ internal class BrowserHandOff(
     private val opener: BrowserOpener,
     private val io: CoroutineDispatcher,
     private val timeout: Duration = 5.minutes,
+    private val listen: (HandOffKey, PendingHandOff) -> LoopbackListener = ::LoopbackListener,
 ) {
     private class Attempt(val pending: PendingHandOff, val address: URI? = null)
 
@@ -46,14 +50,18 @@ internal class BrowserHandOff(
         current.getAndUpdate { Attempt(pending) }?.pending?.end(ProviderSignInError.Cancelled)
         var listener: LoopbackListener? = null
         try {
-            val key = withContext(io) {
-                HandOffKey.create(random).also { listener = LoopbackListener(it, pending) }
+            // Security software can forbid even a listener on this computer.
+            val started = withContext(io) {
+                Either.catch { HandOffKey.create(random).also { listener = listen(it, pending) } }
             }
+            val key = started.getOrElse { return ProviderSignInError.Failed(AccountError.Unexpected("loopback")).left() }
             val address = addressFor(checkNotNull(listener).port, key)
             current.update { if (it?.pending === pending) Attempt(pending, address) else it }
             open(pending, address, key.code)
             return await(pending)
         } finally {
+            // Ends the attempt also for a cancelled caller, or openAgain would open a page for a closed port.
+            pending.end(ProviderSignInError.Cancelled)
             if (current.value?.pending === pending) published.value = null
             withContext(NonCancellable + io) { listener?.close() }
         }

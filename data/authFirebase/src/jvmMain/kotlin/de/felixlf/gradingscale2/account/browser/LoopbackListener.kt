@@ -71,16 +71,16 @@ internal class LoopbackListener(
 
     /** Null unless the form names our state and its token opens with our key. */
     private fun tokenIn(form: String): String? {
-        val fields = form.split('&').mapNotNull(::field).toMap()
+        val fields = form.split('&').associateBy({ it.substringBefore('=') }, ::valueOf)
         if (!key.isState(fields["state"].orEmpty())) return null
         val opened = key.open(fields["key"].orEmpty(), fields["iv"].orEmpty(), fields["data"].orEmpty())
         return opened.getOrNull()?.takeIf(String::isNotEmpty)
     }
 
-    private fun field(pair: String): Pair<String, String>? {
-        val name = pair.substringBefore('=')
-        val value = pair.substringAfter('=', missingDelimiterValue = "")
-        return Either.catch { name to URLDecoder.decode(value, Charsets.UTF_8) }.getOrNull()
+    /** Empty for a value which is not URL-encoded, which no check accepts. */
+    private fun valueOf(field: String): String {
+        val value = field.substringAfter('=', missingDelimiterValue = "")
+        return Either.catch { URLDecoder.decode(value, Charsets.UTF_8) }.getOrNull().orEmpty()
     }
 
     private fun HttpExchange.servePage() {
