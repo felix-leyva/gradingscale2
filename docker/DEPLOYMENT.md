@@ -12,7 +12,7 @@ This guide explains how to deploy the GradingScale WasmJS app to your Ubuntu ser
 - Ubuntu server with Docker and Docker Compose installed
 - Nginx Proxy Manager configured
 - Domain name (optional)
-- Firebase project (optional, for analytics and auth)
+- Firebase project (optional, for the online catalogue and sign-in)
 
 ## Deployment Steps
 
@@ -39,7 +39,7 @@ The build will:
 
 ### 2. Configure Firebase (Optional)
 
-If you want Firebase analytics and authentication:
+If you want the online catalogue and sign-in, which come from Firebase (the page loads no Google Analytics):
 
 1. Copy the Firebase config template:
    ```bash
