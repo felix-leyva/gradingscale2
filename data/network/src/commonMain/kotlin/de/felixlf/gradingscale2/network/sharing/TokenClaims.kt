@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.network.sharing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlin.io.encoding.Base64
 
 /**
@@ -13,7 +12,6 @@ import kotlin.io.encoding.Base64
 internal class TokenClaims(
     val uid: String,
     val provider: String,
-    val isEmailVerified: Boolean,
 ) {
     companion object {
         private val encoding = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
@@ -24,7 +22,6 @@ internal class TokenClaims(
             return TokenClaims(
                 uid = claims.text("user_id") ?: claims.text("sub") ?: return null,
                 provider = firebase.text("sign_in_provider") ?: return null,
-                isEmailVerified = (claims["email_verified"] as? JsonPrimitive)?.booleanOrNull == true,
             )
         }
 
