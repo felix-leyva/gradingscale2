@@ -52,6 +52,8 @@ class BuiltInScalesDaoTest {
                 assertEquals(Some(Unit), createBuiltInGradeScales(shipped))
                 assertEquals(Some(true), areBuiltInGradeScalesCreated())
                 assertEquals(shipped, getGradeScales().first())
+                assertEquals("0", driver.value("SELECT COUNT(*) FROM syncable"), "a new install has nothing to upload")
+                assertEquals("0", driver.value("SELECT capture FROM sync_state"))
                 rows = driver.dump()
             }
             rows
