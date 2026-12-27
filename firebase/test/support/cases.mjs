@@ -25,6 +25,7 @@ import { shape } from './cases/shape.mjs';
 import { bypass } from './cases/bypass.mjs';
 import { entries } from './cases/entries.mjs';
 import { queries } from './cases/queries.mjs';
+import { catalogue } from './cases/catalogue.mjs';
 
 export const cases = [
   ...identity,
@@ -45,4 +46,5 @@ export const cases = [
   ...bypass,
   ...entries,
   ...queries,
+  ...catalogue,
 ];

@@ -10,7 +10,6 @@ import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
-import de.felixlf.gradingscale2.entities.sync.transport.UnreadableRow
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
@@ -139,25 +139,47 @@ abstract class SyncReadContract {
 
     @Test
     fun aFullPageWithAnUnreadableRowStillHasANextPage() = contract {
-        listOf("a" to 1000L, "b" to 2000L, "c" to 3000L).forEach { (id, at) ->
-            server.write(
-                path("rows/students~$id"),
-                buildJsonObject {
-                    put("c", "students")
-                    put("s", 1)
-                    if (id == "b") put("rev", "not a number") else put("rev", 1)
-                    put("updatedAt", at)
-                    put("by", "phone")
-                },
-            )
+        val written = listOf("a" to 1000L, "b" to 2000L, "c" to 3000L).associate { (id, at) ->
+            id to buildJsonObject {
+                put("c", "students")
+                put("s", 1)
+                if (id == "b") put("rev", "not a number") else put("rev", 1)
+                put("updatedAt", at)
+                put("by", "phone")
+            }
         }
+        written.forEach { (id, row) -> server.write(path("rows/students~$id"), row) }
 
         val first = page(limit = 2)
 
         assertEquals(listOf("students~a"), first.rows.map { it.rowKey })
-        assertEquals(listOf(UnreadableRow("students~b", DecodeProblem.BAD_ENVELOPE)), first.unreadable)
+        val unreadable = first.unreadable.single()
+        assertEquals("students~b", unreadable.rowKey)
+        assertEquals(DecodeProblem.BAD_ENVELOPE, unreadable.problem)
+        assertNull(unreadable.rev)
+        assertEquals<JsonElement>(written.getValue("b"), unreadable.source)
+        assertEquals(2000, first.newestUpdatedAt)
         assertEquals(2000, first.nextSince)
         assertEquals(setOf("students~a", "students~c"), allKeys(limit = 2))
+    }
+
+    @Test
+    fun aRowOfANewerAppKeepsWhatThisOneCannotRead() = contract {
+        val written = buildJsonObject {
+            put("c", "notes")
+            put("s", 7)
+            put("rev", 3)
+            put("updatedAt", 1000L)
+            put("by", "phone")
+            put("later", "envelope")
+            put("v", buildJsonObject { put("text", "content") })
+        }
+        server.write(path("rows/notes~n"), written)
+
+        val row = page().rows.single()
+
+        assertEquals(DecodeProblem.UNKNOWN_COLLECTION.left(), row.content)
+        assertEquals(written, row.source)
     }
 
     @Test

@@ -1,0 +1,186 @@
+// The owner's command line that copies the public catalogue to another instance and compares both. See README.md.
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+import { answered, connect, readerOf, targetFrom } from './database.mjs';
+import { confirmation, keyIn, Stop, terminal } from './review.mjs';
+import { printable } from './show.mjs';
+
+const USAGE = 'Usage: node catalogue.mjs copy | compare';
+const TARGET_HOST = '.europe-west1.firebasedatabase.app';
+/** A signed-in client as the rules see one: the source is never opened as admin. */
+const READER = { uid: 'catalogue-reader' };
+
+/** Why: only these two nodes ever move, whatever else either database holds. */
+export const NODES = ['countriesAndGrades', 'gradeScales'];
+
+/** Why: swapped addresses would overwrite the instance that installed versions use. */
+export function targetsFrom(env) {
+  const source = targetFrom(env, 'CATALOGUE_SOURCE_URL');
+  const target = targetFrom(env, 'CATALOGUE_TARGET_URL');
+  if (source.url === target.url) throw new Error('CATALOGUE_SOURCE_URL and CATALOGUE_TARGET_URL name the same database');
+  if (!target.emulator && !new URL(target.url).hostname.endsWith(TARGET_HOST)) {
+    throw new Error(`CATALOGUE_TARGET_URL has to end in ${TARGET_HOST}: are the two addresses swapped?`);
+  }
+  return { source, target };
+}
+
+const isTree = (value) => value === null || typeof value === 'object';
+
+function entryDifference(path, key, source, target) {
+  if (!Object.hasOwn(target, key)) return [{ path, kind: 'missing' }];
+  if (!Object.hasOwn(source, key)) return [{ path, kind: 'extra' }];
+  return isDeepStrictEqual(source[key], target[key]) ? [] : [{ path, kind: 'different' }];
+}
+
+function nodeDifferences(node, source = null, target = null) {
+  if (isDeepStrictEqual(source, target)) return [];
+  if (!isTree(source) || !isTree(target)) return [{ path: node, kind: 'different' }];
+  const [from, to] = [source ?? {}, target ?? {}];
+  const keys = new Set([...Object.keys(from), ...Object.keys(to)]);
+  return [...keys].flatMap((key) => entryDifference(`${node}/${key}`, key, from, to));
+}
+
+/** Why: names what differs per entry, so a person can judge it. [] means the same. */
+export const differences = (source, target) => NODES.flatMap((node) => nodeDifferences(node, source[node], target[node]));
+
+const isRefusal = (error) => error.message === 'Permission denied';
+
+async function valueOf(read, node, side) {
+  try {
+    return await read(node);
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    throw new Stop(`Permission denied: the ${side} refused a signed-in read of ${node}`);
+  }
+}
+
+// One node at a time, here and for signed out: a read still open when a refusal closes the connection never settles,
+// and its time limit would hold the run.
+async function valuesOf(read, side) {
+  const values = {};
+  for (const node of NODES) values[node] = await valueOf(read, node, side);
+  return values;
+}
+
+/** Both nodes are objects keyed by name; a text would count its characters, and the app cannot read a list. */
+const entryCount = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0);
+
+const counts = (side, values) => `Entries in the ${side}: ${NODES.map((node) => `${node} ${entryCount(values[node])}`).join(', ')}`;
+
+function report(found, say) {
+  if (found.length === 0) return say('The same.');
+  say(`${found.length} differences ("missing" and "extra" are about the target):`);
+  for (const { path, kind } of found) say(`  ${kind}  ${printable(path)}`);
+}
+
+/** Only a refusal by the rules is an answer: after any other error nobody knows who may read. */
+async function allowed(read, node) {
+  try {
+    await read(node);
+    return true;
+  } catch (error) {
+    if (isRefusal(error)) return false;
+    throw error;
+  }
+}
+
+async function signedOutLine(side, read) {
+  const answers = [];
+  for (const node of NODES) answers.push(`${node} ${(await allowed(read, node)) ? 'allowed' : 'refused'}`);
+  return `Signed-out read of the ${side}: ${answers.join(', ')}`;
+}
+
+/** Why: such a source would empty or spoil the target, and two empty sides would pass as "the same". */
+function requireCatalogue(source) {
+  const empty = NODES.filter((node) => entryCount(source[node]) === 0);
+  if (empty.length > 0) throw new Stop(`The source has no entries under ${empty.join(' and ')}. Nothing was written.`);
+}
+
+/** Replaces the two nodes of the target with those of the source; true when both are the same afterwards. */
+export async function copy({ source, target, say, confirm }) {
+  const from = await valuesOf(source, 'source');
+  requireCatalogue(from);
+  const readTarget = readerOf(target);
+  const before = await valuesOf(readTarget, 'target');
+  say(counts('source', from));
+  say(counts('target', before));
+  const found = differences(from, before);
+  if (found.length === 0) {
+    say('Already the same: nothing was written.');
+    return true;
+  }
+  report(found, say);
+  await confirm();
+  // One update of both nodes, so readers never see a list without its scales.
+  await answered(target.ref().update(from));
+  const left = differences(from, await valuesOf(readTarget, 'target'));
+  report(left, say);
+  return left.length === 0;
+}
+
+/** Reads both sides as a signed-in client, so it also proves their rules; true when both are the same. */
+export async function compare({ source, target, say }) {
+  const from = await valuesOf(source.client, 'source');
+  requireCatalogue(from);
+  const to = await valuesOf(target.client, 'target');
+  say(counts('source', from));
+  say(counts('target', to));
+  say(await signedOutLine('source', source.signedOut));
+  say(await signedOutLine('target', target.signedOut));
+  const found = differences(from, to);
+  report(found, say);
+  return found.length === 0;
+}
+
+export const commands = { copy, compare };
+
+/** What a command gets: read functions, and for `copy` the admin's handle of the target alone. */
+export function openSession(command, { source, target }, key) {
+  const connections = [];
+  const open = (side, as) => {
+    const connection = connect(side, key, { as });
+    connections.push(connection);
+    return connection.db;
+  };
+  const readers = (side) => ({ client: readerOf(open(side, READER)), signedOut: readerOf(open(side, null)) });
+  const session = command === 'copy'
+    ? { source: readerOf(open(source, READER)), target: open(target) }
+    : { source: readers(source), target: readers(target) };
+  return { session, close: () => Promise.all(connections.map((connection) => connection.close())) };
+}
+
+function targetsOrUsage(env) {
+  try {
+    return targetsFrom(env);
+  } catch (error) {
+    throw new Stop(`${error.message}\n${USAGE}`);
+  }
+}
+
+async function main([command, ...rest], env) {
+  if (!Object.hasOwn(commands, command ?? '') || rest.length > 0) throw new Stop(USAGE);
+  const targets = targetsOrUsage(env);
+  const { source, target } = targets;
+  // One key: both instances are in the same project.
+  const key = target.emulator ? null : keyIn(target.keyPath);
+  const where = key ? `project ${printable(key.project_id)}` : `EMULATOR ${target.emulator}`;
+  const io = terminal();
+  io.say(`Source: ${source.url} (${where})`);
+  io.say(`Target: ${target.url} (${where})`);
+  const { session, close } = openSession(command, targets, key);
+  try {
+    const same = await commands[command]({ ...session, say: io.say, confirm: confirmation(target.name, io.ask) });
+    process.exitCode = same ? 0 : 1;
+  } finally {
+    io.close();
+    await close();
+  }
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2), process.env).catch((error) => {
+    process.stderr.write(`${error instanceof Stop ? error.message : printable(error.message)}\n`);
+    process.exitCode = 1;
+  });
+}
