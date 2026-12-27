@@ -12,6 +12,7 @@ val networkModule = module {
     single { create(::provideGradingScaleHttpClient) }
     single<GradeScaleApiImpl>() bind GradeScaleApi::class
     single<BaseUrlProviderImpl>() bind BaseUrlProvider::class
+    single { create(::provideAccountFeatures) }
     single { create(::provideSharingAvailability) }
     single { create(::provideSharedCatalog) }
 }
