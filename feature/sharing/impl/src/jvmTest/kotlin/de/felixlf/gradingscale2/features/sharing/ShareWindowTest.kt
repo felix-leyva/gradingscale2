@@ -99,6 +99,18 @@ class ShareWindowTest {
     )
 
     @Test
+    fun theDoneScreenSaysWhereToWriteToo() = runComposeUiTest {
+        val viewModel = viewModel()
+        setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+        onNodeWithText("Share with everyone").performScrollTo().performClick()
+        waitForIdle()
+
+        onNodeWithText("Your copy is online").assertExists()
+        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+    }
+
+    @Test
     fun theFormSaysWhereToWrite() = runComposeUiTest {
         val viewModel = viewModel()
         setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }

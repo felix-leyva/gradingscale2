@@ -25,6 +25,13 @@ class WordFilterTest {
             "retard, polla, cono, cabro, Fick, zorra, verga, class, Bastard"
 
         assertNull(WordFilter.firstBlocked(harmless))
+        // Whole phrases of other languages, and names of people.
+        listOf(
+            "Učenik je dva puta točno odgovorio",
+            "puto, putas, putat",
+            "Zich de tijd ten nutte maken",
+            "Ms Joder, Mr Wichser, Prof. Fucks, Maricon",
+        ).forEach { assertNull(WordFilter.firstBlocked(it), it) }
     }
 
     @Test
