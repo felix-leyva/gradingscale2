@@ -7,5 +7,5 @@ internal class SetClassArchivedUseCaseImpl(
     private val schoolClassRepository: SchoolClassRepository,
 ) : SetClassArchivedUseCase {
     override suspend fun invoke(classId: String, archived: Boolean): Option<Unit> =
-        schoolClassRepository.updateClass(classId, emptyList()) { it.copy(archived = archived) }.map {}
+        schoolClassRepository.setClassArchived(classId, archived)
 }

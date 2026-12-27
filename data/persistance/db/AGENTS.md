@@ -25,6 +25,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from. NULL everywhere until #129 writes it. Neither column is in the domain models or, yet, in the sync format.
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades) or a `sort_key` (it would move to the end): update, else insert (`updateOrInsertGrade`). Weighted grades are not synced and have no `sort_key`: their query orders by `rowid`, so the same rule holds for them.
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
+- `SchoolClassDao` changes a stored class only through `addMembers`, `removeMembers`, `renameClass`, `setClassArchived` (#114): each is one transaction and writes only the rows it changes, none for a no-op, because sync counts a written row as a local change (`ClassCommandWritesSqlTest`). `upsertClass` sets the exact member list and renumbers positions: new and restored classes only.
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
 - Flows over the rubric tables are triggered by the `observeRubricTables` query in the Rubric.sq file.

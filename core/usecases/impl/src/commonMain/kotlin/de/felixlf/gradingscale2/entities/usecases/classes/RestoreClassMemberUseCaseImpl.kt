@@ -13,8 +13,6 @@ internal class RestoreClassMemberUseCaseImpl(
     override suspend fun invoke(removed: RemovedClassMember): Option<Unit> = option {
         val studentId = removed.student.id
         ensureNotNull(ReadCap.firstOf(studentRepository.getStudentById(studentId)))
-        schoolClassRepository.updateClass(removed.classId, emptyList()) { schoolClass ->
-            if (studentId in schoolClass.studentIds) schoolClass else schoolClass.copy(studentIds = schoolClass.studentIds.add(studentId))
-        }.bind()
+        schoolClassRepository.addMembers(removed.classId, listOf(studentId), emptyList()).bind()
     }
 }

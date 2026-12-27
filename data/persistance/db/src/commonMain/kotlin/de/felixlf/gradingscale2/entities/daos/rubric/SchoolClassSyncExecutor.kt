@@ -1,13 +1,17 @@
 package de.felixlf.gradingscale2.entities.daos.rubric
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.School_class
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Class writes of SchoolClassDaoImpl, which validates the structure first and runs these inside one transaction; a
- * false result means "roll back", so a refused write leaves nothing behind.
+ * false or null result means "roll back", so a refused write leaves nothing behind.
  * Rows are updated, never replaced: REPLACE would delete first and cascade into memberships, rosters and grades.
  */
 internal class SchoolClassSyncExecutor(
@@ -20,6 +24,44 @@ internal class SchoolClassSyncExecutor(
         upsertClassRow(schoolClass)
         syncMembership(schoolClass)
         return true
+    }
+
+    suspend fun addMembers(
+        classId: String,
+        studentIds: Collection<String>,
+        newStudents: Collection<Student>,
+    ): ImmutableList<String>? {
+        if (!classExists(classId) || !insertNewStudents(newStudents) || !allStudentsExist(studentIds)) return null
+        val addedIds = studentIds - storedMemberIds(classId)
+        addedIds.forEach { studentId -> classesQueries.appendClassStudent(classId = classId, studentId = studentId) }
+        rosterSync.addToClassEvaluations(classId, addedIds)
+        return addedIds.toImmutableList()
+    }
+
+    suspend fun removeMembers(classId: String, studentIds: Collection<String>): ImmutableList<String>? {
+        if (!classExists(classId)) return null
+        val removedIds = storedMemberIds(classId).filter { it in studentIds }
+        removeMemberships(classId, removedIds)
+        return removedIds.toImmutableList()
+    }
+
+    /** Null for an unknown class; no update when [change] leaves the stored row as it is. */
+    suspend fun updateDetails(classId: String, change: (School_class) -> School_class): Unit? {
+        val stored = classesQueries.selectClassById(classId).awaitAsOneOrNull() ?: return null
+        val changed = change(stored)
+        if (changed != stored) classesQueries.updateClass(name = changed.name, archived = changed.archived, id = classId)
+        return Unit
+    }
+
+    private suspend fun classExists(classId: String): Boolean =
+        classesQueries.selectClassById(classId).awaitAsOneOrNull() != null
+
+    private suspend fun storedMemberIds(classId: String): Set<String> =
+        classesQueries.selectClassMemberIds(classId).awaitAsList().toSet()
+
+    private suspend fun removeMemberships(classId: String, studentIds: Collection<String>) {
+        studentIds.forEach { studentId -> classesQueries.deleteClassStudent(class_id = classId, student_id = studentId) }
+        rosterSync.removeFromClassEvaluations(classId, studentIds)
     }
 
     private suspend fun insertNewStudents(newStudents: Collection<Student>): Boolean {
@@ -42,9 +84,8 @@ internal class SchoolClassSyncExecutor(
         val storedIds = classesQueries.selectClassMemberIds(schoolClass.id).awaitAsList()
         val removedIds = storedIds - schoolClass.studentIds.toSet()
         val addedIds = schoolClass.studentIds - storedIds.toSet()
-        removedIds.forEach { studentId -> classesQueries.deleteClassStudent(class_id = schoolClass.id, student_id = studentId) }
+        removeMemberships(schoolClass.id, removedIds)
         schoolClass.studentIds.forEachIndexed { index, studentId -> writePosition(schoolClass.id, studentId, index.toLong()) }
-        rosterSync.removeFromClassEvaluations(schoolClass.id, removedIds)
         rosterSync.addToClassEvaluations(schoolClass.id, addedIds)
     }
 
