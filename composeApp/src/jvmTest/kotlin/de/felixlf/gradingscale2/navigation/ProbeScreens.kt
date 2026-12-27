@@ -40,7 +40,7 @@ internal class ProbeScreens {
 
     val module = module {
         single { SnackbarHostState() }
-        single { GradeScalesScreenEntry { Probe(GRADES_LIST) } }
+        single { GradeScalesScreenEntry { _, _ -> Probe(GRADES_LIST) } }
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { ImporterScreenEntry { Probe(IMPORTER) } }
@@ -55,7 +55,7 @@ internal class ProbeScreens {
             }
         }
         single {
-            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _ ->
+            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _, _ ->
                 Probe(
                     "$EDITOR $id",
                     mapOf(

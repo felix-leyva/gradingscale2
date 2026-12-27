@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
@@ -44,7 +45,8 @@ private fun DestinationNavEntry(destination: Destinations) {
     when (destination) {
         Destinations.GradeScaleList -> {
             val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
-            PersistentScaffold { gradeScalesEntry(Modifier.padding(it)) }
+            val shareWindow = shareWindowFor(ShareTarget::GradeScale)
+            PersistentScaffold { gradeScalesEntry(Modifier.padding(it), shareWindow) }
         }
 
         Destinations.GradeScaleCalculator -> {
@@ -108,6 +110,7 @@ private fun CreateRubricNavEntry(appNavController: AppNavController) {
 private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavController) {
     val editRubricEntry = koinInject<EditRubricScreenEntry>()
     val newClassWindow = koinInject<NewClassWindowEntry>()
+    val shareWindow = shareWindowFor(ShareTarget::Rubric)
     EditingScaffold {
         editRubricEntry(
             route.rubricId,
@@ -120,6 +123,7 @@ private fun EditRubricNavEntry(route: EditRubricRoute, appNavController: AppNavC
                 }
             },
             { onCreated, onDismiss -> newClassWindow(onCreated, onDismiss) },
+            shareWindow,
         )
     }
 }

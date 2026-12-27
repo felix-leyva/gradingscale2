@@ -19,6 +19,8 @@ internal sealed interface EditorEffect {
 
     data object OpenNewEvaluation : EditorEffect
 
+    data object OpenShare : EditorEffect
+
     /** Flush, then Closed; on failure stay, not busy, leaveFailed. */
     data object Leave : EditorEffect
 

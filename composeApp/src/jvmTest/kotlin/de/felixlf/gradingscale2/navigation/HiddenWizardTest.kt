@@ -50,7 +50,7 @@ class HiddenWizardTest {
                     }
                 }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
-                single { GradeScalesScreenEntry {} }
+                single { GradeScalesScreenEntry { _, _ -> } }
                 single { ClassesScreenEntry { _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },

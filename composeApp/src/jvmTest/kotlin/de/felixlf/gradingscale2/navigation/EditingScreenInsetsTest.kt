@@ -60,7 +60,7 @@ class EditingScreenInsetsTest {
     private val fakeScreens = module {
         single { SnackbarHostState() }
         single { CreateRubricScreenEntry { modifier, _, _ -> Screen(modifier) } }
-        single { EditRubricScreenEntry { _, modifier, _, _, _, _ -> Screen(modifier) } }
+        single { EditRubricScreenEntry { _, modifier, _, _, _, _, _ -> Screen(modifier) } }
         single { ClassScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EvaluationScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EditClassWindowEntry { _, _ -> } }

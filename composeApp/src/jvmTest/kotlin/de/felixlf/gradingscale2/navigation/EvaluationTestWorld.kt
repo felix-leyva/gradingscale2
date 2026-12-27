@@ -240,7 +240,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     private val storedData = module {
         single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
-        single { GradeScalesScreenEntry {} }
+        single { GradeScalesScreenEntry { _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
         single { ImporterScreenEntry {} }

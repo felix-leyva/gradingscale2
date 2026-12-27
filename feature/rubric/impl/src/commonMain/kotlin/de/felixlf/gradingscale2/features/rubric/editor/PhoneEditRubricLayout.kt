@@ -66,7 +66,9 @@ internal fun PhoneEditRubricLayout(
         )
     }
     Column(modifier = modifier.fillMaxSize()) {
-        EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Phone, onBack = callbacks.onBack)
+        EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Phone, onBack = callbacks.onBack) {
+            if (showsBody) ShareRubricButton(onShare = callbacks.onShare, enabled = !uiState.isBusy)
+        }
         Scaffold(
             modifier = Modifier.weight(1f).belowEditingTopBar().closeKeyboardOnTap(room),
             bottomBar = {

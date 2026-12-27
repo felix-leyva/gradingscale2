@@ -50,7 +50,7 @@ class ClassesTabTest {
             module {
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
-                single { GradeScalesScreenEntry {} }
+                single { GradeScalesScreenEntry { _, _ -> } }
                 single { GetClassesUseCase { flowOf(classes.map { ClassSummary(it, persistentListOf(), 0) }.toImmutableList()) } }
                 single {
                     GetClassUseCase { id ->

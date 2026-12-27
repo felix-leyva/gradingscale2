@@ -32,12 +32,14 @@ internal fun EditRubricDesktopHeader(
     onDuplicate: () -> Unit,
     onUseForEvaluation: () -> Unit,
     modifier: Modifier = Modifier,
+    onShare: (() -> Unit)? = null,
 ) {
     val showsActions = !uiState.isLoading && !uiState.isMissing
     val evaluationBlocker = uiState.evaluationBlocker
     Column(modifier = modifier.fillMaxWidth()) {
         EditingRubricTopBar(uiState = uiState, layout = CriteriaTreeLayout.Desktop, onBack = onBack) {
             if (showsActions) {
+                ShareRubricButton(onShare = onShare, enabled = !uiState.isBusy)
                 EditingTitleButton(
                     text = stringResource(Res.string.rubric_editor_duplicate),
                     onClick = onDuplicate,

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +36,7 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_add_new_g
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_delete_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_edit_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_export_exam_table
+import de.felixlf.gradingscale2.core.ui.resources.share_menu
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,6 +48,7 @@ internal fun DialogActionsDropdown(
     gradeScaleId: String,
     onAction: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
+    canShare: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -63,6 +66,16 @@ internal fun DialogActionsDropdown(
                 },
                 isPrimary = true,
             )
+            if (canShare) {
+                DropdownItem(
+                    icon = Icons.Outlined.IosShare,
+                    titleRes = Res.string.share_menu,
+                    onClick = {
+                        onAction(GradeScaleListDialogCommand.Share(gradeScaleId))
+                        expanded = false
+                    },
+                )
+            }
             HorizontalDivider()
             DropdownItem(
                 icon = Icons.Default.Add,

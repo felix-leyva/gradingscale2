@@ -19,5 +19,8 @@ internal sealed interface EditRubricUIEvent {
     /** Every edit is stored: the "New evaluation" form may open over the editor. */
     data object OpenNewEvaluation : EditRubricUIEvent
 
+    /** Every edit is stored: the share window may open over the editor. */
+    data object OpenShare : EditRubricUIEvent
+
     data object Closed : EditRubricUIEvent
 }
