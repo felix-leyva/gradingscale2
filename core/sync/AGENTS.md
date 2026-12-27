@@ -109,7 +109,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - A roster row that stays is not marked as left yet (PR 5 of #113).
 - `ScaleLevelsKeeper`: a deleted scale goes, and leaves a copy of its levels in every "one per grade" rubric without one (`DeletedScaleLevels`, the rule of the app's own deletion). A copy that is there is never replaced: it comes from the device that deleted the scale. A damaged scale or rubric does not stop the deletion. If SQLite refuses a copy, the scale waits as `REFUSED` and its grades with it (`IN_USE`).
 - Mark repaired rows only through `recordChanged`, after content and `sync_row` are written: it compares first, so a pull without a repair writes no entry.
-- Known limits: the grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull gets back only those that its rosters still name.
+- Known limits: the grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull gets back only those that its rosters still name. A device that pulled the deletion of a class can stay without a membership when another device brings the class back: a membership that had no tombstone of its own went with the class here, is unchanged on the server and so is not sent again.
 
 ### Parking (`RowParking`)
 | Reason | Tried again |
