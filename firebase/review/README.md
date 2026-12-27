@@ -50,6 +50,26 @@ happened: `list` shows what is there.
 - After a hand-over made by a hand-made request, the former owner's list can keep a line for a share that
   was taken down. It leads nowhere.
 
+## Copy the public catalogue to another instance
+
+`catalogue.mjs` copies `countriesAndGrades` and `gradeScales`, and nothing else, from the source to the target
+(an instance in `europe-west1`) and compares them. It takes the same key as above; both instances are in the
+same project.
+
+    export CATALOGUE_SOURCE_URL='https://<old>.firebaseio.com'
+    export CATALOGUE_TARGET_URL='https://<new>.europe-west1.firebasedatabase.app'
+    export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
+
+| Command | What it does |
+|---|---|
+| `node catalogue.mjs copy` | Lists the differences, asks for the target's database name, replaces the two nodes of the target and reads them back |
+| `node catalogue.mjs compare` | Reads both sides as a signed-in client, lists the differences and says who may read signed out. Writes nothing |
+
+- Each run prints both targets first. It ends with code 1 when the two sides differ.
+- The source is only read, as a signed-in client, so its rules apply.
+- `missing` is in the source and not in the target; `extra` is only in the target, and `copy` removes it.
+- `compare` needs the two read rules of `../database.rules.json` on the target.
+
 ## Try it on the emulator
 
 No key and no real project; Java 21 is needed. In `firebase/`:

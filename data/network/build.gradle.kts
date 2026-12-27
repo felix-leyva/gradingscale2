@@ -157,6 +157,8 @@ val pitestJvm = tasks.register<JavaExec>("pitestJvm") {
             "--targetClasses", targetClassesProp.get(),
             "--targetTests", targetTestsProp.get(),
             "--excludedClasses", "*Test*",
+            // They need the database emulator and would leave the suite red.
+            "--excludedTestClasses", emulatorTests,
             "--sourceDirs", sourceDirs.filter { it.exists() }.joinToString(",") { it.absolutePath },
             "--classPathFile", cpFile.absolutePath,
             "--avoidCallsTo", "kotlin.jvm.internal,org.slf4j,java.util.logging",

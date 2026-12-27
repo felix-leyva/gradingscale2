@@ -1,5 +1,11 @@
 {
   "rules": {
+    "countriesAndGrades": {
+      ".read": "auth != null"
+    },
+    "gradeScales": {
+      ".read": "auth != null"
+    },
     "config": {
       "sync": {
         ".read": "auth != null"

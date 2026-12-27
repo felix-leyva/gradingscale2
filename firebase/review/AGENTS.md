@@ -1,15 +1,17 @@
-# firebase/review/: the owner's review script
+# firebase/review/: the owner's scripts
 
-Node command line for shares that wait for review, reports and takedown (sharing 4). It uses the Admin SDK,
-which **bypasses `../database.rules.json`**: the script keeps the server invariants itself. `README.md` is for
-the person who runs it.
+Two Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4), and
+`catalogue.mjs`, which copies the public catalogue to another instance and compares the two. They use the Admin
+SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
+invariants themselves. `README.md` is for the person who runs them.
 
 | Path | Content |
 |---|---|
-| `review.mjs` | Arguments, prompts, confirmation and the four commands |
-| `database.mjs` | Target and key checks, queue, hold, approve, takedown |
+| `review.mjs` | Arguments, prompts, confirmation and the four commands; `catalogue.mjs` uses its terminal and confirmation |
+| `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
+| `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `show.mjs` | Database text made safe for a terminal |
-| `test/` | `node:test` against the emulator, one group and namespace per file; shares are made with `../test/support/sharing.mjs` |
+| `test/` | `node:test` against the emulator, one group per file and a namespace of its own (`catalogue` uses two); shares are made with `../test/support/sharing.mjs` |
 
 Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.github/workflows/rules.yml`.
 
@@ -25,6 +27,12 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - **Every database operation goes through `answered()`**, so a run exits instead of writing late.
 - The search entry is built from the item, never copied from `pending`, and without `nameKey`, `cityKey` or
   `subjectKey`: the app computes them.
+- **`catalogue.mjs` never opens the source as admin.** Both commands get a read function for it, opened as a
+  signed-in client (`databaseAuthVariableOverride`), so the source's rules apply and nothing can write to it.
+  `compare` reads both sides that way, which also proves their rules; only `copy`'s target is the admin's.
+- **Only the two catalogue nodes move**, in one `update`, and the target has to be a `europe-west1` instance.
+- Read the catalogue one node after the other: a read still open when a refusal closes the connection never
+  settles, and its time limit holds the run.
 
 ## Dependencies
 
