@@ -6,8 +6,11 @@ import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /** The teacher's account. Never yields an anonymous identity; that one stays behind [AuthTokenProvider]. */
 interface AccountService {
@@ -22,11 +25,20 @@ interface AccountService {
     suspend fun signIn(email: String, password: String): Either<AccountError, Account>
 
     /**
-     * Opens Google's own dialog. On web call it directly from the click, or the browser blocks the pop-up.
-     * Left leaves the session as it was.
+     * Opens Google's own dialog, on desktop a page in the browser (see [browserSignIn]). On web call it directly from the
+     * click, or the browser blocks the pop-up. Left leaves the session as it was.
      */
     suspend fun signInWithGoogle(): Either<ProviderSignInError, Account> =
         ProviderSignInError.Failed(AccountError.Unexpected("google-unavailable")).left()
+
+    /** Not null only while [signInWithGoogle] waits for the browser. */
+    val browserSignIn: StateFlow<BrowserSignIn?> get() = noBrowserSignIn
+
+    /** Opens the page of [browserSignIn] again; does nothing when nothing waits. */
+    fun openBrowserAgain() = Unit
+
+    /** Ends that wait as [ProviderSignInError.Cancelled]. Ignored once the browser's answer was accepted. */
+    fun cancelBrowserSignIn() = Unit
 
     suspend fun sendConfirmationEmail(): Either<AccountError, Unit>
 
@@ -40,4 +52,8 @@ interface AccountService {
     suspend fun signOut(): Either<AccountError, Unit>
 
     suspend fun idToken(forceRefresh: Boolean = false): Either<AccountError, AccountIdToken>
+
+    private companion object {
+        val noBrowserSignIn = MutableStateFlow<BrowserSignIn?>(null).asStateFlow()
+    }
 }

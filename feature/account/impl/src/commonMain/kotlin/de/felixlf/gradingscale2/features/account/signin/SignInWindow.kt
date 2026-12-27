@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
@@ -18,8 +19,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The sign-in sheet or dialog. A dismiss hides it at once but is answered only when no call is running, so that the
- * ViewModel, and with it the call, stays alive until then. [onDismiss] is called exactly once, also when the sign-in
- * finishes in the meantime.
+ * ViewModel, and with it the call, stays alive until then; a wait for the browser is cancelled. [onDismiss] is called
+ * exactly once, also when the sign-in finishes in the meantime.
  */
 @Composable
 internal fun SignInWindow(
@@ -40,6 +41,9 @@ internal fun SignInWindow(
     ObserveAsEvents(events) { answer() }
     LaunchedEffect(viewModel, isDismissRequested) {
         if (isDismissRequested) {
+            // A wait for the browser would keep the call open for minutes: end it, also one which has not started yet.
+            val state = viewModel.uiState.first { !it.isBusy || it.browserCode != null }
+            if (state.browserCode != null) viewModel.sendCommand(SignInCommand.CancelBrowserSignIn)
             viewModel.uiState.first { !it.isBusy }
             answer()
         }

@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.features.account.signin
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_error_browser_not_opened
+import de.felixlf.gradingscale2.core.ui.resources.account_error_browser_timed_out
 import de.felixlf.gradingscale2.core.ui.resources.account_error_email_in_use
 import de.felixlf.gradingscale2.core.ui.resources.account_error_expired
 import de.felixlf.gradingscale2.core.ui.resources.account_error_invalid_email
@@ -24,7 +26,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SignInError.place(): SignInErrorPlace = when (this) {
     SignInError.MissingEmail -> SignInErrorPlace.Email
     SignInError.MissingPassword, SignInError.ShortPassword -> SignInErrorPlace.Password
-    SignInError.PopupBlocked, is SignInError.EmailHasOtherSignIn -> SignInErrorPlace.Form
+    SignInError.PopupBlocked, SignInError.BrowserNotOpened, SignInError.BrowserTimedOut,
+    is SignInError.EmailHasOtherSignIn,
+    -> SignInErrorPlace.Form
     is SignInError.Account -> error.place()
 }
 
@@ -53,6 +57,8 @@ private fun SignInError.resource(): StringResource = when (this) {
     SignInError.MissingPassword -> Res.string.account_error_missing_password
     SignInError.ShortPassword -> Res.string.account_error_short_password
     SignInError.PopupBlocked -> Res.string.account_error_popup_blocked
+    SignInError.BrowserNotOpened -> Res.string.account_error_browser_not_opened
+    SignInError.BrowserTimedOut -> Res.string.account_error_browser_timed_out
     is SignInError.EmailHasOtherSignIn -> Res.string.account_error_other_sign_in
     is SignInError.Account -> error.resource()
 }
