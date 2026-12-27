@@ -4,7 +4,8 @@ selectOwner:
 SELECT uid, device_id FROM sync_state;
 
 -- waiting counts a row once, also when it was edited again while it is being sent. newest_entry: an id is given only to a new
--- entry (AUTOINCREMENT), so nothing the engine does with the entries raises it.
+-- entry (AUTOINCREMENT), so the way of an entry through a batch never raises it. A mark does, also one of the engine: a refused
+-- row that is tried again or goes to the end of the queue, and a failed rubric that got new content from a merge.
 selectQueue:
 SELECT
   (

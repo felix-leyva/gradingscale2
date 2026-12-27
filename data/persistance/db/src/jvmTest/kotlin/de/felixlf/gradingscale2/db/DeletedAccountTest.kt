@@ -187,16 +187,26 @@ class DeletedAccountTest {
         assertEquals(listOf<String?>("Anna"), names())
     }
 
-    /** The device knows no epoch yet, but the server had one a moment ago. */
+    /**
+     * The device knows no epoch yet, but the server had one a moment ago. Deleted after the first page, the next one is empty;
+     * deleted after the last one, that page has arrived and is not applied.
+     */
     @Test
-    fun a_deletion_during_the_first_download_is_found() = syncedTest {
-        SyncWorld.open(server, uid, deviceId = "device-2").use { second ->
-            val transport = StoppableTransport(second.transport)
-            transport.afterNext(PULL) { deleteAccount() }
+    fun a_deletion_during_the_first_download_is_found() = listOf(1, 2).forEach { page ->
+        syncedTest {
+            listOf("ben" to "Ben", "cem" to "Cem", "dea" to "Dea").forEach { (id, name) ->
+                saveStudent(id, name)
+                assertEquals(RoundResult.Done, round().run())
+            }
+            SyncWorld.open(server, uid, deviceId = "device-2").use { second ->
+                val transport = PullTransport(second.transport, limit = 3)
+                transport.onPageAnswered = { if (it == page) deleteAccount() }
 
-            assertEquals(roundDeleted, second.round(transport).run())
-            assertEquals(null, second.inStore { state.read() }.epoch)
-            assertEquals(listOf<String?>("Ana"), second.names(), "what had come stays")
+                assertEquals(roundDeleted, second.round(transport).run(), "after page $page")
+                assertEquals(2, transport.pulls.size, "after page $page")
+                assertEquals(null, second.inStore { state.read() }.epoch, "after page $page")
+                assertEquals(listOf<String?>("Ana", "Ben", "Cem"), second.names(), "what had come stays, after page $page")
+            }
         }
     }
 

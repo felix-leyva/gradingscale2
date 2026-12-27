@@ -29,8 +29,19 @@ internal class RowApplier(
     }
 
     /** `NEWER_SCHEMA` says more than `REFUSED`; that its `rev` is not in `sync_row` tells that it was refused. */
-    private suspend fun waits(due: DueRow, reason: ParkReason): RowResult =
-        parking.park(due, if (reason == ParkReason.REFUSED && due.row.isNewerSchema) ParkReason.NEWER_SCHEMA else reason)
+    private suspend fun waits(due: DueRow, reason: ParkReason): RowResult = when {
+        reason == ParkReason.REFUSED && due.row.isNewerSchema -> parking.park(due, ParkReason.NEWER_SCHEMA)
+        reason == ParkReason.IN_USE -> parking.park(due, earlierFault(due) ?: reason)
+        else -> parking.park(due, reason)
+    }
+
+    /**
+     * Why this version of the row failed in an earlier pull. It stays while the row waits for the last page, or the same fault
+     * would be reported with every pull of several pages. An entry nobody could read then is no such reason: it is not tried
+     * again, and now the row can be read.
+     */
+    private fun earlierFault(due: DueRow): ParkReason? =
+        due.entry?.takeIf { it.rev == due.row.rev }?.reason?.takeIf { it != ParkReason.UNDECODABLE }
 
     /**
      * A row of a newer app is held, or the next local edit would remove the fields this app cannot see. A tombstone too: the

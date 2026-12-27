@@ -12,7 +12,12 @@ import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /**
- * The lines 2, 4 and 6 of the merge table, for one page. [deletedInPage]: the rows the page has a tombstone for.
+ * The lines 2, 4 and 6 of the merge table, for one page. [deletedInPage]: the rows with a tombstone that is due
+ * now, pulled with the page or parked before.
+ *
+ * Before the last page of a pull the tombstone of a stored row waits as [ParkReason.IN_USE]. So the upserts of all pages come
+ * before the first deletion, and a parent goes in one transaction with its children, although its tombstone may be pages away
+ * from theirs. A row that is not stored has nothing to wait for.
  *
  * Children that go with their parent keep their [KnownRow] alive with its old `rev`: that is what the server still has, and
  * #113 finds them by it. The unsent ones become `DISCARDED` with the row key of the parent as the cause. A row with a
@@ -22,6 +27,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 internal class TombstoneApplier(
     private val transaction: SyncTransaction,
     private val deletedInPage: Set<RowKey>,
+    private val isLastPage: Boolean,
 ) {
     /** Call it in a savepoint. Left: nothing was written and the row waits. */
     suspend fun apply(row: DueRow, tombstone: RemoteContent.Tombstone): Either<ParkReason, Unit> = either {
@@ -30,12 +36,15 @@ internal class TombstoneApplier(
         when (RemoteRowRule.decide(isTombstone = true, isUnsent = local.isLostByDelete, isStored = local.isStored)) {
             RemoteRowAction.SETTLE -> transaction.changes.drop(key)
             else -> {
-                ensure(!transaction.rowWriter.isInUse(key) && !isBelowKeptParent(local.row)) { ParkReason.IN_USE }
+                ensure(!hasToWait(key, local)) { ParkReason.IN_USE }
                 delete(key, local, cause = row.row.rowKey)
             }
         }
         transaction.knownRows.put(tombstone.asKnown(before = row.known))
     }
+
+    private suspend fun hasToWait(key: RowKey, local: LocalVersion): Boolean =
+        local.isStored && (!isLastPage || transaction.rowWriter.isInUse(key) || isBelowKeptParent(local.row))
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */
     private suspend fun delete(key: RowKey, local: LocalVersion, cause: String) {
@@ -54,7 +63,7 @@ internal class TombstoneApplier(
 
     /**
      * The members of a class, or the grades of a scale, that is deleted on the server and stays here because it is in use:
-     * they stay with it (#113). Asked when the child is reached, because evaluations and rubrics that go in the same page no
+     * they stay with it (#113). Asked when the child is reached, because evaluations and rubrics that go in the same pull no
      * longer count. An evaluation is no such child: it is itself what keeps its class.
      */
     private suspend fun isBelowKeptParent(local: LocalRow): Boolean = local is LocalRow.Present &&

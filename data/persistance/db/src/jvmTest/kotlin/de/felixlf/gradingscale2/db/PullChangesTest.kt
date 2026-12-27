@@ -33,12 +33,12 @@ class PullChangesTest {
     // Which rows it asks for
 
     @Test
-    fun it_asks_from_ten_seconds_before_the_cursor_until_the_last_write() = syncedTest {
+    fun it_asks_from_ten_seconds_before_the_cursor_and_without_an_upper_limit() = syncedTest {
         val transport = PullTransport(world.transport)
         val cursor = cursor()
         account.setLastWrite(account.now + 5_000)
         assertEquals(false.right(), pull(transport = transport))
-        assertEquals(listOf(PullRequest(cursor - 10_000, account.now + 5_000, 2_000)), transport.pulls)
+        assertEquals(listOf(PullRequest(cursor - 10_000, Long.MAX_VALUE, 2_000)), transport.pulls)
         assertEquals(1, transport.metaRequests)
         assertEquals(cursor, cursor(), "only a row moves it")
     }
@@ -54,11 +54,24 @@ class PullChangesTest {
     }
 
     @Test
-    fun an_account_with_an_epoch_and_no_last_write_has_no_page_to_fear() = emptyTest {
+    fun an_account_with_an_epoch_and_no_rows_is_complete_after_an_empty_page() = emptyTest {
         val transport = PullTransport(world.transport)
         assertEquals(false.right(), pull(transport = transport))
-        assertEquals(0L, transport.pulls.single().until)
+        assertEquals(1, transport.pulls.size)
         assertEquals(1L, epoch())
+    }
+
+    /** It moves behind the time at which the pull began. With an upper limit it would be in no page and look deleted. */
+    @Test
+    fun a_row_written_again_between_two_pages_arrives_in_the_same_pull() = emptyTest {
+        (1..5).forEach { account.put(student(it), rev = 1) }
+        val transport = PullTransport(world.transport, limit = 2)
+        transport.onPageAnswered = { if (it == 1) account.put(student(4).copy(name = "Again"), rev = 2) }
+        assertEquals(true.right(), pull(transport = transport))
+        assertEquals((1..5).toList(), storedStudents())
+        val rewritten = world.inStore { localRows.read(student(4).key) } as LocalRow.Present
+        assertEquals("Again", (rewritten.item as SyncItem.Student).name)
+        assertEquals(account.now, cursor())
     }
 
     @Test
@@ -74,7 +87,7 @@ class PullChangesTest {
         val first = account.now - 80_000
         assertEquals(listOf(0L, first + 20_000, first + 40_000, first + 60_000, first + 80_000), cursors)
         assertEquals(cursors.toList(), transport.pulls.map { it.since })
-        assertEquals(setOf(account.now), transport.pulls.map { it.until }.toSet())
+        assertEquals(setOf(Long.MAX_VALUE), transport.pulls.map { it.until }.toSet())
     }
 
     @Test
@@ -141,7 +154,7 @@ class PullChangesTest {
     }
 
     @Test
-    fun the_first_download_stores_the_epoch_only_after_the_last_page() = emptyTest {
+    fun the_first_download_stores_the_epoch_only_with_the_last_page() = emptyTest {
         (1..5).forEach { account.put(student(it), rev = 1) }
         val transport = PullTransport(world.transport, limit = 2)
         val epochs = mutableListOf<Long?>()
@@ -161,14 +174,56 @@ class PullChangesTest {
             transport.onMetaAsked = { if (it == 2) account.setEpoch(later) }
             assertEquals(PullProblem.EpochChanged.left(), pull(transport = transport))
             assertEquals(null, epoch())
-            assertEquals(listOf(1), storedStudents(), "the page stays")
+            assertEquals(emptyList(), storedStudents(), "the only page is the last one")
+            assertEquals(0L, cursor())
         }
     }
 
     @Test
-    fun the_first_download_does_not_store_the_epoch_after_a_reset() = emptyTest {
+    fun an_epoch_that_changed_before_the_last_page_keeps_the_pages_before_it() = emptyTest {
+        (1..4).forEach { account.put(student(it), rev = 1) }
+        val transport = PullTransport(world.transport, limit = 3)
+        var beforeLastPage = emptyMap<String, String>()
+        transport.onMetaAsked = {
+            if (it == 2) {
+                beforeLastPage = snapshot()
+                account.setEpoch(2)
+            }
+        }
+        assertEquals(PullProblem.EpochChanged.left(), pull(transport = transport))
+        assertEquals(beforeLastPage, snapshot())
+        assertEquals((1..3).toList(), storedStudents())
+        assertEquals(null, epoch())
+
+        assertPull()
+        assertEquals((1..4).toList(), storedStudents())
+        assertEquals(2L, epoch())
+    }
+
+    @Test
+    fun without_an_answer_about_the_epoch_the_last_page_is_not_applied() = emptyTest {
         account.put(student(1), rev = 1)
         val transport = PullTransport(world.transport)
+        transport.onMetaAsked = { if (it == 2) world.network.dropNextRequest() }
+        assertEquals(offline().left(), pull(transport = transport))
+        assertEquals(emptyList(), storedStudents())
+        assertPull()
+        assertEquals(1L, epoch())
+    }
+
+    @Test
+    fun the_last_page_of_a_first_download_and_the_epoch_are_stored_together() = emptyTest {
+        account.put(student(1), rev = 1)
+        world.driver.failOn = "UPDATE sync_state SET epoch"
+        assertEquals(PullProblem.NotStored.left(), pull())
+        assertEquals(emptyList(), storedStudents())
+        assertEquals(0L, cursor())
+    }
+
+    @Test
+    fun the_first_download_does_not_store_the_epoch_after_a_reset() = emptyTest {
+        (1..3).forEach { account.put(student(it), rev = 1) }
+        val transport = PullTransport(world.transport, limit = 2)
         transport.onMetaAsked = { if (it == 2) world.inStore { state.setCursor(0) } }
         assertEquals(PullProblem.StateChanged.left(), pull(transport = transport))
         assertEquals(null, epoch())

@@ -11,8 +11,8 @@ private val QUIET = 1.5.seconds
 private val LONGEST_COLLECTING = 10.seconds
 
 /**
- * Collects quick changes into one round. Only an entry above the highest id seen so far is a change of the teacher
- * ([SyncQueue.newestEntry]). Not thread-safe: it belongs to one coroutine.
+ * Collects quick changes into one round. Only an entry above the highest id seen so far can be a change of the teacher
+ * ([SyncQueue.newestEntry]); a mark of the engine looks the same. Not thread-safe: it belongs to one coroutine.
  */
 internal class LocalChangeWatch(private var newestEntry: Long) {
     private var first: TimeMark? = null
