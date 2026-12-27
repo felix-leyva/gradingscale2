@@ -4,10 +4,13 @@ import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
+import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,7 +69,7 @@ internal class SyncServiceImpl(
         }
     }
 
-    private suspend fun followPermit() = combine(parts.feed.owner(), parts.accounts.session, SyncPermit::of)
+    private suspend fun followPermit() = combine(owner(), parts.accounts.session, SyncPermit::of)
         .distinctUntilChanged()
         .collectLatest { permit ->
             when (permit) {
@@ -79,19 +82,22 @@ internal class SyncServiceImpl(
     /** The number goes on, because the teacher should know what is only on this device. */
     private suspend fun showBlocked(reason: SyncPause) = coroutineScope {
         if (reason == SyncPause.EMAIL_NOT_CONFIRMED) launch { askWhetherConfirmed() }
-        parts.feed.queue().collect { mutableStatus.value = SyncStatus(SyncPhase.Paused(reason), it.waiting) }
+        queue().collect { mutableStatus.value = SyncStatus(SyncPhase.Paused(reason), it.waiting) }
     }
 
-    /** The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. */
+    /**
+     * The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. A failure is
+     * caught here, because a timeout let out would end this coroutine without a trace, and nobody would ask again.
+     */
     private suspend fun askWhetherConfirmed() = merge(parts.visibility.isVisible.filter { it }.map { }, syncNowRequests)
         .conflate()
-        .collect { parts.accounts.reload() }
+        .collect { attempt("Reading the account") { parts.accounts.reload() } }
 
     private suspend fun work(line: AccountLine) = coroutineScope {
-        val queue = parts.feed.queue().stateIn(this)
+        val queue = queue().stateIn(this)
         val signals = WorkerSignals(
-            starts = merge(syncNowRequests, parts.connection.signals()),
-            doorbell = line.doorbell,
+            starts = merge(syncNowRequests, parts.connection.signals().withoutStrayCancellation()),
+            doorbell = line.doorbell.withoutStrayCancellation(),
             newestEntry = queue.map { it.newestEntry }.stateIn(this),
             visibility = parts.visibility,
         )
@@ -103,4 +109,8 @@ internal class SyncServiceImpl(
         }
         worker.run()
     }
+
+    private fun owner(): Flow<SyncOwner> = parts.feed.owner().withoutStrayCancellation()
+
+    private fun queue(): Flow<SyncQueue> = parts.feed.queue().withoutStrayCancellation()
 }

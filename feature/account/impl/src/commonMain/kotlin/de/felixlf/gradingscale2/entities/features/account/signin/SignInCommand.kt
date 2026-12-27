@@ -6,6 +6,13 @@ internal sealed interface SignInCommand {
 
     data object ContinueWithGoogle : SignInCommand
 
+    /** About the running sign-in in the browser, so also taken while busy. */
+    sealed interface Browser : SignInCommand
+
+    data object OpenBrowserAgain : Browser
+
+    data object CancelBrowserSignIn : Browser
+
     data object ShowProviders : SignInCommand
 
     data object ShowSignIn : SignInCommand

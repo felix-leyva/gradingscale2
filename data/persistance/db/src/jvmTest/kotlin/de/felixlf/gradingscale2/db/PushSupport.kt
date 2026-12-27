@@ -16,7 +16,9 @@ import de.felixlf.gradingscale2.sync.PushChanges
 import de.felixlf.gradingscale2.sync.pullChanges
 import de.felixlf.gradingscale2.sync.pushChanges
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import java.util.concurrent.atomic.AtomicInteger
@@ -75,6 +77,12 @@ internal object PushSupport {
         daos.studentDao.upsertStudents(listOf(Student(id, name))).assertWritten()
 
     fun SyncWorld.serverRow(rowKey: String): JsonObject = assertIs<JsonObject>(server.read("users/$uid/rows/$rowKey"), rowKey)
+
+    /** What a device does that deletes the account (§13.3): the marker, which stays, and then the data. */
+    fun SyncWorld.deleteAccount() {
+        server.write("accountState/$uid/deleting", JsonPrimitive(1))
+        server.write("users/$uid", JsonNull)
+    }
 
     fun SyncWorld.serverRevs(): Map<String, Long> =
         (

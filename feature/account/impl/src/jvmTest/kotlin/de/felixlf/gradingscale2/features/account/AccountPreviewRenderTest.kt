@@ -48,6 +48,7 @@ class AccountPreviewRenderTest {
         "01-google-popup-blocked" to withGoogle.copy(error = SignInError.PopupBlocked),
         "01-google-other-sign-in" to withGoogle.copy(error = SignInError.EmailHasOtherSignIn(address)),
         "01-google-offline" to withGoogle.copy(error = SignInError.Account(AccountError.Offline)),
+        "34-browser-wait" to withGoogle.copy(isBusy = true, browserCode = "47 82"),
         "02-email-google" to SignInUIState(step = SignInStep.EmailSignIn, email = address, canUseGoogle = true),
         "03-create-in-use-google" to SignInUIState(
             step = SignInStep.CreateAccount,
@@ -95,6 +96,7 @@ class AccountPreviewRenderTest {
 
     private fun PreviewRenderScope.renderExtremes() {
         listOf(
+            "34-browser-wait",
             "01-google",
             "01-google-other-sign-in",
             "01-google-popup-blocked",

@@ -1,8 +1,5 @@
 package de.felixlf.gradingscale2.sync
 
-import arrow.core.None
-import arrow.core.Option
-import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
@@ -11,16 +8,9 @@ import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
-import de.felixlf.gradingscale2.entities.sync.store.SyncStore
-import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
-import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
-import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
-import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
-import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
-import de.felixlf.gradingscale2.entities.sync.transport.TransportError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.test.TestScope
@@ -50,9 +40,9 @@ class SyncServiceTest {
         val permits = mutableListOf<SyncPermit.Run>()
         private val doorbell = MutableSharedFlow<DoorbellSignal>()
         val parts = SyncParts(
-            store = NoStore,
+            store = NoSyncStore,
             feed = feed,
-            server = NoServer,
+            server = OfflineSyncServer,
             accounts = accounts,
             connection = ConnectionReturns { connection },
             visibility = visibility,
@@ -85,33 +75,6 @@ class SyncServiceTest {
             scope.advanceTimeBy(duration)
             scope.runCurrent()
         }
-    }
-
-    private object NoStore : SyncStore {
-        override suspend fun <T> transaction(block: suspend SyncTransaction.() -> T): Option<T> = None
-    }
-
-    private object NoServer : SyncServer {
-        override val isConfigured = true
-
-        override fun transport(uid: String, deviceId: String): SyncTransport {
-            assertEquals(listOf("a", "device-a"), listOf(uid, deviceId))
-            return OfflineTransport
-        }
-    }
-
-    private object OfflineTransport : SyncTransport {
-        override suspend fun push(batch: FrozenBatch) = PushOutcome.NotSent(TransportError.Unreachable)
-
-        override suspend fun meta() = TransportError.Unreachable.left()
-
-        override suspend fun config() = TransportError.Unreachable.left()
-
-        override suspend fun isAccountDeleting() = TransportError.Unreachable.left()
-
-        override suspend fun pull(since: Long, until: Long, limit: Int) = TransportError.Unreachable.left()
-
-        override fun doorbell(): Flow<DoorbellSignal> = MutableSharedFlow()
     }
 
     private fun runSignedIn(check: ServiceRun.() -> Unit) = runTest {
@@ -262,6 +225,28 @@ class SyncServiceTest {
             assertEquals(SyncPhase.Synced, status.phase)
         }
     }
+
+    /** A timeout of the account service would otherwise make the app deaf to the link, until the next start. */
+    @Test
+    fun a_reload_that_throws_or_lets_a_cancellation_out_is_asked_again() =
+        listOf(CancellationException("stray"), IllegalStateException()).forEach { failure ->
+            runTest {
+                ServiceRun(this).apply {
+                    own("a")
+                    accounts.signIn("a", isEmailConfirmed = false)
+                    accounts.reloadFailure = failure
+                    begin()
+                    pass(1.seconds)
+                    assertEquals(1, accounts.reloads)
+                    assertEquals(SyncPhase.Paused(SyncPause.EMAIL_NOT_CONFIRMED), status.phase)
+                    accounts.isLinkOpened = true
+                    sut.syncNow()
+                    pass(1.seconds)
+                    assertEquals(2, accounts.reloads)
+                    assertEquals(SyncPhase.Synced, status.phase)
+                }
+            }
+        }
 
     /** Waits 2 and 4 s like after rounds that failed, and leaves the scope of the app alone. */
     @Test

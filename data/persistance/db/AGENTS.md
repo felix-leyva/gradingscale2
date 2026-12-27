@@ -5,7 +5,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Public surface
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`.
-- `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`.
+- `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`, and `SyncFeed`, which wakes its worker. Nothing in the app asks for either yet (#115).
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 - Android: `OldAppImport.run()` → `OldAppImportResult` (bound in `dbModule.android.kt`, started by `:composeApp`).
@@ -30,6 +30,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. The capture triggers below write `syncable`; everything else goes through `SqlSyncStore`, which `:core:sync` uses; nothing in the app starts that yet (#115). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
 - `sync_state` has exactly one row, on new and upgraded databases; `capture` 0 and mode `LOCAL_ONLY` mean "no account". Never delete that row.
 - **Sync store** (#110, `entities/sync/store`, `SyncStore.sq`, `SyncRows.sq`): one `Sql*` class for each part of `SyncTransaction`. They throw where the contract says "fails the transaction" and `SqlSyncStore` turns that into `None`; a cancellation passes. `SqlLocalRows` reads columns, not models, so that a bad value is seen and not taken for a deleted row; only a damaged rubric has no item. The exception is `gradeScale`, which gives a model or `None`, for the rubric merge.
+- **Sync feed** (#115, `SyncFeed.sq`, `SqlSyncFeed`): owner, number of waiting rows and highest entry id as flows. The queries run again after every write to `syncable` or `sync_state`, so keep them small. The id is `AUTOINCREMENT`: it rises only with a new entry, never when one changes its status. Plain SQL that bypasses the generated queries is not noticed.
 - **Rows from the server** (#111, `SyncApply.sq`): `SqlLocalRowWriter` with `RowUpserts`, `RowDeletes` and `UnsentBelow` writes past the DAOs, because their rules (roster sync, new `sort_key`, "class is in use") are for the teacher's own changes. It names every synced column: a new one goes into its update **and** insert there, and a new child table into `RowDeletes` and `UnsentBelow`. An evaluation that gets another rubric keeps its old grades here; the server has tombstones for them.
 - **Repairs after a pull** (#113, `SyncReconcile.sq`, `SqlStoredRelations`): the queries over several tables; `:core:sync` decides what follows from them. SQLite 3.18 syntax, ordered by `sort_key` and id where the order reaches other devices.
 - **Savepoints** (`SqlSavepoint`): one refused server row is undone with a real `SAVEPOINT`, the others stay.
@@ -70,7 +71,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
-- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices. Both halves are the real ones, also behind each other: `PushAndPullTest` and `TwoDevicesTest` run them on two devices, `SyncRoundTest` in the order of a whole round.
+- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices. Both halves are the real ones, also behind each other: `PushAndPullTest` and `TwoDevicesTest` run them on two devices, `SyncRoundTest` in the order of a whole round, and `SyncByItselfTest` with the real worker on both (`SelfSyncingDevice`), where nobody calls the engine.
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify
@@ -89,5 +90,5 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
 - Not covered by the damaged-data handling: a non-numeric `criterion_grade` value or a bad `weighted_grade` value in the database. SQLite reads TEXT in a REAL column as a number (and throws on a bad weighted grade). The web copy never writes one.
 - `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data; its rubric store also wrote NaN and ±∞.
-- SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications.
+- SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications. In virtual time: `OneDispatcher` with the dispatcher of the test.
 - Large id lists are chunked to 999 in `getGradesForEvaluations` (old Android SQLite limit).

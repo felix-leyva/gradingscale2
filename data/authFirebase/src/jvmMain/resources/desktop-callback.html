@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GradingScale</title>
+    <style nonce="{{nonce}}">
+        :root { color-scheme: light dark; --bg: #f7faf9; --fg: #191c1c; --muted: #3f4947; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #101414; --fg: #e0e3e2; --muted: #bec9c6; } }
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }
+        main { box-sizing: border-box; width: 100%; max-width: 30rem; padding: 1.5rem; }
+        .brand { font-family: Georgia, serif; font-size: 1.25rem; margin: 0 0 1rem; }
+        h1 { font-weight: 400; font-size: 1.5rem; margin: 0; overflow-wrap: break-word; }
+    </style>
+</head>
+<body>
+<main>
+    <p class="brand">GradingScale</p>
+    <h1 id="status" role="status">Finishing…</h1>
+</main>
+<script nonce="{{nonce}}">
+    const answer = location.hash.slice(1);
+    history.replaceState(null, '', location.pathname);
+    const show = (text) => { document.getElementById('status').textContent = text; };
+    const refused = () => show('The app did not take this sign-in. Start again in the app.');
+    // The default "cors" mode keeps the Origin header, which the app checks.
+    fetch('/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: answer,
+    }).then((response) => response.ok ? show('Go back to the app.') : refused()).catch(refused);
+</script>
+</body>
+</html>

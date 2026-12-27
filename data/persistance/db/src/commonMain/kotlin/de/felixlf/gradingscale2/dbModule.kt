@@ -59,10 +59,12 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlStoredRelations
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.StoredRelations
+import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
@@ -132,11 +134,13 @@ private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = databa
 
 private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
 
+private fun provideSyncFeedQueries(database: Database): SyncFeedQueries = database.syncFeedQueries
+
 private fun provideShareOriginQueries(database: Database): ShareOriginQueries = database.shareOriginQueries
 
 private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
 
-/** The SQL DAOs, the only DAO implementations, and the sync store: every platform module includes them and binds a [DriverFactory]. */
+/** The SQL DAOs, the only DAO implementations, the sync store and its feed: every platform module includes them and binds a [DriverFactory]. */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
     single { create(::provideDatabase) }
@@ -190,6 +194,8 @@ internal val sqlDaoModule = module {
     single<SqlSavepoint>()
     single<SqlSyncTransaction>()
     single<SqlSyncStore>() bind SyncStore::class
+    single { create(::provideSyncFeedQueries) }
+    single<SqlSyncFeed>() bind SyncFeed::class
 
     single { create(::provideShareOriginQueries) }
     single<SharedCopyDaoImpl>() bind SharedCopyDao::class

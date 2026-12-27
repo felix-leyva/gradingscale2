@@ -51,11 +51,18 @@ internal class SyncWorker(
         }
     }
 
-    /** A round that is running has part of the same time. What does not make it is settled at the next start. */
-    private suspend fun sendLast() = backgroundTime.during {
-        withTimeoutOrNull(LONGEST_LAST_SEND) {
-            delay(TIME_TO_SAVE)
-            rounds.sendOnly { signals.newestEntry.value }
+    /**
+     * A round that is running has part of the same time. What does not make it is settled at the next start. If a platform lets
+     * out its own cancellation, [followVisibility] must go on: a phone would stay awake, with an open doorbell.
+     */
+    private suspend fun sendLast() {
+        attempt("The time in the background") {
+            backgroundTime.during {
+                withTimeoutOrNull(LONGEST_LAST_SEND) {
+                    delay(TIME_TO_SAVE)
+                    rounds.sendOnly { signals.newestEntry.value }
+                }
+            }
         }
     }
 }
