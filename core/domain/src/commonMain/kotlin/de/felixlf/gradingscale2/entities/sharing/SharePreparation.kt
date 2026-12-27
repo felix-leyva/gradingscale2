@@ -17,12 +17,17 @@ internal object SharePreparation {
     fun prepare(share: NewShare): Either<SharingError, PreparedShare> = either {
         val meta = checked(share.meta)
         SharedContentValidator.problem(share.content)?.let { raise(SharingError.Invalid(it)) }
+        blockedWord(share)?.let { raise(it) }
         val payload = SharedPayloadCodec.encode(share.content)
         ensure(payload.length <= MAX_PAYLOAD) { SharingError.TooLarge }
         PreparedShare(share.id, share.content.type, meta, payload, count(share.content), levelCount(share.content))
     }
 
     fun isCountry(code: String): Boolean = country.matches(code)
+
+    private fun blockedWord(share: NewShare): SharingError.BlockedWord? = SharedTexts.of(share).firstNotNullOfOrNull { placed ->
+        WordFilter.firstBlocked(placed.text)?.let { SharingError.BlockedWord(it, placed.place) }
+    }
 
     private fun Raise<SharingError>.checked(meta: ShareMeta): ShareMeta {
         ensure(isCountry(meta.country)) { SharingError.Invalid(ShareProblem.Country) }

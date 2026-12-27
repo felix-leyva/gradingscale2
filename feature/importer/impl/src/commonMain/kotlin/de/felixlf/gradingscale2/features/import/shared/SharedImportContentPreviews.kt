@@ -1,0 +1,61 @@
+package de.felixlf.gradingscale2.features.import.shared
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
+import de.felixlf.gradingscale2.entities.features.shared.SharedListState
+import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+
+@Composable
+private fun ContentPreview(state: SharedScreenState, darkTheme: Boolean, layout: AdaptiveLayout = AdaptiveLayout.Phone) =
+    AppTheme(darkTheme = darkTheme) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks())
+        }
+    }
+
+private val scalesState = SharedScreenState(
+    part = ImportPart.GradeScales,
+    country = "DE",
+    shared = SharedImportUIState(list = SharedListState.Results(SharedPreviewData.scaleEntries)),
+    official = OfficialListState(SharedPreviewData.officialScales),
+)
+
+private val rubricState = SharedScreenState(
+    part = ImportPart.Rubrics,
+    country = "DE",
+    shared = SharedImportUIState(
+        query = "oral",
+        list = SharedListState.Results(SharedPreviewData.rubricEntries),
+        preview = SharedPreviewState.Shown(SharedPreviewData.rubricEntries.first().id, SharedPreviewData.rubric),
+    ),
+)
+
+@Preview(widthDp = 390, heightDp = 780)
+@Composable
+private fun SharedImportScalesPreview() = ContentPreview(scalesState, darkTheme = false)
+
+@Preview(widthDp = 390, heightDp = 780)
+@Composable
+private fun SharedImportRubricPreviewPreview() = ContentPreview(rubricState, darkTheme = true)
+
+@Preview(widthDp = 1200, heightDp = 800)
+@Composable
+private fun SharedImportDesktopPreview() = ContentPreview(rubricState, darkTheme = false, layout = AdaptiveLayout.Desktop)
+
+@Preview(widthDp = 320, heightDp = 640, fontScale = 2f)
+@Composable
+private fun SharedImportOfflinePreview() = ContentPreview(
+    state = SharedScreenState(
+        part = ImportPart.Rubrics,
+        country = "DE",
+        shared = SharedImportUIState(list = SharedListState.Failed(SharingError.Unreachable)),
+    ),
+    darkTheme = false,
+)

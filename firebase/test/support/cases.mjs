@@ -26,6 +26,7 @@ import { bypass } from './cases/bypass.mjs';
 import { entries } from './cases/entries.mjs';
 import { queries } from './cases/queries.mjs';
 import { catalogue } from './cases/catalogue.mjs';
+import { bannedCases } from './cases/banned.mjs';
 
 export const cases = [
   ...identity,
@@ -47,4 +48,5 @@ export const cases = [
   ...entries,
   ...queries,
   ...catalogue,
+  ...bannedCases,
 ];

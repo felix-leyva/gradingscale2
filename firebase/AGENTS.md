@@ -7,7 +7,7 @@ The rules are the only server-side code of the app: what they allow, any client 
 |---|---|
 | `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
 | `review/` | The owner's scripts (waiting shares, reports and takedown; copy of the catalogue), with their own `AGENTS.md`, npm package and tests |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, part of `foreign` and `queries` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
 | `test/support/golden.mjs` | Reads the golden rows of `core/domain` (`src/jvmTest/resources/sync/v1/`); `content` sends them through the rules |
@@ -62,7 +62,7 @@ namespaces are created at once.
   name must therefore keep its type everywhere.
 - **`sortKey` is any whole number, `sourceShareId` any text of at most 1,000.** The app's decoder takes no fraction.
   The keys it writes are times in ms or old `rowid`s, but no sign or range is required. `sourceShareId` has no form:
-  nothing writes one yet (#129), and the golden rows carry other text than the 22 characters of `/shared`.
+  an import writes the 22 characters of a `/shared` id to the database (#129), nothing uploads one yet, and the golden rows carry other text.
 - **Every `.validate` in the file starts with `newData.getPriority() === null`.** A priority is stored beside a value,
   in any size, and `$other` does not see it.
 - **An entry says the same as its item.** `index`, `pending` and `byOwner` are compared with the item in the
@@ -79,6 +79,8 @@ namespaces are created at once.
 - **Under `/shared` an email account with an unconfirmed address shares like every account** (owner decision,
   2026-12-27): its share is in search at once. The anonymous clause stands alone in the three places that decide
   review (the switch and `listed` of an item, and a new search entry), and no rule there reads `email_verified`.
+- **`/banned/{uid}` stops publishing only** (#139): the create clause of an item refuses the uid, so it has no new
+  entry either. Stop sharing, hand-over and reports stay. No client can read or write the list.
 - **Under `/users` every `.read` and `.write` but one has that clause and a second one**,
   `(auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)`; Google and Apple
   accounts never depend on `email_verified`. Sync needs a confirmed address, for reading too: with only the writes

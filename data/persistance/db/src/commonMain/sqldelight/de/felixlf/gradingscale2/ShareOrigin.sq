@@ -1,0 +1,31 @@
+-- Where and when this device imported a share (#129). grade_scale.source_share_id and rubric.source_share_id name the
+-- share; this keeps what the lists say about it, which the share itself may no longer have. Local only: it is not synced,
+-- so a synced copy has a source but no row here. A row may outlive its copies.
+CREATE TABLE share_origin (
+    share_id TEXT PRIMARY KEY NOT NULL,
+    country TEXT NOT NULL,
+    city TEXT,
+    imported_at INTEGER NOT NULL
+);
+
+-- A later import of the same share replaces the row: the table has no children and no order
+upsertShareOrigin:
+INSERT OR REPLACE INTO share_origin (share_id, country, city, imported_at)
+VALUES (?, ?, ?, ?);
+
+-- For a source which this import did not fetch itself: a known origin stays
+insertShareOriginIfMissing:
+INSERT OR IGNORE INTO share_origin (share_id, country, city, imported_at)
+VALUES (?, ?, ?, ?);
+
+selectImportedRubrics:
+SELECT rubric.id, rubric.source_share_id, share_origin.country, share_origin.city, share_origin.imported_at
+FROM rubric LEFT JOIN share_origin ON share_origin.share_id = rubric.source_share_id
+WHERE rubric.source_share_id IS NOT NULL
+ORDER BY rubric.id;
+
+selectImportedGradeScales:
+SELECT grade_scale.id, grade_scale.source_share_id, share_origin.country, share_origin.city, share_origin.imported_at
+FROM grade_scale LEFT JOIN share_origin ON share_origin.share_id = grade_scale.source_share_id
+WHERE grade_scale.source_share_id IS NOT NULL
+ORDER BY grade_scale.id;

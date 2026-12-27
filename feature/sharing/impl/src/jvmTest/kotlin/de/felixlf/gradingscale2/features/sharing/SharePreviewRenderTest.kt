@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareDetails
 import de.felixlf.gradingscale2.entities.features.sharing.ShareNotice
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.entities.sharing.ShareProblem
+import de.felixlf.gradingscale2.entities.sharing.SharedTextPlace
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
@@ -32,6 +33,7 @@ class SharePreviewRenderTest {
         "23-not-signed-in" to SharePreviewData.rubricForm(notice = ShareNotice.SignedOut),
         "24-offline" to SharePreviewData.rubricForm(error = SharingError.Unreachable),
         "form-sending" to SharePreviewData.rubricForm(isSending = true),
+        "form-blocked-word" to SharePreviewData.rubricForm(error = SharingError.BlockedWord("Shit", SharedTextPlace.Rubric)),
         "form-expired" to SharePreviewData.rubricForm(notice = ShareNotice.SignInExpired),
         "form-subject-too-long" to SharePreviewData.rubricForm(error = SharingError.Invalid(ShareProblem.Subject)),
         "form-too-soon" to SharePreviewData.rubricForm(error = SharingError.TooSoon),

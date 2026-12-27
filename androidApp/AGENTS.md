@@ -7,10 +7,12 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - `GradingScaleApp` (`Application`) and `MainActivity`, both referenced from `src/main/AndroidManifest.xml`. Nothing depends on this module.
 
 ## How it works
-- `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`.
+- `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`, then `startOldAppImport()` of `:composeApp`.
 - `MainActivity` calls `enableEdgeToEdge()` and sets `App()` from `:composeApp`.
 - The manifest asks only for `INTERNET`, uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
 - `applicationId`, `versionCode`, `versionName` and SDK levels come from `/gradle/libs.versions.toml`.
+- The `applicationId` is `androidApplicationId` = `de.felixlf.gradingscale`, the package of the app already on Google Play, so that a release updates it (#221). The `namespace`, the Kotlin packages and the other platforms stay `de.felixlf.gradingscale2`: `adb` commands use the former, class names the latter (`am start -n de.felixlf.gradingscale/de.felixlf.gradingscale2.MainActivity`).
+- A release needs a `versionCode` above every one already uploaded to Play; the published 0.17 is below 100.
 - The google-services plugin configures Firebase from the gitignored google-services.json in this folder.
 - App data is in no system backup and no phone-to-phone transfer (#91): `allowBackup="false"`, `backup_rules.xml` (Android up to 11) and `data_extraction_rules.xml` (12+). `allowBackup` alone does not stop device transfer on 12+.
 - `verify<Variant>BackupExclusion` (plugin `android-backup-exclusion`) runs with `assemble`/`bundle` and fails if the merged manifest or a rule file loses that protection.

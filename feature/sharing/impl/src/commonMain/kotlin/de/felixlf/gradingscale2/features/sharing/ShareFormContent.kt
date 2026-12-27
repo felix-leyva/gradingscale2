@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.sharing.SharingContactLine
 import org.jetbrains.compose.resources.stringResource
 
 /** The form of v2 22 to 24: what goes public, who is sharing, and what went wrong. */
@@ -68,6 +69,7 @@ internal fun ShareFormContent(
             onSubmit = { onCommand(ShareCommand.Submit) },
             onCancel = onCancel,
         )
+        SharingContactLine()
     }
 }
 

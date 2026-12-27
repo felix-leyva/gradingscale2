@@ -18,6 +18,8 @@ import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.daos.export.DataExportDaoImpl
@@ -124,6 +126,8 @@ private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = databa
 
 private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
 
+private fun provideShareOriginQueries(database: Database): ShareOriginQueries = database.shareOriginQueries
+
 private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
 
 /** The SQL DAOs, the only DAO implementations, and the sync store: every platform module includes them and binds a [DriverFactory]. */
@@ -177,6 +181,9 @@ internal val sqlDaoModule = module {
     single<SqlSavepoint>()
     single<SqlSyncTransaction>()
     single<SqlSyncStore>() bind SyncStore::class
+
+    single { create(::provideShareOriginQueries) }
+    single<SharedCopyDaoImpl>() bind SharedCopyDao::class
 
     single { create(::provideExportQueries) }
     single<DataExportDaoImpl>() bind DataExportDao::class

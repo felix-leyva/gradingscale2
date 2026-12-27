@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.entities.sharing
 
-/** Carries no texts: exception messages can quote the URL with the token. */
+/**
+ * Carries no texts from the server or an exception: their messages can quote the URL with the token. A word the teacher
+ * typed is allowed.
+ */
 sealed interface SharingError {
     data object Unreachable : SharingError
 
@@ -24,4 +27,7 @@ sealed interface SharingError {
     data class Invalid(val problem: ShareProblem) : SharingError
 
     data object Rejected : SharingError
+
+    /** A word which is not published; [word] is as typed. */
+    data class BlockedWord(val word: String, val place: SharedTextPlace) : SharingError
 }

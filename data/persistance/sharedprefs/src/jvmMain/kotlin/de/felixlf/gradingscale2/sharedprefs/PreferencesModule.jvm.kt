@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.sharedprefs
 
 import de.felixlf.gradingscale2.BuildConfigs.ORGANIZATION
 import de.felixlf.gradingscale2.BuildConfigs.PACKAGE_NAME
-import de.felixlf.gradingscale2.BuildConfigs.VERSION_CODE
 import io.github.xxfast.kstore.file.FileCodec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.io.files.Path
@@ -15,9 +14,15 @@ import java.io.File
 
 private const val PREFERENCES_FILE_NAME = "preferences.json"
 
+/** Versions up to versionCode 1 named the folder after their versionCode, so a later one must not move it. */
+private const val LEGACY_PREFERENCES_VERSION = "1"
+
+internal fun legacyJvmPreferencesDir(): String =
+    AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, LEGACY_PREFERENCES_VERSION, ORGANIZATION)
+
 internal fun resolveJvmPreferencesDir(
     unversionedDir: String = AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, null, ORGANIZATION),
-    legacyVersionedDir: String = AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, VERSION_CODE, ORGANIZATION),
+    legacyVersionedDir: String = legacyJvmPreferencesDir(),
 ): String {
     val targetDir = File(unversionedDir)
     val targetFile = File(targetDir, PREFERENCES_FILE_NAME)

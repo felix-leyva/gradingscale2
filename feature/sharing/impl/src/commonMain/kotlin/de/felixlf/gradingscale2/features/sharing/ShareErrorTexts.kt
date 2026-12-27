@@ -3,6 +3,9 @@ package de.felixlf.gradingscale2.features.sharing
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.country_field_missing
+import de.felixlf.gradingscale2.core.ui.resources.share_error_blocked_word
+import de.felixlf.gradingscale2.core.ui.resources.share_error_blocked_word_rubric
+import de.felixlf.gradingscale2.core.ui.resources.share_error_blocked_word_scale
 import de.felixlf.gradingscale2.core.ui.resources.share_error_disabled
 import de.felixlf.gradingscale2.core.ui.resources.share_error_name
 import de.felixlf.gradingscale2.core.ui.resources.share_error_other
@@ -13,7 +16,9 @@ import de.felixlf.gradingscale2.core.ui.resources.share_error_too_soon
 import de.felixlf.gradingscale2.core.ui.resources.share_error_unreachable
 import de.felixlf.gradingscale2.core.ui.resources.share_expired
 import de.felixlf.gradingscale2.entities.sharing.ShareProblem
+import de.felixlf.gradingscale2.entities.sharing.SharedTextPlace
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -43,6 +48,7 @@ internal fun formErrorOf(error: SharingError?, isRubric: Boolean): String? = whe
         if (isRubric) Res.string.share_error_too_large_rubric else Res.string.share_error_too_large,
     )
     SharingError.Disabled -> stringResource(Res.string.share_error_disabled)
+    is SharingError.BlockedWord -> stringResource(blockedWordText(error.place), error.word)
     SharingError.SignInNeeded -> stringResource(Res.string.share_expired)
     SharingError.NotFound, SharingError.NewerApp, SharingError.Unreadable, SharingError.Rejected ->
         stringResource(Res.string.share_error_other)
@@ -51,6 +57,12 @@ internal fun formErrorOf(error: SharingError?, isRubric: Boolean): String? = whe
 @Composable
 internal fun unreachableErrorOf(error: SharingError?): String? =
     if (error == SharingError.Unreachable) stringResource(Res.string.share_error_unreachable) else null
+
+private fun blockedWordText(place: SharedTextPlace): StringResource = when (place) {
+    SharedTextPlace.Form -> Res.string.share_error_blocked_word
+    SharedTextPlace.Rubric -> Res.string.share_error_blocked_word_rubric
+    SharedTextPlace.Scale -> Res.string.share_error_blocked_word_scale
+}
 
 private fun SharingError?.isAbout(problem: ShareProblem): Boolean = this == SharingError.Invalid(problem)
 

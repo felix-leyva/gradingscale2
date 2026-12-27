@@ -9,10 +9,11 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `models`: `GradeScale`, `Grade`, `PointedGrade`, export row/options; `models.weightedgrade`; `models.remote` (`GradeScaleDTO`, `RemoteError`).
 - `models.rubric`: `Rubric`, `Criterion`, `LevelMode`, `CustomLevel`, `Descriptor`, `Evaluation`, `CriterionGrade`, `SchoolClass`, `Student`.
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
-- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
-- `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
+- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite` and `FrozenBody` (a batch read back); `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
+- `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; called by `:core:sync`.
 - `sync.store`: the port to the database for the engine in `:core:sync`: `SyncStore.transaction` gives a `SyncTransaction` with `LocalRows`, `LocalRowWriter`, `LocalChanges`, `KnownRows`, `Outbox`, `ParkedRows` (`ParkedRow`), `SyncStateRecord` and `savepoint`. Implemented in `:data:persistance:db`.
-- `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). `:feature:sharing` publishes through it (#130); search and import follow (#128, #129, #131).
+- `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). `:feature:sharing` publishes through it (#130), `:feature:importer` searches and previews (#128); reporting follows (#131).
+- `sharing`, import (#129): `SharedCopyPlanner` turns a `SharedItem` into a `SharedCopy` (written through `daos.SharedCopyDao`), `SharedScaleMatch` says which own scale a shared one is, `ImportedItem` / `ShareOrigin` say where a copy came from.
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports.
@@ -35,9 +36,15 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `@Serializable` `PersistentList` fields use `PersistentListSerializer` (WasmJS).
 - The data export JSON names its layout (`format`, `version`); tables and keys are the stored table and column names. Change the layout only with a new `version`.
 
+## Imported copies
+- A copy has only new ids (rubric, criteria, custom levels, scale, grades); descriptors follow. Level keys of a one-per-grade rubric map by the index in `sortedGrades`.
+- An own scale is used instead of a copy only if total points and the best-first (name, percentage) list are equal, so a reused scale never grades differently from the preview. Preference: copy of the same share, same name, built-in id. An edited copy is not used again. A shared grade scale alone is always copied.
+- For the sync engine's first-sign-in dedupe (not written yet): equal `source_share_id` does not mean duplicate. "Import again" makes two on purpose, and copies get edited, so a first-sign-in dedupe must also require equal content and must not merge two copies of one side.
+
 ## Sync rows
 - Design: `sync/sync-engine-architecture.md` §5.1 and §6 (gradingscale2design). The `@SerialName`s, key encoding and golden files (`src/jvmTest/resources/sync/v1/`) are the server format: once a release syncs, do not change them. A field added after the first release that syncs needs a default; a change to the rubric body raises the `rubrics` schema.
 - Variants follow the tables, not the models, and check nothing themselves: the encoder and decoder return typed problems, never throw, and problems carry no row text (pupil names).
+- A row key has at most 600 bytes (`RowKeyCodec`): the server's limit of 768 is for the whole path. `EncodeProblem` names are stored as the reason of a `FAILED` change: never rename one.
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
 - A pulled row keeps its JSON (`source`, on `ServerRow` and `UnreadableRow`), so that it can be kept whole and read again by `SyncRowDecoder` after an update. It holds pupil names: `ServerRow.toString()` leaves it out, `UnreadableRow` is not a data class.
 - The server refuses what its rules do not know (`firebase/database.rules.json`, whose tests send these golden files through them): texts over 1,000 characters, a rubric body over 1,000,000, a new collection or envelope field. A new optional field in the content passes while it is a number, a boolean or a text of at most 1,000.
@@ -50,17 +57,18 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Every `Outbox` call names its batch, because a late answer may belong to one that another worker has replaced.
 - `LocalRow.Damaged` is not `Gone`: a gone row becomes a tombstone on the server.
 - A parked server row is held: never pushed. `ParkedRow.source` is the whole row as the server sent it, because `heldTombstoneKeys` reads its `deletedAt`. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
-- `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others.
+- `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others. The same rule applies to content that was sent (`SyncBase.of(collection, content)`), so a confirmed row has the base a pulled one gets.
 
 ## Sync transport
 - A batch is one `PATCH` under `/users/{uid}`: rows, the ack of this device and `meta/lastWrite` together, so that the ack proves the rows (§4.2). A burn writes the ack alone, without `epoch` while the account has none.
 - A token comes only from `AccountService` through `syncToken(uid)`: another account's is `OtherAccount` and nothing is sent. Transports never retry or refresh on their own (the doorbell alone asks for a fresh token after a refusal). `Refused` speaks for one request only: an earlier copy of the batch may have landed.
 - All rows of one batch share `updatedAt`, so `PullPager` asks again with twice the limit while a full page holds one time. It judges the raw rows, before decoding: also `PullPage.newestUpdatedAt` (for the cursor) and `UnreadableRow.rev` (null without a whole number).
-- Errors and outcomes carry no texts: exception messages can quote the URL with the token. Types which hold rows are not data classes.
+- Errors and outcomes carry no texts from the server or an exception: their messages can quote the URL with the token. Types which hold rows are not data classes.
 
 ## Shares
 - Design: `sync/sharing.md` §2-§4. The payload is one JSON string with the `@SerialName`s of `ScalePayload` / `RubricPayload`; golden files in `src/jvmTest/resources/sharing/v1/`. Shares are never rewritten: a change which an older app would read wrongly raises `SharedType.payloadVersion`. `RubricPayload` holds the synced `RubricBody`, so a change to that body does too.
 - A payload comes from anyone: `SharedContentValidator` checks it the same way before sending and after reading; bad content is `Unreadable`, never a throw. It is public so that the share form refuses at opening what `publish` would refuse.
+- `publish` refuses listed words (`BlockedWords`, English, German, Spanish; whole words, accents kept) in every text which becomes public (`SharedTexts`), as `SharingError.BlockedWord`: the one error with a text, the teacher's own word. A new public text field goes into `SharedTexts`. Reading does not filter.
 - The server compares the search entry and the owner's list with the item, so a field without a value is not sent. Its limits (`SharePreparation`) come from the rules.
 - `SearchKey` has its own, longer fold table than `NameOrder`; entries compute their keys when read, so the table can grow.
 

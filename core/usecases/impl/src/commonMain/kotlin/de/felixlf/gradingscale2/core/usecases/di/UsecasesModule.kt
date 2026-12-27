@@ -28,6 +28,8 @@ import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepository
 import de.felixlf.gradingscale2.entities.repositories.SchoolClassRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.SharedCopyRepository
+import de.felixlf.gradingscale2.entities.repositories.SharedCopyRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.StudentRepository
 import de.felixlf.gradingscale2.entities.repositories.StudentRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepository
@@ -146,6 +148,12 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.UuidRubricIdGenerator
+import de.felixlf.gradingscale2.entities.usecases.sharing.DeviceClock
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.SystemDeviceClock
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -164,6 +172,7 @@ val usecasesModule = module {
     single<StudentRepositoryImpl>() bind StudentRepository::class
     single<SchoolClassRepositoryImpl>() bind SchoolClassRepository::class
     single<DataExportRepositoryImpl>() bind DataExportRepository::class
+    single<SharedCopyRepositoryImpl>() bind SharedCopyRepository::class
 
     // Use cases
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
@@ -207,6 +216,11 @@ val usecasesModule = module {
     single<RenameEvaluationUseCaseImpl>() bind RenameEvaluationUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
     single<GetEvaluationProgressUseCaseImpl>() bind GetEvaluationProgressUseCase::class
+
+    // Sharing use cases
+    single<SystemDeviceClock>() bind DeviceClock::class
+    single<ImportSharedItemUseCaseImpl>() bind ImportSharedItemUseCase::class
+    single<GetImportedItemsUseCaseImpl>() bind GetImportedItemsUseCase::class
 
     // Class and student use cases
     single<GetClassesUseCaseImpl>() bind GetClassesUseCase::class

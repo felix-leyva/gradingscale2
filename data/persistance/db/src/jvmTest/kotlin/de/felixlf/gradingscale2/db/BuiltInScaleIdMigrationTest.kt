@@ -83,7 +83,7 @@ class BuiltInScaleIdMigrationTest {
 
                 DatabaseSchemaInitializer(driver).initSchema()
 
-                assertEquals("10", driver.value("PRAGMA user_version"), "from $version")
+                assertEquals("11", driver.value("PRAGMA user_version"), "from $version")
                 assertEquals("1", driver.value("SELECT COUNT(*) FROM built_in_scales_created"), "from $version")
                 assertEquals("0", driver.value("SELECT COUNT(*) FROM syncable"), "from $version")
                 assertEquals("0", driver.value("SELECT capture FROM sync_state"), "from $version")
@@ -411,7 +411,7 @@ class BuiltInScaleIdMigrationTest {
 
             driver.failOn = null
             DatabaseSchemaInitializer(driver).initSchema()
-            assertEquals("10", jdbc.value("PRAGMA user_version"))
+            assertEquals("11", jdbc.value("PRAGMA user_version"))
             assertEquals(OldRubricWorld.scales.map { it.withNewIds() }, jdbc.storedScales())
             assertNotEquals(before["descriptor"], jdbc.dump()["descriptor"])
         }

@@ -50,6 +50,16 @@ happened: `list` shows what is there.
 - After a hand-over made by a hand-made request, the former owner's list can keep a line for a share that
   was taken down. It leads nowhere.
 
+## Ban a user
+
+A banned uid cannot publish. There is no command: in the console, set `banned/<uid>` to `true`.
+
+- Find the uid **before** you take the share down, while no run is active: `shared/v1/owners/<shareId>`. It is the
+  current owner, and a hand-made request can put any text there: `shared/v1/rate/<uid>/id` holds the uid's last share.
+- A ban removes nothing. Take each share down.
+- Any value bans, also `false`. Delete the node to lift it.
+- A new anonymous session or a new account has a new uid.
+
 ## Copy the public catalogue to another instance
 
 `catalogue.mjs` copies `countriesAndGrades` and `gradeScales`, and nothing else, from the source to the target
