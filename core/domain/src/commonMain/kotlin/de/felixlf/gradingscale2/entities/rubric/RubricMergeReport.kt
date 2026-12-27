@@ -42,7 +42,11 @@ data class RubricMergeReport(val taken: ImmutableSet<RubricPart>, val overruled:
             )
         }
 
-        /** Texts whose criterion or level is gone in [merged] are left out: they went with that part. */
+        /**
+         * Texts whose criterion or level is gone in [merged] are left out. If the other device removed that part, it is told as
+         * taken. Known limit: if this device removed it, a text that the other one wrote or edited there is dropped and not told,
+         * on purpose.
+         */
         private fun textChanges(
             base: Rubric,
             local: Rubric,

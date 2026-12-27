@@ -57,8 +57,9 @@ sealed interface SyncNotice {
     }
 
     /**
-     * [taken]: parts that came from the other device. [overruled]: parts that both had changed and this one kept. A part can be
-     * in both: some texts were taken and others not, or two merges before the OK ended differently.
+     * [taken]: parts that came from the other device. [overruled]: parts of the other device that lost against this one (as in
+     * `RubricMergeReport`). A part can be in both: some texts were taken and others not, or two merges before the OK ended
+     * differently.
      */
     class RubricCombined(
         val id: Long,
