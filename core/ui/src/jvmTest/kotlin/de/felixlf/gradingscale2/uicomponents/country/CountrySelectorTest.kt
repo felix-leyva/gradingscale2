@@ -48,5 +48,12 @@ class CountrySelectorTest {
         onNodeWithText("Choose a country").assertExists()
     }
 
+    @Test
+    fun aCodeOutsideTheList_isStillShown() = runComposeUiTest {
+        setContent { AppTheme(darkTheme = false) { CountrySelector(selectedCode = "XK", onSelectCountry = {}, label = "Country") } }
+
+        onNodeWithText("XK").assertExists()
+    }
+
     private fun isCountryField() = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList)
 }
