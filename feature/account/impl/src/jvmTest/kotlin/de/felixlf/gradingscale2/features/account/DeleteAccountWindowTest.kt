@@ -1,0 +1,197 @@
+package de.felixlf.gradingscale2.features.account
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import arrow.core.Some
+import arrow.core.left
+import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
+import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
+import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
+import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
+import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
+import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class DeleteAccountWindowTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private var service = signedInWith()
+    private var deletion = DeletionFakes(service)
+    private var dismissals = 0
+    private var signIns = 0
+
+    private fun ComposeUiTest.showWindow() {
+        val viewModel = deleteAccountViewModel(service, deletion)
+        setContent {
+            AppTheme {
+                DeleteAccountWindow(
+                    onDismiss = { dismissals++ },
+                    onSignIn = { signIns++ },
+                    leaveScreens = { service.calls += "screens left" },
+                    viewModel = viewModel,
+                )
+            }
+        }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.tap(text: String) {
+        onNodeWithText(text).performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.clickScrim() {
+        onNode(isDialog()).performMouseInput { click(Offset(2f, 2f)) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.typePassword() {
+        onNode(hasSetTextAction()).performTextInput("secret123")
+        waitForIdle()
+    }
+
+    private val isRadioButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
+    @Test
+    fun theChoice_isAGroupOfRadioButtonsWithKeepPreselected() = runComposeUiTest {
+        showWindow()
+
+        onNodeWithText("Keep the data on this device").assert(isRadioButton).assertIsSelected()
+        onNodeWithText("Remove it from this device too").assert(isRadioButton).assertIsNotSelected()
+        onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).assertCountEquals(1)
+    }
+
+    /** Data that was never synced has no online copy, so the sentence about it must not count it. */
+    @Test
+    fun theCounts_belongToTheOnlineCopyOnlyIfTheDataIsOfThisAccount() = listOf(
+        LocalDataOwner.ThisAccount to listOf("the online copy for all your devices: 3 rubrics, 1 class, 25 students.", "Nothing is left."),
+        LocalDataOwner.NoAccount to listOf(
+            "the online copy for all your devices. It",
+            "Deleted here: 3 rubrics, 1 class, 25 students. Nothing is left.",
+        ),
+    ).forEach { (owner, texts) ->
+        deletion.overview = Some(DeletionFakes.overviewOf(owner))
+        runComposeUiTest {
+            showWindow()
+            texts.forEach { onNodeWithText(it, substring = true).assertExists() }
+        }
+    }
+
+    @Test
+    fun removing_closesTheScreensFirst_thenSaysWhatHappened() = runComposeUiTest {
+        showWindow()
+        tap("Remove it from this device too")
+        typePassword()
+        service.calls.clear()
+
+        tap("Delete account")
+
+        assertEquals(listOf("delete removes=true proof=password secret123", "screens left", "local removes=true"), service.calls)
+        onNodeWithText("Your account was deleted").assertExists()
+        assertEquals(0, dismissals)
+        tap("Close")
+        assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun aWrongPassword_isToldUnderTheField_withoutLosingIt() = runComposeUiTest {
+        deletion.deleteResult = DeleteAccountProblem.NotStarted(ConfirmSignInError.Failed(AccountError.WrongCredentials)).left()
+        showWindow()
+        typePassword()
+
+        tap("Delete account")
+
+        onNodeWithText("The password is not correct. Nothing has changed.", useUnmergedTree = true).assertExists()
+        assertEquals(9, onNode(hasSetTextAction()).fetchSemanticsNode().config[SemanticsProperties.EditableText].length)
+    }
+
+    @Test
+    fun aWindowClosedDuringTheCall_hidesAtOnceAndAnswersWhenItIsOver() = runComposeUiTest {
+        service = signedInWith(AccountProvider.Google)
+        deletion = DeletionFakes(service)
+        val gate = CompletableDeferred<Unit>().also { deletion.deleteGate = it }
+        showWindow()
+        tap("Remove it from this device too")
+        tap("Confirm with Google and delete")
+
+        clickScrim()
+        onNodeWithText("Delete your account?").assertDoesNotExist()
+        assertEquals(0, dismissals)
+        gate.complete(Unit)
+        waitForIdle()
+
+        assertEquals(1, dismissals)
+        assertTrue("local removes=true" !in service.calls)
+    }
+
+    @Test
+    fun aLostSignIn_offersToSignInAgain_insteadOfADismissal() = runComposeUiTest {
+        service = FakeAccountService()
+        deletion = DeletionFakes(service).apply { unfinished = UnfinishedDeletion.SignInLost("uid-1") }
+        showWindow()
+
+        tap("Sign in again")
+
+        assertEquals(1, signIns)
+        assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun aSignInThatIsOver_takesThePlaceOfTheProof() = runComposeUiTest {
+        deletion.deleteResult = DeleteAccountProblem.NotStarted(ConfirmSignInError.Failed(AccountError.SessionExpired)).left()
+        showWindow()
+        typePassword()
+        tap("Delete account")
+
+        onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        tap("Sign in again")
+        assertEquals(1, signIns)
+    }
+
+    @Test
+    fun nothingToAsk_closesByItself() = runComposeUiTest {
+        service = FakeAccountService()
+        deletion = DeletionFakes(service)
+
+        showWindow()
+
+        assertEquals(1, dismissals)
+    }
+}
