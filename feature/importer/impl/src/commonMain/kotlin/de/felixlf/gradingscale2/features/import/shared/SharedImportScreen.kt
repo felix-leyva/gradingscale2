@@ -50,8 +50,11 @@ internal fun SharedImportScreen(
     val latest by sharedViewModel.uiState.collectAsStateWithLifecycle()
     val country = place.country ?: deviceCountryCode()
     val shared = latest.shownFor(place.part.type, country)
-    // Saved, so that the window is still there after the phone is turned.
+    val previewed = (shared.preview as? SharedPreviewState.Open)?.id?.value
+    // Saved, so that the window outlives a recreated screen. The preview does not outlive the process: without the one
+    // it belongs to, the window is dropped, as nothing would show what is being reported.
     var reportedShare by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(previewed) { if (reportedShare != previewed) reportedShare = null }
     ObserveAsEvents(sharedViewModel.eventFlow()) { event ->
         when (event) {
             is SharedImportEvent.Imported -> onImported(event.item.type.part, event.item.itemId)
@@ -99,7 +102,9 @@ internal fun SharedImportScreen(
     if (imported.openFailed) {
         OpenFailedDialog(onDismiss = { importViewModel.sendCommand(ImportCommand.DismissImportDialog) })
     }
-    reportedShare?.let { shareId -> reportWindow?.invoke(place.part, shareId) { reportedShare = null } }
+    reportedShare?.takeIf { it == previewed }?.let { shareId ->
+        reportWindow?.invoke(place.part, shareId) { reportedShare = null }
+    }
     imported.displayedGradeScaleDTO?.let { scale ->
         ImportDialog(
             gradeScale = scale,

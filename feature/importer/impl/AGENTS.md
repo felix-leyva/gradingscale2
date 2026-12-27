@@ -27,7 +27,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
-- "Report" in the preview header (a flag on a phone, with its word on a wide window) opens the window `composeApp` passes to `ImporterScreenEntry`; without one there is no button. This module knows nothing of `:feature:sharing`.
+- "Report" in the preview header (a flag on a phone, with its word on a wide window) opens the window `composeApp` passes to `ImporterScreenEntry`; without one there is no button. The window shows only while its preview does: the preview is not saved across process death. This module knows nothing of `:feature:sharing`.
 
 ### Importing a copy (#129)
 - `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time, and the import buttons are off meanwhile. Leaving the tab clears the ViewModel and cancels it (the write is one transaction: all or nothing). The use case fetches again, so a removed share cannot be imported.

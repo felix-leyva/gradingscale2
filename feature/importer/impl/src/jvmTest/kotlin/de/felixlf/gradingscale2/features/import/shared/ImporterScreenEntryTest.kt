@@ -186,6 +186,25 @@ class ImporterScreenEntryTest {
         onNodeWithText("Close the report").assertDoesNotExist()
     }
 
+    /** As after the process was killed: the window is remembered, the preview is not. */
+    @Test
+    fun theReportWindowGoesWithItsPreview_andDoesNotComeBack() = screen(isSharingAvailable = true) {
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Report").performClick()
+        waitForIdle()
+
+        place = ImportPlace(ImportPart.Rubrics, "AT")
+        waitForIdle()
+        onNodeWithText("Close the report").assertDoesNotExist()
+
+        place = ImportPlace(ImportPart.Rubrics, "DE")
+        waitForIdle()
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithText("Close the report").assertDoesNotExist()
+    }
+
     @Test
     fun withoutAReportWindow_thePreviewHasNoReport() {
         offersReport = false
