@@ -16,20 +16,20 @@ internal class SqlOutbox(private val queries: SyncStoreQueries) : Outbox {
         return queries.selectFrozenRows(batchId).awaitAsList().map {
             FrozenRow(
                 key = StoredRowKey(it.collection, it.k1, it.k2, it.k3).toRowKey(),
-                rev = checkNotNull(it.sent_rev) { "A frozen entry has a rev" },
+                rev = it.sent_rev ?: throw FailedTransaction("A frozen entry has no rev"),
                 hash = it.sent_hash,
             )
         }.toImmutableList()
     }
 
     override suspend fun freeze(batch: FrozenBatch, rows: ImmutableList<FrozenRow>) {
-        check(storedId() == null) { "A batch is in flight" }
+        failTransactionUnless(storedId() == null) { "A batch is in flight" }
         queries.insertBatch(id = batch.id, seq = batch.seq, body = batch.body)
         rows.forEach { freeze(batch.id, it) }
     }
 
     override suspend fun mark(batchId: String, status: SyncableStatus) {
-        require(status in inFlight) { "$status is no state of a batch in flight" }
+        failTransactionUnless(status in inFlight) { "$status is no state of a batch in flight" }
         requireStored(batchId)
         queries.setFrozenStatus(status = status.name, batchId = batchId)
     }
@@ -58,10 +58,11 @@ internal class SqlOutbox(private val queries: SyncStoreQueries) : Outbox {
             k2 = stored.k2,
             k3 = stored.k3,
         )
-        check(frozenEntries == 1L) { "The row has no PENDING entry" }
+        failTransactionUnless(frozenEntries == 1L) { "The row has no PENDING entry" }
     }
 
-    private suspend fun requireStored(batchId: String) = check(storedId() == batchId) { "Another batch is in flight, or none" }
+    private suspend fun requireStored(batchId: String) =
+        failTransactionUnless(storedId() == batchId) { "Another batch is in flight, or none" }
 
     private suspend fun storedId(): String? = queries.selectBatchId().awaitAsOneOrNull()
 

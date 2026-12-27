@@ -12,7 +12,8 @@ import kotlinx.collections.immutable.toImmutableList
 
 internal class SqlLocalChanges(private val queries: SyncStoreQueries) : LocalChanges {
     override suspend fun mark(key: RowKey) {
-        check(queries.selectState().awaitAsOne().capture != 0L) { "Capture is off, so the mark would be lost" }
+        val capture = queries.selectState().awaitAsOneOrNull()?.capture ?: 0L
+        failTransactionUnless(capture != 0L) { "Capture is off, so the mark would be lost" }
         val stored = StoredRowKey.of(key)
         queries.markChanged(stored.collection, stored.k1, stored.k2, stored.k3)
     }
@@ -37,7 +38,7 @@ internal class SqlLocalChanges(private val queries: SyncStoreQueries) : LocalCha
             .toImmutableList()
 
     override suspend fun settle(key: RowKey, status: SyncableStatus, error: String?) {
-        require(status == SyncableStatus.FAILED || status == SyncableStatus.DISCARDED) { "$status does not end a change" }
+        failTransactionUnless(status == SyncableStatus.FAILED || status == SyncableStatus.DISCARDED) { "$status does not end a change" }
         val stored = StoredRowKey.of(key)
         queries.settleUnsent(
             status = status.name,

@@ -7,7 +7,7 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - `GradingScaleApp` (`Application`) and `MainActivity`, both referenced from `src/main/AndroidManifest.xml`. Nothing depends on this module.
 
 ## How it works
-- `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`.
+- `GradingScaleApp.onCreate` calls `koinSetup { androidContext(...); androidLogger() }`, then `startOldAppImport()` of `:composeApp`.
 - `MainActivity` calls `enableEdgeToEdge()` and sets `App()` from `:composeApp`.
 - The manifest asks only for `INTERNET`, uses `adjustResize`, and lists a long `configChanges` set, so rotation, resize, theme, locale or font-scale changes do not recreate the Activity.
 - `applicationId`, `versionCode`, `versionName` and SDK levels come from `/gradle/libs.versions.toml`.

@@ -1,9 +1,18 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 
-/** `sync_parked`. Read side only; #111 adds the writing and stores each server row whole, `deletedAt` included. */
+/** `sync_parked`. */
 interface ParkedRows {
+    /** Without [ParkReason.LOST_CRITERION]: those are local grades (#113). */
+    suspend fun all(): ImmutableList<ParkedRow>
+
+    /** There is one entry per key: this one replaces it. Writes nothing if the same one is stored. */
+    suspend fun park(row: ParkedRow)
+
+    suspend fun remove(rowKey: String)
+
     /**
      * Row keys of **every** parked server row (all reasons but [ParkReason.LOST_CRITERION], a local grade). None of them
      * is pushed: the server has a version that this device could not take over, or not completely.

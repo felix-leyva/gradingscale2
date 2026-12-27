@@ -13,12 +13,16 @@ internal class FailingDriver(
     var failOn: String? = null,
     var writesLeft: Int = Int.MAX_VALUE,
 ) : SqlDriver by delegate {
+    /** The text of every write, also of the failed ones. */
+    val writes = mutableListOf<String>()
+
     override fun execute(
         identifier: Int?,
         sql: String,
         parameters: Int,
         binders: (SqlPreparedStatement.() -> Unit)?,
     ): QueryResult<Long> {
+        writes += sql
         check(failOn?.let { it in sql } != true) { "disk full while writing Ana" }
         check(writesLeft > 0) { "stopped before writing Ana" }
         writesLeft--

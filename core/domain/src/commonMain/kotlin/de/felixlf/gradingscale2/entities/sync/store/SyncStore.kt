@@ -7,7 +7,7 @@ interface SyncStore {
     /**
      * All of [block] or nothing. It may call only [SyncTransaction]: a network call or another dispatcher would leave the
      * thread that owns the transaction. Do not nest it: a nested SQLDelight transaction is no savepoint, its failure rolls
-     * back the outer one too. Undoing only a part (one rubric, #111) needs a real `SAVEPOINT`.
+     * back the outer one too. [SyncTransaction.savepoint] undoes only a part.
      *
      * After a cancellation the result is unknown (the commit may have happened): read the state again.
      *
