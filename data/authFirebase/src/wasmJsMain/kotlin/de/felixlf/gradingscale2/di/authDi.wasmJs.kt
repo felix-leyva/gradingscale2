@@ -4,6 +4,13 @@ package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.AuthInitializerImpl
 import de.felixlf.gradingscale2.JSAuthTokenProviderImpl
+import de.felixlf.gradingscale2.account.ACCOUNT_APP_NAME
+import de.felixlf.gradingscale2.account.JsAccountGateway
+import de.felixlf.gradingscale2.account.SdkAccountService
+import de.felixlf.gradingscale2.account.accountJsAuth
+import de.felixlf.gradingscale2.account.accountScope
+import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
+import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
 import kotlinx.coroutines.CoroutineName
@@ -23,8 +30,12 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
         ),
     )
 
+private fun provideAccountService(marker: SignedInAccountDao): AccountService =
+    SdkAccountService(JsAccountGateway(accountJsAuth(ACCOUNT_APP_NAME)), marker, accountScope())
+
 internal actual fun authPlatformModule(): Module =
     module {
         single<AuthInitializerImpl>() bind AuthInitializer::class
         single { create(::provideAuthTokenProvider) }
+        single { create(::provideAccountService) }
     }

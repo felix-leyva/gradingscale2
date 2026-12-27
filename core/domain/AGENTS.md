@@ -11,7 +11,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
 - `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`.
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
-- `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, ...).
+- `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports. `features.export`: `TableClipboardExporter`.
 - `util`: `DispatcherProvider`, `GradeScaleGenerator`, `stringWithDecimals`, `toLocaleDoubleOrNull`, `MockGradeScalesGenerator` (previews/tests).

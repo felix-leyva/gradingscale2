@@ -1,0 +1,42 @@
+package de.felixlf.gradingscale2.account
+
+import arrow.core.Either
+import arrow.core.flatMap
+import arrow.core.left
+import arrow.core.right
+import dev.gitlive.firebase.auth.FirebaseAuth
+import dev.gitlive.firebase.auth.FirebaseUser
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** Android and iOS over GitLive; [auth] is the one of the `account` app. */
+internal class GitLiveAccountGateway(
+    private val auth: FirebaseAuth,
+) : AccountGateway {
+    override val currentUser: SdkUser?
+        get() = auth.currentUser?.takeUnless { it.isAnonymous }?.let { SdkUser(it.uid, it.email, it.isEmailVerified) }
+
+    override val changes: Flow<Unit> get() = auth.authStateChanged.map { }
+
+    override suspend fun createUser(email: String, password: String): Either<SdkFailure, Unit> =
+        gitLiveCall { auth.createUserWithEmailAndPassword(email, password) }.map { }
+
+    override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
+        gitLiveCall { auth.signInWithEmailAndPassword(email, password) }.map { }
+
+    override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
+
+    override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }
+
+    override suspend fun idToken(forceRefresh: Boolean): Either<SdkFailure, String> =
+        withUser { it.getIdToken(forceRefresh) }.flatMap { it?.right() ?: SdkFailure("no-token").left() }
+
+    override suspend fun sendPasswordReset(email: String): Either<SdkFailure, Unit> = gitLiveCall { auth.sendPasswordResetEmail(email) }
+
+    override suspend fun signOut(): Either<SdkFailure, Unit> = gitLiveCall { auth.signOut() }
+
+    private suspend fun <T> withUser(call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
+        val user = auth.currentUser ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+        return gitLiveCall { call(user) }
+    }
+}
