@@ -16,6 +16,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
 - Release switch (#225, root `AGENTS.md`): account screens (`:feature:account`) and a sync engine are not part of the app. Whoever adds them puts every entry point behind `AccountFeatures` and updates `di/ReleaseSwitchTest`.
 - `shareWindowFor` (`navigation`) gives the grade scale list and the rubric editor the share window of `:feature:sharing`, or null when `SharingAvailability` says no: then nothing about sharing shows. It passes no sign-in window before #100.
+- `reportWindowFor` does the same for the report window, which the Import tab opens over the preview of a shared item.
 - `AppNavState` (tab, part, one route stack per `RubricPart`, `ImportPlace`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
 - `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
 - In Rubrics, `open` keeps an already open wizard/editor (unfinished work).
