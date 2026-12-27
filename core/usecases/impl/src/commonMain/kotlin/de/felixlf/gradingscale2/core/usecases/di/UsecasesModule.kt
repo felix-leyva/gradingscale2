@@ -34,6 +34,8 @@ import de.felixlf.gradingscale2.entities.repositories.StudentRepository
 import de.felixlf.gradingscale2.entities.repositories.StudentRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepository
 import de.felixlf.gradingscale2.entities.repositories.WeightedGradesRepositoryImpl
+import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeeder
+import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
@@ -82,6 +84,25 @@ import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.AccountDeletionSteps
+import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.DeletionRecord
+import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionSteps
+import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
@@ -177,6 +198,7 @@ val usecasesModule = module {
     single<SharedCopyRepositoryImpl>() bind SharedCopyRepository::class
 
     // Use cases
+    single<BuiltInGradeScaleSeederImpl>() bind BuiltInGradeScaleSeeder::class
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
     single<GetGradeScaleByIdUseCaseImpl>() bind GetGradeScaleByIdUseCase::class
     single<InsertGradeScaleUseCaseImpl>() bind InsertGradeScaleUseCase::class
@@ -241,6 +263,19 @@ val usecasesModule = module {
     single<RenameStudentUseCaseImpl>() bind RenameStudentUseCase::class
     single<DeleteStudentUseCaseImpl>() bind DeleteStudentUseCase::class
     single<RestoreStudentUseCaseImpl>() bind RestoreStudentUseCase::class
+
+    // Deleting the account. One DeletionRecord: its lock is shared.
+    single<DeletionRecord>()
+    single<AccountDeletionSteps>()
+    single<LocalDeletionSteps>()
+    single<CancelDeletionUseCaseImpl>() bind CancelDeletionUseCase::class
+    single<ConfirmAccountGoneUseCaseImpl>() bind ConfirmAccountGoneUseCase::class
+    single<DeleteAccountUseCaseImpl>() bind DeleteAccountUseCase::class
+    single<FinishLocalDeletionUseCaseImpl>() bind FinishLocalDeletionUseCase::class
+    single<GetDeletionOverviewUseCaseImpl>() bind GetDeletionOverviewUseCase::class
+    single<GetUnfinishedDeletionUseCaseImpl>() bind GetUnfinishedDeletionUseCase::class
+    single<ResumeDeletionUseCaseImpl>() bind ResumeDeletionUseCase::class
+    single<SignOutUseCaseImpl>() bind SignOutUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class

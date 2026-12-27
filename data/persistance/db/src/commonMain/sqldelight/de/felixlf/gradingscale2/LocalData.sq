@@ -1,0 +1,80 @@
+-- For a deleted account (LocalDataDaoImpl): what is on this device, forgetting the account, and removing everything. The mark of
+-- a removal is a table outside of this schema (LocalDataRemovalMark).
+
+-- Tables, not the DAOs, so that damaged items count too
+selectOverview:
+SELECT
+  (SELECT COUNT(*) FROM rubric) AS rubrics,
+  (SELECT COUNT(*) FROM school_class) AS classes,
+  (SELECT COUNT(*) FROM student) AS students,
+  (SELECT COUNT(*) FROM evaluation) AS evaluations,
+  (SELECT uid FROM sync_state) AS synced_uid;
+
+selectSyncedUid:
+SELECT uid FROM sync_state;
+
+-- Back to "no account", so capture is off afterwards too. It replaces the row instead of naming columns: a new column cannot be
+-- forgotten, and a database that lost the row gets it back.
+resetSyncState:
+INSERT OR REPLACE INTO sync_state (only_row) VALUES (1);
+
+deleteSyncables:
+DELETE FROM syncable;
+
+deleteSyncBatches:
+DELETE FROM sync_batch;
+
+deleteSyncRows:
+DELETE FROM sync_row;
+
+deleteSyncParked:
+DELETE FROM sync_parked;
+
+-- Everything below must run with capture off, or each row leaves a tombstone. Children before parents, each table by name:
+-- Android can have foreign keys off, and observers are told only about the tables named here.
+
+deleteCriterionGrades:
+DELETE FROM criterion_grade;
+
+deleteEvaluationStudents:
+DELETE FROM evaluation_student;
+
+deleteEvaluations:
+DELETE FROM evaluation;
+
+deleteClassStudents:
+DELETE FROM class_student;
+
+deleteStudents:
+DELETE FROM student;
+
+deleteSchoolClasses:
+DELETE FROM school_class;
+
+deleteDescriptors:
+DELETE FROM descriptor;
+
+deleteCustomLevels:
+DELETE FROM custom_level;
+
+deleteCriteria:
+DELETE FROM criterion;
+
+deleteRubrics:
+DELETE FROM rubric;
+
+deleteGrades:
+DELETE FROM grade;
+
+deleteGradeScales:
+DELETE FROM grade_scale;
+
+deleteWeightedGrades:
+DELETE FROM weighted_grade;
+
+deleteShareOrigins:
+DELETE FROM share_origin;
+
+-- So that the built-in scales are created again
+deleteBuiltInScalesCreated:
+DELETE FROM built_in_scales_created;

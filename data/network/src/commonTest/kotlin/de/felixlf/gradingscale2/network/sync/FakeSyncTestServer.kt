@@ -1,7 +1,9 @@
 package de.felixlf.gradingscale2.network.sync
 
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.sync.fake.FakeAccountDeletionServer
 import de.felixlf.gradingscale2.sync.fake.FakeNetwork
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
@@ -13,6 +15,8 @@ class FakeSyncTestServer : SyncTestServer {
 
     override fun transport(uid: String, deviceId: String, accounts: AccountService): SyncTransport =
         FakeSyncTransport(server, uid, deviceId, accounts, network)
+
+    override fun deletion(accounts: AccountService): AccountDeletionServer = FakeAccountDeletionServer(server, accounts, network)
 
     override val requestCount: Int get() = network.requestCount
 

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sharedprefs
 
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import org.koin.core.module.Module
@@ -11,6 +12,7 @@ val preferencesModule = module {
     includes(getPlatformPreferencesModule())
     single<PreferencesDaoImpl>() bind PreferencesDao::class
     single<SignedInAccountDaoImpl>() bind SignedInAccountDao::class
+    single<AccountDeletionDaoImpl>() bind AccountDeletionDao::class
 }
 
 expect fun getPlatformPreferencesModule(): Module

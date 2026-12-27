@@ -7,12 +7,12 @@ Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain
 - `usecasesModule` in `src/commonMain/kotlin/de/felixlf/gradingscale2/core/usecases/di/UsecasesModule.kt` is the entry point; it binds every repository, use case and formatter as `single`. Everything else is `internal`.
 
 ## How it works
-Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`, `sharing`), `features.export`.
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `account`, `classes`, `rubric`, `sharing`), `features.export`.
 - Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
 - Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first.
 - `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
 - Classes are changed by single commands (`addMembers`, `removeMembers`, `renameClass`, `setClassArchived`), never by writing back a list that was read before, so a change stored by others (sync) stays (#114). `upsertClass` writes the exact list and is for new classes only; undo of a deletion goes through `restoreClass`, which checks "does not exist" inside the DAO's transaction (#111), so a class that sync brought back keeps its members. `SchoolClassRepository` serialises class writes with a `Mutex` so `deleteClass` returns what it deleted; `StudentDao.deleteStudent`/`restoreStudent` bypass it (accepted race).
-- `GetAllGradeScalesUseCaseImpl` creates the shipped scales from `GradeScaleGenerator` once per database (`areBuiltInGradeScalesCreated`), skipping stored ids so that a damaged scale is never overwritten. An empty list is therefore a normal state. If the state cannot be read, nothing is written and the next collection tries again.
+- `BuiltInGradeScaleSeederImpl`, called by `GetAllGradeScalesUseCaseImpl` and after a removal of all data, creates the shipped scales from `GradeScaleGenerator` once per database (`areBuiltInGradeScalesCreated`), skipping stored ids so that a damaged scale is never overwritten. An empty list is therefore a normal state. If the state cannot be read, nothing is written and the next collection tries again.
 - `GetLastSelectedGradeScaleIdUseCaseImpl` reads a saved id `"0"`..`"9"` of a version before #97 as `builtin-<n>` if only that one is stored; the preference itself is not rewritten.
 - User-created and imported scales get random UUID ids, because rubrics keep the id of a deleted scale.
 - `ImportSharedItemUseCaseImpl` (#129) reads the share again (a stopped one gives `NotRead(NotFound)`), plans with `SharedCopyPlanner` on the stored scales and their sources, and writes once through `SharedCopyRepository`. If the stored items cannot be read, nothing is written.
@@ -27,9 +27,17 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - Data export: the JSON comes from `DataExportRepository` (raw tables, damaged rows included); the grades CSV comes from the normal repositories, so it shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`. `GetExportSummaryUseCaseImpl` only counts what the JSON will hold.
 - CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); `CsvWriter` formats the numbers itself. A new column with stored text is a `CsvCell.Text`.
 
+### Deleting the account (`usecases/account`, #123)
+- Order, never to change: marker, online data, account, this device. `AccountDeletionSteps` stores each stage only after the step before it was confirmed; a stage that is not stored ends the run before the next request. `Account` and later never go back to the server's data.
+- `DeletionRecord` is the stored record with the one lock for everything that acts on it, sign-out included, and what holds the lock is not cancelled. It must stay a single instance. A record that cannot be read is never "no deletion".
+- Nothing is concluded from a missing user, whatever the stage (a revoked login looks the same). `Local` is stored only after `deleteAccount` was Right or by `ConfirmAccountGoneUseCaseImpl`, the teacher's own word.
+- `SignOutUseCaseImpl` sets `AccountRequested` back to `Account` first. Another signed-in account drops a record, but never one at `Local`: that question is about this device.
+- `LocalDeletionSteps`: `finishUnasked` (start job) ends "keep" and clears up after a committed removal; it never removes. `finish` is for a tap only and stores the answer first. The record is cleared last.
+- Tests: `DeletionDevice` is what survives a stop of the app, its `start()` a new process; `StopAndContinueTest` stops or fails at every write and request. A new step goes through `Interruption.step` there.
+
 ## Depends on / used by
-- Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier. Used only by `:composeApp`.
-- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog` and `SharingAvailability` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+- Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier; its tests also on `:tools:fake-sync`. Used only by `:composeApp`.
+- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService` and `AccountDeletionServer` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
 
 ## Verify
 - `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).

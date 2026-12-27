@@ -16,6 +16,7 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - The google-services plugin configures Firebase from the gitignored google-services.json in this folder.
 - App data is in no system backup and no phone-to-phone transfer (#91): `allowBackup="false"`, `backup_rules.xml` (Android up to 11) and `data_extraction_rules.xml` (12+). `allowBackup` alone does not stop device transfer on 12+.
 - `verify<Variant>BackupExclusion` (plugin `android-backup-exclusion`) runs with `assemble`/`bundle` and fails if the merged manifest or a rule file loses that protection.
+- Release signing and upload come from the plugin `android-release-publishing` (#259, [RELEASING.md](RELEASING.md)): signing only if `~/.config/gradingscale2/release/signing.properties` exists (else the release is unsigned, as on CI), and `publishReleaseBundle` goes to Play's internal testing track. Publishing releases the app to testers: run it only when the owner asks.
 - `preBuild` runs two tasks from `build.gradle.kts`:
   - `checkAndCreateGoogleServices`: writes google-services.json here from env `GOOGLE_SERVICES` if missing.
   - `checkAndCreateIosGoogleServices`: writes the iOS GoogleService-Info.plist under `/iosApp/iosApp` from env `GOOGLE_IOS_SECRET` if missing.
@@ -31,5 +32,5 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 ## Gotchas and open work
 - The backup check reads the rule files in `src/main/res/xml` only: never override them in another source set or a versioned `xml-vNN` folder.
 - The `sentry-android` convention plugin is commented out in `build.gradle.kts`: no mapping upload for Android.
-- `build.gradle.kts` declares no release signing and no R8/minify setup.
+- No R8/minify setup.
 - The file written from `GOOGLE_SERVICES` appears at execution time, after other modules have already been configured, so `configureFirebaseBuildConfig()` in `/build-logic` reads the variable itself while the file is missing.

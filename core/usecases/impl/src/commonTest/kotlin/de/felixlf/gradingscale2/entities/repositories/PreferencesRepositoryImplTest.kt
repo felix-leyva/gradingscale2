@@ -21,7 +21,7 @@ class PreferencesRepositoryImplTest {
 
         override fun getLastSelectedGradeScaleId(): Flow<String?> = lastSelectedIdFlow
 
-        override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> {
+        override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit> {
             lastSavedId = gradeScaleId
             return if (shouldFail) {
                 None

@@ -4,7 +4,7 @@
 Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account, and the client of the public shares, and tells the sync worker when a network is back.
 
 ## Public surface
-- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer` and `ConnectionReturns`.
+- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer` and `ConnectionReturns`.
 - `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. The app gets one for each account and device from `SyncServer`, so it is never bound itself. Nothing asks for `SyncServer` yet (#115); it knows the address, not the release switch, which whoever makes the sync service asks first.
 - `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (its screens are in `:feature:sharing` and `:feature:importer`).
 
@@ -16,7 +16,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `FirebaseAuthPlugin`: waits up to 5 s for a non-null token from `AuthTokenProvider` and sends it as query parameter `auth` (the Realtime Database REST convention). Without a token the request still goes out. On 401 it calls `refreshToken()` and retries once.
 - Logging is off by default (`LogLevel.NONE`). If enabled, `RedactingLogger` must stay: the token is in the URL.
 - Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
-- Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` and the synced data (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything. Empty: `SyncServer.isConfigured` is false.
+- Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` and the synced data (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything. Empty: `SyncServer.isConfigured` is false. Empty or switched off: `AccountDeletionServer.isConfigured` is false, and it sends nothing and never answers with a success.
 - Release switch: Gradle property `gradingscale.accountFeatures` (#225), `false` unless the build command passes `-Pgradingscale.accountFeatures=true`; bound as `AccountFeatures`. Not read from `local.properties`. Pass it on the command line only: in a `gradle.properties` (repository or user home) it would reach release builds too.
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
@@ -27,6 +27,10 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `syncEngineClient` turns OkHttp's silent retry off (`SyncHttpClientRetryTest`): it repeats a `PATCH` on a dropped connection. Darwin and the browser cannot be told, which is why `Refused` promises no more than above.
 - Limits: meta, config, account state 15 s; push and pull 120 s (a shorter one would resend a 1 MB batch for ever).
 - Doorbell: SSE on `meta/lastWrite`. From spike S0: the catch-all `Accept` header must be removed (else plain JSON comes back), OkHttp needs a socket timeout above the 30 s keep-alive, the web engine ignores it, so `doorbellSignals` also ends a silent stream after 70 s. Every end reconnects with 2 s doubling to 5 min.
+
+## Deleting the account online (`network/sync`, #123)
+- `RtdbAccountDeletionServer` uses the sync client. Order and meaning of a failure: `:core:domain`, "Sync transport".
+- The data goes with one `DELETE` of `/users/{uid}`, always with `writeSizeLimit=unlimited` and the long limits: the rules allow no deleting in pieces. Tried on the emulator with 10,000 rows; that a real instance takes the parameter with a user's token is not verified.
 
 ## Back online (`network/connection`)
 - `NetworkReturns` implements `ConnectionReturns` for all platforms over a cold `Flow<Boolean>` "has a network": one signal for each change from no network to a network, none for the state at the beginning. It never throws; after a failure it logs the class name and ends.
@@ -52,7 +56,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `./gradlew :data:network:jvmTest :data:network:testAndroidHostTest` (`src/commonTest`, Ktor `MockEngine`; the Wasm test task is disabled).
 - `GradeScaleApiEmulatorTest` (`jvmTest`) runs the catalogue client against the real rules, in `rtdbEmulatorTest`.
 - The sharing contract (`Shared*Contract`) runs the same way: against `FakeSharedServer` in `jvmTest` and against the rules in `rtdbEmulatorTest`. A change to `/shared` in the rules goes through both.
-- The sync contract (`Sync*Contract` in `commonTest`) runs against `FakeSyncServer` in `jvmTest` and against the real rules with `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:network:rtdbEmulatorTest"` (Java 21 for the emulator; CI: `sync-transport.yml`). Classes named `*EmulatorTest` run only there. A change to the rules or the fake goes through both.
+- The sync contract (`Sync*Contract` and `AccountDeletionContract` in `commonTest`) runs against `FakeSyncServer` in `jvmTest` and against the real rules with `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:network:rtdbEmulatorTest"` (Java 21 for the emulator; CI: `sync-transport.yml`). Classes named `*EmulatorTest` run only there. A change to the rules or the fake goes through both.
 - `NetworkReturnsTest` and `WatchedNetworkTest` cover the rules of "back online"; the Android, iOS and web sources are only compiled. Look at them on a device after a change.
 - The mock engine has no server-sent events: test the stream against the emulator, the reconnect loop with `DoorbellStream`.
 - Mutation tests: `./gradlew :data:network:pitestJvm` (default target `...network.api.*`; `*EmulatorTest` is left out).
