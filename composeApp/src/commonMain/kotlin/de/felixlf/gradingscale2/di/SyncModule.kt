@@ -1,0 +1,66 @@
+package de.felixlf.gradingscale2.di
+
+import de.felixlf.gradingscale2.BuildConfigs
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.sync.SyncParts
+import de.felixlf.gradingscale2.sync.syncService
+import de.felixlf.gradingscale2.synchost.SyncOff
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.koin.dsl.module
+import org.koin.plugin.module.dsl.create
+import kotlin.time.TimeSource
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+
+/** The only file that may use `:core:sync` (`ReleaseSwitchTest`). */
+internal val syncModule = module {
+    single { create(::provideSyncParts) }
+    single { create(::provideSyncService) }
+}
+
+/**
+ * The release switch (#225) is asked here, where the service is made, so no caller can get around it. It is asked first:
+ * already the server needs the account service, which a build without accounts never creates.
+ */
+internal fun provideSyncService(features: AccountFeatures, server: Lazy<SyncServer>, parts: Lazy<SyncParts>): SyncService =
+    if (features.isEnabled && server.value.isConfigured) syncService(parts.value, processScope()) else SyncOff
+
+@OptIn(ExperimentalUuidApi::class)
+private fun provideSyncParts(
+    store: SyncStore,
+    feed: SyncFeed,
+    server: SyncServer,
+    accounts: AccountService,
+    deletions: AccountDeletionDao,
+    connection: ConnectionReturns,
+    visibility: AppVisibility,
+    backgroundTime: BackgroundTime,
+): SyncParts = SyncParts(
+    store = store,
+    feed = feed,
+    server = server,
+    accounts = accounts,
+    deletions = deletions,
+    connection = connection,
+    visibility = visibility,
+    backgroundTime = backgroundTime,
+    appVersion = BuildConfigs.VERSION_CODE,
+    onParked = { collection, reason -> Napier.w { "A synced row was not taken over: $collection, $reason" } },
+    newId = { Uuid.random().toString() },
+    timeSource = TimeSource.Monotonic,
+)
+
+/** Never cancelled: sync ends with the process, not with a screen. */
+private fun processScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

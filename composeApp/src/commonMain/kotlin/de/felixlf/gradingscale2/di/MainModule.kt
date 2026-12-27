@@ -34,6 +34,8 @@ val mainModule = module {
         // Also with the release switch off: it creates nothing before it is asked, and AccountHost does not ask then.
         accountFeatureModule,
         sharingFeatureModule,
+        // In every build too: with the release switch off it makes a service that does nothing.
+        syncModule,
         preferencesModule,
         diagnosticsModule,
     )
