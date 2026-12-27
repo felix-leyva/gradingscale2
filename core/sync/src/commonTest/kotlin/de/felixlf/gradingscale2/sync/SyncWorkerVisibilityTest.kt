@@ -95,6 +95,7 @@ class SyncWorkerVisibilityTest {
         assertFalse(run.isStreamOpen)
         run.pass(2.hours)
         assertEquals(0, run.round.finishedRuns)
+        assertEquals(null, run.lastResult, "A cancelled round has no result")
         assertEquals(0, run.round.sends.size)
     }
 
