@@ -55,7 +55,7 @@ private val CONTROLS_START = 64.dp
 /**
  * Sticky desktop header (board F6 of issue #68): back, evaluation name over its context line, the save status; below, the
  * student field with its dropdown and Previous / Next student (disabled with one student), then — pushed to the end —
- * the result chip, "Swap axes" and Export, shown disabled until export is designed (OQ-1). The controls wrap.
+ * the result chip and "Swap axes". The controls wrap.
  */
 @Composable
 internal fun GradingDesktopHeader(
@@ -118,7 +118,6 @@ private fun ControlsRow(uiState: GradeStudentUIState, onCommand: (GradeStudentCo
         uiState.shownResult?.let { result ->
             GradingResultChip(result)
             GradingSwapAxesButton(onClick = { onCommand(GradeStudentCommand.SetAxesSwapped(!uiState.axesSwapped)) })
-            GradingExportButton()
         }
     }
 }
