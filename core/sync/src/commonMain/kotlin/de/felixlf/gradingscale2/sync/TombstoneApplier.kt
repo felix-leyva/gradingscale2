@@ -6,15 +6,13 @@ import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /**
- * The lines 2, 4 and 6 of the merge table, for one page. [deletedInPage]: the rows with a tombstone that is due
- * now, pulled with the page or parked before.
+ * The lines 2, 4 and 6 of the merge table, for one page.
  *
  * Before the last page of a pull the tombstone of a stored row waits as [ParkReason.IN_USE]. So the upserts of all pages come
  * before the first deletion, and a parent goes in one transaction with its children, although its tombstone may be pages away
@@ -25,15 +23,15 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * [ScaleLevelsKeeper] keeps its levels.
  *
  * Children that go with their parent keep their [KnownRow] alive with its old `rev`: that is what the server still has, and
- * [ServerOrphans] finds them by it. The unsent ones become `DISCARDED` with the row key of the parent as the cause. A row with a
- * tombstone of its own goes before its parent and names itself, except for the grades of a scale. The name and the device for
- * the notice are known only in this transaction, so #119 stores them here.
+ * [ServerOrphans] finds them by it. The unsent ones end in [DeletedElsewhere]. A row with a tombstone of its own goes before its
+ * parent, except for the grades of a scale.
  */
 internal class TombstoneApplier(
     private val transaction: SyncTransaction,
-    private val deletedInPage: Set<RowKey>,
+    private val deletedElsewhere: DeletedElsewhere,
     private val isLastPage: Boolean,
 ) {
+    private val deletedInPage: Set<RowKey> = deletedElsewhere.keys
     private val neededRows = NeededRows(transaction, deletedInPage)
     private val scaleLevels = ScaleLevelsKeeper(transaction)
     private val classReturn = ClassReturn(transaction)
@@ -46,10 +44,10 @@ internal class TombstoneApplier(
         ensure(!hasToWait(local)) { ParkReason.IN_USE }
         val item = (local.row as? LocalRow.Present)?.item
         when {
-            item != null && neededRows.isNeeded(item) -> bringBack(known)
+            item != null && neededRows.isNeeded(item) -> bringBack(known, tombstone.by)
             else -> {
                 ensure(item == null || !neededRows.mayBeNeeded(item)) { ParkReason.IN_USE }
-                end(key, local, cause = row.row.rowKey)
+                end(key, local)
                 transaction.knownRows.put(known)
             }
         }
@@ -75,33 +73,27 @@ internal class TombstoneApplier(
     private fun isBelowDeletedScale(local: LocalRow): Boolean =
         ((local as? LocalRow.Present)?.item as? SyncItem.Grade)?.parents.orEmpty().any { it in deletedInPage }
 
-    private suspend fun bringBack(known: KnownRow) {
+    private suspend fun bringBack(known: KnownRow, deviceId: String) {
         transaction.knownRows.put(known)
         transaction.recordChanged(listOf(known.key))
         if (known.key.collection != SyncCollectionType.Classes) return
         classReturn.sendMembersAgain(known.key)
         classReturn.completeMembers(known.key)
+        classReturn.tell(known.key, wasDeletedHere = false) { deviceId }
     }
 
-    private suspend fun end(key: RowKey, local: LocalVersion, cause: String) =
+    private suspend fun end(key: RowKey, local: LocalVersion) =
         when (RemoteRowRule.decide(isTombstone = true, isUnsent = local.isLostByDelete, isStored = local.isStored)) {
             RemoteRowAction.SETTLE -> transaction.changes.drop(key)
-            else -> delete(key, local, cause)
+            else -> delete(key, local)
         }
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */
-    private suspend fun delete(key: RowKey, local: LocalVersion, cause: String) {
+    private suspend fun delete(key: RowKey, local: LocalVersion) {
         if (key.collection == SyncCollectionType.GradeScales) scaleLevels.keepLevelsOf(key.components.first())
         val children = transaction.rowWriter.unsentBelow(key).map { child ->
-            UnsentRow(child, LocalVersion.read(transaction, child, transaction.knownRows.find(child)))
+            UnsentRow(child, LocalVersion.read(transaction, child, transaction.knownRows.find(child)), cause = key)
         }
-        transaction.rowWriter.delete(key)
-        (children + UnsentRow(key, local)).filter { it.version.hasEntry }.forEach { settle(it, cause) }
-    }
-
-    private suspend fun settle(row: UnsentRow, cause: String) = if (row.version.isLostByDelete) {
-        transaction.changes.settle(row.key, SyncableStatus.DISCARDED, error = cause)
-    } else {
-        transaction.changes.drop(row.key)
+        deletedElsewhere.settle(children + UnsentRow(key, local, cause = key)) { transaction.rowWriter.delete(key) }
     }
 }

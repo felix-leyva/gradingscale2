@@ -39,14 +39,14 @@ internal class ServerAccount(val server: FakeSyncServer, private val uid: String
 
     fun put(items: List<SyncItem>, rev: Long) = batch { items.forEach { put(it, rev) } }
 
-    fun delete(key: RowKey, rev: Long, kept: SyncItem? = null, schema: Int = 1) = putRaw(encoded(key)) { time ->
+    fun delete(key: RowKey, rev: Long, kept: SyncItem? = null, schema: Int = 1, by: String = "laptop") = putRaw(encoded(key)) { time ->
         val tombstone = buildJsonObject {
             put("c", key.collection.wireName)
             put("s", schema)
             put("deletedAt", time)
             kept?.let { put("v", checkNotNull(SyncRowEncoder.encode(it).getOrNull()).fields.getValue("v")) }
         }
-        JsonObject(tombstone + envelope(rev, time))
+        JsonObject(tombstone + envelope(rev, time) + ("by" to JsonPrimitive(by)))
     }
 
     /** [row] gets the time it is written at. */

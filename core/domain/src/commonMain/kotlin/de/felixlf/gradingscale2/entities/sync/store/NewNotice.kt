@@ -18,6 +18,7 @@ sealed interface NewNotice {
     /** [subject] is the rubric. The grades are those of it in [SetAsideGrades]: call it after every put there. */
     class GradesSetAside(override val subject: RowKey) : NewNotice
 
+    /** [evaluationName]: the first evaluation of the class, which is why it is back. */
     class ClassIsBack(
         override val subject: RowKey,
         val className: String,

@@ -21,6 +21,7 @@ internal class FakeAccountGateway(
         var password: String?,
         var isConfirmed: Boolean = false,
         var provider: AccountProvider = AccountProvider.Password,
+        var hasProfile: Boolean = false,
     )
 
     private val server = mutableMapOf<String, ServerAccount>()
@@ -44,6 +45,9 @@ internal class FakeAccountGateway(
 
     /** Whom the teacher chooses in Google's dialog. */
     var googleAddress = "google@school.org"
+
+    /** Whether Google's answer carries a name and a picture, which Firebase copies to the user. */
+    var googleSendsProfile = false
 
     /** What the SDK says if the chosen Google account has no user: web and iOS "mismatch", Android "not found". */
     var unknownUserCode = "user-mismatch"
@@ -117,7 +121,15 @@ internal class FakeAccountGateway(
         if (!account.isConfirmed) account.password = null
         account.isConfirmed = true
         account.provider = AccountProvider.Google
+        if (googleSendsProfile) account.hasProfile = true
     }
+
+    /** An account from before the app removed names. */
+    fun giveProfile(email: String) {
+        server.getValue(email).hasProfile = true
+    }
+
+    fun hasProfile(email: String) = server.getValue(email).hasProfile
 
     override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = serverCall("google") {
         addGoogle(googleAddress)
@@ -143,6 +155,13 @@ internal class FakeAccountGateway(
             if (dropsUserOnDelete && currentUser?.email == email) dropUser()
             Unit.right()
         }
+    }
+
+    override suspend fun removeProfile(): Either<SdkFailure, Unit> = serverCall("remove profile") {
+        val email = currentUser?.email ?: return@serverCall SdkFailure(SdkFailureCodes.NO_USER).left()
+        server.getValue(email).hasProfile = false
+        currentUser = userOf(email)
+        Unit.right()
     }
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = serverCall("confirmation") { Unit.right() }
@@ -192,5 +211,6 @@ internal class FakeAccountGateway(
         return SdkFailureCodes.failure(code, failureEmail).left()
     }
 
-    private fun userOf(email: String): SdkUser = server.getValue(email).let { SdkUser(it.uid, email, it.isConfirmed, it.provider) }
+    private fun userOf(email: String): SdkUser =
+        server.getValue(email).let { SdkUser(it.uid, email, it.isConfirmed, it.provider, it.hasProfile) }
 }

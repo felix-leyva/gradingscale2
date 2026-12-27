@@ -37,6 +37,7 @@ class SdkAccountGoogleTest {
     /** What each code of the SDK is for the teacher. */
     private val failures = mapOf(
         "popup-closed-by-user" to ProviderSignInError.Cancelled,
+        "web-context-canceled" to ProviderSignInError.Cancelled,
         "popup-blocked" to ProviderSignInError.PopupBlocked,
         "network-request-failed" to ProviderSignInError.Failed(AccountError.Offline),
         "account-exists-with-different-credential" to ProviderSignInError.EmailHasOtherSignIn(GOOGLE),

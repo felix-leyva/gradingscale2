@@ -90,6 +90,7 @@ internal class RestAccountService(
                 ensure(password.isNotEmpty()) { AccountError.WrongCredentials }
                 val response = api.signInWithPassword(address, password).mapLeft { it.error }.bind()
                 val user = api.lookup(response.idToken).mapLeft { it.error }.bind()
+                removeProfile(user, response.idToken)
                 start(before, response, user.email ?: address, user.emailVerified).bind()
             }
         }
@@ -102,6 +103,8 @@ internal class RestAccountService(
         val before = state.snapshot
         either {
             val user = withIdToken(api::lookup).bind()
+            removeProfile(user, currentToken(forceRefresh = false).bind().value)
+            // Renewed after the removal, so the token in memory no longer carries the name
             currentToken(forceRefresh = true).bind()
             state.confirm(before, user.email, user.emailVerified).bind()
         }
@@ -161,11 +164,17 @@ internal class RestAccountService(
         val tokens = api.refresh(refreshToken).mapLeft { it.error }.bind()
         val user = api.lookup(tokens.idToken).mapLeft { it.error }.bind()
         val uid = user.localId ?: raise(AccountError.Unexpected("NO_UID"))
+        removeProfile(user, tokens.idToken)
         state.start(
             since = before,
             account = StoredAccount(uid, user.email, AccountProvider.Google, user.emailVerified, tokens.refreshToken),
             token = cached(uid, tokens.idToken, tokens.expiresIn),
         ).bind()
+    }
+
+    /** Best effort: a failure does not stop the sign-in, the next sign-in or reload tries again. */
+    private suspend fun removeProfile(user: LookupResponse.User, idToken: String) {
+        if (user.hasProfile) api.removeProfile(idToken)
     }
 
     private suspend fun currentToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {

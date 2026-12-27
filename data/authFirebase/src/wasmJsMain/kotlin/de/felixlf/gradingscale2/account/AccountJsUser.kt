@@ -9,6 +9,8 @@ internal external interface AccountJsUser : JsAny {
     val email: String?
     val emailVerified: Boolean
     val isAnonymous: Boolean
+    val displayName: String?
+    val photoURL: String?
     val providerData: JsArray<AccountJsUserInfo>
 
     fun reauthenticateWithCredential(credential: JsAny): Promise<JsAny?>

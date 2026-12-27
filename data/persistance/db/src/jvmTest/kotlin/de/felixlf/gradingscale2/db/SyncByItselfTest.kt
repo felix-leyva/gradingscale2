@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
-import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.deleteAccount
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
@@ -139,8 +138,11 @@ class SyncByItselfTest {
     private suspend fun SyncWorld.gradedPercents(): List<String?> =
         driver.rows("SELECT exact_percent FROM criterion_grade").map { it["exact_percent"] }
 
-    /** An edit that lost against a deletion on the other device leaves one. */
-    private suspend fun SyncWorld.dismissNotices() = driver.sql("DELETE FROM syncable WHERE status = 'DISCARDED'")
+    /** The teacher presses "OK to all". An edit that lost against a deletion on the other device leaves a notice. */
+    private suspend fun SyncWorld.dismissNotices() {
+        val ids = driver.rows("SELECT id FROM sync_notice").map { it.getValue("id")!!.toLong() }
+        notices.markSeen(ids.toSet()).assertWritten()
+    }
 
     @Test
     fun a_change_appears_on_the_other_device_within_seconds() = twoDevices {
@@ -440,6 +442,28 @@ class SyncByItselfTest {
         assertRests()
     }
 
+    private suspend fun TwoDevices.noticeKinds(): List<String?> =
+        both.flatMap { it.world.driver.rows("SELECT kind FROM sync_notice") }.map { it["kind"] }
+
+    /** The phone graded a pupil whom the laptop deleted. The list is only for the teacher: writing or ending it sends nothing. */
+    @Test
+    fun a_notice_wakes_no_device() = twoDevices {
+        setOnline(false)
+        phone.world.grade(0.4)
+        laptop.world.daos.studentDao.deleteStudent("e1/s0").assertWritten()
+        pass(1.minutes)
+        laptop.world.network.setOnline(true)
+        pass(1.minutes)
+        phone.world.network.setOnline(true)
+        pass(15.minutes)
+        assertEquals(listOf<String?>("DELETED_ELSEWHERE"), noticeKinds())
+        assertRests()
+        both.forEach { it.world.dismissNotices() }
+        assertEquals(emptyList(), noticeKinds())
+        assertRests()
+        assertAllArrived()
+    }
+
     /** The phone brings the class back, and the evaluation that the laptop deleted leaves nothing behind. */
     @Test
     fun a_class_that_is_deleted_and_needed_comes_to_rest() = twoDevices {
@@ -451,6 +475,8 @@ class SyncByItselfTest {
         pass(1.minutes)
         setOnline(true)
         pass(15.minutes)
+        assertEquals(listOf<String?>("CLASS_IS_BACK"), noticeKinds())
+        assertRests()
         both.forEach { it.world.dismissNotices() }
         assertAllArrived()
         both.forEach {

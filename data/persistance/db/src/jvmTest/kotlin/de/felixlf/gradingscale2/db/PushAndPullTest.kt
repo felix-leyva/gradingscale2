@@ -251,8 +251,8 @@ class PushAndPullTest {
 
         phone.assertPush()
 
-        // The laptop deleted the roster row of the student too, which goes before the student and takes the grade along.
-        assertEquals(listOf("criterionGrades~e1~ben~c2 by rosterRows~e1~ben"), phone.discarded())
+        // The laptop deleted the roster row of the student too, which the teacher does not know.
+        assertEquals(listOf("criterionGrades~e1~ben~c2 by students~ben"), phone.discarded())
         assertEquals(emptyList(), phone.failures())
         assertEquals(emptyList(), phone.inStore { changes.pending() })
         assertEquals(1, phone.serverRevs().keys.count { it.startsWith("criterionGrades~") && it.endsWith("~c2") })
