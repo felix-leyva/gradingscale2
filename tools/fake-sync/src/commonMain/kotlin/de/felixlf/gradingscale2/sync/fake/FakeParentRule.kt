@@ -1,20 +1,28 @@
 package de.felixlf.gradingscale2.sync.fake
 
-/** The rule of `p1`-`p3` of a living row: its collection's parents are named, fit its key and live. */
+import kotlinx.serialization.json.JsonElement
+
+/** The rules of `p1`-`p3`: what any row may name, and for a living row its collection's parents, of its key and alive. */
 internal object FakeParentRule {
+    private const val KEY_LIMIT = 768
     private val fields = listOf("p1", "p2", "p3")
     private val rowKey = Regex("[A-Za-z0-9_!~-]+")
 
+    /** Also asked of a tombstone, whose parents nothing has to look up. */
+    fun namesKeys(batch: FakeBatch, key: String): Boolean =
+        fields.map { batch.new("rows/$key/$it") }.all { !FakeValues.exists(it) || isKey(it) }
+
+    /** For a row which [namesKeys]. */
     fun allows(batch: FakeBatch, key: String): Boolean {
-        val named = fields.map { batch.new("rows/$key/$it") }
-        val parents = named.map { FakeValues.string(it) }
-        return named.zip(parents).all { (value, parent) -> !FakeValues.exists(value) || (parent != null && lives(batch, parent)) } &&
-            areOfTheKey(key, parents)
+        val parents = fields.map { FakeValues.string(batch.new("rows/$key/$it")) }
+        return parents.filterNotNull().all { lives(batch, it) } && areOfTheKey(key, parents)
     }
 
-    private fun lives(batch: FakeBatch, parent: String): Boolean = rowKey.matches(parent) &&
-        FakeValues.exists(batch.new("rows/$parent")) &&
-        !FakeValues.exists(batch.new("rows/$parent/deletedAt"))
+    private fun isKey(value: JsonElement): Boolean =
+        FakeValues.string(value).let { it != null && it.length <= KEY_LIMIT && rowKey.matches(it) }
+
+    private fun lives(batch: FakeBatch, parent: String): Boolean =
+        FakeValues.exists(batch.new("rows/$parent")) && !FakeValues.exists(batch.new("rows/$parent/deletedAt"))
 
     private fun areOfTheKey(key: String, parents: List<String?>): Boolean {
         val ids = key.split('~').drop(1)

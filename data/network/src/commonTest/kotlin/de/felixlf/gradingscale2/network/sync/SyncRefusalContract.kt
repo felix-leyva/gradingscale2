@@ -178,19 +178,38 @@ abstract class SyncRefusalContract {
     @Test
     fun contentOfAWrongTypeOrSize() = contract {
         val content = "rows/${keyOf(scale)}/v"
-        val faults = mapOf(
+        val faults = listOf(
             "$content/name" to JsonPrimitive("n".repeat(1_001)),
             "$content/id" to JsonPrimitive(1),
             "$content/totalPoints" to JsonPrimitive(0),
+            "$content/sortKey" to JsonPrimitive(1.5),
+            "$content/sortKey" to JsonPrimitive("1"),
+            "$content/sourceShareId" to JsonPrimitive(1),
+            "$content/sourceShareId" to JsonPrimitive("n".repeat(1_001)),
             "$content/body" to JsonPrimitive("{}"),
             "$content/later" to JsonPrimitive("n".repeat(1_001)),
         )
 
         faults.forEach { (path, value) -> assertRefused(forged(mapOf(path to value))) }
-        faults.keys.take(3).forEach { path -> assertRefused(forged(mapOf(path to JsonNull))) }
+        listOf("name", "id", "totalPoints", "sortKey").forEach { assertRefused(forged(mapOf("$content/$it" to JsonNull))) }
 
-        val longest = mapOf("$content/name" to JsonPrimitive("n".repeat(1_000)))
+        val longest = mapOf(
+            "$content/name" to JsonPrimitive("n".repeat(1_000)),
+            "$content/sourceShareId" to JsonPrimitive("n".repeat(1_000)),
+        )
         assertEquals(PushOutcome.Committed, phone.transport.push(forged(longest)))
+    }
+
+    @Test
+    fun aRowWithoutItsPlaceInTheList() = contract {
+        val writes = SyncContractItems.all.map { upsert(it, rev = if (it == SyncContractItems.schoolClass) 2 else 1) }
+        val valid = Json.parseToJsonElement(phone.batch(*writes.toTypedArray(), seq = 2).body).jsonObject
+        val places = valid.keys.filter { it.endsWith("/v/sortKey") }
+
+        assertEquals(6, places.size)
+        places.forEach { assertRefused(FrozenBatch("forged", 2, JsonObject(valid + (it to JsonNull)).toString())) }
+
+        assertEquals(PushOutcome.Committed, phone.transport.push(FrozenBatch("forged", 2, valid.toString())))
     }
 
     @Test
@@ -224,19 +243,41 @@ abstract class SyncRefusalContract {
             put("id", student.id)
             put("name", student.name)
             put("archived", false)
+            put("sortKey", student.sortKey)
         }
-        val incomplete = JsonObject(asOfAClass - "archived")
 
         val row = "rows/${keyOf(student)}"
         val valid = Json.parseToJsonElement(phone.batch(tombstone(student), seq = 3).body).jsonObject
         val withContent = JsonObject(valid.getValue(row).jsonObject + ("v" to asOfAClass))
 
         assertRefused(FrozenBatch("forged", 3, JsonObject(valid + (row to withContent)).toString()))
-        assertRefused(
-            phone.batch(RowWrite.Tombstone(keyOf(SyncContractItems.schoolClass), SyncCollectionType.Classes, rev = 2, incomplete)),
-        )
+        listOf("archived", "sortKey").forEach { missing ->
+            val incomplete = JsonObject(asOfAClass - missing)
+            assertRefused(
+                phone.batch(RowWrite.Tombstone(keyOf(SyncContractItems.schoolClass), SyncCollectionType.Classes, rev = 2, incomplete)),
+            )
+        }
 
         phone.commit(tombstone(student))
+    }
+
+    @Test
+    fun aTombstoneWhoseParentIsNoKey() = contract {
+        phone.commit(upsert(student))
+        val row = "rows/${keyOf(student)}"
+        val valid = Json.parseToJsonElement(phone.batch(tombstone(student), seq = 3).body).jsonObject
+
+        fun naming(parents: Map<String, JsonElement>): FrozenBatch {
+            val tombstone = JsonObject(valid.getValue(row).jsonObject + parents)
+            return FrozenBatch("forged", 3, JsonObject(valid + (row to tombstone)).toString())
+        }
+
+        val fields = listOf("p1", "p2", "p3")
+        val noKeys = listOf(JsonPrimitive("x".repeat(769)), JsonPrimitive("a/b"), JsonPrimitive(5))
+        fields.forEach { field -> noKeys.forEach { assertRefused(naming(mapOf(field to it))) } }
+
+        val longest = fields.associateWith { JsonPrimitive("x".repeat(768)) }
+        assertEquals(PushOutcome.Committed, phone.transport.push(naming(longest)))
     }
 
     @Test
