@@ -2,9 +2,8 @@ package de.felixlf.gradingscale2.features.calculator.components
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -85,79 +83,75 @@ internal fun CalculatorParametersCard(
                 color = MaterialTheme.colorScheme.primary,
             )
 
-            // Row 1: Total Points (always editable text input) & Earned Points
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                CalculatorTextField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(min = minFieldWidth)
-                        .focusRequester(totalPointsFocusRequester)
-                        .focusProperties { next = pointsFocusRequester },
-                    state = totalPointsState,
-                    label = stringResource(Res.string.calculator_screen_total_points_input),
-                    interactionSource = totalPointsInteractionSource,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
-                )
-
-                CalculatorTextField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(min = minFieldWidth)
-                        .focusRequester(pointsFocusRequester)
-                        .focusProperties {
-                            next = percentageFocusRequester
-                            previous = totalPointsFocusRequester
+            BoxWithConstraints {
+                val sideBySide = (maxWidth - CalculatorFieldGap) / 2 >= minFieldWidth
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Total Points (always editable text input) & Earned Points
+                    CalculatorFieldPair(
+                        sideBySide = sideBySide,
+                        first = { fieldModifier ->
+                            CalculatorTextField(
+                                modifier = fieldModifier
+                                    .focusRequester(totalPointsFocusRequester)
+                                    .focusProperties { next = pointsFocusRequester },
+                                state = totalPointsState,
+                                label = stringResource(Res.string.calculator_screen_total_points_input),
+                                interactionSource = totalPointsInteractionSource,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                    imeAction = ImeAction.Next,
+                                ),
+                            )
                         },
-                    state = pointState,
-                    label = stringResource(Res.string.calculator_screen_points_input),
-                    interactionSource = pointsInteractionSource,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Next,
-                    ),
-                )
-            }
+                        second = { fieldModifier ->
+                            CalculatorTextField(
+                                modifier = fieldModifier
+                                    .focusRequester(pointsFocusRequester)
+                                    .focusProperties {
+                                        next = percentageFocusRequester
+                                        previous = totalPointsFocusRequester
+                                    },
+                                state = pointState,
+                                label = stringResource(Res.string.calculator_screen_points_input),
+                                interactionSource = pointsInteractionSource,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Decimal,
+                                    imeAction = ImeAction.Next,
+                                ),
+                            )
+                        },
+                    )
 
-            // Row 2: Percentage & Grade Name Dropdown
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                CalculatorTextField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(min = minFieldWidth)
-                        .focusRequester(percentageFocusRequester)
-                        .focusProperties { previous = pointsFocusRequester },
-                    state = percentageState,
-                    label = stringResource(Res.string.calculator_screen_percentage_input),
-                    interactionSource = percentageInteractionSource,
-                    keyboardOptions = KeyboardOptions.Default.copy(
-                        imeAction = ImeAction.Done,
-                        keyboardType = KeyboardType.Decimal,
-                    ),
-                )
-
-                DropboxSelector(
-                    elements = availableGradeNames,
-                    selectedElement = selectedGradeName.ifEmpty { null },
-                    onSelectElement = onSelectGradeName,
-                    defaultText = stringResource(Res.string.calculator_screen_grade_name_dropbox_default),
-                    label = stringResource(Res.string.calculator_screen_grade_name_dropbox_label),
-                    modifier = Modifier
-                        .weight(1f)
-                        .widthIn(min = minFieldWidth),
-                    textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                )
+                    // Percentage & Grade Name Dropdown
+                    CalculatorFieldPair(
+                        sideBySide = sideBySide,
+                        first = { fieldModifier ->
+                            CalculatorTextField(
+                                modifier = fieldModifier
+                                    .focusRequester(percentageFocusRequester)
+                                    .focusProperties { previous = pointsFocusRequester },
+                                state = percentageState,
+                                label = stringResource(Res.string.calculator_screen_percentage_input),
+                                interactionSource = percentageInteractionSource,
+                                keyboardOptions = KeyboardOptions.Default.copy(
+                                    imeAction = ImeAction.Done,
+                                    keyboardType = KeyboardType.Decimal,
+                                ),
+                            )
+                        },
+                        second = { fieldModifier ->
+                            DropboxSelector(
+                                elements = availableGradeNames,
+                                selectedElement = selectedGradeName.ifEmpty { null },
+                                onSelectElement = onSelectGradeName,
+                                defaultText = stringResource(Res.string.calculator_screen_grade_name_dropbox_default),
+                                label = stringResource(Res.string.calculator_screen_grade_name_dropbox_label),
+                                modifier = fieldModifier,
+                                textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                            )
+                        },
+                    )
+                }
             }
         }
     }

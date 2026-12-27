@@ -42,6 +42,14 @@ class CalculatorParametersCardTest {
     @Test
     fun fieldsShareARow_onASmallPhone() = assertTwoInARow(width = 288.dp, fontScale = 1f)
 
+    @Test
+    fun fieldsStayInPlace_withLongValues() = runComposeUiTest {
+        show(width = 288.dp, fontScale = 1f, total = "123456789.5", grade = "Befriedigend")
+
+        assertEquals(bounds("Total points").top, bounds("Points").top)
+        assertEquals(bounds("Percentage").top, bounds("Grade Name").top)
+    }
+
     private fun assertTwoInARow(width: Dp, fontScale: Float) = runComposeUiTest {
         show(width, fontScale)
 
@@ -51,15 +59,15 @@ class CalculatorParametersCardTest {
         labels.forEach { assertEquals(oneLine, bounds(it).height, "height of $it") }
     }
 
-    private fun ComposeUiTest.show(width: Dp, fontScale: Float) = setContent {
+    private fun ComposeUiTest.show(width: Dp, fontScale: Float, total: String = "100", grade: String = "B") = setContent {
         CompositionLocalProvider(LocalDensity provides Density(density = 1f, fontScale = fontScale)) {
             AppTheme {
                 CalculatorParametersCard(
-                    totalPointsState = rememberTextFieldState("100"),
+                    totalPointsState = rememberTextFieldState(total),
                     pointState = rememberTextFieldState("85"),
                     percentageState = rememberTextFieldState("85"),
-                    availableGradeNames = persistentListOf("A", "B"),
-                    selectedGradeName = "B",
+                    availableGradeNames = persistentListOf("A", grade),
+                    selectedGradeName = grade,
                     onSelectGradeName = {},
                     totalPointsFocusRequester = remember { FocusRequester() },
                     pointsFocusRequester = remember { FocusRequester() },
