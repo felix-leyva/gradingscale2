@@ -3,7 +3,8 @@ package de.felixlf.gradingscale2.features.calculator.components
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -40,9 +42,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
+/** Half of a row must hold the longest label; multiplied by the font scale, which widens the label. */
+private const val MIN_FIELD_WIDTH_DP = 120
+
 /**
  * Card containing the interactive input fields for the calculator:
  * Total Points, Earned Points, Percentage, and Grade Name Selector.
+ * Two fields share a row only while their labels fit on one line.
  */
 @Composable
 internal fun CalculatorParametersCard(
@@ -60,6 +66,8 @@ internal fun CalculatorParametersCard(
     pointsInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     percentageInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    val minFieldWidth = (MIN_FIELD_WIDTH_DP * LocalDensity.current.fontScale).dp
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -78,13 +86,15 @@ internal fun CalculatorParametersCard(
             )
 
             // Row 1: Total Points (always editable text input) & Earned Points
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 CalculatorTextField(
                     modifier = Modifier
                         .weight(1f)
+                        .widthIn(min = minFieldWidth)
                         .focusRequester(totalPointsFocusRequester)
                         .focusProperties { next = pointsFocusRequester },
                     state = totalPointsState,
@@ -99,6 +109,7 @@ internal fun CalculatorParametersCard(
                 CalculatorTextField(
                     modifier = Modifier
                         .weight(1f)
+                        .widthIn(min = minFieldWidth)
                         .focusRequester(pointsFocusRequester)
                         .focusProperties {
                             next = percentageFocusRequester
@@ -115,14 +126,16 @@ internal fun CalculatorParametersCard(
             }
 
             // Row 2: Percentage & Grade Name Dropdown
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 CalculatorTextField(
                     modifier = Modifier
                         .weight(1f)
+                        .widthIn(min = minFieldWidth)
                         .focusRequester(percentageFocusRequester)
                         .focusProperties { previous = pointsFocusRequester },
                     state = percentageState,
@@ -140,7 +153,9 @@ internal fun CalculatorParametersCard(
                     onSelectElement = onSelectGradeName,
                     defaultText = stringResource(Res.string.calculator_screen_grade_name_dropbox_default),
                     label = stringResource(Res.string.calculator_screen_grade_name_dropbox_label),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .widthIn(min = minFieldWidth),
                     textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                 )
             }
@@ -170,3 +185,7 @@ private fun CalculatorParametersCardPreview() = AppTheme {
         percentageFocusRequester = percentFocus,
     )
 }
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun CalculatorParametersCardLargeFontPreview() = CalculatorParametersCardPreview()
