@@ -52,7 +52,7 @@ class ClassesTabTest {
                 single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
-                single { GradeScalesScreenEntry { _, _ -> } }
+                single { GradeScalesScreenEntry { _, _, _, _ -> } }
                 single { GetClassesUseCase { flowOf(classes.map { ClassSummary(it, persistentListOf(), 0) }.toImmutableList()) } }
                 single {
                     GetClassUseCase { id ->

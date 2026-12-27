@@ -19,17 +19,18 @@ import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUse
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /** The real wizard with its real Koin module in a stack that is not displayed. */
 @OptIn(ExperimentalTestApi::class)
@@ -45,6 +46,7 @@ class HiddenWizardTest {
                 single { GetAllGradeScalesUseCase { flowOf(persistentListOf(TestGradeScales.first, TestGradeScales.second)) } }
                 single { GetLastSelectedGradeScaleIdUseCase { null } }
                 single { GetRubricsUseCase { flowOf(persistentListOf()) } }
+                single { GetImportedItemsUseCase { flowOf(persistentListOf()) } }
                 single {
                     UpsertRubricUseCase { rubric, _ ->
                         savedRubrics += rubric
@@ -52,7 +54,7 @@ class HiddenWizardTest {
                     }
                 }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
-                single { GradeScalesScreenEntry { _, _ -> } }
+                single { GradeScalesScreenEntry { _, _, _, _ -> } }
                 single { ClassesScreenEntry { _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },

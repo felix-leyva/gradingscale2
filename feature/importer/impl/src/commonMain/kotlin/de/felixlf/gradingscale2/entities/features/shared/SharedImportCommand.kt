@@ -15,6 +15,9 @@ internal sealed interface SharedImportCommand {
 
     data object RetryPreview : SharedImportCommand
 
+    /** Copies the previewed item; [countryName] tells a new scale apart from one which has its name. */
+    data class Import(val countryName: String) : SharedImportCommand
+
     data object OpenDescriptors : SharedImportCommand
 
     /** One step back: from the descriptors to the preview, from the preview to the list. */

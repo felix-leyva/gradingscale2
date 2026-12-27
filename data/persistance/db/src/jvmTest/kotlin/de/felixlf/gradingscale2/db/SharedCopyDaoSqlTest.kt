@@ -160,6 +160,22 @@ class SharedCopyDaoSqlTest {
     }
 
     @Test
+    fun of_two_copies_of_one_share_the_newer_is_listed_first() = daoTest {
+        fun copyWithId(id: String) = SharedCopy(
+            CopyScale.Reused("scale"),
+            rubric.copy(id = id, criteria = persistentListOf(Criterion("c-$id", "Content", 1.0)), descriptors = persistentListOf()),
+            origin,
+        )
+        dao.insert(copy)
+
+        // An id which sorts before the first one, so that only the order of creation puts it on top.
+        assertEquals(Some(Unit), dao.insert(copyWithId("a-newer")))
+
+        val rubrics = dao.getImportedItems().first().filter { it.type == SharedType.Rubrics }
+        assertEquals(listOf("a-newer", "rubric"), rubrics.map { it.itemId })
+    }
+
+    @Test
     fun a_scale_with_its_own_share_gets_place_and_time_too() = daoTest {
         dao.insert(SharedCopy(CopyScale.New(scale, scaleShareId), rubric, origin))
 

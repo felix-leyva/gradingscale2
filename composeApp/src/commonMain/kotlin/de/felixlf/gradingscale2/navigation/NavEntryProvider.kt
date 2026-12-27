@@ -31,8 +31,11 @@ import de.felixlf.gradingscale2.scaffold.PersistentScaffold
 import org.koin.compose.koinInject
 
 /** The screen of every tab, part and route, the same for all stacks. */
-internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController) }
+internal fun navEntryProvider(
+    appNavController: AppNavController,
+    importedCopies: ImportedCopies,
+): (NavKey) -> NavEntry<NavKey> = entryProvider {
+    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController, importedCopies) }
     entry<RubricPart> { part -> RubricPartNavEntry(part, appNavController) }
     entry<CreateRubricRoute> { CreateRubricNavEntry(appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
@@ -43,12 +46,18 @@ internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> N
 }
 
 @Composable
-private fun DestinationNavEntry(destination: Destinations, appNavController: AppNavController) {
+private fun DestinationNavEntry(
+    destination: Destinations,
+    appNavController: AppNavController,
+    importedCopies: ImportedCopies,
+) {
     when (destination) {
         Destinations.GradeScaleList -> {
             val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
             val shareWindow = shareWindowFor(ShareTarget::GradeScale)
-            PersistentScaffold { gradeScalesEntry(Modifier.padding(it), shareWindow) }
+            PersistentScaffold {
+                gradeScalesEntry(Modifier.padding(it), shareWindow, importedCopies.scaleToShow, importedCopies::onScaleShown)
+            }
         }
 
         Destinations.GradeScaleCalculator -> {
@@ -64,7 +73,13 @@ private fun DestinationNavEntry(destination: Destinations, appNavController: App
         Destinations.GradeImporter -> {
             val importerEntry = koinInject<ImporterScreenEntry>()
             PersistentScaffold {
-                importerEntry(Modifier.padding(it), appNavController.state.importPlace, appNavController::changeImport)
+                importerEntry(
+                    Modifier.padding(it),
+                    appNavController.state.importPlace,
+                    appNavController::changeImport,
+                    importedCopies::onImported,
+                    importedCopies::onOpenCopy,
+                )
             }
         }
 

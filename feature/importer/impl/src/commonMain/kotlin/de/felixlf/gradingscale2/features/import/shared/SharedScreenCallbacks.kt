@@ -10,4 +10,5 @@ internal data class SharedScreenCallbacks(
     val onSelectCountry: (String) -> Unit = {},
     val onOpenOfficial: (OfficialScale) -> Unit = {},
     val onRetryOfficial: () -> Unit = {},
+    val onOpenMine: (itemId: String) -> Unit = {},
 )

@@ -23,25 +23,37 @@ import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.GradeDTO
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.models.remote.RemoteError
+import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.theme.AppTheme
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -49,12 +61,6 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import java.util.Locale
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The screen as the app gets it: from the Koin module, with the real models behind it. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -65,6 +71,9 @@ class ImporterScreenEntryTest {
     }
     private val host = TestScreenHost()
     private var isOpenBroken = false
+    private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
+    private val importedCopies = mutableListOf<String>()
+    private val openedCopies = mutableListOf<String>()
     private var place by mutableStateOf(ImportPlace(ImportPart.Rubrics, "DE"))
     private val deviceLocale = Locale.getDefault()
 
@@ -103,6 +112,15 @@ class ImporterScreenEntryTest {
         single { ImportRemoteGradeScaleIntoDbUseCase { "id".some() } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { TrackErrorUseCase { _, _, _ -> } }
+        single { GetAllGradeScalesUseCase { flowOf(persistentListOf()) } }
+        single { GetImportedItemsUseCase { importedItems } }
+        single {
+            ImportSharedItemUseCase { id, _ ->
+                val item = ImportedItem(SharedType.Rubrics, "copy", id.value, "DE", null, 0)
+                importedItems.value = persistentListOf(item)
+                item.right()
+            }
+        }
     }
 
     private fun screen(isSharingAvailable: Boolean, block: ComposeUiTest.() -> Unit) {
@@ -119,7 +137,15 @@ class ImporterScreenEntryTest {
                     LocalNavigationEventDispatcherOwner provides host,
                 ) {
                     KoinIsolatedContext(app) {
-                        AppTheme { koinInject<ImporterScreenEntry>()(Modifier, place) { place = it } }
+                        AppTheme {
+                            koinInject<ImporterScreenEntry>()(
+                                Modifier,
+                                place,
+                                { place = it },
+                                { part, itemId -> importedCopies += "$part $itemId" },
+                                { part, itemId -> openedCopies += "$part $itemId" },
+                            )
+                        }
                     }
                 }
             }
@@ -191,6 +217,26 @@ class ImporterScreenEntryTest {
             onNodeWithText("sehr gut", substring = true).assertExists()
             onNodeWithText(OPEN_FAILED).assertDoesNotExist()
         }
+    }
+
+    @Test
+    fun aRubricIsImported_andThenCanBeOpened() = screen(isSharingAvailable = true) {
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithText("Import a copy").performClick()
+        waitForIdle()
+        assertEquals(listOf("Rubrics copy"), importedCopies)
+
+        onNodeWithText("Oral exam").performClick()
+        waitForIdle()
+        onNodeWithText("You already have this").assertExists()
+        onNodeWithText("Imported on 1 January 1970. Your copy may be different now.").assertExists()
+        onNodeWithText("Import a copy").assertDoesNotExist()
+        onNodeWithText("Import again").assertExists()
+        onNodeWithText("Open mine").performClick()
+        waitForIdle()
+
+        assertEquals(listOf("Rubrics copy"), openedCopies)
     }
 
     private fun ComposeUiTest.back() {

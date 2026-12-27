@@ -34,10 +34,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SharedPreviewPane(
     state: SharedPreviewState.Open,
     layout: AdaptiveLayout,
-    onCommand: (SharedImportCommand) -> Unit,
+    callbacks: SharedScreenCallbacks,
     modifier: Modifier = Modifier,
     entryName: String? = null,
 ) {
+    val onCommand = callbacks.onCommand
     Column(modifier = modifier) {
         PreviewHeader(state, entryName, layout, onBack = { onCommand(SharedImportCommand.Close) })
         HorizontalDivider()
@@ -54,7 +55,13 @@ internal fun SharedPreviewPane(
             is SharedPreviewState.Shown -> if (state.showsDescriptors && state.preview is SharedPreview.Rubric) {
                 SharedDescriptorList(state.preview.descriptors)
             } else {
-                SharedPreviewBody(state.preview, onOpenDescriptors = { onCommand(SharedImportCommand.OpenDescriptors) })
+                SharedPreviewBody(
+                    preview = state.preview,
+                    copy = state.copy,
+                    onOpenDescriptors = { onCommand(SharedImportCommand.OpenDescriptors) },
+                    modifier = Modifier.weight(1f),
+                )
+                state.copy?.let { SharedImportBar(it, state.preview.country, callbacks) }
             }
         }
     }

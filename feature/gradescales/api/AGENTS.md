@@ -4,11 +4,11 @@
 The contract through which the app shell shows the grade scale list and editor screen without seeing its implementation.
 
 ## Public surface
-- `GradeScalesScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, shareWindow)`, the whole screen; `shareWindow` (the app passes the sharing feature's window for a scale id) is null where nothing can be shared. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/gradescales/api/GradeScalesFeatureApi.kt`.
+- `GradeScalesScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, shareWindow, scaleToShow, onScaleShown)`, the whole screen; `shareWindow` (the app passes the sharing feature's window for a scale id) is null where nothing can be shared. `scaleToShow` (an imported copy) asks the list to select that scale; it calls `onScaleShown` once it has. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/gradescales/api/GradeScalesFeatureApi.kt`.
 
 ## How it works
 - `:feature:gradescales:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.
-- The screen is a main tab: it has no route class or callbacks of its own, and the shell's scaffold passes the padding in `modifier`.
+- The screen is a main tab: it has no route class, and the shell's scaffold passes the padding in `modifier`.
 
 ## Depends on / used by
 - Depends on: no project modules. The `kmp-compose-feature-api` plugin adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.

@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SetTotalPoints
+import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.uimodel.asState
@@ -18,6 +19,8 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -32,6 +35,7 @@ internal class GradeListUIModel(
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
     private val showSnackbarUseCase: ShowSnackbarUseCase,
+    private val getImportedItemsUseCase: GetImportedItemsUseCase,
     private val deleteGradeScaleUseCase: DeleteGradeScaleUseCase? = null,
 ) : MoleculeUIModel<GradeScaleListUIState, GradeScaleListUIEvent> {
 
@@ -57,7 +61,10 @@ internal class GradeListUIModel(
             )
         }.toImmutableList()
 
+        val imported = remember { getImportedItemsUseCase() }.asState(persistentListOf())
+
         GradeScaleListUIState(
+            importedFrom = imported.firstOrNull { it.type == SharedType.GradeScales && it.itemId == selectedGradeScale?.id },
             selectedGradeScale = modifiedGradeScale,
             gradeScalesNamesWithId = gradeScalesNamesWithId,
             isLoading = allGradeScales == null,
