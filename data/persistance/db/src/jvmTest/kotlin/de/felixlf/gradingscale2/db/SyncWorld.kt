@@ -11,6 +11,8 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
@@ -57,6 +59,13 @@ internal class SyncWorld private constructor(
     val scaleDao: GradeScaleDao =
         GradeScaleDaoImpl(database.gradeScaleQueries, dispatcherProvider, JoinGradeScaleMapper { _, _, _ -> })
     val gradesDao: GradesDao = GradesDaoImpl(database.gradeScaleQueries, dispatcherProvider, GradeMapper { _, _, _ -> })
+    val sharedCopyDao: SharedCopyDao = SharedCopyDaoImpl(
+        database.gradeScaleQueries,
+        database.rubricQueries,
+        database.shareOriginQueries,
+        RubricSyncExecutor(database.rubricQueries, RubricDbMapper { _, _, _ -> }, RubricCriteriaSync(database.rubricQueries)),
+        dispatcherProvider,
+    )
     val store: SyncStore = syncStore(driver, database, dispatcherProvider)
     val network = FakeNetwork()
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)

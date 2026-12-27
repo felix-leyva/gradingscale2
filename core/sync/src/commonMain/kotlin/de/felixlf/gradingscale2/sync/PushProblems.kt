@@ -13,12 +13,26 @@ internal fun TransportError.toPushResult(): PushResult = when (this) {
     -> PushResult.TryLater
 }
 
+internal fun PullProblem.toPushResult(): PushResult = when (this) {
+    is PullProblem.Server -> error.toPushResult()
+    PullProblem.EpochChanged -> PushResult.FullResyncNeeded
+    PullProblem.BatchInFlight,
+    PullProblem.StateChanged,
+    PullProblem.NotStored,
+    -> PushResult.TryLater
+}
+
 /** The gates of `/config/sync` which the server rules apply to every written row (§9). */
 internal fun ServerSyncConfig.pauseOfWriting(): SyncPause? {
-    val oldestSchema = SyncCollectionType.entries.minOf { it.schema }
     return when {
         !pushEnabled -> SyncPause.WRITING_PAUSED
-        minWriteSchema?.let { oldestSchema < it } == true -> SyncPause.APP_TOO_OLD
+        isTooOldFor(minWriteSchema) -> SyncPause.APP_TOO_OLD
         else -> null
     }
 }
+
+/** Before a pull too: an app that cannot read the newer rows would store them with defaults and never fetch them again (§14). */
+internal fun ServerSyncConfig.pauseOfSync(): SyncPause? =
+    pauseOfWriting() ?: SyncPause.APP_TOO_OLD.takeIf { isTooOldFor(minReadSchema) }
+
+private fun isTooOldFor(minSchema: Int?): Boolean = minSchema != null && SyncCollectionType.entries.minOf { it.schema } < minSchema

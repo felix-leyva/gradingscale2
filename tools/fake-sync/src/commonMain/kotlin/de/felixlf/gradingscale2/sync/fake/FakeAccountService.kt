@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** An account for sync tests: only [idToken] works, and answers with [token]. */
 class FakeAccountService(var token: Either<AccountError, AccountIdToken>) : AccountService {
+    /** What a forced refresh brings; null: [token] again. */
+    var refreshedToken: Either<AccountError, AccountIdToken>? = null
+
     /** How often a fresh token was asked for. */
     var forcedRefreshes = 0
         private set
@@ -20,7 +23,10 @@ class FakeAccountService(var token: Either<AccountError, AccountIdToken>) : Acco
     override val session: StateFlow<AccountSession> = MutableStateFlow(AccountSession.SignedOut)
 
     override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {
-        if (forceRefresh) forcedRefreshes++
+        if (forceRefresh) {
+            forcedRefreshes++
+            token = refreshedToken ?: token
+        }
         return token
     }
 

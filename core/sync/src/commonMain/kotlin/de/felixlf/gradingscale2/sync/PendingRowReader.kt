@@ -17,13 +17,14 @@ internal class PendingRowReader private constructor(
     private val heldKeys: Set<String>,
     private val parents: LivingParents,
 ) {
-    suspend fun read(key: RowKey, inBatch: Set<RowKey>): PendingRow {
+    /** A row of [closedGroups] waits for the next run. */
+    suspend fun read(key: RowKey, inBatch: Set<RowKey>, closedGroups: Set<RowGroup>): PendingRow {
         val known = transaction.knownRows.find(key)
         val change = RowChange.between(transaction.localRows.read(key), known)
         if (change == RowChange.Nothing) return drop(key)
         val rowKey = SyncRowEncoder.encodeKey(key).getOrElse { return fail(key, it.name) }
-        if (rowKey in heldKeys) return PendingRow.Waits
-        val rev = (known?.rev ?: 0) + 1
+        if (rowKey in heldKeys || RowGroup(key.collection, change == RowChange.Delete) in closedGroups) return PendingRow.Waits
+        val rev = known.nextRev()
         return when (change) {
             is RowChange.Upsert -> upsert(change, rev, inBatch)
             RowChange.Delete -> PendingRow.Tombstone(tombstone(key, rowKey, rev, known))

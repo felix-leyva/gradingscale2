@@ -20,6 +20,10 @@ import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.sharing.CopyScale
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.ShareOrigin
+import de.felixlf.gradingscale2.entities.sharing.SharedCopy
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.sync.PushResult
@@ -33,7 +37,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
 /** Every change reaches the server exactly once, whatever breaks on the way (#110). */
@@ -53,6 +56,14 @@ class PushScenariosTest {
         val transport = StoppableTransport(transport).apply { beforeNext(request) { network.loseNextAnswer() } }
         return worker(transport).push()
     }
+
+    private fun SyncWorld.spendNumber(seq: Long) = server.write(
+        "users/$uid/meta/acks/$deviceId",
+        buildJsonObject {
+            put("seq", seq)
+            put("at", 1)
+        },
+    )
 
     private suspend fun SyncWorld.loseRequest(request: String): PushResult {
         val transport = StoppableTransport(transport).apply { beforeNext(request) { network.dropNextRequest() } }
@@ -367,7 +378,7 @@ class PushScenariosTest {
     }
 
     @Test
-    fun a_pause_keeps_the_open_batch_and_freezes_no_new_one() = mapOf(
+    fun a_pause_gives_the_open_batch_up_and_freezes_no_new_one() = mapOf(
         SyncPause.WRITING_PAUSED to ("pushEnabled" to JsonPrimitive(false)),
         SyncPause.APP_TOO_OLD to ("minWriteSchema" to JsonPrimitive(2)),
     ).forEach { (reason, setting) ->
@@ -380,9 +391,11 @@ class PushScenariosTest {
             server.write("config/sync/${setting.first}", JsonNull)
             assertEquals(PushResult.TryLater, loseRequest(PUSH))
             server.write("config/sync/${setting.first}", setting.second)
-            assertEquals(PushResult.Paused(reason), worker().push())
-            assertEquals(PushResult.Paused(reason), worker().resolve())
-            assertEquals(listOf("ana: UNKNOWN"), entries())
+            val transport = StoppableTransport(transport)
+            assertEquals(PushResult.Paused(reason), worker(transport).push())
+            assertEquals(listOf("ana: PENDING"), entries(), "a pull may run")
+            assertEquals(emptyList(), transport.sent)
+            assertEquals(PushResult.Done, worker().resolve())
 
             server.write("config/sync/${setting.first}", JsonNull)
             assertEquals(PushResult.Done, worker().push())
@@ -401,41 +414,84 @@ class PushScenariosTest {
         assertInSync()
     }
 
+    /** Rev and hash are in the entries, and only the base of the rows is lost. */
     @Test
-    fun a_damaged_stored_batch_is_not_confirmed_blindly() = syncTest {
+    fun a_damaged_stored_batch_is_confirmed_by_its_ack() = syncTest {
+        storeTeacherData()
+        assertEquals(PushResult.TryLater, loseAnswerOf(PUSH))
+        driver.sql("UPDATE sync_batch SET body = '{'")
+        val transport = StoppableTransport(transport)
+
+        assertEquals(PushResult.Done, worker(transport).resolve())
+
+        assertInSync()
+        assertEquals(1L, epoch())
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM sync_row WHERE hash IS NULL OR body IS NOT NULL OR rev <> 1"))
+        assertEquals(0, transport.sent.size + transport.burns.size)
+    }
+
+    @Test
+    fun a_damaged_stored_batch_does_not_replace_the_epoch() = syncTest {
+        syncFirst(Student("ben", "Ben"))
+        driver.sql("UPDATE sync_state SET epoch = 3")
+        server.write("users/$uid/meta/epoch", JsonPrimitive(3))
         saveStudent("ana", "Ana")
         assertEquals(PushResult.TryLater, loseAnswerOf(PUSH))
         driver.sql("UPDATE sync_batch SET body = '{'")
 
-        assertEquals(PushResult.TryLater, worker().resolve())
-        assertEquals(listOf("ana: UNKNOWN"), entries())
+        assertEquals(PushResult.Done, worker().resolve())
+        assertEquals(3L, epoch())
     }
 
-    /** PR 3 of #110 finds the reason and gives the batch up. */
     @Test
-    fun a_refused_batch_stays_and_no_row_is_blamed() = syncTest {
-        syncFirst(Student("ana", "Ana"))
-        saveStudent("ana", "Anna")
-        server.write("users/$uid/rows/students~ana/rev", JsonPrimitive(7))
+    fun a_damaged_stored_batch_whose_number_is_spent_goes_back() = syncTest {
+        saveStudent("ana", "Ana")
+        assertEquals(PushResult.TryLater, loseRequest(PUSH))
+        driver.sql("UPDATE sync_batch SET body = '{'")
+        spendNumber(1)
         val transport = StoppableTransport(transport)
 
-        repeat(2) { assertEquals(PushResult.TryLater, worker(transport).push()) }
+        assertEquals(PushResult.Done, worker(transport).resolve())
+        assertEquals(listOf("ana: PENDING"), entries())
+        assertEquals(0, transport.sent.size + transport.burns.size)
+    }
 
-        assertEquals(1, entries().size)
-        assertNotEquals("ana: FAILED", entries().single())
-        assertEquals(1, transport.sent.map { it.body }.distinct().size)
-        assertEquals(7L, serverRevs().getValue("students~ana"))
+    @Test
+    fun a_damaged_stored_batch_that_never_arrived_is_burnt_and_not_sent() = syncTest {
+        saveStudent("ana", "Ana")
+        assertEquals(PushResult.TryLater, loseRequest(PUSH))
+        driver.sql("UPDATE sync_batch SET body = '{'")
+        val transport = StoppableTransport(transport)
+
+        assertEquals(PushResult.Done, worker(transport).resolve())
+        assertEquals(listOf("ana: PENDING"), entries())
+        assertEquals(listOf(1L), transport.burns.map { it.seq })
+        assertEquals(emptyList(), transport.sent)
+
+        assertEquals(PushResult.Done, worker(transport).push())
+        assertInSync()
+        assertEquals(mapOf("students~ana" to 1L), serverRevs())
+    }
+
+    @Test
+    fun an_imported_copy_is_sent_like_own_items() = syncTest {
+        val scale = CaptureWorld.scale("copy", "g1" to 0.5, "g2" to 0.0)
+        val shareId = ShareId.random()
+        val origin = ShareOrigin(shareId, country = "ES", city = null, importedAt = 1)
+        sharedCopyDao.insert(SharedCopy(CopyScale.New(scale, shareId), rubric = null, origin)).assertWritten()
+
+        assertEquals(PushResult.Done, worker().push())
+
+        assertInSync()
+        assertEquals(setOf("gradeScales~copy", "grades~g1", "grades~g2"), serverRevs().keys)
+        assertEquals(JsonPrimitive(shareId.value), server.read("users/$uid/rows/gradeScales~copy/v/sourceShareId"))
     }
 
     @Test
     fun a_batch_whose_number_was_spent_goes_again_under_a_new_one() = syncTest {
         saveStudent("ana", "Ana")
         assertEquals(PushResult.TryLater, loseRequest(PUSH))
-        val spent = buildJsonObject {
-            put("seq", 1)
-            put("at", 1)
-        }
-        server.write("users/$uid/meta/acks/$deviceId", spent)
+        spendNumber(1)
 
         assertEquals(PushResult.Done, worker().resolve())
         assertEquals(listOf("ana: PENDING"), entries())

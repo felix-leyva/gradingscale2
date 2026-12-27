@@ -68,7 +68,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
-- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices.
+- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices. Both halves are the real ones, also behind each other: `PushAndPullTest` and `TwoDevicesTest` run them on two devices.
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify

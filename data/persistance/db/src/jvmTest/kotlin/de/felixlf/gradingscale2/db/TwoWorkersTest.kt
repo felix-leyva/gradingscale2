@@ -94,6 +94,22 @@ class TwoWorkersTest {
         assertEquals(mapOf("students~ana" to 1L), serverRevs())
     }
 
+    /** The epoch that the late one read is older than the one the other stored, which is no reason for a full download. */
+    @Test
+    fun two_workers_on_a_first_upload_share_the_new_epoch() = syncTest {
+        saveStudent("ana", "Ana")
+        val late = StoppableTransport(transport)
+        late.afterNext(CONFIG) {
+            assertEquals(PushResult.Done, worker().push())
+            saveStudent("ben", "Ben")
+        }
+
+        assertEquals(PushResult.Done, worker(late).push())
+
+        assertInSync()
+        assertEquals(mapOf("students~ana" to 1L, "students~ben" to 1L), serverRevs())
+    }
+
     /** The deletion looks like nothing to send, because `sync_row` does not know yet that the row is on its way. */
     @Test
     fun a_batch_frozen_while_the_other_drops_unchanged_rows_loses_no_change() = syncTest {
