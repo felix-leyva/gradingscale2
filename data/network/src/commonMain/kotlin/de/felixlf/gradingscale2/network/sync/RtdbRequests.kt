@@ -1,7 +1,9 @@
 package de.felixlf.gradingscale2.network.sync
 
 import arrow.core.Either
+import arrow.core.left
 import arrow.core.raise.either
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
@@ -40,6 +42,16 @@ internal suspend fun HttpClient.readJson(
     val (status, body) = answer
     if (!status.isSuccess()) raise(transportErrorOf(status))
     parse(body) ?: raise(TransportError.BadAnswer)
+}
+
+/** Sends a write whose answer says nothing but whether it was taken. */
+internal suspend fun written(request: suspend () -> HttpResponse): Either<TransportError, Unit> {
+    val status = attempt { request().status }
+    return when {
+        status == null -> TransportError.Unreachable.left()
+        status.isSuccess() -> Unit.right()
+        else -> transportErrorOf(status).left()
+    }
 }
 
 /** Of a status which is no success. */

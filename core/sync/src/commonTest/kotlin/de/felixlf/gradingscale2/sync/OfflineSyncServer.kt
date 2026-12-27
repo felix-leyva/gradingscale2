@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import arrow.core.left
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
@@ -30,6 +31,8 @@ object OfflineSyncServer : SyncServer {
         override suspend fun isAccountDeleting() = TransportError.Unreachable.left()
 
         override suspend fun pull(since: Long, until: Long, limit: Int) = TransportError.Unreachable.left()
+
+        override suspend fun writeOwnDevice(device: DeviceDescription) = TransportError.Unreachable.left()
 
         override fun doorbell(): Flow<DoorbellSignal> = MutableSharedFlow()
     }
