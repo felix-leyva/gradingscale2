@@ -151,4 +151,4 @@ private fun ClassDesktopHeaderNarrowDarkPreview() = ClassDesktopHeaderPreview(
 )
 
 /** One-line width of the header buttons at 100 % (Export, Copy, Archive, Add students). */
-private val ACTIONS_WIDTH = 580.dp
+private val ACTIONS_WIDTH = 624.dp
