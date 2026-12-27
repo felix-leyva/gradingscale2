@@ -153,6 +153,7 @@ class SharedImportContentTest {
     @Test
     fun aGoneItem_saysSo() = screen(state(preview = SharedPreviewState.Failed(entry.id, SharingError.NotFound))) {
         onNodeWithText("This item is no longer shared").assertExists()
+        onNodeWithText(entry.name).assertExists()
 
         onNodeWithText("Retry").performClick()
 

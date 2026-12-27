@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.shared_import_title
 import de.felixlf.gradingscale2.core.ui.resources.shared_preview_hint
+import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
+import de.felixlf.gradingscale2.entities.features.shared.SharedListState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
@@ -37,15 +39,17 @@ internal fun SharedImportContent(
     // Here, so that the list is where it was when the preview closes.
     val listState = rememberLazyListState()
     val preview = state.shared.preview
+    // The list already knows the name, so a preview that loads or fails still says what it is about.
+    val entryName = state.shared.entryName()
     Column(modifier = modifier.fillMaxSize()) {
         if (layout == AdaptiveLayout.Desktop) {
             ListTopBar(title = stringResource(Res.string.shared_import_title), layout = layout)
             Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 SharedListPane(state, layout, callbacks, listState, Modifier.weight(1f).widthIn(max = 520.dp))
-                PreviewCard(preview, layout, callbacks, Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 16.dp))
+                PreviewCard(preview, entryName, layout, callbacks, Modifier.weight(1.2f).fillMaxHeight().padding(vertical = 16.dp))
             }
         } else if (preview is SharedPreviewState.Open) {
-            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize())
+            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize(), entryName)
         } else {
             ListTopBar(title = stringResource(Res.string.shared_import_title), layout = layout)
             SharedListPane(state, layout, callbacks, listState, Modifier.fillMaxSize())
@@ -53,9 +57,15 @@ internal fun SharedImportContent(
     }
 }
 
+private fun SharedImportUIState.entryName(): String? {
+    val id = (preview as? SharedPreviewState.Open)?.id ?: return null
+    return (list as? SharedListState.Results)?.entries?.firstOrNull { it.id == id }?.name
+}
+
 @Composable
 private fun PreviewCard(
     preview: SharedPreviewState,
+    entryName: String?,
     layout: AdaptiveLayout,
     callbacks: SharedScreenCallbacks,
     modifier: Modifier,
@@ -67,7 +77,7 @@ private fun PreviewCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         if (preview is SharedPreviewState.Open) {
-            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize())
+            SharedPreviewPane(preview, layout, callbacks.onCommand, Modifier.fillMaxSize(), entryName)
         } else {
             Box(contentAlignment = Alignment.Center) {
                 Text(

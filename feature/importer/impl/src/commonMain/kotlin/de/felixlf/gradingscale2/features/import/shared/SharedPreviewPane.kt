@@ -36,9 +36,10 @@ internal fun SharedPreviewPane(
     layout: AdaptiveLayout,
     onCommand: (SharedImportCommand) -> Unit,
     modifier: Modifier = Modifier,
+    entryName: String? = null,
 ) {
     Column(modifier = modifier) {
-        PreviewHeader(state, layout, onBack = { onCommand(SharedImportCommand.Close) })
+        PreviewHeader(state, entryName, layout, onBack = { onCommand(SharedImportCommand.Close) })
         HorizontalDivider()
         when (state) {
             is SharedPreviewState.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -60,7 +61,12 @@ internal fun SharedPreviewPane(
 }
 
 @Composable
-private fun PreviewHeader(state: SharedPreviewState.Open, layout: AdaptiveLayout, onBack: () -> Unit) {
+private fun PreviewHeader(
+    state: SharedPreviewState.Open,
+    entryName: String?,
+    layout: AdaptiveLayout,
+    onBack: () -> Unit,
+) {
     val shown = state as? SharedPreviewState.Shown
     val showsDescriptors = shown?.showsDescriptors == true
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -68,7 +74,7 @@ private fun PreviewHeader(state: SharedPreviewState.Open, layout: AdaptiveLayout
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.shared_back))
         }
         TitleWithContext(
-            title = if (showsDescriptors) stringResource(Res.string.shared_descriptors) else shown?.preview?.name,
+            title = if (showsDescriptors) stringResource(Res.string.shared_descriptors) else shown?.preview?.name ?: entryName,
             context = shown?.preview?.let { if (showsDescriptors) it.name else it.context() },
             layout = layout,
             modifier = Modifier.weight(1f).padding(end = 12.dp),
