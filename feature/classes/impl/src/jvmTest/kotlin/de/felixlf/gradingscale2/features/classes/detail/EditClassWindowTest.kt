@@ -44,7 +44,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCa
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -158,7 +157,6 @@ class EditClassWindowTest {
                     single { CreateClassUseCase { _, _ -> None } }
                     single { DeleteClassUseCase { error("not used") } }
                     single { SetClassArchivedUseCase { _, _ -> None } }
-                    single { RestoreClassUseCase { None } }
                 },
             ),
         )

@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -30,6 +31,7 @@ import de.felixlf.gradingscale2.entities.features.classes.detail.SuggestionItem
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.detail.ClassActionsSheetContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopContent
+import de.felixlf.gradingscale2.features.classes.detail.ClassDesktopHeader
 import de.felixlf.gradingscale2.features.classes.detail.ClassPhoneContent
 import de.felixlf.gradingscale2.features.classes.detail.ClassRouteDesktopContent
 import de.felixlf.gradingscale2.features.classes.detail.EvaluationRow
@@ -84,18 +86,24 @@ class ClassesSemanticsTest {
     }
 
     @Test
-    fun actionRows_haveButtonRole_alsoWhenDisabled() = runComposeUiTest {
+    fun actionRows_haveButtonRole_andNoneDeletesAnUnusedClass() = runComposeUiTest {
         show {
             ClassActionsSheetContent(
-                uiState = ClassesPreviewData.classNineB,
+                uiState = ClassesPreviewData.unusedClass,
                 onExportGrades = {},
                 onCopyToNewClass = {},
                 onSetArchived = {},
-                onDelete = {},
             )
         }
         onNode(hasText("Archive class") and isButton).assertIsEnabled().assertHasClickAction()
-        onNode(hasText("Delete class") and isButton).assertIsNotEnabled()
+        onAllNodesWithText("Delete", substring = true, ignoreCase = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun desktopHeader_unusedClass_offersArchiveButNoDelete() = runComposeUiTest {
+        show { ClassDesktopHeader(uiState = ClassesPreviewData.unusedClass, onCommand = {}, onExportGrades = {}, onCopyToNewClass = {}) }
+        onNodeWithText("Archive").assertIsEnabled()
+        onAllNodesWithText("Delete", substring = true, ignoreCase = true).assertCountEquals(0)
     }
 
     /** On both layouts: what cannot be exported yet says why. */
@@ -109,7 +117,7 @@ class ClassesSemanticsTest {
             ClassesPreviewData.unusedClass to false,
         ).forEach { (state, isUsed) ->
             val sheet: @Composable () -> Unit = {
-                ClassActionsSheetContent(state, onExportGrades = { taps++ }, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
+                ClassActionsSheetContent(state, onExportGrades = { taps++ }, onCopyToNewClass = {}, onSetArchived = {})
             }
             val desktop: @Composable () -> Unit = {
                 ClassDesktopContent(state, onCommand = {}, onExportGrades = { taps++ }, onCopyToNewClass = {}, onOpenEvaluation = {})

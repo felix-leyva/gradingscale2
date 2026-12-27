@@ -25,7 +25,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -71,7 +70,6 @@ class ClassesTabTest {
                 single { DeleteClassUseCase { error("not used") } }
                 single { RenameClassUseCase { _, _ -> None } }
                 single { SetClassArchivedUseCase { _, _ -> None } }
-                single { RestoreClassUseCase { None } }
             },
         ),
     )

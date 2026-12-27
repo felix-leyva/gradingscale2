@@ -19,7 +19,7 @@ internal data class ClassUIState(
     val evaluations: ImmutableList<ClassEvaluationItem> = persistentListOf(),
     val quickAdd: QuickAddState = QuickAddState.Idle,
     val copySources: ImmutableList<CopySourceOption> = persistentListOf(),
-    /** Archive / Delete / Create running. */
+    /** Archive / Create running. */
     val isBusy: Boolean = false,
     /** Null = the Add students window is closed. */
     val addStudents: AddStudentsState? = null,
@@ -28,9 +28,6 @@ internal data class ClassUIState(
     val studentCount: Int = members.size
     val evaluationCount: Int = evaluations.size
     val isUsed: Boolean = evaluationCount > 0
-
-    /** Spec §5.2: Delete only while no evaluation uses the class; the disabled row names the count instead. */
-    val canDelete: Boolean = !isUsed && !isBusy
 
     /** "Copy to a new class" preselects the open class, even an archived one. */
     val copySelfSource: CopySourceOption? = copySources.firstOrNull { it.classId == classId }

@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.entities.features.classes.detail
 
-import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
@@ -21,7 +20,6 @@ import de.felixlf.gradingscale2.entities.features.classes.common.texts
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
-import de.felixlf.gradingscale2.entities.usecases.classes.DeleteClassError
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
@@ -67,9 +65,7 @@ class ClassUIModelTest {
     private val removals = mutableListOf<Pair<String, String>>()
     private val archiveCalls = mutableListOf<Pair<String, Boolean>>()
     private val archiveGates = mutableMapOf<String, CompletableDeferred<Unit>>()
-    private val deletions = mutableListOf<String>()
-    private var deleteGate: CompletableDeferred<Unit>? = null
-    private var deleteResult: Either<DeleteClassError, SchoolClass> = nineB.right()
+    private var archiveResult: Option<Unit> = Some(Unit)
     private val creations = mutableListOf<Pair<String, String?>>()
     private val snackbars = mutableListOf<RecordedSnackbar>()
     private val events = mutableListOf<ClassUIEvent>()
@@ -113,14 +109,8 @@ class ClassUIModelTest {
                 setClassArchived = { id, archived ->
                     archiveGates[id]?.await()
                     archiveCalls += id to archived
-                    Some(Unit)
+                    archiveResult
                 },
-                deleteClass = { id ->
-                    deleteGate?.await()
-                    deletions += id
-                    deleteResult
-                },
-                restoreClass = { Some(Unit) },
                 showTextSnackbar = showTextSnackbar,
                 texts = FakeClassesTexts,
             ),
@@ -549,12 +539,38 @@ class ClassUIModelTest {
     fun archive_closes_restore_doesNot() = runTest {
         val sut = createSut()
         send(sut, ClassCommand.SetArchived(true))
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b")), events)
 
         send(sut, ClassCommand.SetArchived(false))
         assertEquals(listOf("9b" to true, "9b" to false), archiveCalls)
         assertEquals(1, events.size)
         assertEquals(listOf("classArchived:9b", "classRestored:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun archive_twiceWhileWriting_oneCall() = runTest {
+        val gate = CompletableDeferred<Unit>().also { archiveGates["9b"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.SetArchived(true))
+        assertTrue(sut.uiState.value.isBusy)
+        send(sut, ClassCommand.SetArchived(true))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("9b" to true), archiveCalls)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b")), events)
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun archive_failed_snackbar_staysOpen_busyReset() = runTest {
+        archiveResult = None
+        val sut = createSut()
+        send(sut, ClassCommand.SetArchived(true))
+
+        assertEquals(listOf("saveFailed"), snackbars.texts)
+        assertTrue(events.isEmpty())
+        assertFalse(sut.uiState.value.isBusy)
     }
 
     @Test
@@ -565,62 +581,26 @@ class ClassUIModelTest {
     }
 
     @Test
-    fun delete_whileUsed_noCall() = runTest {
-        val sut = createSut()
-        send(sut, ClassCommand.Delete)
-        assertTrue(deletions.isEmpty())
-    }
-
-    @Test
-    fun delete_unused_closes_doubleDeleteOneCall() = runTest {
-        nineBDetails.value = details(evaluations = emptyList())
-        val gate = CompletableDeferred<Unit>().also { deleteGate = it }
-        val sut = createSut()
-        send(sut, ClassCommand.Delete)
-        assertTrue(sut.uiState.value.isBusy)
-        send(sut, ClassCommand.Delete)
-
-        gate.complete(Unit)
-        runCurrent()
-        assertEquals(listOf("9b"), deletions)
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Deleted)), events)
-        assertFalse(sut.uiState.value.isBusy)
-    }
-
-    @Test
-    fun delete_left_failureSnackbar_busyReset() = runTest {
-        nineBDetails.value = details(evaluations = emptyList())
-        deleteResult = Either.Left(DeleteClassError.UsedByEvaluations(2))
-        val sut = createSut()
-        send(sut, ClassCommand.Delete)
-
-        assertEquals(listOf("deleteClassFailed"), snackbars.texts)
-        assertTrue(events.isEmpty())
-        assertFalse(sut.uiState.value.isBusy)
-    }
-
-    @Test
-    fun delete_finishingAfterClassSwitch_noClosed_newClassBusyKept() = runTest {
-        nineBDetails.value = details(evaluations = emptyList())
+    fun archive_finishingAfterClassSwitch_noClosed_newClassBusyKept() = runTest {
         detailsFlows["club"] = MutableStateFlow(details(schoolClass = summaries().first { it.schoolClass.id == "club" }.schoolClass))
-        val nineBDeleteGate = CompletableDeferred<Unit>().also { deleteGate = it }
+        val nineBArchiveGate = CompletableDeferred<Unit>().also { archiveGates["9b"] = it }
         val clubArchiveGate = CompletableDeferred<Unit>().also { archiveGates["club"] = it }
         val sut = createSut()
-        send(sut, ClassCommand.Delete)
+        send(sut, ClassCommand.SetArchived(true))
         send(sut, ClassCommand.Load("club"))
         assertFalse(sut.uiState.value.isBusy)
         send(sut, ClassCommand.SetArchived(true))
         assertTrue(sut.uiState.value.isBusy)
 
-        nineBDeleteGate.complete(Unit)
+        nineBArchiveGate.complete(Unit)
         runCurrent()
-        assertEquals(listOf("9b"), deletions)
+        assertEquals(listOf("9b" to true), archiveCalls)
         assertTrue(events.isEmpty(), "9b's Closed must not close club: $events")
         assertTrue(sut.uiState.value.isBusy)
 
         clubArchiveGate.complete(Unit)
         runCurrent()
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("club", ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("club")), events)
         assertFalse(sut.uiState.value.isBusy)
     }
 
@@ -817,7 +797,7 @@ class ClassUIModelTest {
         secondGate.complete(Unit)
         runCurrent()
         assertFalse(sut.uiState.value.isBusy)
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b")), events)
     }
 
     /** The pane left the screen before the archive was done: the event waits and has to say which class it is about. */
@@ -828,7 +808,7 @@ class ClassUIModelTest {
         send(sut, ClassCommand.Load("club"))
         backgroundScope.launch { sut.eventFlow().collect { events += it } }
         runCurrent()
-        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b", ClassUIEvent.CloseReason.Archived)), events)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b")), events)
     }
 
     @Test

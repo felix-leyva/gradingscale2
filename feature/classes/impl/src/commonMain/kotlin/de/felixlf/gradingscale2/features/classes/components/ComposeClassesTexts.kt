@@ -5,8 +5,6 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_archived_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_create_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_created_copy
 import de.felixlf.gradingscale2.core.ui.resources.classes_created_empty
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_failed
-import de.felixlf.gradingscale2.core.ui.resources.classes_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
@@ -52,8 +50,6 @@ internal class ComposeClassesTexts : ClassesTexts {
 
     override fun classRestored(className: String): UiText = uiTextOf(Res.string.classes_restored_snackbar, nameOrMissing(className))
 
-    override fun classDeleted(className: String): UiText = uiTextOf(Res.string.classes_deleted_snackbar, nameOrMissing(className))
-
     override fun studentRemovedFrom(studentName: String, className: String): UiText =
         uiTextOf(Res.string.classes_student_removed_from, nameOrMissing(studentName), nameOrMissing(className))
 
@@ -69,8 +65,6 @@ internal class ComposeClassesTexts : ClassesTexts {
         uiTextOf(Res.string.classes_names_not_added, names.joinToString(), nameOrMissing(className))
 
     override val createFailed: UiText = uiTextOf(Res.string.classes_create_failed)
-
-    override val deleteClassFailed: UiText = uiTextOf(Res.string.classes_delete_failed)
 
     override val deleteStudentFailed: UiText = uiTextOf(Res.string.classes_student_delete_failed)
 

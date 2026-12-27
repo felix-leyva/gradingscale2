@@ -32,7 +32,6 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_add_students_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_archive
 import de.felixlf.gradingscale2.core.ui.resources.classes_class_name_label
 import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore
 import de.felixlf.gradingscale2.core.ui.resources.export_grades_none
 import de.felixlf.gradingscale2.core.ui.resources.export_grades_title
@@ -50,8 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Desktop class header (board 61): name field and meta, then the actions; the title above has the save status.
- * Delete class is shown only while no evaluation uses the class (spec §6). Two FlowRows, so the buttons wrap below the
- * field in a narrow pane.
+ * Two FlowRows, so the buttons wrap below the field in a narrow pane.
  */
 @Composable
 internal fun ClassDesktopHeader(
@@ -86,7 +84,7 @@ internal fun ClassDesktopHeader(
         FlowRow(
             modifier = Modifier
                 .weight(1f)
-                .widthIn(min = fontScaledSize(if (uiState.isUsed) USED_ACTIONS_WIDTH else UNUSED_ACTIONS_WIDTH))
+                .widthIn(min = fontScaledSize(ACTIONS_WIDTH))
                 .padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -103,14 +101,6 @@ internal fun ClassDesktopHeader(
                 onClick = { onCommand(ClassCommand.SetArchived(!uiState.isArchived)) },
                 enabled = !uiState.isBusy,
             )
-            if (!uiState.isUsed) {
-                HeaderOutlinedButton(
-                    text = stringResource(Res.string.classes_delete_class),
-                    onClick = { onCommand(ClassCommand.Delete) },
-                    enabled = uiState.canDelete,
-                    isDestructive = true,
-                )
-            }
             Button(
                 onClick = { onCommand(ClassCommand.AddStudents(AddStudentsCommand.Open)) },
                 modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = addStudentsDescription },
@@ -124,20 +114,13 @@ internal fun ClassDesktopHeader(
 }
 
 @Composable
-private fun HeaderOutlinedButton(
-    text: String,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    isDestructive: Boolean = false,
-    disabledReason: String? = null,
-) {
-    val color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+private fun HeaderOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true, disabledReason: String? = null) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.heightIn(min = 40.dp).semantics { if (!enabled && disabledReason != null) stateDescription = disabledReason },
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
-        border = BorderStroke(1.dp, if (isDestructive) color else MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Text(text = text)
     }
@@ -162,11 +145,10 @@ private fun ClassDesktopHeaderUsedPreview() = ClassDesktopHeaderPreview(darkThem
 
 @Preview(widthDp = 580)
 @Composable
-private fun ClassDesktopHeaderUnusedNarrowDarkPreview() = ClassDesktopHeaderPreview(
+private fun ClassDesktopHeaderNarrowDarkPreview() = ClassDesktopHeaderPreview(
     darkTheme = true,
     uiState = ClassesPreviewData.unusedClass,
 )
 
-/** One-line widths of the header buttons at 100 % (Export, Copy, Archive, Add students; + Delete class when unused). */
-private val USED_ACTIONS_WIDTH = 580.dp
-private val UNUSED_ACTIONS_WIDTH = 720.dp
+/** One-line width of the header buttons at 100 % (Export, Copy, Archive, Add students). */
+private val ACTIONS_WIDTH = 580.dp

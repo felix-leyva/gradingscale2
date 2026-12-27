@@ -356,15 +356,6 @@ internal class ChangeCaptureDaoTest {
     }
 
     @Test
-    fun restoreClass() = captureTest {
-        val club = SchoolClass("k0", "Club", studentIds = persistentListOf("cem", "dana"))
-        daos.classDao.deleteClass("k0").assertWritten()
-
-        assertMarks("classes~k0", "classMembers~k0~cem", "classMembers~k0~dana") { daos.classDao.restoreClass(club).assertWritten() }
-        assertMarks { assertEquals(None, daos.classDao.restoreClass(class1.copy(studentIds = persistentListOf("eve")))) }
-    }
-
-    @Test
     fun weighted_grades_are_not_synced() = captureTest {
         listOf("w1", "w2").forEach { id ->
             assertMarks { weightedDao.upsertWeightedGrade(WeightedGrade(percentage = 0.9, weight = 2.0, uuid = id)).assertWritten() }
@@ -398,7 +389,7 @@ internal class ChangeCaptureDaoTest {
             "DELETE FROM student WHERE" to { daos.studentDao.deleteStudent("ana") },
             "INSERT INTO evaluation_student" to { daos.classDao.addMembers("k1", listOf("eve"), emptyList()) },
             "INSERT INTO grade (" to { scaleDao.upsertGradeScale(scale("scale-a", "a1" to 0.8, "a4" to 0.0)) },
-            "INSERT INTO class_student" to { daos.classDao.restoreClass(SchoolClass("k9", "8a", studentIds = persistentListOf("eve"))) },
+            "INSERT INTO class_student" to { daos.classDao.upsertClass(SchoolClass("k9", "8a", studentIds = persistentListOf("eve"))) },
         )
         writes.forEach { (failOn, write) ->
             driver.failOn = failOn

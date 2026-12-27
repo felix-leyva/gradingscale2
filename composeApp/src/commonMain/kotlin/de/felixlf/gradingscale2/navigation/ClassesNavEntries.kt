@@ -17,7 +17,7 @@ import org.koin.compose.koinInject
 /*
  * The Classes entries (#46), out of MainNavHost to keep it near the ~140-line target. The callbacks only check that
  * their screen is still on top ([whileOnTop]): onOpenClass also answers the async ClassCreated event, which a resumed guard
- * could drop, so the screens guard their taps themselves. onBack answers Archive / Delete too, so a screen always closes
+ * could drop, so the screens guard their taps themselves. onBack answers Archive too, so a screen always closes
  * its own route. Each screen renders the app's single snackbar host in its own layout (above its footer, or bottom-start
  * on the desktop), so the entries show none.
  */

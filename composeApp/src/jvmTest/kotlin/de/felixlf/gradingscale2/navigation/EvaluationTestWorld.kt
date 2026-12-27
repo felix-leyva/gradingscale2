@@ -56,7 +56,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCa
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
@@ -335,7 +334,6 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { CreateClassUseCase { _, _ -> None } }
         single { DeleteClassUseCase { error("not used") } }
         single { SetClassArchivedUseCase { _, _ -> None } }
-        single { RestoreClassUseCase { None } }
 
         single { GetEvaluationUseCase { id -> storedEvaluations.map { stored -> stored.firstOrNull { it.id == id } } } }
         single { GetEvaluationResultsUseCase(::results) }

@@ -17,7 +17,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - A student's evaluation row shows "1 grade can't be read" in the error colour for `StudentGradingStatus.Unreadable`.
 - A failed removal from a class (`RemoveClassMemberError.Failed`) shows `saveFailed`; `NotMember` stays silent.
 - "Export grades" (sheet row, desktop button) is disabled with a reason while no evaluation uses the class.
-- Delete class only while no evaluation uses it. Delete student first asks with 0; grades turn it into a confirmation with their count.
+- Classes are archived, never deleted (#269): no screen offers it, only the Undo of "New class" takes one back. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.
 - Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes. On the phone, the open student sheet hides the screen's host: `AllStudentsScreen` then omits it and `StudentWindows` draws one over the student in the sheet (none over the delete confirmation, whose buttons it would cover).

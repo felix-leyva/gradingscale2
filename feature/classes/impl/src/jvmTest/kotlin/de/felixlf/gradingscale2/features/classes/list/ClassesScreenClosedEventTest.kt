@@ -95,7 +95,7 @@ class ClassesScreenClosedEventTest {
     /** 9a was archived just before the teacher left the pane; the event is delivered when the pane shows 9b. */
     @Test
     fun `a late closed event names the closed class, not the open one`() = runComposeUiTest {
-        classModel.events.trySend(ClassUIEvent.Closed("9a", ClassUIEvent.CloseReason.Archived))
+        classModel.events.trySend(ClassUIEvent.Closed("9a"))
         showScreen()
         assertEquals(listOf<ClassesCommand>(ClassesCommand.SelectNextActive(excludingClassId = "9a")), listCommands)
     }

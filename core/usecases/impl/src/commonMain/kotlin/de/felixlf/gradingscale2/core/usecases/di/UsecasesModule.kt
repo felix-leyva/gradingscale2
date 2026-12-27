@@ -123,8 +123,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
@@ -250,7 +248,6 @@ val usecasesModule = module {
     single<RenameClassUseCaseImpl>() bind RenameClassUseCase::class
     single<SetClassArchivedUseCaseImpl>() bind SetClassArchivedUseCase::class
     single<DeleteClassUseCaseImpl>() bind DeleteClassUseCase::class
-    single<RestoreClassUseCaseImpl>() bind RestoreClassUseCase::class
     single<AddClassMembersUseCaseImpl>() bind AddClassMembersUseCase::class
     single<UndoAddClassMembersUseCaseImpl>() bind UndoAddClassMembersUseCase::class
     single<RemoveClassMemberUseCaseImpl>() bind RemoveClassMemberUseCase::class
