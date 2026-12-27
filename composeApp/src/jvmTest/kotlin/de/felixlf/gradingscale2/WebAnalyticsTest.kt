@@ -11,13 +11,17 @@ import kotlin.test.assertTrue
  */
 class WebAnalyticsTest {
     private val webFolders = System.getProperty("gradingscale.wasmResources").split(File.pathSeparator).map(::File)
-    private val pages = (webFolders + File("src/accountWebResources"))
-        .flatMap { folder -> folder.listFiles().orEmpty().filter { it.extension == "html" } }
-    private val analyticsSources = listOf("firebase-analytics", "googletagmanager", "google-analytics")
+
+    // The template is checked too: a deployment copies it to its firebase-config.js.
+    private val pages = (webFolders + File("src/accountWebResources") + File("src/jsMain/resources"))
+        .flatMap { folder -> folder.listFiles().orEmpty().filter { it.extension == "html" || it.extension == "template" } }
+    private val analyticsSources =
+        listOf("firebase-analytics", "firebase.analytics(", "googletagmanager", "google-analytics")
 
     @Test
     fun `no web page loads Google Analytics`() {
         assertTrue(pages.any { it.name == "index.html" }, "not the folders of the web build: $webFolders")
+        assertTrue(pages.any { it.name == "firebase-config.js.template" })
 
         val loading = pages.filter { page -> page.readText().let { text -> analyticsSources.any { it in text } } }
 

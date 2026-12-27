@@ -50,6 +50,8 @@ If you want the online catalogue and sign-in, which come from Firebase (the page
 
 3. **Important**: Never commit `firebase-config.js` to version control!
 
+A `firebase-config.js` copied from an earlier template calls `firebase.analytics()`: delete that line, or the script stops there.
+
 ### 3. Transfer Files to Server
 
 Copy the entire `docker/` directory to your Ubuntu server:
