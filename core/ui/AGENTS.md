@@ -8,6 +8,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
 - `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
 - `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). Not placed in the app yet (#128, #130).
+- `uicomponents.sharing`: `SharingContactLine` with `SharingContact.EMAIL` (a placeholder until #141), for every place where public content is shared or reported (#131).
 - `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). Not placed in the app yet.
 - `uicomponents` (`EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`.

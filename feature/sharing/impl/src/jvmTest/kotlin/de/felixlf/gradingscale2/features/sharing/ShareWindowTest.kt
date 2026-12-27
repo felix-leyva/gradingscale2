@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +91,21 @@ class ShareWindowTest {
         ShareFixtures.rubric.copy(subject = "s".repeat(81)),
         "Use at most 80 characters.",
     )
+
+    @Test
+    fun aBlockedWord_isNamedWithWhereItIs() = assertRefused(
+        ShareFixtures.rubric.copy(criteria = ShareFixtures.rubric.criteria.map { it.copy(name = "Shit") }.toPersistentList()),
+        "“Shit” in the rubric can’t be shared. Change it there and try again.",
+    )
+
+    @Test
+    fun theFormSaysWhereToWrite() = runComposeUiTest {
+        val viewModel = viewModel()
+        setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+
+        onNodeWithText("Questions, or something to remove? Write to <CONTACT_EMAIL>").assertExists()
+    }
 
     private fun assertRefused(rubric: Rubric, message: String) = runComposeUiTest {
         val viewModel = viewModel(rubric)

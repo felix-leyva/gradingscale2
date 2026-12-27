@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.core.ui.resources.share_done_title
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.sharing.SharingContactLine
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -50,6 +51,7 @@ internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}) 
         Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(Res.string.share_done))
         }
+        SharingContactLine()
     }
 }
 
