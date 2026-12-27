@@ -51,12 +51,17 @@ for ever when several namespaces are created at once.
   or another type needs the rules **first**.
 - **A field of `v` has one rule for all collections.** Only the required fields and the parents depend on `c`. A field
   name must therefore keep its type everywhere.
+- **`sortKey` is any whole number, `sourceShareId` any text of at most 1,000.** The app's decoder takes no fraction.
+  The keys it writes are times in ms or old `rowid`s, but no sign or range is required. `sourceShareId` has no form:
+  nothing writes one yet (#129), and the golden rows carry other text than the 22 characters of `/shared`.
 - **Every `.validate` in the file starts with `newData.getPriority() === null`.** A priority is stored beside a value,
   in any size, and `$other` does not see it.
 - **An entry says the same as its item.** `index`, `pending` and `byOwner` are compared with the item in the
   merged data of the request. A field that may be missing is compared on the entry, not on the field, whose
   rule does not run when it is absent. Required fields of a row are checked on the node for the same reason.
 - **The rules follow `p1`-`p3`, not the ids in `v`.** An id in `v` that names a deleted row is accepted.
+- **`p1`-`p3` are bounded by their own rule**, to 768 characters of the key alphabet. On a living row the parent has to
+  exist; on a tombstone nothing else looks at them.
 - **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`
   and would keep the old time (`rate`, `reports`, `acks`, `devices`).
 - **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one

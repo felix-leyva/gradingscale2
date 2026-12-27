@@ -14,6 +14,8 @@ const write = async (client, rows) => push(client, 'A', await batch(client, 'A',
 /** Revives a tombstone and says nothing about its content. */
 const envelopeOnly = (key) => rowPaths(key, { rev: 3, updatedAt: NOW, deletedAt: null });
 
+const { sortKey, ...withoutSortKey } = contents.classes;
+
 const wrongType = (value) => (typeof value === 'string' ? 5 : `${value}`);
 
 const fieldFaults = (collection) =>
@@ -81,6 +83,7 @@ export const content = [
       ),
       ...[0, -1].map((value) => [`totalPoints ${value}`, 'gradeScales', v('totalPoints', value)]),
       ['position 1.5', 'rosterRows', v('position', 1.5)],
+      ['sortKey 1.5', 'students', v('sortKey', 1.5)],
     ],
     [
       ...[['grades', 'percentage'], ['criterionGrades', 'exactPercent']].flatMap(([collection, field]) =>
@@ -88,6 +91,8 @@ export const content = [
       ),
       ['totalPoints 0.5', 'gradeScales', v('totalPoints', 0.5)],
       ...[-1, 0].map((value) => [`position ${value}`, 'rosterRows', v('position', value)]),
+      // The app writes the time in milliseconds, or the old `rowid`; its decoder takes any whole number.
+      ...[-1, 0, 1782400000000].map((value) => [`sortKey ${value}`, 'students', v('sortKey', value)]),
     ],
   ),
   rowCase(
@@ -99,6 +104,21 @@ export const content = [
       ['a body in a student', 'students', v('body', 'x')],
     ],
     [...texts(TEXT), [`body of ${BODY}`, 'rubrics', v('body', 'x'.repeat(BODY))]],
+  ),
+  rowCase(
+    'content',
+    'a scale and a rubric name the share they come from, or none',
+    ['gradeScales', 'rubrics'].flatMap((collection) =>
+      [['a number', 5], ['a boolean', true], ['an object', { a: 1 }], [`a text of ${TEXT + 1}`, 'x'.repeat(TEXT + 1)]].map(
+        ([what, value]) => [`${what} as sourceShareId`, collection, v('sourceShareId', value)],
+      ),
+    ),
+    ['gradeScales', 'rubrics'].flatMap((collection) => [
+      ['no sourceShareId', collection, {}],
+      ['sourceShareId null', collection, v('sourceShareId', null)],
+      ['a share id', collection, v('sourceShareId', 'Az09-_Az09-_Az09-_Az09')],
+      [`a sourceShareId of ${TEXT}`, collection, v('sourceShareId', 'x'.repeat(TEXT))],
+    ]),
   ),
   rowCase(
     'content',
@@ -128,6 +148,7 @@ export const content = [
       refusal('a student with its content', await write(client, [tombstone(student, { extra: { v: contents.students } })])),
       refusal('deletedAt by path, so that the name stays', await write(client, [rowPaths(student, { rev: 2, updatedAt: NOW, deletedAt: NOW })])),
       refusal('a class with half of its content', await write(client, [tombstone(named, { extra: { v: { name: '9b' } } })])),
+      refusal('a class with its content but no sortKey', await write(client, [tombstone(named, { extra: { v: withoutSortKey } })])),
     ],
     control: async (client, { student, named, unnamed }) => [
       acceptance('a student without content', await write(client, [tombstone(student)])),
