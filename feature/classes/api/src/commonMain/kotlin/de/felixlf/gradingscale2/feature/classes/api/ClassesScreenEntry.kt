@@ -16,5 +16,7 @@ fun interface ClassesScreenEntry {
         onOpenClass: (classId: String) -> Unit,
         onOpenAllStudents: () -> Unit,
         onOpenEvaluation: (evaluationId: String) -> Unit,
+        /** "Export grades": a window of the export feature. It closes itself; its message then shows on this screen. */
+        exportWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
     )
 }

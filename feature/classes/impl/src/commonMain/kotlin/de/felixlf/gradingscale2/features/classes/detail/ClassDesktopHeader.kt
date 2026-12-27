@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -33,6 +34,8 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_class_name_label
 import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_none
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_name_missing
 import de.felixlf.gradingscale2.entities.features.classes.addstudents.AddStudentsCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
@@ -54,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ClassDesktopHeader(
     uiState: ClassUIState,
     onCommand: (ClassCommand) -> Unit,
+    onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +91,12 @@ internal fun ClassDesktopHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            HeaderOutlinedButton(
+                text = stringResource(Res.string.export_grades_title),
+                onClick = onExportGrades,
+                enabled = uiState.isUsed,
+                disabledReason = stringResource(Res.string.export_grades_none),
+            )
             HeaderOutlinedButton(text = stringResource(Res.string.classes_copy_to_new), onClick = onCopyToNewClass)
             HeaderOutlinedButton(
                 text = stringResource(if (uiState.isArchived) Res.string.classes_restore else Res.string.classes_archive),
@@ -114,12 +124,18 @@ internal fun ClassDesktopHeader(
 }
 
 @Composable
-private fun HeaderOutlinedButton(text: String, onClick: () -> Unit, enabled: Boolean = true, isDestructive: Boolean = false) {
+private fun HeaderOutlinedButton(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    isDestructive: Boolean = false,
+    disabledReason: String? = null,
+) {
     val color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.heightIn(min = 40.dp),
+        modifier = Modifier.heightIn(min = 40.dp).semantics { if (!enabled && disabledReason != null) stateDescription = disabledReason },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
         border = BorderStroke(1.dp, if (isDestructive) color else MaterialTheme.colorScheme.outline),
     ) {
@@ -130,7 +146,13 @@ private fun HeaderOutlinedButton(text: String, onClick: () -> Unit, enabled: Boo
 @Composable
 private fun ClassDesktopHeaderPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        ClassDesktopHeader(uiState = uiState, onCommand = {}, onCopyToNewClass = {}, modifier = Modifier.padding(24.dp))
+        ClassDesktopHeader(
+            uiState = uiState,
+            onCommand = {},
+            onExportGrades = {},
+            onCopyToNewClass = {},
+            modifier = Modifier.padding(24.dp),
+        )
     }
 }
 
@@ -145,6 +167,6 @@ private fun ClassDesktopHeaderUnusedNarrowDarkPreview() = ClassDesktopHeaderPrev
     uiState = ClassesPreviewData.unusedClass,
 )
 
-/** One-line widths of the header buttons at 100 % (Copy, Archive, Add students; + Delete class when unused). */
-private val USED_ACTIONS_WIDTH = 440.dp
-private val UNUSED_ACTIONS_WIDTH = 580.dp
+/** One-line widths of the header buttons at 100 % (Export, Copy, Archive, Add students; + Delete class when unused). */
+private val USED_ACTIONS_WIDTH = 580.dp
+private val UNUSED_ACTIONS_WIDTH = 720.dp

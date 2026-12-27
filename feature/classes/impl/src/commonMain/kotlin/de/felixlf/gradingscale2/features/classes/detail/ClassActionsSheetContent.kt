@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +43,9 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_delete_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_sub
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_sub
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_none
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_subtitle
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_title
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.components.disabledButton
@@ -51,12 +55,13 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Phone ⋮ sheet (board 57): Copy to a new class, Archive ↔ Restore, Delete. Delete stays visible but disabled while
+ * Phone ⋮ sheet (board 57): Export grades, Copy to a new class, Archive ↔ Restore, Delete. Delete stays visible but disabled while
  * evaluations use the class, with the reason as its subtitle (spec §5.2), so the teacher learns why.
  */
 @Composable
 internal fun ClassActionsSheetContent(
     uiState: ClassUIState,
+    onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
     onSetArchived: (archived: Boolean) -> Unit,
     onDelete: () -> Unit,
@@ -73,6 +78,14 @@ internal fun ClassActionsSheetContent(
             ),
             color = if (uiState.isNameMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
+        )
+        ActionRow(
+            icon = Icons.Outlined.Download,
+            title = stringResource(Res.string.export_grades_title),
+            subtitle = stringResource(if (uiState.isUsed) Res.string.export_grades_subtitle else Res.string.export_grades_none),
+            onClick = onExportGrades,
+            enabled = uiState.isUsed,
+            titleColor = if (uiState.isUsed) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ActionRow(
             icon = Icons.Outlined.ContentCopy,
@@ -144,7 +157,7 @@ private fun ActionRow(
 @Composable
 private fun ClassActionsSheetContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        ClassActionsSheetContent(uiState = uiState, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
+        ClassActionsSheetContent(uiState = uiState, onExportGrades = {}, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
     }
 }
 

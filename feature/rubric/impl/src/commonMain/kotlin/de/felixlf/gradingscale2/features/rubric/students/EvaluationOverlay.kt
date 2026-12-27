@@ -11,4 +11,7 @@ internal sealed interface EvaluationOverlay {
 
     /** The window of the classes feature. */
     data object EditClass : EvaluationOverlay
+
+    /** The window of the export feature. */
+    data object Export : EvaluationOverlay
 }

@@ -1,7 +1,7 @@
 # :feature:gradescales:impl — grade scale list, editor and table export
 
 ## Purpose
-Shows the grades of one scale with the points needed, and lets the user create, rename and delete scales, add and edit grades and copy a table for an exam.
+Shows the grades of one scale with the points needed, and lets the user create, rename and delete scales, add and edit grades and copy or save a table for an exam.
 
 ## Public surface
 - `gradeScalesFeatureModule` (Koin): the only public symbol; binds `GradeScalesScreenEntry`. Everything else is `internal`.
@@ -9,9 +9,9 @@ Shows the grades of one scale with the points needed, and lets the user create, 
 ## How it works
 Each part is a UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/` plus a ViewModel and composable in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/list/`:
 - List: `GradeListUIModel` (`GradeScaleListUIEvent` → `GradeScaleListUIState`). `GradeScaleListScreen` holds the open dialog itself as `GradeScaleListDialogCommand`. With no scale at all (`hasNoGradeScales`: loaded and empty, since deleted shipped scales stay deleted) it shows `NoGradeScalesContent`, whose button opens the same dialog.
-- Grade dialog: `UpsertGradeUIFactory`; input is 0..100, stored 0..1. Save updates, "Save as new" inserts; duplicate names and percentages are refused. An untouched percentage field keeps the stored fraction (`PercentageInput.kt`); each error has a sentence (`UpsertGradeErrorMessage.kt`). A failed save keeps the dialog open with its input and shows a sentence in the same place (`saveFailed`, not an `Error`, so the buttons stay enabled); changing a field clears it. It opens in `AdaptiveModal` (sheet on phones, so fields and buttons stay reachable above the keyboard); the other dialogs here are still plain `Dialog`s.
+- Grade dialog: `UpsertGradeUIFactory`; input is 0..100, stored 0..1. Save updates, "Save as new" inserts; duplicate names and percentages are refused. An untouched percentage field keeps the stored fraction (`PercentageInput.kt`); each error has a sentence (`UpsertGradeErrorMessage.kt`). A failed save keeps the dialog open with its input and shows a sentence in the same place (`saveFailed`, not an `Error`, so the buttons stay enabled); changing a field clears it. It opens in `AdaptiveModal` (sheet on phones, so fields and buttons stay reachable above the keyboard), as the export does; the other dialogs here are still plain `Dialog`s.
 - Scale dialog: `UpsertGradeScaleUIStateFactory`; names must be non-blank and unique. A new scale starts with one grade at 50 %. A failed save returns to the loaded dialog with the name and shows a sentence under the field (`saveFailed`, not an `Error`, so Save stays enabled); only a changed name or a new save clears it.
-- Export: `ExportExamTableUIModel` builds rows with `ExamTableDataBuilder`, formats HTML/TSV and writes through `TableClipboardExporter` (implemented per platform in `composeApp`).
+- Export: `ExportExamTableUIModel` builds rows with `ExamTableDataBuilder`, formats HTML/TSV and writes through `TableClipboardExporter`; `ExamTableSaver` saves the same table (`ExamTableSheet`) as a CSV file through `ExportFileSaver` (both ports implemented per platform in `composeApp`). `ExamTableTexts` writes the cells of the preview and the file; the HTML and TSV formatters write the same texts themselves. A failed save stays in the dialog until the next try, a cancelled one says nothing.
 - Dialog ViewModels come from `dialogScopedViewModel`, so their state dies with the dialog.
 - Total points typed in the header only changes this view (default 10); it is not saved. The selected scale id is persisted and read once at start.
 - A scale imported from a share says so under the header (`importedFromText`). `scaleToShow` of the entry is sent as `SelectGradeScaleById`, so it is persisted like a choice from the list.
@@ -32,4 +32,4 @@ Compose UI and render tests in `src/jvmTest`. Other tests in `src/commonTest/kot
 ## Gotchas and open work
 - All four UIModels are Molecule. There is no way to delete a single grade (a missing feature): `UpsertGradeUIEvent.Delete` is a `TODO()` that nothing sends.
 - `GradeListUIModel` has a defaulted nullable `deleteGradeScaleUseCase` (against the harness Koin rule); without it delete does nothing.
-- Export closes through a resettable flag `isCopiedDismiss` in the UIState (harness wants a UIEvent). `GradeScaleListItem` is unused. A Help menu is a TODO.
+- Export closes through a resettable flag `isDelivered` in the UIState (harness wants a UIEvent). `GradeScaleListItem` is unused. A Help menu is a TODO.

@@ -8,7 +8,6 @@ import de.felixlf.gradingscale2.entities.models.TableHeaders
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 
 /**
  * UI State for the Export Exam Table dialog.
@@ -21,7 +20,12 @@ internal data class ExportExamTableUIState(
     val options: TableExportOptions = TableExportOptions(),
     val headers: TableHeaders = TableHeaders(),
     val rows: ImmutableList<ExamTableRow> = persistentListOf(),
-    val isCopiedDismiss: Boolean = false,
+    /** Copied or saved, so the dialog closes. */
+    val isDelivered: Boolean = false,
+    /** While the system asks for a place. */
+    val isSaving: Boolean = false,
+    /** Until the next try. */
+    val saveFailure: ExportSaveResult.Stopped? = null,
 ) {
     val hasScale: Boolean = gradeScale != null
     val scaleName: String = gradeScale?.gradeScaleName ?: ""
@@ -37,5 +41,5 @@ internal data class ExportExamTableUIState(
     }
 
     val isEmpty: Boolean = rows.isEmpty()
-    val canExport: Boolean = !isEmpty && hasScale
+    val canExport: Boolean = !isEmpty && hasScale && !isSaving
 }

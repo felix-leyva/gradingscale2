@@ -8,10 +8,10 @@ import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableMarkdown
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableMarkdownFormatterImpl
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatter
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatterImpl
+import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
+import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatterImpl
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepository
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepositoryImpl
-import de.felixlf.gradingscale2.entities.repositories.DataExportRepository
-import de.felixlf.gradingscale2.entities.repositories.DataExportRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.DefaultRepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepository
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepositoryImpl
@@ -40,16 +40,12 @@ import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.ExportDataAsJsonUseCase
-import de.felixlf.gradingscale2.entities.usecases.ExportDataAsJsonUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.ExportGradesAsCsvUseCase
-import de.felixlf.gradingscale2.entities.usecases.ExportGradesAsCsvUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCaseImpl
-import de.felixlf.gradingscale2.entities.usecases.GetExportSummaryUseCase
-import de.felixlf.gradingscale2.entities.usecases.GetExportSummaryUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
@@ -194,7 +190,6 @@ val usecasesModule = module {
     single<CriterionGradeRepositoryImpl>() bind CriterionGradeRepository::class
     single<StudentRepositoryImpl>() bind StudentRepository::class
     single<SchoolClassRepositoryImpl>() bind SchoolClassRepository::class
-    single<DataExportRepositoryImpl>() bind DataExportRepository::class
     single<SharedCopyRepositoryImpl>() bind SharedCopyRepository::class
 
     // Use cases
@@ -282,7 +277,6 @@ val usecasesModule = module {
     single<GradeScaleTableHtmlFormatterImpl>() bind GradeScaleTableHtmlFormatter::class
     single<GradeScaleTableTsvFormatterImpl>() bind GradeScaleTableTsvFormatter::class
     single<GradeScaleTableMarkdownFormatterImpl>() bind GradeScaleTableMarkdownFormatter::class
-    single<ExportDataAsJsonUseCaseImpl>() bind ExportDataAsJsonUseCase::class
-    single<ExportGradesAsCsvUseCaseImpl>() bind ExportGradesAsCsvUseCase::class
-    single<GetExportSummaryUseCaseImpl>() bind GetExportSummaryUseCase::class
+    single<SheetTableFormatterImpl>() bind SheetTableFormatter::class
+    single<GetEvaluationGradesUseCaseImpl>() bind GetEvaluationGradesUseCase::class
 }

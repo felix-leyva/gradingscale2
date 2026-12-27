@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCas
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
+import de.felixlf.gradingscale2.feature.export.api.ClassExportWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -52,6 +53,7 @@ class ClassesTabTest {
                 single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
+                single { ClassExportWindowEntry { _, _ -> } }
                 single { GradeScalesScreenEntry { _, _, _, _ -> } }
                 single { GetClassesUseCase { flowOf(classes.map { ClassSummary(it, persistentListOf(), 0) }.toImmutableList()) } }
                 single {

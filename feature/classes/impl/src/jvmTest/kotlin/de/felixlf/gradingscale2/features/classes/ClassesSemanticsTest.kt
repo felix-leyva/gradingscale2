@@ -10,16 +10,19 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
@@ -36,6 +39,7 @@ import de.felixlf.gradingscale2.features.classes.list.AllStudentsCard
 import de.felixlf.gradingscale2.features.classes.list.ClassCard
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** What a screen reader hears on the class screens: roles, disabled states and descriptions. */
 @OptIn(ExperimentalTestApi::class)
@@ -84,6 +88,7 @@ class ClassesSemanticsTest {
         show {
             ClassActionsSheetContent(
                 uiState = ClassesPreviewData.classNineB,
+                onExportGrades = {},
                 onCopyToNewClass = {},
                 onSetArchived = {},
                 onDelete = {},
@@ -92,6 +97,39 @@ class ClassesSemanticsTest {
         onNode(hasText("Archive class") and isButton).assertIsEnabled().assertHasClickAction()
         onNode(hasText("Delete class") and isButton).assertIsNotEnabled()
     }
+
+    /** On both layouts: what cannot be exported yet says why. */
+    @Test
+    fun exportGrades_needsAnEvaluation_andSaysSo() {
+        var taps = 0
+        val archivedAndUsed = ClassesPreviewData.classNineB.copy(isArchived = true)
+        listOf(
+            ClassesPreviewData.classNineB to true,
+            archivedAndUsed to true,
+            ClassesPreviewData.unusedClass to false,
+        ).forEach { (state, isUsed) ->
+            val sheet: @Composable () -> Unit = {
+                ClassActionsSheetContent(state, onExportGrades = { taps++ }, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
+            }
+            val desktop: @Composable () -> Unit = {
+                ClassDesktopContent(state, onCommand = {}, onExportGrades = { taps++ }, onCopyToNewClass = {}, onOpenEvaluation = {})
+            }
+            runComposeUiTest {
+                show(sheet)
+                onNode(hasText("Export grades") and isButton).assertExportState(isUsed)
+                onNodeWithText("No evaluations yet").run { if (isUsed) assertDoesNotExist() else assertExists() }
+            }
+            runComposeUiTest {
+                show(desktop)
+                onNode(hasText("Export grades") and isButton).assertExportState(isUsed)
+                    .run { if (!isUsed) assert(hasStateDescription("No evaluations yet")) }
+            }
+        }
+        assertEquals(4, taps)
+    }
+
+    private fun SemanticsNodeInteraction.assertExportState(isEnabled: Boolean) =
+        if (isEnabled) assertIsEnabled().performClick() else assertIsNotEnabled()
 
     @Test
     fun footer_whileLoading_isDisabled() = runComposeUiTest {
@@ -119,6 +157,7 @@ class ClassesSemanticsTest {
                 uiState = ClassesPreviewData.classNineB,
                 onBack = {},
                 onCommand = {},
+                onExportGrades = {},
                 onCopyToNewClass = {},
                 onOpenEvaluation = {},
             )
@@ -154,7 +193,15 @@ class ClassesSemanticsTest {
 
     @Test
     fun pane_hasTheTitleButNoArrow() = runComposeUiTest {
-        show { ClassDesktopContent(uiState = ClassesPreviewData.classNineB, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {}) }
+        show {
+            ClassDesktopContent(
+                uiState = ClassesPreviewData.classNineB,
+                onCommand = {},
+                onExportGrades = {},
+                onCopyToNewClass = {},
+                onOpenEvaluation = {},
+            )
+        }
 
         onAllNodes(hasText("9b") and isHeading()).assertCountEquals(1)
         onAllNodesWithContentDescription("Back", substring = true).assertCountEquals(0)

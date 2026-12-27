@@ -8,7 +8,6 @@ import de.felixlf.gradingscale2.damaged.DamagedDataReporter
 import de.felixlf.gradingscale2.damaged.LoggingDamagedDataReporter
 import de.felixlf.gradingscale2.db.DriverFactory
 import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
-import de.felixlf.gradingscale2.entities.daos.DataExportDao
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeMapper
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
@@ -23,7 +22,6 @@ import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
 import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
-import de.felixlf.gradingscale2.entities.daos.export.DataExportDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
@@ -142,8 +140,6 @@ private fun provideSyncFeedQueries(database: Database): SyncFeedQueries = databa
 
 private fun provideShareOriginQueries(database: Database): ShareOriginQueries = database.shareOriginQueries
 
-private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
-
 private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
 
 /** The SQL DAOs, the only DAO implementations, the sync store and its feed: every platform module includes them and binds a [DriverFactory]. */
@@ -205,9 +201,6 @@ internal val sqlDaoModule = module {
 
     single { create(::provideShareOriginQueries) }
     single<SharedCopyDaoImpl>() bind SharedCopyDao::class
-
-    single { create(::provideExportQueries) }
-    single<DataExportDaoImpl>() bind DataExportDao::class
 
     single { create(::provideLocalDataQueries) }
     single<LocalDataSql>()

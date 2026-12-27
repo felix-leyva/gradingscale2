@@ -95,7 +95,6 @@
     <string name="gradescale_export_success_table_copied">Table copied to clipboard! Ready to paste into Word or Docs.</string>
     <string name="gradescale_export_success_text_copied">Text copied to clipboard.</string>
     <string name="gradescale_export_error_copying">Failed to copy to clipboard.</string>
-    <string name="gradescale_export_preview_title">Preview</string>
 
     <!-- Rubric Colour Roles & Preview -->
     <string name="rubric_color_hue_blue">Blue</string>
@@ -590,7 +589,6 @@
     <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
     <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
     <string name="rubric_grading_desktop_export">Export</string>
-    <string name="rubric_grading_desktop_export_unavailable">Export isn't available yet</string>
     <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
     <string name="rubric_grading_desktop_corner_levels_rows">LEVEL / CRITERION</string>
     <string name="rubric_grading_desktop_many_levels">%1$d levels · scroll sideways to see them all. The criterion column stays in place.</string>
@@ -1070,74 +1068,41 @@
         <item>December</item>
     </string-array>
     <string name="old_app_import_failed">Your data from the previous version could not be loaded. It is still on this device, and the app tries again at the next start.</string>
-    <string name="data_export_title">Export my data</string>
-    <string name="data_export_intro">Save your grade scales, rubrics, classes, evaluations and grades as files. It works without an account and without internet.</string>
-    <string name="data_export_everything">Everything · .json</string>
-    <string name="data_export_everything_counts">%1$s, %2$s, %3$s, %4$s and your grade scales</string>
-    <string name="data_export_everything_uncounted">Rubrics, classes, students, evaluations and your grade scales</string>
-    <plurals name="data_export_rubrics">
-        <item quantity="one">%1$d rubric</item>
-        <item quantity="other">%1$d rubrics</item>
-    </plurals>
-    <plurals name="data_export_classes">
-        <item quantity="one">%1$d class</item>
-        <item quantity="other">%1$d classes</item>
-    </plurals>
-    <plurals name="data_export_students">
-        <item quantity="one">%1$d student</item>
-        <item quantity="other">%1$d students</item>
-    </plurals>
-    <plurals name="data_export_evaluations">
-        <item quantity="one">%1$d evaluation</item>
-        <item quantity="other">%1$d evaluations</item>
-    </plurals>
-    <string name="data_export_grades">Grades for Excel or LibreOffice · .csv</string>
-    <string name="data_export_grades_hint">Only the grades, as a table</string>
-    <string name="data_export_warning_title">Contains student names and grades</string>
-    <string name="data_export_warning">The files are not protected with a password. Keep them somewhere safe and delete copies you do not need.</string>
-    <string name="data_export_one_way">This app cannot read these files back yet.</string>
-    <string name="data_export_submit">Export</string>
-    <string name="data_export_busy">Exporting</string>
-    <string name="data_export_cancel">Cancel</string>
-    <string name="data_export_done">Done</string>
-    <string name="data_export_retry">Try again</string>
-    <string name="data_export_show_in_folder">Show in folder</string>
-    <string name="data_export_kind_everything">Everything</string>
-    <string name="data_export_kind_grades">Grades</string>
-    <string name="data_export_saved_title">Your files are saved</string>
-    <string name="data_export_saved">They contain student names. You chose where they are; we keep no copy.</string>
-    <string name="data_export_downloading_title">Your files are downloading</string>
-    <string name="data_export_downloading">They contain student names. Look in your downloads folder. If one is missing, allow downloads for this site and export again.</string>
-    <string name="data_export_shared_title">Your files were handed over</string>
-    <string name="data_export_shared">They contain student names. Keep them somewhere safe.</string>
-    <string name="data_export_not_saved">“%1$s” was not saved.</string>
-    <string name="data_export_failed_title">The export did not finish</string>
-    <string name="data_export_no_space_title">Not enough free space</string>
-    <string name="data_export_no_space">Free some space or choose another place. Your data in the app has not changed.</string>
-    <string name="data_export_no_permission_title">No permission to save there</string>
-    <string name="data_export_no_permission">Choose another place. Your data in the app has not changed.</string>
-    <string name="data_export_not_read_title">Your data could not be read</string>
-    <string name="data_export_other_title">The files could not be saved</string>
-    <string name="data_export_unchanged">Your data in the app has not changed.</string>
-    <string name="data_export_saved_before">Saved before the error: %1$s</string>
-    <string name="data_export_handed_over_before">Handed over before the error: %1$s</string>
-    <string name="data_export_download_started_before">Download started before the error: %1$s</string>
-    <string name="data_export_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
-    <string name="data_export_csv_class">Class</string>
-    <string name="data_export_csv_evaluation">Evaluation</string>
-    <string name="data_export_csv_rubric">Rubric</string>
-    <string name="data_export_csv_subject">Subject</string>
-    <string name="data_export_csv_student">Student</string>
-    <string name="data_export_csv_left_class">Left the class</string>
-    <string name="data_export_csv_status">Status</string>
-    <string name="data_export_csv_graded_criteria">Graded criteria</string>
-    <string name="data_export_csv_total_criteria">All criteria</string>
-    <string name="data_export_csv_percent">Percent</string>
-    <string name="data_export_csv_grade">Grade</string>
-    <string name="data_export_csv_yes">Yes</string>
-    <string name="data_export_csv_not_started">Not started</string>
-    <string name="data_export_csv_in_progress">In progress</string>
-    <string name="data_export_csv_complete">Complete</string>
-    <string name="data_export_csv_unreadable">Not readable</string>
-    <string name="data_export_csv_not_calculated">Not calculated</string>
+    <!-- Grade tables as a file or for the clipboard (#134) -->
+    <string name="export_save_dialog_title">Save file</string>
+    <string name="export_results_title">Export results</string>
+    <string name="export_grades_title">Export grades</string>
+    <string name="export_grades_subtitle">Choose evaluations, get one table</string>
+    <string name="export_grades_none">No evaluations yet</string>
+    <string name="export_evaluation_scope">%1$s · %2$s · this evaluation only</string>
+    <string name="export_criteria">Criteria</string>
+    <string name="export_column_student">Student</string>
+    <string name="export_column_percent">%</string>
+    <string name="export_column_grade">Grade</string>
+    <string name="export_unfinished_note">Unfinished students stay empty.</string>
+    <string name="export_criteria_note">One column per criterion. Unfinished students stay empty.</string>
+    <string name="export_class_choose">%1$s · choose evaluations</string>
+    <string name="export_class_selected">%1$d of %2$d selected</string>
+    <string name="export_class_select_all">Select all</string>
+    <string name="export_class_deselect_all">Deselect all</string>
+    <string name="export_class_continue">Continue</string>
+    <string name="export_class_back">Back</string>
+    <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
+    <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
+    <!-- Part of a file name: "9b grades.csv" -->
+    <string name="export_file_grades">grades</string>
+    <string name="export_file_points">%1$s points</string>
+    <string name="export_save_csv">Save file for Excel (CSV)</string>
+    <string name="export_copy">Copy for Word / Docs</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_saved">File saved</string>
+    <string name="export_download_started">Download started</string>
+    <string name="export_copied">Table copied</string>
+    <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
+    <string name="export_error_no_permission">No permission to save there. Choose another place.</string>
+    <string name="export_error_not_saved">The file could not be saved.</string>
+    <string name="export_error_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
+    <string name="export_error_not_copied">The table could not be copied.</string>
+    <string name="export_error_not_read">Your data could not be read.</string>
+    <string name="export_error_retry">Try again</string>
 </resources>

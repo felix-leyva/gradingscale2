@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.EvaluationExportWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
@@ -19,8 +20,8 @@ import org.koin.compose.koinInject
  * that their screen is still on top ([whileOnTop]): onOpenEvaluation also answers the async Created event, which a resumed
  * guard could drop, so the screens guard their taps themselves. All three screens render the app's single snackbar host in
  * their own Scaffold (above the FAB, the phone footer and the grading result bar), so their entries show none. onBack also
- * answers "deleted", so a screen always closes its own route. The windows of the classes feature come in here, so that the
- * two features do not depend on each other.
+ * answers "deleted", so a screen always closes its own route. The windows of the classes and the export feature come in here, so that
+ * the features do not depend on each other.
  */
 
 @Composable
@@ -46,6 +47,7 @@ internal fun EvaluationListNavEntry(appNavController: AppNavController) {
 internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNavController) {
     val entry = koinInject<EvaluationScreenEntry>()
     val editClassWindow = koinInject<EditClassWindowEntry>()
+    val exportWindow = koinInject<EvaluationExportWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
         entry(
             route.evaluationId,
@@ -53,6 +55,7 @@ internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNav
             { appNavController.close(route) },
             { evaluationId, studentId -> appNavController.whileOnTop(route) { openGrading(evaluationId, studentId) } },
             { classId, onDismiss -> editClassWindow(classId, onDismiss) },
+            { evaluationId, onDismiss -> exportWindow(evaluationId, onDismiss) },
         )
     }
 }
@@ -60,7 +63,14 @@ internal fun EvaluationNavEntry(route: EvaluationRoute, appNavController: AppNav
 @Composable
 internal fun GradeStudentNavEntry(route: GradeStudentRoute, appNavController: AppNavController) {
     val entry = koinInject<GradeStudentScreenEntry>()
+    val exportWindow = koinInject<EvaluationExportWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
-        entry(route.evaluationId, route.studentId, Modifier.padding(it)) { appNavController.close(route) }
+        entry(
+            route.evaluationId,
+            route.studentId,
+            Modifier.padding(it),
+            { appNavController.close(route) },
+            { evaluationId, onDismiss -> exportWindow(evaluationId, onDismiss) },
+        )
     }
 }

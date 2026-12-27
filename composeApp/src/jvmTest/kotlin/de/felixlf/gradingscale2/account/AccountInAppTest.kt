@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.account
 
-import androidx.compose.material3.Text
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,7 +14,6 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
-import de.felixlf.gradingscale2.feature.export.api.ExportWindowEntry
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
@@ -44,10 +42,7 @@ class AccountInAppTest {
     private val service = SignedInService()
     private val app = NavTestApp(
         EvaluationTestWorld("Ana").modules + accountFeatureModule + AccountProbes().switchedOn +
-            module {
-                single<AccountService> { service }
-                single { ExportWindowEntry { Text("Export window") } }
-            },
+            module { single<AccountService> { service } },
     )
 
     @Test
@@ -76,19 +71,5 @@ class AccountInAppTest {
 
         onNodeWithText("Forgot password?").assertExists()
         onNodeWithText("ana@example.com").assertExists()
-    }
-
-    @Test
-    fun exportMyData_replacesTheAccountWindow() = app.run {
-        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
-        onNodeWithContentDescription("Account").performClick()
-        waitForIdle()
-
-        onNodeWithText("Export my data").performClick()
-        waitForIdle()
-
-        onNodeWithText("Export window").assertExists()
-        onNode(isDialog()).assertDoesNotExist()
-        onNodeWithText("Signed in as ana@example.com").assertDoesNotExist()
     }
 }

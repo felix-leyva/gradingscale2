@@ -1,162 +1,91 @@
 package de.felixlf.gradingscale2.export
 
-import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.unit.dp
-import arrow.core.right
-import de.felixlf.gradingscale2.account.AccountProbes
 import de.felixlf.gradingscale2.account.accountTripwires
-import de.felixlf.gradingscale2.entities.features.export.ExportFile
-import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
-import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
-import de.felixlf.gradingscale2.entities.features.export.ExportSummary
-import de.felixlf.gradingscale2.entities.features.export.GradesCsvExport
-import de.felixlf.gradingscale2.entities.features.export.SavedExportFile
-import de.felixlf.gradingscale2.entities.features.export.SavedPlace
-import de.felixlf.gradingscale2.entities.usecases.ExportDataAsJsonUseCase
-import de.felixlf.gradingscale2.entities.usecases.ExportGradesAsCsvUseCase
-import de.felixlf.gradingscale2.entities.usecases.GetExportSummaryUseCase
-import de.felixlf.gradingscale2.feature.export.di.exportFeatureModule
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.CLASS_ID
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUATION_ID
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUATION_NAME
 import de.felixlf.gradingscale2.navigation.NavTestApp
+import de.felixlf.gradingscale2.navigation.PathSteps
 import de.felixlf.gradingscale2.navigation.RubricPart
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import org.koin.core.module.Module
-import org.koin.dsl.module
+import de.felixlf.gradingscale2.navigation.walk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** "Export my data" in the whole app; only the database and the dialogs of the system are missing. */
+/** From each button to the saved file, in the whole app of a release: without accounts. */
 @OptIn(ExperimentalTestApi::class)
 class ExportInAppTest {
-    private val savedNames = mutableListOf<String>()
+    private val world = EvaluationTestWorld("Ana", "Ben")
+    private val app = NavTestApp(world.modules + accountTripwires)
 
-    private inner class FakeSaver : ExportFileSaver {
-        override suspend fun save(files: ImmutableList<ExportFile>): ExportSaveResult {
-            savedNames += files.map { it.name }
-            return ExportSaveResult(
-                saved = files.map { SavedExportFile(it.name, it.mimeType) }.toImmutableList(),
-                place = SavedPlace.Chosen,
-                stop = null,
-            )
-        }
+    private fun PathSteps.assertSavedOnceAndClosed(fileName: String) {
+        assertEquals(listOf(fileName), world.savedFiles.map { it.name })
+        assertEquals(1, world.shownMessages.size)
+        test.onNode(isDialog()).assertDoesNotExist()
+        test.onNodeWithText(SAVE).assertDoesNotExist()
     }
 
-    private val storedData = module {
-        single<ExportFileSaver> { FakeSaver() }
-        single { GetExportSummaryUseCase { ExportSummary(1, 1, 1, 1).right() } }
-        single { ExportDataAsJsonUseCase { ExportFile("all.json", "application/json", "{}").right() } }
-        single {
-            ExportGradesAsCsvUseCase { _, _ -> GradesCsvExport(ExportFile("grades.csv", "text/csv", ""), 0, 0, 0).right() }
-        }
-    }
+    private fun evaluationIsSaved(widthDp: Int, heightDp: Int) = app.walk(widthDp, heightDp) {
+        go { selectTab(Destinations.RubricsAndClasses) }
+        go { open(EvaluationRoute(EVALUATION_ID)) }
 
-    private fun app(vararg modules: Module) = NavTestApp(EvaluationTestWorld("Ana").modules + exportFeatureModule + storedData + modules)
+        tapNamed("Export results")
+        tapText(SAVE)
 
-    /** A release: anything of accounts which is asked for fails the test. */
-    private fun release() = app(accountTripwires)
-
-    private val isExportButton = hasContentDescription(TITLE) and hasClickAction()
-
-    private fun ComposeUiTest.countOfButtons() = onAllNodes(isExportButton).fetchSemanticsNodes().size
-
-    private fun ComposeUiTest.onEveryPlace(app: NavTestApp, check: (Destinations, RubricPart?) -> Unit) {
-        Destinations.entries.forEach { tab ->
-            with(app) { navigate { selectTab(tab) } }
-            val parts = if (tab == Destinations.RubricsAndClasses) RubricPart.entries else listOf(null)
-            parts.forEach { part ->
-                part?.let { with(app) { navigate { selectPart(it) } } }
-                check(tab, part)
-            }
-        }
-    }
-
-    private fun ComposeUiTest.openExport() {
-        onNode(isExportButton).performClick()
-        waitForIdle()
+        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.csv")
     }
 
     @Test
-    fun onAPhone_theButtonIsInTheTitleOfTheLists() = release().let { app ->
-        app.run(widthDp = 400, heightDp = 900) {
-            onEveryPlace(app) { tab, part ->
-                assertEquals(if (part == null) 0 else 1, countOfButtons(), "$tab $part")
-                if (part != null) onNode(isExportButton).assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
-            }
-        }
+    fun anEvaluation_isSavedFromItsPage_onAPhone() = evaluationIsSaved(widthDp = 400, heightDp = 900)
+
+    @Test
+    fun anEvaluation_isSavedFromItsPage_onADesktop() = evaluationIsSaved(widthDp = 1200, heightDp = 900)
+
+    @Test
+    fun theWholeEvaluation_isSavedWhileAStudentIsGraded() = app.walk(widthDp = 1200) {
+        go { selectTab(Destinations.RubricsAndClasses) }
+        go { openGrading(EVALUATION_ID, "Ana") }
+
+        tapText("Export")
+        test.onNodeWithText("$EVALUATION_NAME · 9b · this evaluation only").assertExists()
+        tapText(SAVE)
+
+        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.csv")
+        assertEquals(true, "Ben" in world.savedFiles.single().content)
     }
 
     @Test
-    fun withARail_theButtonIsOnlyThere_onEveryScreen() = listOf(1280 to 800, 640 to 360).forEach { (width, height) ->
-        val app = release()
-        app.run(widthDp = width, heightDp = height) {
-            onEveryPlace(app) { tab, part ->
-                assertEquals(1, countOfButtons(), "$tab $part, $width x $height")
-                onNode(isExportButton).assertHeightIsAtLeast(48.dp)
-            }
-        }
+    fun aClass_isSavedFromItsSheet() = app.walk {
+        go { selectTab(Destinations.RubricsAndClasses) }
+        go { open(ClassRoute(CLASS_ID)) }
+
+        tapNamed("More actions for 9b")
+        tapText("Export grades")
+        tapText("Continue")
+        tapText(SAVE)
+
+        assertSavedOnceAndClosed("9b grades.csv")
     }
 
     @Test
-    fun theButton_opensTheWindow_whichSavesWithoutAnyAccount() = release().let { app ->
-        app.run(widthDp = 1280, heightDp = 800) {
-            openExport()
-            onNodeWithText("Contains student names and grades").assertExists()
+    fun aClass_isSavedFromItsHeader_nextToTheListOfClasses() = app.walk(widthDp = 1400) {
+        go { selectTab(Destinations.RubricsAndClasses) }
+        go { selectPart(RubricPart.Classes) }
 
-            onNodeWithText("Export").performClick()
-            waitForIdle()
+        tapText("Export grades")
+        tapText("Continue")
+        tapText(SAVE)
 
-            assertEquals(listOf("all.json", "grades.csv"), savedNames)
-            onNodeWithText("Your files are saved").assertExists()
-            onNodeWithText("Done").performClick()
-            waitForIdle()
-            onNode(isDialog()).assertDoesNotExist()
-        }
-    }
-
-    @Test
-    fun theWindow_survivesAResizeAndATabChange_andIsAFreshFormAfterTheProcessEnded() = release().let { app ->
-        app.run(widthDp = 1280, heightDp = 800) {
-            with(app) {
-                openExport()
-                onNodeWithText("Export").performClick()
-                waitForIdle()
-
-                resizeWindow(400, 900)
-                navigate { selectTab(Destinations.RubricsAndClasses) }
-                onNodeWithText("Your files are saved").assertExists()
-
-                endProcessAndReopen()
-                onNodeWithText("Contains student names and grades").assertExists()
-                assertEquals(2, savedNames.size)
-            }
-        }
-    }
-
-    @Test
-    fun withAccounts_theAppHasNoButtonOfItsOwn() = AccountProbes().let { account ->
-        listOf(400 to 900, 1280 to 800).forEach { (width, height) ->
-            val app = app(account.entries, account.switchedOn)
-            app.run(widthDp = width, heightDp = height) {
-                onEveryPlace(app) { tab, part ->
-                    val found = onAllNodes(hasText(TITLE) or hasContentDescription(TITLE)).fetchSemanticsNodes().size
-                    assertEquals(0, found, "$tab $part, $width x $height")
-                }
-            }
-        }
+        assertSavedOnceAndClosed("9b grades.csv")
     }
 
     private companion object {
-        const val TITLE = "Export my data"
+        const val SAVE = "Save file for Excel (CSV)"
     }
 }

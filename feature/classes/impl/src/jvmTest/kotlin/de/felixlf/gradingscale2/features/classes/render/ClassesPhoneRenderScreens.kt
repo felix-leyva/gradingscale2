@@ -84,7 +84,7 @@ private fun ClassPhone(uiState: ClassUIState, snackbarHost: @Composable () -> Un
 
 @Composable
 private fun ClassActions(uiState: ClassUIState) =
-    ClassActionsSheetContent(uiState = uiState, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
+    ClassActionsSheetContent(uiState = uiState, onExportGrades = {}, onCopyToNewClass = {}, onSetArchived = {}, onDelete = {})
 
 @Composable
 internal fun NewClassForm(mode: NewClassMode, layout: AdaptiveLayout = AdaptiveLayout.Phone, isSourceMenuExpanded: Boolean = false) =

@@ -26,7 +26,7 @@ import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.writeToURL
 
-/** Where the files for the share sheet lie; [TemporaryExports] says how long. One instance per process. */
+/** Where the file for the share sheet lies; [TemporaryExports] says how long. One instance per process. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class ExportFolder(
     private val dispatcherProvider: DispatcherProvider,
@@ -41,12 +41,11 @@ internal class ExportFolder(
         copies.deleteUnlessTaken(stop)
     }
 
-    /** All or none: the sheet shares them together. */
-    suspend fun write(files: List<ExportFile>): Either<ExportSaveStop, List<NSURL>> = withContext(dispatcherProvider.io) {
+    suspend fun write(file: ExportFile): Either<ExportSaveStop, NSURL> = withContext(dispatcherProvider.io) {
         copies.replaceAll {
             NSFileManager.defaultManager.createDirectoryAtURL(folder, withIntermediateDirectories = true, attributes = null, error = null)
-            val urls = files.map { it to folder.URLByAppendingPathComponent(it.name)!! }
-            urls.firstNotNullOfOrNull { (file, url) -> write(file, url) }?.left() ?: urls.map { (_, url) -> url }.right()
+            val url = folder.URLByAppendingPathComponent(file.name)!!
+            write(file, url)?.left() ?: url.right()
         }
     }
 

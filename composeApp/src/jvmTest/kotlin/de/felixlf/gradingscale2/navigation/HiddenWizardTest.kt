@@ -23,14 +23,15 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCas
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.ClassExportWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** The real wizard with its real Koin module in a stack that is not displayed. */
 @OptIn(ExperimentalTestApi::class)
@@ -54,8 +55,9 @@ class HiddenWizardTest {
                     }
                 }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
+                single { ClassExportWindowEntry { _, _ -> } }
                 single { GradeScalesScreenEntry { _, _, _, _ -> } }
-                single { ClassesScreenEntry { _, _, _, _ -> } }
+                single { ClassesScreenEntry { _, _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },
         ),

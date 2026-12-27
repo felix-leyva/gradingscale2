@@ -9,8 +9,6 @@ import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.export.AppWindow
 import de.felixlf.gradingscale2.export.AwtSaveFileDialog
-import de.felixlf.gradingscale2.export.DesktopFileManager
-import de.felixlf.gradingscale2.export.FileManager
 import de.felixlf.gradingscale2.export.JvmExportFileSaver
 import de.felixlf.gradingscale2.export.JvmTableClipboardExporter
 import de.felixlf.gradingscale2.export.SaveFileDialog
@@ -28,7 +26,6 @@ actual fun getApplicationModule() =
         single<JvmTableClipboardExporter>() bind TableClipboardExporter::class
         single<AppWindow>()
         single<AwtSaveFileDialog>() bind SaveFileDialog::class
-        single<DesktopFileManager>() bind FileManager::class
         single<JvmExportFileSaver>() bind ExportFileSaver::class
         single { create(::provideAppVisibilityState) } bind AppVisibility::class
         single<PlainBackgroundTime>() bind BackgroundTime::class

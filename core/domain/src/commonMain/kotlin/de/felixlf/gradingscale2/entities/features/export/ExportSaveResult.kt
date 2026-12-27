@@ -1,18 +1,12 @@
 package de.felixlf.gradingscale2.entities.features.export
 
-import kotlinx.collections.immutable.ImmutableList
+/** No message or throwable: they can quote paths or content. */
+sealed interface ExportSaveResult {
+    data class Saved(val place: SavedPlace) : ExportSaveResult
 
-/**
- * [saved] is a prefix of the requested files, so partial success needs no case of its own. [stop] null = all were saved.
- * No message or throwable: they can quote paths or content.
- */
-data class ExportSaveResult(
-    val saved: ImmutableList<SavedExportFile>,
-    val place: SavedPlace,
-    val stop: ExportSaveStop?,
-    /**
-     * The file which failed was written over one that had content, or that nobody could tell the size of. It was not
-     * deleted, and may be incomplete now.
-     */
-    val isOlderFileIncomplete: Boolean = false,
-)
+    data class Stopped(
+        val stop: ExportSaveStop,
+        /** An older file with content was to be replaced. It was not deleted, and may be incomplete now. */
+        val isOlderFileIncomplete: Boolean = false,
+    ) : ExportSaveResult
+}

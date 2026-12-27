@@ -1,10 +1,15 @@
 package de.felixlf.gradingscale2.entities.rubric
 
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import kotlinx.collections.immutable.ImmutableList
 
 /** Which level an exact percentage belongs to, i.e. the level its CriterionGrade is stored under. */
 object GradingLevelLookup {
+    /** The level of a stored [grade]. A stored key whose level is gone still counts when the grade has an exact value. */
+    fun levelOf(grade: CriterionGrade, levels: ImmutableList<RubricLevel>, gradeScale: GradeScale): RubricLevel? =
+        levels.firstOrNull { it.key == grade.levelKey } ?: grade.exactPercent?.let { levelFor(it, levels, gradeScale) }
+
     /**
      * The level an exact [percentage] (0.0..1.0) is stored under (CriterionGrade.levelKey): the option the sheet
      * highlights and the badge the leaf shows. Both branches look at [RubricCalculator.gradedPercentage], the value the

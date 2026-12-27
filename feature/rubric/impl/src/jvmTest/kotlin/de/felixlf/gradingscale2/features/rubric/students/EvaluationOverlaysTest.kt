@@ -84,6 +84,17 @@ class EvaluationOverlaysTest {
         }
     }
 
+    @Test
+    fun `Export shows the window it was given for this evaluation`() {
+        overlay = EvaluationOverlay.Export
+        runOverlays {
+            onNodeWithText("Export of ${EvaluationPreviewData.evaluation().evaluationId}").performClick()
+            waitForIdle()
+            assertEquals(null, overlay)
+            assertEquals(emptyList(), commands)
+        }
+    }
+
     private fun keepsTypedName(before: CriteriaTreeLayout, after: CriteriaTreeLayout) {
         layout = before
         runOverlays {
@@ -115,6 +126,9 @@ class EvaluationOverlaysTest {
                             onOverlayChange = { overlay = it },
                             editClassWindow = { classId, onDismiss ->
                                 TextButton(onClick = onDismiss) { Text("Window of class $classId") }
+                            },
+                            exportWindow = { evaluationId, onDismiss ->
+                                TextButton(onClick = onDismiss) { Text("Export of $evaluationId") }
                             },
                         )
                     }

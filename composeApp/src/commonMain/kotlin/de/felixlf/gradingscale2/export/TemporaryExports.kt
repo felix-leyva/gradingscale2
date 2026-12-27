@@ -30,7 +30,7 @@ internal class TemporaryExports(
         write()
     }
 
-    /** [stop] null = the files were taken. Else the sheet was cancelled or failed, or not all could be written. */
+    /** [stop] null = the file was taken. Else the sheet was cancelled or failed, or the file could not be written. */
     suspend fun deleteUnlessTaken(stop: ExportSaveStop?) {
         if (stop != null) mutex.withLock { deleteAll() }
     }

@@ -12,7 +12,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `usecases.account` (#123, no screen calls it yet): `DeleteAccount` (`DeleteAccountProblem`), `FinishLocalDeletion`, `ResumeDeletion`, `GetUnfinishedDeletion` (`UnfinishedDeletion`: what to offer), `ConfirmAccountGone`, `CancelDeletion`, `GetDeletionOverview`, and `SignOut`, which replaces `AccountService.signOut` for screens.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
-- Data export (#134): `ExportDataAsJson`, `ExportGradesAsCsv` and `GetExportSummary` (in `usecases`), with `DataExportError`, `CsvDialect`, `GradesCsvTexts`, `GradesCsvExport` and `ExportSummary` (in `features.export`). They build files; `ExportFileSaver` of `:core:domain` saves them, and `:feature:export` calls both.
+- Export of grades (#134): `GetEvaluationGrades` (in `usecases`) reads `EvaluationGrades`; a feature makes a `SheetTable` of `TableCell`s from them and `SheetTableFormatter` writes it as CSV, HTML or TSV in a `CsvDialect` (all in `features.export`). `ExportFileSaver` of `:core:domain` saves the file. `TableCell.Text` is what people typed, `TableCell.Formatted` a number written by the app with a decimal point.
 
 ## How it works
 - Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).

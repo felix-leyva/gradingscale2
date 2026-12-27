@@ -1,8 +1,8 @@
-# feature/export — "Export my data"
+# feature/export — grades as a table
 
 ## Map
-- `api/` — the window as one entry for `composeApp`.
-- `impl/` — UI model, screens and Koin module.
+- `api/` — two windows as entries for `composeApp`: one evaluation, one class.
+- `impl/` — UI models, screens and Koin module.
 
 ## Together
-Saves the teacher's data as files (#134): everything as JSON, the grades as CSV. The use cases of `core/usecases` build the files, `composeApp` saves them per platform behind the port `ExportFileSaver` (`core/domain`). It needs no account and is **not** behind the release switch: with the switch off `composeApp` offers it with its own button, with accounts it is reached from the account window. The app cannot read the files back, and the window says so.
+Teachers take grades along as a CSV file or a copied table (#134). The windows open where the grades are: on the evaluation page, on the desktop grading screen and on a class. `core/usecases` reads the grades and writes the table, `composeApp` saves the file behind the port `ExportFileSaver` (`core/domain`). It needs no account and is **not** behind the release switch. The grade table of a scale is exported by `feature/gradescales` itself.

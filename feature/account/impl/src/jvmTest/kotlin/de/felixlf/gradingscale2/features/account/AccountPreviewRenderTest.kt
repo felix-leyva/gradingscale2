@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,7 +34,6 @@ import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
 import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
-import de.felixlf.gradingscale2.uicomponents.export.LocalExportDataAction
 import kotlin.test.Test
 
 /** PNGs of every account screen; renders only when PREVIEW_OUTPUT_DIR is set. */
@@ -114,24 +112,6 @@ class AccountPreviewRenderTest {
         }
     }
 
-    /** The app offers its export here, the other renders show the windows without it. */
-    @Test
-    fun renderExportEntries() {
-        ComposePreviewRenderer.renderIfEnabled(subdir = "account") {
-            listOf("01-google", "07-signed-in").forEach { name ->
-                val state = states.getValue(name)
-                listOf(false, true).forEach { dark ->
-                    val theme = if (dark) "dark" else "light"
-                    render(phone("phone-$name-export-$theme.png")) { WithExport { Phone(dark, state) } }
-                    render(desktop("desktop-$name-export-$theme.png")) { WithExport { Desktop(dark, state) } }
-                }
-                render(phone("small-320-font200-$name-export.png").copy(widthDp = 320, heightDp = 1400, fontScale = 2f)) {
-                    WithExport { Phone(false, state) }
-                }
-            }
-        }
-    }
-
     @Test
     fun renderEntryPoints() {
         ComposePreviewRenderer.renderIfEnabled(subdir = "account") {
@@ -146,10 +126,6 @@ class AccountPreviewRenderTest {
     private fun phone(filename: String) = PreviewRenderConfig(filename, widthDp = 390, heightDp = 844, density = 1.5f)
 
     private fun desktop(filename: String) = PreviewRenderConfig(filename, widthDp = 1000, heightDp = 760, density = 1f)
-
-    @Composable
-    private fun WithExport(content: @Composable () -> Unit) =
-        CompositionLocalProvider(LocalExportDataAction provides {}, content = content)
 
     /** The sheet by hand: windows do not render headlessly. */
     @Composable

@@ -22,7 +22,6 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Desktop: while the port publishes `browserSignIn`, `SignInContent` shows only `BrowserWaitStep` (the code, the page again, cancel). `SignInCommand.Browser` is taken while busy. Closing the window cancels the wait, also one which starts after the close.
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
 - The email forms lead back to the providers, because an account may have become a Google one on another device. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
-- "Export my data" (#134): `ExportDataLink` on the providers step, `ExportDataRow` on the signed-in step. Both call `LocalExportDataAction` (`:core:ui`), draw nothing without it and are off while busy, because the action closes the window.
 - `AccountStatusUIModelImpl`: `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
 
 ## Depends on / used by

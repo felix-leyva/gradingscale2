@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.feature.gradescales.di
 
+import de.felixlf.gradingscale2.entities.features.export.ExamTableSaver
 import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIModel
 import de.felixlf.gradingscale2.entities.features.list.GradeListUIModel
 import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertGradeUIFactory
@@ -18,6 +19,7 @@ val gradeScalesFeatureModule = module {
     factory<GradeListUIModel>()
     factory<UpsertGradeUIFactory>()
     factory<UpsertGradeScaleUIStateFactory>()
+    factory<ExamTableSaver>()
     factory<ExportExamTableUIModel>()
     viewModel<GradeScaleListViewModel>()
     viewModel<UpsertGradeViewModel>()

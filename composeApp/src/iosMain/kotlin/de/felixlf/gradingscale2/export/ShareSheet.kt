@@ -23,20 +23,20 @@ import kotlin.coroutines.resume
 internal class ShareSheet(
     private val dispatcherProvider: DispatcherProvider,
 ) {
-    /** Null = the teacher chose a way and it took the files. */
-    suspend fun share(files: List<NSURL>): ExportSaveStop? = withContext(dispatcherProvider.main) {
+    /** Null = the teacher chose a way and it took the file. */
+    suspend fun share(file: NSURL): ExportSaveStop? = withContext(dispatcherProvider.main) {
         val presenter = topViewController() ?: return@withContext ExportSaveStop.Failed
         suspendCancellableCoroutine<ExportSaveStop?> { continuation ->
-            presenter.presentViewController(sheetFor(files, presenter, continuation), animated = true, completion = null)
+            presenter.presentViewController(sheetFor(file, presenter, continuation), animated = true, completion = null)
         }
     }
 
     private fun sheetFor(
-        files: List<NSURL>,
+        file: NSURL,
         presenter: UIViewController,
         continuation: CancellableContinuation<ExportSaveStop?>,
     ): UIActivityViewController {
-        val sheet = UIActivityViewController(activityItems = files, applicationActivities = null)
+        val sheet = UIActivityViewController(activityItems = listOf(file), applicationActivities = null)
         sheet.excludedActivityTypes = listOf(UIActivityTypeCopyToPasteboard, UIActivityTypePrint, UIActivityTypeAssignToContact)
         // An iPad shows it as a popover and ends the app without a place to point at.
         sheet.popoverPresentationController?.run {

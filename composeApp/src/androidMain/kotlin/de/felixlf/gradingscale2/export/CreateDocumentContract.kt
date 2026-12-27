@@ -7,7 +7,7 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.activity.result.contract.ActivityResultContract
 
-/** The one of the library fixes the MIME type when it is created; an export has two. */
+/** The one of the library sends a single MIME type; see [pickerMimeTypes] for why that is not enough. */
 internal class CreateDocumentContract : ActivityResultContract<PickRequest, Uri?>() {
     override fun createIntent(context: Context, input: PickRequest): Intent {
         val types = pickerMimeTypes(input.name, input.mimeType, MimeTypeMap.getSingleton()::getMimeTypeFromExtension)

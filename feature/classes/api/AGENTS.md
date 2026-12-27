@@ -5,8 +5,8 @@ The contract for classes and students: two `NavKey` routes and five composable e
 
 ## Public surface
 - `ClassRoute(classId)`, `AllStudentsRoute`: `@Serializable` routes the phone layout pushes.
-- `ClassesScreenEntry(modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation)`: list of classes, the first screen of the part Classes.
-- `ClassScreenEntry(classId, modifier, onBack, onOpenClass, onOpenEvaluation)`: one class.
+- `ClassesScreenEntry(modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation, exportWindow)`: list of classes, the first screen of the part Classes.
+- `ClassScreenEntry(classId, modifier, onBack, onOpenClass, onOpenEvaluation, exportWindow)`: one class.
 - `AllStudentsScreenEntry(modifier, onBack)`: all students and the open student.
 - `NewClassWindowEntry(onCreated(classId), onDismiss)`: New class (empty or copy) for another feature.
 - `EditClassWindowEntry(classId, onDismiss)`: name and students of one class in a sheet or dialog.
@@ -16,6 +16,7 @@ The contract for classes and students: two `NavKey` routes and five composable e
 - `onBack` also answers a successful Archive / Delete; `ClassScreenEntry.onOpenClass` answers "Copy to a new class", and `composeApp` replaces the route so Back returns to the list.
 - On desktop `ClassesScreenEntry` selects panes inside itself, so it rarely calls `onOpenClass` / `onOpenAllStudents`.
 - Both windows choose sheet or dialog themselves. `EditClassWindowEntry` saves every change at once and hosts snackbars while open: the caller must not show them then.
+- `exportWindow(classId, onDismiss)` is the "Export grades" window of the export feature, handed in by `composeApp`.
 - `composeApp` hands the windows to rubric and evaluation screens as lambdas, so `feature:rubric` does not depend on this feature.
 
 ## Depends on / used by

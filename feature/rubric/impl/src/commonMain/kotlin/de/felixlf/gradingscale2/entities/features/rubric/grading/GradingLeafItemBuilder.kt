@@ -31,7 +31,7 @@ internal class GradingLeafItemBuilder(
 
     fun build(criterion: Criterion, leaf: LeafCriterionResult): GradingLeafItem {
         val grade = grades.firstOrNull { it.criterionId == criterion.id }
-        val chosenKey = grade?.takeIf { leaf.isGraded }?.let(::chosenLevel)?.key
+        val chosenKey = grade?.takeIf { leaf.isGraded }?.let { GradingLevelLookup.levelOf(it, levels, gradeScale) }?.key
         val exactPercentText = grade?.takeUnless { leaf.isDamaged }?.exactPercent?.gradedPercentText()
         val options = levels.mapIndexed { index, level ->
             option(criterion.id, index, level, isSelected = level.key == chosenKey, exactPercentText = exactPercentText)
@@ -46,10 +46,6 @@ internal class GradingLeafItemBuilder(
             isDamaged = leaf.isDamaged,
         )
     }
-
-    /** A stored key whose level is gone still counts when it has an exact value: its level is looked up from it. */
-    private fun chosenLevel(grade: CriterionGrade): RubricLevel? = levels.firstOrNull { it.key == grade.levelKey }
-        ?: grade.exactPercent?.let { GradingLevelLookup.levelFor(it, levels, gradeScale) }
 
     private fun option(
         criterionId: String,

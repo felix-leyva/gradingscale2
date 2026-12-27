@@ -4,29 +4,17 @@ import de.felixlf.gradingscale2.entities.features.export.ExportFile
 import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
-import de.felixlf.gradingscale2.entities.features.export.SavedExportFile
 import de.felixlf.gradingscale2.entities.features.export.SavedPlace
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlin.js.ExperimentalWasmJsInterop
 
-/** Browsers drop one of two downloads which start in the same moment. */
-private const val PAUSE_BETWEEN_DOWNLOADS_MILLIS = 500L
-
-/** Starts downloads. What becomes of them (cancelled, blocked, disk full) a page cannot see. */
+/** Starts a download. What becomes of it (cancelled, blocked, disk full) a page cannot see. */
 internal class WebExportFileSaver : ExportFileSaver {
-    override suspend fun save(files: ImmutableList<ExportFile>): ExportSaveResult {
-        val started = files.withIndex().takeWhile { (index, file) ->
-            if (index > 0) delay(PAUSE_BETWEEN_DOWNLOADS_MILLIS)
-            startDownload(file.name, "${file.mimeType};charset=utf-8", file.content)
+    override suspend fun save(file: ExportFile): ExportSaveResult =
+        if (startDownload(file.name, "${file.mimeType};charset=utf-8", file.content)) {
+            ExportSaveResult.Saved(SavedPlace.Downloads)
+        } else {
+            ExportSaveResult.Stopped(ExportSaveStop.Failed)
         }
-        return ExportSaveResult(
-            saved = started.map { (_, file) -> SavedExportFile(file.name, file.mimeType) }.toImmutableList(),
-            place = SavedPlace.Downloads,
-            stop = ExportSaveStop.Failed.takeIf { started.size < files.size },
-        )
-    }
 }
 
 /** The address is given up late, because some browsers read it only when the teacher has confirmed the download. */
