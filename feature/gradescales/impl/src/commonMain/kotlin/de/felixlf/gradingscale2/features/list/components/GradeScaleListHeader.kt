@@ -62,6 +62,7 @@ internal fun GradeScaleListHeader(
     onSelectGradeScaleId: (String?) -> Unit,
     onOpenDialog: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
+    canShare: Boolean = false,
     totalPointsInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     Card(
@@ -118,6 +119,7 @@ internal fun GradeScaleListHeader(
                     DialogActionsMenu(
                         gradeScaleId = id,
                         isExtended = true,
+                        canShare = canShare,
                         onAction = onOpenDialog,
                     )
                 }
@@ -155,6 +157,7 @@ internal fun GradeScaleListHeader(
                     selectedGradeScaleId?.let { id ->
                         DialogActionsMenu(
                             gradeScaleId = id,
+                            canShare = canShare,
                             onAction = onOpenDialog,
                         )
                     }

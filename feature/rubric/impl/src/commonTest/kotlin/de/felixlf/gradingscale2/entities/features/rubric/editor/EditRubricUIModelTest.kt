@@ -737,6 +737,30 @@ class EditRubricUIModelTest {
     }
 
     @Test
+    fun share_storesTheEditBeforeTheWindowOpens_andADraftStaysADraft() = runTest {
+        db.value = storedRubric(criteria = persistentListOf(), isDraft = true)
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.Share)
+        runCurrent()
+        assertEquals(listOf("save:Typed", "event:OpenShare"), log)
+        assertTrue(saves.single().rubric.isDraft)
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun share_withAFailedSave_opensNothing() = runTest {
+        saveResults.addLast(None)
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.Share)
+        runCurrent()
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(Res.string.rubric_editor_save_failed_snackbar), snackbars)
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
     fun editDuplicateAndBack_keepTheDraft() = runTest {
         val sut = createSut()
         sut.sendCommand(EditRubricCommand.SetName("Typed"))

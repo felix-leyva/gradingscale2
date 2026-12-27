@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +21,7 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_add_new_g
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_delete_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_edit_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_export_exam_table
+import de.felixlf.gradingscale2.core.ui.resources.share_menu
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -30,6 +32,7 @@ internal fun DialogActionsRow(
     gradeScaleId: String,
     onAction: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
+    canShare: Boolean = false,
 ) {
     Row(
         modifier = modifier,
@@ -41,6 +44,14 @@ internal fun DialogActionsRow(
             onClick = { onAction(GradeScaleListDialogCommand.ExportExamTable(gradeScaleId)) },
             tint = MaterialTheme.colorScheme.primary,
         )
+
+        if (canShare) {
+            ActionIconButton(
+                icon = Icons.Outlined.IosShare,
+                tooltipText = stringResource(Res.string.share_menu),
+                onClick = { onAction(GradeScaleListDialogCommand.Share(gradeScaleId)) },
+            )
+        }
 
         ActionIconButton(
             icon = Icons.Default.Add,

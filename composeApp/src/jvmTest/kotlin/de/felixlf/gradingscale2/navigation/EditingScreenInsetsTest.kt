@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.AppState
 import de.felixlf.gradingscale2.LocalAppState
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
@@ -58,9 +59,10 @@ class EditingScreenInsetsTest {
     }
 
     private val fakeScreens = module {
+        single { SharingAvailability(isAvailable = false) }
         single { SnackbarHostState() }
         single { CreateRubricScreenEntry { modifier, _, _ -> Screen(modifier) } }
-        single { EditRubricScreenEntry { _, modifier, _, _, _, _ -> Screen(modifier) } }
+        single { EditRubricScreenEntry { _, modifier, _, _, _, _, _ -> Screen(modifier) } }
         single { ClassScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EvaluationScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
         single { EditClassWindowEntry { _, _ -> } }

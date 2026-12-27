@@ -119,6 +119,8 @@ cd /path/to/gradingscale/docker
 docker-compose restart gradingscale-web
 ```
 
+`nginx.conf` is built into the image: after a change to it, copy `docker/` to the server and run `docker-compose up -d --build` instead of the restart.
+
 ## Troubleshooting
 
 ### Check container logs
@@ -140,6 +142,16 @@ curl -I http://localhost:8082/your-app.wasm
 - Check browser console for errors
 - Ensure firebase-config.js is present and properly configured
 - Verify your Firebase project allows your domain
+
+## Sign-in (`/__/auth/`)
+
+`nginx.conf` forwards `/__/auth/` to the Firebase project's helper pages, so that Google sign-in also works in browsers that block third-party storage ([Firebase guide, reverse proxy option](https://firebase.google.com/docs/auth/web/redirect-best-practices)). For the public domain of the web app:
+
+1. Set `authDomain` in `firebase-config.js` to that domain (not `<project>.firebaseapp.com`).
+2. Firebase console → Authentication → Settings → Authorized domains: add the domain.
+3. Google's OAuth web client: add `https://<domain>/__/auth/handler` to the authorized redirect URIs.
+
+nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the container needs DNS and will not start without it.
 
 ## Security Considerations
 

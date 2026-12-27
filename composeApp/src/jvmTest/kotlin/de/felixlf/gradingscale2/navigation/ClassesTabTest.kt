@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import arrow.core.None
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
@@ -48,9 +49,10 @@ class ClassesTabTest {
         listOf(
             classesFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
-                single { GradeScalesScreenEntry {} }
+                single { GradeScalesScreenEntry { _, _ -> } }
                 single { GetClassesUseCase { flowOf(classes.map { ClassSummary(it, persistentListOf(), 0) }.toImmutableList()) } }
                 single {
                     GetClassUseCase { id ->

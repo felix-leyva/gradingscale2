@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.core.presentation.di.presentationModule
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -54,6 +55,7 @@ class NoGradeScalesTest {
             gradeScalesFeatureModule,
             weightedCalculatorFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
                 single { GetAllGradeScalesUseCase { scales.map { it.toImmutableList() } } }
