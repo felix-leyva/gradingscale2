@@ -55,7 +55,8 @@ private val SCALE_NAME_MIN_WIDTH = 96.dp
  *
  * Adaptive layout:
  * - Wide/Landscape/Desktop (isListPaneVisible == true):
- *   Single compact horizontal row combining scale title, Total Points input, view mode toggle, and actions menu.
+ *   Scale title, Total Points input, view mode toggle and actions menu in one row; the buttons wrap below when they do
+ *   not fit.
  * - Compact/Portrait (isListPaneVisible == false):
  *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu; Row 2 has the Total Points input.
  */
