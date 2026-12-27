@@ -4,7 +4,7 @@
 Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account, and the client of the public shares.
 
 ## Public surface
-- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog` and `SharingAvailability`.
+- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures` and `SharingAvailability`.
 - `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. Not in Koin and not called yet (#115).
 - `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (the screens are #128-#131).
 
@@ -16,7 +16,8 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `FirebaseAuthPlugin`: waits up to 5 s for a non-null token from `AuthTokenProvider` and sends it as query parameter `auth` (the Realtime Database REST convention). Without a token the request still goes out. On 401 it calls `refreshToken()` and retries once.
 - Logging is off by default (`LogLevel.NONE`). If enabled, `RedactingLogger` must stay: the token is in the URL.
 - Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
-- Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` (the EU one, #115). Empty: `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything.
+- Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything.
+- Release switch: Gradle property `gradingscale.accountFeatures` (#225), `false` unless the build command passes `-Pgradingscale.accountFeatures=true`; bound as `AccountFeatures`. Not read from `local.properties`. Pass it on the command line only: in a `gradle.properties` (repository or user home) it would reach release builds too.
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
 ## Sync transport (`network/sync`)
