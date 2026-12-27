@@ -13,10 +13,12 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.sync.ContentHash
+import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
@@ -26,6 +28,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -418,6 +422,89 @@ class ParkingTest {
         assertEquals(expected, changed)
         assertEquals(PENDING, snapshot()[entry(ada.key)])
         assertEquals(setOf(ServerAccount.encoded(ada.key)), world.inStore { parkedRows.heldKeys() }, "it is held")
+    }
+
+    /** The server refuses an old `s` over a newer one, and a refused batch would hold back everything else. */
+    @Test
+    fun a_grade_made_again_after_a_tombstone_of_a_newer_schema_waits_and_stops_nobody() = syncedTest {
+        val grade = SyncRowSamples.criterionGrade
+        account.delete(grade.key, rev = 4, schema = 2)
+        val changed = changesOf { assertPull() }
+        val expected = mapOf(
+            row(grade.key) to GONE,
+            known(grade.key) to dead(4),
+            parked(grade.key) to waits(ParkReason.NEWER_SCHEMA, 4),
+            "cursor" to "${account.now}",
+        )
+        assertEquals(expected, changed)
+
+        edit(version(grade, 1), version(ada, 1))
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) }, "still in the overlap")
+        world.worker().push()
+        assertEquals(PENDING, snapshot()[entry(grade.key)])
+        assertEquals(alive(version(ada, 1), 4), snapshot()[known(ada.key)], "sent")
+    }
+
+    /** Applied by an old app version, which left the entry; the teacher graded again before the update. */
+    @Test
+    fun a_parked_tombstone_does_not_delete_what_was_made_again() = listOf(true, false).forEach { isInOverlap ->
+        syncedTest {
+            val grade = SyncRowSamples.criterionGrade
+            val again = version(grade, 1)
+            account.delete(grade.key, rev = 4)
+            assertPull()
+            parkAsAppliedByOldApp(grade.key, isInOverlap)
+            edit(again)
+            val changed = changesOf { assertPull(isNews = false) }
+            assertEquals(mapOf(parked(grade.key) to GONE), changed, "no longer held")
+            assertTrue(stored(again))
+            assertEquals(PENDING, snapshot()[entry(grade.key)])
+
+            world.worker().push()
+            assertEquals(alive(again, 5), snapshot()[known(grade.key)])
+        }
+    }
+
+    /** Its content may have fields that only the next app version can read, and #113 brings the class back from them. */
+    @Test
+    fun a_class_tombstone_of_a_newer_schema_is_held_until_the_app_knows_it() = syncedTest {
+        val club = SyncItem.SchoolClass("k0", "Club", archived = false, sortKey = 1)
+        account.delete(club.key, rev = 4, kept = club, schema = 2)
+        assertPull()
+        assertEquals(dead(4, base = club), snapshot()[known(club.key)])
+        assertEquals(waits(ParkReason.NEWER_SCHEMA, 4), snapshot()[parked(club.key)])
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+
+        val again = version(club, 1) as SyncItem.SchoolClass
+        edit(again)
+        val full = club.copy(name = "Club with all fields")
+        account.delete(club.key, rev = 4, kept = full)
+        parkAsAppliedByOldApp(club.key, isInOverlap = false)
+        val changed = changesOf { assertPull(isNews = false) }
+        assertEquals(mapOf(known(club.key) to dead(4, base = full), parked(club.key) to GONE), changed)
+        assertTrue(stored(again))
+        assertEquals(PENDING, snapshot()[entry(club.key)])
+    }
+
+    @Test
+    fun a_refused_tombstone_of_a_newer_schema_is_tried_with_every_pull() = syncedTest {
+        val grade = SyncRowSamples.criterionGrade.key
+        account.delete(grade, rev = 4, schema = 2)
+        world.driver.failOn = "DELETE FROM criterion_grade"
+        val refused = changesOf { assertPull() }
+        assertEquals(mapOf(parked(grade) to waits(ParkReason.NEWER_SCHEMA, 4), "cursor" to "${account.now}"), refused)
+
+        world.driver.failOn = null
+        val changed = changesOf { assertPull() }
+        assertEquals(mapOf(row(grade) to GONE, known(grade) to dead(4)), changed, "applied, and still held")
+    }
+
+    /** The row on the server with an entry as an app left it that did not know its `s`. */
+    private suspend fun PullTestDevice.parkAsAppliedByOldApp(key: RowKey, isInOverlap: Boolean) = world.inStore {
+        state.setCursor(if (isInOverlap) account.now else account.now + OVERLAP)
+        val source = account.row(key)
+        val rev = source.getValue("rev").jsonPrimitive.long
+        parkedRows.park(ParkedRow(ServerAccount.encoded(key), rev, source.toString(), ParkReason.NEWER_SCHEMA, "6"))
     }
 
     /** A child without its parent waits for that reason, and only then for a newer app. */

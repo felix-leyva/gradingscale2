@@ -32,7 +32,10 @@ internal class RowApplier(
     private suspend fun waits(due: DueRow, reason: ParkReason): RowResult =
         parking.park(due, if (reason == ParkReason.REFUSED && due.row.isNewerSchema) ParkReason.NEWER_SCHEMA else reason)
 
-    /** A row of a newer app is held, or the next local edit would remove the fields this app cannot see. */
+    /**
+     * A row of a newer app is held, or the next local edit would remove the fields this app cannot see. A tombstone too: the
+     * server refuses a row with a lower `s` than the one it has, and with it the whole batch.
+     */
     private suspend fun takenOver(due: DueRow): RowResult =
         if (due.row.isNewerSchema) {
             parking.park(due, ParkReason.NEWER_SCHEMA).copy(isNews = true)

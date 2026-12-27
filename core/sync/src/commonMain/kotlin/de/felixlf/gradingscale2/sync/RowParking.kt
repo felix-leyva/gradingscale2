@@ -47,9 +47,18 @@ internal class RowParking(
 
     private suspend fun dueRow(row: RemoteRow, entry: ParkedRow?): DueRow? {
         val known = row.key?.let { transaction.knownRows.find(it) }
-        val check = KnownRevisionRule.check(row.rev, known?.rev, entry?.reason, row.isNewerSchema)
-        if (check == RevisionCheck.OUTDATED && entry != null) transaction.parkedRows.remove(entry.rowKey)
-        return if (check == RevisionCheck.DUE) DueRow(row, entry, known) else null
+        val tombstone = row.content as? RemoteContent.Tombstone
+        val check = KnownRevisionRule.check(row.rev, known?.rev, entry?.reason, row.isNewerSchema, isTombstone = tombstone != null)
+        return when (check) {
+            RevisionCheck.DUE -> DueRow(row, entry, known)
+            RevisionCheck.KNOWN -> null
+            RevisionCheck.OUTDATED -> null.also { entry?.let { transaction.parkedRows.remove(it.rowKey) } }
+            RevisionCheck.DELETED_BEFORE -> null.also {
+                // Now with the fields of a class that the old app version could not read.
+                if (tombstone != null) transaction.knownRows.put(tombstone.asKnown(before = known))
+                entry?.let { transaction.parkedRows.remove(it.rowKey) }
+            }
+        }
     }
 
     companion object {

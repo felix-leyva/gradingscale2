@@ -21,7 +21,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - `minReadSchema` is checked by the caller, before it calls `PullChanges`.
 
 ### A pull (§6.5, §7)
-- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first, cursor, capture as before. A new step of #112 or #113 belongs into this order.
+- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #112 or #113 belongs into this order.
 - A first download stores the epoch only after its last page and a second `meta()`. Another epoch fetches nothing.
 - `RowApplier` gives each row one savepoint for content, `sync_row`, entries and its parked copy. Parking comes after it.
 - Line 0 is `KnownRevisionRule`, the other lines `RemoteRowRule`:
@@ -49,6 +49,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | `NEWER_SCHEMA` | `rev` in `sync_row`: taken over, again when the app knows that `s`. Higher: refused, with every pull |
 
 - Of a pulled and a parked version the higher `rev` counts, the pulled one if nobody can compare. A row without a readable `rev` is never skipped.
+- A tombstone at the known `rev` never runs again: the teacher may have made the row again since. An applied one of a newer schema stays parked until the app knows that `s`, because the server refuses a row with a lower `s` than the one it has, and with it the whole batch. Then only the entry is removed (for a class its content goes to `sync_row` once more) and the new row can be sent.
 - A child of a deleted parent is parked, never dropped: the parent can come back on the next page. #113 decides about it after the last page.
 - `IN_USE`: a class with evaluations or a scale a rubric needs stays, with the members or grades deleted in the same pull. Evaluations are not held back by their class: they are what keeps it.
 - `PullChanges` must not call the push, which holds its lock meanwhile.

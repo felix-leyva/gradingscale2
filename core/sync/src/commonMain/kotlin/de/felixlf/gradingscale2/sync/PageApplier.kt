@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.raise.either
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
@@ -48,7 +49,23 @@ internal class PageApplier(
     private fun place(content: RemoteContent): Int = when (content) {
         RemoteContent.Unreadable -> 0
         is RemoteContent.Upsert -> 1 + content.item.key.collection.ordinal
-        is RemoteContent.Tombstone -> Int.MAX_VALUE - content.key.collection.ordinal
+        is RemoteContent.Tombstone -> 1 + SyncCollectionType.entries.size + placeOfDeletion(content.key.collection)
+    }
+
+    /**
+     * Rubrics go before members and classes, unlike in the order of the parents: with a rubric go its evaluations, and one of
+     * those would keep a class that is deleted in the same page.
+     */
+    private fun placeOfDeletion(collection: SyncCollectionType): Int = when (collection) {
+        SyncCollectionType.CriterionGrades -> 0
+        SyncCollectionType.RosterRows -> 1
+        SyncCollectionType.Evaluations -> 2
+        SyncCollectionType.Rubrics -> 3
+        SyncCollectionType.ClassMembers -> 4
+        SyncCollectionType.Students -> 5
+        SyncCollectionType.Classes -> 6
+        SyncCollectionType.Grades -> 7
+        SyncCollectionType.GradeScales -> 8
     }
 
     private fun reportParked(page: AppliedPage) = page.rows.forEach { row ->

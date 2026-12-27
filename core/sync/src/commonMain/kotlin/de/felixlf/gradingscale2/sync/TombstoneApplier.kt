@@ -4,7 +4,6 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.RowKey
-import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
@@ -35,7 +34,7 @@ internal class TombstoneApplier(
                 delete(key, local, cause = row.row.rowKey)
             }
         }
-        transaction.knownRows.put(KnownRow(key, tombstone.rev, isDeleted = true, hash = null, base = keptBase(row, tombstone)))
+        transaction.knownRows.put(tombstone.asKnown(before = row.known))
     }
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */
@@ -61,14 +60,6 @@ internal class TombstoneApplier(
     private suspend fun isBelowKeptParent(local: LocalRow): Boolean = local is LocalRow.Present &&
         local.item.key.collection in staysWithParent &&
         local.item.parents.any { it in deletedInPage && transaction.rowWriter.isInUse(it) }
-
-    /** Nobody can fetch the content of a class again after its tombstone, and #113 needs it to bring the class back. */
-    private fun keptBase(row: DueRow, tombstone: RemoteContent.Tombstone): String? =
-        if (tombstone.key.collection == SyncCollectionType.Classes) {
-            tombstone.keptItem?.let { SyncBase.of(it) } ?: row.known?.base
-        } else {
-            null
-        }
 
     private companion object {
         val staysWithParent = setOf(SyncCollectionType.ClassMembers, SyncCollectionType.Grades)

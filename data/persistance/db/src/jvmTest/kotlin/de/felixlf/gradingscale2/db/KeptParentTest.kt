@@ -58,6 +58,16 @@ class KeptParentTest {
         assertEquals(emptyList(), world.inStore { parkedRows.all() })
     }
 
+    /** The evaluation goes with its rubric and has no tombstone in this page: it must not keep the class or its member. */
+    @Test
+    fun a_class_goes_with_the_rubric_of_its_only_evaluation() = syncedTest {
+        deleteOnServer(classK2, memberOfK2, SyncRowSamples.rubric.key)
+        assertPull()
+        listOf(classK2, memberOfK2, examOfK2, SyncRowSamples.rubric.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertEquals(emptyList(), reports)
+    }
+
     /** An evaluation keeps its class, but it does not keep itself. */
     @Test
     fun one_of_two_evaluations_goes_and_the_class_stays() = syncedTest {
