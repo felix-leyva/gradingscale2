@@ -1,5 +1,9 @@
 # Releasing the Android app to Play internal testing
 
+## Once, in Play Console
+- The app uses Play App Signing (app bundles need it), and the keystore below is its registered **upload** key.
+- Testing > Internal testing has a list of testers; each opens the opt-in link once.
+
 ## Once, on the computer that releases
 Both files live in `~/.config/gradingscale2/release/`, never in the repository.
 
@@ -19,10 +23,10 @@ Both files live in `~/.config/gradingscale2/release/`, never in the repository.
 
 ## Each release
 1. Raise `versionCode` in `gradle/libs.versions.toml` if it was uploaded before: Play takes each number once.
-2. On an up-to-date `main`, with the real `SENTRY_*` variables, `androidApp/google-services.json` and `GRADINGSCALE_BASE_URL` in `local.properties`:
+2. On an up-to-date `main`, with the real `SENTRY_DSN`, `androidApp/google-services.json` and `GRADINGSCALE_BASE_URL` in `local.properties`:
    ```
    ./gradlew clean :androidApp:publishReleaseBundle
    ```
-   It builds, signs and releases to the **internal testing** track. Testers get it from Play. It refuses a build with `gradingscale.accountFeatures` on.
+   It builds, signs and releases to the **internal testing** track. Testers get it from Play. It refuses a build with `gradingscale.accountFeatures` on. It only sees the switch of its own run: do not pass it a bundle built earlier (`--artifact-dir`).
 
 Without the upload part, `./gradlew :androidApp:bundleRelease` leaves a signed bundle in `androidApp/build/outputs/bundle/release/` to upload by hand.

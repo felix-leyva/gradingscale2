@@ -9,9 +9,10 @@ plugins {
 }
 
 val releaseDirectory = File(System.getProperty("user.home"), ".config/gradingscale2/release")
-val signingFile = providers.gradleProperty("gradingscale.signingFile")
-    .map { rootProject.file(it) }
-    .getOrElse(releaseDirectory.resolve("signing.properties"))
+val namedSigningFile = providers.gradleProperty("gradingscale.signingFile").orNull?.let { rootProject.file(it) }
+// A mistyped path must not end in an unsigned release without a word.
+require(namedSigningFile?.isFile != false) { "No signing file at $namedSigningFile" }
+val signingFile = namedSigningFile ?: releaseDirectory.resolve("signing.properties")
 
 if (signingFile.isFile) {
     val signing = Properties().apply { signingFile.inputStream().use { load(it) } }
@@ -32,6 +33,9 @@ if (signingFile.isFile) {
 play {
     // Internal testing only: taking a release further is a decision made in Play Console.
     track.set("internal")
+    // Promotion does not look at `track`: without these it takes whichever track has releases.
+    fromTrack.set("internal")
+    promoteTrack.set("internal")
     defaultToAppBundles.set(true)
     // Without this file the plugin reads the variable ANDROID_PUBLISHER_CREDENTIALS.
     releaseDirectory.resolve("play-service-account.json").takeIf { it.isFile }?.let { serviceAccountCredentials.set(it) }
@@ -39,7 +43,8 @@ play {
 
 // Version 2.0 goes to Play without accounts, sync and sharing (#225).
 val hasAccountFeatures = providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()
-tasks.matching { it.name.startsWith("publish") }.configureEach {
+// `upload…Private…` are the tasks of internal app sharing.
+tasks.matching { it.name.startsWith("publish") || (it.name.startsWith("upload") && "Private" in it.name) }.configureEach {
     val refused = hasAccountFeatures
     doFirst {
         require(!refused) { "Not published: this build has gradingscale.accountFeatures on" }
