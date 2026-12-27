@@ -58,7 +58,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Every `Outbox` call names its batch, because a late answer may belong to one that another worker has replaced.
 - `LocalRows.gradeScale` gives a whole scale, whose grades are the levels a rubric merge has to know; None if it is not stored or damaged.
 - `LocalRow.Damaged` is not `Gone`: a gone row becomes a tombstone on the server.
-- A parked server row is held: never pushed. `ParkedRow.source` is the whole row as the server sent it, because `heldTombstoneKeys` reads its `deletedAt`. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
+- A parked server row is held: never pushed. `ParkedRow.source` is the whole row as the server sent it, because `heldTombstoneKeys` reads its `deletedAt`. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too. `ParkReason.IN_USE` is a tombstone that waits for the last page of its pull; its stored name is older than that meaning. Until PR 3 of #113 a class or scale still in use here keeps it after a complete pull.
 - `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others. The same rule applies to content that was sent (`SyncBase.of(collection, content)`), so a confirmed row has the base a pulled one gets.
 
 ## Sync transport

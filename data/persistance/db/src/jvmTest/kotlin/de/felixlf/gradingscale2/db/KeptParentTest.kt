@@ -40,7 +40,7 @@ class KeptParentTest {
         deleteOnServer(classK2, memberOfK2)
         val changed = changesOf { assertPull() }
         assertEquals(mapOf(parked(classK2) to inUse, parked(memberOfK2) to inUse, "cursor" to "${account.now}"), changed)
-        assertEquals(setOf("classes IN_USE", "classMembers IN_USE"), reports.toSet())
+        assertEquals(emptyList(), reports, "to wait is no fault")
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
 
         delete(examOfK2)

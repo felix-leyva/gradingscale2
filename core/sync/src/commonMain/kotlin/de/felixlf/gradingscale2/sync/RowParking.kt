@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.PullPage
 internal class RowParking(
     private val transaction: SyncTransaction,
     private val appVersion: String,
+    private val isLastPage: Boolean,
 ) {
     /** The rows of [page] and the parked ones that this device has not taken over yet, each key once. */
     suspend fun dueRows(page: PullPage): List<DueRow> {
@@ -27,7 +28,8 @@ internal class RowParking(
         return RowResult(
             collection = collectionOf(row),
             isNews = due.entry == null || due.entry.rev != parked.rev || due.entry.source != parked.source,
-            newlyParkedAs = reason.takeIf { it != due.entry?.reason },
+            // To wait for the last page is no fault, so diagnostics do not hear of it.
+            newlyParkedAs = reason.takeIf { it != due.entry?.reason && it != ParkReason.IN_USE },
         )
     }
 
@@ -39,11 +41,15 @@ internal class RowParking(
     }
 
     /**
-     * An unreadable row needs another app version. For all others the cause may be local: a parent that comes back, a row
-     * that goes, a full disk. [KnownRevisionRule] sorts out the `NEWER_SCHEMA` rows that were taken over.
+     * An unreadable row needs another app version, and one that waits for the last page needs that page. For all others the
+     * cause may be local: a parent that comes back, a row that goes, a full disk. [KnownRevisionRule] sorts out the
+     * `NEWER_SCHEMA` rows that were taken over.
      */
-    private fun isWorthAnotherTry(entry: ParkedRow): Boolean =
-        entry.reason != ParkReason.UNDECODABLE || entry.appVersion != appVersion
+    private fun isWorthAnotherTry(entry: ParkedRow): Boolean = when (entry.reason) {
+        ParkReason.UNDECODABLE -> entry.appVersion != appVersion
+        ParkReason.IN_USE -> isLastPage
+        else -> true
+    }
 
     private suspend fun dueRow(row: RemoteRow, entry: ParkedRow?): DueRow? {
         val known = row.key?.let { transaction.knownRows.find(it) }

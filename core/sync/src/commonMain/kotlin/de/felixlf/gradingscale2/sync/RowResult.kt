@@ -7,6 +7,6 @@ internal data class RowResult(
     val collection: String,
     /** It was taken over, or parked with other content than before. */
     val isNews: Boolean,
-    /** Null if the row is not parked, or was parked for the same reason before. */
+    /** Null if the row is not parked, was parked for the same reason before, or only waits for the last page. */
     val newlyParkedAs: ParkReason?,
 )

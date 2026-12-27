@@ -48,7 +48,7 @@ class ApplyTwiceTest {
         repeat(2) { assertPull(isNews = false) }
         assertEquals(before, world.driver.dump(), "all tables, with their rowids")
         assertTrue(world.driver.writes.none { "sync_parked" in it || "INTO sync_row" in it })
-        assertEquals(5, reports.size, "$reports")
+        assertEquals(4, reports.size, "all but the class that is still in use: $reports")
     }
 
     @Test

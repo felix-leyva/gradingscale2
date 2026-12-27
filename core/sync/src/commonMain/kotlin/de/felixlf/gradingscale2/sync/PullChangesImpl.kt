@@ -21,36 +21,37 @@ internal class PullChangesImpl(
     override suspend fun invoke(): Either<PullProblem, Boolean> = either {
         val start = inStore { state.read() }
         ensure(start.uid == uid) { PullProblem.Server(TransportError.OtherAccount) }
-        val meta = meta()
-        val epoch = meta.epoch
+        val epoch = meta().epoch
         // Nobody has pushed yet, so the account has no rows.
         if (start.epoch == null && epoch == null) return@either false
         ensure(epoch != null && (start.epoch == null || start.epoch == epoch)) { PullProblem.EpochChanged }
 
-        val pulled = pull(PullBasis(uid, start.epoch, start.cursor), until = meta.lastWrite ?: start.cursor)
-        if (start.epoch == null) finishFirstDownload(pulled.basis, epoch)
-        pulled.isNews
+        pull(PullBasis(uid, start.epoch, start.cursor), epoch).isNews
     }
 
-    /** The basis moves on with each page, so of two pulls at once the slower one stops. */
-    private suspend fun Raise<PullProblem>.pull(start: PullBasis, until: Long): PulledPages {
+    /**
+     * The basis moves on with each page, so of two pulls at once the slower one stops. No upper limit: a row that another
+     * device writes again meanwhile moves to a later page. With a limit it would be in none, and look as if it did not exist.
+     */
+    private suspend fun Raise<PullProblem>.pull(start: PullBasis, epoch: Long): PulledPages {
         var pulled = PulledPages(start, isNews = false)
         var since: Long? = maxOf(0L, start.cursor - OVERLAP_MS)
         while (since != null) {
-            val page = transport.pull(since, until, PAGE_SIZE).mapLeft { PullProblem.Server(it) }.bind()
-            val applied = pages.apply(pulled.basis, page).bind()
+            val page = transport.pull(since, until = Long.MAX_VALUE, PAGE_SIZE).mapLeft { PullProblem.Server(it) }.bind()
+            if (page.nextSince == null && start.epoch == null) ensureSameEpoch(epoch)
+            val applied = pages.apply(pulled.basis, page, epoch).bind()
             pulled = PulledPages(pulled.basis.copy(cursor = applied.cursor), isNews = pulled.isNews || applied.isNews)
             since = page.nextSince
         }
         return pulled
     }
 
-    /** The epoch says "this device has everything of it", so the server must still have it after the last page. */
-    private suspend fun Raise<PullProblem>.finishFirstDownload(basis: PullBasis, epoch: Long) {
+    /**
+     * The epoch says "this device has everything of it", so the server must still have it after a first download. Asked before
+     * the last page is applied, because what waits for that page must not be decided from a mix of two epochs.
+     */
+    private suspend fun Raise<PullProblem>.ensureSameEpoch(epoch: Long) =
         ensure(meta().epoch == epoch) { PullProblem.EpochChanged }
-        val problem = inStore { basis.problemIn(this).also { if (it == null) state.setEpoch(epoch) } }
-        if (problem != null) raise(problem)
-    }
 
     private suspend fun Raise<PullProblem>.meta(): ServerMeta = transport.meta().mapLeft { PullProblem.Server(it) }.bind()
 

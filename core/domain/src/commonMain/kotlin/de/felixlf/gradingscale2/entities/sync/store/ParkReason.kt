@@ -12,7 +12,10 @@ enum class ParkReason {
     /** A local grade whose criterion is gone, not a server row. */
     LOST_CRITERION,
 
-    /** A tombstone of a class or scale that is still in use here (#113). */
+    /**
+     * A tombstone that waits for the last page of its pull, because deletions come after the upserts of all pages. After a
+     * complete pull only the tombstone of a class or scale that is still in use here is left, with its members or grades (#113).
+     */
     IN_USE,
 
     /**
