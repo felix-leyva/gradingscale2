@@ -44,7 +44,7 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Body of the "Edit class" window: name, "Add students" and the members. Evaluations, copy, archive and delete stay on
+ * Body of the "Edit class" window: name, "Add students" and the members. Evaluations, copy and archive stay on
  * the class page. Only the header is pinned: a phone on its side or an open keyboard leaves no room for a footer too,
  * and above the members the button is also near in a big class. [snackbarHost] (with the Undo of ×) covers the last rows.
  * On a phone on its side the keyboard leaves the header no [room] either.

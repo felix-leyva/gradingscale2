@@ -175,6 +175,7 @@ class SqlLocalRowWriterTest {
     @Test
     fun a_grade_without_its_target_is_not_written() = syncTest {
         takeOver()
+        inStore { rowWriter.delete(samples.leaversRow.key) }
         val before = driver.dump()
         val grade = samples.criterionGrade
         listOf(

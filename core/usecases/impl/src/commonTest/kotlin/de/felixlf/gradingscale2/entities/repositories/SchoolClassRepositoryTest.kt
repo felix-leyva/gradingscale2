@@ -57,25 +57,6 @@ class SchoolClassRepositoryTest {
     }
 
     @Test
-    fun restore_class_takes_the_lock() = runTest {
-        seed()
-        dao.holdNextWrite()
-        val rename = async { sut.renameClass(nineB.id, "10b") }
-        runCurrent()
-        val restored = SchoolClass("class-old", "8a", studentIds = persistentListOf("ben"))
-        val restore = async { sut.restoreClass(restored) }
-        runCurrent()
-        assertFalse(restore.isCompleted)
-
-        dao.release()
-
-        assertEquals(Some(Unit), restore.await())
-        assertTrue(rename.await().isSome())
-        assertEquals(listOf("renameClass", "restoreClass"), state.writes)
-        assertEquals(restored, state.snapshot.value.classes.last())
-    }
-
-    @Test
     fun read_that_never_answers_is_None_after_the_cap() = runTest {
         seed()
         dao.readsHang = true

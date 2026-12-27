@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -48,7 +49,7 @@ private const val REQUESTS_OF_AN_IDLE_ROUND = 4
 
 /**
  * The "Done when" lines of #115: two devices of one teacher whose apps are only open. Nobody calls the engine; the tests edit,
- * let virtual time pass and look. #113 has to pass this too: a repair that marks rows in every pull would show here.
+ * let virtual time pass and look. A repair of a pull that marks rows every time would show here.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncByItselfTest {
@@ -247,6 +248,25 @@ class SyncByItselfTest {
         assertEquals(SyncStatus(deleted, 1), laptop.syncStatus)
         assertEquals(names + "Cem", laptop.world.names())
         assertEquals(JsonNull, server.read("users/${laptop.world.uid}"), "nothing makes the account again")
+    }
+
+    /** Neither device can make the whole roster alone, so one of them repairs it after a pull, and then both are at rest. */
+    @Test
+    fun a_roster_that_two_devices_made_together_is_repaired_once() = twoDevices {
+        setOnline(false)
+        phone.world.daos.classDao.addMembers("k1", listOf("zoe"), newStudents = listOf(Student("zoe", "Zoe"))).assertWritten()
+        laptop.world.daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", classId = "k1")).assertWritten()
+        pass(1.minutes)
+
+        setOnline(true)
+
+        pass(2.minutes)
+        assertAllArrived()
+        both.forEach {
+            val roster = it.world.driver.rows("SELECT student_id FROM evaluation_student WHERE evaluation_id = 'e9'")
+            assertEquals(setOf<String?>("ben", "e1/s0", "zoe"), roster.map { row -> row["student_id"] }.toSet())
+        }
+        assertRests()
     }
 
     /** After everything the engine writes itself: entries frozen and confirmed, rows taken over, own rings. */

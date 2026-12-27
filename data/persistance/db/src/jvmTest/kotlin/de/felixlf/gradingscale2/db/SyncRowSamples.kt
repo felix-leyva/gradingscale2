@@ -12,8 +12,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * One teacher's rows as they come from the server, parents first. Ada (whose id has a `/`) and Ben are in both classes.
- * Class k1 has e1 (rubric r1) and e2 (r2), k2 has e3 (r1). Rubric r1 has its own levels, r2 needs the grades of scale g1.
+ * One teacher's rows as they come from the server, parents first. Ada (whose id has a `/`) and Ben are in class k1, Ada in k2 too.
+ * Class k1 has e1 (rubric r1) and e2 (r2), k2 has e3 (r1).
+ * Every roster fits its class, or each pull would repair it. Rubric r1 has its own levels, r2 needs the grades of scale g1.
  */
 internal object SyncRowSamples {
     const val ADA = "m4/ada~1"
@@ -48,6 +49,9 @@ internal object SyncRowSamples {
     val evaluation = SyncItem.Evaluation("e1", "r1", "Exam", "k1", sortKey = 11)
     val rosterRow = SyncItem.RosterRow("e1", ADA, position = 4, leftClass = false)
     val ungradedRosterRow = SyncItem.RosterRow("e2", "ben", position = 1, leftClass = false)
+
+    /** Ben left class k2, and his grade was cleared: on this roster he is neither added nor removed by a repair. */
+    val leaversRow = SyncItem.RosterRow("e3", "ben", position = 1, leftClass = true)
     val criterionGrade = SyncItem.CriterionGrade("e1", ADA, "c1a", "l1", exactPercent = 0.75)
 
     val all: List<SyncItem> = listOf(
@@ -72,9 +76,10 @@ internal object SyncRowSamples {
         SyncItem.Evaluation("e3", "r1", "Term 2", "k2", sortKey = 13),
         SyncItem.RosterRow("e1", "ben", position = 1, leftClass = false),
         rosterRow,
-        SyncItem.RosterRow("e2", ADA, position = 0, leftClass = true),
+        SyncItem.RosterRow("e2", ADA, position = 0, leftClass = false),
         ungradedRosterRow,
         SyncItem.RosterRow("e3", ADA, position = 0, leftClass = false),
+        leaversRow,
         SyncItem.CriterionGrade("e1", "ben", "c1a", "l2", exactPercent = 0.1),
         SyncItem.CriterionGrade("e1", ADA, "c2", "l2"),
         criterionGrade,

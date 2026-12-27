@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -47,6 +48,8 @@ class ClassReturnTest {
             SyncItem.Student("zoe1", "Zoe", sortKey = 40),
             SyncItem.Student("kim", "Kim", sortKey = 30),
             SyncItem.Evaluation("e4", "r2", "Second", "k2", sortKey = 40),
+            SyncItem.ClassMember("k1", "max", position = 9),
+            onRoster("e1", "max"),
             onRoster("e2", "max"),
             onRoster("e3", "zoe2"),
             onRoster("e3", "tom", hasLeft = true),
@@ -69,24 +72,39 @@ class ClassReturnTest {
         assertEquals(listOf("$ADA 0", "kim 1", "zoe1 2", "zoe2 3"), membersOfK2())
         val added = listOf("kim", "zoe1", "zoe2").map(::memberOfK2)
         val sentAgain = listOf(entry(memberOfK2(ADA)), known(memberOfK2(ADA)))
-        val expected = (added.flatMap { listOf(row(it), entry(it)) } + sentAgain + entry(classK2) + known(classK2) + "cursor").toSet()
+        // They are members now, so they are on the other roster of the class too.
+        val rosterRows = listOf("kim", "zoe1").map { key(SyncCollectionType.RosterRows, "e3", it) }
+        val expected = (
+            (added + rosterRows).flatMap {
+                listOf(row(it), entry(it))
+            } + sentAgain + entry(classK2) + known(classK2) + "cursor"
+            ).toSet()
         assertEquals(expected, changed.keys)
         added.forEach { assertEquals(PENDING, changed[entry(it)]) }
 
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
     }
 
-    /** The membership was deleted by an earlier pull: a deletion of more than 500 rows can come in two. */
+    /** Her roster row stayed for the grades and was marked as left, so the later return of the class does not name her any more. */
     @Test
-    fun a_membership_that_went_before_comes_back() = syncedTest {
-        account.delete(memberOfK2(ADA), rev = 4)
-        assertPull()
-        assertEquals(emptyList(), membersOfK2())
-        account.delete(classK2, rev = 4)
-        assertPull()
-        assertEquals(listOf("$ADA 0"), membersOfK2())
-        assertEquals(dead(4), snapshot()[known(memberOfK2(ADA))])
-        assertEquals(PENDING, snapshot()[entry(memberOfK2(ADA))])
+    fun a_pupil_who_was_taken_out_in_an_earlier_pull_is_not_added_again() = listOf(false, true).forEach { isPushed ->
+        syncedTest {
+            storeRosters()
+            val gradedRow = key(SyncCollectionType.RosterRows, "e3", ADA)
+            account.batch { listOf(memberOfK2(ADA), gradedRow).forEach { delete(it, rev = 4) } }
+            assertPull()
+            val hasLeft = SyncItem.RosterRow("e3", ADA, position = 0, leftClass = true)
+            assertEquals(ContentHash.of(hasLeft), snapshot()[row(gradedRow)])
+            assertEquals(dead(4), snapshot()[known(gradedRow)])
+            assertEquals(PENDING, snapshot()[entry(gradedRow)])
+            if (isPushed) assertEquals(PushResult.Done, world.worker().push())
+
+            account.delete(classK2, rev = 4)
+            assertPull()
+            assertTrue(row(classK2) in snapshot())
+            assertFalse(ADA in membersOfK2().map { it.substringBefore(" ") })
+            assertEquals(ContentHash.of(hasLeft), snapshot()[row(gradedRow)])
+        }
     }
 
     @Test
@@ -142,7 +160,7 @@ class ClassReturnTest {
             world.driver.writes.clear()
             assertPull()
             writes = world.driver.writes.size
-            undisturbed = snapshot()
+            undisturbed = snapshotWithoutPlaces()
         }
         val refused = (0 until writes).count { place ->
             var isRefused = false
@@ -157,7 +175,7 @@ class ClassReturnTest {
                 assertEquals("true", after["capture"])
                 if (isRefused) assertEquals(emptyList(), world.inStore { changes.pending() }, "undone with the class")
                 assertPulled()
-                assertEquals(undisturbed, snapshot(), "write $place")
+                assertEquals(undisturbed, snapshotWithoutPlaces(), "write $place")
             }
             isRefused
         }

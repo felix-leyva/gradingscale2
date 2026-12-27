@@ -5,8 +5,6 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_archived_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_create_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_created_copy
 import de.felixlf.gradingscale2.core.ui.resources.classes_created_empty
-import de.felixlf.gradingscale2.core.ui.resources.classes_delete_failed
-import de.felixlf.gradingscale2.core.ui.resources.classes_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
@@ -94,9 +92,7 @@ class ComposeClassesTextsTest {
     @Test
     fun texts_lifecycleAndFailures() {
         assertEquals(ComposeUiText(Res.string.classes_restored_snackbar, persistentListOf("9b")), sut.classRestored("9b"))
-        assertEquals(ComposeUiText(Res.string.classes_deleted_snackbar, persistentListOf("9b")), sut.classDeleted("9b"))
         assertEquals(ComposeUiText(Res.string.classes_create_failed), sut.createFailed)
-        assertEquals(ComposeUiText(Res.string.classes_delete_failed), sut.deleteClassFailed)
         assertEquals(ComposeUiText(Res.string.rubric_evaluation_save_failed), sut.saveFailed)
         assertEquals(ComposeUiText(Res.string.classes_undo_failed), sut.undoFailed)
     }

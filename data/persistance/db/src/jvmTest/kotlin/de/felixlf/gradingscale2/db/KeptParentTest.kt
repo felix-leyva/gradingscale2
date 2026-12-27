@@ -165,29 +165,37 @@ class KeptParentTest {
     private val rosterRow = SyncRowSamples.rosterRow
 
     @Test
-    fun a_roster_row_with_grades_stays() = listOf(false, true).forEach { isGradeUnsent ->
+    fun a_roster_row_with_grades_stays_and_is_marked_as_left() = listOf(false, true).forEach { isGradeUnsent ->
         syncedTest {
             if (isGradeUnsent) edit(version(SyncRowSamples.criterionGrade, 1))
-            deleteOnServer(SyncRowSamples.ungradedRosterRow.key, rosterRow.key)
+            deleteOnServer(SyncRowSamples.leaversRow.key, rosterRow.key, SyncRowSamples.member.key)
             val changed = changesOf { assertPull() }
+            val hasLeft = rosterRow.copy(leftClass = true)
+            val inOtherExam = SyncItem.RosterRow("e2", ADA, position = 0, leftClass = true)
             val expected = mapOf(
-                row(SyncRowSamples.ungradedRosterRow.key) to GONE,
-                known(SyncRowSamples.ungradedRosterRow.key) to dead(4),
+                row(SyncRowSamples.leaversRow.key) to GONE,
+                known(SyncRowSamples.leaversRow.key) to dead(4),
+                row(SyncRowSamples.member.key) to GONE,
+                known(SyncRowSamples.member.key) to dead(4),
+                row(rosterRow.key) to ContentHash.of(hasLeft),
                 known(rosterRow.key) to dead(4),
                 entry(rosterRow.key) to PENDING,
+                row(inOtherExam.key) to ContentHash.of(inOtherExam),
+                entry(inOtherExam.key) to PENDING,
                 "cursor" to "${account.now}",
             )
             assertEquals(expected, changed)
             assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
 
             assertEquals(PushResult.Done, world.worker().push())
-            assertEquals(alive(rosterRow, 5), snapshot()[known(rosterRow.key)])
+            assertEquals(alive(hasLeft, 5), snapshot()[known(rosterRow.key)])
         }
     }
 
     @Test
     fun a_roster_row_whose_grades_are_deleted_too_goes() = syncedTest {
-        deleteOnServer(rosterRow.key, SyncRowSamples.criterionGrade.key, key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"))
+        val grades = listOf(SyncRowSamples.criterionGrade.key, key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"))
+        deleteOnServer(rosterRow.key, SyncRowSamples.member.key, *grades.toTypedArray())
         assertPull()
         assertFalse(row(rosterRow.key) in snapshot())
         assertFalse(entry(rosterRow.key) in snapshot())

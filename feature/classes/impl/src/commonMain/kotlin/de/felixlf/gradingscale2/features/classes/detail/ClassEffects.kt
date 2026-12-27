@@ -9,7 +9,7 @@ import de.felixlf.gradingscale2.utils.ObserveAsEvents
 
 /**
  * One-shot events of a class (route or pane). Both are async answers, so neither is guarded by the resumed state
- * (#21 precedent): Archive / Delete succeeded → [onClosed]; a copy was created → [onCreated].
+ * (#21 precedent): Archive succeeded → [onClosed]; a copy was created → [onCreated].
  */
 @Composable
 internal fun ClassEffects(

@@ -73,14 +73,15 @@ class WaitingRowsTest {
     fun a_chain_below_a_deleted_rubric_is_deleted_in_one_pull() = syncedTest {
         deleteAndPush(essay.key)
         val other = SyncItem.Evaluation("e8", "r2", "Fine", "k0", sortKey = 29)
+        val otherRow = rosterRow.copy(evaluationId = other.id)
         val chain = listOf(exam, rosterRow, grade)
         val changed = changesOf {
-            account.batch { (listOf(other) + chain).forEach { put(it, rev = 1) } }
+            account.batch { (listOf(other, otherRow) + chain).forEach { put(it, rev = 1) } }
             assertPull()
         }
         val deletions = chain.flatMap { listOf(entry(it.key) to PENDING, known(it.key) to "1 alive null null") }
-        val arrived = mapOf(row(other.key) to ContentHash.of(other), known(other.key) to alive(other, 1))
-        assertEquals(arrived + deletions, changed)
+        val arrived = listOf(other, otherRow).flatMap { listOf(row(it.key) to ContentHash.of(it), known(it.key) to alive(it, 1)) }
+        assertEquals((arrived + deletions).toMap(), changed)
         assertRests()
 
         push()

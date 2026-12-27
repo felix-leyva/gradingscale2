@@ -29,6 +29,33 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
     override suspend fun nextRosterPosition(evaluationId: String): Int =
         queries.selectNextRosterPosition(evaluationId).awaitAsOne().toInt()
 
+    override suspend fun rosterDifferences(): ImmutableList<RosterDifference> =
+        (membersNotOnRoster() + rosterRowsWithoutMember()).toImmutableList()
+
+    private suspend fun membersNotOnRoster(): List<RosterDifference> = queries.selectMembersNotOnRoster().awaitAsList().map {
+        RosterDifference(
+            classId = it.class_id,
+            evaluationId = it.evaluation_id,
+            studentId = it.student_id,
+            isMember = true,
+            isOnRoster = it.left_class != null,
+            hasLeft = it.left_class != null,
+            isGraded = it.is_graded,
+        )
+    }
+
+    private suspend fun rosterRowsWithoutMember(): List<RosterDifference> = queries.selectRosterRowsWithoutMember().awaitAsList().map {
+        RosterDifference(
+            classId = it.class_id,
+            evaluationId = it.evaluation_id,
+            studentId = it.student_id,
+            isMember = false,
+            isOnRoster = true,
+            hasLeft = false,
+            isGraded = it.is_graded,
+        )
+    }
+
     override suspend fun childrenOnlyOnServer(): ImmutableList<RowKey> =
         queries.selectChildrenOnlyOnServer(::StoredRowKey).awaitAsList().map { it.toRowKey() }.toImmutableList()
 

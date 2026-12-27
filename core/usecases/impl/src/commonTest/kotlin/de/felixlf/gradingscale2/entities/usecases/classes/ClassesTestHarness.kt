@@ -80,7 +80,6 @@ internal class ClassesTestHarness(
     val renameClass = RenameClassUseCaseImpl(classRepository)
     val setArchived = SetClassArchivedUseCaseImpl(classRepository)
     val deleteClass = DeleteClassUseCaseImpl(classRepository, evaluationRepository)
-    val restoreClass = RestoreClassUseCaseImpl(classRepository)
     val addMembers = AddClassMembersUseCaseImpl(classRepository, idGenerator)
     val undoAdd = UndoAddClassMembersUseCaseImpl(classRepository, studentRepository)
     val removeMember = RemoveClassMemberUseCaseImpl(classRepository, studentRepository)

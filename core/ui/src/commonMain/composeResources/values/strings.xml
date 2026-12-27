@@ -678,12 +678,6 @@
     <string name="classes_restore">Restore</string>
     <string name="classes_archive_sub">Hides it from lists and pickers. Evaluations and grades stay.</string>
     <string name="classes_restore_sub">Show it in lists and pickers again.</string>
-    <string name="classes_delete_class">Delete class</string>
-    <plurals name="classes_delete_blocked">
-        <item quantity="one">Not possible: %1$d evaluation uses it. Archive it instead.</item>
-        <item quantity="other">Not possible: %1$d evaluations use it. Archive it instead.</item>
-    </plurals>
-    <string name="classes_delete_sub">Its students stay in All students.</string>
     <string name="classes_class_missing">This class no longer exists.</string>
     <string name="classes_new_class_title">New class</string>
     <string name="classes_new_name_placeholder">e.g. 10b or Spanish club</string>
@@ -709,14 +703,12 @@
     <string name="classes_names_not_added">Couldn't add %1$s to %2$s. Try again.</string>
     <string name="classes_archived_snackbar">%1$s archived. You find it under Archived.</string>
     <string name="classes_restored_snackbar">%1$s restored.</string>
-    <string name="classes_deleted_snackbar">%1$s deleted. Its students stay in All students.</string>
     <plurals name="classes_created_copy">
         <item quantity="one">“%1$s” created with %2$d student from %3$s.</item>
         <item quantity="other">“%1$s” created with %2$d students from %3$s.</item>
     </plurals>
     <string name="classes_created_empty">“%1$s” created. Now add its students.</string>
     <string name="classes_create_failed">Couldn't create the class. Try again.</string>
-    <string name="classes_delete_failed">Couldn't delete the class. Try again.</string>
     <string name="classes_undo_failed">Couldn't undo the change.</string>
     <string name="classes_search_placeholder">Search students</string>
     <string name="classes_all_students_note">Students are added through their classes. Each one is stored once, however many classes they are in.</string>
