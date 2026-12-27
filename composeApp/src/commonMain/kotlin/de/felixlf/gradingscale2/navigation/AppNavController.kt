@@ -75,6 +75,12 @@ internal interface AppNavController {
      */
     fun openImport(part: ImportPart)
 
+    /**
+     * From Import to the list which holds a copy made there: Grades List or Rubrics. An open rubric wizard or editor
+     * stays. Nothing while another tab is lit: a late answer must not pull the user back.
+     */
+    fun showCopies(part: ImportPart)
+
     /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
 }
@@ -148,6 +154,14 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
     override fun openImport(part: ImportPart) {
         if (!isInRubricsAndClasses) return
         state = state.copy(tab = Destinations.GradeImporter, importPlace = state.importPlace.copy(part = part))
+    }
+
+    override fun showCopies(part: ImportPart) {
+        if (state.tab != Destinations.GradeImporter) return
+        state = when (part) {
+            ImportPart.GradeScales -> state.copy(tab = Destinations.GradeScaleList)
+            ImportPart.Rubrics -> state.copy(tab = Destinations.RubricsAndClasses, part = RubricPart.Rubrics)
+        }
     }
 
     override fun back() {

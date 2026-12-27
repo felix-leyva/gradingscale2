@@ -17,15 +17,16 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
+import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
-import kotlin.test.Test
 
 /** The calculator reads the chosen scale only when it is created, so it must be dropped when its tab is left. */
 @OptIn(ExperimentalTestApi::class)
@@ -46,6 +47,7 @@ class CalculatorTabTest {
                 single { GetLastSelectedGradeScaleIdUseCase { lastSelectedId } }
                 single { SetLastSelectedGradeScaleIdUseCase { id -> Some(Unit).also { lastSelectedId = id } } }
                 single { DeleteGradeScaleUseCase { Some(Unit) } }
+                single { GetImportedItemsUseCase { flowOf(persistentListOf()) } }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
                 single { EvaluationListScreenEntry { _, _, _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }

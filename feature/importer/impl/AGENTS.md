@@ -1,7 +1,7 @@
 # :feature:importer:impl — public grade scales and what teachers shared
 
 ## Purpose
-Lists ready-made grade scales from the remote API, previews one and copies it into the local database. With a sharing server it also lists and previews shared scales and rubrics (read only).
+Lists ready-made grade scales from the remote API, previews one and copies it into the local database. With a sharing server it also lists and previews shared scales and rubrics, and imports them as copies.
 
 ## Public surface
 - `importerFeatureModule` (Koin): the only public symbol; binds `ImporterScreenEntry`. Everything else is `internal`.
@@ -13,7 +13,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
-- `isImporting` blocks a double submit. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.
+- `isImporting` blocks a double submit, `isOpening` a second tap on a row while one scale is being fetched. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.
 - A refused or failed save (`None`) sets `ImportUIState.saveFailed`: the dialog stays open with a message (a polite live region), and "Yes" retries. It is set only while the dialog still shows the scale that was saved.
 - `CountryFilter` lists "All countries" first (sends `SelectCountry(null)`) and always passes `DropboxSelector` a selection, so restored text never outlives the UIModel's filter.
 - The preview formats thresholds with `fractionToPercentText()` (half up), as the Grade Scales list does.
@@ -27,7 +27,13 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
-- No import and no report button yet (#129, #131). `GRADINGSCALE_SHARED_URL` must not be set in a release before #129.
+- No report button yet (#131).
+
+### Importing a copy (#129)
+- `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time. The use case fetches again, so a removed share cannot be imported.
+- Success closes the preview and sends `SharedImportEvent.Imported`, which the screen passes to the entry's `onImported`. It is not sent when the teacher has opened something else meanwhile.
+- `SharedCopyStates` says what the teacher has already: the newest copy imported from this share, else (grade scales only) an own scale with the same name and grades. Then the bar offers "Open mine" and "Import again"; "Open mine" goes out through `onOpenCopy`.
+- For a rubric whose scale the teacher has already (`SharedScaleMatch`), the preview says that it is not added twice.
 
 ## Depends on / used by
 - Depends on: `:feature:importer:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.

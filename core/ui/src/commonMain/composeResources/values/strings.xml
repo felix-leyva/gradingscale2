@@ -996,4 +996,32 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+    <string name="shared_import_copy">Import a copy</string>
+    <string name="shared_import_again">Import again</string>
+    <string name="shared_open_mine">Open mine</string>
+    <string name="shared_own_title">You already have this</string>
+    <string name="shared_own_body_dated">Imported on %1$s. Your copy may be different now.</string>
+    <string name="shared_own_body">Your copy may be different now.</string>
+    <string name="shared_scale_reused">You already have it. It is not added twice.</string>
+    <string name="shared_import_not_saved">The copy could not be saved. Try again.</string>
+    <string name="shared_imported">Imported. This copy is yours to change.</string>
+    <string name="shared_imported_open">Open</string>
+    <string name="shared_provenance_place">Imported from %1$s, %2$s</string>
+    <string name="shared_provenance_country">Imported from %1$s</string>
+    <string name="shared_provenance_scale">Imported from a shared grade scale</string>
+    <string name="shared_provenance_rubric">Imported from a shared rubric</string>
+    <string-array name="shared_full_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
 </resources>

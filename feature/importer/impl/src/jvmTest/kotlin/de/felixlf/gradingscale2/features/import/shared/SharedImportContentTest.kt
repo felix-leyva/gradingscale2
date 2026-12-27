@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
 import de.felixlf.gradingscale2.entities.features.shared.OfficialScale
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
@@ -19,9 +21,9 @@ import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
-import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalTestApi::class)
 class SharedImportContentTest {
@@ -180,6 +182,18 @@ class SharedImportContentTest {
             list = SharedListState.Results(persistentListOf()),
             query = "x",
             official = OfficialListState(isLoading = true),
+        ),
+    ) {
+        onNodeWithText("Nothing found").assertDoesNotExist()
+    }
+
+    @Test
+    fun nothingFound_isNotClaimedWhenTheOfficialScalesCouldNotBeRead() = screen(
+        state(
+            part = ImportPart.GradeScales,
+            list = SharedListState.Results(persistentListOf()),
+            query = "x",
+            official = OfficialListState(error = Res.string.import_grade_get_remote_grades_error),
         ),
     ) {
         onNodeWithText("Nothing found").assertDoesNotExist()

@@ -8,12 +8,20 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.sharing.ImportedItem
+import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
@@ -25,12 +33,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class GradeListUIModelTest {
 
@@ -99,6 +101,27 @@ class GradeListUIModelTest {
         }
     }
 
+    private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
+
+    @Test
+    fun theSelectedScale_saysWhereItWasImportedFrom() = runTest {
+        val origin = ImportedItem(SharedType.GradeScales, "scale-2", "share", "DE", "Berlin", 1)
+        importedItems.value = persistentListOf(ImportedItem(SharedType.Rubrics, "scale-1", "share", "DE", null, 1), origin)
+        val sut = createSUT()
+
+        sut.uiState.test {
+            sut.sendCommand(GradeScaleListUIEvent.SelectGradeScaleById("scale-2"))
+            var current = awaitItem()
+            while (current.importedFrom == null) current = awaitItem()
+            assertEquals(origin, current.importedFrom)
+
+            sut.sendCommand(GradeScaleListUIEvent.SelectGradeScaleById("scale-1"))
+            while (current.selectedGradeScale?.id != "scale-1") current = awaitItem()
+            assertNull(current.importedFrom)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun TestScope.createSUT(initialSavedId: String? = null): GradeListUIModel {
         lastSavedSelectedId = initialSavedId
         return GradeListUIModel(
@@ -108,6 +131,7 @@ class GradeListUIModelTest {
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
+            getImportedItemsUseCase = { importedItems },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
     }
@@ -282,6 +306,7 @@ class GradeListUIModelTest {
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { "scale-1" },
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
+            getImportedItemsUseCase = { importedItems },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 
@@ -325,6 +350,7 @@ class GradeListUIModelTest {
             getLastSelectedGradeScaleIdUseCase = GetLastSelectedGradeScaleIdUseCase { savedIdDeferred.await() },
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = showSnackbarUseCase,
+            getImportedItemsUseCase = { importedItems },
             deleteGradeScaleUseCase = deleteGradeScaleUseCase,
         )
 

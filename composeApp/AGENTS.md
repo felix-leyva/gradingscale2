@@ -17,6 +17,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - `AppNavState` (tab, part, one route stack per `RubricPart`, `ImportPlace`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
 - `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
 - In Rubrics, `open` keeps an already open wizard/editor (unfinished work).
+- After an import, or "Open mine", `ImportedCopies` (kept in `MainNavHost`, as the Import tab is dropped on leaving) calls `AppNavController.showCopies(part)`: Grades List gets `scaleToShow`, a rubric is opened from the snackbar or at once. `showCopies` does nothing when the teacher has left Import.
 - "Find shared rubrics" in the rubric list is `openImport(Rubrics)`: it switches to the Import tab, keeping its country. The card is passed only when `SharingAvailability` says so.
 - `MainNavHost` keeps all three part stacks composed so hidden screens keep ViewModels. The Grades List entry also stays composed; the other tabs are dropped on leaving, because calculators read the selected scale only when created. Transitions are `None` (desktop resize freeze).
 - State is saved as JSON text (`AppNavStateCodec`); anything unreadable gives `AppNavState.Start`. `AppNavState` fields have no defaults on purpose, so old texts fail uniformly.

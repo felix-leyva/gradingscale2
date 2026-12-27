@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.list
 import androidx.compose.runtime.Stable
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
+import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -14,6 +15,8 @@ internal data class GradeScaleListUIState(
     val gradeScalesNamesWithId: ImmutableList<GradeScaleNameWithId>,
     /** The list of scales has not arrived yet, so an empty one says nothing. */
     val isLoading: Boolean = false,
+    /** Set if the selected scale is a copy of a share. */
+    val importedFrom: ImportedItem? = null,
 ) {
     /** Lasts until the teacher creates or imports a scale: deleted built-in scales do not come back. */
     val hasNoGradeScales: Boolean = !isLoading && gradeScalesNamesWithId.isEmpty()
