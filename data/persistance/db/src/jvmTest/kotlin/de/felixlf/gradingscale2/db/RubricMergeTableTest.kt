@@ -286,6 +286,11 @@ class RubricMergeTableTest {
             "deleted" to {
                 world.inStore { knownRows.put(KnownRow(base.key, rev = 3, isDeleted = true, hash = null, base = null)) }
             },
+            // As `BatchConfirmer` leaves it if it cannot read the stored body of the batch.
+            "confirmed without a body" to {
+                val row = KnownRow(base.key, rev = 3, isDeleted = false, hash = ContentHash.of(base), base = null)
+                world.inStore { knownRows.put(row) }
+            },
         )
         unusable.forEach { (name, damage) ->
             syncedTest {

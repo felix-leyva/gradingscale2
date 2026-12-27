@@ -8,12 +8,14 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
+import de.felixlf.gradingscale2.sync.PushResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -62,7 +64,7 @@ class DeletedStaysDeletedTest {
             assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(newChild)])
 
             // Sent and confirmed; an answer that is older than the tombstones still brings the old copies.
-            world.pushAll()
+            assertEquals(PushResult.Done, world.worker().push())
             account.batch { listOf(club, exam, ada).forEach { put(version(it, 1), rev = 4) } }
             assertPull(isNews = false)
 

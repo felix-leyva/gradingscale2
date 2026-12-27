@@ -198,18 +198,18 @@ class SqlSyncStoreTest {
     }
 
     @Test
-    fun failed_rows_are_counted_per_code_and_collection() = syncTest {
-        mark(ana, ben, cem, member, grade)
+    fun failed_rows_are_found_per_code_and_collection_oldest_first() = syncTest {
+        mark(cem, ana, ben, member, grade)
         inStore {
-            assertEquals(0, changes.failedCount("REFUSED", SyncCollectionType.Students))
+            assertEquals(emptyList(), changes.failed("REFUSED", SyncCollectionType.Students))
             changes.settle(ana, SyncableStatus.FAILED, "INVALID_VALUE")
             changes.settle(member, SyncableStatus.FAILED, "REFUSED")
             changes.settle(grade, SyncableStatus.DISCARDED, "REFUSED")
             changes.settle(ben, SyncableStatus.FAILED, "REFUSED")
             changes.settle(cem, SyncableStatus.FAILED, "REFUSED")
-            assertEquals(2, changes.failedCount("REFUSED", SyncCollectionType.Students))
-            assertEquals(1, changes.failedCount("REFUSED", SyncCollectionType.ClassMembers))
-            assertEquals(0, changes.failedCount("REFUSED", SyncCollectionType.CriterionGrades))
+            assertEquals(listOf(cem, ben), changes.failed("REFUSED", SyncCollectionType.Students))
+            assertEquals(listOf(member), changes.failed("REFUSED", SyncCollectionType.ClassMembers))
+            assertEquals(emptyList(), changes.failed("REFUSED", SyncCollectionType.CriterionGrades))
         }
     }
 

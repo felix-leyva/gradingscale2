@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
@@ -11,6 +12,7 @@ import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
+import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
@@ -24,7 +26,7 @@ import kotlin.test.assertTrue
 class TwoDevicesTest {
     private suspend fun PullTestDevice.sync() {
         assertTrue(pull().isRight())
-        world.pushAll()
+        assertEquals(PushResult.Done, world.worker().push())
     }
 
     /** All entity tables, without the internal row numbers. */

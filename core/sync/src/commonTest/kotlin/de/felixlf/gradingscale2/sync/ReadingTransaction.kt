@@ -68,7 +68,7 @@ internal class ReadingTransaction(
 
         override suspend fun unsent(key: RowKey) = error("not read")
 
-        override suspend fun failedCount(error: String, collection: SyncCollectionType) = error("not read")
+        override suspend fun failed(error: String, collection: SyncCollectionType) = error("not read")
     }
 
     override val knownRows = object : KnownRows {

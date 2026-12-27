@@ -9,8 +9,11 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.sync.PullChanges
 import de.felixlf.gradingscale2.sync.PushChanges
+import de.felixlf.gradingscale2.sync.pullChanges
 import de.felixlf.gradingscale2.sync.pushChanges
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.JsonObject
@@ -31,7 +34,33 @@ internal object PushSupport {
         uid: String = this.uid,
         deviceId: String = this.deviceId,
         store: SyncStore = this.store,
-    ): PushChanges = pushChanges(uid, deviceId, store, transport) { "batch-${batchNumber.incrementAndGet()}" }
+        pull: PullChanges = this.puller(transport),
+    ): PushChanges = pushChanges(uid, deviceId, store, transport, accounts, pull) { "batch-${batchNumber.incrementAndGet()}" }
+
+    /** The real pull of this device, for a [worker] that has to see or change something around it. */
+    fun SyncWorld.puller(transport: SyncTransport = this.transport): PullChanges =
+        pullChanges(uid, store, transport, appVersion = "7", onParked = { _, _ -> })
+
+    /** `id: code` of the failed rows, sorted. */
+    suspend fun SyncWorld.failures(): List<String> =
+        driver.rows("SELECT k1, last_error FROM syncable WHERE status = 'FAILED'").map { "${it["k1"]}: ${it["last_error"]}" }.sorted()
+
+    fun studentIds(count: Int): List<String> = (1..count).map { "s$it" }
+
+    fun List<PushOutcome>.refused(): Int = count { it == PushOutcome.Refused }
+
+    suspend fun SyncWorld.saveStudents(ids: List<String>) =
+        daos.studentDao.upsertStudents(ids.map { Student(it, "Name $it") }).assertWritten()
+
+    /** Whether the server refuses each upsert or deletion of the students [ids]. */
+    fun SyncWorld.refuseStudents(ids: Collection<String>) {
+        val keys = ids.map { "students~$it" }.toSet()
+        server.refusesRow = { rowKey, _ -> rowKey in keys }
+    }
+
+    fun SyncWorld.refuseNothing() {
+        server.refusesRow = { _, _ -> false }
+    }
 
     /** A row of each of the nine collections. */
     suspend fun SyncWorld.storeTeacherData() {

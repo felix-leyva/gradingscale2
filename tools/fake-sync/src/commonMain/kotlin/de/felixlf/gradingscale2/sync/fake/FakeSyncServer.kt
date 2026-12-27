@@ -22,16 +22,25 @@ import kotlinx.serialization.json.JsonPrimitive
 class FakeSyncServer {
     private val database = MutableStateFlow(JsonObject(emptyMap()))
     private val clock = MutableStateFlow(FIRST_TIME)
+    private val expiredTokens = MutableStateFlow(emptySet<String>())
+
+    /** Refuses more than the rules do, as rules with a mistake would. The row is as it would be after the write. */
+    var refusesRow: (rowKey: String, row: JsonElement) -> Boolean = { _, _ -> false }
+
+    /** From now on [idToken] is refused everywhere, as a token is after an hour. */
+    fun expire(idToken: String) {
+        expiredTokens.update { it + idToken }
+    }
 
     /** `PATCH /users/{uid}`. Returns the status. */
     fun patchUser(uid: String, idToken: String?, body: String): Int {
-        val identity = FakeIdentity.of(idToken) ?: return UNAUTHORIZED
+        val identity = identityOf(idToken) ?: return UNAUTHORIZED
         val writes = parse(body)?.takeIf { FakePaths.areValid(it.keys) } ?: return BAD_REQUEST
         val now = clock.updateAndGet { it + 1 }
         var status = UNAUTHORIZED
         database.update { root ->
             val batch = FakeBatch(root, uid, identity, writes.mapValues { resolve(it.value, now) }, now)
-            status = if (FakeRules.allows(batch)) OK else UNAUTHORIZED
+            status = if (FakeRules.allows(batch) && !isRefused(batch)) OK else UNAUTHORIZED
             if (status == OK) batch.result else root
         }
         return status
@@ -53,11 +62,11 @@ class FakeSyncServer {
     }
 
     /** `GET /config/sync`, for any signed-in user. */
-    fun config(idToken: String?): FakeAnswer = reading(FakeIdentity.of(idToken) != null) { at("config/sync") }
+    fun config(idToken: String?): FakeAnswer = reading(identityOf(idToken) != null) { at("config/sync") }
 
     /** `GET /accountState/{uid}`. */
     fun accountState(uid: String, idToken: String?): FakeAnswer =
-        reading(FakeIdentity.of(idToken)?.uid == uid) { at("accountState/$uid") }
+        reading(identityOf(idToken)?.uid == uid) { at("accountState/$uid") }
 
     /** The time of the last accepted write of [uid], for the doorbell. */
     fun lastWrites(uid: String): Flow<JsonElement> = database.map { it.at("users/$uid/meta/lastWrite") }.distinctUntilChanged()
@@ -69,8 +78,13 @@ class FakeSyncServer {
 
     fun read(path: String): JsonElement = database.value.at(path)
 
+    private fun identityOf(idToken: String?): FakeIdentity? = FakeIdentity.of(idToken?.takeUnless { it in expiredTokens.value })
+
+    private fun isRefused(batch: FakeBatch): Boolean = batch.paths.filter { it.first() == "rows" }.map { it[1] }.distinct()
+        .any { refusesRow(it, batch.new("rows/$it")) }
+
     private fun readingUser(uid: String, idToken: String?, value: JsonObject.() -> JsonElement): FakeAnswer {
-        val identity = FakeIdentity.of(idToken)
+        val identity = identityOf(idToken)
         return reading(identity?.uid == uid && identity.maySync, value)
     }
 

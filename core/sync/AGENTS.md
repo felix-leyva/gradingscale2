@@ -1,13 +1,13 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending works except for refused batches (#110), taking rows over (#111) and merging a rubric that both sides changed (#112) are here, and nothing in the app starts it yet (#115).
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111) and merging a rubric that both sides changed (#112) work, and nothing in the app starts them yet (#115).
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
 - `PushChanges` (`resolve`, `push`), `PushResult`, `SyncPause`, made by `pushChanges(...)` for one account and device.
-- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. #110 (after a refusal) and #115 call it.
+- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and #115 call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
 
 ## How it works
@@ -45,7 +45,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - Same content on both sides: nothing is merged or written, the entry is dropped. Else a rubric becomes the result of `RubricRowMerge` (`RubricThreeWayMerge` for the parts, the same rule for `sortKey` and `sourceShareId`); every other row stays as it is here. Contents are compared by `ContentHash`, never by `equals`.
 - Entry: dropped if the result is the server's row; untouched, `FAILED` too, if it is the local row; else `PENDING`, also if it was `FAILED`, because the content is new. Capture is on for that one mark only.
 - `sync_row` gets the **server's** row, never the merged one: it is the base of the next merge, also of a second pull before the push.
-- No usable base (`sync_row` missing, known as deleted, body damaged) or a result with ids that a save would refuse: local is kept and sent.
+- No usable base (`sync_row` missing, known as deleted, body damaged, or a living row without a body because `BatchConfirmer` could not read the stored batch body) or a result with ids that a save would refuse: local is kept whole and sent. A missing base comes back with the next pull of a newer server row or the next confirmed push.
 - SQLite refuses the merged rubric: parked as `REFUSED`, nothing changed, and it is held, so later edits of this rubric wait with it. It is freed when the cause goes, when a newer server version can be merged, or when the local edit wins the refused part. Never "keep local" instead: that would send it over the other device's work.
 - Levels come from the stored scales, and the page has applied its scales and grades before its rubrics. A scale that is not stored only means that no text is dropped. Known limit: one grade deleted from a scale that stays leaves its text in the rubric.
 - **For #113**: lines 1 and 3 write through `ContentWriter`, the one place to hook in. Unsent grades must be set aside **before** that write (`rowWriter.unsentBelow` lists candidates), because a pass after the rows no longer finds them, and their entries must be settled there too, or the next push sends tombstones for grades the server has. `RubricMergeTableTest.a_merge_that_takes_the_server_tree_deletes_grades_like_line_1` states today's behaviour and changes with it.
@@ -64,13 +64,23 @@ Package `de.felixlf.gradingscale2.sync`.
 - `PullChanges` must not call the push, which holds its lock meanwhile.
 
 ## Sending
-- `PushRun` is one call: settle the batch in flight, drop pending rows that would send nothing (`UnchangedRows`, also offline), then freeze (`BatchFreezer`), send and confirm (`BatchConfirmer`) until nothing can be sent. No waiting or retrying inside: `TryLater` leaves that to #115.
+- `PushRun` is one call: settle the batch in flight, drop pending rows that would send nothing (`UnchangedRows`, also offline), then `SendLoop`: freeze (`BatchFreezer`), send (`BatchSender`) and confirm (`BatchConfirmer`) until nothing can be sent. `ServerReader` is what the call reads; its one forced token refresh is per call. No waiting or retrying inside: `TryLater` leaves that to #115.
 - Only the ack proves arrival. `ack.batch` is ours: confirm. Else `ack.seq >= batch.seq`: it can never land, its rows are pending again. Else still open: the same bytes go again. A batch found at the start of a call is always treated as unknown, so app start needs no step of its own.
 - `OwnStore` wraps every transaction: another uid or device id in `sync_state` ends the call as `StateMismatch` and writes nothing. Do not use `SyncStore` directly here.
 - Two workers on one database are kept apart by the batch id in each `Outbox` call; the `Mutex` covers one instance only.
 - `BatchBuilder` + `PendingRowReader`: upserts parent-first up to 500 rows or 1 MB, tombstones child-first only after all upserts. A row whose parent is not alive on the server or in the batch waits, without an error; so do held rows and children of a held tombstone. A row that can never be sent is `FAILED` with an `EncodeProblem` name or `DAMAGED`: codes only, never text of the row.
 - Confirming takes rev, hash and base from the frozen body and writes `sync_*` tables only, so no screen reloads. The epoch is stored only by the batch that created it.
-- A refused batch stays and the call ends with `TryLater`; the reason, the burn and the split are the next part of #110.
+- A stored batch whose body is damaged is never sent: its ack confirms it from the frozen entries (without a base), else it is given up.
+
+## Refused batches
+The server never says why, so the engine finds out (§4.3).
+- `RefusalCheck` rules out everything but the batch: it landed, the token was old (the same batch goes again), sign-in, address or a deleted account (nothing can be written, the batch stays), a gate or another epoch.
+- `BatchGiveUp` takes a batch back: a burn spends its number, and only an ack that has passed the number unfreezes the rows. Never release a batch without that: a late copy could still land.
+- The first refusal of a call blames nothing: pull, then the same size again. After that `Bisection` halves until one row is refused alone. That row is accused if a pull changed nothing about it, and then rows go one by one until one is accepted. Pull and check run only at the first refusal and for a single row.
+- An accused row need not be bad: wrong rules refuse good rows too. `Blame` judges per `RowGroup` (collection + upsert or deletion). `FAILED` needs an accepted row of the group in the same call, or that at most two rows of it were refused in all. Three without an accepted one close the group for the call; they stay `PENDING`, go to the end of the queue, and the result is `TryLater`. Ten accused rows end the call.
+- Codes in `last_error`, never rename one: `REFUSED_UPSERT` / `REFUSED_DELETE` are provisional and tried once more (five per call) when a row of the group is accepted; `REFUSED` is final, and only an edit sends the row again.
+- `BlameStore` compares row and rev again in the transaction that settles, because an edit of a `PENDING` row leaves no trace.
+- For #115: a `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. It needs a long backoff and must not wake on the engine's own writes to `syncable`. Moving and retrying rows uses `changes.mark`, which needs capture on.
 
 ## Depends on / used by
 - Depends on `:core:domain` only. Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring before #115.
@@ -78,8 +88,8 @@ Package `de.felixlf.gradingscale2.sync`.
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts, in `src/commonTest`.
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `RowChange`, `BatchBuilder` and what it uses. Mutants of `Push*`, `Pull*`, `OwnStore`, the freezer, the confirmer, the appliers and `UnsentRowKeeper` show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems. Mutants of all else (`Push*`, `Pull*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
-- Open: refused batches (#110), reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).
+- Open: reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).
