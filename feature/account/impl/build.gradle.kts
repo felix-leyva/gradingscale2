@@ -9,6 +9,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(projects.core.usecases.api)
             implementation(projects.feature.account.api)
             implementation(projects.core.domain)
             implementation(projects.core.presentation)
