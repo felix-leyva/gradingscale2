@@ -21,6 +21,7 @@ fun CountrySelector(
     label: String,
     modifier: Modifier = Modifier,
     errorText: String? = null,
+    enabled: Boolean = true,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
     CountryField(
@@ -29,6 +30,7 @@ fun CountrySelector(
         errorText = errorText,
         onClick = { isPicking = true },
         modifier = modifier,
+        enabled = enabled,
     )
     if (isPicking) {
         AdaptiveModal(layout = currentAdaptiveLayout(), onDismissRequest = { isPicking = false }) {

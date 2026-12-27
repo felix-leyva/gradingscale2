@@ -4,7 +4,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 internal data class QuickAddState(
-    /** The UIModel owns the query; the field mirrors it (one source of truth, cleared after an add). */
+    /** The UIModel owns the query; the field mirrors it (one source of truth, cleared when an add is accepted). */
     val query: String,
     /** Non-members containing the query, A–Z, at most four. */
     val suggestions: ImmutableList<SuggestionItem>,

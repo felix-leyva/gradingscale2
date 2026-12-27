@@ -5,5 +5,9 @@ import androidx.compose.ui.Modifier
 
 fun interface GradeScalesScreenEntry {
     @Composable
-    operator fun invoke(modifier: Modifier)
+    operator fun invoke(
+        modifier: Modifier,
+        /** The sharing feature's window for a scale, passed in by the app; null shows nothing about sharing. */
+        shareWindow: (@Composable (gradeScaleId: String, onDismiss: () -> Unit) -> Unit)?,
+    )
 }

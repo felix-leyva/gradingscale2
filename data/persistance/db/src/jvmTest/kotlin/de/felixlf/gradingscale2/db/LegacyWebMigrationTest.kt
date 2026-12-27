@@ -364,6 +364,16 @@ class LegacyWebMigrationTest {
         assertTrue(driver.strings("SELECT name FROM sqlite_master WHERE name LIKE 'migration_%'").isEmpty())
     }
 
+    /** The rows, their sort keys and the second run of 6.sqm go through the capture triggers (#107). */
+    @Test
+    fun the_copy_records_no_change_for_sync() = migrationTest {
+        assertEquals(LegacyMigrationOutcome.Copied(0).right(), migrate(builtInText))
+
+        assertTrue(driver.value("SELECT COUNT(*) FROM grade")!!.toInt() > 0)
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM syncable"))
+        assertEquals("0", driver.value("SELECT capture FROM sync_state"))
+    }
+
     @Test
     fun a_failure_in_the_id_mapping_takes_the_rows_and_the_marker_with_it() = migrationTest {
         driver.failOn = "UPDATE criterion_grade SET level_key"

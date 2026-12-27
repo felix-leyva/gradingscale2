@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_member_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed_grades
+import de.felixlf.gradingscale2.core.ui.resources.classes_names_not_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_delete_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_deleted
@@ -62,6 +63,18 @@ class ComposeClassesTextsTest {
         assertEquals(
             ComposeUiText(Res.string.classes_member_added, persistentListOf("So", "9b")),
             sut.memberAdded("So", "9b", isNew = false),
+        )
+    }
+
+    @Test
+    fun texts_namesNotAdded_joinsNames_blankClassNestedNameMissing() {
+        assertEquals(
+            ComposeUiText(Res.string.classes_names_not_added, persistentListOf("So, Ben", "9b")),
+            sut.namesNotAdded(persistentListOf("So", "Ben"), "9b"),
+        )
+        assertEquals(
+            ComposeUiText(Res.string.classes_names_not_added, persistentListOf("So", nameMissing)),
+            sut.namesNotAdded(persistentListOf("So"), " "),
         )
     }
 

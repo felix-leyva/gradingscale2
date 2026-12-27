@@ -239,12 +239,12 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     }
 
     private val storedData = module {
+        single { SharingAvailability(isAvailable = false) }
         single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
-        single { GradeScalesScreenEntry {} }
+        single { GradeScalesScreenEntry { _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { SharingAvailability(isAvailable = false) }
         single { ImporterScreenEntry { _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }

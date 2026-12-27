@@ -77,8 +77,8 @@ object StudentNameMatcher {
         return if (namesake != null) QuickAddAction.AddExisting(namesake) else QuickAddAction.AddNew(query.trim())
     }
 
-    /** Same normalisation as SchoolClassNames: Unicode-aware trim and lowercase. */
-    private fun matchKey(name: String): String = name.trim().lowercase()
+    /** Names with equal keys are the same name. Normalised like SchoolClassNames: Unicode-aware trim and lowercase. */
+    fun matchKey(name: String): String = name.trim().lowercase()
 
     /** Earlier rows with the same name that take a namesake: the k-th claiming row gets the k-th namesake. */
     private fun earlierClaimingRows(index: Int, keys: List<String>, differentPersonRows: Set<Int>): Int =

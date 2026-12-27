@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
@@ -31,6 +32,8 @@ import de.felixlf.gradingscale2.core.ui.resources.country_field_placeholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
+private const val DISABLED_ALPHA = 0.38f
+
 /**
  * The closed state of [CountrySelector]: label above an outlined box, like the labelled text fields. The label is part
  * of the clickable node, so a screen reader names the field together with its value.
@@ -42,16 +45,22 @@ internal fun CountryField(
     errorText: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Surface(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier.fillMaxWidth().semantics {
             role = Role.DropdownList
             errorText?.let { error(it) }
         },
         color = Color.Transparent,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Dimmed like the disabled text fields beside it.
+        Column(
+            modifier = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             CountryBox(selectedCode = selectedCode, isError = errorText != null)
             errorText?.let {

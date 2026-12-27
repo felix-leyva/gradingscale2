@@ -62,7 +62,7 @@ val rubricFeatureModule = module {
         }
     }
     single<EditRubricScreenEntry> {
-        EditRubricScreenEntry { rubricId, modifier, onBack, onOpenRubric, onStartGrading, newClassWindow ->
+        EditRubricScreenEntry { rubricId, modifier, onBack, onOpenRubric, onStartGrading, newClassWindow, shareWindow ->
             EditRubricScreen(
                 rubricId = rubricId,
                 onBack = onBack,
@@ -70,6 +70,7 @@ val rubricFeatureModule = module {
                 onStartGrading = onStartGrading,
                 newClassWindow = newClassWindow,
                 modifier = modifier,
+                shareWindow = shareWindow,
             )
         }
     }

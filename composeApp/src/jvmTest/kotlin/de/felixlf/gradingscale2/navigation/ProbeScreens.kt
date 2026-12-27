@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import org.koin.dsl.module
 
@@ -41,10 +42,11 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
 
     val module = module {
         single { SnackbarHostState() }
-        single { GradeScalesScreenEntry { Probe(GRADES_LIST) } }
+        single { GradeScalesScreenEntry { _, _ -> Probe(GRADES_LIST) } }
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { SharingAvailability(isAvailable = isSharingAvailable) }
+        single { ShareWindowEntry { _, _, _ -> } }
         single { ImporterScreenEntry { _, _, _ -> Probe(IMPORTER) } }
         single {
             RubricListScreenEntry { _, onCreateRubric, onOpenRubric, onFindShared ->
@@ -61,7 +63,7 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
             }
         }
         single {
-            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _ ->
+            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _, _ ->
                 Probe(
                     "$EDITOR $id",
                     mapOf(

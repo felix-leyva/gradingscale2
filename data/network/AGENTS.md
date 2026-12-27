@@ -15,7 +15,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `provideGradingScaleHttpClient`: `HttpCache`, timeouts (request 15 s, connect 10 s, socket 15 s), lenient JSON ignoring unknown keys, and `FirebaseAuthPlugin`.
 - `FirebaseAuthPlugin`: waits up to 5 s for a non-null token from `AuthTokenProvider` and sends it as query parameter `auth` (the Realtime Database REST convention). Without a token the request still goes out. On 401 it calls `refreshToken()` and retries once.
 - Logging is off by default (`LogLevel.NONE`). If enabled, `RedactingLogger` must stay: the token is in the URL.
-- Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent).
+- Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
 - Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` (the EU one, #115). Empty: `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything.
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
@@ -29,7 +29,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Shared catalogue (`network/sharing`)
 - Own client: no auth plugin, no logging, no OkHttp resend. Errors are `SharingError`s without texts.
-- Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid, provider and `email_verified` are read from the token which is sent (`TokenClaims`), because the rules test those.
+- Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid and provider are read from the token which is sent (`TokenClaims`), because the rules test those. Only an anonymous session's share waits for review: a confirmed address makes no difference to sharing (sync needs one).
 - The first request of an operation proves the token (one renewal after a 401). The server says 401 for every refusal, so after a refused or unanswered `PATCH` the outcome is read back: an own item means success. `TooSoon` comes from this instance's last publish or the owner's list; keep one instance.
 - Removal also cleans up entries whose item an admin removed.
 
@@ -40,10 +40,11 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Verify
 - `./gradlew :data:network:jvmTest :data:network:testAndroidHostTest` (`src/commonTest`, Ktor `MockEngine`; the Wasm test task is disabled).
+- `GradeScaleApiEmulatorTest` (`jvmTest`) runs the catalogue client against the real rules, in `rtdbEmulatorTest`.
 - The sharing contract (`Shared*Contract`) runs the same way: against `FakeSharedServer` in `jvmTest` and against the rules in `rtdbEmulatorTest`. A change to `/shared` in the rules goes through both.
 - The sync contract (`Sync*Contract` in `commonTest`) runs against `FakeSyncServer` in `jvmTest` and against the real rules with `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:network:rtdbEmulatorTest"` (Java 21 for the emulator; CI: `sync-transport.yml`). Classes named `*EmulatorTest` run only there. A change to the rules or the fake goes through both.
 - The mock engine has no server-sent events: test the stream against the emulator, the reconnect loop with `DoorbellStream`.
-- Mutation tests: `./gradlew :data:network:pitestJvm` (default target `...network.api.*`).
+- Mutation tests: `./gradlew :data:network:pitestJvm` (default target `...network.api.*`; `*EmulatorTest` is left out).
 - Coverage: `./gradlew :data:network:koverXmlReportJvm`.
 - `./gradlew :data:network:compileKotlinWasmJs` — CI does not compile Wasm.
 

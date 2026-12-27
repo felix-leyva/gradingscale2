@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.classes.common
 
 import de.felixlf.gradingscale2.entities.uimodel.UiText
+import kotlinx.collections.immutable.ImmutableList
 
 /** Texts as readable Dynamic values ("memberRemoved:Mia Koch:9b:true"), so tests assert what a snackbar says. */
 internal object FakeClassesTexts : ClassesTexts {
@@ -27,6 +28,9 @@ internal object FakeClassesTexts : ClassesTexts {
     override fun studentDeleted(studentName: String): UiText = UiText.Dynamic("studentDeleted:$studentName")
 
     override fun studentsAdded(count: Int, className: String): UiText = UiText.Dynamic("studentsAdded:$count:$className")
+
+    override fun namesNotAdded(names: ImmutableList<String>, className: String): UiText =
+        UiText.Dynamic("namesNotAdded:${names.joinToString("|")}:$className")
 
     override val createFailed: UiText = UiText.Dynamic("createFailed")
 

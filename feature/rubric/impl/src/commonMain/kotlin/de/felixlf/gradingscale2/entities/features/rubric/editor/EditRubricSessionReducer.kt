@@ -23,6 +23,7 @@ internal object EditRubricSessionReducer {
             is EditRubricCommand.Duplicate -> busy(session, EditorEffect.Duplicate(command.copyName))
             EditRubricCommand.SaveNow -> EditReduceResult(session, persistentListOf(EditorEffect.SaveNow))
             EditRubricCommand.UseForEvaluation -> useForEvaluation(session)
+            EditRubricCommand.Share -> busy(session, EditorEffect.OpenShare)
             EditRubricCommand.Back -> busy(session, if (session.leaveFailed) EditorEffect.Close else EditorEffect.Leave)
         }
     }

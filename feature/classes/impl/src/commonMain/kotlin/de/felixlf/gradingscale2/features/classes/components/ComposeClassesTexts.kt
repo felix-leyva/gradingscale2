@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_member_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_added_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed
 import de.felixlf.gradingscale2.core.ui.resources.classes_member_removed_grades
+import de.felixlf.gradingscale2.core.ui.resources.classes_names_not_added
 import de.felixlf.gradingscale2.core.ui.resources.classes_restored_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_delete_failed
 import de.felixlf.gradingscale2.core.ui.resources.classes_student_deleted
@@ -24,6 +25,7 @@ import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTexts
 import de.felixlf.gradingscale2.entities.features.classes.common.CopySourceOption
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.uicomponents.uitext.uiTextOf
+import kotlinx.collections.immutable.ImmutableList
 
 /** The only place where classes UIModel texts touch Res.string; a blank name becomes a nested "Name missing". */
 internal class ComposeClassesTexts : ClassesTexts {
@@ -62,6 +64,9 @@ internal class ComposeClassesTexts : ClassesTexts {
 
     override fun studentsAdded(count: Int, className: String): UiText =
         uiTextOf(Res.plurals.classes_students_added, count, count, nameOrMissing(className))
+
+    override fun namesNotAdded(names: ImmutableList<String>, className: String): UiText =
+        uiTextOf(Res.string.classes_names_not_added, names.joinToString(), nameOrMissing(className))
 
     override val createFailed: UiText = uiTextOf(Res.string.classes_create_failed)
 

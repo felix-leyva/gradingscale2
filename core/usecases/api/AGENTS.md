@@ -10,6 +10,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `usecases.classes`: class list/detail, create/rename/archive/delete, add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
+- Data export (#134): `ExportDataAsJson` and `ExportGradesAsCsv` (in `usecases`), with `DataExportError`, `CsvDialect`, `GradesCsvTexts` and `GradesCsvExport` (in `features.export`). They build files; no screen calls them or saves them yet.
 
 ## How it works
 - Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).

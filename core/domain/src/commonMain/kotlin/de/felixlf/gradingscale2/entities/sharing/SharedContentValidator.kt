@@ -7,8 +7,8 @@ import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.RubricScaleRule
 import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
 
-/** Applied before publishing and after reading, because anyone can write a payload past this app. */
-internal object SharedContentValidator {
+/** Applied before publishing and after reading, because anyone can write a payload past this app. Also asked by the share form. */
+object SharedContentValidator {
     fun problem(content: SharedContent): ShareProblem? = when {
         !isValid(content.scale) -> ShareProblem.Scale
         content is SharedContent.RubricWithScale && !isValid(content.rubric, content.scale) -> ShareProblem.Rubric

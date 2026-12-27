@@ -39,8 +39,8 @@ class HiddenWizardTest {
         listOf(
             rubricFeatureModule,
             module {
-                single { SnackbarHostState() }
                 single { SharingAvailability(isAvailable = false) }
+                single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
                 single { GetAllGradeScalesUseCase { flowOf(persistentListOf(TestGradeScales.first, TestGradeScales.second)) } }
                 single { GetLastSelectedGradeScaleIdUseCase { null } }
@@ -52,7 +52,7 @@ class HiddenWizardTest {
                     }
                 }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
-                single { GradeScalesScreenEntry {} }
+                single { GradeScalesScreenEntry { _, _ -> } }
                 single { ClassesScreenEntry { _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },
