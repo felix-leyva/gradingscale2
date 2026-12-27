@@ -9,13 +9,13 @@ import de.felixlf.gradingscale2.entities.repositories.ReadCap
 internal class UpdateGradeScaleUseCaseImpl(private val gradeScaleRepository: GradeScaleRepository) : UpdateGradeScaleUseCase {
     override suspend operator fun invoke(gradeScaleName: String, gradeScaleId: String, defaultGradeName: String): Option<String> =
         option {
-            val grades = ensureNotNull(ReadCap.firstOf(gradeScaleRepository.getGradeScaleById(gradeScaleId))?.grades)
+            val stored = ensureNotNull(ReadCap.firstOf(gradeScaleRepository.getGradeScaleById(gradeScaleId)))
 
             val initialGradeScale = GradeScale(
                 gradeScaleName = gradeScaleName,
                 id = gradeScaleId,
-                totalPoints = 10.0,
-                grades = grades,
+                totalPoints = stored.totalPoints,
+                grades = stored.grades,
             )
             gradeScaleRepository.upsertGradeScale(initialGradeScale).bind()
         }

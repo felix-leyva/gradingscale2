@@ -1,0 +1,7 @@
+-- Schema 10 -> 11: where imported copies came from (#129), described in ShareOrigin.sq. No stored row is touched.
+CREATE TABLE share_origin (
+    share_id TEXT PRIMARY KEY NOT NULL,
+    country TEXT NOT NULL,
+    city TEXT,
+    imported_at INTEGER NOT NULL
+);

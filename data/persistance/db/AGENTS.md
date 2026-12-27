@@ -4,14 +4,14 @@
 Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`.
 
 ## Public surface
-- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`.
+- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
-- Schema version 10 (migrations 1.sqm–9.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
+- Schema version 11 (migrations 1.sqm–10.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
 - Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
 - iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
@@ -24,7 +24,8 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
 - **List order** (#98): grade scales, grades, rubrics, classes, students and evaluations are ordered by `sort_key`, then id, so the order is the same on every device. Never order them by `rowid`. Class members and criteria keep their `position`. `GradeScale.grades` comes in creation order, not by percentage: UI code uses `sortedGrades`.
 - The insert queries make the key: creation time in ms, but always after the highest key of the table (a pasted list keeps its order, a clock set back does no harm). It is an order, not a date. Update queries never name `sort_key` or `source_share_id`, so an edited item keeps its place; a restored student is a new row, at the end. Old rows have their old `rowid` as key (7.sqm; `LegacyWebWriter` does the same for the web copy). The built-in scales get the same small keys (1–10, grades 1–158) on a new install, but only while `grade_scale` is empty; next to stored scales they are appended.
-- `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from. NULL everywhere until #129 writes it. Neither column is in the domain models or, yet, in the sync format.
+- `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from, NULL for own items. Only `SharedCopyDaoImpl` writes it (and sync, later); it is in the sync format and not in the domain models.
+- **Imports** (#129, `ShareOrigin.sq`, 10.sqm): `SharedCopyDaoImpl.insert` writes scale, rubric (through `RubricSyncExecutor`), source ids and `share_origin` in one transaction and only inserts; a taken id or a vanished reused scale fails it. `share_origin` (country, city, time per share) is local only and has no capture trigger; `getImportedItems` lists a source without a row too.
 - **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. The capture triggers below write `syncable`; everything else goes through `SqlSyncStore`, which no engine uses yet (#110, #111). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
 - `sync_state` has exactly one row, on new and upgraded databases; `capture` 0 and mode `LOCAL_ONLY` mean "no account". Never delete that row.
 - **Sync store** (#110, `entities/sync/store`, `SyncStore.sq`, `SyncRows.sq`): one `Sql*` class for each part of `SyncTransaction`. They throw where the contract says "fails the transaction" and `SqlSyncStore` turns that into `None`; a cancellation passes. `SqlLocalRows` reads columns, not models, so that a bad value is seen and not taken for a deleted row; only a damaged rubric has no item.
@@ -65,7 +66,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
 ## Gotchas and open work
-- Schema change: edit the `.sq`, add the next migration (10.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
+- Schema change: edit the `.sq`, add the next migration (11.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
 - The capture triggers run during migrations. Rules from 10.sqm on:
   - One that rewrites synced rows says whether that must be uploaded. If not, it starts with `UPDATE sync_state SET capture = 0` and ends with `UPDATE sync_state SET capture = (mode <> 'LOCAL_ONLY')`.
   - One that drops or rebuilds a synced table does the same even if it changes no row: with foreign keys on, `DROP TABLE` cascades and the delete triggers would record tombstones. It creates the three triggers of the table again, because `DROP TABLE` removes them silently.

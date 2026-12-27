@@ -24,6 +24,9 @@ SELECT * FROM custom_level ORDER BY position, rubric_id, id;
 exportDescriptor:
 SELECT * FROM descriptor ORDER BY rubric_id, criterion_id, level_key;
 
+exportShareOrigin:
+SELECT * FROM share_origin ORDER BY share_id;
+
 exportSchoolClass:
 SELECT * FROM school_class ORDER BY sort_key, id;
 

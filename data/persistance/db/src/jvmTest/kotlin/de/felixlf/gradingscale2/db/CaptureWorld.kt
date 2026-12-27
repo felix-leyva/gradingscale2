@@ -12,7 +12,12 @@ import de.felixlf.gradingscale2.entities.daos.GradeScaleDaoImpl
 import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
+import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
+import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -46,6 +51,14 @@ internal class CaptureWorld private constructor(val driver: FailingDriver, val d
     val gradesDao: GradesDao = GradesDaoImpl(database.gradeScaleQueries, SqlTestDispatchers, GradeMapper { _, _, _ -> })
     val weightedDao: WeightedGradeDao =
         WeightedGradeDaoImpl(DbToWeightedGradeMapperImpl(), database.weightedGradeQueries, SqlTestDispatchers)
+
+    val sharedCopyDao: SharedCopyDao = SharedCopyDaoImpl(
+        database.gradeScaleQueries,
+        database.rubricQueries,
+        database.shareOriginQueries,
+        RubricSyncExecutor(database.rubricQueries, RubricDbMapper { _, _, _ -> }, RubricCriteriaSync(database.rubricQueries)),
+        SqlTestDispatchers,
+    )
 
     suspend fun setCapture(isOn: Boolean) = assertEquals(1L, syncQueries.setCapture(if (isOn) 1L else 0L))
 
