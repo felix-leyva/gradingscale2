@@ -110,6 +110,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
   - One that adds a synced column replaces the update trigger of that table. Prefer `ADD COLUMN` to a rebuild.
   - Never rebuild `syncable` or `sync_state` with `RENAME`: copy the rows aside, `DROP TABLE`, `CREATE TABLE` under the same name, copy back, create the indexes again (`sync_state` needs its one row back). Never leave a migration without `sync_mark` and its trigger: every write to a synced table would fail, also with capture off.
 - Migrations run with foreign keys off on Android (enabled in `onOpen`) and on elsewhere; use SQLite 3.18 syntax only (the SQLDelight dialect in use; minSdk 29 ships 3.22).
+- No `SELECT DISTINCT` over `syncable`, use `GROUP BY`: SQLite before 3.36 drops the `DISTINCT` because of the partial unique index `idx_syncable_one_pending`. The tests run on a newer SQLite and do not show it.
 - Not covered by the damaged-data handling: a non-numeric `criterion_grade` value or a bad `weighted_grade` value in the database. SQLite reads TEXT in a REAL column as a number (and throws on a bad weighted grade). The web copy never writes one.
 - `LegacyJson` and `RubricStoreJsonTest` repeat the flags of `StorageConfig.defaultJson`, which wrote the old web data; its rubric store also wrote NaN and ±∞.
 - SQL tests use `SqlTestDispatchers` (one thread); the in-memory driver otherwise loses flow notifications. In virtual time: `OneDispatcher` with the dispatcher of the test.

@@ -47,11 +47,13 @@ UNION ALL
 SELECT 'criterionGrades', evaluation_id, student_id, criterion_id FROM criterion_grade;
 
 -- A row that was edited again while it is being sent counts once. A LOST_CRITERION entry is a grade which only this device has.
+-- GROUP BY, not DISTINCT: see selectQueue in SyncFeed.sq.
 countUnsentChanges:
 SELECT
   (
     SELECT COUNT(*) FROM (
-      SELECT DISTINCT collection, k1, k2, k3 FROM syncable
+      SELECT collection, k1, k2, k3 FROM syncable
       WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN', 'FAILED')
+      GROUP BY collection, k1, k2, k3
     )
   ) + (SELECT COUNT(*) FROM sync_parked WHERE reason = 'LOST_CRITERION');
