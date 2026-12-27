@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.export
 
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,6 +26,26 @@ class TemporaryExportsTest {
         sut.replaceAll { folder += "new" }
 
         sut.deleteLeftoversOfEarlierProcess()
+
+        assertEquals(listOf("new"), folder)
+    }
+
+    @Test
+    fun copiesWhichNobodyTook_goAtOnce() = runTest {
+        listOf(ExportSaveStop.Cancelled, ExportSaveStop.Failed, ExportSaveStop.NoSpace, ExportSaveStop.NoPermission).forEach { stop ->
+            sut.replaceAll { folder += "new" }
+
+            sut.deleteUnlessTaken(stop)
+
+            assertEquals(emptyList(), folder, "$stop")
+        }
+    }
+
+    @Test
+    fun copiesWhichWereTaken_stay() = runTest {
+        sut.replaceAll { folder += "new" }
+
+        sut.deleteUnlessTaken(stop = null)
 
         assertEquals(listOf("new"), folder)
     }

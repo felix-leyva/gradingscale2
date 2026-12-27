@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Asks for a place and writes, file by file, for platforms with one dialog per file. The first cancel or failure ends
- * it, so a cancelled dialog opens no second one. Two files at the same place would leave only one of them, so the second
- * then fails unwritten.
+ * it, so a cancelled dialog opens no second one. Two files at the same place would leave only one of them, so a file
+ * whose place [isSamePlace] as that of an earlier one, or of one in [taken], fails unwritten.
  *
  * A cancelled caller gets no further dialog, but a write which has started finishes.
  */
@@ -26,13 +26,15 @@ internal suspend fun <Target : Any> saveOneByOne(
     placeOf: (firstTarget: Target) -> SavedPlace,
     pick: suspend (ExportFile) -> Either<ExportSaveStop, Target>,
     write: suspend (Target, ExportFile) -> Either<SaveFailure, SavedExportFile>,
+    taken: Collection<Target> = emptyList(),
+    isSamePlace: suspend (Target, Target) -> Boolean = { one, other -> one == other },
 ): ExportSaveResult {
     val saved = LinkedHashMap<Target, SavedExportFile>()
     val failure = files.firstNotNullOfOrNull { file ->
         currentCoroutineContext().ensureActive()
         either {
             val target = pick(file).mapLeft { SaveFailure(it) }.bind()
-            ensure(target !in saved) { SaveFailure(ExportSaveStop.Failed) }
+            ensure((taken + saved.keys).none { isSamePlace(it, target) }) { SaveFailure(ExportSaveStop.Failed) }
             saved[target] = withContext(NonCancellable) { write(target, file) }.bind()
         }.leftOrNull()
     }

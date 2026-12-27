@@ -40,6 +40,8 @@ class ExportPreviewRenderTest {
         "saved-ios" to at(ExportPreviewData.saved(SavedPlace.Shared)),
         "46-failed-space" to at(ExportPreviewData.failed(ExportFailure.NoSpace)),
         "failed-permission-after-one" to at(ExportPreviewData.failedAfterOne),
+        "failed-browser-after-one" to at(ExportPreviewData.failedAfterOne(SavedPlace.Downloads)),
+        "failed-ios-after-one" to at(ExportPreviewData.failedAfterOne(SavedPlace.Shared)),
         "failed-read" to at(ExportPreviewData.failed(ExportFailure.ReadFailed)),
         "failed-general" to at(ExportPreviewData.failed(ExportFailure.Other)),
     )

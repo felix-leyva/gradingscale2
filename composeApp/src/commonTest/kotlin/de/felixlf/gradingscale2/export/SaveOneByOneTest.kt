@@ -28,6 +28,8 @@ class SaveOneByOneTest {
     private var answers: Map<ExportFile, Either<ExportSaveStop, String>> = mapOf(json to "one".right(), csv to "two".right())
     private var failures: Map<ExportFile, SaveFailure> = emptyMap()
     private var writeGate: CompletableDeferred<Unit>? = null
+    private var taken: List<String> = emptyList()
+    private var isSamePlace: (String, String) -> Boolean = { one, other -> one == other }
 
     private suspend fun save(): ExportSaveResult = saveOneByOne(
         files = listOf(json, csv),
@@ -42,6 +44,8 @@ class SaveOneByOneTest {
             steps += "written $target"
             failures[file]?.left() ?: SavedExportFile("$target-${file.name}", file.mimeType).right()
         },
+        taken = taken,
+        isSamePlace = { one, other -> isSamePlace(one, other) },
     )
 
     private val savedJson = SavedExportFile("one-a.json", "application/json")
@@ -92,6 +96,22 @@ class SaveOneByOneTest {
 
         assertEquals(ExportSaveResult(persistentListOf(savedJson), SavedPlace.Folder("one"), ExportSaveStop.Failed), save())
         assertEquals(listOf("pick a.json", "write one", "written one", "pick b.csv"), steps)
+    }
+
+    @Test
+    fun whatCountsAsTheSamePlace_isUpToThePlatform() = runTest {
+        answers = answers + (csv to "ONE".right())
+        isSamePlace = { one, other -> one.equals(other, ignoreCase = true) }
+
+        assertEquals(ExportSaveResult(persistentListOf(savedJson), SavedPlace.Folder("one"), ExportSaveStop.Failed), save())
+    }
+
+    @Test
+    fun aPlaceTakenEarlier_isNotWritten() = runTest {
+        taken = listOf("other", "one")
+
+        assertEquals(ExportSaveResult(persistentListOf(), SavedPlace.Chosen, ExportSaveStop.Failed), save())
+        assertEquals(listOf("pick a.json"), steps)
     }
 
     @Test

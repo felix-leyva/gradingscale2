@@ -153,6 +153,7 @@ class ExportWindowTest {
             onNodeWithText(title).assertExists()
             onNodeWithText("saved", substring = true).assertDoesNotExist()
             onNodeWithText("You chose", substring = true).assertDoesNotExist()
+            onNodeWithText("no copy", substring = true).assertDoesNotExist()
         }
     }
 
@@ -172,6 +173,24 @@ class ExportWindowTest {
         run.saver.stop = null
         tap("Try again")
         onNodeWithText("Your files are saved").assertExists()
+    }
+
+    @Test
+    fun aFailureInABrowserOrAfterAShareSheet_claimsNothingWasSaved() = listOf(
+        SavedPlace.Downloads to "Download started before the error: ${ExportTestRun.JSON}",
+        SavedPlace.Shared to "Handed over before the error: ${ExportTestRun.JSON}",
+    ).forEach { (place, line) ->
+        runComposeUiTest {
+            run.saver.place = place
+            run.saver.stop = ExportSaveStop.Failed
+            run.saver.savesBeforeStop = 1
+            showWindow()
+
+            tap("Export")
+
+            onNodeWithText(line).assertExists()
+            onNodeWithText("Saved before", substring = true).assertDoesNotExist()
+        }
     }
 
     @Test

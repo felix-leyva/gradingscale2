@@ -13,6 +13,7 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
@@ -34,6 +35,11 @@ internal class ExportFolder(
     private val copies = TemporaryExports(deleteAll = { NSFileManager.defaultManager.removeItemAtURL(folder, error = null) })
 
     suspend fun deleteLeftoversOfEarlierProcess() = withContext(dispatcherProvider.io) { copies.deleteLeftoversOfEarlierProcess() }
+
+    /** Finishes also when the window is gone meanwhile. */
+    suspend fun deleteUnlessTaken(stop: ExportSaveStop?) = withContext(NonCancellable + dispatcherProvider.io) {
+        copies.deleteUnlessTaken(stop)
+    }
 
     /** All or none: the sheet shares them together. */
     suspend fun write(files: List<ExportFile>): Either<ExportSaveStop, List<NSURL>> = withContext(dispatcherProvider.io) {

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.export
 
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.export.ExportFile
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
@@ -16,11 +17,13 @@ import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 import java.nio.file.ReadOnlyFileSystemException
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class JvmExportFileSaverTest {
     private val folder: File = Files.createTempDirectory("export").toFile()
@@ -138,6 +141,97 @@ class JvmExportFileSaverTest {
 
         assertEquals(ExportSaveStop.Failed, result.stop)
         assertEquals(json.content, File(folder, "a.json").readText())
+    }
+
+    @Test
+    fun theSamePlaceTwice_isSeenThroughALink() = runTest {
+        val link = File(folder, "b.csv")
+        Files.createSymbolicLink(link.toPath(), File(folder, "a.json").toPath())
+        answers += listOf(File(folder, "a.json"), link)
+
+        assertEquals(ExportSaveStop.Failed, sut().save(persistentListOf(json, csv)).stop)
+        assertEquals(json.content, File(folder, "a.json").readText())
+    }
+
+    @Test
+    fun tryingAgain_doesNotReplaceTheFileOfTheFirstAttempt_howeverOften() = runTest {
+        val saver = sut()
+        answers += listOf(File(folder, "mine"), null)
+        saver.save(persistentListOf(json, csv))
+
+        repeat(2) {
+            answers += File(folder, "mine")
+            assertEquals(ExportSaveStop.Failed, saver.save(persistentListOf(csv)).stop)
+        }
+
+        assertEquals(json.content, File(folder, "mine").readText())
+    }
+
+    @Test
+    fun aNewExport_mayReplaceTheFilesOfTheOneBefore() = runTest {
+        val saver = sut()
+        val targets = listOf(File(folder, "a.json"), File(folder, "b.csv"))
+        answers += targets + targets
+
+        saver.save(persistentListOf(json, csv))
+
+        assertEquals(null, saver.save(persistentListOf(json, csv)).stop)
+    }
+
+    @Test
+    fun tryingAgain_mayUseThePlaceOfAFileWhichWasRemoved() = runTest {
+        val saver = sut()
+        answers += listOf(File(folder, "mine"), null)
+        saver.save(persistentListOf(json, csv))
+        File(folder, "mine").delete()
+        answers += File(folder, "mine")
+
+        assertEquals(null, saver.save(persistentListOf(csv)).stop)
+    }
+
+    private fun permissionsOf(file: File) = Files.getPosixFilePermissions(file.toPath())
+
+    private fun assumePosix() = Assume.assumeTrue("posix" in folder.toPath().fileSystem.supportedFileAttributeViews())
+
+    @Test
+    fun aReplacedFile_keepsWhoMayReadIt() = runTest {
+        assumePosix()
+        listOf("rw-------", "rw-rw-r--", "r--r-----").forEachIndexed { index, mode ->
+            val target = File(folder, "$index.json").apply { writeText("old") }
+            Files.setPosixFilePermissions(target.toPath(), PosixFilePermissions.fromString(mode))
+
+            assertEquals(Unit.right(), writeReplacing(target, "new".encodeToByteArray()))
+
+            assertEquals(PosixFilePermissions.fromString(mode), permissionsOf(target))
+            assertEquals("new", target.readText())
+        }
+    }
+
+    @Test
+    fun aNewFile_hasTheUsualPermissions() = runTest {
+        assumePosix()
+        val usual = Files.createFile(File(folder, "usual").toPath()).toFile()
+
+        writeReplacing(File(folder, "a.json"), "new".encodeToByteArray())
+
+        assertEquals(permissionsOf(usual), permissionsOf(File(folder, "a.json")))
+    }
+
+    @Test
+    fun aLinkStaysALink_andTheFileItNamesIsReplaced() = runTest {
+        val named = File(folder, "elsewhere/real.json").apply {
+            parentFile.mkdir()
+            writeText("old")
+        }
+        val link = File(folder, "a.json")
+        Files.createSymbolicLink(link.toPath(), named.toPath())
+
+        assertEquals(Unit.right(), writeReplacing(link, "new".encodeToByteArray()))
+
+        assertTrue(Files.isSymbolicLink(link.toPath()))
+        assertEquals("new", named.readText())
+        assertEquals(setOf("real.json"), named.parentFile.list().orEmpty().toSet())
+        assertEquals(setOf("a.json", "elsewhere"), fileNames())
     }
 
     /** A folder with something in it cannot be replaced by a file, so the last step of the write fails. */

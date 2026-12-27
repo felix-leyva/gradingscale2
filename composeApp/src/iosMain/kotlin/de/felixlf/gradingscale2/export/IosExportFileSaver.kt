@@ -15,8 +15,11 @@ internal class IosExportFileSaver(
     private val folder: ExportFolder,
     private val shareSheet: ShareSheet,
 ) : ExportFileSaver {
-    override suspend fun save(files: ImmutableList<ExportFile>): ExportSaveResult =
-        folder.write(files).fold(ifLeft = ::stopped) { urls -> shareSheet.share(urls)?.let(::stopped) ?: handedOver(files) }
+    override suspend fun save(files: ImmutableList<ExportFile>): ExportSaveResult {
+        val result = folder.write(files).fold(ifLeft = ::stopped) { urls -> shareSheet.share(urls)?.let(::stopped) ?: handedOver(files) }
+        folder.deleteUnlessTaken(result.stop)
+        return result
+    }
 
     private fun stopped(stop: ExportSaveStop) = ExportSaveResult(saved = persistentListOf(), place = SavedPlace.Shared, stop = stop)
 

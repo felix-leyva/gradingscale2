@@ -29,4 +29,11 @@ internal object ExportPreviewData {
         saved = justEverything,
         isOlderFileIncomplete = true,
     )
+
+    /** One file is there, by the words of [place], and the other could not be read. */
+    fun failedAfterOne(place: SavedPlace) = ExportStep.Failed(
+        reason = ExportFailure.ReadFailed,
+        notSaved = persistentListOf(ExportKind.Grades),
+        saved = justEverything.copy(place = place),
+    )
 }

@@ -46,14 +46,18 @@ internal class ShareSheet(
         sheet.completionWithItemsHandler = { activity, isCompleted, _, error ->
             // A way that was cancelled leads back to the sheet, which is still open and calls again.
             val isSheetStillOpen = !isCompleted && error == null && activity != null && sheet.presentingViewController != null
-            if (!isSheetStillOpen && continuation.isActive) {
-                continuation.resume(
-                    when {
-                        error != null -> ExportSaveStop.Failed
-                        isCompleted -> null
-                        else -> ExportSaveStop.Cancelled
-                    },
-                )
+            if (!isSheetStillOpen) {
+                if (continuation.isActive) {
+                    continuation.resume(
+                        when {
+                            error != null -> ExportSaveStop.Failed
+                            isCompleted -> null
+                            else -> ExportSaveStop.Cancelled
+                        },
+                    )
+                }
+                // The handler holds the sheet which holds the handler: neither would ever be freed.
+                sheet.completionWithItemsHandler = null
             }
         }
         return sheet

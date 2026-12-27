@@ -1,12 +1,13 @@
 package de.felixlf.gradingscale2.export
 
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Copies for a share sheet hold pupil names and must not stay. They cannot be deleted when the sheet closes, because the
- * app which took them may still be reading. So they go before the next export and, for an ended process, once at the
- * start of the next one. One instance per process.
+ * Copies for a share sheet hold pupil names and must not stay. Those nobody took go at once. Those another app took cannot
+ * be deleted when the sheet closes, because that app may still be reading. So they go before the next export and, for an
+ * ended process, once at the start of the next one. One instance per process.
  */
 internal class TemporaryExports(
     private val deleteAll: () -> Unit,
@@ -27,5 +28,10 @@ internal class TemporaryExports(
         mayHoldLeftovers = false
         deleteAll()
         write()
+    }
+
+    /** [stop] null = the files were taken. Else the sheet was cancelled or failed, or not all could be written. */
+    suspend fun deleteUnlessTaken(stop: ExportSaveStop?) {
+        if (stop != null) mutex.withLock { deleteAll() }
     }
 }

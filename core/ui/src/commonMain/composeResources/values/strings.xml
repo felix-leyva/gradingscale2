@@ -1108,7 +1108,7 @@
     <string name="data_export_downloading_title">Your files are downloading</string>
     <string name="data_export_downloading">They contain student names. Look in your downloads folder. If one is missing, allow downloads for this site and export again.</string>
     <string name="data_export_shared_title">Your files were handed over</string>
-    <string name="data_export_shared">They contain student names. Keep them somewhere safe; we keep no copy.</string>
+    <string name="data_export_shared">They contain student names. Keep them somewhere safe.</string>
     <string name="data_export_not_saved">“%1$s” was not saved.</string>
     <string name="data_export_failed_title">The export did not finish</string>
     <string name="data_export_no_space_title">Not enough free space</string>
@@ -1119,6 +1119,8 @@
     <string name="data_export_other_title">The files could not be saved</string>
     <string name="data_export_unchanged">Your data in the app has not changed.</string>
     <string name="data_export_saved_before">Saved before the error: %1$s</string>
+    <string name="data_export_handed_over_before">Handed over before the error: %1$s</string>
+    <string name="data_export_download_started_before">Download started before the error: %1$s</string>
     <string name="data_export_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
     <string name="data_export_csv_class">Class</string>
     <string name="data_export_csv_evaluation">Evaluation</string>
