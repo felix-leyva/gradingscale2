@@ -1,13 +1,13 @@
-# :feature:account:impl — signing in
+# :feature:account:impl — signing in, deleting the account
 
 ## Purpose
 The account screens (#103): the sign-in window (email, Google), the account button, rail item and "sign-in expired" notice.
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the four entries of `:feature:account:api`. Needs an `AccountService` and a `DispatcherProvider`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountDeletionDao` and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
-Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. Both models are pure Kotlin and use only the `AccountService` port.
+Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
 - `SignInUIModelImpl`: the first step comes from the first session that is not `Restoring` (`SignInStart`); later session changes do not move the form. Steps are typed (`SignInStep`), errors too (`SignInError`); texts belong to the screens.
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
 - `SignInUIEvent.Finished` is sent at most once, after a completed sign-in or sign-out.
@@ -15,17 +15,26 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
-- `SignInWindow`: a dismiss hides it at once but calls `onDismiss` only when nothing is running, exactly once.
+- `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
 - Desktop: while the port publishes `browserSignIn`, `SignInContent` shows only `BrowserWaitStep` (the code, the page again, cancel). `SignInCommand.Browser` is taken while busy. Closing the window cancels the wait, also one which starts after the close.
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
 - The email forms lead back to the providers, because an account may have become a Google one on another device. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
-- `AccountStatusUIModelImpl`: `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
+- Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
+- `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
+
+### Deleting the account (`delete/`, #123)
+- `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
+- "Nothing has changed" is said only for `DeleteAccountProblem.NotStarted`. A closed Google dialog shows nothing.
+- Data on this device is removed only for a tap in a window that is still open, with counts just read, after `leaveScreens`. Closed during the calls: the account is deleted, the data stays and the notice asks again with new counts. "Keep" closes no screens.
+- Counts stand in the sentence about the online copy only if the data belongs to this account, else in "Remove it from this device too".
+- "The account is already deleted" is the teacher's word; the expired sign-in is then signed out, or the app would ask for it for ever.
+- "Sign out" next to the password of an unfinished deletion is the way out for a forgotten password: a reset needs a signed-out window.
 
 ## Depends on / used by
-- Depends on: `:feature:account:api`, `:core:domain`, `:core:presentation`, `:core:ui`.
+- Depends on: `:feature:account:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.
 - Used by: `:composeApp`, behind the release switch (see `../AGENTS.md`).
 
 ## Verify
@@ -33,7 +42,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 ```bash
 ./gradlew :feature:account:impl:jvmTest :feature:account:impl:testAndroidHostTest
 ./gradlew :feature:account:impl:ktlintCheck :feature:account:impl:compileKotlinWasmJs  # ktlintCheck exits 0 with violations: read the output
-# Renders are opt-in (AccountPreviewRenderTest)
+# Renders are opt-in (AccountPreviewRenderTest, DeleteAccountPreviewRenderTest)
 PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests '*PreviewRenderTest' --rerun
 ```
 
