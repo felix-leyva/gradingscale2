@@ -83,9 +83,15 @@ class OldAppImportTest {
             "UPDATE GradeScale SET gradeScaleName = 'My Hamburg' WHERE gradeScaleId = 'Germany_Hamburg STS7-STS10'",
         )
 
+        val shippedIds = old.ids()
+
         import.run()
 
         assertEquals(listOf("Germany_Grundschule" to 6, "My Hamburg" to 23), scales().map { it.gradeScaleName to it.grades.size })
+        // Every install of the old app has these ids, so an edited copy must not keep them.
+        val imported = scales().flatMap { scale -> scale.grades.map { it.uuid } + scale.id }
+        assertEquals(emptyList(), imported.filter { it in shippedIds })
+        assertEquals(imported.size, imported.toSet().size)
     }
 
     @Test

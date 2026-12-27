@@ -15,9 +15,16 @@ internal object OldAppImportPlanner {
         // get copies.
         val owners = kept.distinctBy { it.gradesKey }.map { it.id }.toSet()
         val scales = kept.map { scale ->
+            // An edited shipped scale is this teacher's own: with the shipped ids, two devices of one account would later
+            // overwrite each other's version.
+            val shipped = OldDefaultScales.isShippedId(scale.id)
             val grades = gradesByKey[scale.gradesKey].orEmpty()
-            val own = if (scale.id in owners) grades else grades.map { it.copy(id = newId()) }
-            ImportedScale(scale.id, scale.name, own.map { it.copy(percentage = it.percentage.asPercentage()) }.toImmutableList())
+            val own = if (!shipped && scale.id in owners) grades else grades.map { it.copy(id = newId()) }
+            ImportedScale(
+                id = if (shipped) newId() else scale.id,
+                name = scale.name,
+                grades = own.map { it.copy(percentage = it.percentage.asPercentage()) }.toImmutableList(),
+            )
         }
         val weighted = rows.weightedGrades.map {
             it.copy(percentage = it.percentage.asPercentage(), weight = it.weight.asWeight())

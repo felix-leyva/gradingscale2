@@ -5,6 +5,15 @@ package de.felixlf.gradingscale2.oldapp
  * change since 2021), not the built-in scales of this app.
  */
 internal object OldDefaultScales {
+    /** True for the id of a shipped scale: the same on every install of the old app. */
+    fun isShippedId(id: String): Boolean = id in shippedIds
+
+    private val shippedIds = setOf(
+        "0d0785cb-9e50-416a-b81d-282abec74e62",
+        "2f278043-e754-4ca3-b4f2-1c170290d14b",
+        "7bcfa7db-cb5d-41e3-ae2e-9aa8920a8e8e",
+    )
+
     /** True for a shipped scale the teacher never edited: same name and same set of grades. */
     fun isUntouched(name: String, grades: List<OldGrade>): Boolean {
         val shipped = scales[name] ?: return false

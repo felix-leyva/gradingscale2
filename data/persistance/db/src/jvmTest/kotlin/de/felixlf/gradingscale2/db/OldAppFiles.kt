@@ -35,6 +35,13 @@ internal class OldAppFiles : OldAppDatabaseSource, AutoCloseable {
         connection.createStatement().use { statement -> statements.forEach { statement.execute(it) } }
     }
 
+    /** The ids of every scale and grade, after an [edit]. */
+    fun ids(): Set<String> = checkNotNull(writer).createStatement().use { statement ->
+        statement.executeQuery("SELECT id FROM GradeScale UNION SELECT id FROM Grade").use { rows ->
+            generateSequence { if (rows.next()) rows.getString(1) else null }.toSet()
+        }
+    }
+
     fun contents(): List<List<Byte>> = listOf(database, log).filter { it.exists() }.map { it.readBytes().toList() }
 
     override fun exists(): Boolean = database.exists()

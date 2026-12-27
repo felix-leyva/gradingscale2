@@ -46,7 +46,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## The replaced app (`oldapp/`, Android, #222)
 - "Grading Scale" up to 0.17 (`de.felixlf.gradingscale`, the package of this app) kept a Room database `grade_in_scale_database`, schema version 2: `GradeScale(id, gradeScaleName, gradeScaleId)`, `Grade(id, namedGrade, percentage, nameOfScale, …)` joined by `nameOfScale = gradeScaleId` (the scale's first name; a rename changed `gradeScaleName` only), `WeightedGrade(id, percentage, weight, scaleId)` for its single calculation.
 - **Never write to or delete that file.** It is read from a copy (with `-wal`), because opening can change a database and Android deletes one it finds corrupt. It is the fallback if the import is wrong.
-- Rows and the marker table `old_app_import` (outside the schema) commit together; a failure leaves nothing and the next start tries again. Scales are appended after the stored ones, ids are kept.
+- Rows and the marker table `old_app_import` (outside the schema) commit together; a failure leaves nothing and the next start tries again. Scales are appended after the stored ones, ids are kept, except an edited shipped scale (same ids on every install): it gets new ones.
 - `OldDefaultScales` is frozen: a shipped scale of the old app that was never edited is skipped, because the built-in ones hold it. Grades without a scale are left out; values out of range are clamped and counted.
 
 ## Web (`src/wasmJsMain`, `webmigration/`)
