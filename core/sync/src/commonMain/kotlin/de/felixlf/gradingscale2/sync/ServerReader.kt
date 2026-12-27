@@ -43,6 +43,17 @@ internal class ServerReader(
         if (it == TransportError.Refused) PushResult.Paused(SyncPause.SIGN_IN_EXPIRED) else it.toPushResult()
     }
 
+    /**
+     * [stop], unless it is a full resync of a deleted account. Its data is gone from the server while the marker stays, so it
+     * looks like another epoch, and a resync would take the empty account for the truth (§13.3). The marker comes first and
+     * goes last, so asking after the epoch is early enough.
+     */
+    suspend fun unlessDeleted(stop: PushResult): PushResult = if (stop == PushResult.FullResyncNeeded) {
+        isAccountDeleting().fold(ifLeft = { it }, ifRight = { if (it) PushResult.Paused(SyncPause.ACCOUNT_DELETED) else stop })
+    } else {
+        stop
+    }
+
     private suspend fun metaWithFreshToken(): Either<PushResult, ServerMeta> = either {
         hasRefreshedToken = true
         accounts.syncToken(uid, forceRefresh = true).mapLeft { it.toPushResult() }.bind()

@@ -25,15 +25,15 @@ internal class SyncRoundImpl(
         unchangedRows.drop().bind()
         val settled = push.resolve()
         ensure(settled == PushResult.Done) { settled }
-        pauseOfSync().bind()?.let { raise(PushResult.Paused(it)) }
-        pull.pull().bind()
+        val server = newReader()
+        server.pauseOfSync().bind()?.let { raise(PushResult.Paused(it)) }
+        pull.pull().mapLeft { server.unlessDeleted(it) }.bind()
     }
 
     /** `meta` goes first: its reader renews a refused token and finds out why nothing can be read. */
-    private suspend fun pauseOfSync(): Either<PushResult, SyncPause?> = either {
-        val server = newReader()
-        server.meta().bind()
-        server.config().bind().pauseOfSync()
+    private suspend fun ServerReader.pauseOfSync(): Either<PushResult, SyncPause?> = either {
+        meta().bind()
+        config().bind().pauseOfSync()
     }
 
     private suspend fun resultOf(end: PushResult): RoundResult = when (end) {
