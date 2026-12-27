@@ -9,8 +9,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `models`: `GradeScale`, `Grade`, `PointedGrade`, export row/options; `models.weightedgrade`; `models.remote` (`GradeScaleDTO`, `RemoteError`).
 - `models.rubric`: `Rubric`, `Criterion`, `LevelMode`, `CustomLevel`, `Descriptor`, `Evaluation`, `CriterionGrade`, `SchoolClass`, `Student`.
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
-- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
-- `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
+- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite` and `FrozenBody` (a batch read back); `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
+- `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; called by `:core:sync`.
 - `sync.store`: the port to the database for the engine in `:core:sync`: `SyncStore.transaction` gives a `SyncTransaction` with `LocalRows`, `LocalChanges`, `KnownRows`, `Outbox`, `ParkedRows` (read side; #111 adds the writing) and `SyncStateRecord`. Implemented in `:data:persistance:db`.
 - `release`: `AccountFeatures`, the release switch for accounts, sync and sharing (#225, root `AGENTS.md`).
 - `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build offers sharing: the release switch is on and it knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). `:feature:sharing` publishes through it (#130), `:feature:importer` searches and previews (#128); reporting follows (#131).
@@ -40,11 +40,12 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 ## Imported copies
 - A copy has only new ids (rubric, criteria, custom levels, scale, grades); descriptors follow. Level keys of a one-per-grade rubric map by the index in `sortedGrades`.
 - An own scale is used instead of a copy only if total points and the best-first (name, percentage) list are equal, so a reused scale never grades differently from the preview. Preference: copy of the same share, same name, built-in id. An edited copy is not used again. A shared grade scale alone is always copied.
-- For the sync engine (not written yet): equal `source_share_id` does not mean duplicate. "Import again" makes two on purpose, and copies get edited, so a first-sign-in dedupe must also require equal content and must not merge two copies of one side.
+- For the sync engine's first-sign-in dedupe (not written yet): equal `source_share_id` does not mean duplicate. "Import again" makes two on purpose, and copies get edited, so a first-sign-in dedupe must also require equal content and must not merge two copies of one side.
 
 ## Sync rows
 - Design: `sync/sync-engine-architecture.md` §5.1 and §6 (gradingscale2design). The `@SerialName`s, key encoding and golden files (`src/jvmTest/resources/sync/v1/`) are the server format: once a release syncs, do not change them. A field added after the first release that syncs needs a default; a change to the rubric body raises the `rubrics` schema.
 - Variants follow the tables, not the models, and check nothing themselves: the encoder and decoder return typed problems, never throw, and problems carry no row text (pupil names).
+- A row key has at most 600 bytes (`RowKeyCodec`): the server's limit of 768 is for the whole path. `EncodeProblem` names are stored as the reason of a `FAILED` change: never rename one.
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
 - A pulled row keeps its JSON (`source`, on `ServerRow` and `UnreadableRow`), so that it can be kept whole and read again by `SyncRowDecoder` after an update. It holds pupil names: `ServerRow.toString()` leaves it out, `UnreadableRow` is not a data class.
 - The server refuses what its rules do not know (`firebase/database.rules.json`, whose tests send these golden files through them): texts over 1,000 characters, a rubric body over 1,000,000, a new collection or envelope field. A new optional field in the content passes while it is a number, a boolean or a text of at most 1,000.
@@ -55,7 +56,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Every `Outbox` call names its batch, because a late answer may belong to one that another worker has replaced.
 - `LocalRow.Damaged` is not `Gone`: a gone row becomes a tombstone on the server.
 - A parked server row is held: never pushed. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
-- `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others.
+- `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others. The same rule applies to content that was sent (`SyncBase.of(collection, content)`), so a confirmed row has the base a pulled one gets.
 
 ## Sync transport
 - A batch is one `PATCH` under `/users/{uid}`: rows, the ack of this device and `meta/lastWrite` together, so that the ack proves the rows (§4.2). A burn writes the ack alone, without `epoch` while the account has none.

@@ -10,6 +10,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 
 ## How it works
 - Start: `koinSetup` once per process (adds the Napier logger; callers: `GradingScaleApp`, iOS `AppDelegate`, both `main()`s). Desktop then runs `DatabaseSchemaInitializer.initSchema()` and creates the `AuthTokenProvider` and, with the release switch on, the `AccountService` before the window (`restoreStoredIdentities`), which restores the stored session and account off the Swing thread.
+- Android only: `GradingScaleApp` calls `Koin.startOldAppImport()` (`androidMain/oldapp`, #222) after `koinSetup`. It waits for the first list of grade scales, so that the built-in ones get their fixed keys first, then runs `OldAppImport` of `:data:persistance:db`; a failure shows a snackbar and the next start tries again.
 - Web start (`startup/WebStartup`): after `koinSetup`, `WebDatabaseOpener.open()` runs first and `App()` is composed only on `Ready`. Nothing that touches a DAO may run before it: no other tab may hold the database, and the old web data must be copied first. The other states are shown by `StartupStatusContent` (common code, so it has previews and a JVM render test).
 - `App()`: `initDiagnostics()`, `AppTheme`, `SharedTransitionLayout`, `AppNavigationSuite { MainNavHost }`.
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.

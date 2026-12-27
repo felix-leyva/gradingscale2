@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.sync
 import arrow.core.left
 import arrow.core.right
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -43,5 +44,17 @@ class SyncBaseTest {
         }
         val otherClass = SyncBase.of(SyncFixtures.schoolClass.copy(id = "class-e2"))
         assertEquals(DecodeProblem.KEY_MISMATCH.left(), SyncBase.read(key, assertNotNull(otherClass)))
+    }
+
+    @Test
+    fun content_that_was_sent_gives_the_same_base() {
+        SyncFixtures.allItems.forEach { item ->
+            val content = assertNotNull(SyncFixtures.encoded(item).fields["v"] as? JsonObject)
+            assertEquals(SyncBase.of(item), SyncBase.of(item.key.collection, content), "$item")
+        }
+        withBase.forEach { item ->
+            assertEquals(SyncFixtures.encoded(item).fields["v"], SyncBase.content(assertNotNull(SyncBase.of(item))))
+        }
+        listOf("", "{", "[]", "null").forEach { assertNull(SyncBase.content(it), it) }
     }
 }

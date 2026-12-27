@@ -4,10 +4,14 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.db.SqlPreparedStatement
 
-/** Fails every write whose statement contains [failOn], with a message that holds a name, as SQL messages can. */
+/**
+ * Fails every write whose statement contains [failOn], with a message that holds a name, as SQL messages can. After
+ * [writesLeft] more writes all fail, as if the app had stopped there.
+ */
 internal class FailingDriver(
     private val delegate: SqlDriver,
     var failOn: String? = null,
+    var writesLeft: Int = Int.MAX_VALUE,
 ) : SqlDriver by delegate {
     override fun execute(
         identifier: Int?,
@@ -16,6 +20,8 @@ internal class FailingDriver(
         binders: (SqlPreparedStatement.() -> Unit)?,
     ): QueryResult<Long> {
         check(failOn?.let { it in sql } != true) { "disk full while writing Ana" }
+        check(writesLeft > 0) { "stopped before writing Ana" }
+        writesLeft--
         return delegate.execute(identifier, sql, parameters, binders)
     }
 }
