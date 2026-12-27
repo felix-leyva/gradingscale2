@@ -101,7 +101,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | Tombstone of | Stays if (`NeededRows`) |
 |---|---|
 | a class | it has an evaluation, after those deleted in the same pull have gone |
-| a member | its class is deleted in the same pull and stays, and the pupil is not deleted |
+| a member | its class stays although it was deleted, in the same pull or in an earlier one while its return is not confirmed yet, and the pupil is not deleted in the same pull |
 | a roster row | it has a grade, and neither pupil nor evaluation is deleted in the same pull: taking a pupil out of a class never deletes grades |
 
 - The row that stays is known as deleted with the `rev` of the tombstone and is marked. So `RowChange` sends it with the next `rev`, an unsent rename goes along, a `FAILED` entry becomes `PENDING`, and the tombstone that comes again in the overlap is skipped (line 0).
@@ -111,7 +111,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - A roster row that stays is not marked as left yet (PR 5 of #113).
 - `ScaleLevelsKeeper`: a deleted scale goes, and leaves a copy of its levels in every "one per grade" rubric without one (`DeletedScaleLevels`, the rule of the app's own deletion). A copy that is there is never replaced: it comes from the device that deleted the scale. A damaged scale or rubric does not stop the deletion. If SQLite refuses a copy, the scale waits as `REFUSED` and its grades with it (`IN_USE`).
 - Mark repaired rows only through `recordChanged`, after content and `sync_row` are written: it compares first, so a pull without a repair writes no entry.
-- Known limits: the grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull gets back only those that its rosters still name. When a rubric merge keeps a criterion that the other side removed, that side's tombstones still delete the grades on it. An evaluation uploaded in several batches while its class is deleted elsewhere can lose ungraded pupils from its roster. A repair tombstone that is not sent yet still goes out if another device brings the parent back meanwhile; the next pull of that device can then miss a member, never a grade.
+- Known limits: the grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull gets back only those that its rosters still name. When a rubric merge keeps a criterion that the other side removed, that side's tombstones still delete the grades on it. An evaluation uploaded in several batches while its class is deleted elsewhere can lose ungraded pupils from its roster. A repair tombstone that is not sent yet still goes out if another device brings the parent back meanwhile; the next pull of that device can then miss a member. Grades can go the same way: if the deletion of a pupil or an evaluation is undone on the other device, the grades below it that the deleting device never knew were marked here in the same pull as the deletion, and their tombstones still go out. A pupil whom a teacher took out of a class on purpose is a member again if the device that keeps the class gets this removal together with the deletion of the class, or before the return of the class is confirmed: it cannot tell the two reasons for the tombstone apart.
 
 ### Rows that still wait (`WaitingRows`, last page)
 - Only rows parked as `MISSING_PARENT`. `WaitingRowReader` reads the situation, `WaitingRowRule` decides, the first line that fits counts:
@@ -127,7 +127,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | else | wait |
 
 - Classes come back first, or their members would count as children of a deleted class; then parents first, so that a chain ends in one pull.
-- Each repair has a savepoint. One that SQLite refuses is undone alone, and the next pull finds it again without a mark.
+- Each repair has a savepoint. One that SQLite refuses is undone alone, and the next pull finds it again without a mark. **What the pass remembers has to be undone with it** (`WaitingRows.parked`): a living parent that is missing there turns its children into orphans, and their tombstones delete them on every device.
 
 ### Children that only the server has (`ServerOrphans`, last page)
 - Known as alive, not stored here, no entry, and a parent named in its key is not stored either: it went here with its parent, so its tombstone is marked. Nobody else would send one.

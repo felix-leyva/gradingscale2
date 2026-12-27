@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
@@ -178,6 +179,22 @@ class ClassReturnTest {
         assertEquals("3", "${account.row(SyncRowSamples.member.key)["rev"]}", "of another class")
         assertTrue(pull().isRight())
         assertEquals(emptyList(), world.inStore { changes.pending() })
+    }
+
+    /** The server has a version of Ada's membership that this app cannot read, and must not replace. Ben's goes out again. */
+    @Test
+    fun a_member_with_a_parked_version_is_not_sent_again() = syncedTest {
+        val adas = SyncRowSamples.member
+        val bens = key(SyncCollectionType.ClassMembers, "k1", "ben")
+        account.putRaw(ServerAccount.encoded(adas.key)) { JsonObject(ServerAccount.envelope(rev = 4, time = it)) }
+        account.delete(SyncRowSamples.schoolClass.key, rev = 4)
+        assertPull()
+        val after = snapshot()
+        assertEquals(waits(ParkReason.UNDECODABLE, 4), after[parked(adas.key)])
+        assertEquals(alive(adas, 3), after[known(adas.key)])
+        assertFalse(entry(adas.key) in after)
+        assertEquals("3 alive null null", after[known(bens)])
+        assertEquals(PENDING, after[entry(bens)])
     }
 
     /** Another device deletes the membership before this one has sent the class. Without the class there is no such decision. */

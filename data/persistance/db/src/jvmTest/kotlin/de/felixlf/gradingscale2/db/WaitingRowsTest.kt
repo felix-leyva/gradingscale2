@@ -333,6 +333,39 @@ class WaitingRowsTest {
 
     // SQLite refuses
 
+    /**
+     * This device knows the evaluation as deleted, so only its living version in `sync_parked` keeps the rows below it alive.
+     * The failed repair had taken that version over already.
+     */
+    @Test
+    fun a_class_that_cannot_come_back_costs_no_living_row() = syncedTest {
+        val chain = listOf(exam, rosterRow, grade)
+        account.put(chain, rev = 1)
+        assertPull()
+        deleteAndPush(exam.key, club.key)
+        chain.forEach { assertTrue("deletedAt" in account.row(it.key), "${it.key}") }
+        account.put(chain, rev = 3)
+
+        var hasFailed = false
+        world.driver.onWrite = { _, sql ->
+            if (!hasFailed && "INTO class_student" in sql) {
+                hasFailed = true
+                error("disk full")
+            }
+        }
+        assertPull()
+        world.driver.onWrite = { _, _ -> }
+        assertTrue(hasFailed)
+        assertEquals(emptyList(), world.inStore { changes.pending() }, "no tombstones")
+        chain.forEach { assertEquals(waits(ParkReason.MISSING_PARENT, 3), snapshot()[parked(it.key)], "${it.key}") }
+
+        assertPull(isNews = false)
+        assertStored(club, exam, rosterRow, grade)
+        push()
+        chain.forEach { assertFalse("deletedAt" in account.row(it.key), "${it.key}") }
+        assertRests()
+    }
+
     /** One of each repair. Whatever write fails: the rest of the page is there, and the next pull ends as if nothing had failed. */
     @Test
     fun each_write_can_fail_alone() {

@@ -481,6 +481,8 @@ class LostGradesTest {
                 pullOf(version(lost, 8))
                 assertEquals(emptyList(), setAsideGrades(), "$deleted")
                 assertEquals(PENDING, snapshot()[entry(lost.key)])
+                assertEquals(alive(version(lost, 8), 4), snapshot()[known(lost.key)], "taken over, not refused: $deleted")
+                assertFalse(parked(lost.key) in snapshot(), "$deleted")
             }
         }
     }

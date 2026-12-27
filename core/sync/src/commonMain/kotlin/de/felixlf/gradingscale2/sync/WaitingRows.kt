@@ -69,9 +69,13 @@ internal class WaitingRows private constructor(
     private suspend fun actionFor(row: WaitingRow): WaitingRowAction =
         WaitingRowRule.decide(reader.situationOf(row, parked, deletedNow))
 
-    /** After a refusal [parked] can lack rows that are parked still. They only wait until the next pull then. */
+    /**
+     * A refusal undoes [parked] too: the children of an evaluation that is missing in it would count as children of a dead
+     * parent, and their tombstones would delete them on every device. [deletedNow] changes after the last write of a repair.
+     */
     private suspend fun repair(block: suspend () -> Unit) {
-        transaction.savepoint { block() }
+        val before = parked
+        transaction.savepoint { block() }.onNone { parked = before }
     }
 
     /** With the rosters of its evaluations, which name its members: later nobody would look for them. */
