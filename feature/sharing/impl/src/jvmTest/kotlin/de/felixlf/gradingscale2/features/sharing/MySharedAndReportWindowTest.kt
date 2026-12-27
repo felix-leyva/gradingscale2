@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -103,6 +104,40 @@ class MySharedAndReportWindowTest {
         onNodeWithText("Stop sharing “Grades 1–6”?").assertDoesNotExist()
         assertEquals(0, closed)
         assertEquals(emptyList(), catalog.removed)
+    }
+
+    @Test
+    fun closingWhileAStopRuns_saysSo_onAPhone() = closeWhileStopping(width = 400, height = 800)
+
+    @Test
+    fun closingWhileAStopRuns_saysSo_onADesktop() = closeWhileStopping(width = 1400, height = 900)
+
+    /** The share window under the list listens, so that the snackbar with the outcome is not behind it. */
+    private fun closeWhileStopping(width: Int, height: Int) = runDesktopComposeUiTest(width, height) {
+        catalog.gate = CompletableDeferred()
+        val viewModel = mine()
+        var closed = 0
+        var closedWhileStopping = 0
+        setContent {
+            AppTheme {
+                MySharedItemsWindow(
+                    onDismiss = { closed++ },
+                    onDismissWhileStopping = { closedWhileStopping++ },
+                    viewModel = viewModel,
+                )
+            }
+        }
+        waitForIdle()
+        onNodeWithContentDescription("Stop sharing “Grades 1–6”").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Stop sharing").performScrollTo().performClick()
+        waitForIdle()
+
+        onAllNodes(isRoot()).onLast().performTouchInput { click(Offset(5f, 5f)) }
+        waitForIdle()
+
+        assertEquals(1, closedWhileStopping)
+        assertEquals(0, closed)
     }
 
     @Test

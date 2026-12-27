@@ -85,7 +85,7 @@ class ShareWindowTest {
         val viewModel = viewModel()
         var opened = 0
         setContent {
-            AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel, mySharedItems = { opened++ }) }
+            AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel, mySharedItems = { _, _ -> opened++ }) }
         }
         waitForIdle()
 
@@ -93,6 +93,31 @@ class ShareWindowTest {
         waitForIdle()
 
         assertEquals(true, opened > 0)
+    }
+
+    @Test
+    fun aListClosedDuringAStop_closesTheShareWindowToo() = runComposeUiTest {
+        val viewModel = viewModel()
+        var closed = 0
+        var closeDuringStop: () -> Unit = {}
+        setContent {
+            AppTheme {
+                ShareWindow(
+                    target = ShareTarget.Rubric("rubric"),
+                    onDismiss = { closed++ },
+                    signInWindow = null,
+                    viewModel = viewModel,
+                    mySharedItems = { _, onDismissWhileStopping -> closeDuringStop = onDismissWhileStopping },
+                )
+            }
+        }
+        waitForIdle()
+        onNodeWithText("My shared items").performScrollTo().performClick()
+        waitForIdle()
+
+        closeDuringStop()
+
+        assertEquals(1, closed)
     }
 
     @Test
