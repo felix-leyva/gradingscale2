@@ -1,13 +1,14 @@
 # :data:persistance:db — grade scales, weighted grades, rubrics and classes
 
 ## Purpose
-Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`.
+Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`; on Android, the data of the app that this one replaces on Google Play.
 
 ## Public surface
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
+- Android: `OldAppImport.run()` → `OldAppImportResult` (bound in `dbModule.android.kt`, started by `:composeApp`).
 
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
@@ -42,6 +43,12 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
 - Flows over the rubric tables are triggered by the `observeRubricTables` query in the Rubric.sq file.
+
+## The replaced app (`oldapp/`, Android, #222)
+- "Grading Scale" up to 0.17 (`de.felixlf.gradingscale`, the package of this app) kept a Room database `grade_in_scale_database`, schema version 2: `GradeScale(id, gradeScaleName, gradeScaleId)`, `Grade(id, namedGrade, percentage, nameOfScale, …)` joined by `nameOfScale = gradeScaleId` (the scale's first name; a rename changed `gradeScaleName` only), `WeightedGrade(id, percentage, weight, scaleId)` for its single calculation.
+- **Never write to or delete that file.** It is read from a copy (with `-wal`), because opening can change a database and Android deletes one it finds corrupt. It is the fallback if the import is wrong.
+- Rows and the marker table `old_app_import` (outside the schema) commit together; a failure leaves nothing and the next start tries again. Scales are appended after the stored ones, ids are kept, except an edited shipped scale (same ids on every install): it gets new ones.
+- `OldDefaultScales` is frozen: a shipped scale of the old app that was never edited is skipped, because the built-in ones hold it. Grades without a scale are left out; values out of range are clamped and counted.
 
 ## Web (`src/wasmJsMain`, `webmigration/`)
 - Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.

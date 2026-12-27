@@ -996,4 +996,5 @@
         <item>Nov</item>
         <item>Dec</item>
     </string-array>
+    <string name="old_app_import_failed">Your data from the previous version could not be loaded. It is still on this device, and the app tries again at the next start.</string>
 </resources>
