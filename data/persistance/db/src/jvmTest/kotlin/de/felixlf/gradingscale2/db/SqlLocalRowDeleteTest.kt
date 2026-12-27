@@ -8,8 +8,6 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
-import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
-import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -208,27 +206,22 @@ class SqlLocalRowDeleteTest {
     }
 
     @Test
-    fun a_scale_is_in_use_while_a_rubric_needs_its_grades() = syncTest {
+    fun a_roster_row_is_in_use_while_it_has_a_grade() = syncTest {
         takeOver()
-        assertFalse(isInUse(key(SyncCollectionType.GradeScales, "g0")))
-        assertTrue(isInUse(scale), "r2 has one level per grade")
-
-        val levels = persistentListOf(CustomLevel("g1a", "1+", 0.0))
-        takeOver(listOf(SyncItem.Rubric(SyncRowSamples.rubric2.copy(deletedScaleLevels = levels), sortKey = 1)))
-        assertFalse(isInUse(scale), "r2 has a copy, and r1 its own levels")
-        val draft = SyncRowSamples.rubric2.copy(levelMode = LevelMode.Custom(persistentListOf()))
-        takeOver(listOf(SyncItem.Rubric(draft, sortKey = 1)))
-        assertFalse(isInUse(scale), "the own levels of a draft can still be missing")
-
-        takeOver(listOf(SyncItem.Rubric(SyncRowSamples.rubric2, sortKey = 1)))
-        delete(scale)
-        assertFalse(isInUse(scale), "nothing is left to keep")
+        assertFalse(isInUse(SyncRowSamples.ungradedRosterRow.key))
+        val ofBen = key(SyncCollectionType.RosterRows, "e1", "ben")
+        assertTrue(isInUse(ofBen))
+        delete(key(SyncCollectionType.CriterionGrades, "e1", "ben", "c1a"))
+        assertFalse(isInUse(ofBen), "grades of others in this evaluation do not count")
+        assertTrue(isInUse(rosterRow))
+        delete(rosterRow)
+        assertFalse(isInUse(rosterRow))
     }
 
     @Test
     fun no_other_row_is_in_use() = syncTest {
         takeOver()
-        val withoutBorder = SyncCollectionType.entries - SyncCollectionType.Classes - SyncCollectionType.GradeScales
-        SyncRowSamples.all.filter { it.key.collection in withoutBorder }.forEach { assertFalse(isInUse(it.key), "${it.key}") }
+        val neededByOthers = setOf(SyncCollectionType.Classes, SyncCollectionType.RosterRows)
+        SyncRowSamples.all.filter { it.key.collection !in neededByOthers }.forEach { assertFalse(isInUse(it.key), "${it.key}") }
     }
 }

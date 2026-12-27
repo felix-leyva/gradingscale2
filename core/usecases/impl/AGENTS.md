@@ -17,7 +17,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - User-created and imported scales get random UUID ids, because rubrics keep the id of a deleted scale.
 - `ImportSharedItemUseCaseImpl` (#129) reads the share again (a stopped one gives `NotRead(NotFound)`), plans with `SharedCopyPlanner` on the stored scales and their sources, and writes once through `SharedCopyRepository`. If the stored items cannot be read, nothing is written.
 - `GetImportedItemsUseCaseImpl` is empty without `SharingAvailability`: screens take provenance only from it, so a release which hides sharing shows none.
-- `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`Rubric.deletedScaleLevels`).
+- `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`DeletedScaleLevels` in `:core:domain`, shared with the sync engine; it replaces an older copy).
 - `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.
 - `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
 - `SetCriterionGradeUseCaseImpl` refuses a damaged grade. Student restore and rubric-edit moves write through the repository and copy stored values unchanged.

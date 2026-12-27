@@ -131,14 +131,6 @@ JOIN syncable ON syncable.collection = 'criterionGrades' AND syncable.k1 = crite
     AND syncable.k2 = criterion_grade.student_id AND syncable.k3 = criterion_grade.criterion_id
 WHERE criterion_grade.evaluation_id = ? AND criterion_grade.student_id = ? AND syncable.status IN ('PENDING', 'FAILED');
 
--- Rubrics whose levels are the grades of this stored scale and that have no copy of them (Rubric.deletedScaleLevels)
-countRubricsNeedingScale:
-SELECT COUNT(*)
-FROM grade_scale
-JOIN rubric ON rubric.grade_scale_id = grade_scale.id
-WHERE grade_scale.id = ? AND rubric.level_mode_type = 'ONE_PER_GRADE'
-  AND NOT EXISTS (SELECT 1 FROM custom_level WHERE custom_level.rubric_id = rubric.id);
-
 -- sync_parked. A LOST_CRITERION entry is a local grade, all others are server rows.
 selectSetAsideKeys:
 SELECT row_key FROM sync_parked WHERE reason = 'LOST_CRITERION' ORDER BY row_key;

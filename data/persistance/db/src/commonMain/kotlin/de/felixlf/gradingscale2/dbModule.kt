@@ -58,9 +58,11 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
 import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
+import de.felixlf.gradingscale2.entities.sync.store.SqlStoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
+import de.felixlf.gradingscale2.entities.sync.store.StoredRelations
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
@@ -124,6 +126,8 @@ private fun provideSyncQueries(database: Database): SyncQueries = database.syncQ
 
 private fun provideSyncApplyQueries(database: Database): SyncApplyQueries = database.syncApplyQueries
 
+private fun provideSyncReconcileQueries(database: Database): SyncReconcileQueries = database.syncReconcileQueries
+
 private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = database.syncRowsQueries
 
 private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
@@ -168,6 +172,7 @@ internal val sqlDaoModule = module {
 
     single { create(::provideSyncQueries) }
     single { create(::provideSyncApplyQueries) }
+    single { create(::provideSyncReconcileQueries) }
     single { create(::provideSyncRowsQueries) }
     single { create(::provideSyncStoreQueries) }
     single<SqlLocalRows>() bind LocalRows::class
@@ -180,6 +185,7 @@ internal val sqlDaoModule = module {
     single<SqlOutbox>() bind Outbox::class
     single<SqlParkedRows>() bind ParkedRows::class
     single<SqlSetAsideGrades>() bind SetAsideGrades::class
+    single<SqlStoredRelations>() bind StoredRelations::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
     single<SqlSavepoint>()
     single<SqlSyncTransaction>()

@@ -47,6 +47,7 @@ internal object SyncRowSamples {
     val member = SyncItem.ClassMember("k1", ADA, position = 3)
     val evaluation = SyncItem.Evaluation("e1", "r1", "Exam", "k1", sortKey = 11)
     val rosterRow = SyncItem.RosterRow("e1", ADA, position = 4, leftClass = false)
+    val ungradedRosterRow = SyncItem.RosterRow("e2", "ben", position = 1, leftClass = false)
     val criterionGrade = SyncItem.CriterionGrade("e1", ADA, "c1a", "l1", exactPercent = 0.75)
 
     val all: List<SyncItem> = listOf(
@@ -72,6 +73,7 @@ internal object SyncRowSamples {
         SyncItem.RosterRow("e1", "ben", position = 1, leftClass = false),
         rosterRow,
         SyncItem.RosterRow("e2", ADA, position = 0, leftClass = true),
+        ungradedRosterRow,
         SyncItem.RosterRow("e3", ADA, position = 0, leftClass = false),
         SyncItem.CriterionGrade("e1", "ben", "c1a", "l2", exactPercent = 0.1),
         SyncItem.CriterionGrade("e1", ADA, "c2", "l2"),
