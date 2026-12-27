@@ -54,11 +54,12 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - A batch is one `PATCH` under `/users/{uid}`: rows, the ack of this device and `meta/lastWrite` together, so that the ack proves the rows (§4.2). A burn writes the ack alone, without `epoch` while the account has none.
 - A token comes only from `AccountService` through `syncToken(uid)`: another account's is `OtherAccount` and nothing is sent. Transports never retry or refresh on their own (the doorbell alone asks for a fresh token after a refusal). `Refused` speaks for one request only: an earlier copy of the batch may have landed.
 - All rows of one batch share `updatedAt`, so `PullPager` asks again with twice the limit while a full page holds one time. It judges the raw rows, before decoding: also `PullPage.newestUpdatedAt` (for the cursor) and `UnreadableRow.rev` (null without a whole number).
-- Errors and outcomes carry no texts: exception messages can quote the URL with the token. Types which hold rows are not data classes.
+- Errors and outcomes carry no texts from the server or an exception: their messages can quote the URL with the token. Types which hold rows are not data classes.
 
 ## Shares
 - Design: `sync/sharing.md` §2-§4. The payload is one JSON string with the `@SerialName`s of `ScalePayload` / `RubricPayload`; golden files in `src/jvmTest/resources/sharing/v1/`. Shares are never rewritten: a change which an older app would read wrongly raises `SharedType.payloadVersion`. `RubricPayload` holds the synced `RubricBody`, so a change to that body does too.
 - A payload comes from anyone: `SharedContentValidator` checks it the same way before sending and after reading; bad content is `Unreadable`, never a throw. It is public so that the share form refuses at opening what `publish` would refuse.
+- `publish` refuses listed words (`BlockedWords`, English, German, Spanish; whole words, accents kept) in every text which becomes public (`SharedTexts`), as `SharingError.BlockedWord`: the one error with a text, the teacher's own word. A new public text field goes into `SharedTexts`. Reading does not filter.
 - The server compares the search entry and the owner's list with the item, so a field without a value is not sent. Its limits (`SharePreparation`) come from the rules.
 - `SearchKey` has its own, longer fold table than `NameOrder`; entries compute their keys when read, so the table can grow.
 

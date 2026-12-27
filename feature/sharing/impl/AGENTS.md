@@ -11,7 +11,8 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 - `ShareContentRule` decides what goes public: the form's name and subject replace the local ones, descriptor texts only of leaf criteria on current levels (the others are invisible in the editor), no `deletedScaleLevels`. The rubric's grade scale goes along under its own name: the form says so. It refuses drafts, rubrics without their scale and what `SharedContentValidator` refuses (`ShareBlocker`).
 - `ShareUIModelImpl` (plain flows): the item is read at opening, to pre-fill and to block, and again at "Share", so the latest stored state is sent. The author is never pre-filled.
 - `SharePublisher` (`single`, app-lived scope) runs the second read and the publish. It outlives the window: a closed window (`ShareCommand.Leave` on dispose) gets a snackbar, an identical share in flight is joined, and the last failed attempt per item keeps its `ShareId`, so trying again cannot make a second copy. A changed candidate gets a new id, and so does the try after `Rejected` (a kept id can belong to an earlier sign-in once accounts are linked, #100; that earlier copy then stays).
-- Field limits are not repeated here: `publish` answers `Invalid(problem)` before sending and the field shows it.
+- Field limits and the word list are not repeated here: `publish` answers `Invalid(problem)` or `BlockedWord` before sending; the field, or a line above the button naming the word and where it is, shows it.
+- Form and done screen end with `SharingContactLine` (stores ask for a contact).
 - Offline is only known from a failed call (`Unreachable`); the button stays enabled to try again.
 
 ## Depends on / used by

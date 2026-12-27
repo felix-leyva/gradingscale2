@@ -30,6 +30,7 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
         return !tree.exists("shared/v1/items/$id") &&
             listOf("index/gradeScales", "index/rubrics", "pending").none { tree.exists("shared/v1/$it/$id") } &&
             !isOff("enabled") &&
+            !tree.exists("banned/$uid") &&
             !(needsReview && isOff("anonymousEnabled")) &&
             !(needsReview && (listed != false || body.keys.any { it.startsWith("index/") })) &&
             (lastPublish == null || lastPublish < now - RATE_LIMIT_MILLIS) &&
