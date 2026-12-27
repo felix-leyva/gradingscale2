@@ -103,8 +103,9 @@ internal class RestAccountService(
         val before = state.snapshot
         either {
             val user = withIdToken(api::lookup).bind()
-            val token = currentToken(forceRefresh = true).bind()
-            removeProfile(user, token.value)
+            removeProfile(user, currentToken(forceRefresh = false).bind().value)
+            // Renewed after the removal, so the token in memory no longer carries the name
+            currentToken(forceRefresh = true).bind()
             state.confirm(before, user.email, user.emailVerified).bind()
         }
     }

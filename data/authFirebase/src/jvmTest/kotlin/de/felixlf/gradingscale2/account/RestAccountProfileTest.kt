@@ -78,6 +78,28 @@ class RestAccountProfileTest {
     }
 
     @Test
+    fun a_picture_without_a_name_is_removed_too() = runBlocking<Unit> {
+        val user = server.addUser(TEACHER)
+        user.photoUrl = "https://example.test/jane.png"
+
+        createSUT().signIn(TEACHER, FakeAuthServer.PASSWORD)
+
+        assertNull(user.photoUrl)
+    }
+
+    @Test
+    fun reload_removes_the_name_before_it_renews_the_token() = runBlocking<Unit> {
+        val user = server.addUser(TEACHER)
+        val sut = createSUT()
+        sut.signIn(TEACHER, FakeAuthServer.PASSWORD)
+        user.displayName = "Jane Doe"
+
+        sut.reload()
+
+        assertEquals(listOf("update", "token"), server.methods.filter { it == "update" || it == "token" })
+    }
+
+    @Test
     fun a_failed_removal_does_not_stop_the_sign_in() = runBlocking<Unit> {
         val user = userFromGoogle()
         server.rejections["update"] = FakeAuthServer.Rejection(500, "INTERNAL")

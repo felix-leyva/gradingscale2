@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -79,6 +80,34 @@ class SdkAccountProfileTest {
         gateway.failures.clear()
         service()
         assertFalse(gateway.hasProfile(GOOGLE))
+    }
+
+    @Test
+    fun a_removal_hanging_at_start_does_not_hold_up_googles_button() = runTest {
+        gateway.giveProfile(MAIL)
+        gateway.switchUser(MAIL)
+        val answer = CompletableDeferred<Unit>()
+        gateway.gate = answer
+        val sut = service()
+        gateway.gate = null
+
+        assertTrue(sut.signInWithGoogle().isRight())
+
+        answer.complete(Unit)
+    }
+
+    @Test
+    fun a_sign_out_during_a_removal_stays_signed_out() = runTest {
+        gateway.giveProfile(MAIL)
+        gateway.switchUser(MAIL)
+        val answer = CompletableDeferred<Unit>()
+        gateway.gate = answer
+        val sut = service()
+
+        assertTrue(sut.signOut().isRight())
+        answer.complete(Unit)
+
+        assertEquals(AccountSession.SignedOut, sut.session.value)
     }
 
     @Test

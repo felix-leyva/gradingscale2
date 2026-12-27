@@ -52,7 +52,10 @@ internal class GitLiveAccountGateway(
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
 
-    /** A null removes the field, on the server too. */
+    /**
+     * On Android a null removes the field, on the server too. The iOS SDK does not send it, so there only the local
+     * user loses it; iOS has no Google sign-in, and the other platforms remove it at their next sign-in (#279).
+     */
     override suspend fun removeProfile(): Either<SdkFailure, Unit> =
         withUser { it.updateProfile(displayName = null, photoUrl = null) }
 

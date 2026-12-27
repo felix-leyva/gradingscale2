@@ -34,7 +34,8 @@ internal fun googleJsProvider(): JsAny = js(
 
 /**
  * The REST call, because the SDK's `updateProfile` sends a null name, which leaves the old one in place. The reload
- * brings the change to [user], and the new ID token no longer carries the name.
+ * brings the change to [user], and the new ID token no longer carries the name. A sign-in waits for this and the
+ * queue of account calls with it, so the request, which unlike the SDK's has no limit of its own, gets one.
  */
 internal fun removeJsProfile(auth: AccountJsAuth, user: AccountJsUser): Promise<JsAny?> = js(
     """user.getIdToken().then(idToken => {
@@ -43,6 +44,7 @@ internal fun removeJsProfile(auth: AccountJsAuth, user: AccountJsUser): Promise<
         const address = server + 'identitytoolkit.googleapis.com/v1/accounts:update?key=' + auth.app.options.apiKey;
         return fetch(address, {
             method: 'POST',
+            signal: AbortSignal.timeout(10000),
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ idToken: idToken, deleteAttribute: ['DISPLAY_NAME', 'PHOTO_URL'] }),
         });

@@ -50,10 +50,11 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 
 ## Only the email is kept (#279)
 - An account stores the email and nothing else about the person (Felix, 2026-12-27). Never add name or picture to `Account`, `SdkUser`, `StoredAccount` or the database.
-- Web and the desktop sign-in page ask with `OAuthProvider('google.com')` and the `email` scope; `GoogleAuthProvider` would add `profile`. Android's Credential Manager cannot choose scopes, so name and picture still arrive there.
-- What arrives is removed from the Firebase user: after sign-in and `reload`, and on Android, iOS and web also when the app starts with a signed-in user (desktop sends nothing at start). Best effort, repeated at the next occasion.
-- Web removes it with the REST call `accounts:update` + `deleteAttribute`: the 10.7.1 `updateProfile` sends a null name, which does not remove it. Android and iOS: GitLive `updateProfile(null, null)`.
-- Not removed: the copy in the Google entry of `providerData` on the server, which no client call can edit. In the Auth emulator a later sign-in without a name replaces that entry; the real server is not checked (#100).
+- Web and the desktop sign-in page ask with `OAuthProvider('google.com')` and the `email` scope; `GoogleAuthProvider` would add `profile` (`GoogleScopeTest` in `:composeApp`). What Firebase's server then asks Google for is not checked (#100). Android's Credential Manager cannot choose scopes, so name and picture still arrive there.
+- What arrives is removed from the Firebase user: after sign-in and `reload`, and on Android, iOS and web also when the app starts with a signed-in user (desktop sends nothing at start). Best effort, repeated at the next occasion. A confirmation with Google is not followed by a removal: it precedes a deletion.
+- Web removes it with the REST call `accounts:update` + `deleteAttribute`: the 10.7.1 `updateProfile` sends a null name, which does not remove it. Android: GitLive `updateProfile(null, null)`. iOS: the same call removes nothing on the server (the SDK drops a null).
+- Not removed: the copy in the Google entry of `providerData` on the server, which no client call can edit, and with it the SDKs' stored user on the device. In the Auth emulator a later sign-in without a name replaces that entry; the real server is not checked (#100).
+- A desktop ID token issued before a removal at sign-in carries the name until it is renewed; the database stores no claims.
 
 ## Google sign-in on desktop (`src/jvmMain/…/account/browser`, #105)
 - There is no SDK: `BrowserHandOff` listens on 127.0.0.1, opens `<web app>/desktop-signin#port&state&key` (`composeApp/src/accountWebResources`; plus `confirm=1` for a confirmation, in which the page deletes a user which its own popup has just created and sends nothing), and the page sends the Firebase refresh token back. `RestAccountService` then refreshes, looks the account up and stores it like a password sign-in. Change the page and these classes together; the code and the encryption have vectors on both sides (`HandOffKeyTest`, `composeApp/web-tests`).
