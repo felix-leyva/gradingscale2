@@ -9,6 +9,8 @@ internal data class DeleteAccountUIState(
     /** Null if the data on this device cannot be read. */
     val overview: DeletionOverview? = null,
     val removesLocalData: Boolean = false,
+    /** Set while the question is about the data that an earlier account left. */
+    val otherSession: OtherSession? = null,
     val proof: SignInProofKind = SignInProofKind.Password,
     val message: DeletionMessage? = null,
     override val isBusy: Boolean = false,

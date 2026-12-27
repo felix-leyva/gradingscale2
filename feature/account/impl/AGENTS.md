@@ -28,8 +28,10 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
 - "Nothing has changed" is said only for `DeleteAccountProblem.NotStarted`. A closed Google dialog shows nothing.
-- Data on this device is removed only for a tap in a window that is still open, with counts just read, after `leaveScreens`. Closed during the calls: the account is deleted, the data stays and the notice asks again with new counts. "Keep" closes no screens.
+- Data on this device is removed only for a tap in a window that is still open, with counts just read, after `leaveScreens`. Closed during the calls or while the screens close: the account is deleted, the data stays and the notice asks again with new counts. "Keep" closes no screens.
 - Counts stand in the sentence about the online copy only if the data belongs to this account, else in "Remove it from this device too".
+- A refused proof of a new deletion while the record cannot be read stays on "Delete your account?", without "nothing has changed": neither is known.
+- Data left by an earlier account while another one is signed in or expired (`OtherSession`): never "your account was deleted". The own deletion is then offered on the last step, not opened, because the notice leads here too.
 - "The account is already deleted" is the teacher's word; the expired sign-in is then signed out, or the app would ask for it for ever.
 - "Sign out" next to the password of an unfinished deletion is the way out for a forgotten password: a reset needs a signed-out window.
 
@@ -47,6 +49,7 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 ```
 
 ## Gotchas and open work
+- Known limit: if the SDK fails to forget a deleted user and the app restarts before the data on this device was decided, that user is `SignedIn` until the next token. Until then the notice says "Your account is not deleted yet" and the window offers to delete it, although it is gone (see `:data:authFirebase`).
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
 - Open: Google on iPhone (#102); connecting providers and the screen "This email already has an account" (#104, `SignInError.EmailHasOtherSignIn` carries the address); the account panel, and removing the data at sign-out, are #120/#121.

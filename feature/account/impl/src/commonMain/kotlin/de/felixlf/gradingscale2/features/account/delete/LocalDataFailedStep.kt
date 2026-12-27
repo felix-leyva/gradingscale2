@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_done_title
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_earlier_title
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_failed_keep
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_failed_remove
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_keep
@@ -22,8 +23,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun LocalDataFailedStep(
     step: DeleteAccountStep.LocalDataFailed,
     isBusy: Boolean,
+    isEarlierAccount: Boolean = false,
     onCommand: (DeleteAccountCommand) -> Unit = {},
-) = StepColumn(title = stringResource(Res.string.account_delete_done_title)) {
+) = StepColumn(
+    title = stringResource(if (isEarlierAccount) Res.string.account_delete_earlier_title else Res.string.account_delete_done_title),
+) {
     val explanation = if (step.removes) Res.string.account_delete_failed_remove else Res.string.account_delete_failed_keep
     Text(text = stringResource(explanation), color = MaterialTheme.colorScheme.error)
     val again = if (step.removes) DeleteAccountCommand.RemoveLocalData else DeleteAccountCommand.KeepLocalData

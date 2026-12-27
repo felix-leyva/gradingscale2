@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountSt
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIState
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionMessage
 import de.felixlf.gradingscale2.entities.features.account.delete.LocalDataEnd
+import de.felixlf.gradingscale2.entities.features.account.delete.OtherSession
 import de.felixlf.gradingscale2.entities.features.account.delete.SignInProofKind
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
@@ -65,6 +66,22 @@ class DeleteAccountPreviewRenderTest {
         "19-done-removed" to done(LocalDataEnd.Removed, isNow = true),
         "20-done-later" to done(LocalDataEnd.Removed, isNow = false),
         "21-browser" to google.copy(isBusy = true, browserCode = "47 82"),
+        "22-earlier-data-left" to previewDeletion.copy(step = DeleteAccountStep.LocalData, otherSession = OtherSession.SignedIn),
+        "23-earlier-data-unreadable" to DeleteAccountUIState(DeleteAccountStep.LocalData, otherSession = OtherSession.SignedIn),
+        "24-earlier-removal-failed" to previewDeletion.copy(
+            step = DeleteAccountStep.LocalDataFailed(removes = true),
+            otherSession = OtherSession.SignedIn,
+        ),
+        "25-earlier-done" to done(LocalDataEnd.Removed, isNow = false).copy(otherSession = OtherSession.SignedIn),
+    )
+
+    private val narrowStates = listOf(
+        "01-google",
+        "05-password-wrong",
+        "11-finish-cancel-offline",
+        "12-finish-password",
+        "14-sign-in-lost",
+        "22-earlier-data-left",
     )
 
     @Test
@@ -76,7 +93,7 @@ class DeleteAccountPreviewRenderTest {
                     render(PreviewRenderConfig("wide-$name-$theme.png", widthDp = 1000, heightDp = 760, density = 1f)) { Wide(dark, state) }
                 }
             }
-            listOf("01-google", "05-password-wrong", "11-finish-cancel-offline", "12-finish-password", "14-sign-in-lost").forEach { name ->
+            narrowStates.forEach { name ->
                 val state = states.getValue(name)
                 render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Phone(false, state) }
                 render(phone("font200-$name.png").copy(fontScale = 2f, heightDp = 1600)) { Phone(false, state) }

@@ -18,6 +18,8 @@ internal sealed interface DeleteAccountCommand {
     data object AccountIsGone : DeleteAccountCommand
     data object KeepLocalData : DeleteAccountCommand
     data object RemoveLocalData : DeleteAccountCommand
+
+    /** Asks anew what is open: after a read that failed, or for the signed-in account once the data of an earlier one is settled. */
     data object ReadAgain : DeleteAccountCommand
 
     /** Taken also while a call runs, because they are about that call. */

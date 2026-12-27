@@ -35,8 +35,19 @@ internal class DeletionOffers(
 
     /** The teacher said that the account is gone, so its expired sign-in must not ask for a new one. */
     private suspend fun localData(uid: String, session: AccountSession): DeleteAccountUIState {
-        if (session is AccountSession.SignInExpired && session.account?.uid == uid) signOut()
-        return DeleteAccountUIState(DeleteAccountStep.LocalData, overview = getOverview(uid).getOrNull())
+        val isOwnExpired = session is AccountSession.SignInExpired && session.account?.uid == uid
+        if (isOwnExpired) signOut()
+        return DeleteAccountUIState(
+            step = DeleteAccountStep.LocalData,
+            overview = getOverview(uid).getOrNull(),
+            otherSession = if (isOwnExpired) null else otherSessionOf(session),
+        )
+    }
+
+    private fun otherSessionOf(session: AccountSession): OtherSession? = when (session) {
+        is AccountSession.SignedIn -> OtherSession.SignedIn
+        is AccountSession.SignInExpired -> OtherSession.Expired
+        AccountSession.Restoring, AccountSession.SignedOut -> null
     }
 
     private suspend fun of(account: Account, step: DeleteAccountStep, removesLocalData: Boolean): DeleteAccountUIState {

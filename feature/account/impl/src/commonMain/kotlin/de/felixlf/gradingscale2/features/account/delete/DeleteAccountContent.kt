@@ -11,7 +11,6 @@ import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUI
 import de.felixlf.gradingscale2.features.account.signin.BrowserWaitStep
 import de.felixlf.gradingscale2.features.account.signin.LoadingStep
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringResource
 
 /** The body of the window: one screen per step. */
 @Composable
@@ -36,8 +35,18 @@ internal fun DeleteAccountContent(
         is DeleteAccountStep.Finish -> FinishDeletionStep(uiState, step, password, onCommand, onClose, onSignIn)
         DeleteAccountStep.SignInLost -> SignInLostStep(uiState, onCommand, onClose, onSignIn)
         DeleteAccountStep.LocalData -> LocalDataStep(uiState, onCommand)
-        is DeleteAccountStep.LocalDataFailed -> LocalDataFailedStep(step, uiState.isBusy, onCommand)
-        is DeleteAccountStep.Done -> DeletionDoneStep(step, onClose)
+        is DeleteAccountStep.LocalDataFailed -> LocalDataFailedStep(
+            step = step,
+            isBusy = uiState.isBusy,
+            isEarlierAccount = uiState.otherSession != null,
+            onCommand = onCommand,
+        )
+        is DeleteAccountStep.Done -> DeletionDoneStep(
+            step = step,
+            otherSession = uiState.otherSession,
+            onDeleteSignedIn = { onCommand(DeleteAccountCommand.ReadAgain) },
+            onClose = onClose,
+        )
         DeleteAccountStep.Cancelled -> DeletionCancelledStep(onClose)
     }
 }

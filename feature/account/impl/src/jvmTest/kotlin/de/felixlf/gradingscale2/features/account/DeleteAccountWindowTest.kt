@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
+import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionResult
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -104,7 +105,7 @@ class DeleteAccountWindowTest {
         LocalDataOwner.ThisAccount to listOf("the online copy for all your devices: 3 rubrics, 1 class, 25 students.", "Nothing is left."),
         LocalDataOwner.NoAccount to listOf(
             "the online copy for all your devices. It",
-            "Deleted here: 3 rubrics, 1 class, 25 students. Nothing is left.",
+            "This also deletes: 3 rubrics, 1 class, 25 students. Nothing is left.",
         ),
     ).forEach { (owner, texts) ->
         deletion.overview = Some(DeletionFakes.overviewOf(owner))
@@ -159,6 +160,27 @@ class DeleteAccountWindowTest {
 
         assertEquals(1, dismissals)
         assertTrue("local removes=true" !in service.calls)
+    }
+
+    /** Another teacher is signed in over the data of a deleted account; their own account still exists. */
+    @Test
+    fun dataOfAnEarlierAccount_neverReadsAsTheDeletionOfTheOwnOne() = runComposeUiTest {
+        deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+        deletion.localResult = LocalDeletionResult.Failed
+        showWindow()
+        onNodeWithText("An account used here earlier was deleted. On this device there are still", substring = true).assertExists()
+        onNodeWithText("Your account was deleted", substring = true).assertDoesNotExist()
+
+        tap("Keep the data")
+        onNodeWithText("An account used here earlier was deleted").assertExists()
+        onNodeWithText("Your account was deleted", substring = true).assertDoesNotExist()
+        deletion.localResult = LocalDeletionResult.Done
+        tap("Try again")
+        onNodeWithText("The data stays on this device").assertExists()
+        deletion.unfinished = null
+        tap("Delete account and online copy…")
+
+        onNodeWithText("Delete your account?").assertExists()
     }
 
     @Test

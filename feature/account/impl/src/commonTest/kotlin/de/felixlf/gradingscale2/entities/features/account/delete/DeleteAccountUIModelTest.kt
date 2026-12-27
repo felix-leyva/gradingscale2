@@ -119,6 +119,20 @@ class DeleteAccountUIModelTest {
     }
 
     @Test
+    fun `AC-4 a window that was closed while the screens were closing removes nothing`() = runTest {
+        val sut = deletionModel(service, deletion)
+        sut.sendCommand(DeleteAccountCommand.ChooseLocalData(removes = true))
+        sut.delete()
+        assertEquals(listOf<DeleteAccountUIEvent>(DeleteAccountUIEvent.LeaveScreens), sut.sentEvents())
+
+        sut.sendCommand(DeleteAccountCommand.Dismissed)
+        sut.sendCommand(DeleteAccountCommand.ScreensLeft)
+
+        assertFalse(service.calls.any { it.startsWith("local") })
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
     fun `AC-4 a window that was closed meanwhile still finishes keeping`() = runTest {
         val gate = CompletableDeferred<Unit>().also { deletion.deleteGate = it }
         val sut = deletionModel(service, deletion)
@@ -189,11 +203,38 @@ class DeleteAccountUIModelTest {
         val wrong = ConfirmSignInError.Failed(AccountError.WrongCredentials)
         deletion.deleteResult = DeleteAccountProblem.NeedsProof(wrong).left()
         val sut = deletionModel(service, deletion)
+        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = true)
+
+        sut.delete()
+
+        assertEquals(DeleteAccountStep.Finish(canCancel = true, asksForProof = true), sut.uiState.value.step)
+        assertEquals(DeletionMessage.ProofRefused(wrong, isNothingChanged = false), sut.uiState.value.message)
+    }
+
+    /** The record cannot be read: neither "was started" nor "nothing has changed" is known. */
+    @Test
+    fun `AC-4 a refused proof without a readable record does not say that deleting was started`() = runTest {
+        val wrong = ConfirmSignInError.Failed(AccountError.WrongCredentials)
+        deletion.deleteResult = DeleteAccountProblem.NeedsProof(wrong).left()
+        val sut = deletionModel(service, deletion)
+        sut.sendCommand(DeleteAccountCommand.ChooseLocalData(removes = true))
+
+        sut.delete()
+
+        assertEquals(DeleteAccountStep.Confirm, sut.uiState.value.step)
+        assertEquals(DeletionMessage.ProofRefused(wrong, isNothingChanged = false), sut.uiState.value.message)
+        assertTrue(sut.uiState.value.removesLocalData)
+    }
+
+    @Test
+    fun `AC-4 a new deletion that the server wants confirmed again has begun`() = runTest {
+        deletion.deleteResult = DeleteAccountProblem.NeedsProof(cause = null).left()
+        val sut = deletionModel(service, deletion)
 
         sut.delete()
 
         assertEquals(DeleteAccountStep.Finish(canCancel = false, asksForProof = true), sut.uiState.value.step)
-        assertEquals(DeletionMessage.ProofRefused(wrong, isNothingChanged = false), sut.uiState.value.message)
+        assertNull(sut.uiState.value.message)
     }
 
     @Test

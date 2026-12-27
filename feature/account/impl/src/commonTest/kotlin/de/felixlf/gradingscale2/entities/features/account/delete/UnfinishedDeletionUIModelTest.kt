@@ -179,6 +179,40 @@ class UnfinishedDeletionUIModelTest {
     }
 
     @Test
+    fun `AC-4 data that an earlier account left is told apart from the account of now`() = runTest {
+        listOf(
+            AccountSession.SignedOut to null,
+            AccountSession.SignInExpired(testAccount()) to OtherSession.Expired,
+            AccountSession.SignInExpired(account = null) to OtherSession.Expired,
+            AccountSession.SignedIn(testAccount(), survivesRestart = true) to OtherSession.SignedIn,
+        ).forEach { (session, expected) ->
+            signedOut(session)
+            deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+
+            val sut = deletionModel(service, deletion)
+
+            assertEquals(DeleteAccountStep.LocalData, sut.uiState.value.step)
+            assertEquals(expected, sut.uiState.value.otherSession)
+        }
+    }
+
+    @Test
+    fun `AC-4 after the data of an earlier account the own deletion can be opened, but does not open by itself`() = runTest {
+        deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+        val sut = deletionModel(service, deletion)
+        sut.sendCommand(DeleteAccountCommand.KeepLocalData)
+        deletion.unfinished = null
+        assertEquals(DeleteAccountStep.Done(LocalDataEnd.Kept, isAccountDeletedNow = false), sut.uiState.value.step)
+        assertEquals(OtherSession.SignedIn, sut.uiState.value.otherSession)
+
+        sut.sendCommand(DeleteAccountCommand.ReadAgain)
+
+        assertEquals(DeleteAccountStep.Confirm, sut.uiState.value.step)
+        assertNull(sut.uiState.value.otherSession)
+        assertEquals("count uid-1", service.calls.last())
+    }
+
+    @Test
     fun `AC-4 a restored window with nothing to ask closes`() = runTest {
         signedOut()
 

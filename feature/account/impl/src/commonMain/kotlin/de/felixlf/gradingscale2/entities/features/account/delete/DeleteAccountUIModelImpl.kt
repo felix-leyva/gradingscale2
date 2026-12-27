@@ -67,7 +67,8 @@ internal class DeleteAccountUIModelImpl(
         DeleteAccountStep.Confirm, is DeleteAccountStep.Finish -> onDeletion(command, step)
         DeleteAccountStep.SignInLost -> if (command == DeleteAccountCommand.AccountIsGone) sayAccountIsGone() else Unit
         DeleteAccountStep.LocalData, is DeleteAccountStep.LocalDataFailed -> onLocalData(command)
-        DeleteAccountStep.Loading, is DeleteAccountStep.Done, DeleteAccountStep.Cancelled -> Unit
+        is DeleteAccountStep.Done -> if (command == DeleteAccountCommand.ReadAgain) work { open() } else Unit
+        DeleteAccountStep.Loading, DeleteAccountStep.Cancelled -> Unit
     }
 
     private fun onDeletion(command: DeleteAccountCommand, step: DeleteAccountStep) {
@@ -115,14 +116,25 @@ internal class DeleteAccountUIModelImpl(
         when (problem) {
             is DeleteAccountProblem.NotStarted -> say(problem.cause.refused(isNothingChanged = true))
             DeleteAccountProblem.NotStored -> say(DeletionMessage.NotStored)
-            is DeleteAccountProblem.NeedsProof -> {
-                val canCancel = (state.value.step as? DeleteAccountStep.Finish)?.canCancel == true
-                val step = DeleteAccountStep.Finish(canCancel, asksForProof = true)
-                state.update { it.copy(step = step, message = problem.cause?.refused(isNothingChanged = false)) }
-            }
+            is DeleteAccountProblem.NeedsProof -> askForProof(problem.cause)
             is DeleteAccountProblem.Unfinished -> showUnfinished(problem.cause)
             DeleteAccountProblem.EarlierDataFirst -> open()
         }
+    }
+
+    /**
+     * A refused proof of a new deletion comes here also when the record cannot be read. That does not show that deleting has
+     * begun, so the step changes only if the offer, read again, says so.
+     */
+    private suspend fun askForProof(cause: ConfirmSignInError?) {
+        val step = state.value.step
+        val begun = when {
+            step is DeleteAccountStep.Finish -> step
+            cause == null -> DeleteAccountStep.Finish(canCancel = false)
+            else -> offers.current()?.step as? DeleteAccountStep.Finish
+        }
+        val message = cause?.refused(isNothingChanged = false)
+        state.update { it.copy(step = begun?.copy(asksForProof = true) ?: step, message = message) }
     }
 
     /** The offer is read again, because the sign-in may be over or the server may have begun. */
@@ -133,12 +145,8 @@ internal class DeleteAccountUIModelImpl(
     }
 
     private suspend fun finishOnDevice(removes: Boolean, isAccountDeletedNow: Boolean) {
-        if (removes) {
-            // The record stays, and the notice asks again with the counts of then.
-            if (isDismissed) return
-            events.send(DeleteAccountUIEvent.LeaveScreens)
-            screensLeft.receive()
-        }
+        // The record stays, and the notice asks again with the counts of then.
+        if (removes && !leaveScreens()) return
         val step = when (finishLocalDeletion(removes)) {
             LocalDeletionResult.Done ->
                 DeleteAccountStep.Done(if (removes) LocalDataEnd.Removed else LocalDataEnd.Kept, isAccountDeletedNow)
@@ -146,6 +154,14 @@ internal class DeleteAccountUIModelImpl(
             LocalDeletionResult.Failed -> DeleteAccountStep.LocalDataFailed(removes)
         }
         state.update { it.copy(step = step) }
+    }
+
+    /** False if the window was closed, also while the screens were closing: then nothing may be removed. */
+    private suspend fun leaveScreens(): Boolean {
+        if (isDismissed) return false
+        events.send(DeleteAccountUIEvent.LeaveScreens)
+        screensLeft.receive()
+        return !isDismissed
     }
 
     private fun cancel(step: DeleteAccountStep.Finish) = work {

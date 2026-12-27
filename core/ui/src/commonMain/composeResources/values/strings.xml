@@ -892,7 +892,7 @@
     <string name="account_delete_keep_body">You go on without an account, as before.</string>
     <string name="account_delete_remove_title">Remove it from this device too</string>
     <string name="account_delete_remove_body">Nothing is left.</string>
-    <string name="account_delete_remove_body_counts">Deleted here: %1$s. Nothing is left.</string>
+    <string name="account_delete_remove_body_counts">This also deletes: %1$s. Nothing is left.</string>
     <string name="account_delete_other_data">The data on this device belongs to another account and stays.</string>
     <string name="account_delete_unreadable">The data on this device cannot be read right now, so it stays.</string>
     <string name="account_delete_password_hint">Enter your password to confirm.</string>
@@ -918,6 +918,10 @@
     <string name="account_delete_local_body">Your account was deleted. The data on this device is still here.</string>
     <string name="account_delete_local_body_counts">Your account was deleted. On this device there are still %1$s, also those added since.</string>
     <string name="account_delete_local_unreadable">Your account was deleted. The data on this device cannot be read right now.</string>
+    <string name="account_delete_local_earlier_body">An account used here earlier was deleted. The data on this device is still here.</string>
+    <string name="account_delete_local_earlier_body_counts">An account used here earlier was deleted. On this device there are still %1$s, also those added since.</string>
+    <string name="account_delete_local_earlier_unreadable">An account used here earlier was deleted. The data on this device cannot be read right now.</string>
+    <string name="account_delete_earlier_title">An account used here earlier was deleted</string>
     <string name="account_delete_local_remove">Remove from this device</string>
     <string name="account_delete_local_keep">Keep the data</string>
     <string name="account_delete_try_again">Try again</string>
@@ -932,7 +936,7 @@
     <string name="account_close">Close</string>
     <string name="account_deletion_notice_title">Your account is not deleted yet</string>
     <string name="account_deletion_notice_body">Nothing syncs until deleting it is finished.</string>
-    <string name="account_data_left_notice_title">The data of your deleted account is still on this device</string>
+    <string name="account_data_left_notice_title">The data of a deleted account is still on this device</string>
     <string name="account_data_left_notice_body">You can keep it or remove it.</string>
     <string name="account_data_left_notice_button">Choose</string>
     <plurals name="account_delete_rubrics">

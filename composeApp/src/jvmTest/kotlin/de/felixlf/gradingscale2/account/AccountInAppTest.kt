@@ -157,7 +157,7 @@ class AccountInAppTest {
         service.session.value = AccountSession.SignedOut
         deletion.record.value = PendingAccountDeletion("uid", removesLocalData = true, stage = AccountDeletionStage.Local)
         with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
-        onNodeWithText("The data of your deleted account is still on this device").assertExists()
+        onNodeWithText("The data of a deleted account is still on this device").assertExists()
 
         onNodeWithText("Choose").performClick()
         waitForIdle()

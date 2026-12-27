@@ -7,7 +7,6 @@ import de.felixlf.gradingscale2.entities.features.account.delete.DeletionMessage
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.features.account.signin.FormMessage
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringResource
 
 /** The answer to the last tap. One about the password stands under its field instead, where there is one. */
 @Composable
