@@ -135,13 +135,14 @@ internal class EditRubricUIModelImpl(
             )
             is EditorEffect.Duplicate -> scope.launch { duplicate(rubricId, effect.copyName) }
             EditorEffect.OpenNewEvaluation -> scope.launch { flushThen(EditRubricUIEvent.OpenNewEvaluation, staysBusy = false) }
+            EditorEffect.OpenShare -> scope.launch { flushThen(EditRubricUIEvent.OpenShare, staysBusy = false) }
             EditorEffect.Leave -> scope.launch { flushThen(EditRubricUIEvent.Closed, staysBusy = true) }
             EditorEffect.Close -> events.trySend(EditRubricUIEvent.Closed)
         }
     }
 
     /**
-     * Back (staysBusy: the entry is leaving) and Use for evaluation. A failed flush keeps the teacher here; after a
+     * Back (staysBusy: the entry is leaving), Use for evaluation and Share. A failed flush keeps the teacher here; after a
      * failed Back the next Back closes without another attempt (leaveFailed), unless an edit happened in between.
      */
     private suspend fun flushThen(event: EditRubricUIEvent, staysBusy: Boolean) {

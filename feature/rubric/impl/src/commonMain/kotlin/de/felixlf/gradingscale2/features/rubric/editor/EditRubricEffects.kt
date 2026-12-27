@@ -31,10 +31,12 @@ internal fun EditRubricEffects(
     onBack: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenNewEvaluation: () -> Unit,
+    onOpenShare: () -> Unit,
 ) {
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenRubric by rememberUpdatedState(onOpenRubric)
     val currentOnOpenNewEvaluation by rememberUpdatedState(onOpenNewEvaluation)
+    val currentOnOpenShare by rememberUpdatedState(onOpenShare)
     val currentResolveBack by rememberUpdatedState(resolveBack)
     val currentOnBackAction by rememberUpdatedState(onBackAction)
     val currentOnCommand by rememberUpdatedState(onCommand)
@@ -60,6 +62,7 @@ internal fun EditRubricEffects(
             is EditRubricUIEvent.ScaleChanged -> showScaleChange(event, false)
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
             EditRubricUIEvent.OpenNewEvaluation -> currentOnOpenNewEvaluation()
+            EditRubricUIEvent.OpenShare -> currentOnOpenShare()
             EditRubricUIEvent.Closed -> currentOnBack()
         }
     }

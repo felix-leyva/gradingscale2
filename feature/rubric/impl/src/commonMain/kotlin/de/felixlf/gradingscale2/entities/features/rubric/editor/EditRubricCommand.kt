@@ -30,6 +30,12 @@ internal sealed interface EditRubricCommand {
      */
     data object UseForEvaluation : EditRubricCommand
 
+    /**
+     * Saves pending edits first, then opens the share window: it reads the stored rubric. Unlike [UseForEvaluation] a
+     * draft stays one, and the window says why it cannot be shared.
+     */
+    data object Share : EditRubricCommand
+
     /** The screen was hidden or shown again: writes what is not saved yet without waiting for the pause in typing. */
     data object SaveNow : EditRubricCommand
 

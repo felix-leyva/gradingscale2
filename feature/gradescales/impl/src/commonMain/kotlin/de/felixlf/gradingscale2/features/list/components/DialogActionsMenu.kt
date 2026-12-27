@@ -15,17 +15,20 @@ internal fun DialogActionsMenu(
     gradeScaleId: String,
     modifier: Modifier = Modifier,
     isExtended: Boolean = false,
+    canShare: Boolean = false,
     onAction: (GradeScaleListDialogCommand) -> Unit = {},
 ) {
     if (isExtended) {
         DialogActionsRow(
             gradeScaleId = gradeScaleId,
+            canShare = canShare,
             onAction = onAction,
             modifier = modifier,
         )
     } else {
         DialogActionsDropdown(
             gradeScaleId = gradeScaleId,
+            canShare = canShare,
             onAction = onAction,
             modifier = modifier,
         )

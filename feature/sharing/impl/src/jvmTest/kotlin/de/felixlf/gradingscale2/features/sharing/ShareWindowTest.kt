@@ -1,0 +1,126 @@
+package de.felixlf.gradingscale2.features.sharing
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.entities.features.sharing.FakeSessionAccountService
+import de.felixlf.gradingscale2.entities.features.sharing.FakeSharedCatalog
+import de.felixlf.gradingscale2.entities.features.sharing.ShareFixtures
+import de.felixlf.gradingscale2.entities.features.sharing.SharePublisher
+import de.felixlf.gradingscale2.entities.features.sharing.ShareSource
+import de.felixlf.gradingscale2.entities.features.sharing.ShareUIModelImpl
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.uimodel.UiText
+import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
+import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
+class ShareWindowTest {
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private val catalog = FakeSharedCatalog()
+    private val snackbars = mutableListOf<UiText>()
+
+    private fun viewModel(rubric: Rubric = ShareFixtures.rubric): ShareViewModel {
+        val publisher = SharePublisher(
+            catalog = catalog,
+            showSnackbar = ShowTextSnackbarUseCase { message, _ -> snackbars += message },
+            scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
+        )
+        return ShareViewModel(
+            ShareUIModelImpl(
+                scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
+                source = ShareSource(
+                    getRubric = GetRubricUseCase { flowOf(rubric) },
+                    getGradeScale = GetGradeScaleByIdUseCase { flowOf(ShareFixtures.scale) },
+                ),
+                publisher = publisher,
+                accountService = FakeSessionAccountService(),
+                defaultCountry = "DE",
+            ),
+        )
+    }
+
+    @Test
+    fun fieldsAreNamedForScreenReaders_alsoWhenFilled() = runComposeUiTest {
+        val viewModel = viewModel()
+        setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+
+        listOf("Name", "City (optional)", "Subject (optional)", "Shared by (optional)").forEach {
+            onNodeWithContentDescription(it).assertExists()
+        }
+        onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTooLongName_isSaidAtItsField() = assertRefused(
+        ShareFixtures.rubric.copy(name = "n".repeat(121)),
+        "Use 1 to 120 characters.",
+    )
+
+    @Test
+    fun aTooLongSubject_isSaidAtItsField() = assertRefused(
+        ShareFixtures.rubric.copy(subject = "s".repeat(81)),
+        "Use at most 80 characters.",
+    )
+
+    private fun assertRefused(rubric: Rubric, message: String) = runComposeUiTest {
+        val viewModel = viewModel(rubric)
+        setContent { AppTheme { ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+        onNodeWithText(message, useUnmergedTree = true).assertDoesNotExist()
+
+        onNodeWithText("Share with everyone").performScrollTo().performClick()
+        waitForIdle()
+
+        onNodeWithText(message, useUnmergedTree = true).assertExists()
+    }
+
+    /** The window can go away with its screen: the call still ends and says how. */
+    @Test
+    fun removingTheWindowWhileSending_reportsBySnackbar() = runComposeUiTest {
+        val gate = CompletableDeferred<Unit>().also { catalog.gate = it }
+        val viewModel = viewModel()
+        var isShown by mutableStateOf(true)
+        setContent { AppTheme { if (isShown) ShareWindow(ShareTarget.Rubric("rubric"), {}, null, viewModel) } }
+        waitForIdle()
+        onNodeWithText("Share with everyone").performScrollTo().performClick()
+        waitForIdle()
+
+        isShown = false
+        waitForIdle()
+        assertEquals(0, snackbars.size)
+        gate.complete(Unit)
+        waitForIdle()
+
+        assertEquals(1, catalog.published.size)
+        assertEquals(1, snackbars.size)
+    }
+}

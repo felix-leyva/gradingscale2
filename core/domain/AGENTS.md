@@ -11,7 +11,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
 - `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
-- `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). No use case or screen calls it yet (#128-#131).
+- `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). `:feature:sharing` publishes through it (#130); search and import follow (#128, #129, #131).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports.
@@ -49,7 +49,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 
 ## Shares
 - Design: `sync/sharing.md` §2-§4. The payload is one JSON string with the `@SerialName`s of `ScalePayload` / `RubricPayload`; golden files in `src/jvmTest/resources/sharing/v1/`. Shares are never rewritten: a change which an older app would read wrongly raises `SharedType.payloadVersion`. `RubricPayload` holds the synced `RubricBody`, so a change to that body does too.
-- A payload comes from anyone: `SharedContentValidator` checks it the same way before sending and after reading; bad content is `Unreadable`, never a throw.
+- A payload comes from anyone: `SharedContentValidator` checks it the same way before sending and after reading; bad content is `Unreadable`, never a throw. It is public so that the share form refuses at opening what `publish` would refuse.
 - The server compares the search entry and the owner's list with the item, so a field without a value is not sent. Its limits (`SharePreparation`) come from the rules.
 - `SearchKey` has its own, longer fold table than `NameOrder`; entries compute their keys when read, so the table can grow.
 

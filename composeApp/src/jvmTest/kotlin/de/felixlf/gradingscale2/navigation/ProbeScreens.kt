@@ -9,6 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
@@ -39,8 +40,9 @@ internal class ProbeScreens {
     private val callbacks = mutableMapOf<String, (String) -> Unit>()
 
     val module = module {
+        single { SharingAvailability(isAvailable = false) }
         single { SnackbarHostState() }
-        single { GradeScalesScreenEntry { Probe(GRADES_LIST) } }
+        single { GradeScalesScreenEntry { _, _ -> Probe(GRADES_LIST) } }
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { ImporterScreenEntry { Probe(IMPORTER) } }
@@ -55,7 +57,7 @@ internal class ProbeScreens {
             }
         }
         single {
-            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _ ->
+            EditRubricScreenEntry { id, _, onBack, onOpenRubric, onStartGrading, _, _ ->
                 Probe(
                     "$EDITOR $id",
                     mapOf(
