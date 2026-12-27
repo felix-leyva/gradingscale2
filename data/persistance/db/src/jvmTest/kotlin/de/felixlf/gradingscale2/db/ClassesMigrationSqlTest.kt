@@ -27,6 +27,7 @@ class ClassesMigrationSqlTest {
     private val classesTables = listOf(
         "rubric", "criterion", "custom_level", "descriptor", "evaluation", "evaluation_student", "criterion_grade",
         "school_class", "student", "class_student", "grade_scale", "grade", "weighted_grade", "built_in_scales_created",
+        "syncable", "sync_batch", "sync_row", "sync_parked", "sync_state",
     )
 
     @Test
@@ -36,7 +37,7 @@ class ClassesMigrationSqlTest {
 
             DatabaseSchemaInitializer(driver).initSchema()
 
-            assertEquals(8L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(9L, driver.queryLong("PRAGMA user_version"))
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
             assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
@@ -48,7 +49,7 @@ class ClassesMigrationSqlTest {
             OldClassesWorld.store(driver)
             assertEquals(0L, driver.queryLong("PRAGMA foreign_keys"))
 
-            Database(driver).transaction { Database.Schema.migrate(driver, 4, 8).await() }
+            Database(driver).transaction { Database.Schema.migrate(driver, 4, 9).await() }
 
             driver.execute(null, "PRAGMA foreign_keys = ON", 0).await()
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
@@ -97,7 +98,7 @@ class ClassesMigrationSqlTest {
     @Test
     fun sql_migrated_schema_equals_fresh_schema() = runBlocking {
         OldDatabase.create(version = 4).use { migrated ->
-            Database.Schema.migrate(migrated, 4, 8).await()
+            Database.Schema.migrate(migrated, 4, 9).await()
             SqlClassesDaosFactory.inMemoryDriver().use { fresh ->
                 Database.Schema.create(fresh).await()
                 classesTables.forEach { table ->
@@ -118,7 +119,7 @@ class ClassesMigrationSqlTest {
             assertTrue(daos.classDao.getAllClasses().first().isEmpty())
             assertTrue(daos.studentDao.getAllStudents().first().isEmpty())
             assertTrue(daos.evaluationDao.getAllEvaluations().first().isEmpty())
-            assertEquals(8L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(9L, driver.queryLong("PRAGMA user_version"))
         }
     }
 
