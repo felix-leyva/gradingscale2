@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
+import de.felixlf.gradingscale2.entities.sync.store.NewOwner
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncState
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -32,8 +33,10 @@ import java.util.Properties
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.absolutePathString
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -43,6 +46,7 @@ class SqlSyncStoreTest {
     private val cem = student("cem")
     private val member = RowKey(SyncCollectionType.ClassMembers, persistentListOf("k1", "ana"))
     private val grade = RowKey(SyncCollectionType.CriterionGrades, persistentListOf("e1", "ana", "c1"))
+    private val newOwner = NewOwner("uid-b", "b@school.test", "device-b")
     private val batch = FrozenBatch(id = "b1", seq = 4, body = """{"rows":1}""")
 
     private fun student(id: String) = RowKey(SyncCollectionType.Students, persistentListOf(id))
@@ -345,7 +349,16 @@ class SqlSyncStoreTest {
 
     @Test
     fun the_state_is_read_and_each_field_written_alone() = syncTest {
-        val start = SyncState("uid-1", "device-1", epoch = null, nextSeq = 1, cursor = 0, isCapturing = true)
+        val start = SyncState(
+            uid = "uid-1",
+            deviceId = "device-1",
+            accountEmail = null,
+            epoch = null,
+            nextSeq = 1,
+            cursor = 0,
+            isCapturing = true,
+            isFirstSyncDone = false,
+        )
         inStore {
             assertEquals(start, state.read())
             state.setNextSeq(8)
@@ -355,6 +368,11 @@ class SqlSyncStoreTest {
             state.setCapture(false)
             assertEquals(start.copy(nextSeq = 8, epoch = 3, cursor = 17, isCapturing = false), state.read())
         }
+        inStore { state.setFirstSyncDone() }
+        assertEquals(
+            start.copy(nextSeq = 8, epoch = 3, cursor = 17, isCapturing = false, isFirstSyncDone = true),
+            inStore { state.read() },
+        )
         driver.sql("UPDATE sync_state SET uid = NULL, device_id = NULL")
         inStore { assertEquals(null to null, state.read().let { it.uid to it.deviceId }) }
     }
@@ -368,6 +386,85 @@ class SqlSyncStoreTest {
         assertRefused("epoch") { state.setEpoch(2) }
         assertRefused("cursor") { state.setCursor(2) }
         assertRefused("mark") { changes.mark(ana) }
+        assertRefused("adopt") { state.adopt(newOwner) }
+        assertRefused("first sync") { state.setFirstSyncDone() }
+        assertRefused("mark all") { localData.markAll() }
+        assertRefused("remove all") { localData.removeAll(keepsCalculator = false) }
+    }
+
+    /** Whatever an earlier owner or a crash left in the row. */
+    @Test
+    fun a_new_owner_starts_from_the_beginning() = syncTest {
+        driver.sql(
+            "UPDATE sync_state SET uid = NULL, device_id = 'old', account_email = 'old@school.test', capture = 0, next_seq = 9, " +
+                "epoch = 3, cursor = 17, last_synced_at = 5, first_sync_done = 1",
+        )
+        inStore { state.adopt(newOwner) }
+
+        val expected = mapOf(
+            "only_row" to "1",
+            "capture" to "1",
+            "mode" to "ACCOUNT",
+            "uid" to "uid-b",
+            "device_id" to "device-b",
+            "next_seq" to "1",
+            "epoch" to null,
+            "cursor" to "0",
+            "last_synced_at" to null,
+            "account_email" to "b@school.test",
+            "first_sync_done" to "0",
+        )
+        assertEquals(listOf(expected), driver.rows("SELECT * FROM sync_state"))
+        assertEquals("b@school.test", inStore { state.read() }.accountEmail)
+    }
+
+    @Test
+    fun an_account_without_an_address_can_be_the_owner() = syncTest {
+        inStore {
+            localData.forgetAccount()
+            state.adopt(newOwner.copy(email = null))
+            assertEquals("uid-b" to null, state.read().let { it.uid to it.accountEmail })
+        }
+    }
+
+    /** Also the same account again: it would start with a used sequence and lose what is known about the server. */
+    @Test
+    fun nobody_is_adopted_beside_an_owner() = syncTest {
+        assertRefused("another account") { state.adopt(newOwner) }
+        assertRefused("the same account") { state.adopt(newOwner.copy(uid = "uid-1")) }
+        assertRefused("twice") {
+            localData.forgetAccount()
+            state.adopt(newOwner)
+            state.adopt(newOwner)
+        }
+    }
+
+    @Test
+    fun only_an_owner_has_a_first_sync_to_finish() = syncTest {
+        assertRefused {
+            localData.forgetAccount()
+            state.setFirstSyncDone()
+        }
+    }
+
+    /** Both types get printed with the error of an assertion or a log line. */
+    @Test
+    fun the_address_of_an_account_is_not_printed() = syncTest {
+        inStore {
+            localData.forgetAccount()
+            state.adopt(newOwner)
+            listOf(newOwner, state.read()).forEach {
+                assertContains(it.toString(), "uid-b")
+                assertFalse("b@school.test" in it.toString(), "$it")
+            }
+        }
+    }
+
+    @Test
+    fun a_device_id_that_the_server_would_refuse_never_gets_into_the_database() {
+        listOf("", "123", "a/b", "a.b").forEach { id ->
+            assertFailsWith<IllegalArgumentException>(id) { newOwner.copy(deviceId = id) }
+        }
     }
 
     /** As in production: a file, and one connection and transaction for each thread of the pool. */

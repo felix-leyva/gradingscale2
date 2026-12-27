@@ -23,6 +23,12 @@ internal class LocalDataSql(
 
     /** Only after [forgetAccount]. */
     suspend fun deleteTeacherData() {
+        deleteAllButCalculator()
+        queries.deleteWeightedGrades()
+    }
+
+    /** Only after [forgetAccount], too. The weighted grades are not synced, so no account can give them back. */
+    suspend fun deleteAllButCalculator() {
         deleteSetAsideGrades()
         deleteClassesAndEvaluations()
         deleteRubrics()
@@ -54,7 +60,6 @@ internal class LocalDataSql(
     private suspend fun deleteGradeScales() {
         queries.deleteGrades()
         queries.deleteGradeScales()
-        queries.deleteWeightedGrades()
         queries.deleteBuiltInScalesCreated()
     }
 }

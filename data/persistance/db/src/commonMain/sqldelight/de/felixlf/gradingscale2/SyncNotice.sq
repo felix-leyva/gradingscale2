@@ -51,12 +51,14 @@ LEFT JOIN sync_device ON sync_device.id = sync_notice.device_id
 ORDER BY sync_notice.id DESC;
 
 -- A roster row is bookkeeping of the app and no change that the teacher made. A row can have been lost twice.
+-- GROUP BY, not DISTINCT: see selectQueue in SyncFeed.sq.
 countLostChanges:
 SELECT lost.last_error AS cause, lost.collection, COUNT(*) AS row_count
 FROM (
-    SELECT DISTINCT syncable.last_error, syncable.collection, syncable.k1, syncable.k2, syncable.k3
+    SELECT syncable.last_error, syncable.collection, syncable.k1, syncable.k2, syncable.k3
     FROM syncable
     WHERE syncable.status = 'DISCARDED' AND syncable.collection <> 'rosterRows'
+    GROUP BY syncable.last_error, syncable.collection, syncable.k1, syncable.k2, syncable.k3
 ) AS lost
 GROUP BY lost.last_error, lost.collection;
 
