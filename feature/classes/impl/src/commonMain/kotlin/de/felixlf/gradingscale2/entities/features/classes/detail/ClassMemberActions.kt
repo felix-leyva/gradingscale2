@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCa
 import de.felixlf.gradingscale2.entities.usecases.classes.RemovedClassMember
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Quick add and × remove with their Undo snackbars. Scope-free (called from the UIModel's scope); every Undo payload
@@ -24,16 +25,22 @@ internal class ClassMemberActions(
     private val showTextSnackbar: ShowTextSnackbarUseCase,
     private val texts: ClassesTexts,
 ) {
-    /** AddExisting / AddNew write; Blank / AlreadyInClass do nothing (the hint already says why). true = clear the field. */
+    /**
+     * AddExisting / AddNew write; Blank / AlreadyInClass do nothing (the hint already says why). false = nothing was
+     * written. A failure shows nothing here: the caller collects the names for [reportNotAdded].
+     */
     suspend fun add(classId: String, className: String, action: QuickAddAction): Boolean = when (action) {
         QuickAddAction.Blank, is QuickAddAction.AlreadyInClass -> false
-        is QuickAddAction.AddExisting -> write(classId, listOf(action.student.student.id), emptyList(), { texts.saveFailed }) { added ->
+        is QuickAddAction.AddExisting -> write(classId, listOf(action.student.student.id), emptyList(), { null }) { added ->
             texts.memberAdded(action.student.student.name, className, isNew = false).takeIf { added.count > 0 }
         }
-        is QuickAddAction.AddNew -> write(classId, emptyList(), listOf(action.name), { texts.saveFailed }) { added ->
+        is QuickAddAction.AddNew -> write(classId, emptyList(), listOf(action.name), { null }) { added ->
             texts.memberAdded(action.name, className, isNew = true).takeIf { added.count > 0 }
         }
     }
+
+    fun reportNotAdded(names: ImmutableList<String>, className: String) =
+        showTextSnackbar(texts.namesNotAdded(names, className), null)
 
     /**
      * Both tabs of Add students: one AddClassMembers write (existing ids + new names), then "N students added to 9b."
@@ -67,7 +74,7 @@ internal class ClassMemberActions(
     }
 
     /**
-     * Some(empty) means someone else added them first: the field clears, but there is nothing to undo. [failureMessage]
+     * Some(empty) means someone else added them first: it counts as added, but there is nothing to undo. [failureMessage]
      * is read when the failure arrives (null = no snackbar).
      */
     private suspend fun write(

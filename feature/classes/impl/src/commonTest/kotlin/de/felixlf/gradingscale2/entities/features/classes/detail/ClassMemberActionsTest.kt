@@ -81,11 +81,17 @@ class ClassMemberActionsTest {
     }
 
     @Test
-    fun add_none_saveFailed_keepsField() = runTest {
+    fun add_none_returnsFalse_noSnackbar() = runTest {
         addResult = None
         assertFalse(sut.add("9b", "9b", QuickAddAction.AddNew("So")))
+        assertTrue(snackbars.isEmpty())
+    }
 
-        assertEquals(listOf("saveFailed"), snackbars.texts)
+    @Test
+    fun reportNotAdded_oneSnackbarWithoutUndo() = runTest {
+        sut.reportNotAdded(persistentListOf("So", "Ben"), "9b")
+
+        assertEquals(listOf("namesNotAdded:So|Ben:9b"), snackbars.texts)
         assertNull(snackbars.single().onUndo)
     }
 
