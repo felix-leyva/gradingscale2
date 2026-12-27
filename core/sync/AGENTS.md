@@ -62,7 +62,7 @@ Package `de.felixlf.gradingscale2.sync`.
 
 - Of a pulled and a parked version the higher `rev` counts, the pulled one if nobody can compare. A row without a readable `rev` is never skipped.
 - A tombstone at the known `rev` never runs again: the teacher may have made the row again since. An applied one of a newer schema stays parked until the app knows that `s`, because the server refuses a row with a lower `s` than the one it has, and with it the whole batch. Then only the entry is removed (for a class its content goes to `sync_row` once more) and the new row can be sent.
-- A child of a deleted parent is parked, never dropped: the parent can come back on the next page. #113 decides about it after the last page.
+- A child whose parent is not stored here is parked, never dropped, also if the parent is known as deleted: it can come back on the next page. #113 decides about it after the last page. While the tombstone of a stored parent still waits, the child is stored like any other and goes with the parent on the last page; its `sync_row` stays alive, so #113 finds it.
 - `IN_USE` is a tombstone that waits for the last page. It is no fault and never reported. One that failed before (`REFUSED`, `NEWER_SCHEMA`) keeps that reason while it waits, or it would be reported with every pull.
 - Until PR 3 of #113 `IN_USE` can stay after a complete pull too: a class with evaluations or a scale a rubric needs stays, with the members or grades deleted in the same pull. Evaluations are not held back by their class: they are what keeps it.
 - `PullChanges` must not call the push, which holds its lock meanwhile.
