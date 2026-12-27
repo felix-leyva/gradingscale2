@@ -1,10 +1,14 @@
 package de.felixlf.gradingscale2.entities.features.account.signin
 
 import arrow.core.Either
+import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,10 +28,15 @@ import kotlinx.coroutines.launch
 internal class SignInUIModelImpl(
     override val scope: CoroutineScope,
     private val accountService: AccountService,
+    deletionServer: AccountDeletionServer,
+    private val findUnfinishedDeletion: UnfinishedDeletionCheck,
+    private val signOutUseCase: SignOutUseCase,
 ) : SignInUIModel {
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
-    private val state = MutableStateFlow(SignInUIState(canUseGoogle = accountService.canSignInWithGoogle))
+    private val state = MutableStateFlow(
+        SignInUIState(canUseGoogle = accountService.canSignInWithGoogle, canDeleteAccount = deletionServer.isConfigured),
+    )
     override val uiState: StateFlow<SignInUIState> = state.asStateFlow()
 
     private var isFinished = false
@@ -54,6 +63,7 @@ internal class SignInUIModelImpl(
             SignInCommand.ConfirmLinkOpened -> confirm()
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
+            SignInCommand.DeleteAccount -> if (current.canDeleteAccount) openDeletion(current.step)
             SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
             is SignInCommand.Browser -> Unit
         }
@@ -66,17 +76,25 @@ internal class SignInUIModelImpl(
     }
 
     private suspend fun open(session: AccountSession) {
+        if (session is AccountSession.SignedIn && isHalfDeleted()) return finish(SignInUIEvent.DeleteAccount)
         when (val start = SignInStart.of(session)) {
             is SignInStart.Show -> state.update { it.copy(step = start.step, email = start.email) }
             SignInStart.Wait -> Unit
         }
     }
 
+    /** An account in this state only waits for the rest: it can neither sync nor be used on. */
+    private suspend fun isHalfDeleted(): Boolean = findUnfinishedDeletion() is UnfinishedDeletion.Account
+
+    private fun openDeletion(step: SignInStep) {
+        if (step == SignInStep.SignedIn || step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
+    }
+
     /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */
     private fun signInWithGoogle() = work {
         accountService.signInWithGoogle().fold(
             ifLeft = { error -> error.toSignInError()?.let(::reject) },
-            ifRight = { continueWith(it) },
+            ifRight = { enter(it) },
         )
     }
 
@@ -85,7 +103,7 @@ internal class SignInUIModelImpl(
         when {
             email.isEmpty() -> reject(SignInError.MissingEmail)
             password.isEmpty() -> reject(SignInError.MissingPassword)
-            else -> workWith(email) { accountService.signIn(email, password).orShowError { continueWith(it) } }
+            else -> workWith(email) { accountService.signIn(email, password).orShowError { enter(it) } }
         }
     }
 
@@ -98,6 +116,9 @@ internal class SignInUIModelImpl(
             else -> workWith(email) { accountService.createAccount(email, password).orShowError { continueWith(it) } }
         }
     }
+
+    /** Not for a new account, which cannot have been deleted. */
+    private suspend fun enter(account: Account) = if (isHalfDeleted()) finish(SignInUIEvent.DeleteAccount) else continueWith(account)
 
     private suspend fun continueWith(account: Account) {
         if (!account.needsConfirmation()) return finish()
@@ -131,7 +152,7 @@ internal class SignInUIModelImpl(
     }
 
     private fun useAnotherAddress() = work {
-        accountService.signOut().orShowError {
+        signOutUseCase().orShowError {
             state.update { it.copy(email = "") }
             show(SignInStep.CreateAccount)
         }
@@ -139,7 +160,7 @@ internal class SignInUIModelImpl(
 
     /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
     private fun signOut() = work {
-        accountService.signOut().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
+        signOutUseCase().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
     }
 
     private fun show(step: SignInStep) = state.update { it.copy(step = step, error = null, notice = null) }
@@ -172,9 +193,9 @@ internal class SignInUIModelImpl(
         state.update { it.copy(error = SignInError.Account(error)) }
     }
 
-    private suspend fun finish() {
+    private suspend fun finish(event: SignInUIEvent = SignInUIEvent.Finished) {
         isFinished = true
-        events.send(SignInUIEvent.Finished)
+        events.send(event)
     }
 
     private companion object {

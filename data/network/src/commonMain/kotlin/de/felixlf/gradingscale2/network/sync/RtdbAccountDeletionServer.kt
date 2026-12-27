@@ -2,8 +2,6 @@ package de.felixlf.gradingscale2.network.sync
 
 import arrow.core.Either
 import arrow.core.flatMap
-import arrow.core.left
-import arrow.core.right
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.DeletionMarking
@@ -16,10 +14,8 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.parameter
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 
 /** `AccountDeletionServer` over the Realtime Database REST interface. */
 internal class RtdbAccountDeletionServer(
@@ -57,15 +53,6 @@ internal class RtdbAccountDeletionServer(
                 }
             }
         }
-
-    private suspend fun written(request: suspend () -> HttpResponse): Either<TransportError, Unit> {
-        val status = attempt { request().status }
-        return when {
-            status == null -> TransportError.Unreachable.left()
-            status.isSuccess() -> Unit.right()
-            else -> transportErrorOf(status).left()
-        }
-    }
 
     private fun urls(uid: String) = RtdbSyncUrls(databaseUrl, uid)
 

@@ -35,6 +35,9 @@ internal sealed interface SignInCommand {
 
     data object UseAnotherAddress : SignInCommand
 
+    /** Leads to the window for it. Also without a confirmed address: a mistyped one can never be confirmed. */
+    data object DeleteAccount : SignInCommand
+
     /** Only from [SignInStep.SignedIn]. Local data is never touched. */
     data object SignOut : SignInCommand
 }

@@ -4,6 +4,8 @@ import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.DeviceEntryEncoder
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.requireSyncDeviceId
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 
 /** [SyncTransport] against a [FakeSyncServer], with the token checks and outcomes of the real one. */
 class FakeSyncTransport(
@@ -48,19 +51,22 @@ class FakeSyncTransport(
     }
 
     override suspend fun meta(): Either<TransportError, ServerMeta> = either {
-        ServerAnswers.meta(get { server.meta(uid, it) }.bind(), deviceId).bind()
+        ServerAnswers.meta(ask { server.meta(uid, it) }.bind(), deviceId).bind()
     }
 
     override suspend fun config(): Either<TransportError, ServerSyncConfig> = either {
-        ServerAnswers.config(get { server.config(it) }.bind()).bind()
+        ServerAnswers.config(ask { server.config(it) }.bind()).bind()
     }
 
     override suspend fun isAccountDeleting(): Either<TransportError, Boolean> = either {
-        ServerAnswers.isAccountDeleting(get { server.accountState(uid, it) }.bind()).bind()
+        ServerAnswers.isAccountDeleting(ask { server.accountState(uid, it) }.bind()).bind()
     }
 
     override suspend fun pull(since: Long, until: Long, limit: Int): Either<TransportError, PullPage> =
-        PullPager.page(limit) { asked -> get { server.rows(uid, it, since, until, asked) } }
+        PullPager.page(limit) { asked -> ask { server.rows(uid, it, since, until, asked) } }
+
+    override suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit> =
+        ask { FakeAnswer(server.patchUser(uid, it, DeviceEntryEncoder.body(deviceId, device)), JsonNull) }.map { }
 
     /** Like the real one it never completes: without a stream it reports [DoorbellSignal.Lost] and tries again. */
     override fun doorbell(): Flow<DoorbellSignal> = flow {
@@ -81,7 +87,7 @@ class FakeSyncTransport(
             .distinctUntilChanged()
             .map { (_, isOnline) -> if (isOnline) DoorbellSignal.Rang else DoorbellSignal.Lost }
 
-    private suspend fun get(request: (idToken: String) -> FakeAnswer): Either<TransportError, JsonElement> = either {
+    private suspend fun ask(request: (idToken: String) -> FakeAnswer): Either<TransportError, JsonElement> = either {
         val token = accounts.syncToken(uid).bind()
         val answer = network.exchange { request(token.value) } ?: raise(TransportError.Unreachable)
         if (answer.status != 200) raise(TransportError.Refused)

@@ -25,25 +25,24 @@ import de.felixlf.gradingscale2.core.ui.resources.account_browser_body
 import de.felixlf.gradingscale2.core.ui.resources.account_browser_cancel
 import de.felixlf.gradingscale2.core.ui.resources.account_browser_code
 import de.felixlf.gradingscale2.core.ui.resources.account_browser_title
-import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** While Google sign-in happens in the browser (desktop): the code to compare, the page again, or give up. */
+/** While signing in with Google, or confirming it, happens in the browser (desktop): the code to compare, the page again, or give up. */
 @Composable
-internal fun BrowserWaitStep(code: String, onCommand: (SignInCommand) -> Unit = {}) {
+internal fun BrowserWaitStep(code: String, onOpenAgain: () -> Unit = {}, onCancel: () -> Unit = {}) {
     StepColumn(title = stringResource(Res.string.account_browser_title), icon = Icons.Outlined.Sync) {
         Text(text = stringResource(Res.string.account_browser_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
         CodeCard(code)
         LinkButton(
             text = stringResource(Res.string.account_browser_again),
             enabled = true,
-            onClick = { onCommand(SignInCommand.OpenBrowserAgain) },
+            onClick = onOpenAgain,
         )
         LinkButton(
             text = stringResource(Res.string.account_browser_cancel),
             enabled = true,
-            onClick = { onCommand(SignInCommand.CancelBrowserSignIn) },
+            onClick = onCancel,
             modifier = Modifier.align(Alignment.End),
         )
     }

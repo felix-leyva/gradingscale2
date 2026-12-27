@@ -21,6 +21,8 @@ internal object FakeValues {
 
     fun isWhole(value: JsonElement?): Boolean = double(value).let { it != null && it % 1.0 == 0.0 }
 
+    fun isNumber(value: JsonElement?): Boolean = double(value) != null
+
     fun isBoolean(value: JsonElement?): Boolean = boolean(value) != null
 
     fun isTrue(value: JsonElement?): Boolean = boolean(value) == true

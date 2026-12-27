@@ -7,4 +7,7 @@ enum class AccountIndicator {
     SignedOut,
     SignedIn,
     Expired,
+
+    /** A deletion of the account is not finished. */
+    DeletionOpen,
 }

@@ -1,25 +1,42 @@
 package de.felixlf.gradingscale2.account
 
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import arrow.core.Either
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
+import de.felixlf.gradingscale2.navigation.RubricPart
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.koin.dsl.module
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** The real account screens in the whole app; only the server is missing. */
 @OptIn(ExperimentalTestApi::class)
@@ -40,9 +57,11 @@ class AccountInAppTest {
     }
 
     private val service = SignedInService()
+    private val deletion = DeletionInAppFakes(service)
+    private val world = EvaluationTestWorld("Ana")
     private val app = NavTestApp(
-        EvaluationTestWorld("Ana").modules + accountFeatureModule + AccountProbes().switchedOn +
-            module { single<AccountService> { service } },
+        world.modules + accountFeatureModule + AccountProbes().switchedOn +
+            deletion.module + module { single<AccountService> { service } },
     )
 
     @Test
@@ -71,5 +90,85 @@ class AccountInAppTest {
 
         onNodeWithText("Forgot password?").assertExists()
         onNodeWithText("ana@example.com").assertExists()
+    }
+
+    private fun ComposeUiTest.openDeletion() {
+        onNodeWithContentDescription("Account").performClick()
+        waitForIdle()
+        onNodeWithText("Delete account and online copy…").performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.confirmWithPassword() {
+        onNode(hasSetTextAction() and hasContentDescription("Password")).performTextInput("secret123")
+        onNodeWithText("Delete account").performScrollTo().performClick()
+        waitForIdle()
+    }
+
+    /** An open editor saves its rubric once more when it is hidden, and Undo writes too: both would bring data back. */
+    @Test
+    fun removingTheData_waitsUntilTheEditorAndItsUndoAreGone() = app.run {
+        with(app) {
+            navigate {
+                selectTab(Destinations.RubricsAndClasses)
+                open(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID))
+                selectPart(RubricPart.Evaluations)
+            }
+        }
+        CoroutineScope(Dispatchers.Main).launch {
+            world.snackbarHostState.showSnackbar("deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite)
+        }
+        waitForIdle()
+        var place: AppNavState? = null
+        var message: SnackbarData? = null
+        deletion.onFinishLocal = {
+            place = app.controller.state
+            message = world.snackbarHostState.currentSnackbarData
+        }
+        openDeletion()
+        onNodeWithText("Remove it from this device too").performClick()
+        confirmWithPassword()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+
+        assertEquals(listOf(true), deletion.finished)
+        assertEquals(AppNavState.Start, place)
+        assertNull(message)
+        onNodeWithText("Your account was deleted").assertExists()
+        assertEquals(emptyList(), world.savedRubrics)
+    }
+
+    @Test
+    fun keepingTheData_leavesTheTeacherWhereTheyAre() = app.run {
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+        openDeletion()
+        confirmWithPassword()
+
+        assertEquals(listOf(false), deletion.finished)
+        onNodeWithText("Close").performClick()
+        waitForIdle()
+        onNode(isDialog()).assertDoesNotExist()
+        onNodeWithText(EvaluationTestWorld.EVALUATION_NAME).assertExists()
+    }
+
+    /** After a kill, signed out: only the notice can tell. */
+    @Test
+    fun dataOfADeletedAccount_isToldWhileSignedOut_andCanBeRemoved() = app.run {
+        service.session.value = AccountSession.SignedOut
+        deletion.record.value = PendingAccountDeletion("uid", removesLocalData = true, stage = AccountDeletionStage.Local)
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+        onNodeWithText("The data of a deleted account is still on this device").assertExists()
+
+        onNodeWithText("Choose").performClick()
+        waitForIdle()
+        onNodeWithText("Your account was deleted. On this device there are still 1 rubric, 1 class, also those added since.").assertExists()
+        assertEquals(emptyList(), deletion.finished)
+        onNodeWithText("Remove from this device").performClick()
+        waitForIdle()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+
+        assertEquals(listOf(true), deletion.finished)
+        onNodeWithText("The data was removed from this device").assertExists()
     }
 }
