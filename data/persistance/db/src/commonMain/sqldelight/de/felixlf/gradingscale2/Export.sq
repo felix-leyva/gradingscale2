@@ -1,0 +1,43 @@
+-- Queries only: every stored row of the tables in the data export (DataExportDaoImpl). They read raw rows, so that damaged
+-- rows, which the DAOs leave out, are exported too. SELECT * on purpose: a new column changes the mapper's signature, so
+-- the build fails until the export has it. A new table gets a query here or is one of the documented exclusions.
+
+exportGradeScale:
+SELECT * FROM grade_scale ORDER BY sort_key, id;
+
+exportGrade:
+SELECT * FROM grade ORDER BY sort_key, uuid;
+
+-- No sort_key: rowid is the order the app lists them in
+exportWeightedGrade:
+SELECT * FROM weighted_grade ORDER BY rowid;
+
+exportRubric:
+SELECT * FROM rubric ORDER BY sort_key, id;
+
+exportCriterion:
+SELECT * FROM criterion ORDER BY position, id;
+
+exportCustomLevel:
+SELECT * FROM custom_level ORDER BY position, rubric_id, id;
+
+exportDescriptor:
+SELECT * FROM descriptor ORDER BY rubric_id, criterion_id, level_key;
+
+exportSchoolClass:
+SELECT * FROM school_class ORDER BY sort_key, id;
+
+exportStudent:
+SELECT * FROM student ORDER BY sort_key, id;
+
+exportClassStudent:
+SELECT * FROM class_student ORDER BY position, class_id, student_id;
+
+exportEvaluation:
+SELECT * FROM evaluation ORDER BY sort_key, id;
+
+exportEvaluationStudent:
+SELECT * FROM evaluation_student ORDER BY position, evaluation_id, student_id;
+
+exportCriterionGrade:
+SELECT * FROM criterion_grade ORDER BY evaluation_id, student_id, criterion_id;

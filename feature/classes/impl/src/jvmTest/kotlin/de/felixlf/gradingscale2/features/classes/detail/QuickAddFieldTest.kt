@@ -25,6 +25,9 @@ class QuickAddFieldTest {
     private var clearCount by mutableIntStateOf(0)
     private val submitted = mutableListOf<String>()
 
+    /** Like ClassQuickAdd: an accepted add clears the query within the Enter itself. */
+    private var clearsOnSubmit = false
+
     /** Runs after a cleared query or a new clear was composed, but before the field has followed. */
     private var beforeTheFieldIsReset: () -> Unit = {}
 
@@ -35,13 +38,19 @@ class QuickAddFieldTest {
                 query = query,
                 clearCount = clearCount,
                 onQueryChange = { query = it },
-                // Like ClassQuickAdd: a blank query adds nobody.
-                onSubmit = { if (query.isNotBlank()) submitted += query },
+                onSubmit = ::submit,
                 placeholder = "Add a student",
                 contentDescription = "Add a student to 9b",
             )
         }
         waitForIdle()
+    }
+
+    /** Like ClassQuickAdd: a blank query adds nobody. */
+    private fun submit() {
+        if (query.isBlank()) return
+        submitted += query
+        if (clearsOnSubmit) clearAfterAdd()
     }
 
     private fun ComposeUiTest.fieldText() =
@@ -172,8 +181,88 @@ class QuickAddFieldTest {
             pressEnter()
             clearAfterAdd()
         }
-        assertEquals("Paulax", fieldText())
-        assertEquals("Paulax", query)
+        assertEquals("x", fieldText())
+        assertEquals("x", query)
+    }
+
+    @Test
+    fun `a letter typed in the same frame as enter starts the next name`() = runComposeUiTest {
+        clearsOnSubmit = true
+        showField()
+        onNode(hasSetTextAction()).performTextInput("Jo")
+        waitForIdle()
+        inOneFrame {
+            pressEnter()
+            type("K")
+        }
+        assertEquals("K", fieldText())
+        assertEquals("K", query)
+
+        inOneFrame { type("im") }
+        inOneFrame { pressEnter() }
+        assertEquals(listOf("Jo", "Kim"), submitted)
+        assertEquals("", fieldText())
+    }
+
+    @Test
+    fun `a failed add puts the name back and enter submits it again`() = runComposeUiTest {
+        clearsOnSubmit = true
+        showField()
+        addPaula()
+        assertEquals("", fieldText())
+
+        inOneFrame { query = "Paula" }
+        assertEquals("Paula", fieldText())
+        inOneFrame { pressEnter() }
+        assertEquals(listOf("Paula", "Paula"), submitted)
+    }
+
+    @Test
+    fun `an add that fails between two compositions leaves the name in the field`() = runComposeUiTest {
+        showField()
+        onNode(hasSetTextAction()).performTextInput("Paula")
+        waitForIdle()
+        inOneFrame {
+            pressEnter()
+            clearAfterAdd()
+            query = "Paula"
+        }
+        assertEquals("Paula", fieldText())
+        assertEquals("Paula", query)
+    }
+
+    @Test
+    fun `a click add does not cut the text behind an enter that added nobody`() = runComposeUiTest {
+        showField()
+        onNode(hasSetTextAction()).performTextInput("Jonas")
+        waitForIdle()
+        // Already in the class: nothing is cleared.
+        inOneFrame { pressEnter() }
+        onNode(hasSetTextAction()).performTextInput(" Berg")
+        waitForIdle()
+
+        inOneFrame { clearAfterAdd() }
+        assertEquals("", fieldText())
+        assertEquals("", query)
+    }
+
+    @Test
+    fun `a name typed on after a rejected enter is not cut when its failed add puts it back`() = runComposeUiTest {
+        showField()
+        onNode(hasSetTextAction()).performTextInput("Jonas")
+        waitForIdle()
+        // Already in the class: nothing is cleared.
+        inOneFrame { pressEnter() }
+        onNode(hasSetTextAction()).performTextInput(" Berg")
+        waitForIdle()
+
+        // The new-student row: its add fails before the field has seen the cleared query.
+        inOneFrame {
+            clearAfterAdd()
+            query = "Jonas Berg"
+        }
+        assertEquals("Jonas Berg", fieldText())
+        assertEquals("Jonas Berg", query)
     }
 
     @Test

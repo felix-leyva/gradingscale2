@@ -39,29 +39,27 @@ export const bypass = [
   },
   {
     group: 'bypass',
-    name: 'nor by an email account, before or after confirming the address',
+    name: 'nor by the account it was handed over to, confirmed or not',
     real: null,
     arrange: async (client) => {
-      const id = await published(client, 'A', { session: 'unconfirmed' });
-      const given = await published(client, 'A', { session: 'unconfirmed' });
-      const moved = await share(client, 'A', await handOver(client, 'A', 'B', [given]), 'unconfirmed');
+      const id = await published(client, 'A', { anonymous: true });
+      const moved = await share(client, 'A', await handOver(client, 'A', 'B', [id]), 'anonymous');
       if (moved.status !== 200) throw new Error(`Arranging the hand-over failed: ${moved.status}`);
-      await allowPublish(client, 'A');
-      return { id, given };
+      await allowPublish(client, 'B');
+      return { id };
     },
-    refused: async (client, { id, given }) => {
+    refused: async (client, { id }) => {
       const entry = { [`index/rubrics/${id}`]: await entryOf(client, id) };
       return [
-        refusal('unconfirmed', await share(client, 'A', entry, 'unconfirmed')),
-        refusal('confirmed since', await share(client, 'A', entry, 'confirmed')),
-        refusal('confirmed since, pending entry removed in the same request', await share(client, 'A', { ...entry, [`pending/${id}`]: null }, 'confirmed')),
-        refusal('listed set to true', await share(client, 'A', { [`items/${id}/listed`]: true }, 'confirmed')),
-        refusal('by the account it was handed over to', await share(client, 'B', { [`index/rubrics/${given}`]: await entryOf(client, given) })),
+        refusal('unconfirmed', await share(client, 'B', entry, 'unconfirmed')),
+        refusal('confirmed', await share(client, 'B', entry, 'confirmed')),
+        refusal('pending entry removed in the same request', await share(client, 'B', { ...entry, [`pending/${id}`]: null }, 'confirmed')),
+        refusal('listed set to true', await share(client, 'B', { [`items/${id}/listed`]: true }, 'confirmed')),
       ];
     },
     control: async (client, { id }) => [
-      acceptance('stop sharing', await share(client, 'A', removal(client.uid('A'), id), 'confirmed')),
-      acceptance('then a new publish by the confirmed account', await share(client, 'A', publication(client, 'A', { id, session: 'confirmed' }), 'confirmed')),
+      acceptance('stop sharing', await share(client, 'B', removal(client.uid('B'), id), 'unconfirmed')),
+      acceptance('then a new publish, searchable at once', await share(client, 'B', publication(client, 'B', { id, session: 'unconfirmed' }), 'unconfirmed')),
     ],
   },
   {

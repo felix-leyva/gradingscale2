@@ -21,7 +21,7 @@ internal class SharingIdentities(
 ) {
     suspend fun writer(): Either<SharingError, SharingIdentity> = either {
         when (val session = withTimeoutOrNull(PATIENCE) { accounts.session.first { it != AccountSession.Restoring } }) {
-            is AccountSession.SignedIn -> account(session.account.isEmailConfirmed).bind()
+            is AccountSession.SignedIn -> accountToken(forceRefresh = false).bind()
             is AccountSession.SignInExpired -> raise(SharingError.SignInNeeded)
             AccountSession.SignedOut -> anonymous().bind()
             AccountSession.Restoring, null -> raise(SharingError.Unreachable)
@@ -43,12 +43,6 @@ internal class SharingIdentities(
         }
     }
 
-    /** The claim of an address confirmed just now needs a new token, without which the share would wait for review. */
-    private suspend fun account(isConfirmed: Boolean): Either<SharingError, SharingIdentity> = either {
-        val identity = accountToken(forceRefresh = false).bind()
-        if (isConfirmed && identity.waitsForReview) accountToken(forceRefresh = true).bind() else identity
-    }
-
     private suspend fun accountToken(forceRefresh: Boolean): Either<SharingError, SharingIdentity> = either {
         val token = accounts.idToken(forceRefresh).mapLeft(::sharingError).bind()
         identity(token.value, isAccount = true)
@@ -64,7 +58,7 @@ internal class SharingIdentities(
             token = token,
             uid = claims.uid,
             isAccount = isAccount,
-            waitsForReview = claims.provider == ANONYMOUS || (claims.provider == PASSWORD && !claims.isEmailVerified),
+            waitsForReview = claims.provider == ANONYMOUS,
         )
     }
 
@@ -83,6 +77,5 @@ internal class SharingIdentities(
     private companion object {
         val PATIENCE = 10.seconds
         const val ANONYMOUS = "anonymous"
-        const val PASSWORD = "password"
     }
 }

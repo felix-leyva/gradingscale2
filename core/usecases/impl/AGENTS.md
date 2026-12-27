@@ -22,6 +22,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
 - It does not undo changes stored by others while the editor was open (#114): `EditedRubricMerge` writes the editor's copy as it is while storage still holds `base`, else merges three ways (`RubricThreeWayMerge`). Known losses: text the editor typed on a criterion or level removed elsewhere is dropped; if the editor changed the criteria tree, its tree wins and a criterion added elsewhere goes with its grades; a change stored between the read and the write is overwritten (two transactions).
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
+- Data export: the JSON comes from `DataExportRepository` (raw tables, damaged rows included); the grades CSV comes from the normal repositories, so it shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`.
+- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); `CsvWriter` formats the numbers itself. A new column with stored text is a `CsvCell.Text`.
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier. Used only by `:composeApp`.

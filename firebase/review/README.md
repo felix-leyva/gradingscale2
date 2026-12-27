@@ -1,6 +1,6 @@
 # Review what is shared without an account
 
-Shares made without an account, or with an unconfirmed email address, are not in search until somebody
+Shares made without an account are not in search until somebody
 approves them. This script is how the owner does that, and how a reported or unwanted share is taken down.
 It uses the Admin SDK, so it runs on your own computer with a key only you have.
 
