@@ -27,7 +27,6 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RemoveClassMemberUseCa
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RenameStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseCase
-import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
@@ -67,7 +66,6 @@ class ClassesFeatureModuleTest {
             single<RenameClassUseCase> { RenameClassUseCase { _, _ -> Some(Unit) } }
             single<CreateClassUseCase> { CreateClassUseCase { _, _ -> Some("new") } }
             single<DeleteClassUseCase> { DeleteClassUseCase { SchoolClass(it, "").right() } }
-            single<RestoreClassUseCase> { RestoreClassUseCase { Some(Unit) } }
             single<SetClassArchivedUseCase> { SetClassArchivedUseCase { _, _ -> Some(Unit) } }
             single<AddClassMembersUseCase> { AddClassMembersUseCase { _, _, _ -> arrow.core.None } }
             single<UndoAddClassMembersUseCase> { UndoAddClassMembersUseCase { Some(Unit) } }

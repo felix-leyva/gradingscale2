@@ -28,7 +28,6 @@ class ClassUIStateBuilderTest {
         assertEquals("Spanish club", state.members.first { it.studentId == "mia" }.alsoInText)
         assertNull(state.members.first { it.studentId == "jonas" }.alsoInText)
         assertTrue(state.isUsed)
-        assertFalse(state.canDelete)
     }
 
     @Test
