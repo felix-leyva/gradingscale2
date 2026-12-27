@@ -10,17 +10,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
-
-/** Google and Apple sign-in do not exist yet (#102, #105), so no platform offers them. */
-private val NO_SOCIAL_PROVIDERS: ImmutableList<AccountProvider> = persistentListOf()
 
 /**
  * The sign-in sheet or dialog. A dismiss hides it at once but is answered only when no call is running, so that the
@@ -57,9 +51,7 @@ internal fun SignInWindow(
             SignInContent(
                 uiState = uiState,
                 password = password,
-                socialProviders = NO_SOCIAL_PROVIDERS,
                 onCommand = viewModel::sendCommand,
-                onProvider = {},
                 onNotNow = { isDismissRequested = true },
             )
         }

@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import kotlinx.collections.immutable.toImmutableList
 
 /** Which row a change of a synced table has to mark: written down here a second time, so that the triggers are not their own proof. */
 internal enum class SyncedTable(val collection: SyncCollectionType, vararg keyColumns: String) {
@@ -20,6 +22,9 @@ internal enum class SyncedTable(val collection: SyncCollectionType, vararg keyCo
 
     val table: String = name.lowercase()
     private val keyColumns: List<String> = keyColumns.toList()
+
+    fun keyOf(row: Map<String, String?>): RowKey =
+        RowKey(collection, keyColumns.map { row.getValue(it)!! }.toImmutableList())
 
     fun markOf(row: Map<String, String?>): String =
         (listOf(collection.wireName) + keyColumns.map { row.getValue(it) }).joinToString("~")

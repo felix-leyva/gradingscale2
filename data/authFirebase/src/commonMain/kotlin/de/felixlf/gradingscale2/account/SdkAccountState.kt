@@ -10,7 +10,6 @@ import arrow.core.some
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
-import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -107,7 +106,7 @@ internal class SdkAccountState(
     /** Must hold [lock]. Does nothing until the SDK has restored. */
     private suspend fun publish() {
         if (!restored.isCompleted) return
-        val account = gateway.currentUser?.let { Account(it.uid, it.email, AccountProvider.Password, it.isEmailConfirmed) }
+        val account = gateway.currentUser?.let { Account(it.uid, it.email, it.provider, it.isEmailConfirmed) }
         published.value = if (account != null) {
             remember(account)
             AccountSession.SignedIn(account, survivesRestart = true)

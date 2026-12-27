@@ -1,0 +1,40 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncItem
+import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * Writes rows as they are on the server, past the DAOs: their rules (roster sync, new sort key, "class is in use") are
+ * for the teacher's own changes and would turn a taken-over row into a local one. Call it with capture off and inside
+ * [SyncTransaction.savepoint]: what SQLite refuses is thrown, and only the savepoint undoes the statements before it.
+ */
+interface LocalRowWriter {
+    /**
+     * UPDATE, else INSERT, of every synced column, `sort_key` and `source_share_id` included. A rubric as a whole: criteria
+     * it no longer has, or that are no longer leaves, lose their grades. Afterwards [LocalRows.read] gives content with the
+     * same hash; otherwise the row would look changed here and be sent back for ever.
+     *
+     * False, and nothing written: a grade whose criterion is missing or no longer a leaf of the evaluation's rubric, which
+     * no foreign key sees, or whose evaluation or roster row is missing.
+     */
+    suspend fun write(item: SyncItem): Boolean
+
+    /**
+     * The row and everything below it, child first, each table named: SQLDelight does not report a two-step cascade. Does
+     * nothing if the row is not stored.
+     */
+    suspend fun delete(key: RowKey)
+
+    /**
+     * Stored rows that [delete] would take along and that have a `PENDING` or `FAILED` entry, in no order. Ask before
+     * [delete]: afterwards nobody knows them. A child that is already deleted here is not among them.
+     */
+    suspend fun unsentBelow(key: RowKey): ImmutableList<RowKey>
+
+    /**
+     * A stored class with evaluations, or a stored scale whose levels a rubric needs and has no copy of: deleting it is not
+     * decided here (#113). False for every other row.
+     */
+    suspend fun isInUse(key: RowKey): Boolean
+}
