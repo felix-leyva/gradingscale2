@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.DEVICE
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
@@ -337,6 +338,24 @@ class SyncByItselfTest {
             assertEquals(1L, phone.world.serverRevs()["students~cem"], "sent once")
             assertRests()
         }
+    }
+
+    /** The data of an earlier account was removed here and old copies are still left: the account of now syncs all the same. */
+    @Test
+    fun a_clear_up_that_keeps_failing_does_not_stop_sync() = twoDevices {
+        phone.pendingDeletion.value = PendingAccountDeletion("earlier", removesLocalData = true, AccountDeletionStage.Local)
+        phone.world.saveStudent("cem", "Cem")
+        pass(1.minutes)
+        assertEquals(SyncPhase.Off, phone.syncStatus.phase, "Not removed yet: still a question")
+        assertTrue("Cem" !in laptop.world.names())
+
+        phone.killApp()
+        LocalDataRemovalMark(phone.world.driver).set("earlier")
+        phone.openApp()
+
+        timeUntil(5.seconds) { "Cem" in laptop.world.names() }
+        pass(1.minutes)
+        assertAllArrived()
     }
 
     /** Neither device can make the whole roster alone, so one of them repairs it after a pull, and then both are at rest. */

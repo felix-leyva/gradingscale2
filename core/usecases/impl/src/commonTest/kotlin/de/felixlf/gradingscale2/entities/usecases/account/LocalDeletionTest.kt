@@ -3,17 +3,24 @@ package de.felixlf.gradingscale2.entities.usecases.account
 import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
+import de.felixlf.gradingscale2.entities.daos.getOpenDeletion
+import de.felixlf.gradingscale2.entities.daos.isDeletionPending
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Local
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.TEACHER
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,6 +44,7 @@ class LocalDeletionTest {
         assertNull(device.record)
         assertNull(device.localData.syncedUid)
         assertEquals(3, device.localData.classes)
+        assertTrue(device.localData.hasOldCopies)
         assertEquals("last-scale", device.preferences.flow.value)
         assertEquals(LocalDeletionResult.Done, device.start().finish(false), "the start job was faster")
     }
@@ -48,6 +56,7 @@ class LocalDeletionTest {
         assertEquals(LocalDeletionResult.Done, device.start().finish(true))
 
         assertEquals(0, device.localData.classes)
+        assertFalse(device.localData.hasOldCopies)
         assertNull(device.record)
         assertNull(device.preferences.flow.value)
         assertEquals(3, device.scales.gradeScales.replayCache.single().size)
@@ -109,7 +118,95 @@ class LocalDeletionTest {
 
         device.preferences.shouldFail = false
         restart()
+        assertNull(device.preferences.flow.value)
         assertNull(device.record)
+    }
+
+    /** The data is gone, so the teacher is neither told of a failure nor asked again; the next starts go on alone. */
+    @Test
+    fun `old copies that stay are tried again at each start and hold up nothing else`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+
+        assertEquals(LocalDeletionResult.Done, device.start().finish(true))
+
+        assertTrue(device.scales.builtInScalesCreated)
+        assertNull(device.preferences.flow.value)
+        device.localData.classes = 1
+        val selected = device.scales.getStoredGradeScaleIds().getOrNull()?.last()
+        device.preferences.flow.value = selected
+        repeat(2) {
+            assertNull(restart().unfinished())
+            assertEquals(Local, device.record?.stage)
+            assertEquals(selected, device.preferences.flow.value)
+        }
+
+        device.localData.oldCopiesFail = false
+        restart()
+        assertFalse(device.localData.hasOldCopies)
+        assertEquals(1, device.localData.classes)
+        assertNull(device.record)
+    }
+
+    /** The record stays the same at the commit, so watching it alone would leave the notice and the pause of sync standing. */
+    @Test
+    fun `with the removal the deletion is over for whoever watches, also while old copies stay`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        val left = device.record
+
+        device.recordDao.getOpenDeletion(device.localData).test {
+            assertEquals(left, awaitItem())
+            device.start().finish(true)
+            assertNull(awaitItem())
+            restart()
+            expectNoEvents()
+        }
+
+        assertEquals(left, device.record)
+        assertFalse(device.recordDao.isDeletionPending(device.localData).first())
+    }
+
+    @Test
+    fun `old copies that stay do not block the deletion of another account`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        device.start().finish(true)
+        device.localData.classes = 1
+        device.signIn.uid = OTHER
+        device.online.mark(OTHER)
+        val app = device.start()
+        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), app.unfinished())
+
+        assertEquals(Unit.right(), app.delete(true, SignInProof.Google))
+
+        assertEquals(PendingAccountDeletion(OTHER, true, Local), device.record)
+        assertEquals(UnfinishedDeletion.LocalData(OTHER), device.start().unfinished())
+        restart()
+        assertEquals(1, device.localData.classes)
+    }
+
+    /** Without its mark the earlier record would ask again about data that is gone. */
+    @Test
+    fun `the record of a removal goes before its mark`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        device.start().finish(true)
+        device.signIn.uid = OTHER
+        device.recordDao.refused += AccountDeletionStage.Online
+
+        assertEquals(DeleteAccountProblem.NotStored.left(), device.start().delete(true, SignInProof.Google))
+
+        assertNull(device.record)
+        assertNull(device.start().unfinished())
+    }
+
+    @Test
+    fun `old copies stay while the removal itself failed or was not carried out`() = runTest {
+        device.has(Local, removes = true).localData.fails = true
+        device.start().finish(true)
+        device.localData.fails = false
+        restart()
+        device.localData.syncedUid = OTHER
+        assertEquals(LocalDeletionResult.OtherAccount, device.start().finish(true))
+
+        assertTrue(device.localData.hasOldCopies)
     }
 
     /** Else the start job would carry out the choice of before and forget that the teacher wanted a removal. */

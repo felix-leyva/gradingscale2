@@ -33,6 +33,7 @@ private val OFF = SyncStatus(SyncPhase.Off, waitingChanges = 0)
 @OptIn(ExperimentalCoroutinesApi::class)
 class SyncServiceTest {
     private class ServiceRun(private val scope: TestScope, val deletions: FakeDeletionRecord = FakeDeletionRecord()) {
+        val removal = FakeRemovalMark()
         val feed = FakeSyncFeed()
         val accounts = FakeSessions()
         val visibility = FakeAppVisibility(runsWhileHidden = true)
@@ -48,6 +49,7 @@ class SyncServiceTest {
             server = OfflineSyncServer,
             accounts = accounts,
             deletions = deletions,
+            localData = removal,
             connection = ConnectionReturns { connection },
             visibility = visibility,
             backgroundTime = BackgroundTime { it() },
@@ -230,6 +232,25 @@ class SyncServiceTest {
         pass(Duration.ZERO)
         assertEquals(1, rounds.single().runs.size)
         assertEquals(SyncPhase.Synced, status.phase)
+    }
+
+    /** The record stays the same when the data is removed, and only repeats the clear-up from then on. */
+    @Test
+    fun a_record_that_only_repeats_the_clear_up_does_not_stop_sync() = runSignedIn {
+        deletions.begin("someone else", AccountDeletionStage.Local)
+        removal.removedFor.value = "a"
+        begin()
+        pass(30.minutes)
+        assertEquals(OFF, status, "The removal of another account says nothing")
+
+        removal.removedFor.value = "someone else"
+        pass(Duration.ZERO)
+
+        assertEquals(1, rounds.single().runs.size)
+        assertEquals(SyncPhase.Synced, status.phase)
+        deletions.begin("a")
+        pass(Duration.ZERO)
+        assertEquals(OFF, status, "The next deletion stops it again")
     }
 
     /** Reloading the account could disturb the deletion, and the teacher has other questions to answer. */

@@ -1,20 +1,21 @@
 package de.felixlf.gradingscale2.oldapp
 
-import app.cash.sqldelight.db.SqlDriver
 import arrow.core.Either
+import arrow.core.getOrElse
 import de.felixlf.gradingscale2.Database
-import de.felixlf.gradingscale2.db.hasTable
 import io.github.aakira.napier.Napier
 
 internal class OldAppImportImpl(
     private val source: OldAppDatabaseSource,
-    private val driver: SqlDriver,
     private val database: Database,
+    private val marker: OldAppImportMarker,
 ) : OldAppImport {
     override suspend fun run(): OldAppImportResult {
         if (!source.exists()) return OldAppImportResult.NoOldData
         return Either.catch { importOnce() }.fold(
             ifLeft = {
+                // The teacher removed all data while this was reading: nothing is missing.
+                if (wasMarkedMeanwhile()) return OldAppImportResult.AlreadyDone
                 // Only the type: an SQL message can quote scale names.
                 Napier.e { "The data of the previous app could not be imported: ${it::class.simpleName}" }
                 OldAppImportResult.Failed
@@ -23,13 +24,15 @@ internal class OldAppImportImpl(
         )
     }
 
+    private suspend fun wasMarkedMeanwhile(): Boolean = Either.catch { marker.isSet() }.getOrElse { false }
+
     private suspend fun importOnce(): OldAppImportResult {
-        if (driver.hasTable(MARKER_TABLE)) return OldAppImportResult.AlreadyDone
+        if (marker.isSet()) return OldAppImportResult.AlreadyDone
         val plan = OldAppImportPlanner.plan(source.withCopy { OldAppReader(it).read() })
         // Rows and marker commit together: the marker exists exactly when everything was copied.
         database.transaction {
             write(plan)
-            driver.execute(null, "CREATE TABLE $MARKER_TABLE (id INTEGER PRIMARY KEY NOT NULL)", 0).await()
+            marker.setByImport()
         }
         return OldAppImportResult.Imported(plan.scales.size, plan.weightedGrades.size, plan.repairedValues)
     }
@@ -53,9 +56,6 @@ internal class OldAppImportImpl(
     }
 
     private companion object {
-        /** Outside the SQLDelight schema, as the web copy's marker: only upgraded Android installs have it. */
-        const val MARKER_TABLE = "old_app_import"
-
         /** The old app did not store total points; new scales start with these. */
         const val TOTAL_POINTS = 10.0
     }

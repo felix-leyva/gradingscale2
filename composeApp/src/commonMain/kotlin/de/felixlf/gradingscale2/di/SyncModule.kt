@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sync.SyncService
@@ -46,6 +47,7 @@ private fun provideSyncParts(
     server: SyncServer,
     accounts: AccountService,
     deletions: AccountDeletionDao,
+    localData: LocalDataDao,
     connection: ConnectionReturns,
     visibility: AppVisibility,
     backgroundTime: BackgroundTime,
@@ -56,6 +58,7 @@ private fun provideSyncParts(
     server = server,
     accounts = accounts,
     deletions = deletions,
+    localData = localData,
     connection = connection,
     visibility = visibility,
     backgroundTime = backgroundTime,

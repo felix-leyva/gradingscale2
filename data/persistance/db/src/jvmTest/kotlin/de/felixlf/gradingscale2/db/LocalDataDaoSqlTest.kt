@@ -15,9 +15,12 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.daos.wasRemoved
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
@@ -38,9 +41,16 @@ class LocalDataDaoSqlTest {
 
     private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state", "sync_notice", "sync_device")
 
-    private fun daoOf(driver: SqlDriver): LocalDataDao {
+    private fun daoOf(driver: SqlDriver, oldCopies: OldDataCopies = OldDataCopies { Some(Unit) }): LocalDataDao {
         val queries = Database(driver).localDataQueries
-        return LocalDataDaoImpl(queries, LocalDataSql(queries), LocalDataRemovalMark(driver), SqlTestDispatchers)
+        return LocalDataDaoImpl(
+            queries,
+            LocalDataSql(queries),
+            LocalDataRemovalMark(driver),
+            OldAppImportMarker(driver),
+            oldCopies,
+            SqlTestDispatchers,
+        )
     }
 
     /** The data of [CaptureWorld], synced as [owner] and with unsent changes, so that no table is empty. */
@@ -90,9 +100,61 @@ class LocalDataDaoSqlTest {
             val stored = driver.dump()
             assertEquals(keptTables.keys, stored.filterValues { it.isNotEmpty() }.keys)
             assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
-            assertEquals(Some(true), dao.endRemoval("uid-a"))
-            assertEquals(Some(false), dao.endRemoval("uid-b"))
+            assertEquals(Some(true), dao.wasRemoved("uid-a"))
+            assertEquals(Some(false), dao.wasRemoved("uid-b"))
         }
+    }
+
+    @Test
+    fun old_copies_go_only_after_a_committed_removal_for_that_account() = syncedTest { _ ->
+        var removals = 0
+        val dao = daoOf(driver) { Some(Unit).also { removals++ } }
+        driver.failOn = "DELETE FROM student"
+        assertEquals(None, dao.removeAll("uid-a"))
+        driver.failOn = null
+        assertEquals(Some(false), dao.endRemoval("uid-a"))
+        dao.removeAll("uid-a").assertWritten()
+        assertEquals(Some(true), dao.wasRemoved("uid-a"))
+        assertEquals(Some(false), dao.endRemoval("uid-b"))
+        assertEquals(0, removals)
+
+        assertEquals(Some(true), dao.endRemoval("uid-a"))
+        assertEquals(1, removals)
+    }
+
+    @Test
+    fun keeping_the_data_keeps_the_old_copies() = syncedTest { _ ->
+        var removals = 0
+        val dao = daoOf(driver) { Some(Unit).also { removals++ } }
+
+        dao.leaveAccount("uid-a").assertWritten()
+
+        assertEquals(Some(false), dao.endRemoval("uid-a"))
+        assertEquals(0, removals)
+    }
+
+    /** The data is gone, so a copy that stays must not look like a removal that failed. */
+    @Test
+    fun old_copies_that_stay_are_a_failure_of_the_clean_up_only() = syncedTest { _ ->
+        var isStuck = true
+        val dao = daoOf(driver) { if (isStuck) None else Some(Unit) }
+        dao.removeAll("uid-a").assertWritten()
+
+        assertEquals(None, dao.endRemoval("uid-a"))
+        assertEquals(Some(true), dao.wasRemoved("uid-a"))
+
+        isStuck = false
+        assertEquals(Some(true), dao.endRemoval("uid-a"))
+    }
+
+    /** An import that never succeeded has no marker of its own. */
+    @Test
+    fun a_removal_ends_the_import_of_the_old_app_also_if_that_never_succeeded() = syncedTest { dao ->
+        driver.sql("DROP TABLE old_app_import")
+
+        dao.removeAll("uid-a").assertWritten()
+
+        assertTrue(OldAppImportMarker(driver).isSet())
     }
 
     /** A tombstone could reach another account later and delete its data. */
@@ -120,7 +182,7 @@ class LocalDataDaoSqlTest {
             driver.writesLeft = Int.MAX_VALUE
             if (!isRemoved) {
                 assertEquals(before, driver.dump(), "stopped after $writes writes")
-                assertEquals(Some(false), dao.endRemoval("uid-a"))
+                assertEquals(Some(false), dao.wasRemoved("uid-a"))
             }
             isRemoved
         }
@@ -137,7 +199,7 @@ class LocalDataDaoSqlTest {
         assertEquals(Some(LocalDataResult.OtherAccount), dao.leaveAccount("uid-a"))
 
         assertEquals(before, driver.dump())
-        assertEquals(Some(false), dao.endRemoval("uid-a"))
+        assertEquals(Some(false), dao.wasRemoved("uid-a"))
     }
 
     @Test
@@ -153,6 +215,24 @@ class LocalDataDaoSqlTest {
         assertNotEquals("0", driver.value("SELECT sort_key FROM school_class"))
     }
 
+    /** The stored deletion does not change with the commit, so its observers depend on this. */
+    @Test
+    fun the_mark_is_told_when_it_comes_and_goes() = syncedTest { dao ->
+        dao.observeRemoval("uid-a").test {
+            assertEquals(Some(false), awaitItem())
+            driver.failOn = "DELETE FROM student"
+            assertEquals(None, dao.removeAll("uid-a"))
+            driver.failOn = null
+            expectNoEvents()
+
+            dao.removeAll("uid-a").assertWritten()
+            assertEquals(Some(true), awaitItem())
+
+            dao.forgetRemoval().assertWritten()
+            assertEquals(Some(false), awaitItem())
+        }
+    }
+
     /** The mark of the first deletion would make the second one keep everything and say that it was removed. */
     @Test
     fun the_same_account_can_be_removed_twice() = syncedTest { dao ->
@@ -161,7 +241,7 @@ class LocalDataDaoSqlTest {
         daos.seedClass("new", "10a", CaptureWorld.ana).assertWritten()
 
         assertEquals(Some(Unit), dao.forgetRemoval())
-        assertEquals(Some(false), dao.endRemoval("uid-a"))
+        assertEquals(Some(false), dao.wasRemoved("uid-a"))
         assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
 
         assertEquals("0", driver.value("SELECT COUNT(*) FROM student"))

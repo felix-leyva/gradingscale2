@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
@@ -51,7 +52,7 @@ class AccountStatusViewsTest {
     ): FakeAccountService {
         val accountService = FakeAccountService(session)
         val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
-        val viewModel = AccountStatusViewModel(AccountStatusUIModelImpl(scope, accountService, deletions))
+        val viewModel = AccountStatusViewModel(AccountStatusUIModelImpl(scope, accountService, deletions, FakeLocalDataDao()))
         setContent { AppTheme { content(viewModel) } }
         waitForIdle()
         return accountService

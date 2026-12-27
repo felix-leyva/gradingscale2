@@ -1,8 +1,8 @@
 package de.felixlf.gradingscale2.entities.usecases.account
 
-import arrow.core.Some
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.isOnlyClearUpLeft
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
@@ -17,8 +17,8 @@ internal class GetUnfinishedDeletionUseCaseImpl(
     private val localData: LocalDataDao,
 ) : GetUnfinishedDeletionUseCase {
     override suspend fun invoke(): UnfinishedDeletion? {
-        val pending = record.read().getOrNull()
-        if (pending?.stage == AccountDeletionStage.Local) return openQuestionOf(pending)
+        val pending = record.read().getOrNull()?.takeUnless { localData.isOnlyClearUpLeft(it) }
+        if (pending?.stage == AccountDeletionStage.Local) return UnfinishedDeletion.LocalData(pending.uid)
         val session = accounts.session.first { it !is AccountSession.Restoring }
         val uid = session.signedInUid
         return when {
@@ -27,10 +27,6 @@ internal class GetUnfinishedDeletionUseCaseImpl(
             else -> null
         }
     }
-
-    /** After a committed removal nothing is open: the next start only clears up. */
-    private suspend fun openQuestionOf(pending: PendingAccountDeletion): UnfinishedDeletion? =
-        UnfinishedDeletion.LocalData(pending.uid).takeUnless { localData.endRemoval(pending.uid) == Some(true) }
 
     /** The marker also counts without a record: it can be from another device, or a cancelled request that arrived late. */
     private suspend fun ofSignedIn(uid: String, pending: PendingAccountDeletion?): UnfinishedDeletion? {

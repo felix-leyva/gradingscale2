@@ -6,6 +6,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.isOnlyClearUpLeft
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -32,7 +33,8 @@ internal class DeleteAccountUseCaseImpl(
 
     /** "Nothing has changed" would be untrue while an earlier try is unfinished. */
     private suspend fun withoutProof(uid: String?, cause: ConfirmSignInError): DeleteAccountProblem {
-        val stored = record.read().getOrElse { return DeleteAccountProblem.NeedsProof(cause) }
+        val read = record.read().getOrElse { return DeleteAccountProblem.NeedsProof(cause) }
+        val stored = read?.takeUnless { localData.isOnlyClearUpLeft(it) }
         return when {
             stored == null || (uid != null && stored.uid != uid) -> DeleteAccountProblem.NotStarted(cause)
             uid == null && stored.stage == AccountDeletionStage.Local -> DeleteAccountProblem.EarlierDataFirst
@@ -42,14 +44,15 @@ internal class DeleteAccountUseCaseImpl(
 
     private suspend fun goOn(removesLocalData: Boolean, confirmedUid: String?): Either<DeleteAccountProblem, Unit> = either {
         val stored = record.read().getOrElse { raise(DeleteAccountProblem.NotStored) }
-        val uid = ensureNotNull(accounts.session.value.signedInUid) { withoutUser(stored) }
+        val open = stored?.takeUnless { localData.isOnlyClearUpLeft(it) }
+        val uid = ensureNotNull(accounts.session.value.signedInUid) { withoutUser(open) }
         val isConfirmed = uid == confirmedUid
-        ensure(stored?.stage != AccountDeletionStage.Local || (isConfirmed && stored.uid == uid)) { DeleteAccountProblem.EarlierDataFirst }
+        ensure(open?.stage != AccountDeletionStage.Local || (isConfirmed && open.uid == uid)) { DeleteAccountProblem.EarlierDataFirst }
         // A confirmed sign-in at Local: "The account is already deleted" was wrong, so it is deleted from the start.
-        val own = stored?.takeIf { it.uid == uid && it.stage != AccountDeletionStage.Local }
+        val own = open?.takeIf { it.uid == uid && it.stage != AccountDeletionStage.Local }
         if (own == null && !isConfirmed) ensureMarked(uid).bind()
 
-        val pending = own?.copy(removesLocalData = removesLocalData) ?: newDeletion(uid, removesLocalData).bind()
+        val pending = own?.copy(removesLocalData = removesLocalData) ?: newDeletion(uid, removesLocalData, replaced = stored).bind()
         ensure(pending == stored || record.store(pending)) { DeleteAccountProblem.NotStored }
         steps.run(pending).bind()
     }
@@ -63,7 +66,10 @@ internal class DeleteAccountUseCaseImpl(
     private suspend fun newDeletion(
         uid: String,
         removesLocalData: Boolean,
+        replaced: PendingAccountDeletion?,
     ): Either<DeleteAccountProblem, PendingAccountDeletion> = either {
+        // An earlier record at Local goes before its mark: without the mark it would be a question again.
+        ensure(replaced?.stage != AccountDeletionStage.Local || record.store(null)) { DeleteAccountProblem.NotStored }
         ensure(localData.forgetRemoval().isSome()) { DeleteAccountProblem.NotStored }
         PendingAccountDeletion(uid, removesLocalData, AccountDeletionStage.Online)
     }
