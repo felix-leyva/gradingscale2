@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,9 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+
+/** 115 dp at the default text size, in multiples of the floating label's 12 sp font. */
+private const val TOTAL_POINTS_WIDTH_IN_LABEL_FONTS = 115f / 12f
 
 /**
  * Header component for GradeScaleListScreen.
@@ -65,6 +69,12 @@ internal fun GradeScaleListHeader(
     canShare: Boolean = false,
     totalPointsInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
+    // A floating label stands half above its field, and the card cuts what reaches over its edge.
+    val (labelRoom, totalPointsWidth) = with(LocalDensity.current) {
+        val labelStyle = MaterialTheme.typography.bodySmall
+        // The width grows with the label's font: at a fixed width "Total Points" wraps with large text.
+        labelStyle.lineHeight.toDp() / 2 to labelStyle.fontSize.toDp() * TOTAL_POINTS_WIDTH_IN_LABEL_FONTS
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -78,7 +88,7 @@ internal fun GradeScaleListHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(start = 12.dp, end = 12.dp, top = labelRoom + 2.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -94,13 +104,14 @@ internal fun GradeScaleListHeader(
                 Spacer(modifier = Modifier.width(10.dp))
 
                 CalculatorTextField(
-                    modifier = Modifier.width(115.dp),
+                    modifier = Modifier.width(totalPointsWidth),
                     state = totalPointsState,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                     label = stringResource(Res.string.gradescale_list_total_points),
                     interactionSource = totalPointsInteractionSource,
+                    labelMaxLines = 1,
                 )
 
                 Spacer(modifier = Modifier.width(4.dp))
@@ -129,7 +140,7 @@ internal fun GradeScaleListHeader(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(start = 10.dp, end = 10.dp, top = labelRoom + 2.dp, bottom = 6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -163,7 +174,7 @@ internal fun GradeScaleListHeader(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(labelRoom + 2.dp))
 
                 CalculatorTextField(
                     modifier = Modifier.fillMaxWidth(),
@@ -173,6 +184,7 @@ internal fun GradeScaleListHeader(
                     ),
                     label = stringResource(Res.string.gradescale_list_total_points),
                     interactionSource = totalPointsInteractionSource,
+                    labelMaxLines = 1,
                 )
             }
         }
