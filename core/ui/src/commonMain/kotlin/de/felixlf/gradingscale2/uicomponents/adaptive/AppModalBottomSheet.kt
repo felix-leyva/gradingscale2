@@ -58,6 +58,8 @@ private val SPACE_WITHOUT_HANDLE = 8.dp
  *
  * While the keyboard leaves no room ([KeyboardRoom]) the handle goes, [topInset] is the minimum again, and a tap beside
  * the fields closes the keyboard.
+ *
+ * [onDismissRequest] comes only after the sheet has slid out. A caller that must know earlier passes a [motion].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,11 +69,13 @@ fun AppModalBottomSheet(
     topInset: Dp = AppSheetDefaults.MinTopInset,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.outline) },
+    motion: ModalMotion? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var height by remember { mutableIntStateOf(0) }
-    KeepSheetAtItsHeight(sheetState = sheetState, height = height)
+    KeepSheetAtItsHeight(sheetState = sheetState, height = height, openOffset = motion?.openOffset)
+    motion?.Follow(sheetState)
     val keyboardOfWindow = WindowInsets.ime
     // Reported from inside the sheet, because the window behind may know nothing of a keyboard that belongs to the sheet.
     var room by remember { mutableStateOf(KeyboardRoom.Full) }
@@ -80,7 +84,8 @@ fun AppModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier
             .windowInsetsPadding(sheetInsets(if (isFull) topInset else AppSheetDefaults.MinTopInset))
-            .onSizeChanged { height = it.height },
+            .onSizeChanged { height = it.height }
+            .then(motion?.run { Modifier.recordOpenOffset() } ?: Modifier),
         sheetState = sheetState,
         containerColor = containerColor,
         dragHandle = dragHandle.takeIf { isFull },
@@ -110,11 +115,12 @@ private fun sheetInsets(topInset: Dp): WindowInsets = WindowInsets.statusBars
  * Material 3 drops a change of height that arrives in the moment its opening animation ends: the sheet stays where it
  * was, with its lowest button cut off and no scrim. It happens when the content loads late, for example after the system
  * stopped the app. So once the height has settled, an open sheet is sent to its position again; mostly it is there.
+ * The [openOffset] of a watched sheet also changes with the window alone; nobody may wait for a sheet left beside its place.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun KeepSheetAtItsHeight(sheetState: SheetState, height: Int) {
-    LaunchedEffect(sheetState, height) {
+private fun KeepSheetAtItsHeight(sheetState: SheetState, height: Int, openOffset: Int?) {
+    LaunchedEffect(sheetState, height, openOffset) {
         delay(HEIGHT_SETTLED_MILLIS)
         snapshotFlow { sheetState.isAnimationRunning }.first { isRunning -> !isRunning }
         if (sheetState.currentValue != SheetValue.Hidden) sheetState.show()

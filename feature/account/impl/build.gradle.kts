@@ -15,5 +15,9 @@ kotlin {
             implementation(projects.core.presentation)
             implementation(projects.core.ui)
         }
+        jvmTest.dependencies {
+            // Back of the system, which closes a sheet.
+            implementation(libs2.navigationevent.compose)
+        }
     }
 }

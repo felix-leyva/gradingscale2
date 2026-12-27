@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountCo
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIEvent
 import de.felixlf.gradingscale2.features.account.common.rememberWindowDismissal
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
+import de.felixlf.gradingscale2.uicomponents.adaptive.ModalMotion
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
@@ -34,6 +35,7 @@ internal fun DeleteAccountWindow(
         viewModel.sendCommand(DeleteAccountCommand.Dismissed)
         dismissal.request()
     }
+    val motion = remember { ModalMotion() }
     val scope = rememberCoroutineScope()
     val currentLeaveScreens by rememberUpdatedState(leaveScreens)
     val events = remember(viewModel) { viewModel.eventFlow() }
@@ -42,6 +44,8 @@ internal fun DeleteAccountWindow(
             DeleteAccountUIEvent.Finished -> dismissal.answer()
             DeleteAccountUIEvent.LeaveScreens -> scope.launch {
                 currentLeaveScreens()
+                // A sheet on its way out has not asked to be dismissed yet, and what follows cannot be undone.
+                motion.awaitRest()
                 viewModel.sendCommand(DeleteAccountCommand.ScreensLeft)
             }
         }
@@ -49,7 +53,7 @@ internal fun DeleteAccountWindow(
     // Not saveable, and new for every step: see SignInWindow.
     val password = remember(uiState.step, dismissal.isRequested) { TextFieldState() }
     if (!dismissal.isRequested) {
-        AdaptiveModal(layout = currentAdaptiveLayout(), onDismissRequest = dismiss) {
+        AdaptiveModal(layout = currentAdaptiveLayout(), onDismissRequest = dismiss, motion = motion) {
             DeleteAccountContent(
                 uiState = uiState,
                 password = password,
