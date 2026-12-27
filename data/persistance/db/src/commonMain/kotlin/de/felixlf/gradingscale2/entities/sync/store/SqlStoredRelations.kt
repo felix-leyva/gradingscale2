@@ -26,6 +26,11 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
             .map { RowKey(SyncCollectionType.ClassMembers, persistentListOf(it.class_id, it.student_id)) }
             .toImmutableList()
 
+    override suspend fun evaluationsOf(classId: String): ImmutableList<RowKey> =
+        queries.selectEvaluationsOfClass(classId).awaitAsList()
+            .map { RowKey(SyncCollectionType.Evaluations, persistentListOf(it)) }
+            .toImmutableList()
+
     override suspend fun nextRosterPosition(evaluationId: String): Int =
         queries.selectNextRosterPosition(evaluationId).awaitAsOne().toInt()
 

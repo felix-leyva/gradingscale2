@@ -131,6 +131,7 @@ class KeptParentTest {
         assertEquals(PENDING, after[entry(memberBen)])
         assertEquals(PENDING, after[entry(classK1.key)])
         assertTrue(after.values.none { it.startsWith("DISCARDED") })
+        assertEquals(listOf("back classes~k1 (9b, Talk), deleted here: false"), notices(), "nothing about the members")
     }
 
     /** The server refuses a row with a lower `s`, so nothing is sent before this app is updated. */
@@ -185,6 +186,7 @@ class KeptParentTest {
                 "cursor" to "${account.now}",
             )
             assertEquals(expected, changed)
+            assertEquals(emptyList(), notices(), "a roster row is nothing the teacher made")
             assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
 
             assertEquals(PushResult.Done, world.worker().push())
@@ -212,7 +214,7 @@ class KeptParentTest {
                 assertPull()
                 val after = snapshot()
                 listOf(parent, rosterRow.key, grade.key).forEach { assertFalse(row(it) in after, "$it") }
-                assertEquals(discardedAndDeletedBy(rosterRow.key), after[entry(grade.key)])
+                assertEquals(discardedAndDeletedBy(parent), after[entry(grade.key)])
                 assertEquals(1, after.values.count { it.startsWith("DISCARDED") })
             }
         }
