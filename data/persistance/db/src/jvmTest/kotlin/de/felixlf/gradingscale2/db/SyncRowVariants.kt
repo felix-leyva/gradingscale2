@@ -4,7 +4,8 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 
 /** One row of each collection, and other content for it. */
 internal object SyncRowVariants {
-    /** Parents first. All of them can be deleted: class k0 has no evaluation, and the roster row no grade. */
+    /** Parents first. All of them can be deleted and no repair follows: class k0 has no evaluation, so its member is on no roster, and
+     * the roster row is that of a leaver without a grade. */
     val deletable: List<SyncItem> = with(SyncRowSamples) {
         listOf(
             all.first { it is SyncItem.GradeScale && it.id == "g0" },
@@ -12,9 +13,9 @@ internal object SyncRowVariants {
             rubric,
             all.first { it is SyncItem.SchoolClass && it.id == "k0" },
             student,
-            member,
+            all.first { it is SyncItem.ClassMember && it.classId == "k0" },
             evaluation,
-            ungradedRosterRow,
+            leaversRow,
             criterionGrade,
         )
     }

@@ -201,8 +201,8 @@ class ParkingTest {
 
     @Test
     fun a_chain_waits_for_a_parent_on_a_later_page_and_arrives_in_one_pass() = emptyTest {
-        val chain = listOf<SyncItem>(ada, SyncRowSamples.rosterRow, SyncRowSamples.criterionGrade)
-        account.put(SyncRowSamples.all - chain.toSet() - setOf(SyncRowSamples.member), rev = 1)
+        val chain = listOf<SyncItem>(ada, SyncRowSamples.member, SyncRowSamples.rosterRow, SyncRowSamples.criterionGrade)
+        account.put(SyncRowSamples.all - chain.toSet(), rev = 1)
         assertPull()
         reports.clear()
         leaveOverlap()
@@ -213,7 +213,7 @@ class ParkingTest {
         assertTrue(transport.pulls.size > 1)
         chain.forEach { assertTrue(stored(it), "${it.key}") }
         assertEquals(emptyList(), world.inStore { parkedRows.all() })
-        assertEquals(listOf("rosterRows MISSING_PARENT", "criterionGrades MISSING_PARENT"), reports)
+        assertEquals(setOf("classMembers MISSING_PARENT", "rosterRows MISSING_PARENT", "criterionGrades MISSING_PARENT"), reports.toSet())
     }
 
     @Test

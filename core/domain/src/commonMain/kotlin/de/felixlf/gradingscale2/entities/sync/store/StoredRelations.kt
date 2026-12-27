@@ -24,6 +24,12 @@ interface StoredRelations {
     suspend fun nextRosterPosition(evaluationId: String): Int
 
     /**
+     * Where a roster does not follow its class: members who are not on it or marked as left, and pupils on it who are neither
+     * members nor marked as left. Within an evaluation in the order of lists: `sort_key` of the pupil, then id.
+     */
+    suspend fun rosterDifferences(): ImmutableList<RosterDifference>
+
+    /**
      * Children (levels of scales, members, evaluations, roster rows, grades) that `sync_row` has as alive, that are not stored
      * and have no unsent entry: they went with a parent, and nobody has told the server. A member, a roster row or a grade is
      * among them only if its class, evaluation or pupil is not stored either. The keys of the others do not name their parent.

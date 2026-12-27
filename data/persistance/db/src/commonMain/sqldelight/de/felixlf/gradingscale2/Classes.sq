@@ -49,7 +49,7 @@ UPDATE student SET sort_key = rowid;
 deleteStudentById:
 DELETE FROM student WHERE id = ?;
 
--- Class queries
+-- Class queries. Two devices can give members the same position, so the id decides: the list is the same on both.
 selectAllClassesWithMembers:
 SELECT
     school_class.id AS class_id,
@@ -58,7 +58,7 @@ SELECT
     class_student.student_id
 FROM school_class
 LEFT JOIN class_student ON class_student.class_id = school_class.id
-ORDER BY school_class.sort_key ASC, school_class.id ASC, class_student.position ASC;
+ORDER BY school_class.sort_key ASC, school_class.id ASC, class_student.position ASC, class_student.student_id ASC;
 
 selectClassByIdWithMembers:
 SELECT
@@ -69,7 +69,7 @@ SELECT
 FROM school_class
 LEFT JOIN class_student ON class_student.class_id = school_class.id
 WHERE school_class.id = ?
-ORDER BY class_student.position ASC;
+ORDER BY class_student.position ASC, class_student.student_id ASC;
 
 selectClassById:
 SELECT * FROM school_class WHERE id = ?;
@@ -96,7 +96,7 @@ SELECT COUNT(*) FROM evaluation WHERE class_id = ?;
 
 -- Membership queries
 selectClassMemberIds:
-SELECT student_id FROM class_student WHERE class_id = ? ORDER BY position ASC;
+SELECT student_id FROM class_student WHERE class_id = ? ORDER BY position ASC, student_id ASC;
 
 insertClassStudent:
 INSERT INTO class_student (class_id, student_id, position) VALUES (?, ?, ?);

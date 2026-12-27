@@ -35,6 +35,44 @@ SELECT class_id, student_id FROM class_student WHERE class_id = ? ORDER BY posit
 selectNextRosterPosition:
 SELECT COALESCE(MAX(position), -1) + 1 FROM evaluation_student WHERE evaluation_id = ?;
 
+-- Together the pairs that break "roster = members and graded leavers". No row counts like one that is marked as left.
+selectMembersNotOnRoster:
+SELECT
+    evaluation.class_id,
+    evaluation.id AS evaluation_id,
+    student.id AS student_id,
+    evaluation_student.left_class,
+    EXISTS (
+        SELECT 1 FROM criterion_grade
+        WHERE criterion_grade.evaluation_id = evaluation.id AND criterion_grade.student_id = student.id
+    ) AS is_graded
+FROM evaluation
+JOIN class_student ON class_student.class_id = evaluation.class_id
+JOIN student ON student.id = class_student.student_id
+LEFT JOIN evaluation_student
+    ON evaluation_student.evaluation_id = evaluation.id AND evaluation_student.student_id = student.id
+WHERE evaluation_student.left_class IS NULL OR evaluation_student.left_class <> 0
+ORDER BY evaluation.sort_key ASC, evaluation.id ASC, student.sort_key ASC, student.id ASC;
+
+selectRosterRowsWithoutMember:
+SELECT
+    evaluation.class_id,
+    evaluation.id AS evaluation_id,
+    student.id AS student_id,
+    EXISTS (
+        SELECT 1 FROM criterion_grade
+        WHERE criterion_grade.evaluation_id = evaluation.id AND criterion_grade.student_id = student.id
+    ) AS is_graded
+FROM evaluation_student
+JOIN evaluation ON evaluation.id = evaluation_student.evaluation_id
+JOIN student ON student.id = evaluation_student.student_id
+WHERE evaluation_student.left_class = 0
+  AND NOT EXISTS (
+      SELECT 1 FROM class_student
+      WHERE class_student.class_id = evaluation.class_id AND class_student.student_id = student.id
+  )
+ORDER BY evaluation.sort_key ASC, evaluation.id ASC, student.sort_key ASC, student.id ASC;
+
 -- What the server has alive, although no table here has it and nobody is going to say so. "Stored" is the row alone, damaged
 -- or not. Rows that name their parents in the key count only if one of these is gone too: never delete on doubt.
 selectChildrenOnlyOnServer:

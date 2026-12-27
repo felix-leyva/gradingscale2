@@ -18,6 +18,8 @@ import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PushResult
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -146,7 +148,7 @@ class RefusedWriteTest {
             assertEquals(emptyList(), markedDeletions(), name)
             assertTrue(row(club.key) in snapshot() && row(exam.key) in snapshot(), name)
             pull()
-            undisturbed = snapshot()
+            undisturbed = snapshotWithoutPlaces()
         }
         val undone = (0 until writes).count { place ->
             var isIncomplete = false
@@ -155,11 +157,11 @@ class RefusedWriteTest {
                 pullRefusing { index, _ -> index == place }
                 val case = "$name, write $place: ${world.driver.writes[place]}"
                 assertEquals(emptyList(), markedDeletions(), case)
-                val afterRefusal = snapshot()
+                val afterRefusal = snapshotWithoutPlaces()
                 isIncomplete = afterRefusal["cursor"] == undisturbed["cursor"] && afterRefusal != undisturbed
 
                 assertTrue(pull().isRight())
-                assertEquals(undisturbed, snapshot(), case)
+                assertEquals(undisturbed, snapshotWithoutPlaces(), case)
                 assertEquals(emptyList(), markedDeletions(), case)
                 push()
                 (listOf(club, exam, rosterRow, ben)).forEach { assertFalse("deletedAt" in account.row(it.key), "$case ${it.key}") }
@@ -262,6 +264,61 @@ class RefusedWriteTest {
         listOf(club, ben, ada).forEach { assertFalse(row(it.key) in snapshot(), "${it.key}") }
         assertEquals(emptyList(), world.inStore { parkedRows.all() })
     }
+
+    /** An app that knows a later format wrote the evaluation. This one reads only its parents. */
+    private fun PullTestDevice.putUnreadableExam(rubricKey: String = "rubrics~r1") = account.putRaw(ServerAccount.encoded(exam.key)) {
+        val parents = mapOf("p1" to JsonPrimitive(rubricKey), "p2" to JsonPrimitive("classes~k0"))
+        JsonObject(ServerAccount.envelope(rev = 2, time = it) + parents + ("c" to JsonPrimitive("evaluations")))
+    }
+
+    @Test
+    fun a_deleted_class_waits_for_an_evaluation_that_this_app_cannot_read() = syncedTest {
+        account.put(ada, rev = 1)
+        assertPull()
+        val other = SyncItem.SchoolClass("k9", "Other", archived = false, sortKey = 60)
+        val otherMember = SyncItem.ClassMember("k9", "ben", position = 0)
+        account.batch { listOf(other, otherMember).forEach { put(it, rev = 1) } }
+        assertPull()
+        account.batch {
+            putUnreadableExam()
+            listOf(club, ben, ada).forEach { delete(it.key, rev = 4) }
+            listOf(other, otherMember).forEach { delete(it.key, rev = 2) }
+        }
+        repeat(2) { assertTrue(pull().isRight()) }
+        val after = snapshot()
+        assertEquals(waits(ParkReason.UNDECODABLE, 2), after[parked(exam.key)])
+        listOf(club, ben, ada).forEach {
+            assertTrue(row(it.key) in after, "${it.key}")
+            assertEquals(waits(ParkReason.IN_USE, 4), after[parked(it.key)], "${it.key}")
+        }
+        listOf(other, otherMember).forEach { assertFalse(row(it.key) in after, "nobody wants ${it.key}") }
+        assertEquals(emptyList(), world.inStore { changes.pending() })
+
+        account.batch { examRows.forEach { put(it, rev = 3) } }
+        assertPull()
+        push()
+        listOf(club, ben, ada, exam, rosterRow).forEach { assertTrue(row(it.key) in snapshot(), "${it.key}") }
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+    }
+
+    /** The class went here before; the evaluation that wants it back cannot be read yet, and nothing else names Ada. */
+    @Test
+    fun a_member_of_a_deleted_class_waits_for_an_evaluation_that_this_app_cannot_read() =
+        mapOf("rubrics~r1" to false, "rubrics~r2" to true, "broken" to false).forEach { (rubricKey, isRubricDead) ->
+            syncedTest {
+                if (isRubricDead) delete(key(SyncCollectionType.Rubrics, "r2"))
+                delete(club.key)
+                push()
+                leaveOverlap()
+                account.batch {
+                    put(ada, rev = 1)
+                    putUnreadableExam(rubricKey)
+                }
+                repeat(2) { assertTrue(pull().isRight()) }
+                assertEquals(if (isRubricDead) listOf(ada.key) else emptyList(), world.inStore { changes.pending() }, rubricKey)
+                assertEquals(!isRubricDead, parked(ada.key) in snapshot(), rubricKey)
+            }
+        }
 
     /** Graded elsewhere after he left the list here; his membership is refused in the same pull, but he is a member. */
     @Test

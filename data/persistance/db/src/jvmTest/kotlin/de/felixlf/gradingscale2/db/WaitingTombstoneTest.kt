@@ -39,7 +39,7 @@ class WaitingTombstoneTest {
         ada.key,
         SyncRowSamples.member.key,
         SyncRowSamples.evaluation.key,
-        SyncRowSamples.ungradedRosterRow.key,
+        SyncRowSamples.leaversRow.key,
         SyncRowSamples.criterionGrade.key,
     )
 
