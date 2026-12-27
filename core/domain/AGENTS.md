@@ -13,7 +13,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
 - `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). No use case or screen calls it yet (#128-#131).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
-- `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
+- `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`; `ProviderSignInError`, how a Google sign-in can end (apart from `AccountError`, which sync and sharing match exhaustively).
 - `network`: `GradeScaleApi`, auth, account (`AccountService`), analytics, diagnostics ports.
 - `features.export`: `TableClipboardExporter`; for "Export my data" (#134) `DataExportJson` over a `DataSnapshot` of `ExportTable`s (read through `daos.DataExportDao`) and `ExportFile`. There is no port for saving a file yet.
 - `de.felixlf.gradingscale2.utils` (beside `entities/`): `fractionToPercentText`, `gradedPercentText`, `PercentRounding`, shared by the screens and the CSV export.

@@ -11,9 +11,14 @@ internal interface AccountGateway {
     /** First value = the SDK finished restoring. Only a trigger: read [currentUser], an emitted user may be stale. */
     val changes: Flow<Unit>
 
+    val canSignInWithGoogle: Boolean
+
     suspend fun createUser(email: String, password: String): Either<SdkFailure, Unit>
 
     suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit>
+
+    /** The dialog and the Firebase sign-in are one call: the JS SDK cannot split them. */
+    suspend fun signInWithGoogle(): Either<SdkFailure, Unit>
 
     suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit>
 

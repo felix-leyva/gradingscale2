@@ -6,4 +6,5 @@ internal data class SignInUIState(
     val isBusy: Boolean = false,
     val error: SignInError? = null,
     val notice: SignInNotice? = null,
+    val canUseGoogle: Boolean = false,
 )

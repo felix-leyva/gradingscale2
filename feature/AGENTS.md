@@ -7,7 +7,7 @@
 - `weightedcalculator/` — tab: weighted average graded on a scale.
 - `rubric/` — rubrics, evaluations and grading.
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
-- `account/` — signing in (#103); not linked into the app yet.
+- `account/` — signing in with email or Google (#103, #102); not linked into the app yet.
 
 ## Shared pattern
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.

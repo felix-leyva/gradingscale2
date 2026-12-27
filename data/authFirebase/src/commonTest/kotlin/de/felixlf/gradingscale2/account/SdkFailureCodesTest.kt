@@ -1,9 +1,11 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SdkFailureCodesTest {
@@ -29,6 +31,64 @@ class SdkFailureCodesTest {
         assertMaps(AccountError.Offline, "auth/network-request-failed", "ERROR_NETWORK_REQUEST_FAILED", "17020")
         assertMaps(AccountError.Unexpected("17999"), "17999")
         assertMaps(AccountError.Unexpected("operation-not-allowed"), "auth/operation-not-allowed", "ERROR_OPERATION_NOT_ALLOWED")
+    }
+
+    private fun assertProviderMaps(error: ProviderSignInError, vararg spellings: String) = spellings.forEach {
+        assertEquals(error, SdkFailureCodes.providerErrorOf(SdkFailureCodes.failure(it, email = "t@school.org")), it)
+    }
+
+    @Test
+    fun provider_codes_of_all_platforms() {
+        assertProviderMaps(
+            ProviderSignInError.Cancelled,
+            "cancelled",
+            "auth/popup-closed-by-user",
+            "auth/cancelled-popup-request",
+            "auth/user-cancelled",
+        )
+        assertProviderMaps(ProviderSignInError.PopupBlocked, "auth/popup-blocked")
+        assertProviderMaps(
+            ProviderSignInError.EmailHasOtherSignIn("t@school.org"),
+            "auth/account-exists-with-different-credential",
+            "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL",
+            "17012",
+        )
+        assertProviderMaps(ProviderSignInError.Failed(AccountError.Offline), "auth/network-request-failed", "17020")
+        assertProviderMaps(ProviderSignInError.Failed(AccountError.UserDisabled), "auth/user-disabled", "ERROR_USER_DISABLED", "17005")
+        assertProviderMaps(ProviderSignInError.Failed(AccountError.TooManyAttempts), "auth/too-many-requests", "17010")
+        assertProviderMaps(ProviderSignInError.Failed(AccountError.Unexpected("no-activity")), "no-activity")
+        assertProviderMaps(
+            ProviderSignInError.Failed(AccountError.Unexpected("operation-not-allowed")),
+            "auth/operation-not-allowed",
+            "ERROR_OPERATION_NOT_ALLOWED",
+        )
+    }
+
+    /** Nobody typed a password, so nothing may speak of one. */
+    @Test
+    fun provider_errors_never_speak_of_a_password() {
+        mapOf(
+            "auth/invalid-credential" to "invalid-credential",
+            "17004" to "invalid-credential",
+            "ERROR_WRONG_PASSWORD" to "wrong-password",
+            "auth/user-not-found" to "user-not-found",
+            "auth/email-already-in-use" to "email-already-in-use",
+            "17007" to "email-already-in-use",
+            "ERROR_WEAK_PASSWORD" to "weak-password",
+        ).forEach { (spelling, code) ->
+            assertProviderMaps(ProviderSignInError.Failed(AccountError.Unexpected(code)), spelling)
+        }
+    }
+
+    @Test
+    fun address_is_kept_only_for_the_other_sign_in() {
+        listOf("auth/network-request-failed", "cancelled", "ERROR_EMAIL_ALREADY_IN_USE", "17999")
+            .forEach { assertNull(SdkFailureCodes.failure(it, email = "t@school.org").email, it) }
+        assertEquals("t@school.org", SdkFailureCodes.failure("17012", email = "t@school.org").email)
+        assertEquals(
+            ProviderSignInError.EmailHasOtherSignIn(null),
+            SdkFailureCodes.providerErrorOf(SdkFailureCodes.failure("17012")),
+        )
     }
 
     @Test
