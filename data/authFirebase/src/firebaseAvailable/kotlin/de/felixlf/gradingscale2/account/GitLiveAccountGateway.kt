@@ -49,7 +49,8 @@ internal class GitLiveAccountGateway(
         }
     }
 
-    override suspend fun delete(): Either<SdkFailure, Unit> = withUser { it.delete() }
+    override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
+        withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 
@@ -65,8 +66,8 @@ internal class GitLiveAccountGateway(
     private fun FirebaseUser.toSdkUser() =
         SdkUser(uid, email, isEmailVerified, accountProviderOf(providerData.map { it.providerId }))
 
-    private suspend fun <T> withUser(call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
-        val user = auth.currentUser ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+    private suspend fun <T> withUser(uid: String? = null, call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
+        val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return gitLiveCall { call(user) }
     }
 }

@@ -48,6 +48,14 @@ class GitLiveFailuresTest {
         )
     }
 
+    /** Only the code seen for a deleted account proves that it is gone; an expired token can be a revoked one. */
+    @Test
+    fun only_an_invalid_refresh_token_means_a_missing_user_in_a_deletion() {
+        assertEquals(SdkFailure("user-not-found"), deletionFailure(SdkFailure("invalid-refresh-token")))
+        listOf("token-expired", "user-token-expired", "user-disabled", "network-request-failed")
+            .forEach { assertEquals(SdkFailure(it), deletionFailure(SdkFailure(it))) }
+    }
+
     @Test
     fun nothing_else_is_read_from_a_message() = runTest {
         listOf(

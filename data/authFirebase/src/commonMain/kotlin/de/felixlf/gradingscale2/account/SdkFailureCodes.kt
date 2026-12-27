@@ -16,6 +16,9 @@ internal object SdkFailureCodes {
     /** The web and iOS SDKs say it also when the server knows no such user. */
     const val USER_MISMATCH = "user-mismatch"
 
+    /** The only answer to a deletion which proves that the account is gone. */
+    const val USER_NOT_FOUND = "user-not-found"
+
     private const val USER_DISABLED = "user-disabled"
     private const val OTHER_SIGN_IN = "account-exists-with-different-credential"
 
@@ -26,7 +29,7 @@ internal object SdkFailureCodes {
         "17008" to "invalid-email",
         "17009" to "wrong-password",
         "17010" to "too-many-requests",
-        "17011" to "user-not-found",
+        "17011" to USER_NOT_FOUND,
         "17012" to OTHER_SIGN_IN,
         "17014" to "requires-recent-login",
         "17017" to "invalid-user-token",
@@ -40,11 +43,14 @@ internal object SdkFailureCodes {
     private val sessionEnding = setOf(
         "user-token-expired",
         USER_DISABLED,
-        "user-not-found",
+        USER_NOT_FOUND,
         "invalid-refresh-token",
         "invalid-user-token",
         "token-expired",
     )
+
+    /** What a server that hides which addresses have an account says for a wrong password and for a missing user alike. */
+    private val ambiguousCredential = setOf("invalid-credential", "invalid-login-credentials")
 
     /** Keeps [email] only where #104 shows it. */
     fun failure(rawCode: String, email: String? = null): SdkFailure {
@@ -55,7 +61,7 @@ internal object SdkFailureCodes {
     fun endsSession(failure: SdkFailure): Boolean = failure.code in sessionEnding
 
     fun errorOf(failure: SdkFailure): AccountError = when (failure.code) {
-        "invalid-credential", "invalid-login-credentials", "wrong-password", "user-not-found" -> AccountError.WrongCredentials
+        "invalid-credential", "invalid-login-credentials", "wrong-password", USER_NOT_FOUND -> AccountError.WrongCredentials
         "email-already-in-use" -> AccountError.EmailInUse
         "invalid-email" -> AccountError.InvalidEmail
         "weak-password", "password-does-not-meet-requirements" -> AccountError.WeakPassword
@@ -90,12 +96,19 @@ internal object SdkFailureCodes {
     /** The answers to a confirmation which are about an account, but not necessarily about the signed-in one. */
     fun speaksOfAnAccount(failure: SdkFailure): Boolean = endsSession(failure) || failure.code == USER_MISMATCH
 
-    /** Null if the account is gone already. A disabled one still exists. */
+    /** The answers to a confirmation after which the own account has to be asked about. */
+    fun mayConcernOwnAccount(failure: SdkFailure): Boolean = speaksOfAnAccount(failure) || failure.code in ambiguousCredential
+
+    /**
+     * Null if the account is gone already. The other session-ending codes do not prove that: a changed password revokes
+     * the sign-in too, and the web SDK gives one code for both.
+     */
     fun deleteErrorOf(failure: SdkFailure): DeleteAccountError? = when (failure.code) {
         "requires-recent-login" -> DeleteAccountError.NeedsFreshSignIn
         NO_USER -> DeleteAccountError.Refused(AccountError.NotSignedIn)
         USER_DISABLED, "too-many-requests" -> DeleteAccountError.Refused(errorOf(failure))
-        in sessionEnding -> null
+        USER_NOT_FOUND -> null
+        in sessionEnding -> DeleteAccountError.Unclear(AccountError.SessionExpired)
         else -> DeleteAccountError.Unclear(errorOf(failure))
     }
 

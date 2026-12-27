@@ -49,7 +49,7 @@ internal class JsAccountGateway(
     override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> =
         withUser { it.reauthenticateWithPopup(googleJsProvider()) }.map { }
 
-    override suspend fun delete(): Either<SdkFailure, Unit> = withUser { it.delete() }.map { }
+    override suspend fun delete(uid: String): Either<SdkFailure, Unit> = withUser(uid) { it.delete() }.map { }
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }.map { }
 
@@ -68,9 +68,12 @@ internal class JsAccountGateway(
     private suspend fun withAuth(call: (AccountJsAuth) -> Promise<JsAny?>): Either<SdkFailure, JsAny?> =
         auth?.let { outcomeOf { call(it) } } ?: SdkFailure(NO_FIREBASE).left()
 
-    private suspend fun withUser(call: (AccountJsUser) -> Promise<JsAny?>): Either<SdkFailure, JsAny?> {
+    private suspend fun withUser(
+        uid: String? = null,
+        call: (AccountJsUser) -> Promise<JsAny?>,
+    ): Either<SdkFailure, JsAny?> {
         if (auth == null) return SdkFailure(NO_FIREBASE).left()
-        val user = auth.currentUser ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+        val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return outcomeOf { call(user) }
     }
 

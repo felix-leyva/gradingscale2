@@ -117,22 +117,21 @@ class SdkFailureCodesTest {
         assertPassword(AccountError.Unexpected("user-mismatch"), "auth/user-mismatch", "ERROR_USER_MISMATCH", "17024")
     }
 
-    /** Null = the account is gone. */
+    /** Null = the account is gone. A code that can also mean "revoked" is no proof of that. */
     @Test
     fun deletion_codes_of_all_platforms() {
         fun assertDelete(error: DeleteAccountError?, vararg spellings: String) = spellings.forEach {
             assertEquals(error, SdkFailureCodes.deleteErrorOf(SdkFailureCodes.failure(it)), it)
         }
         assertDelete(
-            null,
+            DeleteAccountError.Unclear(AccountError.SessionExpired),
             "auth/user-token-expired",
             "17021",
-            "ERROR_USER_NOT_FOUND",
-            "17011",
-            "INVALID_REFRESH_TOKEN",
+            "auth/invalid-refresh-token",
             "17017",
             "TOKEN_EXPIRED",
         )
+        assertDelete(null, "ERROR_USER_NOT_FOUND", "17011")
         assertDelete(DeleteAccountError.NeedsFreshSignIn, "auth/requires-recent-login", "ERROR_REQUIRES_RECENT_LOGIN", "17014")
         assertDelete(DeleteAccountError.Refused(AccountError.UserDisabled), "auth/user-disabled", "ERROR_USER_DISABLED", "17005")
         assertDelete(DeleteAccountError.Refused(AccountError.TooManyAttempts), "auth/too-many-requests", "17010")

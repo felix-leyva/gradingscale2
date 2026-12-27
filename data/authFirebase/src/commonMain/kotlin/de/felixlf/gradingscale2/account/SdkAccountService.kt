@@ -24,7 +24,7 @@ internal class SdkAccountService(
     scope: CoroutineScope,
 ) : AccountService {
     private val state = SdkAccountState(gateway, marker, scope)
-    private val calls = SdkCalls(gateway, state)
+    private val calls = SdkCalls(state)
     private val deletion = SdkAccountDeletion(gateway, state, calls)
 
     override val session = state.session

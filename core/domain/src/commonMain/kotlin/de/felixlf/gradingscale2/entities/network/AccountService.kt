@@ -53,8 +53,9 @@ interface AccountService {
         ConfirmSignInError.Failed(AccountError.Unexpected("confirm-unavailable")).left()
 
     /**
-     * Deletes only the login. The caller removes the online data first, because nobody can afterwards. Right also if the
-     * server says that this login is not valid any more; the session is then SignedOut and never passes through
+     * Deletes only the login. The caller removes the online data first, because nobody can afterwards. Right only on
+     * proof: it was deleted now, or the server knows no such user; the session is then SignedOut and never passes through
+     * SignInExpired. A login that the server rejects may only be revoked (password changed elsewhere): Unclear, and
      * SignInExpired. [uid] guards against another account that signed in meanwhile: then nothing is sent.
      */
     suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> =

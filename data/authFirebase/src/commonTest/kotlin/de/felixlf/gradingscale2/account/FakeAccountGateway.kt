@@ -48,12 +48,18 @@ internal class FakeAccountGateway(
     /** What the SDK says if the chosen Google account has no user: web and iOS "mismatch", Android "not found". */
     var unknownUserCode = "user-mismatch"
 
+    /** The code of a wrong password. With email enumeration protection a missing account gives the same. */
+    var wrongPasswordCode = "wrong-password"
+
     /** Runs when a request leaves, to look at what is stored just then. */
     var onRequest: (String) -> Unit = {}
 
     /** Like the SDKs which forget the user before they report why. */
     var dropsUserOnFailure = false
     var failsToSignOut = false
+
+    /** False: a deletion succeeds on the server, but the SDK still has its user. */
+    var dropsUserOnDelete = true
 
     /** While set, a server call waits here before it answers. */
     var gate: CompletableDeferred<Unit>? = null
@@ -120,7 +126,7 @@ internal class FakeAccountGateway(
 
     override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = serverCall("reauthenticate") {
         val account = server[currentUser?.email] ?: return@serverCall SdkFailure(unknownUserCode).left()
-        if (account.password == password) Unit.right() else SdkFailure("wrong-password").left()
+        if (account.password == password) Unit.right() else SdkFailure(wrongPasswordCode).left()
     }
 
     override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> = serverCall("reauthenticate google") {
@@ -128,13 +134,13 @@ internal class FakeAccountGateway(
         if (chosen.uid == currentUser?.uid) Unit.right() else SdkFailure("user-mismatch").left()
     }
 
-    override suspend fun delete(): Either<SdkFailure, Unit> {
-        val email = currentUser?.email ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+    override suspend fun delete(uid: String): Either<SdkFailure, Unit> {
+        val email = currentUser?.takeIf { it.uid == uid }?.email ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return serverCall("delete") {
             if (server.remove(email) == null) return@serverCall SdkFailure("user-token-expired").left()
             // An event while the user is still there, which must not bring the marker back
             restore()
-            if (currentUser?.email == email) dropUser()
+            if (dropsUserOnDelete && currentUser?.email == email) dropUser()
             Unit.right()
         }
     }

@@ -34,9 +34,12 @@ internal class RestAccountDeletion(
             .bind()
     }
 
-    /** These answers are about the address; whether the session has ended too, only its own token tells. */
+    /**
+     * These answers are about the address; whether the session has ended too, only its own token tells. If it cannot be
+     * renewed, for example offline, nothing is known, so that error is the answer.
+     */
     private suspend fun ownSessionError(failure: AuthRestFailure): AccountError? =
-        if (failure.code in MISSING_ACCOUNT_CODES) renewToken().leftOrNull()?.takeIf { it == AccountError.SessionExpired } else null
+        if (failure.code in MAYBE_MISSING_ACCOUNT_CODES) renewToken().leftOrNull() else null
 
     /** Not cancellable: the server deletes the account even if the caller leaves, and the session has to follow. */
     suspend fun delete(uid: String): Either<DeleteAccountError, Unit> = withContext(NonCancellable) {
@@ -57,7 +60,7 @@ internal class RestAccountDeletion(
     ): Either<DeleteAccountError, Unit> {
         val answer = before.idToken?.let { api.delete(it.idToken.value) }
         val isStale = answer == null || answer.leftOrNull()?.code in STALE_ID_TOKEN_CODES
-        return if (isStale) renewAndDelete(before, uid, refreshToken) else answer.goneIf(NO_USER_CODES)
+        return if (isStale) renewAndDelete(before, uid, refreshToken) else answer.goneIfUnknownUser()
     }
 
     private suspend fun renewAndDelete(
@@ -65,20 +68,35 @@ internal class RestAccountDeletion(
         uid: String,
         refreshToken: String,
     ): Either<DeleteAccountError, Unit> = api.refresh(refreshToken).fold(
-        ifLeft = { it.left().goneIf(AuthRestErrors.REJECTED_REFRESH_CODES - "USER_DISABLED") },
+        ifLeft = { renewalRejected(before, it) },
         ifRight = { renewed ->
             state.renew(before, renewed.refreshToken, cached(uid, renewed.idToken, renewed.expiresIn))
                 .mapLeft(DeleteAccountError::Refused)
-                .flatMap { api.delete(it.value).goneIf(NO_USER_CODES) }
+                .flatMap { api.delete(it.value).goneIfUnknownUser() }
         },
     )
 
-    private fun Either<AuthRestFailure, Unit>.goneIf(codes: Set<String>): Either<DeleteAccountError, Unit> =
-        if (leftOrNull()?.code in codes) Unit.right() else mapLeft(AuthRestErrors::deleteErrorOf)
+    /** A changed password revokes the sign-in too, so only "no such user" proves that the account is gone. */
+    private suspend fun renewalRejected(before: AccountState.Snapshot, failure: AuthRestFailure): Either<DeleteAccountError, Unit> {
+        if (failure.code == NO_USER_CODE || failure.code !in AuthRestErrors.REJECTED_REFRESH_CODES) {
+            return failure.left().goneIfUnknownUser()
+        }
+        val expired = state.expire(before)
+        return if (failure.error == AccountError.UserDisabled) {
+            DeleteAccountError.Refused(failure.error).left()
+        } else {
+            expired.mapLeft(DeleteAccountError::Unclear)
+        }
+    }
+
+    private fun Either<AuthRestFailure, Unit>.goneIfUnknownUser(): Either<DeleteAccountError, Unit> =
+        if (leftOrNull()?.code == NO_USER_CODE) Unit.right() else mapLeft(AuthRestErrors::deleteErrorOf)
 
     private companion object {
-        val NO_USER_CODES = setOf("USER_NOT_FOUND")
+        const val NO_USER_CODE = "USER_NOT_FOUND"
         val STALE_ID_TOKEN_CODES = setOf("INVALID_ID_TOKEN", "TOKEN_EXPIRED")
-        val MISSING_ACCOUNT_CODES = setOf("EMAIL_NOT_FOUND", "USER_NOT_FOUND", "USER_DISABLED")
+
+        /** With enumeration protection the server says INVALID_LOGIN_CREDENTIALS also for an account that is gone. */
+        val MAYBE_MISSING_ACCOUNT_CODES = setOf("EMAIL_NOT_FOUND", "USER_NOT_FOUND", "USER_DISABLED", "INVALID_LOGIN_CREDENTIALS")
     }
 }

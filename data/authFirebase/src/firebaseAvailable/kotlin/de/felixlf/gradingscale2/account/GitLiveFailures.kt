@@ -21,5 +21,9 @@ private fun gitLiveFailure(cause: Throwable): SdkFailure = when (cause) {
     else -> SdkFailureCodes.failure(cause::class.simpleName ?: "unknown")
 }
 
+/** How Android reports a deletion of an account that is gone (#101). On web the same code would prove nothing. */
+internal fun deletionFailure(failure: SdkFailure): SdkFailure =
+    if (failure.code == "invalid-refresh-token") SdkFailure(SdkFailureCodes.USER_NOT_FOUND) else failure
+
 /** Android reports some rejections, such as of a deleted account, without a code. */
 private fun serverCode(cause: FirebaseException): String? = bracketedServerCode.find(cause.message.orEmpty())?.groupValues?.get(1)

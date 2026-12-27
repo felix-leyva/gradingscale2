@@ -69,7 +69,7 @@ class RestAccountDeletionTest {
         val before = sut.idToken().getOrNull()?.value
         assertEquals(Unit.right(), sut.confirmSignIn(rightPassword))
 
-        assertEquals(listOf("signInWithPassword", "signInWithPassword"), server.methods)
+        assertEquals(listOf("signInWithPassword", "token", "signInWithPassword"), server.methods)
         val after = sut.idToken().getOrNull()?.value
         assertFalse(before == after, "A deletion needs the token of the new sign-in")
         assertEquals(signedIn, sut.session.value)
@@ -137,6 +137,29 @@ class RestAccountDeletionTest {
         }
     }
 
+    /** With email enumeration protection the server answers as for a wrong password. */
+    @Test
+    fun confirming_an_account_deleted_elsewhere_expires_it() = runBlocking<Unit> {
+        val sut = signedIn()
+        server.users.removeAll { it.email == TEACHER }
+
+        assertEquals(confirmFailed(AccountError.SessionExpired), sut.confirmSignIn(rightPassword))
+
+        assertEquals(listOf("signInWithPassword", "token"), server.methods)
+        assertEquals(AccountSession.SignInExpired(teacher), sut.session.value)
+    }
+
+    @Test
+    fun a_failed_token_renewal_is_the_answer_to_an_unclear_confirmation() = runBlocking<Unit> {
+        val sut = signedIn()
+        server.rejections["token"] = rejection("UNAVAILABLE", status = 503)
+        listOf("EMAIL_NOT_FOUND", "USER_DISABLED", "INVALID_LOGIN_CREDENTIALS").forEach { code ->
+            server.rejections["signInWithPassword"] = rejection(code)
+            assertEquals(confirmFailed(AccountError.Unexpected("HTTP_503")), sut.confirmSignIn(rightPassword), code)
+        }
+        assertEquals(signedIn, sut.session.value)
+    }
+
     @Test
     fun a_deleted_account_is_signed_out_for_good() = runBlocking<Unit> {
         val sut = signedIn()
@@ -186,22 +209,48 @@ class RestAccountDeletionTest {
     }
 
     @Test
-    fun a_rejected_renewal_means_gone_unless_the_user_is_disabled() = runBlocking<Unit> {
-        listOf("USER_NOT_FOUND", "TOKEN_EXPIRED", "INVALID_REFRESH_TOKEN").forEach { code ->
-            val sut = signedIn()
-            server.forgetIdTokens()
-            server.rejections["token"] = rejection(code)
-
-            assertEquals(Unit.right(), sut.deleteAccount("uid-2"), code)
-
-            assertEquals(listOf("delete", "token"), server.methods, code)
-            assertEquals(AccountSession.SignedOut, sut.session.value, code)
-            assertFalse(accountFile.exists(), code)
-        }
+    fun a_renewal_for_an_unknown_user_means_gone() = runBlocking<Unit> {
         val sut = signedIn()
         server.forgetIdTokens()
-        server.rejections["token"] = rejection("USER_DISABLED")
-        assertEquals(DeleteAccountError.Refused(AccountError.UserDisabled).left(), sut.deleteAccount("uid-2"))
+        server.users.removeAll { it.email == TEACHER }
+
+        assertEquals(Unit.right(), sut.deleteAccount("uid-2"))
+
+        assertEquals(listOf("delete", "token"), server.methods)
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+        assertFalse(accountFile.exists())
+    }
+
+    /** A password changed on another device revokes the sign-in; the account lives on and must not be reported deleted. */
+    @Test
+    fun a_revoked_or_disabled_sign_in_is_expired_and_not_a_deleted_account() = runBlocking<Unit> {
+        val revoked = DeleteAccountError.Unclear(AccountError.SessionExpired)
+        mapOf(
+            "TOKEN_EXPIRED" to revoked,
+            "INVALID_REFRESH_TOKEN" to revoked,
+            "USER_DISABLED" to DeleteAccountError.Refused(AccountError.UserDisabled),
+        ).forEach { (code, error) ->
+            val sut = signedIn()
+            server.rejections["delete"] = rejection("TOKEN_EXPIRED")
+            server.rejections["token"] = rejection(code)
+
+            assertEquals(error.left(), sut.deleteAccount("uid-2"), code)
+
+            assertEquals(listOf("delete", "token"), server.methods, code)
+            assertEquals(2, server.users.size, code)
+            assertEquals(AccountSession.SignInExpired(teacher), sut.session.value, code)
+            assertEquals(AccountSession.SignInExpired(teacher), createSUT().session.value, code)
+        }
+    }
+
+    @Test
+    fun a_renewal_without_a_clear_answer_keeps_the_sign_in() = runBlocking<Unit> {
+        val sut = signedIn()
+        server.forgetIdTokens()
+        server.rejections["token"] = rejection("TOKEN_EXPIRED", status = 503)
+
+        assertEquals(DeleteAccountError.Unclear(AccountError.Unexpected("HTTP_503")).left(), sut.deleteAccount("uid-2"))
+
         assertEquals(signedIn, sut.session.value)
     }
 

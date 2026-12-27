@@ -9,7 +9,6 @@ import kotlinx.coroutines.sync.withLock
 
 /** One SDK conversation at a time. Sign-out does not wait for it. */
 internal class SdkCalls(
-    private val gateway: AccountGateway,
     private val state: SdkAccountState,
 ) {
     private val calls = Mutex()
@@ -34,7 +33,7 @@ internal class SdkCalls(
         onLostUser: (AccountError) -> E,
         call: suspend (uid: String) -> Either<SdkFailure, T>,
     ): Either<E, T> {
-        val uid = gateway.currentUser?.uid ?: return onLostUser(state.missingUserError()).left()
+        val uid = state.currentUser?.uid ?: return onLostUser(state.missingUserError()).left()
         return call(uid).fold(
             ifLeft = { onFailure(uid, it).left() },
             ifRight = { if (state.isSameUser(since, uid)) it.right() else onLostUser(AccountError.NotSignedIn).left() },

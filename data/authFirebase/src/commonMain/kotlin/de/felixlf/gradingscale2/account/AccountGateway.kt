@@ -26,8 +26,11 @@ internal interface AccountGateway {
     /** Like [reauthenticate]; the teacher may choose another account in the dialog, that is a failure. */
     suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit>
 
-    /** Deletes the current user on the server, then here. */
-    suspend fun delete(): Either<SdkFailure, Unit>
+    /**
+     * Deletes [uid] on the server, then here. Compares it right before the SDK call, because another browser tab can
+     * switch the user at any time; for another user nothing is sent.
+     */
+    suspend fun delete(uid: String): Either<SdkFailure, Unit>
 
     suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit>
 
