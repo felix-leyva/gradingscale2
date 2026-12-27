@@ -9,7 +9,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 
 /**
  * The class screen's windows: the ⋮ actions sheet and New class in copy mode. Choosing an action closes the sheet
- * first; Archive / Delete then pop the route through the Closed event, a copy replaces it through ClassCreated.
+ * first; Archive then pops the route through the Closed event, a copy replaces it through ClassCreated.
  */
 @Composable
 internal fun ClassOverlayWindows(
@@ -28,10 +28,6 @@ internal fun ClassOverlayWindows(
                 onSetArchived = { archived ->
                     onOverlayChange(null)
                     onCommand(ClassCommand.SetArchived(archived))
-                },
-                onDelete = {
-                    onOverlayChange(null)
-                    onCommand(ClassCommand.Delete)
                 },
             )
         }
