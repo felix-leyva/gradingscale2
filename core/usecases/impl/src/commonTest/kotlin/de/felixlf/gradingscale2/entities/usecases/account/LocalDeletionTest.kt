@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -37,6 +38,7 @@ class LocalDeletionTest {
         assertNull(device.record)
         assertNull(device.localData.syncedUid)
         assertEquals(3, device.localData.classes)
+        assertTrue(device.localData.hasOldCopies)
         assertEquals("last-scale", device.preferences.flow.value)
         assertEquals(LocalDeletionResult.Done, device.start().finish(false), "the start job was faster")
     }
@@ -48,6 +50,7 @@ class LocalDeletionTest {
         assertEquals(LocalDeletionResult.Done, device.start().finish(true))
 
         assertEquals(0, device.localData.classes)
+        assertFalse(device.localData.hasOldCopies)
         assertNull(device.record)
         assertNull(device.preferences.flow.value)
         assertEquals(3, device.scales.gradeScales.replayCache.single().size)
@@ -110,6 +113,40 @@ class LocalDeletionTest {
         device.preferences.shouldFail = false
         restart()
         assertNull(device.record)
+    }
+
+    /** The data is gone, so the teacher is neither told of a failure nor asked again; the next starts go on alone. */
+    @Test
+    fun `old copies that stay are tried again at each start and hold up nothing else`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+
+        assertEquals(LocalDeletionResult.Done, device.start().finish(true))
+
+        assertTrue(device.scales.builtInScalesCreated)
+        assertNull(device.preferences.flow.value)
+        device.localData.classes = 1
+        repeat(2) {
+            assertNull(restart().unfinished())
+            assertEquals(Local, device.record?.stage)
+        }
+
+        device.localData.oldCopiesFail = false
+        restart()
+        assertFalse(device.localData.hasOldCopies)
+        assertEquals(1, device.localData.classes)
+        assertNull(device.record)
+    }
+
+    @Test
+    fun `old copies stay while the removal itself failed or was not carried out`() = runTest {
+        device.has(Local, removes = true).localData.fails = true
+        device.start().finish(true)
+        device.localData.fails = false
+        restart()
+        device.localData.syncedUid = OTHER
+        assertEquals(LocalDeletionResult.OtherAccount, device.start().finish(true))
+
+        assertTrue(device.localData.hasOldCopies)
     }
 
     /** Else the start job would carry out the choice of before and forget that the teacher wanted a removal. */

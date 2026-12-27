@@ -30,7 +30,7 @@ internal class GetUnfinishedDeletionUseCaseImpl(
 
     /** After a committed removal nothing is open: the next start only clears up. */
     private suspend fun openQuestionOf(pending: PendingAccountDeletion): UnfinishedDeletion? =
-        UnfinishedDeletion.LocalData(pending.uid).takeUnless { localData.endRemoval(pending.uid) == Some(true) }
+        UnfinishedDeletion.LocalData(pending.uid).takeUnless { localData.wasRemoved(pending.uid) == Some(true) }
 
     /** The marker also counts without a record: it can be from another device, or a cancelled request that arrived late. */
     private suspend fun ofSignedIn(uid: String, pending: PendingAccountDeletion?): UnfinishedDeletion? {

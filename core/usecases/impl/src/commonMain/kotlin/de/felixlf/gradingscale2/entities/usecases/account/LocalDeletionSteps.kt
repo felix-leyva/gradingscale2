@@ -28,7 +28,7 @@ internal class LocalDeletionSteps(
 
     /** Never removes: a removal that was not committed is a question again, because there can be new data since. */
     suspend fun finishUnasked(pending: PendingAccountDeletion) {
-        val wasRemoved = localData.endRemoval(pending.uid).getOrElse { return }
+        val wasRemoved = localData.wasRemoved(pending.uid).getOrElse { return }
         when {
             wasRemoved -> clearUpAfterRemoval(pending.uid)
             !pending.removesLocalData -> keep(pending.uid)
@@ -47,11 +47,14 @@ internal class LocalDeletionSteps(
         LocalDataResult.OtherAccount -> LocalDeletionResult.OtherAccount.also { record.store(null) }
     }
 
-    /** The data is gone already, so a failure here is no failure of the removal: the record stays and the next start repeats it. */
+    /**
+     * The data is gone already, so a failure here is no failure of the removal: the record stays and the next start repeats it.
+     * The old copies go last, so that they cannot keep the shipped scales from coming back.
+     */
     private suspend fun clearUpAfterRemoval(uid: String) {
-        val isDone = localData.endRemoval(uid) == Some(true) &&
-            createBuiltInScales() &&
-            preferences.setLastSelectedGradeScaleId(null).isSome()
+        val isDone = createBuiltInScales() &&
+            preferences.setLastSelectedGradeScaleId(null).isSome() &&
+            localData.endRemoval(uid) == Some(true)
         if (isDone) record.store(null)
     }
 

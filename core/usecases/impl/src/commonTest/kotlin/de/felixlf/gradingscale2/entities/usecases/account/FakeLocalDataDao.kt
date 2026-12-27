@@ -7,12 +7,14 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 
-/** The database of a device as far as a deletion sees it: how many classes, whose, and the mark of a removal. */
+/** The data of a device as far as a deletion sees it: how many classes, whose, the mark of a removal, and old copies outside. */
 internal class FakeLocalDataDao : LocalDataDao {
     var classes = 3
     var syncedUid: String? = null
     var removedFor: String? = null
     var fails = false
+    var hasOldCopies = true
+    var oldCopiesFail = false
 
     /** What the removal also takes: the built-in scales and their flag. */
     var onRemoved: () -> Unit = {}
@@ -36,7 +38,14 @@ internal class FakeLocalDataDao : LocalDataDao {
         LocalDataResult.Done
     }
 
-    override suspend fun endRemoval(uid: String): Option<Boolean> = written { removedFor == uid }
+    override suspend fun wasRemoved(uid: String): Option<Boolean> = written { removedFor == uid }
+
+    override suspend fun endRemoval(uid: String): Option<Boolean> = when {
+        fails -> None
+        removedFor != uid -> Some(false)
+        oldCopiesFail -> None
+        else -> Some(true).also { hasOldCopies = false }
+    }
 
     override suspend fun forgetRemoval(): Option<Unit> = written { removedFor = null }
 

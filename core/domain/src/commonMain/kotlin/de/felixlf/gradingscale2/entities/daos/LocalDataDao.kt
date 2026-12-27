@@ -22,7 +22,13 @@ interface LocalDataDao {
      */
     suspend fun removeAll(uid: String): Option<LocalDataResult>
 
-    /** True if [removeAll] was committed for [uid]: only what follows the commit is left to do. Deletes no data. */
+    /** True if [removeAll] was committed for [uid]: then nothing may be asked any more, also if [endRemoval] keeps failing. */
+    suspend fun wasRemoved(uid: String): Option<Boolean>
+
+    /**
+     * What follows the commit of [removeAll]: removes the copies that earlier versions of the app left outside the database.
+     * False, and nothing is touched, if no removal was committed for [uid]. None: call it again later, some may be left.
+     */
     suspend fun endRemoval(uid: String): Option<Boolean>
 
     /** Before a new deletion: the mark of an earlier one would make [removeAll] skip its work. */

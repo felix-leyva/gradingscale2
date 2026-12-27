@@ -3,17 +3,22 @@ package de.felixlf.gradingscale2.entities.daos.localdata
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import arrow.core.Option
+import arrow.core.Some
+import arrow.core.flatMap
 import de.felixlf.gradingscale2.LocalDataQueries
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.coroutines.withContext
 
 internal class LocalDataDaoImpl(
     private val queries: LocalDataQueries,
     private val sql: LocalDataSql,
     private val removalMark: LocalDataRemovalMark,
+    private val importMarker: OldAppImportMarker,
+    private val oldCopies: OldDataCopies,
     private val dispatcherProvider: DispatcherProvider,
 ) : LocalDataDao {
     override suspend fun getOverview(): Option<LocalDataOverview> = catching {
@@ -42,15 +47,22 @@ internal class LocalDataDaoImpl(
         }
     }
 
-    override suspend fun endRemoval(uid: String): Option<Boolean> = catching { removalMark.isSetFor(uid) }
+    override suspend fun wasRemoved(uid: String): Option<Boolean> = catching { removalMark.isSetFor(uid) }
+
+    override suspend fun endRemoval(uid: String): Option<Boolean> =
+        wasRemoved(uid).flatMap { if (it) removeOldCopies() else Some(false) }
 
     override suspend fun forgetRemoval(): Option<Unit> = catching { removalMark.clear() }
 
     private suspend fun removeEverything(uid: String) {
         sql.forgetAccount()
         sql.deleteTeacherData()
+        importMarker.setByRemoval()
         removalMark.set(uid)
     }
+
+    private suspend fun removeOldCopies(): Option<Boolean> =
+        withContext(dispatcherProvider.io) { oldCopies.remove() }.map { true }
 
     private suspend fun syncedUid(): String? = queries.selectSyncedUid().awaitAsOneOrNull()?.uid
 

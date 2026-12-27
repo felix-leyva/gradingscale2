@@ -32,7 +32,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `DeletionRecord` is the stored record with the one lock for everything that acts on it, sign-out included, and what holds the lock is not cancelled. It must stay a single instance. A record that cannot be read is never "no deletion".
 - Nothing is concluded from a missing user, whatever the stage (a revoked login looks the same). `Local` is stored only after `deleteAccount` was Right or by `ConfirmAccountGoneUseCaseImpl`, the teacher's own word.
 - `SignOutUseCaseImpl` sets `AccountRequested` back to `Account` first. Another signed-in account drops a record, but never one at `Local`: that question is about this device.
-- `LocalDeletionSteps`: `finishUnasked` (start job) ends "keep" and clears up after a committed removal; it never removes. `finish` is for a tap only and stores the answer first. The record is cleared last.
+- `LocalDeletionSteps`: `finishUnasked` (start job) ends "keep" and clears up after a committed removal; it never removes. `finish` is for a tap only and stores the answer first. The record is cleared last, so old copies that could not be removed (`LocalDataDao.endRemoval`) are tried again at each start; whether anything is still asked depends on `wasRemoved` alone.
 - Tests: `DeletionDevice` is what survives a stop of the app, its `start()` a new process; `StopAndContinueTest` stops or fails at every write and request. A new step goes through `Interruption.step` there.
 
 ## Depends on / used by
