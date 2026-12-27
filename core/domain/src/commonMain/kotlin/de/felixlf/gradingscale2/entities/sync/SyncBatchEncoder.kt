@@ -1,17 +1,20 @@
 package de.felixlf.gradingscale2.entities.sync
 
+import arrow.core.Option
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
  * The body of the one `PATCH` under `/users/{uid}` which carries rows, ack and doorbell together, so that the ack
- * proves the rows (§4.2). The server rules and `firebase/test/support/sync.mjs` describe the same shape.
+ * proves the rows (§4.2). [FrozenBody] reads it back. The server rules and `firebase/test/support/sync.mjs` describe the same shape.
  */
 object SyncBatchEncoder {
     private val serverTime = JsonObject(mapOf(".sv" to JsonPrimitive("timestamp")))
@@ -46,6 +49,13 @@ object SyncBatchEncoder {
         val body = buildJsonObject { putAck(deviceId, seq, epoch) }
         return FrozenBatch(id = "burn-$seq", seq = seq, body = body.toString())
     }
+
+    /** The most that [row] adds to a body, in bytes. The paths of an upsert repeat its key for every field. */
+    fun sizeOf(row: RowWrite, deviceId: String): Int =
+        buildJsonObject { putRow(row, deviceId) }.toString().encodeToByteArray().size
+
+    /** Reads back the body of a [batch]. `None`: the stored text is damaged. */
+    fun read(body: String): Option<FrozenBody> = Option.catch { FrozenBody.of(Json.parseToJsonElement(body).jsonObject) }
 
     private fun JsonObjectBuilder.putAck(deviceId: String, seq: Long, epoch: Long?) {
         put("meta/acks/$deviceId/seq", seq)
