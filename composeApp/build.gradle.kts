@@ -156,6 +156,8 @@ kotlin {
             implementation(projects.feature.account.impl)
             implementation(projects.feature.sharing.api)
             implementation(projects.feature.sharing.impl)
+            implementation(projects.feature.export.api)
+            implementation(projects.feature.export.impl)
             implementation(projects.data.authFirebase)
             implementation(projects.data.network)
             implementation(projects.data.persistance.db)

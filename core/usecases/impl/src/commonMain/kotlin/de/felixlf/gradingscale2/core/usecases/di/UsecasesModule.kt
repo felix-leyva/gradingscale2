@@ -46,6 +46,8 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetExportSummaryUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetExportSummaryUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeByUUIDUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
@@ -247,4 +249,5 @@ val usecasesModule = module {
     single<GradeScaleTableMarkdownFormatterImpl>() bind GradeScaleTableMarkdownFormatter::class
     single<ExportDataAsJsonUseCaseImpl>() bind ExportDataAsJsonUseCase::class
     single<ExportGradesAsCsvUseCaseImpl>() bind ExportGradesAsCsvUseCase::class
+    single<GetExportSummaryUseCaseImpl>() bind GetExportSummaryUseCase::class
 }

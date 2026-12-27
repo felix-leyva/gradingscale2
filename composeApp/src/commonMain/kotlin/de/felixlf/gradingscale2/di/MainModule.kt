@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.dbModule
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
+import de.felixlf.gradingscale2.feature.export.di.exportFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
@@ -34,6 +35,7 @@ val mainModule = module {
         // Also with the release switch off: it creates nothing before it is asked, and AccountHost does not ask then.
         accountFeatureModule,
         sharingFeatureModule,
+        exportFeatureModule,
         preferencesModule,
         diagnosticsModule,
     )

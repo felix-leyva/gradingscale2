@@ -10,8 +10,9 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). The Import tab (#128) and the share form (#130) use them when a sharing server is configured.
 - `uicomponents.sharing`: `SharingContactLine` with `SharingContact.EMAIL` (a placeholder until #141), for every place where public content is shared or reported (#131).
 - `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). `:feature:account` uses them; they show only with the release switch on.
+- `uicomponents.export`: `LocalExportDataAction` (opens "Export my data"; null = not offered, so draw nothing). `composeApp` provides it.
 - `uicomponents` (`importedFromText`, `EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
-- `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`.
+- `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`, `deviceDecimalSeparator()`.
 - `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
 - `coreUiModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/core/ui/di/CoreUiModule.kt`): `SnackbarHostState`, both snackbar use cases, `ResourceGradeScaleGenerator`.
 
@@ -29,7 +30,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:presentation`, Material 3 (+ adaptive), Haze. No feature modules, keep it so.
-- Used by the eight `:feature:*:impl` modules and `:composeApp`.
+- Used by the nine `:feature:*:impl` modules and `:composeApp`.
 
 ## Verify
 - `./gradlew :core:ui:jvmTest :core:ui:testAndroidHostTest` (`src/commonTest`; Compose UI and resource tests in `src/jvmTest`).

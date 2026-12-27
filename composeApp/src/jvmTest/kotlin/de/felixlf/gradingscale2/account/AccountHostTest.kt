@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.uicomponents.export.LocalExportDataAction
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -30,6 +31,10 @@ import kotlin.test.assertNull
 class AccountHostTest {
     private val account = AccountProbes().apply { isExpired = true }
     private var slots: AccountSlots? = null
+
+    /** What the app around the host offers. */
+    private var openExport: (() -> Unit)? = null
+    private var exportsOpened = 0
 
     /** One run of the app; null while none runs. */
     private var process by mutableStateOf<Process?>(null)
@@ -50,7 +55,10 @@ class AccountHostTest {
         process = started
         setContent {
             process?.let { running ->
-                CompositionLocalProvider(LocalSaveableStateRegistry provides running.saveableStateRegistry) {
+                CompositionLocalProvider(
+                    LocalSaveableStateRegistry provides running.saveableStateRegistry,
+                    LocalExportDataAction provides openExport,
+                ) {
                     KoinIsolatedContext(running.koin) { Host() }
                 }
             }
@@ -136,6 +144,30 @@ class AccountHostTest {
 
         assertWindows(1)
         assertEquals(1, account.createdWindows)
+    }
+
+    @Test
+    fun exportFromTheWindow_closesIt_andOpensTheExport() = runComposeUiTest {
+        openExport = { exportsOpened++ }
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+
+        runOnIdle { checkNotNull(account.openExport).invoke() }
+        waitForIdle()
+
+        assertWindows(0)
+        assertEquals(1, exportsOpened)
+        tap(AccountProbes.BUTTON)
+        assertWindows(1)
+    }
+
+    @Test
+    fun withoutAnExport_theWindowOffersNone() = runComposeUiTest {
+        start(switchedOn())
+
+        tap(AccountProbes.BUTTON)
+
+        assertNull(account.openExport)
     }
 
     @Test

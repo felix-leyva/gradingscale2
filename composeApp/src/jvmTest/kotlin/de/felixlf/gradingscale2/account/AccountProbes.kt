@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.uicomponents.export.LocalExportDataAction
 import org.koin.dsl.module
 
 /** The account entries as tagged boxes, in a build with the release switch on. */
@@ -30,6 +31,10 @@ internal class AccountProbes {
 
     /** Of the window that is open. */
     lateinit var dismissWindow: () -> Unit
+        private set
+
+    /** What the window that is open would call for "Export my data". */
+    var openExport: (() -> Unit)? = null
         private set
 
     val entries = module {
@@ -49,6 +54,7 @@ internal class AccountProbes {
         single {
             SignInWindowEntry { onDismiss ->
                 dismissWindow = onDismiss
+                openExport = LocalExportDataAction.current
                 DisposableEffect(Unit) {
                     createdWindows++
                     onDispose {}

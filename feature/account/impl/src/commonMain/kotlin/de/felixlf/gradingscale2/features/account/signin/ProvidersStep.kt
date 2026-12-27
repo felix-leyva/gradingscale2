@@ -58,6 +58,7 @@ internal fun ProvidersStep(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            ExportDataLink(enabled = !uiState.isBusy)
             // Also while busy: the window then waits for the call by itself.
             LinkButton(text = stringResource(Res.string.account_not_now), enabled = true, onClick = onNotNow)
         }

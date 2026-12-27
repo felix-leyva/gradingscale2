@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.uicomponents.export.LocalExportDataAction
 import org.koin.compose.koinInject
 
 /**
@@ -30,7 +32,22 @@ private fun AccountHostSwitchedOn(content: @Composable (AccountSlots?) -> Unit) 
     var isWindowOpen by rememberSaveable { mutableStateOf(false) }
 
     content(rememberAccountSlots(onOpen = { isWindowOpen = true }))
-    if (isWindowOpen) signInWindow(onDismiss = { isWindowOpen = false })
+    if (isWindowOpen) {
+        ExportClosesThisWindowFirst(close = { isWindowOpen = false }) { signInWindow(onDismiss = { isWindowOpen = false }) }
+    }
+}
+
+/** One window at a time. Closing at once is safe, because the window offers no export while a call runs. */
+@Composable
+private fun ExportClosesThisWindowFirst(close: () -> Unit, window: @Composable () -> Unit) {
+    val openExport = LocalExportDataAction.current
+    val closeAndOpenExport = openExport?.let {
+        {
+            close()
+            it()
+        }
+    }
+    CompositionLocalProvider(LocalExportDataAction provides closeAndOpenExport, content = window)
 }
 
 /** Kept, with the first [onOpen]: new slots would draw every title bar again. */

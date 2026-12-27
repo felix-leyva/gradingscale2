@@ -44,8 +44,9 @@ private const val SURFACE_ELEVATION_DP = 3
  * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
  * [NavigationLayout]. In "Rubrics & Classes" its three parts are there too: in a second bar, inside the rail, or in a
  * second rail, coloured while something is edited ([isEditing]). Only windows and the open keyboard may cover them. Tells
- * the content how much width the rails leave ([LocalContentWidth]). [account] is null in a build without accounts; the
- * suite never asks Koin itself, so it stays drawable without it.
+ * the content how much width the rails leave ([LocalContentWidth]). [account] is the account or, in a build without
+ * accounts, what the app puts in its place; null = nothing. The suite never asks Koin itself, so it stays drawable
+ * without it.
  */
 @Composable
 internal fun AppNavigationSuite(

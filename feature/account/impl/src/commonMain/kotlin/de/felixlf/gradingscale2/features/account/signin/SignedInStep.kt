@@ -28,6 +28,7 @@ internal fun SignedInStep(uiState: SignInUIState, onCommand: (SignInCommand) -> 
         }
         Text(text = stringResource(Res.string.account_data_stays), color = MaterialTheme.colorScheme.onSurfaceVariant)
         uiState.error.formText()?.let { FormMessage(it, isError = true) }
+        ExportDataRow(enabled = !uiState.isBusy)
         SecondaryButton(
             text = stringResource(Res.string.account_sign_out),
             enabled = true,

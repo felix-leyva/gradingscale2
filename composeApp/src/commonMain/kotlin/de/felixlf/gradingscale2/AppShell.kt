@@ -7,6 +7,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.account.AccountHost
+import de.felixlf.gradingscale2.export.ExportHost
+import de.felixlf.gradingscale2.export.ownbutton.rememberExportButtonSlots
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.MainNavHost
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
@@ -18,9 +20,12 @@ internal fun AppShell(appNavController: AppNavController, modifier: Modifier = M
     SharedTransitionLayout(modifier = modifier) {
         val appState = remember(this) { AppState(sharedTransitionScope = this) }
         CompositionLocalProvider(LocalAppState provides appState) {
-            AccountHost { account ->
-                AppNavigationSuite(appNavController = appNavController, account = account) {
-                    MainNavHost(appNavController = appNavController)
+            ExportHost { openExport ->
+                AccountHost { account ->
+                    // Without accounts, "Export my data" has its own button; with them it is in the account window.
+                    AppNavigationSuite(appNavController = appNavController, account = account ?: rememberExportButtonSlots(openExport)) {
+                        MainNavHost(appNavController = appNavController)
+                    }
                 }
             }
         }

@@ -10,6 +10,8 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 - `SignInExpiredNoticeEntry(modifier, onSignInAgain)`: draws nothing, not even the space of `modifier`, unless the sign-in is expired.
 
 ## How it works
+The sign-in window offers "Export my data" while `LocalExportDataAction` (`:core:ui`) is provided. It does not call `onDismiss` then: whoever provides the action closes the window, as `AccountHost` does.
+
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session by themselves.
 
 ## Gotchas and open work
