@@ -52,6 +52,10 @@ internal class GitLiveAccountGateway(
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
 
+    /** A null removes the field, on the server too. */
+    override suspend fun removeProfile(): Either<SdkFailure, Unit> =
+        withUser { it.updateProfile(displayName = null, photoUrl = null) }
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }
@@ -64,7 +68,13 @@ internal class GitLiveAccountGateway(
     override suspend fun signOut(): Either<SdkFailure, Unit> = gitLiveCall { auth.signOut() }
 
     private fun FirebaseUser.toSdkUser() =
-        SdkUser(uid, email, isEmailVerified, accountProviderOf(providerData.map { it.providerId }))
+        SdkUser(
+            uid = uid,
+            email = email,
+            isEmailConfirmed = isEmailVerified,
+            provider = accountProviderOf(providerData.map { it.providerId }),
+            hasProfile = !displayName.isNullOrEmpty() || !photoURL.isNullOrEmpty(),
+        )
 
     private suspend fun <T> withUser(uid: String? = null, call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {
         val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()

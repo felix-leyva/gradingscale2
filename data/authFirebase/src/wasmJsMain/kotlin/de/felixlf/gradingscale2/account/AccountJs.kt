@@ -19,13 +19,37 @@ internal fun accountJsAuth(name: String): AccountJsAuth? = js(
     }""",
 )
 
-/** Asks for the account every time: without it Google silently takes the one the browser knows. */
+/**
+ * Asks Google for the email only: `GoogleAuthProvider` would also ask for the profile, with name and picture.
+ * Asks for the account every time: without it Google silently takes the one the browser knows.
+ */
 internal fun googleJsProvider(): JsAny = js(
     """{
-        const provider = new firebase.auth.GoogleAuthProvider();
+        const provider = new firebase.auth.OAuthProvider('google.com');
+        provider.addScope('email');
         provider.setCustomParameters({ prompt: 'select_account' });
         return provider;
     }""",
+)
+
+/**
+ * The REST call, because the SDK's `updateProfile` sends a null name, which leaves the old one in place. The reload
+ * brings the change to [user], and the new ID token no longer carries the name.
+ */
+internal fun removeJsProfile(auth: AccountJsAuth, user: AccountJsUser): Promise<JsAny?> = js(
+    """user.getIdToken().then(idToken => {
+        const emulator = auth.emulatorConfig;
+        const server = emulator ? emulator.protocol + '://' + emulator.host + ':' + emulator.port + '/' : 'https://';
+        const address = server + 'identitytoolkit.googleapis.com/v1/accounts:update?key=' + auth.app.options.apiKey;
+        return fetch(address, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken: idToken, deleteAttribute: ['DISPLAY_NAME', 'PHOTO_URL'] }),
+        });
+    }).then(response => {
+        if (!response.ok) throw new Error('profile');
+        return user.reload().then(() => user.getIdToken(true));
+    })""",
 )
 
 internal fun passwordJsCredential(email: String, password: String): JsAny =
