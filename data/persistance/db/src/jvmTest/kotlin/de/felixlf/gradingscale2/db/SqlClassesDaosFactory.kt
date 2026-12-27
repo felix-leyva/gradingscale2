@@ -20,6 +20,8 @@ import de.felixlf.gradingscale2.entities.daos.rubric.SchoolClassSyncExecutor
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentRestoreSql
 import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
+import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
+import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
 import java.util.Properties
@@ -44,21 +46,28 @@ internal object SqlClassesDaosFactory {
         val syncExecutor = RubricSyncExecutor(db.rubricQueries, rubricMapper, RubricCriteriaSync(db.rubricQueries))
         val rosterSync = RosterSyncSql(db.rubricQueries, db.classesQueries)
         val classSync = SchoolClassSyncExecutor(db.classesQueries, rosterSync)
+        val syncTraces = syncTraces(db)
         return ClassesDaos(
-            rubricDao = RubricDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, syncExecutor, referenceValidator),
-            evaluationDao = EvaluationDaoImpl(db.rubricQueries, rosterSync, dispatcherProvider, EvaluationDbMapper()),
+            rubricDao = RubricDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, syncExecutor, referenceValidator, syncTraces),
+            evaluationDao = EvaluationDaoImpl(db.rubricQueries, rosterSync, dispatcherProvider, EvaluationDbMapper(), syncTraces),
             gradeDao = CriterionGradeDaoImpl(db.rubricQueries, dispatcherProvider, rubricMapper, referenceValidator),
             studentDao = StudentDaoImpl(
                 db.classesQueries,
                 dispatcherProvider,
                 StudentSnapshotSql(db.classesQueries),
                 StudentRestoreSql(db.classesQueries, db.rubricQueries, referenceValidator, rosterSync),
+                syncTraces,
             ),
             classDao = SchoolClassDaoImpl(db.classesQueries, dispatcherProvider, SchoolClassDbMapper(), classSync),
             onClose = driver::close,
             foreignKeyViolations = { driver.foreignKeyViolations() },
         )
     }
+
+    fun syncTraces(db: Database) = SyncTraces(
+        SqlSetAsideGrades(db.syncApplyQueries, db.syncRowsQueries, db.classesQueries),
+        db.syncNoticeQueries,
+    )
 
     private suspend fun SqlDriver.foreignKeyViolations(): Int = executeQuery(
         identifier = null,

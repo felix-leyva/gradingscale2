@@ -21,7 +21,7 @@ internal class SqlSetAsideGrades(
     private val classesQueries: ClassesQueries,
 ) : SetAsideGrades {
     override suspend fun put(grade: SetAsideGrade) {
-        val rowKey = PREFIX + RowKeyCodec.encode(grade.grade.key).getOrElse { error("The key of the grade cannot be stored: $it") }
+        val rowKey = rowKeyOf(grade.grade.key)
         val body = json.encodeToString(SetAsideGradeBody.serializer(), SetAsideGradeBody.of(grade))
         val reason = ParkReason.LOST_CRITERION.name
         val updatedRows = applyQueries.updateParkedRow(NO_REV, body, reason, NO_APP_VERSION, rowKey)
@@ -30,6 +30,11 @@ internal class SqlSetAsideGrades(
 
     override suspend fun all(): ImmutableList<SetAsideGrade> =
         applyQueries.selectSetAsideBodies().awaitAsList().mapNotNull(::read).toImmutableList()
+
+    /** The teacher has deleted it. */
+    suspend fun remove(key: RowKey) {
+        applyQueries.deleteParkedRow(rowKeyOf(key))
+    }
 
     /** By the key and not by the content, so that a damaged one goes too. */
     override suspend fun removeWithoutOwner() {
@@ -44,6 +49,9 @@ internal class SqlSetAsideGrades(
     private suspend fun isEvaluationStored(id: String): Boolean = rowsQueries.selectEvaluationRow(id).awaitAsOneOrNull() != null
 
     private suspend fun isStudentStored(id: String): Boolean = classesQueries.selectStudentById(id).awaitAsOneOrNull() != null
+
+    private fun rowKeyOf(key: RowKey): String =
+        PREFIX + RowKeyCodec.encode(key).getOrElse { error("The key of the grade cannot be stored: $it") }
 
     private fun keyOf(rowKey: String): RowKey? = RowKeyCodec.decode(rowKey.removePrefix(PREFIX)).getOrNull()
 

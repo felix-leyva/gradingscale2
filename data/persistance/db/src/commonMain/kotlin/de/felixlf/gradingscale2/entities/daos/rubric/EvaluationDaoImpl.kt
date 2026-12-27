@@ -8,6 +8,7 @@ import arrow.core.Option
 import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.sync.store.SyncTraces
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,7 @@ internal class EvaluationDaoImpl(
     private val rosterSync: RosterSyncSql,
     private val dispatcherProvider: DispatcherProvider,
     private val mapper: EvaluationDbMapper,
+    private val syncTraces: SyncTraces,
 ) : EvaluationDao {
     override fun getAllEvaluations(): Flow<ImmutableList<Evaluation>> =
         rubricQueries.selectAllEvaluationsWithStudents(::EvaluationJoinRow)
@@ -77,7 +79,7 @@ internal class EvaluationDaoImpl(
                 rubricQueries.transactionWithResult {
                     rubricQueries.deleteGradesForEvaluation(evaluationId)
                     rubricQueries.deleteStudentsByEvaluationId(evaluationId)
-                    rubricQueries.deleteEvaluationById(evaluationId)
+                    rubricQueries.deleteEvaluationById(evaluationId).also { syncTraces.removeWithoutOwner() }
                 }
             }.filter { deletedRows -> deletedRows > 0L }.map {}
         }

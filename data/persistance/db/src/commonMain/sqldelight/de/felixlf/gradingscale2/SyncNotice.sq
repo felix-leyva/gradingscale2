@@ -1,0 +1,90 @@
+-- What sync did by itself and the teacher has to know (#119). Local only: it holds names of pupils, so it has no capture
+-- trigger and no server row.
+CREATE TABLE sync_notice (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, -- a notice that changes gets a new one, so an OK for the old text cannot hide the new
+    kind TEXT NOT NULL, -- name of a NoticeKind
+    subject TEXT NOT NULL, -- server row key of the thing
+    body TEXT NOT NULL, -- NoticeBody as JSON
+    device_id TEXT, -- by of the server row; the name is looked up, so it goes with the entry of the device
+    is_seen INTEGER NOT NULL DEFAULT 0, -- only for GRADES_SET_ASIDE, the others are deleted when they are seen
+    created_at INTEGER NOT NULL -- device clock in ms, for display only
+);
+
+CREATE UNIQUE INDEX idx_sync_notice_subject ON sync_notice(kind, subject);
+
+-- The devices of the account, as last read from the server
+CREATE TABLE sync_device (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT,
+    kind TEXT, -- DeviceKind.wireName, or one that only a newer app knows
+    last_seen INTEGER NOT NULL -- server time in ms
+);
+
+-- Runs again when the list can have changed. The names of refused rows need no table of their own: their triggers write
+-- syncable with every change.
+observeNoticeTables:
+SELECT kind FROM sync_notice WHERE 1 = 0
+UNION ALL
+SELECT id FROM sync_device WHERE 1 = 0
+UNION ALL
+SELECT row_key FROM sync_parked WHERE 1 = 0
+UNION ALL
+SELECT status FROM syncable WHERE 1 = 0
+UNION ALL
+SELECT mode FROM sync_state WHERE 1 = 0;
+
+-- Newest first. The device only if it has a name and is not this one.
+selectNotices:
+SELECT
+    sync_notice.id,
+    sync_notice.subject,
+    sync_notice.body,
+    sync_notice.is_seen,
+    sync_device.id AS device_id,
+    sync_device.name AS device_name,
+    sync_device.kind AS device_kind,
+    sync_device.last_seen AS device_last_seen
+FROM sync_notice
+LEFT JOIN sync_device ON sync_device.id = sync_notice.device_id
+    AND sync_device.name IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM sync_state WHERE sync_state.device_id = sync_device.id)
+ORDER BY sync_notice.id DESC;
+
+-- A roster row is bookkeeping of the app and no change that the teacher made. A row can have been lost twice.
+countLostChanges:
+SELECT lost.last_error AS cause, lost.collection, COUNT(*) AS row_count
+FROM (
+    SELECT DISTINCT syncable.last_error, syncable.collection, syncable.k1, syncable.k2, syncable.k3
+    FROM syncable
+    WHERE syncable.status = 'DISCARDED' AND syncable.collection <> 'rosterRows'
+) AS lost
+GROUP BY lost.last_error, lost.collection;
+
+selectRefused:
+SELECT collection, k1, k2, k3, last_error FROM syncable WHERE status = 'FAILED' ORDER BY id DESC;
+
+selectNoticeById:
+SELECT kind, subject FROM sync_notice WHERE id = ?;
+
+selectNoticeOf:
+SELECT body, device_id FROM sync_notice WHERE kind = ? AND subject = ?;
+
+selectNoticeSubjects:
+SELECT id, subject FROM sync_notice;
+
+-- REPLACE is meant here: the row has no children, and the new one gets a new id
+replaceNotice:
+INSERT OR REPLACE INTO sync_notice (kind, subject, body, device_id, created_at)
+VALUES (?, ?, ?, ?, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+
+markNoticeSeen:
+UPDATE sync_notice SET is_seen = 1 WHERE id = ?;
+
+-- Before deleteNotice, which removes the cause that they are found by
+deleteLostChangesOf:
+DELETE FROM syncable
+WHERE status = 'DISCARDED'
+  AND last_error IN (SELECT subject FROM sync_notice WHERE id = ? AND kind = 'DELETED_ELSEWHERE');
+
+deleteNotice:
+DELETE FROM sync_notice WHERE id = ?;
