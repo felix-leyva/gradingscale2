@@ -81,4 +81,15 @@ class ClassTableTest {
             table.lines().single(),
         )
     }
+
+    @Test
+    fun a_number_another_evaluation_has_in_its_name_is_skipped() {
+        val names = listOf("Test", "Test", "Test (2)")
+        val table = ClassTable.of(persistentListOf(*names.mapIndexed { i, name -> evaluation("e$i", name = name) }.toTypedArray()), texts)
+
+        assertEquals(
+            listOf("Name", "Test", "Test Prozent", "Test (3)", "Test (3) Prozent", "Test (2)", "Test (2) Prozent"),
+            table.lines().single(),
+        )
+    }
 }

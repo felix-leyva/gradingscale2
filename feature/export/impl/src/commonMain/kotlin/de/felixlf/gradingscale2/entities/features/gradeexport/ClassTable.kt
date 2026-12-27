@@ -34,8 +34,12 @@ internal object ClassTable {
     )
 
     /** "Test", "Test (2)": a second column of the same name could not be told apart. */
-    private fun numbered(names: List<String>): List<String> = names.mapIndexed { index, name ->
-        val number = names.take(index).count { it == name } + 1
-        if (number > 1) "$name ($number)" else name
+    private fun numbered(names: List<String>): List<String> = names.foldIndexed(emptyList()) { index, columns, name ->
+        columns + if (name in names.take(index)) freeName(name, taken = names + columns) else name
     }
+
+    /** An evaluation may be called "Test (2)" itself, so that number is not free for a second "Test". */
+    private fun freeName(name: String, taken: List<String>): String = generateSequence(2) { it + 1 }
+        .map { "$name ($it)" }
+        .first { it !in taken }
 }

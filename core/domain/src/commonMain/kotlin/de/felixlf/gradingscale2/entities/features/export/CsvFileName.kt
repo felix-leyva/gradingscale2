@@ -1,6 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.export
 
-/** With ".csv" at most 243 bytes of UTF-8: a file system allows 255. */
+/** With ".csv" at most 244 bytes of UTF-8: a file system allows 255. */
 private const val MAX_NAME_LENGTH = 80
 
 /** What at least one file system refuses in a name. */
