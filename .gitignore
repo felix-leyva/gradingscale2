@@ -32,3 +32,9 @@ ds-bundle/
 
 # Firebase emulator
 *-debug.log
+
+# Release secrets live in ~/.config/gradingscale2/release (androidApp/RELEASING.md). Never here: the repository is public.
+signing.properties
+play-service-account.json
+*.jks
+*.keystore

@@ -10,6 +10,7 @@ dependencies {
     implementation(libs.gradle.kotlinMultiplatform)
     implementation(libs.gradle.ksp)
     implementation(libs.gradle.google.services)
+    implementation(libs.gradle.playPublisher)
     implementation(libs.gradle.kotlinxSerialization)
     implementation(libs.gradle.gmazzoBuildConfig)
     implementation(libs.gradle.aboutLibraries)

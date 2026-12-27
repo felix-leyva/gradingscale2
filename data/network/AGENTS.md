@@ -29,7 +29,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Doorbell: SSE on `meta/lastWrite`. From spike S0: the catch-all `Accept` header must be removed (else plain JSON comes back), OkHttp needs a socket timeout above the 30 s keep-alive, the web engine ignores it, so `doorbellSignals` also ends a silent stream after 70 s. Every end reconnects with 2 s doubling to 5 min.
 
 ## Deleting the account online (`network/sync`, #123)
-- `RtdbAccountDeletionServer` uses the sync client. Nothing calls it yet. Order and meaning of a failure: `:core:domain`, "Sync transport".
+- `RtdbAccountDeletionServer` uses the sync client. Order and meaning of a failure: `:core:domain`, "Sync transport".
 - The data goes with one `DELETE` of `/users/{uid}`, always with `writeSizeLimit=unlimited` and the long limits: the rules allow no deleting in pieces. Tried on the emulator with 10,000 rows; that a real instance takes the parameter with a user's token is not verified.
 
 ## Back online (`network/connection`)

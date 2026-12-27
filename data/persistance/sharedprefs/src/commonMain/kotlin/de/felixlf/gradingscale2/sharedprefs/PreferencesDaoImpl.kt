@@ -12,7 +12,7 @@ class PreferencesDaoImpl(
         return preferencesStore.updates.map { it?.lastSelectedGradeScaleId }
     }
 
-    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String): Option<Unit> = Option.catch {
+    override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(lastSelectedGradeScaleId = gradeScaleId) }
     }
 

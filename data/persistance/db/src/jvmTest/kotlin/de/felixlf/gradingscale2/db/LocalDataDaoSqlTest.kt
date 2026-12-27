@@ -1,0 +1,274 @@
+package de.felixlf.gradingscale2.db
+
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.turbine.test
+import arrow.core.None
+import arrow.core.Some
+import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.DatabaseSchemaInitializer
+import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
+import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.db.OldDatabase.value
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
+import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+/** What a deleted account leaves behind, on real SQLite: removed as a whole, or kept as a whole without the account. */
+class LocalDataDaoSqlTest {
+    /** Kept by a removal, with the reason. Every other table has to be empty, also one that is added later. */
+    private val keptTables = mapOf(
+        "sync_state" to "one row with the defaults",
+        "account_data_removed" to "the mark of the removal",
+        "web_storage_migration" to "or the web copy would bring the old data back",
+        "old_app_import" to "or the data of the replaced app would come back",
+    )
+
+    private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state")
+
+    private fun daoOf(driver: SqlDriver): LocalDataDao {
+        val queries = Database(driver).localDataQueries
+        return LocalDataDaoImpl(queries, LocalDataSql(queries), LocalDataRemovalMark(driver), SqlTestDispatchers)
+    }
+
+    /** The data of [CaptureWorld], synced as [owner] and with unsent changes, so that no table is empty. */
+    private fun syncedTest(
+        owner: String? = "uid-a",
+        block: suspend CaptureWorld.(LocalDataDao) -> Unit,
+    ) = listOf(true, false).forEach { foreignKeys ->
+        CaptureWorld.captureTest(foreignKeys) {
+            listOf(
+                "INSERT INTO built_in_scales_created VALUES (1)",
+                "INSERT INTO share_origin VALUES ('share-1', 'DE', 'Köln', 5)",
+                "INSERT INTO sync_batch (id, seq, body) VALUES ('b1', 4, 'Ana')",
+                "INSERT INTO sync_row (collection, k1, rev, body) VALUES ('classes', 'k1', 7, 'Ana')",
+                "INSERT INTO sync_parked VALUES ('students~x', 3, 'Ana', 'REFUSED', '1')",
+                "CREATE TABLE web_storage_migration (id INTEGER PRIMARY KEY NOT NULL)",
+                "INSERT INTO web_storage_migration VALUES (1)",
+                "CREATE TABLE old_app_import (id INTEGER PRIMARY KEY NOT NULL)",
+                "INSERT INTO old_app_import VALUES (1)",
+                "UPDATE sync_state SET capture = 1, mode = 'ACTIVE', device_id = 'd', next_seq = 5, " +
+                    "epoch = 2, cursor = 9, last_synced_at = 8",
+            ).forEach { driver.sql(it) }
+            owns(owner)
+            daos.studentDao.upsertStudents(listOf(Student("gus", "Gus"))).assertWritten()
+            assertEquals(emptyList(), driver.dump().filterValues { it.isEmpty() }.keys.toList(), "a table is not seeded")
+            block(daoOf(driver))
+        }
+    }
+
+    private suspend fun CaptureWorld.owns(uid: String?) = driver.sql("UPDATE sync_state SET uid = ${uid?.let { "'$it'" } ?: "NULL"}")
+
+    private fun freshState(): List<Map<String, String?>> = runBlocking {
+        SqlClassesDaosFactory.inMemoryDriver().use { driver ->
+            DatabaseSchemaInitializer(driver).initSchema()
+            driver.rows("SELECT * FROM sync_state")
+        }
+    }
+
+    @Test
+    fun a_removal_empties_every_table_that_is_not_kept_on_purpose() = listOf("uid-a", null).forEach { owner ->
+        syncedTest(owner) { dao ->
+            assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
+
+            val stored = driver.dump()
+            assertEquals(keptTables.keys, stored.filterValues { it.isNotEmpty() }.keys)
+            assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
+            assertEquals(Some(true), dao.endRemoval("uid-a"))
+            assertEquals(Some(false), dao.endRemoval("uid-b"))
+        }
+    }
+
+    /** A tombstone could reach another account later and delete its data. */
+    @Test
+    fun capture_is_off_before_the_first_row_is_deleted() = syncedTest { dao ->
+        driver.writes.clear()
+        val stopAfterTeacherData = "CREATE TABLE IF NOT EXISTS account_data_removed"
+        var marksBeforeCommit: String? = null
+        driver.onWrite = { _, sql ->
+            if (stopAfterTeacherData in sql) marksBeforeCommit = runBlocking { driver.value("SELECT COUNT(*) FROM syncable") }
+        }
+
+        assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
+
+        assertEquals("0", marksBeforeCommit)
+        assertTrue(driver.writes.first().contains("sync_state"), driver.writes.first())
+    }
+
+    @Test
+    fun a_failure_at_any_write_changes_nothing() = syncedTest { dao ->
+        val before = driver.dump()
+        val writesNeeded = (0..200).firstOrNull { writes ->
+            driver.writesLeft = writes
+            val isRemoved = dao.removeAll("uid-a").isSome()
+            driver.writesLeft = Int.MAX_VALUE
+            if (!isRemoved) {
+                assertEquals(before, driver.dump(), "stopped after $writes writes")
+                assertEquals(Some(false), dao.endRemoval("uid-a"))
+            }
+            isRemoved
+        }
+        assertTrue(writesNeeded != null && writesNeeded > 20, "$writesNeeded")
+    }
+
+    @Test
+    fun data_of_another_account_stays() = syncedTest { dao ->
+        assertEquals("uid-a", dao.getOverview().getOrNull()?.syncedUid)
+        owns("uid-b")
+        val before = driver.dump()
+
+        assertEquals(Some(LocalDataResult.OtherAccount), dao.removeAll("uid-a"))
+        assertEquals(Some(LocalDataResult.OtherAccount), dao.leaveAccount("uid-a"))
+
+        assertEquals(before, driver.dump())
+        assertEquals(Some(false), dao.endRemoval("uid-a"))
+    }
+
+    @Test
+    fun a_second_call_does_not_remove_what_was_made_since() = syncedTest { dao ->
+        dao.removeAll("uid-a").assertWritten()
+        scaleDao.upsertGradeScale(CaptureWorld.scaleA).assertWritten()
+        daos.seedClass("new", "10a", CaptureWorld.ana).assertWritten()
+        val before = driver.dump()
+
+        assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
+
+        assertEquals(before, driver.dump())
+        assertNotEquals("0", driver.value("SELECT sort_key FROM school_class"))
+    }
+
+    /** The mark of the first deletion would make the second one keep everything and say that it was removed. */
+    @Test
+    fun the_same_account_can_be_removed_twice() = syncedTest { dao ->
+        assertEquals(Some(Unit), dao.forgetRemoval())
+        dao.removeAll("uid-a").assertWritten()
+        daos.seedClass("new", "10a", CaptureWorld.ana).assertWritten()
+
+        assertEquals(Some(Unit), dao.forgetRemoval())
+        assertEquals(Some(false), dao.endRemoval("uid-a"))
+        assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
+
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM student"))
+    }
+
+    @Test
+    fun the_mark_of_one_account_does_not_protect_the_data_of_the_next() = syncedTest { dao ->
+        dao.removeAll("uid-a").assertWritten()
+        daos.seedClass("new", "10a", CaptureWorld.ana).assertWritten()
+
+        assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-b"))
+
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM student"))
+        assertEquals(listOf("uid-b"), driver.rows("SELECT uid FROM account_data_removed").map { it["uid"] })
+    }
+
+    @Test
+    fun open_lists_see_a_removal() = listOf<CaptureWorld.() -> Flow<List<Any>>>(
+        { scaleDao.getGradeScales() },
+        { weightedDao.getAllWeightedGrades() },
+        { daos.rubricDao.getRubrics() },
+        { daos.classDao.getAllClasses() },
+        { daos.studentDao.getAllStudents() },
+    ).forEach { listOf ->
+        CaptureWorld.captureTest {
+            listOf().test {
+                assertTrue(awaitItem().isNotEmpty())
+                daoOf(driver).removeAll("uid-a").assertWritten()
+                assertTrue(awaitItem().isEmpty())
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+    }
+
+    @Test
+    fun the_built_in_scales_come_back_as_after_an_installation() = syncedTest { dao ->
+        dao.removeAll("uid-a").assertWritten()
+
+        assertEquals(Some(false), scaleDao.areBuiltInGradeScalesCreated())
+        scaleDao.createBuiltInGradeScales(persistentListOf(CaptureWorld.scaleB, CaptureWorld.scaleA)).assertWritten()
+
+        assertEquals(
+            listOf("scale-b" to "1", "scale-a" to "2"),
+            driver.rows("SELECT id, sort_key FROM grade_scale ORDER BY sort_key").map { it["id"] to it["sort_key"] },
+        )
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM syncable"))
+    }
+
+    @Test
+    fun a_lost_state_row_does_not_stop_a_removal_and_comes_back() = syncedTest { dao ->
+        driver.sql("DELETE FROM sync_state")
+
+        assertEquals(Some(LocalDataResult.Done), dao.removeAll("uid-a"))
+
+        assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
+        assertEquals("0", driver.value("SELECT COUNT(*) FROM student"))
+    }
+
+    @Test
+    fun leaving_the_account_keeps_the_data_byte_for_byte() = syncedTest { dao ->
+        val before = driver.dump()
+
+        assertEquals(Some(LocalDataResult.Done), dao.leaveAccount("uid-a"))
+
+        val after = driver.dump()
+        assertEquals(before - syncTables, after - syncTables)
+        assertEquals(listOf("sync_state"), syncTables.filter { after.getValue(it).isNotEmpty() })
+        assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
+    }
+
+    @Test
+    fun a_failed_leaving_changes_nothing() = syncedTest { dao ->
+        val before = driver.dump()
+        driver.failOn = "DELETE FROM sync_parked"
+
+        assertEquals(None, dao.leaveAccount("uid-a"))
+
+        assertEquals(before, driver.dump())
+    }
+
+    @Test
+    fun leaving_changes_nothing_when_the_data_was_never_synced() = syncedTest(owner = null) { dao ->
+        val before = driver.dump()
+
+        assertEquals(Some(LocalDataResult.Done), dao.leaveAccount("uid-a"))
+
+        assertEquals(before, driver.dump())
+    }
+
+    @Test
+    fun the_overview_counts_rows_also_damaged_and_archived_ones() = runBlocking {
+        SqlClassesDaosFactory.inMemoryDriver().use { driver ->
+            DatabaseSchemaInitializer(driver).initSchema()
+            val dao = daoOf(driver)
+            assertEquals(Some(LocalDataOverview(0, 0, 0, 0, syncedUid = null)), dao.getOverview())
+
+            listOf(
+                "INSERT INTO rubric VALUES ('r', 'Half', NULL, 's', 'NO_SUCH_MODE', 0, 1, NULL)",
+                "INSERT INTO school_class VALUES ('k1', '9b', 1, 1)",
+                "INSERT INTO school_class VALUES ('k2', '9c', 0, 2)",
+                "INSERT INTO student VALUES ('a', 'Ana', 1), ('b', 'Ben', 2), ('c', 'Cem', 3)",
+                "INSERT INTO evaluation VALUES ('e1', 'r', 'T1', 'k1', 1), ('e2', 'r', 'T2', 'k1', 2), " +
+                    "('e3', 'r', 'T3', 'k1', 3), ('e4', 'r', 'T4', 'k2', 4)",
+                "UPDATE sync_state SET uid = 'uid-a'",
+            ).forEach { driver.sql(it) }
+
+            assertEquals(Some(LocalDataOverview(rubrics = 1, classes = 2, students = 3, evaluations = 4, "uid-a")), dao.getOverview())
+
+            driver.sql("DROP TABLE descriptor")
+            assertEquals(None, dao.removeAll("uid-a"))
+            assertEquals("3", driver.value("SELECT COUNT(*) FROM student"))
+        }
+    }
+}
