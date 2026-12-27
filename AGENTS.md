@@ -9,7 +9,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `composeApp/` — app shell, navigation, Koin composition root; desktop, iOS and web entry points.
 - `androidApp/` — thin Android application over `composeApp`.
 - `iosApp/` — Xcode wrapper (not a Gradle module), described in `composeApp/AGENTS.md`.
-- `core/` — domain, use cases, presentation contracts, shared UI.
+- `core/` — domain, use cases, sync engine, presentation contracts, shared UI.
 - `feature/` — one folder per feature, each split into `api` and `impl`.
 - `data/` — adapters: persistence, network, auth, diagnostics.
 - `firebase/` — Realtime Database security rules, their emulator tests and, in `review/`, the owner's script for shares that wait for review (Node, not a Gradle module).
@@ -23,6 +23,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `composeApp` → `feature/*/{api,impl}`, `core/*`, `data/*`.
 - `feature/<x>/impl` → `feature/<x>/api`, `core/domain`, `core/usecases/api`, `core/presentation`, `core/ui`. Never another feature, `core/usecases/impl` or `data`.
 - `core/usecases/impl` and `data/*` → `core/domain` ports (`data/persistance/wasmjs-storage` depends on no project module).
+- `core/sync` → `core/domain` only.
 - `core/domain` depends on no project module.
 
 ## Rules shared by all modules

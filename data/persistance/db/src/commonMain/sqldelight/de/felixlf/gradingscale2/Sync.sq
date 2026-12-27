@@ -1,5 +1,5 @@
--- Bookkeeping of the sync engine (sync/sync-engine-architecture.md §10 in gradingscale2design). No DAO reads or writes it;
--- the triggers of SyncCapture.sq write syncable.
+-- Bookkeeping of the sync engine (sync/sync-engine-architecture.md §10 in gradingscale2design). No DAO reads or writes it:
+-- the triggers of SyncCapture.sq write syncable, the queries of SyncStore.sq serve the engine.
 
 -- One local change that has to reach the server. It names a row and holds no content: that is read when a batch is built.
 CREATE TABLE syncable (
@@ -42,7 +42,7 @@ CREATE TABLE sync_row (
     rev INTEGER NOT NULL,
     deleted INTEGER NOT NULL DEFAULT 0,
     hash TEXT, -- of the canonical server content
-    body TEXT, -- rubrics only: the base of the three-way merge
+    body TEXT, -- SyncBase: rubrics (the base of the three-way merge) and classes (their tombstone carries it)
     PRIMARY KEY (collection, k1, k2, k3)
 );
 

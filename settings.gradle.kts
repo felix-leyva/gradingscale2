@@ -47,6 +47,7 @@ plugins {
 include(":composeApp")
 include(":androidApp")
 include(":core:domain")
+include(":core:sync")
 include(":core:usecases:api")
 include(":core:usecases:impl")
 include(":core:presentation")

@@ -42,6 +42,12 @@ kotlin {
             implementation(libs2.appdirs)
         }
 
+        jvmTest.dependencies {
+            // The sync engine is tested here, against real SQL and triggers. Never a dependency of the module itself.
+            implementation(projects.core.sync)
+            implementation(projects.tools.fakeSync)
+        }
+
         val wasmJsMain by getting {
             dependencies {
                 implementation(libs2.sqldelight.androidx.driver)

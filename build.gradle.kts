@@ -10,6 +10,7 @@ plugins {
 
 dependencies {
     kover(project(":core:domain"))
+    kover(project(":core:sync"))
     kover(project(":core:usecases:api"))
     kover(project(":core:usecases:impl"))
     kover(project(":core:presentation"))
