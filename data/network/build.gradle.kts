@@ -77,6 +77,11 @@ buildConfig {
         val baseUrl = localProperties.getProperty("GRADINGSCALE_BASE_URL") ?: ""
 
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+
+        // Root of the database with the public shares (#115). Empty: the app offers no sharing.
+        val sharedUrl = localProperties.getProperty("GRADINGSCALE_SHARED_URL") ?: ""
+
+        buildConfigField("String", "SHARED_URL", "\"$sharedUrl\"")
     }
 }
 

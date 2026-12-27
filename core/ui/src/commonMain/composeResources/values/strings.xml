@@ -869,4 +869,11 @@
     <string name="account_expired_title">Sync is paused</string>
     <string name="account_expired_body">Your sign-in has expired. Your changes are safe on this device.</string>
     <string name="account_sign_in_again">Sign in again</string>
+
+    <!-- Country field and its list -->
+    <string name="country_field_label">Country</string>
+    <string name="country_field_placeholder">Choose a country</string>
+    <string name="country_field_missing">A country is needed</string>
+    <string name="country_search_label">Search</string>
+    <string name="country_search_empty">No country found</string>
 </resources>
