@@ -9,8 +9,9 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `models`: `GradeScale`, `Grade`, `PointedGrade`, export row/options; `models.weightedgrade`; `models.remote` (`GradeScaleDTO`, `RemoteError`).
 - `models.rubric`: `Rubric`, `Criterion`, `LevelMode`, `CustomLevel`, `Descriptor`, `Evaluation`, `CriterionGrade`, `SchoolClass`, `Student`.
 - `rubric`: `RubricCalculator`, `Levels`, `RubricDraft`, `LevelsDraft`, `CustomLevelEdits`, `DescriptorMapper`, `WeightMath`, `GradeShareCalculator`, `RubricThreeWayMerge`, `NameOrder`, `RosterOrder`, `StudentNameMatcher`, `StudentGradingStatus`, `RubricStructureValidator`.
-- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
+- `sync`: server format of synced rows — `SyncItem`, `SyncCollectionType`, `RowKeyCodec`, `SyncRowEncoder`/`SyncRowDecoder` (`WireRow`, `ServerRow`), `ContentHash`, `SyncBatchEncoder` with `RowWrite`; `SyncBase`, the content kept in `sync_row`; `SyncableStatus`, the states of a local change, whose names `:data:persistance:db` stores (never rename one).
 - `sync.transport`: the port to the server, `SyncTransport` (`FrozenBatch`, `PushOutcome`, `ServerMeta`, `PullPage`, `DoorbellSignal`), with what every implementation shares: `syncToken`, `PullPager`, `ServerAnswers`. Implemented in `:data:network` and `:tools:fake-sync`; no engine calls it yet (#110, #111).
+- `sync.store`: the port to the database for the engine in `:core:sync`: `SyncStore.transaction` gives a `SyncTransaction` with `LocalRows`, `LocalChanges`, `KnownRows`, `Outbox`, `ParkedRows` (read side; #111 adds the writing) and `SyncStateRecord`. Implemented in `:data:persistance:db`.
 - `sharing`: public copies of grade scales and rubrics — the port `SharedCatalog` (implemented in `:data:network`), its models (`ShareId`, `NewShare`, `SharedContent`, `SharedItem`, `SharedEntry`, `SharingError`), `SharingAvailability` (whether this build knows a server; screens show nothing about sharing without), `SearchKey`, and the server format (`SharedRequests`, `SharedAnswers`). No use case or screen calls it yet (#128-#131).
 - `daos`: persistence ports (`GradeScaleDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `SchoolClassDao`, `StudentDao`, `SignedInAccountDao`, ...).
 - `models.account`: `Account`, `AccountSession`, `AccountError`, `AccountIdToken`.
@@ -37,6 +38,13 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Every field is written, also `null`s. Unknown fields are ignored. `ServerRow` keeps the envelope when the content is unreadable.
 - The server refuses what its rules do not know (`firebase/database.rules.json`, whose tests send these golden files through them): texts over 1,000 characters, a rubric body over 1,000,000, a new collection or envelope field. A new optional field in the content passes while it is a number, a boolean or a text of at most 1,000.
 - A rubric is one row; its body is a JSON string in canonical form (leaf descriptors, sorted), with `sortKey` and `sourceShareId` beside it. `ContentHash` hashes content, not text, so it is equal on all platforms.
+
+## Sync store
+- One `transaction` is all or nothing; `None` = nothing was written. A broken rule (another batch, capture off, a lost state row) throws inside and ends as `None`, so callers never catch in the block.
+- Every `Outbox` call names its batch, because a late answer may belong to one that another worker has replaced.
+- `LocalRow.Damaged` is not `Gone`: a gone row becomes a tombstone on the server.
+- A parked server row is held: never pushed. For all reasons but an applied `NEWER_SCHEMA` its `KnownRow` stays as it was. Children of a held tombstone wait too.
+- `SyncBase` keeps the content of rubrics (merge base) and classes (their tombstone carries it), null for all others.
 
 ## Sync transport
 - A batch is one `PATCH` under `/users/{uid}`: rows, the ack of this device and `meta/lastWrite` together, so that the ack proves the rows (§4.2). A burn writes the ack alone, without `epoch` while the account has none.

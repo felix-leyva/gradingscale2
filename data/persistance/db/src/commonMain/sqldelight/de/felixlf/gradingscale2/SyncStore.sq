@@ -1,0 +1,90 @@
+-- The tables of Sync.sq for the sync engine (#110). The statuses are SyncableStatus names.
+
+-- syncable, unsent entries
+markChanged:
+INSERT INTO sync_mark (collection, k1, k2, k3) VALUES (?, ?, ?, ?);
+
+selectPendingKeys:
+SELECT collection, k1, k2, k3 FROM syncable WHERE status = 'PENDING' ORDER BY id;
+
+selectUnsentStatus:
+SELECT status FROM syncable
+WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ? AND status IN ('PENDING', 'FAILED');
+
+deleteUnsent:
+DELETE FROM syncable
+WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ? AND status IN ('PENDING', 'FAILED');
+
+settleUnsent:
+UPDATE syncable SET status = :status, last_error = :error
+WHERE collection = :collection AND k1 = :k1 AND k2 = :k2 AND k3 = :k3 AND status IN ('PENDING', 'FAILED');
+
+countFailed:
+SELECT COUNT(*) FROM syncable WHERE status = 'FAILED' AND last_error = :error AND collection = :collection;
+
+-- sync_row
+selectKnownRow:
+SELECT * FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;
+
+-- REPLACE is safe here: the table has no children and no triggers
+putKnownRow:
+INSERT OR REPLACE INTO sync_row (collection, k1, k2, k3, rev, deleted, hash, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+-- sync_batch and its frozen entries
+selectBatch:
+SELECT id, seq, body FROM sync_batch;
+
+-- Without the body, which can have 1 MB
+selectBatchId:
+SELECT id FROM sync_batch;
+
+insertBatch:
+INSERT INTO sync_batch (id, seq, body) VALUES (?, ?, ?);
+
+deleteBatch:
+DELETE FROM sync_batch WHERE id = ?;
+
+selectFrozenRows:
+SELECT collection, k1, k2, k3, sent_rev, sent_hash FROM syncable WHERE batch_id = ? ORDER BY id;
+
+freezePending:
+UPDATE syncable SET status = 'SENDING', batch_id = :batchId, sent_rev = :rev, sent_hash = :hash
+WHERE collection = :collection AND k1 = :k1 AND k2 = :k2 AND k3 = :k3 AND status = 'PENDING';
+
+setFrozenStatus:
+UPDATE syncable SET status = :status WHERE batch_id = :batchId;
+
+deleteFrozen:
+DELETE FROM syncable WHERE batch_id = ?;
+
+-- A row that was edited after the freeze has its own unsent entry, which stands for the row from then on
+deleteFrozenEditedMeanwhile:
+DELETE FROM syncable
+WHERE batch_id = ? AND EXISTS (
+    SELECT 1 FROM syncable AS edit
+    WHERE edit.collection = syncable.collection AND edit.k1 = syncable.k1 AND edit.k2 = syncable.k2 AND edit.k3 = syncable.k3
+      AND edit.status IN ('PENDING', 'FAILED')
+);
+
+unfreeze:
+UPDATE syncable SET status = 'PENDING', batch_id = NULL, sent_rev = NULL, sent_hash = NULL WHERE batch_id = ?;
+
+-- sync_parked. A LOST_CRITERION entry is a local grade, all others are server rows.
+selectHeldKeys:
+SELECT row_key FROM sync_parked WHERE reason <> 'LOST_CRITERION';
+
+selectHeldRows:
+SELECT row_key, body FROM sync_parked WHERE reason <> 'LOST_CRITERION';
+
+-- sync_state; setCapture is in Sync.sq
+selectState:
+SELECT * FROM sync_state;
+
+setNextSeq:
+UPDATE sync_state SET next_seq = ?;
+
+setEpoch:
+UPDATE sync_state SET epoch = ?;
+
+setCursor:
+UPDATE sync_state SET cursor = ?;

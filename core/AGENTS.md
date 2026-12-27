@@ -1,13 +1,14 @@
 # core — shared layers
 
 ## Map
-- `domain/` — pure models, grading and rubric math, the ports (DAOs, API, platform services), the server format of synced rows and the sync transport port.
+- `domain/` — pure models, grading and rubric math, the ports (DAOs, API, platform services), the server format of synced rows and the ports of the sync engine (server, database).
+- `sync/` — the sync engine: what a device sends and takes over. Nothing in the app uses it yet (#110, #111).
 - `usecases/` — the features' only door to stored data: `api` (contracts) and `impl` (repositories and use cases).
 - `presentation/` — `UIModel`, `UiText` and the legacy Molecule `StateProducer`.
 - `ui/` — theme, shared composables, all string resources, shipped grade scales.
 
 ## How they fit
-`domain` is at the bottom. `usecases/*` and `presentation` build on it; `ui` uses `domain` and `presentation`. No `core` module depends on a feature or a `data` module.
+`domain` is at the bottom. `sync`, `usecases/*` and `presentation` build on it; `ui` uses `domain` and `presentation`. No `core` module depends on a feature or a `data` module.
 
 ## Shared rules
 - Code that two features need goes here, not into one feature.

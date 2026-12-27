@@ -35,7 +35,12 @@ object SyncRowDecoder {
         val isTombstone = envelope.deletedAt != null
         val content = envelope.content.takeUnless { it is JsonNull }
         if (isTombstone && (content == null || key.collection != SyncCollectionType.Classes)) return@either null
-        val item = item(key.collection, ensureNotNull(content as? JsonObject) { DecodeProblem.MALFORMED })
+        item(key, content).bind()
+    }
+
+    /** The `v` of the row [key], checked. */
+    internal fun item(key: RowKey, content: JsonElement?): Either<DecodeProblem, SyncItem> = either {
+        val item = decodedItem(key.collection, ensureNotNull(content as? JsonObject) { DecodeProblem.MALFORMED })
         ensure(item.key == key) { DecodeProblem.KEY_MISMATCH }
         ensure(SyncItemValidator.isValid(item)) { DecodeProblem.INVALID_VALUE }
         item
@@ -45,7 +50,7 @@ object SyncRowDecoder {
         .mapLeft { if (it == KeyProblem.UNKNOWN_COLLECTION) DecodeProblem.UNKNOWN_COLLECTION else DecodeProblem.BAD_KEY }
         .bind()
 
-    private fun Raise<DecodeProblem>.item(collection: SyncCollectionType, content: JsonObject): SyncItem =
+    private fun Raise<DecodeProblem>.decodedItem(collection: SyncCollectionType, content: JsonObject): SyncItem =
         catch({ SyncContentCodec.decode(collection, content) }) { e: IllegalArgumentException ->
             raise(if (e is SerializationException) DecodeProblem.MALFORMED else DecodeProblem.INVALID_VALUE)
         }

@@ -315,6 +315,7 @@ GradingScale2/
 │
 ├── core/                       # Technical & Domain Core
 │   ├── domain/                 # Pure Kotlin domain models & outbound ports (DAOs, APIs, platform ports)
+│   ├── sync/                   # Pure Kotlin sync engine (account sync, in development)
 │   ├── usecases/
 │   │   ├── api/                # Pure Kotlin use case & export service interfaces
 │   │   └── impl/               # Internal use case, export service, and repository implementations + Koin module

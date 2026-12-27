@@ -37,6 +37,21 @@ import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
+import de.felixlf.gradingscale2.entities.sync.store.KnownRows
+import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.LocalRows
+import de.felixlf.gradingscale2.entities.sync.store.Outbox
+import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
+import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncTransaction
+import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
+import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -93,7 +108,13 @@ private fun provideRubricQueries(database: Database): RubricQueries = database.r
 
 private fun provideClassesQueries(database: Database): ClassesQueries = database.classesQueries
 
-/** The SQL DAOs, the only DAO implementations: every platform module includes them and binds a [DriverFactory]. */
+private fun provideSyncQueries(database: Database): SyncQueries = database.syncQueries
+
+private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = database.syncRowsQueries
+
+private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
+
+/** The SQL DAOs, the only DAO implementations, and the sync store: every platform module includes them and binds a [DriverFactory]. */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
     single { create(::provideDatabase) }
@@ -126,6 +147,18 @@ internal val sqlDaoModule = module {
     single<StudentRestoreSql>()
     single<StudentDaoImpl>() bind StudentDao::class
     single<SchoolClassDaoImpl>() bind SchoolClassDao::class
+
+    single { create(::provideSyncQueries) }
+    single { create(::provideSyncRowsQueries) }
+    single { create(::provideSyncStoreQueries) }
+    single<SqlLocalRows>() bind LocalRows::class
+    single<SqlLocalChanges>() bind LocalChanges::class
+    single<SqlKnownRows>() bind KnownRows::class
+    single<SqlOutbox>() bind Outbox::class
+    single<SqlParkedRows>() bind ParkedRows::class
+    single<SqlSyncStateRecord>() bind SyncStateRecord::class
+    single<SqlSyncTransaction>()
+    single<SqlSyncStore>() bind SyncStore::class
 }
 
 val dbModule = module {
