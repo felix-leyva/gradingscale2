@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.account
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.either
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
@@ -93,6 +94,17 @@ internal class AccountState(
             snapshot = Snapshot(snapshot.generation + 1, account = null, idToken = null)
             published.value = AccountSession.SignedOut
         }
+    }
+
+    /**
+     * The account of [since] is deleted. A file which cannot be erased does not make that an error: the server rejects
+     * its refresh token at the next start.
+     */
+    suspend fun forget(since: Snapshot): Either<AccountError, Unit> = changeUnlessSignedOut(since) {
+        vault.erase()
+        snapshot = Snapshot(since.generation, account = null, idToken = null)
+        published.value = AccountSession.SignedOut
+        Unit.right()
     }
 
     private fun sessionOf(account: StoredAccount?): AccountSession = when {

@@ -38,6 +38,14 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
   - Without Google Play services the button is shown but ends in the general error. "No network" is recognised only by status 7 in an interruption's message; in other cases it is the general error too.
   - Resource shrinking (off today) would need a `keep` for `default_web_client_id`, which is read by name.
 
+## Confirm the sign-in, delete the account (#123)
+- `AccountService.confirmSignIn` and `deleteAccount`; nothing calls them yet. `SdkAccountDeletion` (Android, iOS, web) and `RestAccountDeletion` (desktop) hold the logic. The order marker → online data → account is the caller's.
+- Confirming is a reauthentication, never a sign-in, which would take over the session. After "mismatch", "no such user" or "disabled" the own token is renewed before anything is concluded: with Google these can be about the account that was chosen, and the web and iOS SDKs call a deleted own user a mismatch too. Only the own token ends the session.
+- Gone = every session-ending code except `user-disabled`. On desktop: `USER_NOT_FOUND`, or a rejected renewal except `USER_DISABLED`. An unknown answer is `Unclear`, never "still there".
+- `SdkAccountState.delete` clears the marker before the request and publishes nothing until the answer: a kill reads as signed out, and nobody sees `SignedOut` for an account that may exist or `SignInExpired` for one that is gone.
+- Desktop deletion does not use the token renewal of the service, which would expire the session of a deleted account. Google cannot confirm on desktop until #105.
+- Web (10.7.1, checked against the Auth emulator): `reauthenticateWithPopup` does not send `autoCreate: false` (the credential form, Android and iOS do), so choosing a Google account without a user may leave an empty one on the server although the answer is a mismatch (it does in the emulator, which ignores the field; the real server is not checked). This SDK build does not sign a disabled or deleted user out by itself, newer ones do; both are handled.
+
 ## Desktop account (`src/jvmMain/…/account`)
 - `RestAccountService` talks to the Auth REST API with its own Ktor client: no SDK, no logging plugin, never the anonymous identity. Never log a throwable or a server message: both can quote input.
 - `AccountState` is the only writer of the session. Except password reset, network calls run one at a time; `signOut` does not wait for them and drops the answers of calls made before it, queued ones too. Only a rejected refresh gives `SignInExpired`; offline, 429 and 5xx change nothing.
@@ -63,7 +71,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Used by `:composeApp`. The token is consumed by `:data:network` through `AuthTokenProvider`.
 
 ## Verify
-- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine; `src/androidHostTest` the GitLive token machine, its failure mapping and the Google dialog without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
+- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine with its deletion; `src/androidHostTest` the GitLive token machine, its failure mapping and the Google dialog without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
 - `LibSecretRoundTripTest` is skipped by default (CI has no keyring); its KDoc says how to run it against a throwaway `gnome-keyring`. Run it after touching the libsecret code.
 - `./gradlew :data:authFirebase:compileKotlinWasmJs` — CI does not compile Wasm, and the Wasm test task is disabled.
 

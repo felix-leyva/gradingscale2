@@ -23,6 +23,19 @@ class GitLiveFailuresTest {
         assertFailsWith<CancellationException> { failureOf(CancellationException("left the screen")) }
     }
 
+    @Test
+    fun codes_of_a_deletion_and_a_confirmation() = runTest {
+        mapOf(
+            "ERROR_REQUIRES_RECENT_LOGIN" to "requires-recent-login",
+            "17014" to "requires-recent-login",
+            "ERROR_USER_MISMATCH" to "user-mismatch",
+            "17024" to "user-mismatch",
+            "ERROR_USER_NOT_FOUND" to "user-not-found",
+        ).forEach { (code, normalised) ->
+            assertEquals(SdkFailure(normalised).left(), failureOf(FirebaseAuthException(code, "teacher@school.org")), code)
+        }
+    }
+
     /** Android reports some rejections, such as of a deleted account, only in the message. */
     @Test
     fun server_code_in_the_message_of_a_codeless_firebase_exception() = runTest {

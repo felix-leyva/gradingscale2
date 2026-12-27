@@ -2,20 +2,19 @@ package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
 import arrow.core.flatMap
-import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.raise.ensure
-import arrow.core.right
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Email/password and Google account over a Firebase SDK, for Android, iOS and web. */
@@ -25,9 +24,8 @@ internal class SdkAccountService(
     scope: CoroutineScope,
 ) : AccountService {
     private val state = SdkAccountState(gateway, marker, scope)
-
-    /** One SDK conversation at a time. Sign-out does not wait for it. */
-    private val calls = Mutex()
+    private val calls = SdkCalls(gateway, state)
+    private val deletion = SdkAccountDeletion(gateway, state, calls)
 
     override val session = state.session
     override val canSignInWithGoogle = gateway.canSignInWithGoogle
@@ -46,12 +44,12 @@ internal class SdkAccountService(
         }
 
     override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> =
-        queued { since -> asSignedIn(since) { gateway.sendConfirmationEmail() } }
+        calls.queued { since -> calls.asSignedIn(since) { gateway.sendConfirmationEmail() } }
 
-    override suspend fun reload(): Either<AccountError, Account> = queued { since ->
+    override suspend fun reload(): Either<AccountError, Account> = calls.queued { since ->
         either {
-            asSignedIn(since) { gateway.reload() }.bind()
-            asSignedIn(since) { gateway.idToken(forceRefresh = true) }.bind()
+            calls.asSignedIn(since) { gateway.reload() }.bind()
+            calls.asSignedIn(since) { gateway.idToken(forceRefresh = true) }.bind()
             state.reloaded(since).bind()
         }
     }
@@ -69,9 +67,13 @@ internal class SdkAccountService(
         return state.signOut()
     }
 
-    override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> = queued { since ->
-        asSignedIn(since) { uid -> gateway.idToken(forceRefresh).map { AccountIdToken(uid, it) } }
+    override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> = calls.queued { since ->
+        calls.asSignedIn(since) { uid -> gateway.idToken(forceRefresh).map { AccountIdToken(uid, it) } }
     }
+
+    override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> = deletion.confirm(proof)
+
+    override suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> = deletion.delete(uid)
 
     private suspend fun authenticate(
         email: String,
@@ -89,36 +91,10 @@ internal class SdkAccountService(
         errorOf: (SdkFailure) -> E,
         overtakenErrorOf: (AccountError) -> E,
         call: suspend () -> Either<SdkFailure, Unit>,
-    ): Either<E, Account> = queued { since ->
+    ): Either<E, Account> = calls.queued { since ->
         // The SDK finishes a sign-in even if the caller leaves; stay until a later sign-out has undone it
         withContext(NonCancellable) {
             call().mapLeft(errorOf).flatMap { state.signedIn(since).mapLeft(overtakenErrorOf) }
         }
-    }
-
-    /** [since] is read before queueing, so a sign-out also reaches a call which is still waiting. */
-    private suspend fun <T> queued(block: suspend (since: Int) -> T): T {
-        val since = state.generation
-        state.awaitRestore()
-        return calls.withLock { block(since) }
-    }
-
-    /** A call for the signed-in user; its answer is dropped if the user changed meanwhile. */
-    private suspend fun <T> asSignedIn(
-        since: Int,
-        call: suspend (uid: String) -> Either<SdkFailure, T>,
-    ): Either<AccountError, T> {
-        val uid = gateway.currentUser?.uid ?: return state.missingUserError().left()
-        return call(uid).fold(
-            ifLeft = { signedInError(since, uid, it).left() },
-            ifRight = { if (state.isSameUser(since, uid)) it.right() else AccountError.NotSignedIn.left() },
-        )
-    }
-
-    private suspend fun signedInError(since: Int, uid: String, failure: SdkFailure): AccountError = when {
-        failure.code == SdkFailureCodes.NO_USER -> state.missingUserError()
-        !SdkFailureCodes.endsSession(failure) -> SdkFailureCodes.errorOf(failure)
-        state.expire(since, uid) -> AccountError.SessionExpired
-        else -> AccountError.NotSignedIn
     }
 }

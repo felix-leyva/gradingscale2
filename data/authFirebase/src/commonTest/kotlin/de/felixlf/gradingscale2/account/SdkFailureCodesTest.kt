@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -89,6 +91,55 @@ class SdkFailureCodesTest {
             ProviderSignInError.EmailHasOtherSignIn(null),
             SdkFailureCodes.providerErrorOf(SdkFailureCodes.failure("17012")),
         )
+    }
+
+    @Test
+    fun confirmation_codes_of_all_platforms() {
+        fun assertGoogle(error: ConfirmSignInError, vararg spellings: String) = spellings.forEach {
+            assertEquals(error, SdkFailureCodes.googleConfirmErrorOf(SdkFailureCodes.failure(it)), it)
+        }
+
+        fun assertPassword(error: AccountError, vararg spellings: String) = spellings.forEach {
+            assertEquals(ConfirmSignInError.Failed(error), SdkFailureCodes.confirmErrorOf(SdkFailureCodes.failure(it)), it)
+        }
+        assertGoogle(ConfirmSignInError.OtherAccount, "auth/user-mismatch", "ERROR_USER_MISMATCH", "17024", "ERROR_USER_NOT_FOUND")
+        assertGoogle(ConfirmSignInError.Cancelled, "cancelled", "auth/popup-closed-by-user", "auth/cancelled-popup-request")
+        assertGoogle(ConfirmSignInError.PopupBlocked, "auth/popup-blocked")
+        assertGoogle(ConfirmSignInError.Failed(AccountError.Offline), "auth/network-request-failed", "17020")
+        assertGoogle(ConfirmSignInError.Failed(AccountError.Unexpected("invalid-credential")), "auth/invalid-credential", "17004")
+        assertGoogle(
+            ConfirmSignInError.Failed(AccountError.Unexpected("account-exists-with-different-credential")),
+            "auth/account-exists-with-different-credential",
+        )
+        assertPassword(AccountError.WrongCredentials, "auth/invalid-credential", "ERROR_WRONG_PASSWORD", "17009")
+        assertPassword(AccountError.Offline, "auth/network-request-failed", "17020")
+        assertPassword(AccountError.TooManyAttempts, "auth/too-many-requests", "17010")
+        assertPassword(AccountError.Unexpected("user-mismatch"), "auth/user-mismatch", "ERROR_USER_MISMATCH", "17024")
+    }
+
+    /** Null = the account is gone. */
+    @Test
+    fun deletion_codes_of_all_platforms() {
+        fun assertDelete(error: DeleteAccountError?, vararg spellings: String) = spellings.forEach {
+            assertEquals(error, SdkFailureCodes.deleteErrorOf(SdkFailureCodes.failure(it)), it)
+        }
+        assertDelete(
+            null,
+            "auth/user-token-expired",
+            "17021",
+            "ERROR_USER_NOT_FOUND",
+            "17011",
+            "INVALID_REFRESH_TOKEN",
+            "17017",
+            "TOKEN_EXPIRED",
+        )
+        assertDelete(DeleteAccountError.NeedsFreshSignIn, "auth/requires-recent-login", "ERROR_REQUIRES_RECENT_LOGIN", "17014")
+        assertDelete(DeleteAccountError.Refused(AccountError.UserDisabled), "auth/user-disabled", "ERROR_USER_DISABLED", "17005")
+        assertDelete(DeleteAccountError.Refused(AccountError.TooManyAttempts), "auth/too-many-requests", "17010")
+        assertDelete(DeleteAccountError.Refused(AccountError.NotSignedIn), SdkFailureCodes.NO_USER)
+        assertDelete(DeleteAccountError.Unclear(AccountError.Offline), "auth/network-request-failed", "17020")
+        assertDelete(DeleteAccountError.Unclear(AccountError.Unexpected("internal-error")), "auth/internal-error")
+        assertDelete(DeleteAccountError.Unclear(AccountError.Unexpected("user-mismatch")), "auth/user-mismatch")
     }
 
     @Test

@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import dev.gitlive.firebase.auth.EmailAuthProvider
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
 import dev.gitlive.firebase.auth.GoogleAuthProvider
@@ -36,6 +37,19 @@ internal class GitLiveAccountGateway(
                 .map { }
         }
     }
+
+    override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = withUser { user ->
+        user.reauthenticate(EmailAuthProvider.credential(user.email.orEmpty(), password))
+    }
+
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> {
+        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
+        return source.ask().flatMap { token ->
+            withUser { it.reauthenticate(GoogleAuthProvider.credential(token.value, accessToken = null)) }
+        }
+    }
+
+    override suspend fun delete(): Either<SdkFailure, Unit> = withUser { it.delete() }
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }
 

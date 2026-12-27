@@ -77,6 +77,7 @@ internal class FakeAuthServer {
             "signUp" -> signUp(fields["email"], fields["password"])
             "signInWithPassword" -> signIn(fields.getValue("email"), fields.getValue("password"))
             "lookup" -> withUser(fields.getValue("idToken")) { lookup(it) }
+            "delete" -> withUser(fields.getValue("idToken")) { delete(it) }
             "sendOobCode" -> sendOobCode(fields)
             "token" -> refresh(fields.getValue("refresh_token"))
             else -> reject("UNKNOWN_METHOD", 404)
@@ -108,6 +109,11 @@ internal class FakeAuthServer {
     private fun MockRequestHandleScope.lookup(user: User) =
         ok("""{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}}]}""")
 
+    private fun MockRequestHandleScope.delete(user: User): HttpResponseData {
+        users -= user
+        return ok("""{"kind":"identitytoolkit#DeleteAccountResponse"}""")
+    }
+
     private fun MockRequestHandleScope.sendOobCode(fields: Map<String, String>): HttpResponseData {
         if (fields["requestType"] == "VERIFY_EMAIL") {
             return withUser(fields.getValue("idToken")) { user ->
@@ -128,6 +134,7 @@ internal class FakeAuthServer {
         val rejection = refreshRejections[refreshToken] ?: owner?.let(refreshRejections::get)
         if (rejection != null) return reject(rejection.message, rejection.status)
         val uid = owner ?: return reject("INVALID_REFRESH_TOKEN")
+        if (users.none { it.uid == uid }) return reject("USER_NOT_FOUND")
         return ok(
             """{"id_token":"${issue(idTokens, "id", uid)}","refresh_token":"${issue(refreshTokens, "refresh", uid)}",""" +
                 """"expires_in":"3600","user_id":"$uid"}""",
@@ -136,7 +143,8 @@ internal class FakeAuthServer {
 
     private fun MockRequestHandleScope.withUser(idToken: String, answer: (User) -> HttpResponseData): HttpResponseData {
         val uid = idTokens[idToken] ?: return reject("INVALID_ID_TOKEN")
-        return answer(users.first { it.uid == uid })
+        val user = users.firstOrNull { it.uid == uid } ?: return reject("USER_NOT_FOUND")
+        return answer(user)
     }
 
     private fun issue(tokens: MutableMap<String, String>, kind: String, uid: String): String =

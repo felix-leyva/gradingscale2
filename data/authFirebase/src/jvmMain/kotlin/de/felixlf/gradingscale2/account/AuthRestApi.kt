@@ -49,6 +49,10 @@ internal class AuthRestApi(
         accounts("lookup", LookupResponse.serializer(), buildJsonObject { put("idToken", idToken) })
             .flatMap { it.users.firstOrNull()?.right() ?: AuthRestErrors.unexpected("EMPTY_LOOKUP").left() }
 
+    /** Only a JSON object counts as success: nothing else may pass for a deleted account. */
+    suspend fun delete(idToken: String): Either<AuthRestFailure, Unit> =
+        accounts("delete", JsonObject.serializer(), buildJsonObject { put("idToken", idToken) }).map {}
+
     suspend fun sendVerificationEmail(idToken: String): Either<AuthRestFailure, Unit> = sendOobCode {
         put("requestType", "VERIFY_EMAIL")
         put("idToken", idToken)

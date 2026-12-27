@@ -42,6 +42,15 @@ internal class JsAccountGateway(
     /** Nothing may suspend before the SDK call: the browser opens a pop-up only during the click. */
     override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = withAuth { it.signInWithPopup(googleJsProvider()) }.map { }
 
+    override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> =
+        withUser { it.reauthenticateWithCredential(passwordJsCredential(it.email.orEmpty(), password)) }.map { }
+
+    /** As with [signInWithGoogle], nothing may suspend before the SDK call. */
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> =
+        withUser { it.reauthenticateWithPopup(googleJsProvider()) }.map { }
+
+    override suspend fun delete(): Either<SdkFailure, Unit> = withUser { it.delete() }.map { }
+
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = withUser { it.sendEmailVerification() }.map { }
 
     override suspend fun reload(): Either<SdkFailure, Unit> = withUser { it.reload() }.map { }
