@@ -12,7 +12,10 @@ import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +41,8 @@ internal class RestAccountService(
 
     /** One server conversation at a time. Sign-out does not wait for it. */
     private val calls = Mutex()
+
+    private val deletion = RestAccountDeletion(api, state, ::cached, renewToken = { currentToken(forceRefresh = true) })
 
     override val session = state.session
 
@@ -112,6 +117,13 @@ internal class RestAccountService(
 
     override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> =
         calls.withLock { currentToken(forceRefresh) }
+
+    override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> = when (proof) {
+        is SignInProof.Password -> calls.withLock { deletion.confirm(proof.value) }
+        SignInProof.Google -> super.confirmSignIn(proof)
+    }
+
+    override suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> = calls.withLock { deletion.delete(uid) }
 
     private suspend fun start(
         before: AccountState.Snapshot,

@@ -20,6 +20,18 @@ internal interface AccountGateway {
     /** The dialog and the Firebase sign-in are one call: the JS SDK cannot split them. */
     suspend fun signInWithGoogle(): Either<SdkFailure, Unit>
 
+    /** For the current user and its own address. Unlike a sign-in it never changes the user. */
+    suspend fun reauthenticate(password: String): Either<SdkFailure, Unit>
+
+    /** Like [reauthenticate]; the teacher may choose another account in the dialog, that is a failure. */
+    suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit>
+
+    /**
+     * Deletes [uid] on the server, then here. Compares it right before the SDK call, because another browser tab can
+     * switch the user at any time; for another user nothing is sent.
+     */
+    suspend fun delete(uid: String): Either<SdkFailure, Unit>
+
     suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit>
 
     suspend fun reload(): Either<SdkFailure, Unit>

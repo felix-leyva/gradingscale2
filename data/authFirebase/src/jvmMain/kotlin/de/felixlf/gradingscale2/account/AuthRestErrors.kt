@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -27,6 +28,16 @@ internal object AuthRestErrors {
     }
 
     fun unexpected(code: String): AuthRestFailure = AuthRestFailure(code, AccountError.Unexpected(code))
+
+    /** For an answer which does not say that the account is gone. */
+    fun deleteErrorOf(failure: AuthRestFailure): DeleteAccountError = when {
+        failure.code == "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" -> DeleteAccountError.NeedsFreshSignIn
+
+        failure.error == AccountError.UserDisabled || failure.error == AccountError.TooManyAttempts ->
+            DeleteAccountError.Refused(failure.error)
+
+        else -> DeleteAccountError.Unclear(failure.error)
+    }
 
     /** The message is the code, sometimes followed by ` : text`. */
     private fun codeOf(body: String): String? =
