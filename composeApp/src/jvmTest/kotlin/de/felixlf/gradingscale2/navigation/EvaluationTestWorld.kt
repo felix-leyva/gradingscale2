@@ -5,6 +5,7 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.left
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -243,7 +244,8 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GradeScalesScreenEntry {} }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { ImporterScreenEntry {} }
+        single { SharingAvailability(isAvailable = false) }
+        single { ImporterScreenEntry { _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }
 

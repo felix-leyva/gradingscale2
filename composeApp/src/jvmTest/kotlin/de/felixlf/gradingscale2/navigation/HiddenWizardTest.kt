@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
 import kotlinx.collections.immutable.persistentListOf
@@ -39,6 +40,7 @@ class HiddenWizardTest {
             rubricFeatureModule,
             module {
                 single { SnackbarHostState() }
+                single { SharingAvailability(isAvailable = false) }
                 single<DispatcherProvider> { MainDispatchers }
                 single { GetAllGradeScalesUseCase { flowOf(persistentListOf(TestGradeScales.first, TestGradeScales.second)) } }
                 single { GetLastSelectedGradeScaleIdUseCase { null } }

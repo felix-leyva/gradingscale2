@@ -5,7 +5,7 @@ import androidx.compose.ui.Modifier
 
 /**
  * The list of rubrics, the first screen of the part Rubrics; it reports "new" and "open" so composeApp can open the
- * wizard or the editor route.
+ * wizard or the editor route. [onFindShared] leads to the rubrics of other teachers; null where there is no sharing.
  */
 fun interface RubricListScreenEntry {
     @Composable
@@ -13,5 +13,6 @@ fun interface RubricListScreenEntry {
         modifier: Modifier,
         onCreateRubric: () -> Unit,
         onOpenRubric: (rubricId: String) -> Unit,
+        onFindShared: (() -> Unit)?,
     )
 }

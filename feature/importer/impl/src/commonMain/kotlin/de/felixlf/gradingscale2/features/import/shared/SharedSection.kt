@@ -1,0 +1,67 @@
+package de.felixlf.gradingscale2.features.import.shared
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.shared_choose_country
+import de.felixlf.gradingscale2.core.ui.resources.shared_empty
+import de.felixlf.gradingscale2.core.ui.resources.shared_nothing_found
+import de.felixlf.gradingscale2.core.ui.resources.shared_rubric_count
+import de.felixlf.gradingscale2.core.ui.resources.shared_section_teachers
+import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
+import de.felixlf.gradingscale2.entities.features.shared.SharedListState
+import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** What teachers shared, or why nothing of it is shown. */
+internal fun LazyListScope.sharedSection(state: SharedScreenState, callbacks: SharedScreenCallbacks) {
+    when (val list = state.shared.list) {
+        SharedListState.NoCountry -> item(key = "shared-message") {
+            SharedMessage(stringResource(Res.string.shared_choose_country))
+        }
+
+        SharedListState.Loading -> item(key = "shared-loading") {
+            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        }
+
+        is SharedListState.Failed -> item(key = "shared-message") {
+            SharedMessage(list.error.message(), onRetry = { callbacks.onCommand(SharedImportCommand.RetryList) })
+        }
+
+        is SharedListState.Results -> results(list, state, callbacks)
+    }
+}
+
+private fun LazyListScope.results(list: SharedListState.Results, state: SharedScreenState, callbacks: SharedScreenCallbacks) {
+    if (list.entries.isEmpty()) {
+        val isSearch = state.shared.query.isNotBlank()
+        // "Nothing found" only if the official scales have nothing either.
+        if (isSearch && state.part == ImportPart.GradeScales && state.official.scales.isNotEmpty()) return
+        item(key = "shared-message") {
+            SharedMessage(stringResource(if (isSearch) Res.string.shared_nothing_found else Res.string.shared_empty))
+        }
+        return
+    }
+    item(key = "shared-title") {
+        SharedSectionTitle(
+            if (state.part == ImportPart.Rubrics) {
+                pluralStringResource(Res.plurals.shared_rubric_count, list.entries.size, list.entries.size)
+            } else {
+                stringResource(Res.string.shared_section_teachers)
+            },
+        )
+    }
+    val selected = (state.shared.preview as? SharedPreviewState.Open)?.id
+    items(list.entries, key = { it.id.value }) { entry ->
+        SharedEntryRow(entry, isSelected = entry.id == selected, onClick = { callbacks.onCommand(SharedImportCommand.Open(entry.id)) })
+    }
+}

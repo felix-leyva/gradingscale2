@@ -1,0 +1,22 @@
+package de.felixlf.gradingscale2.entities.features.shared
+
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.SharedType
+
+internal sealed interface SharedImportCommand {
+    /** What the screen shows now. Without a change it does nothing, so the screen may send it at any time. */
+    data class Show(val type: SharedType, val country: String?) : SharedImportCommand
+
+    data class Search(val query: String) : SharedImportCommand
+
+    data object RetryList : SharedImportCommand
+
+    data class Open(val id: ShareId) : SharedImportCommand
+
+    data object RetryPreview : SharedImportCommand
+
+    data object OpenDescriptors : SharedImportCommand
+
+    /** One step back: from the descriptors to the preview, from the preview to the list. */
+    data object Close : SharedImportCommand
+}

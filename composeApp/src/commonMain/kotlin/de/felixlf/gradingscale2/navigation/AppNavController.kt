@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.navigation
 
 import androidx.compose.runtime.Composable
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -64,6 +66,14 @@ internal interface AppNavController {
 
     /** Puts [newRoute] in the place of [route] (wizard → editor after saving, rubric → its duplicate). Else like [close]. */
     fun replace(route: NavKey, newRoute: NavKey)
+
+    /** Keeps the part and country of Import. Nothing while another tab is lit: a late tap in the frame of the change. */
+    fun changeImport(place: ImportPlace)
+
+    /**
+     * Lights Import on [part], keeping the country. For the way from Rubrics & Classes: nothing while another tab is lit.
+     */
+    fun openImport(part: ImportPart)
 
     /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
@@ -130,6 +140,15 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
 
     override fun replace(route: NavKey, newRoute: NavKey) =
         changeStackWith(route) { stack, index -> stack.replacingAt(index, newRoute) }
+
+    override fun changeImport(place: ImportPlace) {
+        if (state.tab == Destinations.GradeImporter) state = state.copy(importPlace = place)
+    }
+
+    override fun openImport(part: ImportPart) {
+        if (!isInRubricsAndClasses) return
+        state = state.copy(tab = Destinations.GradeImporter, importPlace = state.importPlace.copy(part = part))
+    }
 
     override fun back() {
         val stack = state.stackOf(state.part)

@@ -9,11 +9,13 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
@@ -29,7 +31,7 @@ import org.koin.compose.koinInject
 
 /** The screen of every tab, part and route, the same for all stacks. */
 internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    entry<Destinations> { destination -> DestinationNavEntry(destination) }
+    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController) }
     entry<RubricPart> { part -> RubricPartNavEntry(part, appNavController) }
     entry<CreateRubricRoute> { CreateRubricNavEntry(appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
@@ -40,7 +42,7 @@ internal fun navEntryProvider(appNavController: AppNavController): (NavKey) -> N
 }
 
 @Composable
-private fun DestinationNavEntry(destination: Destinations) {
+private fun DestinationNavEntry(destination: Destinations, appNavController: AppNavController) {
     when (destination) {
         Destinations.GradeScaleList -> {
             val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
@@ -59,7 +61,9 @@ private fun DestinationNavEntry(destination: Destinations) {
 
         Destinations.GradeImporter -> {
             val importerEntry = koinInject<ImporterScreenEntry>()
-            PersistentScaffold { importerEntry(Modifier.padding(it)) }
+            PersistentScaffold {
+                importerEntry(Modifier.padding(it), appNavController.state.importPlace, appNavController::changeImport)
+            }
         }
 
         // MainNavHost shows the lit part instead. Not an empty screen: that would hide the mistake.
@@ -85,7 +89,13 @@ private fun RubricsNavEntry(appNavController: AppNavController) {
             appNavController.whileOnTop(RubricPart.Rubrics) { open(EditRubricRoute(rubricId)) }
         }
     }
-    PersistentScaffold { rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric) }
+    val onFindShared = dropUnlessResumed {
+        appNavController.whileOnTop(RubricPart.Rubrics) { openImport(ImportPart.Rubrics) }
+    }
+    val isSharingAvailable = koinInject<SharingAvailability>().isAvailable
+    PersistentScaffold {
+        rubricListEntry(Modifier.padding(it), onCreateRubric, onOpenRubric, onFindShared.takeIf { isSharingAvailable })
+    }
 }
 
 @Composable

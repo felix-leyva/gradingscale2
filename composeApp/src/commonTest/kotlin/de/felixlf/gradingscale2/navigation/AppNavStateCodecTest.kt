@@ -6,6 +6,8 @@ import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.DeserializationStrategy
@@ -24,6 +26,7 @@ class AppNavStateCodecTest {
         evaluations = persistentListOf(EvaluationRoute("e1"), GradeStudentRoute("e1", "s1")),
         rubrics = persistentListOf(EditRubricRoute("r1")),
         classes = persistentListOf(ClassRoute("c1")),
+        importPlace = ImportPlace(ImportPart.Rubrics, "DE"),
     )
 
     private val evaluationsText = """"evaluations":[""" +
@@ -33,7 +36,8 @@ class AppNavStateCodecTest {
     private val deepText = """{"tab":"GradeScaleCalculator","part":"Classes",""" +
         evaluationsText +
         """"rubrics":[["de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute",{"rubricId":"r1"}]],""" +
-        """"classes":[["de.felixlf.gradingscale2.feature.classes.api.ClassRoute",{"classId":"c1"}]]}"""
+        """"classes":[["de.felixlf.gradingscale2.feature.classes.api.ClassRoute",{"classId":"c1"}]],""" +
+        """"importPlace":{"part":"Rubrics","country":"DE"}}"""
 
     private fun assertRoundTrip(state: AppNavState) = assertEquals(state, AppNavStateCodec.decode(AppNavStateCodec.encode(state)))
 

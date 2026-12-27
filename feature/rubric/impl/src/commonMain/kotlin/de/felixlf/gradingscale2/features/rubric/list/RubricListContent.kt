@@ -53,10 +53,11 @@ internal fun RubricListContent(
     onCreateRubric: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onFindShared: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
         ListTopBar(title = stringResource(Res.string.rubric_list_title), layout = layout)
-        RubricList(uiState, onCreateRubric, onOpenRubric, Modifier.weight(1f))
+        RubricList(uiState, onCreateRubric, onOpenRubric, onFindShared, Modifier.weight(1f))
     }
 }
 
@@ -65,17 +66,19 @@ private fun RubricList(
     uiState: RubricListUIState,
     onCreateRubric: () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
+    onFindShared: (() -> Unit)?,
     modifier: Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when {
             uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-            uiState.isEmpty -> EmptyState()
+            uiState.isEmpty -> EmptyState(onFindShared)
             else -> LazyColumn(
                 modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                onFindShared?.let { item(key = "find-shared") { FindSharedCard(onClick = it) } }
                 section(Res.string.rubric_list_drafts, uiState.drafts, onOpenRubric)
                 section(Res.string.rubric_list_rubrics, uiState.rubrics, onOpenRubric)
             }
@@ -109,7 +112,7 @@ private fun LazyListScope.section(
 
 /** It scrolls clear of the FAB on a phone on its side with large text. */
 @Composable
-private fun EmptyState() {
+private fun EmptyState(onFindShared: (() -> Unit)?) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -125,6 +128,7 @@ private fun EmptyState() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        onFindShared?.let { FindSharedCard(onClick = it, modifier = Modifier.padding(top = 16.dp).widthIn(max = 480.dp)) }
     }
 }
 

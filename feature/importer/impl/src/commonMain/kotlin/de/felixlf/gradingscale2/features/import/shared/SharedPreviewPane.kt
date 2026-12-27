@@ -1,0 +1,87 @@
+package de.felixlf.gradingscale2.features.import.shared
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.shared_back
+import de.felixlf.gradingscale2.core.ui.resources.shared_context_rubric
+import de.felixlf.gradingscale2.core.ui.resources.shared_context_scale
+import de.felixlf.gradingscale2.core.ui.resources.shared_descriptors
+import de.felixlf.gradingscale2.core.ui.resources.shared_months
+import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
+import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
+import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.TitleWithContext
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The preview of one item, read only: its header with the way back, and what it holds or why it cannot be shown. */
+@Composable
+internal fun SharedPreviewPane(
+    state: SharedPreviewState.Open,
+    layout: AdaptiveLayout,
+    onCommand: (SharedImportCommand) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        PreviewHeader(state, layout, onBack = { onCommand(SharedImportCommand.Close) })
+        HorizontalDivider()
+        when (state) {
+            is SharedPreviewState.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+
+            is SharedPreviewState.Failed -> SharedMessage(
+                text = state.error.message(),
+                onRetry = { onCommand(SharedImportCommand.RetryPreview) },
+            )
+
+            is SharedPreviewState.Shown -> if (state.showsDescriptors && state.preview is SharedPreview.Rubric) {
+                SharedDescriptorList(state.preview.descriptors)
+            } else {
+                SharedPreviewBody(state.preview, onOpenDescriptors = { onCommand(SharedImportCommand.OpenDescriptors) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewHeader(state: SharedPreviewState.Open, layout: AdaptiveLayout, onBack: () -> Unit) {
+    val shown = state as? SharedPreviewState.Shown
+    val showsDescriptors = shown?.showsDescriptors == true
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(Res.string.shared_back))
+        }
+        TitleWithContext(
+            title = if (showsDescriptors) stringResource(Res.string.shared_descriptors) else shown?.preview?.name,
+            context = shown?.preview?.let { if (showsDescriptors) it.name else it.context() },
+            layout = layout,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun SharedPreview.context(): String {
+    val months = stringArrayResource(Res.array.shared_months)
+    val date = months.takeIf { it.isNotEmpty() }?.let { monthAndYear(createdAt, it) }.orEmpty()
+    return when (this) {
+        is SharedPreview.Scale -> stringResource(Res.string.shared_context_scale, date)
+        is SharedPreview.Rubric -> stringResource(Res.string.shared_context_rubric, date)
+    }
+}
