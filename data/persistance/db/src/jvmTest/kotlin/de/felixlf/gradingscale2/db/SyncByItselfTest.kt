@@ -10,13 +10,17 @@ import de.felixlf.gradingscale2.db.PushSupport.refuseStudents
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
 import de.felixlf.gradingscale2.db.PushSupport.saveStudents
 import de.felixlf.gradingscale2.db.PushSupport.serverRevs
+import de.felixlf.gradingscale2.db.PushSupport.serverRow
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
@@ -402,5 +406,54 @@ class SyncByItselfTest {
             assertEquals(2 * REQUESTS_OF_AN_IDLE_ROUND, device.requests.size)
             assertEquals(2, device.requests.count { it.name == PULL })
         }
+    }
+
+    /** Both changed another part. The merge marks the rubric during a pull, which must cost one round and not one after the other. */
+    @Test
+    fun a_merged_rubric_comes_to_rest() = twoDevices {
+        phone.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Phone")).assertWritten()
+        laptop.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(subject = "Laptop")).assertWritten()
+        pass(1.minutes)
+        assertAllArrived()
+        val both = listOf(mapOf("name" to "Phone", "subject" to "Laptop"))
+        listOf(phone, laptop).forEach { assertEquals(both, it.world.driver.rows("SELECT name, subject FROM rubric WHERE id = 'r1'")) }
+        assertRests()
+    }
+
+    /** The phone brings the class back, and the evaluation that the laptop deleted leaves nothing behind. */
+    @Test
+    fun a_class_that_is_deleted_and_needed_comes_to_rest() = twoDevices {
+        setOnline(false)
+        phone.world.daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", classId = "k1")).assertWritten()
+        phone.world.grade(0.4)
+        laptop.world.daos.evaluationDao.deleteEvaluation("e1").assertWritten()
+        laptop.world.daos.classDao.deleteClass("k1").assertWritten()
+        pass(1.minutes)
+        setOnline(true)
+        pass(15.minutes)
+        both.forEach { it.world.dismissNotices() }
+        assertAllArrived()
+        both.forEach {
+            assertEquals(listOf<String?>("e9"), it.world.driver.rows("SELECT id FROM evaluation").map { row -> row["id"] })
+            assertEquals(2, it.world.driver.rows("SELECT * FROM class_student WHERE class_id = 'k1'").size)
+        }
+        assertRests()
+    }
+
+    /** The phone knows a grade that the laptop did not: it sends the deletion that nobody else would, once. */
+    @Test
+    fun an_orphan_is_deleted_and_the_devices_come_to_rest() = twoDevices {
+        laptop.killApp()
+        phone.world.daos.gradeDao.upsertCriterionGrade(CriterionGrade("e1", "ben", "c1a", "l1", 0.5)).assertWritten()
+        pass(1.minutes)
+        phone.requests.clear()
+        laptop.world.daos.evaluationDao.deleteEvaluation("e1").assertWritten()
+        assertEquals(PushResult.Done, laptop.world.worker().push())
+        laptop.openApp()
+        pass(1.minutes)
+        both.forEach { it.world.dismissNotices() }
+        assertAllArrived()
+        assertTrue("deletedAt" in phone.world.serverRow("criterionGrades~e1~ben~c1a"))
+        assertRests()
     }
 }

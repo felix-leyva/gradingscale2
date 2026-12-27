@@ -1,13 +1,14 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
+import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /**
- * The members of a class that was deleted elsewhere and stays, because an evaluation needs it. Those whose tombstones came
- * with the class stay with it; a pupil whose membership went before is known only from the rosters.
+ * The members of a class that was deleted and comes back, because an evaluation needs it. Those whose tombstones came with the
+ * class stay with it; a pupil whose membership went before is known only from the rosters.
  */
 internal class ClassReturn(private val transaction: SyncTransaction) {
     /**
@@ -20,11 +21,31 @@ internal class ClassReturn(private val transaction: SyncTransaction) {
         val nextPosition = transaction.relations.nextMemberPosition(classId)
         val members = transaction.relations.studentsMissingInClass(classId)
             .mapIndexed { index, studentId -> SyncItem.ClassMember(classId, studentId, position = nextPosition + index) }
-            .filterNot { isHeld(it.key, heldKeys) }
+            .filterNot { heldKeys.holds(it.key) }
         members.forEach { transaction.rowWriter.write(it) }
         transaction.recordChanged(members.map { it.key })
     }
 
-    private fun isHeld(key: RowKey, heldKeys: Set<String>): Boolean =
-        SyncRowEncoder.encodeKey(key).fold(ifLeft = { false }, ifRight = { it in heldKeys })
+    /**
+     * Sends the unchanged members of a class that stays once more. On other devices they went with the class, and a row that is
+     * not written again never comes back there; one that is gets a `rev` which outdates their tombstone for it.
+     */
+    suspend fun sendMembersAgain(classKey: RowKey) {
+        val heldKeys = transaction.parkedRows.heldKeys()
+        val unchanged = transaction.relations.membersOf(classKey.components.first())
+            .filterNot { heldKeys.holds(it) }
+            .mapNotNull { transaction.knownRows.find(it) }
+            .filter { RowChange.between(transaction.localRows.read(it.key), it) == RowChange.Nothing }
+        // Without its hash the server's version counts as another one
+        unchanged.forEach { transaction.knownRows.put(KnownRow(it.key, it.rev, isDeleted = false, hash = null, base = null)) }
+        transaction.recordChanged(unchanged.map { it.key })
+    }
+
+    /**
+     * Call it when the class [classKey], which is not stored here, comes back from the server. An unsent deletion of one of its
+     * members is then left from the deletion of the class: while the class was gone, nobody could take a pupil out of it.
+     */
+    suspend fun forgetDeletedMembers(classKey: RowKey) = transaction.changes.pending()
+        .filter { it.collection == SyncCollectionType.ClassMembers && it.components.first() == classKey.components.first() }
+        .forEach { transaction.changes.drop(it) }
 }

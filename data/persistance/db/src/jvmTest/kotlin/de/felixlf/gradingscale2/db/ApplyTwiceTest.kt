@@ -3,11 +3,13 @@ package de.felixlf.gradingscale2.db
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
+import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.sync.PushResult
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -81,6 +83,42 @@ class ApplyTwiceTest {
         world.inStore { state.setCursor(0) }
         assertPull(isNews = false)
         assertEquals(before, world.driver.dump(), "all tables, with their rowids")
+        assertEquals(lastEntry, world.driver.rows("SELECT * FROM sqlite_sequence"))
+    }
+
+    /** One repair of each kind, and beside them a row that cannot be decided and a repair whose upload failed. */
+    @Test
+    fun the_repairs_of_a_pull_are_made_once() = syncedTest {
+        val club = key(SyncCollectionType.Classes, "k0")
+        val exam = SyncItem.Evaluation("e9", "r1", "New", "k0", sortKey = 30)
+        delete(club, SyncRowSamples.ungradedRosterRow.key, key(SyncCollectionType.GradeScales, "g0"))
+        assertEquals(PushResult.Done, world.worker().push())
+        val waiting = SyncItem.Grade("g7a", "1", 0.9, scaleId = "g7", sortKey = 1)
+        val childOfDead = SyncItem.Grade("g0z", "F", 0.1, scaleId = "g0", sortKey = 3)
+        account.batch {
+            put(listOf(exam, SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false)), rev = 1)
+            put(listOf(waiting, childOfDead, SyncItem.CriterionGrade("e1", "ben", "c9", "l1")), rev = 1)
+            put(SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"), rev = 1)
+            delete(key(SyncCollectionType.Evaluations, "e3"), rev = 4)
+        }
+        assertPull()
+        val marked = world.inStore { changes.pending() }.map { it.collection }.toSet()
+        val repaired = setOf(
+            SyncCollectionType.Classes,
+            SyncCollectionType.ClassMembers,
+            SyncCollectionType.RosterRows,
+            SyncCollectionType.CriterionGrades,
+            SyncCollectionType.Grades,
+        )
+        assertEquals(repaired, marked)
+        world.inStore { changes.settle(childOfDead.key, SyncableStatus.FAILED, "REFUSED") }
+        val before = world.driver.dump()
+        val lastEntry = world.driver.rows("SELECT * FROM sqlite_sequence")
+
+        repeat(2) { assertPull(isNews = false) }
+        world.inStore { state.setCursor(0) }
+        assertPull(isNews = false)
+        assertEquals(before - "sync_state", world.driver.dump() - "sync_state", "all tables, with their rowids")
         assertEquals(lastEntry, world.driver.rows("SELECT * FROM sqlite_sequence"))
     }
 

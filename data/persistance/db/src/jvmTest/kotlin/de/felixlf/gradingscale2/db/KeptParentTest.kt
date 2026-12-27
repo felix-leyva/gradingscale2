@@ -4,7 +4,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
-import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedBy
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.discardedAndDeletedBy
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
@@ -80,8 +80,10 @@ class KeptParentTest {
     fun the_evaluation_that_goes_in_the_same_page_no_longer_counts() = syncedTest {
         deleteOnServer(classK2.key, memberOfK2, examOfK2)
         val changed = changesOf { assertPull() }
-        listOf(classK2.key, memberOfK2, examOfK2).forEach { assertEquals(GONE, changed[row(it)], "$it") }
-        assertTrue(changed.keys.none { it.startsWith("entry") }, "$changed")
+        listOf(classK2.key, memberOfK2, examOfK2).forEach {
+            assertEquals(GONE, changed[row(it)], "$it")
+            assertFalse(entry(it) in changed, "$it")
+        }
         assertNothingWaits()
     }
 
@@ -202,12 +204,12 @@ class KeptParentTest {
                 assertPull()
                 val after = snapshot()
                 listOf(parent, rosterRow.key, grade.key).forEach { assertFalse(row(it) in after, "$it") }
-                assertEquals(discardedBy(rosterRow.key), after[entry(grade.key)])
-                assertEquals(listOf(entry(grade.key)), after.keys.filter { it.startsWith("entry") })
+                assertEquals(discardedAndDeletedBy(rosterRow.key), after[entry(grade.key)])
+                assertEquals(1, after.values.count { it.startsWith("DISCARDED") })
             }
         }
 
-    /** #113 finds them by it: alive on the server, and neither stored nor parked here. */
+    /** [ServerOrphansTest]: that is how they are found. */
     @Test
     fun rows_that_went_with_their_parent_stay_known_as_the_server_has_them() = syncedTest {
         val clean = key(SyncCollectionType.RosterRows, "e1", ADA)
@@ -224,7 +226,7 @@ class KeptParentTest {
         assertEquals(alive(SyncRowSamples.rosterRow, 3), after[known(clean)])
         assertEquals(alive(unsent, 3), after[known(unsent.key)])
         assertEquals(alive(inSamePage, 4), after[known(inSamePage.key)])
-        assertEquals(discardedBy(SyncRowSamples.evaluation.key), after[entry(unsent.key)])
+        assertEquals(discardedAndDeletedBy(SyncRowSamples.evaluation.key), after[entry(unsent.key)])
     }
 
     /** The evaluation moved off the rubric that is deleted in the same page. */
