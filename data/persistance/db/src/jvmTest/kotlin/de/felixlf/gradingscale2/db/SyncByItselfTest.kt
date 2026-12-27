@@ -1,0 +1,406 @@
+package de.felixlf.gradingscale2.db
+
+import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
+import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.db.PushSupport.assertInSync
+import de.felixlf.gradingscale2.db.PushSupport.deleteAccount
+import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
+import de.felixlf.gradingscale2.db.PushSupport.refuseStudents
+import de.felixlf.gradingscale2.db.PushSupport.saveStudent
+import de.felixlf.gradingscale2.db.PushSupport.saveStudents
+import de.felixlf.gradingscale2.db.PushSupport.serverRevs
+import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+
+private val SYNCED = SyncStatus(SyncPhase.Synced, waitingChanges = 0)
+private const val REQUESTS_OF_AN_IDLE_ROUND = 4
+
+/**
+ * The "Done when" lines of #115: two devices of one teacher whose apps are only open. Nobody calls the engine; the tests edit,
+ * let virtual time pass and look. #113 has to pass this too: a repair that marks rows in every pull would show here.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SyncByItselfTest {
+    private class TwoDevices(val phone: SelfSyncingDevice, val laptop: SelfSyncingDevice, private val scope: TestScope) {
+        val both = listOf(phone, laptop)
+        val server: FakeSyncServer = phone.world.server
+        val now: Duration get() = scope.currentTime.milliseconds
+
+        fun pass(duration: Duration) {
+            scope.advanceTimeBy(duration)
+            scope.runCurrent()
+        }
+
+        /** How long it takes, in steps of 100 ms. */
+        suspend fun timeUntil(limit: Duration, condition: suspend () -> Boolean): Duration {
+            val start = now
+            while (!condition()) {
+                assertTrue(now - start < limit, "Not within $limit")
+                pass(100.milliseconds)
+            }
+            return now - start
+        }
+
+        fun setOnline(isOnline: Boolean) = both.forEach { it.world.network.setOnline(isOnline) }
+
+        /** Both databases are equal to the server, so to each other, and no notice is left. */
+        suspend fun assertAllArrived(message: String = "") = both.forEach {
+            assertEquals(SYNCED, it.syncStatus, "$message ${it.world.deviceId}")
+            it.world.assertInSync("$message ${it.world.deviceId}")
+            assertEquals(emptyList(), it.world.driver.rows("SELECT row_key FROM sync_parked"), message)
+            assertEquals(0, it.world.daos.foreignKeyViolations(), message)
+        }
+
+        /** Nothing but the fallback for [duration], which is what is left when no device finds anything to do. */
+        fun assertRests(duration: Duration = 1.hours) {
+            val before = both.map { it.world.network.requestCount }
+            both.forEach { it.requests.clear() }
+            pass(duration)
+            both.forEachIndexed { index, device ->
+                val rounds = (duration / 10.minutes).toInt()
+                val asked = device.world.network.requestCount - before[index]
+                assertTrue(asked in (rounds - 1) * REQUESTS_OF_AN_IDLE_ROUND..rounds * REQUESTS_OF_AN_IDLE_ROUND, "$asked requests")
+                assertEquals(asked, device.requests.size, "The stream stays open")
+                assertEquals(0, device.requests.count { it.name == PUSH })
+            }
+        }
+    }
+
+    /** Two databases without rows and an account that nobody has written to. The apps are closed. */
+    private fun twoNewDevices(
+        noticesConnection: Boolean = true,
+        block: suspend TwoDevices.() -> Unit,
+    ) = runTest {
+        val server = FakeSyncServer()
+        val dispatchers = OneDispatcher(StandardTestDispatcher(testScheduler))
+        SyncWorld.open(server, deviceId = "phone", dispatcherProvider = dispatchers).use { phone ->
+            SyncWorld.open(server, deviceId = "laptop", dispatcherProvider = dispatchers).use { laptop ->
+                val devices = TwoDevices(
+                    SelfSyncingDevice(phone, dispatchers, this, runsWhileHidden = false, noticesConnection),
+                    SelfSyncingDevice(laptop, dispatchers, this, runsWhileHidden = true, noticesConnection),
+                    this,
+                )
+                devices.block()
+                devices.both.forEach { it.killApp() }
+            }
+        }
+    }
+
+    /** Both apps are open, have the data of the phone and have come to rest. */
+    private fun twoDevices(noticesConnection: Boolean = true, block: suspend TwoDevices.() -> Unit) =
+        twoNewDevices(noticesConnection) {
+            phone.world.storeTeacherData()
+            phone.openApp()
+            pass(5.seconds)
+            laptop.openApp()
+            pass(1.minutes)
+            assertAllArrived("before the test")
+            both.forEach { it.requests.clear() }
+            block()
+        }
+
+    private suspend fun SyncWorld.names(): Set<String?> = driver.rows("SELECT name FROM student").map { it["name"] }.toSet()
+
+    private suspend fun SyncWorld.grade(percent: Double) =
+        daos.gradeDao.upsertCriterionGrade(CriterionGrade("e1", "e1/s0", "c1a", "l1", percent)).assertWritten()
+
+    private suspend fun SyncWorld.gradedPercents(): List<String?> =
+        driver.rows("SELECT exact_percent FROM criterion_grade").map { it["exact_percent"] }
+
+    /** An edit that lost against a deletion on the other device leaves one. */
+    private suspend fun SyncWorld.dismissNotices() = driver.sql("DELETE FROM syncable WHERE status = 'DISCARDED'")
+
+    @Test
+    fun a_change_appears_on_the_other_device_within_seconds() = twoDevices {
+        both.zip(both.reversed()).forEach { (editor, reader) ->
+            val name = "Edited on ${editor.world.deviceId}"
+            editor.world.saveStudent("new", name)
+            val time = timeUntil(5.seconds) { name in reader.world.names() }
+            assertTrue(time > 1.5.seconds, "$time: it waits for more changes first")
+            pass(5.seconds)
+            assertAllArrived()
+        }
+        assertRests()
+    }
+
+    /** The own write rings the own doorbell too: one round more, which finds nothing. */
+    @Test
+    fun one_edit_costs_two_rounds_on_the_device_and_one_on_the_other() = twoDevices {
+        phone.world.grade(0.5)
+        pass(1.minutes)
+        assertEquals(2, phone.pulls.size)
+        assertEquals(1, phone.requests.count { it.name == PUSH })
+        assertEquals(1, laptop.pulls.size)
+        assertEquals(REQUESTS_OF_AN_IDLE_ROUND, laptop.requests.size)
+        assertAllArrived()
+    }
+
+    @Test
+    fun steady_grading_arrives_while_it_goes_on() = twoDevices {
+        repeat(30) { second ->
+            phone.world.grade(second / 100.0)
+            pass(1.seconds)
+        }
+        assertTrue(laptop.world.gradedPercents().single()!!.toDouble() >= 0.1)
+        pass(10.seconds)
+        assertEquals(listOf<String?>("0.29"), laptop.world.gradedPercents())
+        assertAllArrived()
+        assertRests()
+    }
+
+    /** With and without a platform that says when the network is back. */
+    @Test
+    fun after_a_day_offline_everything_arrives_and_nothing_is_asked() = listOf(true, false).forEach { noticesConnection ->
+        twoDevices(noticesConnection = noticesConnection) {
+            setOnline(false)
+            repeat(24) { hour ->
+                phone.world.saveStudent("phone-$hour", "Phone $hour")
+                laptop.world.saveStudent("laptop-$hour", "Laptop $hour")
+                phone.world.grade(hour / 100.0)
+                laptop.world.grade(1.0 - hour / 100.0)
+                pass(1.hours)
+            }
+            both.forEach {
+                assertEquals(SyncStatus(SyncPhase.Offline, waitingChanges = 25), it.syncStatus)
+                assertTrue(it.requests.size <= 24 * 12 * 3, "${it.requests.size} attempts in a day")
+            }
+
+            setOnline(true)
+
+            val time = timeUntil(if (noticesConnection) 10.seconds else 5.minutes + 10.seconds) {
+                both.all { it.world.names().size == 50 && it.syncStatus == SYNCED }
+            }
+            pass(1.minutes)
+            assertAllArrived("after $time")
+            assertRests()
+        }
+    }
+
+    @Test
+    fun a_stop_of_all_writes_pauses_both_devices_and_local_work_goes_on() = twoDevices {
+        server.write("config/sync/pushEnabled", JsonPrimitive(false))
+        val revs = phone.world.serverRevs()
+        phone.world.saveStudent("cem", "Cem")
+        pass(10.minutes)
+        laptop.world.saveStudents(listOf("dana", "eve"))
+        pass(1.hours)
+
+        val paused = SyncPhase.Paused(SyncPause.WRITING_PAUSED)
+        assertEquals(listOf(SyncStatus(paused, 1), SyncStatus(paused, 2)), both.map { it.syncStatus })
+        assertEquals(revs, phone.world.serverRevs())
+        both.forEach { device ->
+            assertEquals(0, device.requests.count { it.name == PUSH })
+            assertEquals(emptyList(), device.pulls.filter { it > now - 1.hours }, "A pause does not read either")
+        }
+
+        server.write("config/sync/pushEnabled", JsonNull)
+
+        timeUntil(10.minutes + 10.seconds) { both.all { it.syncStatus == SYNCED } }
+        pass(5.seconds)
+        assertAllArrived()
+        assertRests()
+    }
+
+    /** Its data is gone from the server then, but nothing may be taken from the other device. */
+    @Test
+    fun an_account_deleted_on_one_device_pauses_the_other_and_keeps_its_data() = twoDevices {
+        val names = laptop.world.names()
+        phone.killApp()
+        phone.world.deleteAccount()
+
+        val deleted = SyncPhase.Paused(SyncPause.ACCOUNT_DELETED)
+        timeUntil(1.minutes) { laptop.syncStatus == SyncStatus(deleted, 0) }
+        laptop.world.saveStudent("cem", "Cem")
+        pass(1.hours)
+
+        assertEquals(SyncStatus(deleted, 1), laptop.syncStatus)
+        assertEquals(names + "Cem", laptop.world.names())
+        assertEquals(JsonNull, server.read("users/${laptop.world.uid}"), "nothing makes the account again")
+    }
+
+    /** After everything the engine writes itself: entries frozen and confirmed, rows taken over, own rings. */
+    @Test
+    fun without_changes_there_is_only_the_fallback() = twoDevices {
+        phone.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Renamed")).assertWritten()
+        laptop.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1).assertWritten()
+        pass(1.minutes)
+        assertAllArrived()
+        assertRests(6.hours)
+    }
+
+    @Test
+    fun a_hidden_phone_sends_its_last_change_and_rests_while_the_laptop_goes_on() = twoDevices {
+        phone.world.saveStudent("cem", "Cem")
+        phone.isVisible.value = false
+        timeUntil(3.seconds) { "Cem" in laptop.world.names() }
+        phone.requests.clear()
+        val before = phone.world.network.requestCount
+        laptop.world.saveStudent("dana", "Dana")
+        pass(1.hours)
+        assertEquals(before, phone.world.network.requestCount)
+
+        phone.isVisible.value = true
+
+        timeUntil(2.seconds) { "Dana" in phone.world.names() }
+        pass(1.minutes)
+        assertAllArrived()
+    }
+
+    /** Killed before and after each request of the round that sends. */
+    @Test
+    fun an_app_that_is_killed_in_a_round_finishes_the_work_at_the_next_start() = (1..8).forEach { requestCount ->
+        listOf(false, true).forEach { isAnswered ->
+            twoDevices {
+                val name = "killed at $requestCount, answered: $isAnswered"
+                phone.world.saveStudent("cem", "Cem")
+                killPhoneAt(requestCount, isAnswered)
+                pass(1.minutes)
+                assertEquals(requestCount, phone.requests.size, name)
+
+                phone.openApp()
+
+                timeUntil(5.seconds) { "Cem" in laptop.world.names() }
+                pass(1.minutes)
+                assertAllArrived(name)
+                assertEquals(1L, phone.world.serverRevs()["students~cem"], "$name: sent once")
+                assertRests()
+            }
+        }
+    }
+
+    private fun TwoDevices.killPhoneAt(requestCount: Int, isAnswered: Boolean) {
+        val slowly = phone.transport.before
+        var isDue = true
+        val killIfDue: suspend () -> Unit = {
+            if (isDue && phone.requests.size == requestCount) {
+                isDue = false
+                phone.killApp()
+                currentCoroutineContext().ensureActive()
+            }
+        }
+        phone.transport.before = {
+            slowly(it)
+            if (!isAnswered) killIfDue()
+        }
+        phone.transport.after = { if (isAnswered) killIfDue() }
+    }
+
+    /** They try with growing waits, and neither the entries they move nor their refused batches wake anybody. */
+    @Test
+    fun three_bad_rows_do_not_run_in_a_circle() = twoDevices {
+        val bad = listOf("bad-1", "bad-2", "bad-3")
+        phone.world.refuseStudents(bad)
+        phone.world.saveStudents(bad)
+        pass(10.minutes)
+        both.forEach { it.requests.clear() }
+
+        pass(1.hours)
+
+        assertTrue(phone.pulls.groupBy { it.inWholeMinutes }.size in 11..13, "${phone.pulls}")
+        assertEquals(6 * REQUESTS_OF_AN_IDLE_ROUND, laptop.requests.size)
+        assertEquals(SyncStatus(SyncPhase.Syncing, waitingChanges = 3), phone.syncStatus)
+
+        phone.world.refuseNothing()
+        pass(5.minutes + 10.seconds)
+        assertAllArrived()
+        assertRests()
+    }
+
+    /** Both edited it before either knew of the other: one of them wins, on both. */
+    @Test
+    fun the_same_grade_at_the_same_moment_ends_equal() = twoDevices {
+        phone.world.grade(0.3)
+        laptop.world.grade(0.6)
+        pass(1.minutes)
+        assertAllArrived()
+        assertEquals(phone.world.gradedPercents(), laptop.world.gradedPercents())
+        assertRests()
+    }
+
+    /**
+     * Each has data of its own and finds an account that nobody has written to. The first batch of the slower one is refused, and
+     * it takes over the account only with the fallback, because the round ended as `FullResyncNeeded`.
+     */
+    @Test
+    fun two_new_devices_that_start_together_end_equal() = twoNewDevices {
+        phone.world.storeTeacherData()
+        laptop.world.saveStudent("cem", "Cem")
+        both.forEach { it.openApp() }
+
+        pass(11.minutes)
+
+        assertAllArrived()
+        assertRests()
+    }
+
+    /** Edits, deletions and broken lines in any order. Whatever happened, both end equal and rest. */
+    @Test
+    fun any_order_of_edits_and_broken_lines_ends_equal_and_at_rest() = (1..20).forEach { seed ->
+        twoDevices(noticesConnection = seed % 2 == 0) {
+            val random = Random(seed)
+            repeat(40) { step ->
+                val device = both.random(random)
+                when (random.nextInt(12)) {
+                    0 -> device.world.network.setOnline(false)
+                    1 -> device.world.network.setOnline(true)
+                    2 -> device.world.network.loseNextAnswer()
+                    3 -> device.world.network.dropNextRequest()
+                    4 -> device.world.daos.studentDao.deleteStudent("s${random.nextInt(4)}")
+                    5 -> device.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Rubric $step")).assertWritten()
+                    6 -> device.isVisible.value = !device.isVisible.value
+                    7 -> {
+                        device.killApp()
+                        device.openApp()
+                    }
+                    8 -> device.world.grade(step / 100.0)
+                    else -> device.world.saveStudent("s${random.nextInt(4)}", "Step $step")
+                }
+                pass(random.nextInt(5_000).milliseconds)
+            }
+            setOnline(true)
+            both.forEach { it.isVisible.value = true }
+            pass(15.minutes)
+            both.forEach { it.world.dismissNotices() }
+            assertAllArrived("seed $seed")
+            assertRests()
+        }
+    }
+
+    /** One small request more than an idle round is a request too many, so the number itself is checked once. */
+    @Test
+    fun an_idle_round_is_four_requests() = twoDevices {
+        pass(20.minutes)
+        both.forEach { device ->
+            assertEquals(2, device.pulls.size)
+            assertEquals(2 * REQUESTS_OF_AN_IDLE_ROUND, device.requests.size)
+            assertEquals(2, device.requests.count { it.name == PULL })
+        }
+    }
+}

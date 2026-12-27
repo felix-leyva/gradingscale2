@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.db.PushSupport.saveStudent
 import de.felixlf.gradingscale2.db.PushSupport.saveStudents
 import de.felixlf.gradingscale2.db.PushSupport.serverRevs
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.ACCOUNT
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.CONFIG
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.META
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
@@ -281,7 +282,7 @@ class SyncRoundTest {
 
         assertEquals(RoundResult.FullResyncNeeded, round().run())
 
-        assertEquals(listOf(META, CONFIG, META), requests)
+        assertEquals(listOf(META, CONFIG, META, ACCOUNT), requests)
         assertEquals(listOf<String?>("Anna"), names())
         assertEquals(listOf("ana: PENDING"), entries())
     }
