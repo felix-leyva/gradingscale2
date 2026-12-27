@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
 import de.felixlf.gradingscale2.entities.sync.transport.DoorbellSignal
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
@@ -224,6 +225,28 @@ class SyncServiceTest {
             assertEquals(SyncPhase.Synced, status.phase)
         }
     }
+
+    /** A timeout of the account service would otherwise make the app deaf to the link, until the next start. */
+    @Test
+    fun a_reload_that_throws_or_lets_a_cancellation_out_is_asked_again() =
+        listOf(CancellationException("stray"), IllegalStateException()).forEach { failure ->
+            runTest {
+                ServiceRun(this).apply {
+                    own("a")
+                    accounts.signIn("a", isEmailConfirmed = false)
+                    accounts.reloadFailure = failure
+                    begin()
+                    pass(1.seconds)
+                    assertEquals(1, accounts.reloads)
+                    assertEquals(SyncPhase.Paused(SyncPause.EMAIL_NOT_CONFIRMED), status.phase)
+                    accounts.isLinkOpened = true
+                    sut.syncNow()
+                    pass(1.seconds)
+                    assertEquals(2, accounts.reloads)
+                    assertEquals(SyncPhase.Synced, status.phase)
+                }
+            }
+        }
 
     /** Waits 2 and 4 s like after rounds that failed, and leaves the scope of the app alone. */
     @Test

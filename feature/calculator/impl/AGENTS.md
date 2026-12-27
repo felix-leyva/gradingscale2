@@ -19,7 +19,7 @@ Converts between points, percentage and grade for one selected grade scale, in a
 - Used by: `:composeApp` only (`/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/di/MainModule.kt` includes the Koin module). No other feature depends on it.
 
 ## Verify
-Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: state and UIModel under `entities/features/calculator/`, field editing regressions under `features/calculator/`. `composeApp` also has `CalculatorTabTest`.
+Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: state and UIModel under `entities/features/calculator/`, field editing regressions under `features/calculator/`. Compose layout tests are in `src/jvmTest`. `composeApp` also has `CalculatorTabTest`.
 ```bash
 ./gradlew :feature:calculator:impl:jvmTest :feature:calculator:impl:testAndroidHostTest
 ./gradlew :feature:calculator:impl:ktlintCheck :composeApp:compileKotlinJvm  # ktlintCheck exits 0 with violations: read the output

@@ -9,6 +9,7 @@ import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.single
 
 val networkModule = module {
+    includes(connectionPlatformModule())
     single { create(::provideGradingScaleHttpClient) }
     single<GradeScaleApiImpl>() bind GradeScaleApi::class
     single<BaseUrlProviderImpl>() bind BaseUrlProvider::class

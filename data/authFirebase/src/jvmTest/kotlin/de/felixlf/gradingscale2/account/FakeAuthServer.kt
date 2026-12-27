@@ -50,6 +50,9 @@ internal class FakeAuthServer {
 
     fun addUser(email: String, password: String = PASSWORD): User = User("uid-${users.size + 1}", email, password).also(users::add)
 
+    /** As a sign-in elsewhere, for example on the web page, would hand out. */
+    fun issueRefreshToken(user: User): String = issue(refreshTokens, "refresh", user.uid)
+
     fun forgetIdTokens() = idTokens.clear()
 
     fun uidOf(idToken: String): String? = idTokens[idToken]

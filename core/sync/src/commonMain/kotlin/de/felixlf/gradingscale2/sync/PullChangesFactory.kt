@@ -5,7 +5,8 @@ import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
 /**
  * [PullChanges] for the account [uid]. [appVersion] decides when unreadable rows are tried again. Not to be run in the app
- * before #113: until then a pulled rubric deletes unsent grades on the criteria it no longer has.
+ * before #113: until then a pulled rubric, also one that was merged with a change made here, deletes unsent grades on the
+ * criteria it no longer has.
  */
 fun pullChanges(
     uid: String,

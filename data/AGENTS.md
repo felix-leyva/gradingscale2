@@ -2,8 +2,8 @@
 
 ## Map
 - `persistance/` — grade scales, rubrics, classes and preferences on the device.
-- `network/` — Ktor clients for remote grade scales, cloud sync and public shares.
-- `authFirebase/` — anonymous Firebase ID token for that client and the teacher's account (email/password; Google on Android and web); on desktop also the stored, encrypted session.
+- `network/` — Ktor clients for remote grade scales, cloud sync and public shares; the signal that a network is back.
+- `authFirebase/` — anonymous Firebase ID token for that client and the teacher's account (email/password; Google on Android, web and desktop); on desktop also the stored, encrypted session.
 - `diagnostics/` — Sentry setup (no-op on web).
 
 ## Shared rules

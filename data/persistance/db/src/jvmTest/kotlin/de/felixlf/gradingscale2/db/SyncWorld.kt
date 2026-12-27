@@ -120,6 +120,8 @@ internal class SyncWorld private constructor(
                         database.rubricQueries,
                         database.classesQueries,
                         rubricMapper,
+                        database.gradeScaleQueries,
+                        JoinGradeScaleMapper { _, _, _ -> },
                     ),
                     rowWriter = rowWriter(database, rubricMapper),
                     changes = SqlLocalChanges(queries),

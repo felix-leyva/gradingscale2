@@ -31,6 +31,7 @@ kotlin {
             implementation(libs2.ktor.client.logging)
             implementation(libs2.ktor.client.auth)
             implementation(libs2.kotlinx.collections.immutable)
+            implementation(libs2.napier)
             implementation(projects.core.domain)
         }
 

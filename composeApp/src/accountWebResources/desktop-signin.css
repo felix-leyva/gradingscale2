@@ -1,0 +1,43 @@
+/* The colours of the app's theme (core/ui Theme.kt). Sizes in rem, so that large text grows everything. */
+:root {
+    color-scheme: light dark;
+    --bg: #f6f9f8; --fg: #171d1c; --muted: #3f4947; --primary: #006a60; --on-primary: #ffffff;
+    --card: #ffffff; --outline: #6f7977; --hairline: #bec9c6; --error: #ba1a1a;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #0e1514; --fg: #dee4e3; --muted: #bec9c6; --primary: #71d7cb; --on-primary: #003732;
+        --card: #090f0e; --outline: #899391; --hairline: #3f4947; --error: #ffb4ab;
+    }
+}
+[hidden] { display: none !important; }
+body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; line-height: 1.45;
+}
+main {
+    box-sizing: border-box; width: 100%; max-width: 31.75rem;
+    /* The sides give way first, so that large text on a narrow screen keeps its room. */
+    padding: 1.5rem clamp(0.75rem, 5vw, 1.5rem);
+    display: flex; flex-direction: column; gap: 1rem; overflow-wrap: anywhere;
+}
+p { margin: 0; }
+.brand { font-family: Georgia, "Times New Roman", serif; font-size: 1.25rem; }
+h1 { margin: 0; font-size: 1.5rem; font-weight: 400; line-height: 1.3; }
+#message, .note { color: var(--muted); }
+#message strong { color: var(--fg); }
+.note { font-size: 0.8rem; }
+.code {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+    padding: 0.9rem clamp(0.5rem, 3vw, 1.1rem); border: 1px solid var(--hairline); border-radius: 0.75rem; background: var(--card);
+}
+.code strong { font-size: 1.75rem; font-weight: 400; letter-spacing: 0.15em; white-space: nowrap; }
+.error { color: var(--error); }
+.error:empty { display: none; }
+button {
+    min-height: 3rem; padding: 0.75rem 1.5rem; border: 1px solid var(--primary); border-radius: 1.5rem;
+    background: var(--primary); color: var(--on-primary); font: inherit; font-weight: 500; cursor: pointer;
+}
+button.outlined { background: transparent; border-color: var(--outline); color: var(--primary); }
+button:disabled { opacity: 0.5; cursor: default; }
+button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }

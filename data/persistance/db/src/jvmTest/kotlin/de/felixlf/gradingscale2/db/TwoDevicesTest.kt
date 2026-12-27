@@ -1,19 +1,25 @@
 package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** Two devices of one teacher on one server with its rules, each of which edits while it is offline. */
@@ -89,4 +95,75 @@ class TwoDevicesTest {
         val grade = SyncRowSamples.criterionGrade.key
         assertEquals(PullTestDevice.discardedBy(grade), after[PullTestDevice.entry(grade)])
     }
+
+    // A rubric that both edited (§7.3)
+
+    private suspend fun PullTestDevice.essay(): Rubric = world.inStore {
+        assertIs<SyncItem.Rubric>(assertIs<LocalRow.Present>(localRows.read(SyncRowSamples.rubric.key)).item).rubric
+    }
+
+    private suspend fun PullTestDevice.editEssay(change: Rubric.() -> Rubric) =
+        edit(SyncRowSamples.rubric.copy(rubric = essay().change()))
+
+    private fun Rubric.withText(text: String) = copy(
+        descriptors = persistentListOf(descriptors.first().copy(text = text), descriptors.last()),
+    )
+
+    /**
+     * [edits] gets the devices in both orders and leaves some of its changes unsent. Then both sync until they are equal, and
+     * after that nobody has anything to send: no merge may start an endless exchange.
+     */
+    private fun bothOrders(edits: suspend (first: PullTestDevice, second: PullTestDevice) -> Unit, expected: Rubric.() -> Rubric) =
+        listOf(false, true).forEach { isSwapped ->
+            twoDevices { phone, laptop ->
+                val devices = if (isSwapped) listOf(laptop, phone) else listOf(phone, laptop)
+                edits(devices.first(), devices.last())
+                repeat(2) { devices.forEach { it.sync() } }
+                val onServer = phone.world.server.read("users/${phone.world.uid}")
+
+                devices.forEach { it.sync() }
+                assertEquals(onServer, phone.world.server.read("users/${phone.world.uid}"), "nobody sent anything")
+                devices.forEach { device ->
+                    assertEquals(SyncRowSamples.rubric1.expected(), device.essay())
+                    assertEquals(emptyList(), device.world.driver.rows("SELECT * FROM syncable"), "no entry of any status")
+                }
+            }
+        }
+
+    @Test
+    fun two_devices_edit_other_parts_of_one_rubric() = bothOrders(
+        edits = { first, second ->
+            first.editEssay { copy(name = "First") }
+            second.editEssay { copy(subject = null).withText("Second") }
+        },
+        expected = { copy(name = "First", subject = null).withText("Second") },
+    )
+
+    /** The later sync wins with its whole tree, so that the weights still sum to 1. */
+    @Test
+    fun two_devices_edit_the_criteria_on_both() {
+        val content = SyncRowSamples.rubric1.criteria.first()
+        val style = SyncRowSamples.rubric1.criteria.last()
+        val thirds = persistentListOf(style.copy(weight = 1.0 / 3), Criterion("c3", "New", 1.0 / 3), content.copy(weight = 1.0 / 3))
+        bothOrders(
+            edits = { first, second ->
+                first.editEssay { copy(isDraft = true, criteria = persistentListOf(content.copy(weight = 0.1), style.copy(weight = 0.9))) }
+                second.editEssay { copy(criteria = thirds) }
+            },
+            expected = { copy(isDraft = true, criteria = thirds) },
+        )
+    }
+
+    @Test
+    fun two_devices_edit_one_rubric_in_three_rounds() = bothOrders(
+        edits = { first, second ->
+            (1..3).forEach { round ->
+                first.editEssay { copy(name = "Round $round") }
+                second.editEssay { withText("Round $round") }
+                first.sync()
+                second.sync()
+            }
+        },
+        expected = { copy(name = "Round 3").withText("Round 3") },
+    )
 }

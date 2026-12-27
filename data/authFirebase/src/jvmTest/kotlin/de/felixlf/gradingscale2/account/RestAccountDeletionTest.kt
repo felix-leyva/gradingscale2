@@ -80,7 +80,7 @@ class RestAccountDeletionTest {
         assertEquals("refresh-token-${after.orEmpty().substringAfterLast('-').toInt() + 1}", issuedLast)
     }
 
-    /** #105 adds it; until then no Google account can exist here. */
+    /** Not built on desktop yet, although a Google account can exist here. */
     @Test
     fun google_cannot_confirm() = runBlocking<Unit> {
         val sut = signedIn()

@@ -26,7 +26,7 @@ internal class AccountState(
     private val vault: AccountVault,
     private val io: CoroutineDispatcher,
 ) {
-    /** [generation] counts sign-outs, so the answer to a call which started before one is dropped. */
+    /** [generation] counts sign-outs and deletions, so the answer to a call which started before one is dropped. */
     class Snapshot(val generation: Int, val account: StoredAccount?, val idToken: CachedToken?)
 
     class CachedToken(val idToken: AccountIdToken, val expiresAt: Instant)
@@ -98,11 +98,11 @@ internal class AccountState(
 
     /**
      * The account of [since] is deleted. A file which cannot be erased does not make that an error: the server rejects
-     * its refresh token at the next start.
+     * its refresh token at the next start. Counts as a sign-out, or a browser sign-in which began before would still sign in.
      */
     suspend fun forget(since: Snapshot): Either<AccountError, Unit> = changeUnlessSignedOut(since) {
         vault.erase()
-        snapshot = Snapshot(since.generation, account = null, idToken = null)
+        snapshot = Snapshot(since.generation + 1, account = null, idToken = null)
         published.value = AccountSession.SignedOut
         Unit.right()
     }

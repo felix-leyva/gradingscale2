@@ -20,6 +20,9 @@ class FakeSessions : AccountService {
     /** Whether the teacher has opened the link in the mail, which the session shows only after [reload]. */
     var isLinkOpened = false
 
+    /** What the next [reload] throws, once. */
+    var reloadFailure: Throwable? = null
+
     fun signIn(uid: String, isEmailConfirmed: Boolean = true) {
         session.value = AccountSession.SignedIn(accountOf(uid, isEmailConfirmed), survivesRestart = true)
     }
@@ -30,6 +33,10 @@ class FakeSessions : AccountService {
 
     override suspend fun reload(): Either<AccountError, Account> {
         reloads++
+        reloadFailure?.let {
+            reloadFailure = null
+            throw it
+        }
         val account = (session.value as AccountSession.SignedIn).account.copy(isEmailConfirmed = isLinkOpened)
         session.value = AccountSession.SignedIn(account, survivesRestart = true)
         return account.right()

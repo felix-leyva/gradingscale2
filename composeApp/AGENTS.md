@@ -4,7 +4,7 @@
 Composes every core, feature and data module into the app: starts Koin, hosts `App()`, navigation and the adaptive bars and rails. Desktop, iOS and web start here; Android goes through `/androidApp`.
 
 ## Public surface
-- `App()`; `koinSetup(config)`, `mainModule`, `getApplicationModule()` (per platform: `DispatcherProvider`, `TableClipboardExporter`).
+- `App()`; `koinSetup(config)`, `mainModule`, `getApplicationModule()` (per platform: `DispatcherProvider`, `TableClipboardExporter`, `AppVisibility`, `BackgroundTime`).
 - Entry points: `main()` (desktop `src/jvmMain/kotlin/de/felixlf/gradingscale2/Main.kt`, web `src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt`), `MainViewController()`, `DependenciesProviderHelper` + `Koin.get(objCClass)` (Swift).
 - `PersistentScaffold`, `PersistentSnackbarHost`, `ScaffoldState`, `AppState`. All navigation types are `internal`.
 
@@ -15,6 +15,9 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - `App()`: `initDiagnostics()`, `AppTheme`, `AppShell`. `AppShell` is `SharedTransitionLayout`, `AccountHost`, `AppNavigationSuite { MainNavHost }`; `NavTestApp` draws it too, so put new wiring there and not in `App()`.
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
 - Release switch (#225, root `AGENTS.md`): `account/AccountHost` alone asks `AccountFeatures` about account screens. Off: it hands `null` instead of `AccountSlots` and resolves no entry, because drawing one creates the `AccountService`. `accountFeatureModule` is loaded in every build, so it must stay lazy. New account UI becomes a slot. A sync engine is not part of the app; whoever adds it updates `di/ReleaseSwitchTest`.
+- Signals for the sync worker (#115), in `device/`, bound per platform in `getApplicationModule()` and asked for by nobody yet: they must stay lazy (`SyncSignalsTest`), as they are in every build.
+  - `AppVisibilityState` (`AppVisibility`): hidden until a window calls `onWindowShown`. Nothing calls it yet; the host of the sync service will, from the lifecycle, on the main thread. `runsWhileHidden` is false on Android and iOS.
+  - `BackgroundTime`: `LentBackgroundTime` over `IosSystemTime` on iOS. It gives the time back inside the expiration handler, because iOS ends an app that is late. Elsewhere `PlainBackgroundTime` just runs the block.
 - Accounts (#103), switch on: exactly one account button per window (`scaffold/AccountPlaces`): pinned at the bottom of the main rail, or, without a rail, in the title of the lists (`LocalListTopBarExtras` of `:core:ui`; Grades List and the calculators have no title and so no button). The "sign-in expired" notice goes to the list titles in every window. `AccountHost` also hosts the sign-in window, above the navigation, so a running call survives a change of tab or size; it is a window, not a route.
 - `shareWindowFor` (`navigation`) gives the grade scale list and the rubric editor the share window of `:feature:sharing`, or null when `SharingAvailability` says no: then nothing about sharing shows. It passes no sign-in window yet (a window over a window needs its own tests).
 - `reportWindowFor` does the same for the report window, which the Import tab opens over the preview of a shared item.
@@ -40,6 +43,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 
 ## Gotchas and open work
 - Keep the Conveyor rewiring block at the bottom of `build.gradle.kts`.
+- `src/accountWebResources` holds the web page `/desktop-signin` of the desktop app (#105; `docker/nginx.conf` maps the address). `build.gradle.kts` adds the folder only with `-Pgradingscale.accountFeatures=true`, so web pages of account features go there and not into `src/wasmJsMain/resources` (`AccountWebResourcesTest`). Its pure script is tested by `node --test composeApp/web-tests/*.test.mjs` (workflow `web-pages.yml`).
 - `src/jsMain` is not built (no `js` target); it only holds the web Firebase template and notes. The Wasm page `src/wasmJsMain/resources/index.html` loads firebase-config.js, which is gitignored and must be put into `src/wasmJsMain/resources` (`/build-wasmjs.sh` copies it from either folder into the deploy folder).
-- Web `main()` shows the "could not be opened" screen if `koinSetup` fails. The desktop window is `alwaysOnTop = true`.
+- Web `main()` shows the "could not be opened" screen if `koinSetup` fails. The desktop window is `alwaysOnTop`, except while a sign-in waits for the browser (#105), which it would cover.
 - `/iosApp`: the Xcode build phase runs `:composeApp:embedAndSignAppleFrameworkForXcode`; `/iosApp/iosApp/iOSApp.swift` calls `FirebaseApp.configure()` then `setupKoin()`; it needs the gitignored GoogleService-Info.plist; Sentry and Firebase come from Swift packages. `/build-ios.sh` builds it locally.
