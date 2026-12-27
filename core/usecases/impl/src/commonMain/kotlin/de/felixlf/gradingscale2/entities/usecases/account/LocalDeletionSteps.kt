@@ -6,8 +6,10 @@ import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeeder
+import kotlinx.coroutines.flow.first
 
 /** The part on this device. The record goes last, so that a stop anywhere is found again. Call it inside [DeletionRecord.exclusively]. */
 internal class LocalDeletionSteps(
@@ -15,6 +17,7 @@ internal class LocalDeletionSteps(
     private val record: DeletionRecord,
     private val builtInScales: BuiltInGradeScaleSeeder,
     private val preferences: PreferencesRepository,
+    private val scales: GradeScaleRepository,
 ) {
     /** The teacher's answer. It is stored first, or a later start could carry out the earlier choice. */
     suspend fun finish(pending: PendingAccountDeletion, removesLocalData: Boolean): LocalDeletionResult {
@@ -53,10 +56,17 @@ internal class LocalDeletionSteps(
      */
     private suspend fun clearUpAfterRemoval(uid: String) {
         val isDone = createBuiltInScales() &&
-            preferences.setLastSelectedGradeScaleId(null).isSome() &&
+            forgetRemovedSelection() &&
             localData.endRemoval(uid) == Some(true)
         if (isDone) record.store(null)
     }
 
     private suspend fun createBuiltInScales(): Boolean = Option.catch { builtInScales.createOnce() }.getOrElse { false }
+
+    /** Only a selection whose scale is gone, so that a repeated clear-up keeps what the teacher selected since. */
+    private suspend fun forgetRemovedSelection(): Boolean = Option.catch {
+        val selected = preferences.getLastSelectedGradeScaleId().first() ?: return@catch true
+        val stored = scales.getStoredGradeScaleIds().getOrElse { return@catch false }
+        selected in stored || preferences.setLastSelectedGradeScaleId(null).isSome()
+    }.getOrElse { false }
 }

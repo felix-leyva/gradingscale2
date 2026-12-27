@@ -65,6 +65,7 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             deletions,
             BuiltInGradeScaleSeederImpl(scales, MockGradeScalesGenerator(size = 2)),
             preferences,
+            scales,
         )
         val delete = DeleteAccountUseCaseImpl(
             server,

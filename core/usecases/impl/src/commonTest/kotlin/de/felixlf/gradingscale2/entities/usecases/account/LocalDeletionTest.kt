@@ -3,9 +3,12 @@ package de.felixlf.gradingscale2.entities.usecases.account
 import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Local
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
@@ -112,6 +115,7 @@ class LocalDeletionTest {
 
         device.preferences.shouldFail = false
         restart()
+        assertNull(device.preferences.flow.value)
         assertNull(device.record)
     }
 
@@ -125,9 +129,12 @@ class LocalDeletionTest {
         assertTrue(device.scales.builtInScalesCreated)
         assertNull(device.preferences.flow.value)
         device.localData.classes = 1
+        val selected = device.scales.getStoredGradeScaleIds().getOrNull()?.last()
+        device.preferences.flow.value = selected
         repeat(2) {
             assertNull(restart().unfinished())
             assertEquals(Local, device.record?.stage)
+            assertEquals(selected, device.preferences.flow.value)
         }
 
         device.localData.oldCopiesFail = false
@@ -135,6 +142,38 @@ class LocalDeletionTest {
         assertFalse(device.localData.hasOldCopies)
         assertEquals(1, device.localData.classes)
         assertNull(device.record)
+    }
+
+    @Test
+    fun `old copies that stay do not block the deletion of another account`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        device.start().finish(true)
+        device.localData.classes = 1
+        device.signIn.uid = OTHER
+        device.online.mark(OTHER)
+        val app = device.start()
+        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), app.unfinished())
+
+        assertEquals(Unit.right(), app.delete(true, SignInProof.Google))
+
+        assertEquals(PendingAccountDeletion(OTHER, true, Local), device.record)
+        assertEquals(UnfinishedDeletion.LocalData(OTHER), device.start().unfinished())
+        restart()
+        assertEquals(1, device.localData.classes)
+    }
+
+    /** Without its mark the earlier record would ask again about data that is gone. */
+    @Test
+    fun `the record of a removal goes before its mark`() = runTest {
+        device.has(Local, removes = true).localData.oldCopiesFail = true
+        device.start().finish(true)
+        device.signIn.uid = OTHER
+        device.recordDao.refused += AccountDeletionStage.Online
+
+        assertEquals(DeleteAccountProblem.NotStored.left(), device.start().delete(true, SignInProof.Google))
+
+        assertNull(device.record)
+        assertNull(device.start().unfinished())
     }
 
     @Test
