@@ -13,6 +13,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import de.felixlf.gradingscale2.entities.features.import.ImportCommand
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
+import de.felixlf.gradingscale2.entities.features.shared.SharedImportEvent
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
 import de.felixlf.gradingscale2.entities.features.shared.officialScales
 import de.felixlf.gradingscale2.entities.models.remote.CountryAndName
@@ -25,6 +26,7 @@ import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.LoadingContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.country.deviceCountryCode
+import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import dev.chrisbanes.haze.hazeSource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -33,6 +35,8 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun SharedImportScreen(
     place: ImportPlace,
     onPlaceChange: (ImportPlace) -> Unit,
+    onImported: (part: ImportPart, itemId: String) -> Unit,
+    onOpenCopy: (part: ImportPart, itemId: String) -> Unit,
     modifier: Modifier = Modifier,
     importViewModel: ImportViewModelWithEvents = koinViewModel(),
     sharedViewModel: SharedImportViewModel = koinViewModel(),
@@ -41,6 +45,11 @@ internal fun SharedImportScreen(
     val latest by sharedViewModel.uiState.collectAsStateWithLifecycle()
     val country = place.country ?: deviceCountryCode()
     val shared = latest.shownFor(place.part.type, country)
+    ObserveAsEvents(sharedViewModel.eventFlow()) { event ->
+        when (event) {
+            is SharedImportEvent.Imported -> onImported(event.item.type.part, event.item.itemId)
+        }
+    }
     LaunchedEffect(place.part, country) {
         sharedViewModel.sendCommand(SharedImportCommand.Show(place.part.type, country))
     }
@@ -71,6 +80,7 @@ internal fun SharedImportScreen(
                     importViewModel.sendCommand(ImportCommand.OpenImportDialog(CountryAndName(it.country, it.name)))
                 },
                 onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
+                onOpenMine = { onOpenCopy(place.part, it) },
             ),
         )
         // Over the whole screen, as the tapped row can be anywhere in the list.
@@ -90,6 +100,12 @@ internal fun SharedImportScreen(
         )
     }
 }
+
+private val SharedType.part: ImportPart
+    get() = when (this) {
+        SharedType.GradeScales -> ImportPart.GradeScales
+        SharedType.Rubrics -> ImportPart.Rubrics
+    }
 
 private val ImportPart.type: SharedType
     get() = when (this) {

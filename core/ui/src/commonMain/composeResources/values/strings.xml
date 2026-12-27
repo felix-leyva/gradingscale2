@@ -927,6 +927,37 @@
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
+    <string name="mine_menu">My shared items</string>
+    <string name="mine_title">My shared items</string>
+    <string name="mine_note">Copies that you put online. Changing your own rubric or grade scale does not change them. If you stop sharing one, people who already imported it keep their copy.</string>
+    <string name="mine_empty">Nothing here. Only what was shared from this device, or with your account, appears.</string>
+    <string name="mine_loading">Loading your shared items</string>
+    <string name="mine_kind_scale">Grade scale</string>
+    <string name="mine_kind_rubric">Rubric</string>
+    <string name="mine_waiting">Waiting for review</string>
+    <string name="mine_not_in_search">not in search yet</string>
+    <string name="mine_stop">Stop</string>
+    <string name="mine_stop_cd">Stop sharing “%1$s”</string>
+    <string name="mine_stop_title">Stop sharing “%1$s”?</string>
+    <string name="mine_stop_body_scale">It disappears from Import. Colleagues keep the copies they already imported. Your own grade scale stays as it is.</string>
+    <string name="mine_stop_body_rubric">It disappears from Import. Colleagues keep the copies they already imported. Your own rubric stays as it is.</string>
+    <string name="mine_stop_confirm">Stop sharing</string>
+    <string name="mine_stopping">Stopping…</string>
+    <string name="mine_stop_failed">Could not stop sharing. Try again later.</string>
+    <string name="mine_sign_in_again">Your sign-in has ended. Sign in again.</string>
+    <string name="mine_snackbar_stopped">“%1$s” is no longer shared.</string>
+    <string name="mine_snackbar_stop_failed">Could not stop sharing “%1$s”.</string>
+    <string name="report_title_scale">Report this grade scale</string>
+    <string name="report_title_rubric">Report this rubric</string>
+    <string name="report_reason_person">It names a student or another person</string>
+    <string name="report_reason_person_hint">We look at these first.</string>
+    <string name="report_reason_offensive">It is offensive or spam</string>
+    <string name="report_reason_other">Something else</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_sent">Report sent. Thank you.</string>
+    <string name="report_already">You have already reported this.</string>
+    <string name="report_failed">The report could not be sent.</string>
     <!-- Country field and its list -->
     <string name="country_field_label">Country</string>
     <string name="country_field_placeholder">Choose a country</string>
@@ -997,6 +1028,34 @@
         <item>Oct</item>
         <item>Nov</item>
         <item>Dec</item>
+    </string-array>
+    <string name="shared_import_copy">Import a copy</string>
+    <string name="shared_import_again">Import again</string>
+    <string name="shared_open_mine">Open mine</string>
+    <string name="shared_own_title">You already have this</string>
+    <string name="shared_own_body_dated">Imported on %1$s. Your copy may be different now.</string>
+    <string name="shared_own_body">Your copy may be different now.</string>
+    <string name="shared_scale_reused">You already have it. It is not added twice.</string>
+    <string name="shared_import_not_saved">The copy could not be saved. Try again.</string>
+    <string name="shared_imported">Imported. This copy is yours to change.</string>
+    <string name="shared_imported_open">Open</string>
+    <string name="shared_provenance_place">Imported from %1$s, %2$s</string>
+    <string name="shared_provenance_country">Imported from %1$s</string>
+    <string name="shared_provenance_scale">Imported from a shared grade scale</string>
+    <string name="shared_provenance_rubric">Imported from a shared rubric</string>
+    <string-array name="shared_full_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
     </string-array>
     <string name="old_app_import_failed">Your data from the previous version could not be loaded. It is still on this device, and the app tries again at the next start.</string>
 </resources>

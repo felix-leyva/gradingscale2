@@ -10,13 +10,14 @@ import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUse
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GradeScaleListViewModelTest {
@@ -40,6 +41,7 @@ class GradeScaleListViewModelTest {
             getLastSelectedGradeScaleIdUseCase = getLastSelectedGradeScaleIdUseCase,
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
+            getImportedItemsUseCase = { flowOf(persistentListOf()) },
             stateProducer = TestStateProducer(backgroundScope),
         )
     }

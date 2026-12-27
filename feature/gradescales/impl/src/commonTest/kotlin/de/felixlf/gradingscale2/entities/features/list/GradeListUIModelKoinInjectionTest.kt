@@ -12,10 +12,15 @@ import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -23,9 +28,6 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.factory
 import org.koin.plugin.module.dsl.single
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Regression test for A7-01: the Koin graph declared exactly as in production
@@ -88,6 +90,9 @@ class GradeListUIModelKoinInjectionTest {
                     scalesFlow.value = scalesFlow.value.filterNot { it.id == id }
                     Some(Unit)
                 }
+            }
+            single<GetImportedItemsUseCase> {
+                GetImportedItemsUseCase { flowOf(persistentListOf()) }
             }
             single<ShowSnackbarUseCase> {
                 ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed }

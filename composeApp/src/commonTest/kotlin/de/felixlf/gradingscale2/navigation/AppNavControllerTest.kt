@@ -183,6 +183,19 @@ class AppNavControllerTest {
         }
     }
 
+    @Test
+    fun openCopy_putsTheEditorOnTop_andNeverTwiceIntoTheStack() {
+        val other = EditRubricRoute("r2")
+        fun rubrics(vararg routes: NavKey) = stateOf(RubricPart.Rubrics, rubrics = routes.toList())
+
+        assertChange(rubrics(editor), rubrics(editor, other)) { openCopy("r2") }
+        assertChange(rubrics(editor), rubrics(editor)) { openCopy("r1") }
+        assertChange(rubrics(editor, other), rubrics(other, editor)) { openCopy("r1") }
+        assertChange(rubrics(CreateRubricRoute).copy(tab = Destinations.GradeScaleList), rubrics(CreateRubricRoute, editor)) {
+            openCopy("r1")
+        }
+    }
+
     /** A second tap or a late answer in the frame in which the first tap already chose the calculator. */
     @Test
     fun open_whileAnotherTabIsLit_doesNothing() = otherTabs.forEach { tab ->

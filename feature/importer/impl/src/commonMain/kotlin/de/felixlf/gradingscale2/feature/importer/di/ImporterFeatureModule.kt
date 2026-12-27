@@ -4,6 +4,9 @@ import de.felixlf.gradingscale2.entities.features.import.ImportUIModelWithEvents
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIModel
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.features.import.ImportScreen
@@ -28,16 +31,30 @@ val importerFeatureModule = module {
 
 /** Without sharing the screen is the plain list of the public grade scales. */
 private fun provideImporterScreenEntry(sharing: SharingAvailability): ImporterScreenEntry =
-    ImporterScreenEntry { modifier, place, onPlaceChange ->
+    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy ->
         if (sharing.isAvailable) {
-            SharedImportScreen(place = place, onPlaceChange = onPlaceChange, modifier = modifier)
+            SharedImportScreen(
+                place = place,
+                onPlaceChange = onPlaceChange,
+                onImported = onImported,
+                onOpenCopy = onOpenCopy,
+                modifier = modifier,
+            )
         } else {
             ImportScreen(modifier = modifier)
         }
     }
 
-private fun provideSharedImportUIModel(dispatcherProvider: DispatcherProvider, catalog: SharedCatalog): SharedImportUIModel =
-    SharedImportUIModel(
-        scope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob()),
-        catalog = catalog,
-    )
+private fun provideSharedImportUIModel(
+    dispatcherProvider: DispatcherProvider,
+    catalog: SharedCatalog,
+    importSharedItem: ImportSharedItemUseCase,
+    getImportedItems: GetImportedItemsUseCase,
+    getAllGradeScales: GetAllGradeScalesUseCase,
+): SharedImportUIModel = SharedImportUIModel(
+    scope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob()),
+    catalog = catalog,
+    importSharedItem = importSharedItem,
+    getImportedItems = getImportedItems,
+    getAllGradeScales = getAllGradeScales,
+)

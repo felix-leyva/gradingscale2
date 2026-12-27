@@ -215,6 +215,16 @@ class SharedCopyPlannerTest {
     }
 
     @Test
+    fun anIdenticalScale_hasTheNameAndTheGrades() {
+        val otherName = scaleOf("other-name", name = "Mine")
+        val otherTotal = scaleOf("other-total", totalPoints = 10.0)
+        val same = scaleOf("same")
+
+        assertEquals("same", SharedScaleMatch.identicalScale(scale, own(otherName, otherTotal, same))?.id)
+        assertNull(SharedScaleMatch.identicalScale(scale, own(otherName, otherTotal)))
+    }
+
+    @Test
     fun theOrigin_keepsPlaceAndTime_andTwoImportsShareNoId() {
         val first = plan(SharingFixtures.rubricContent)
         val second = plan(SharingFixtures.rubricContent)

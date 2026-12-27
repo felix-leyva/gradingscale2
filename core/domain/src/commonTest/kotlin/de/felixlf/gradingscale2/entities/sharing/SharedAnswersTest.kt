@@ -93,6 +93,38 @@ class SharedAnswersTest {
     }
 
     @Test
+    fun own_shares_are_those_still_online_newest_first_and_damaged_lines_are_left_out() {
+        val line = { name: String, type: String, createdAt: Int ->
+            """{"type":"$type","country":"DE","name":"$name","createdAt":$createdAt}"""
+        }
+        val answer = Json.parseToJsonElement(
+            """
+            {
+              "too-short": ${line("Bad id", "rubrics", 9)},
+              "CCCCCCCCCCCCCCCCCCCCCC": {"type":"rubrics","country":"DE","createdAt":9},
+              "DDDDDDDDDDDDDDDDDDDDDD": "text",
+              "FFFFFFFFFFFFFFFFFFFFFF": ${line("Unknown type", "checklists", 9)},
+              "GGGGGGGGGGGGGGGGGGGGGG": ${line("Gone", "rubrics", 9)},
+              "HHHHHHHHHHHHHHHHHHHHHH": ${line("Old", "gradeScales", 1)},
+              "EEEEEEEEEEEEEEEEEEEEEE": ${line("Tie B", "rubrics", 2)},
+              "AAAAAAAAAAAAAAAAAAAAAA": {"type":"rubrics","country":"DE","city":"Köln","name":"Tie A","createdAt":2}
+            }
+            """,
+        )
+        val ids = SharedAnswers.ownIds(answer)
+        val listedById = ids.filterNot { it.value.startsWith("G") }.associateWith { !it.value.startsWith("E") }
+
+        val shares = SharedAnswers.ownShares(answer, listedById)
+
+        assertEquals(7, ids.size)
+        assertEquals(listOf("Tie A", "Tie B", "Old"), shares.map { it.name })
+        assertEquals(listOf(false, true, false), shares.map { it.waitsForReview })
+        assertEquals("Köln", shares.first().city)
+        assertNull(shares.last().city)
+        assertEquals(SharedType.GradeScales, shares.last().type)
+    }
+
+    @Test
     fun an_empty_answer_has_no_entries_and_no_newest_time() {
         assertEquals(emptyList(), SharedAnswers.entries(SharedType.Rubrics, JsonNull))
         assertNull(SharedAnswers.newestCreatedAt(JsonNull))

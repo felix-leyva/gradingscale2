@@ -13,7 +13,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent
@@ -39,12 +42,12 @@ import de.felixlf.gradingscale2.features.list.upsertgradescaledialog.UpsertGrade
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.AdaptiveGradeScaleSelector
+import de.felixlf.gradingscale2.uicomponents.importedFromText
 import de.felixlf.gradingscale2.utils.applyTotalPointsInput
 import de.felixlf.gradingscale2.utils.textFieldManager
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
-import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -55,9 +58,17 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun GradeScaleListScreen(
     modifier: Modifier = Modifier,
     shareWindow: (@Composable (gradeScaleId: String, onDismiss: () -> Unit) -> Unit)? = null,
+    scaleToShow: String? = null,
+    onScaleShown: () -> Unit = {},
     viewModel: GradeScaleListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(scaleToShow) {
+        scaleToShow?.let {
+            viewModel.sendCommand(GradeScaleListUIEvent.SelectGradeScaleById(it))
+            onScaleShown()
+        }
+    }
     var activeDialogCommand by remember { mutableStateOf<GradeScaleListDialogCommand?>(null) }
 
     GradeScaleListScreen(
@@ -192,6 +203,15 @@ internal fun GradeScaleListScreen(
                     canShare = canShare,
                     totalPointsInteractionSource = totalPointsInteractionSource,
                 )
+
+                uiState.importedFrom?.let {
+                    Text(
+                        text = importedFromText(it),
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(6.dp))
 

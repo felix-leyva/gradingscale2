@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.importedFromText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /** Card row; a blank name reads "Name missing" in the error colour (drafts may be unnamed). */
@@ -38,8 +39,9 @@ internal fun RubricListRow(
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (item.name.isBlank()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
-            item.subject?.let { subject ->
-                Text(text = subject, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val imported = item.importedFrom?.let { importedFromText(it) }
+            listOfNotNull(item.subject, imported).takeIf { it.isNotEmpty() }?.joinToString(" · ")?.let { line ->
+                Text(text = line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

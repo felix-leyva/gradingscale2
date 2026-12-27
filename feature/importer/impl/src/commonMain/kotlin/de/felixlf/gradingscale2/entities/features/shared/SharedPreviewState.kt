@@ -13,7 +13,13 @@ internal sealed interface SharedPreviewState {
 
     data class Loading(override val id: ShareId) : Open
 
-    data class Shown(override val id: ShareId, val preview: SharedPreview, val showsDescriptors: Boolean = false) : Open
+    data class Shown(
+        override val id: ShareId,
+        val preview: SharedPreview,
+        val showsDescriptors: Boolean = false,
+        /** Null until the stored items are read: no button may show before. */
+        val copy: SharedCopyState? = null,
+    ) : Open
 
     data class Failed(override val id: ShareId, val error: SharingError) : Open
 }

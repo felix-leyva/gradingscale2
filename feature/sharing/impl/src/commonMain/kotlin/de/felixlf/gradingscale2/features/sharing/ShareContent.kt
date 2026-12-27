@@ -23,20 +23,26 @@ internal fun ShareContent(
     onCommand: (ShareCommand) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onClose: () -> Unit = {},
+    onMySharedItems: () -> Unit = {},
 ) {
     when (uiState) {
         ShareUIState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        is ShareUIState.Blocked -> ShareBlockedContent(blocker = uiState.blocker, onClose = onClose)
+        is ShareUIState.Blocked -> ShareBlockedContent(
+            blocker = uiState.blocker,
+            onClose = onClose,
+            onMySharedItems = onMySharedItems,
+        )
         is ShareUIState.Form -> ShareFormContent(
             form = uiState,
             layout = layout,
             onCommand = onCommand,
             onSignIn = onSignIn,
             onCancel = onClose,
+            onMySharedItems = onMySharedItems,
         )
-        is ShareUIState.Done -> ShareDoneContent(done = uiState, onDone = onClose)
+        is ShareUIState.Done -> ShareDoneContent(done = uiState, onDone = onClose, onMySharedItems = onMySharedItems)
     }
 }
 

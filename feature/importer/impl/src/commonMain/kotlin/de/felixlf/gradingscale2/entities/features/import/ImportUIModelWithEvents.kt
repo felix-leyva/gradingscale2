@@ -41,6 +41,7 @@ internal class ImportUIModelWithEvents(
     private var error: StringResource? by mutableStateOf(null)
     private var isLoading by mutableStateOf(true)
     private var isImporting = false
+    private var isOpening = false
     private var saveFailed by mutableStateOf(false)
 
     override val uiState: StateFlow<ImportUIState> by stateProducer {
@@ -99,15 +100,22 @@ internal class ImportUIModelWithEvents(
             }
 
             is ImportCommand.OpenImportDialog -> {
+                // The slower answer of two taps would replace the scale which the teacher reads by then.
+                if (isOpening) return
+                isOpening = true
                 saveFailed = false
                 error = null
                 doLoadingOperation {
-                    getRemoteGradeScaleUseCase(command.countryAndName)
-                        .onRight { displayedGradeScaleDTO = it }
-                        .onLeft {
-                            trackErrorUseCase("$TAG#loadGrades", it.message, it.code)
-                            error = Res.string.import_grade_open_import_dialog_error
-                        }
+                    try {
+                        getRemoteGradeScaleUseCase(command.countryAndName)
+                            .onRight { displayedGradeScaleDTO = it }
+                            .onLeft {
+                                trackErrorUseCase("$TAG#loadGrades", it.message, it.code)
+                                error = Res.string.import_grade_open_import_dialog_error
+                            }
+                    } finally {
+                        isOpening = false
+                    }
                 }
             }
 

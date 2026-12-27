@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.navigation
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
@@ -37,17 +39,42 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
     /** Names of the screens whose ViewModel was cleared, in order. */
     val cleared = mutableListOf<String>()
 
+    /** Scales which Grades List was asked to select. */
+    val shownScales = mutableListOf<String>()
+
     /** Callbacks of the screen, by the name used in its :api entry. */
     private val callbacks = mutableMapOf<String, (String) -> Unit>()
 
     val module = module {
         single { SnackbarHostState() }
-        single { GradeScalesScreenEntry { _, _ -> Probe(GRADES_LIST) } }
+        single {
+            GradeScalesScreenEntry { _, _, scaleToShow, onScaleShown ->
+                Probe(GRADES_LIST)
+                LaunchedEffect(scaleToShow) {
+                    scaleToShow?.let {
+                        shownScales += it
+                        onScaleShown()
+                    }
+                }
+            }
+        }
         single { CalculatorScreenEntry { Probe(CALCULATOR) } }
         single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
         single { SharingAvailability(isAvailable = isSharingAvailable) }
         single { ShareWindowEntry { _, _, _ -> } }
-        single { ImporterScreenEntry { _, _, _ -> Probe(IMPORTER) } }
+        single {
+            ImporterScreenEntry { _, _, _, onImported, onOpenCopy ->
+                Probe(
+                    IMPORTER,
+                    mapOf(
+                        "onImportedRubric" to { id: String -> onImported(ImportPart.Rubrics, id) },
+                        "onImportedScale" to { id: String -> onImported(ImportPart.GradeScales, id) },
+                        "onOpenMyRubric" to { id: String -> onOpenCopy(ImportPart.Rubrics, id) },
+                        "onOpenMyScale" to { id: String -> onOpenCopy(ImportPart.GradeScales, id) },
+                    ),
+                )
+            }
+        }
         single {
             RubricListScreenEntry { _, onCreateRubric, onOpenRubric, onFindShared ->
                 val findShared = onFindShared?.let { find -> mapOf("onFindShared" to { _: String -> find() }) }.orEmpty()

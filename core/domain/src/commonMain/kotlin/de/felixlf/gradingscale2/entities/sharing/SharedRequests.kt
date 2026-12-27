@@ -37,6 +37,14 @@ object SharedRequests {
         }
     }
 
+    /** One report of [uid] about the item; the time is the server's. */
+    fun report(uid: String, id: ShareId, reason: ReportReason): JsonObject = buildJsonObject {
+        putJsonObject("reports/${id.value}/$uid") {
+            put("reason", reason.wireName)
+            put("at", serverTime)
+        }
+    }
+
     /** Stop sharing. It names both index types, so no type is needed. */
     fun removal(uid: String, id: ShareId): JsonObject = JsonObject(mapOf("items/${id.value}" to JsonNull) + leftovers(uid, id))
 
