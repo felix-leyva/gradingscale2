@@ -1161,7 +1161,8 @@
     <string name="export_copy">Copy for Word / Docs</string>
     <string name="export_cancel">Cancel</string>
     <string name="export_saved">File saved</string>
-    <string name="export_download_started">Download started</string>
+    <!-- Web only: a page cannot see that the browser blocked the download -->
+    <string name="export_download_started">Download started. If nothing arrives, allow downloads for this site.</string>
     <string name="export_copied">Table copied</string>
     <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
     <string name="export_error_no_permission">No permission to save there. Choose another place.</string>

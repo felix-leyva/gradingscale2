@@ -9,6 +9,7 @@
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/gradeexport/`, Compose and the ViewModels in `features/gradeexport/`, DI in `feature/export/di/`.
 - `EvaluationTable` and `ClassTable` are pure: grades in, `SheetTable` out. The preview, the file and the copy use the same table.
+- `GradeTablePreview` keeps the first column in sight while the others scroll sideways: its cells are placed at the scroll position. Only that column wraps, and it is narrowed where the view is small (`GradeTablePreviewTest`).
 - Columns: a criterion says its main criterion only when two have the same name; evaluations with the same name are numbered. A class table matches students by id, so namesakes stay apart. Who left comes last, unmarked.
 - `TableDelivery` saves or copies and starts the snackbar; the window then closes through the one-shot event `Close`. A cancelled dialog changes nothing, an error stays in the window until the next try.
 - It never claims more than the saver knows (`SavedPlace`): a browser is "downloading", after the iOS share sheet nothing is said.

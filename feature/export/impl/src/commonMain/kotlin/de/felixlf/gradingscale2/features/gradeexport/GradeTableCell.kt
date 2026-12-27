@@ -21,9 +21,18 @@ import de.felixlf.gradingscale2.theme.rubricColors
 private val CellPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private val CellMaxWidth = 200.dp
 
-/** One cell with the line below it. Its text is cut, not wrapped, so that the rows stay easy to follow; the file has it whole. */
+/**
+ * One cell with the line below it. Its text is cut, not wrapped, so that the rows stay easy to follow; the file has it whole.
+ * [wraps] is for the names of the rows, whose column is narrowed where the view is small.
+ */
 @Composable
-internal fun GradeTableCell(cell: TableCell, isHeader: Boolean, hasLineBelow: Boolean, modifier: Modifier = Modifier) {
+internal fun GradeTableCell(
+    cell: TableCell,
+    isHeader: Boolean,
+    hasLineBelow: Boolean,
+    modifier: Modifier = Modifier,
+    wraps: Boolean = false,
+) {
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val background = if (isHeader) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.rubricColors.raisedCard
     Text(
@@ -33,7 +42,7 @@ internal fun GradeTableCell(cell: TableCell, isHeader: Boolean, hasLineBelow: Bo
         },
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isHeader) FontWeight.SemiBold else FontWeight.Normal),
         color = MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
+        maxLines = if (wraps) Int.MAX_VALUE else 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .drawBehind {
