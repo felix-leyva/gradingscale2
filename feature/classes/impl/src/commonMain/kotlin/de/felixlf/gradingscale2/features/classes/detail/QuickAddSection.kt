@@ -47,6 +47,7 @@ internal fun ClassQuickAddField(
 ) {
     QuickAddField(
         query = uiState.quickAdd.query,
+        clearCount = uiState.quickAdd.clearCount,
         onQueryChange = { onCommand(ClassCommand.QuickAddQueryChanged(it)) },
         onSubmit = { onCommand(ClassCommand.QuickAddSubmit) },
         placeholder = stringResource(
