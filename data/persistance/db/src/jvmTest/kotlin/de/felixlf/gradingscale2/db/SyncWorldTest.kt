@@ -1,9 +1,7 @@
 package de.felixlf.gradingscale2.db
 
-import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
-import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
-import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowWrite
 import de.felixlf.gradingscale2.entities.sync.SyncBatchEncoder
@@ -45,16 +43,6 @@ class SyncWorldTest {
                 assertEquals(emptyList(), laptop.driver.rows("SELECT * FROM syncable"), "the databases are separate")
             }
         }
-    }
-
-    private suspend fun SyncWorld.storeTeacherData() {
-        scaleDao.upsertGradeScale(CaptureWorld.scaleA).assertWritten()
-        daos.rubricDao.upsertRubric(CaptureWorld.rubric1).assertWritten()
-        daos.seedClass("k1", "9b", Student("e1/s0", "Ada"), CaptureWorld.ben).assertWritten()
-        daos.evaluationDao.upsertEvaluation(CaptureWorld.evaluation1).assertWritten()
-        daos.gradeDao.upsertCriterionGrade(
-            CriterionGrade("e1", "e1/s0", "c1a", "l1", 0.81),
-        ).assertWritten()
     }
 
     private suspend fun SyncWorld.pendingItems(): List<SyncItem> = inStore {

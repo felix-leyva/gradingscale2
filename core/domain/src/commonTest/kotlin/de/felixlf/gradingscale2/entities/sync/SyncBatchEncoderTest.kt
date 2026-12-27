@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.sync
 
+import arrow.core.None
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -9,6 +11,8 @@ import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class SyncBatchEncoderTest {
     private val now = """{".sv":"timestamp"}"""
@@ -109,6 +113,45 @@ class SyncBatchEncoderTest {
         }
         assertFailsWith<IllegalArgumentException> {
             RowWrite.Tombstone("students~s1", SyncCollectionType.Students, rev = 2, keptContent = keptClass)
+        }
+    }
+
+    @Test
+    fun a_body_is_read_back_row_by_row() {
+        val sentRows = SyncFixtures.allItems.filterNot { it is SyncItem.SchoolClass }.map { SyncFixtures.encoded(it) }
+        val rows = sentRows.map { RowWrite.Upsert(it, rev = 1) } +
+            RowWrite.Tombstone("classes~c1", SyncCollectionType.Classes, rev = 5, keptContent = keptClass) +
+            RowWrite.Tombstone("classes~c2", SyncCollectionType.Classes, rev = 5) +
+            RowWrite.Tombstone("students~s1", SyncCollectionType.Students, rev = 2)
+        val batch = SyncBatchEncoder.batch("phone", "b", 1, epoch = 1, createsEpoch = false, rows = rows.toImmutableList())
+
+        val body = assertNotNull(SyncBatchEncoder.read(batch.body).getOrNull())
+
+        sentRows.forEach { assertEquals(it.fields["v"], body.contentOf(it.key), it.key) }
+        assertEquals(keptClass, body.contentOf("classes~c1"))
+        listOf("classes~c2", "students~s1", "students~s2").forEach { assertNull(body.contentOf(it), it) }
+    }
+
+    @Test
+    fun a_body_tells_whether_it_creates_the_epoch() = listOf(true, false).forEach { createsEpoch ->
+        val batch = SyncBatchEncoder.batch("phone", "b", 1, epoch = 1, createsEpoch = createsEpoch, rows = persistentListOf())
+        assertEquals(createsEpoch, SyncBatchEncoder.read(batch.body).getOrNull()?.createsEpoch)
+    }
+
+    @Test
+    fun a_damaged_body_is_no_exception() =
+        listOf("", "{", "[]", "null").forEach { assertEquals(None, SyncBatchEncoder.read(it), it) }
+
+    @Test
+    fun the_size_of_a_row_is_what_it_adds_to_the_body_in_bytes() {
+        fun bodySize(rows: List<RowWrite>) =
+            SyncBatchEncoder.batch("phone", "b", 1, 1, false, rows.toImmutableList()).body.encodeToByteArray().size
+        listOf(
+            RowWrite.Upsert(SyncFixtures.encoded(SyncFixtures.student.copy(name = "Zoë Ünal 9️⃣")), rev = 1),
+            RowWrite.Tombstone("classes~c1", SyncCollectionType.Classes, rev = 5, keptContent = keptClass),
+        ).forEach { row ->
+            // The row alone has two braces, in the body it has one comma
+            assertEquals(bodySize(listOf(row)) - bodySize(emptyList()) + 1, SyncBatchEncoder.sizeOf(row, "phone"), row.key)
         }
     }
 }

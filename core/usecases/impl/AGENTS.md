@@ -7,7 +7,7 @@ Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain
 - `usecasesModule` in `src/commonMain/kotlin/de/felixlf/gradingscale2/core/usecases/di/UsecasesModule.kt` is the entry point; it binds every repository, use case and formatter as `single`. Everything else is `internal`.
 
 ## How it works
-Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`), `features.export`.
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `classes`, `rubric`, `sharing`), `features.export`.
 - Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
 - Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first.
 - `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
@@ -15,6 +15,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `GetAllGradeScalesUseCaseImpl` creates the shipped scales from `GradeScaleGenerator` once per database (`areBuiltInGradeScalesCreated`), skipping stored ids so that a damaged scale is never overwritten. An empty list is therefore a normal state. If the state cannot be read, nothing is written and the next collection tries again.
 - `GetLastSelectedGradeScaleIdUseCaseImpl` reads a saved id `"0"`..`"9"` of a version before #97 as `builtin-<n>` if only that one is stored; the preference itself is not rewritten.
 - User-created and imported scales get random UUID ids, because rubrics keep the id of a deleted scale.
+- `ImportSharedItemUseCaseImpl` (#129) reads the share again (a stopped one gives `NotRead(NotFound)`), plans with `SharedCopyPlanner` on the stored scales and their sources, and writes once through `SharedCopyRepository`. If the stored items cannot be read, nothing is written.
+- `GetImportedItemsUseCaseImpl` is empty without `SharingAvailability`: screens take provenance only from it, so a release which hides sharing shows none.
 - `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`Rubric.deletedScaleLevels`).
 - `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.
 - `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
@@ -27,7 +29,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier. Used only by `:composeApp`.
-- Needs from outside at runtime: DAOs and `GradeScaleApi` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog` and `SharingAvailability` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
 
 ## Verify
 - `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).
@@ -35,7 +37,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `./gradlew :core:usecases:impl:pitestJvm` for mutation; `./gradlew :core:usecases:impl:ktlintCheck` (exits 0 even with violations).
 
 ## Gotchas and open work
-- `UpdateGradeScaleUseCaseImpl` writes `totalPoints = 10.0` and ignores `defaultGradeName`. Harmless today: every stored scale has 10 total points.
+- `UpdateGradeScaleUseCaseImpl` keeps the stored total points (an imported scale may not have 10) and ignores `defaultGradeName`.
 - `GradeScaleRepositoryImpl` defaults its `scope` (no dispatcher); the harness di-koin doc forbids defaults on injected constructors.
 - `TrackErrorUseCaseImpl` only logs (TODO: tracker service).
 - `Mock*Dao` files in the tests are hand-written fakes, not a mocking library.

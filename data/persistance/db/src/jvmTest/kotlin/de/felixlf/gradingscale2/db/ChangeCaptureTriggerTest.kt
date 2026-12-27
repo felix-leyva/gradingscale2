@@ -113,6 +113,7 @@ internal class ChangeCaptureTriggerTest {
         val localTables = setOf(
             "weighted_grade",
             "built_in_scales_created",
+            "share_origin",
             "syncable",
             "sync_batch",
             "sync_row",

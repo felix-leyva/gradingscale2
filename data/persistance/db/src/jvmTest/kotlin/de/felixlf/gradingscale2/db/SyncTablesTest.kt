@@ -28,7 +28,7 @@ class SyncTablesTest {
                     DatabaseSchemaInitializer(driver).initSchema()
                     block(driver, "new, foreignKeys=$foreignKeys")
                 }
-                (1L..9L).forEach { version ->
+                (1L..10L).forEach { version ->
                     OldDatabase.create(version, foreignKeys).use { driver ->
                         storeTeacherData(driver, version)
                         DatabaseSchemaInitializer(driver).initSchema()
@@ -40,7 +40,7 @@ class SyncTablesTest {
 
     @Test
     fun a_database_starts_with_capture_off_and_empty_tables() = syncTablesTest { driver, case ->
-        assertEquals("10", driver.value("PRAGMA user_version"), case)
+        assertEquals("11", driver.value("PRAGMA user_version"), case)
         assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty(), case)
         assertEquals(listOf(INITIAL_STATE), driver.rows("SELECT * FROM sync_state"), case)
         (SYNC_TABLES - "sync_state").forEach { table ->
@@ -57,8 +57,9 @@ class SyncTablesTest {
             DatabaseSchemaInitializer(driver).initSchema()
 
             val after = driver.dump()
-            assertEquals(before, after - SYNC_TABLES)
-            assertEquals(before.keys + SYNC_TABLES, after.keys)
+            val added = SYNC_TABLES + "share_origin" // 10.sqm
+            assertEquals(before, after - added)
+            assertEquals(before.keys + added, after.keys)
         }
     }
 

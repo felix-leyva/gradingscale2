@@ -1,17 +1,18 @@
 # :data:persistance:db — grade scales, weighted grades, rubrics and classes
 
 ## Purpose
-Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`.
+Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`; on Android, the data of the app that this one replaces on Google Play.
 
 ## Public surface
-- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`.
+- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
+- Android: `OldAppImport.run()` → `OldAppImportResult` (bound in `dbModule.android.kt`, started by `:composeApp`).
 
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
-- Schema version 10 (migrations 1.sqm–9.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
+- Schema version 11 (migrations 1.sqm–10.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
 - Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
 - iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
@@ -24,8 +25,9 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
 - **List order** (#98): grade scales, grades, rubrics, classes, students and evaluations are ordered by `sort_key`, then id, so the order is the same on every device. Never order them by `rowid`. Class members and criteria keep their `position`. `GradeScale.grades` comes in creation order, not by percentage: UI code uses `sortedGrades`.
 - The insert queries make the key: creation time in ms, but always after the highest key of the table (a pasted list keeps its order, a clock set back does no harm). It is an order, not a date. Update queries never name `sort_key` or `source_share_id`, so an edited item keeps its place; a restored student is a new row, at the end. Old rows have their old `rowid` as key (7.sqm; `LegacyWebWriter` does the same for the web copy). The built-in scales get the same small keys (1–10, grades 1–158) on a new install, but only while `grade_scale` is empty; next to stored scales they are appended.
-- `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from. NULL everywhere until #129 writes it. Neither column is in the domain models or, yet, in the sync format.
-- **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. The capture triggers below write `syncable`; everything else goes through `SqlSyncStore`, which no engine uses yet (#110, #111). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
+- `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from, NULL for own items. Only `SharedCopyDaoImpl` writes it (and sync, later); it is in the sync format and not in the domain models.
+- **Imports** (#129, `ShareOrigin.sq`, 10.sqm): `SharedCopyDaoImpl.insert` writes scale, rubric (through `RubricSyncExecutor`), source ids and `share_origin` in one transaction and only inserts; a taken id or a vanished reused scale fails it. `share_origin` (country, city, time per share) is local only and has no capture trigger; `getImportedItems` lists a source without a row too.
+- **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. The capture triggers below write `syncable`; everything else goes through `SqlSyncStore`, which `:core:sync` uses; nothing in the app starts that yet (#115). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
 - `sync_state` has exactly one row, on new and upgraded databases; `capture` 0 and mode `LOCAL_ONLY` mean "no account". Never delete that row.
 - **Sync store** (#110, `entities/sync/store`, `SyncStore.sq`, `SyncRows.sq`): one `Sql*` class for each part of `SyncTransaction`. They throw where the contract says "fails the transaction" and `SqlSyncStore` turns that into `None`; a cancellation passes. `SqlLocalRows` reads columns, not models, so that a bad value is seen and not taken for a deleted row; only a damaged rubric has no item.
 - A unique index allows one `PENDING` syncable per row. So a `SENDING` entry that goes back to `PENDING` is deleted instead when the row was edited meanwhile and has an unsent entry already (`Outbox.release`).
@@ -42,6 +44,12 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
 - Flows over the rubric tables are triggered by the `observeRubricTables` query in the Rubric.sq file.
 
+## The replaced app (`oldapp/`, Android, #222)
+- "Grading Scale" up to 0.17 (`de.felixlf.gradingscale`, the package of this app) kept a Room database `grade_in_scale_database`, schema version 2: `GradeScale(id, gradeScaleName, gradeScaleId)`, `Grade(id, namedGrade, percentage, nameOfScale, …)` joined by `nameOfScale = gradeScaleId` (the scale's first name; a rename changed `gradeScaleName` only), `WeightedGrade(id, percentage, weight, scaleId)` for its single calculation.
+- **Never write to or delete that file.** It is read from a copy (with `-wal`), because opening can change a database and Android deletes one it finds corrupt. It is the fallback if the import is wrong.
+- Rows and the marker table `old_app_import` (outside the schema) commit together; a failure leaves nothing and the next start tries again. Scales are appended after the stored ones, ids are kept, except an edited shipped scale (same ids on every install): it gets new ones.
+- `OldDefaultScales` is frozen: a shipped scale of the old app that was never edited is skipped, because the built-in ones hold it. Grades without a scale are left out; values out of range are clamped and counted.
+
 ## Web (`src/wasmJsMain`, `webmigration/`)
 - Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.
 - One tab at a time: `WebDatabaseOpenerImpl` takes the Web Lock `gradingscale-db` before the driver exists and never releases it. A second tab waits and continues when the first closes; `open` reports both the wait and the lock, so its screen goes back to loading.
@@ -55,7 +63,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
-- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`).
+- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`; for sending `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write).
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify
@@ -65,7 +73,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
 
 ## Gotchas and open work
-- Schema change: edit the `.sq`, add the next migration (10.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
+- Schema change: edit the `.sq`, add the next migration (11.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
 - The capture triggers run during migrations. Rules from 10.sqm on:
   - One that rewrites synced rows says whether that must be uploaded. If not, it starts with `UPDATE sync_state SET capture = 0` and ends with `UPDATE sync_state SET capture = (mode <> 'LOCAL_ONLY')`.
   - One that drops or rebuilds a synced table does the same even if it changes no row: with foreign keys on, `DROP TABLE` cascades and the delete triggers would record tombstones. It creates the three triggers of the table again, because `DROP TABLE` removes them silently.
