@@ -12,6 +12,7 @@ Converts between points, percentage and grade for one selected grade scale, in a
 - All derived values (grade, formatted strings, +/-0.5 and +/-1 steps) are stored `val`s of the state. Percent texts are cut with `gradedPercentText()`, never rounded, so they cannot show a threshold the grade missed. Invalid or out-of-range commands are ignored.
 - The scale id is read once from `GetLastSelectedGradeScaleIdUseCase` at start and written on selection; the grade scale list and weighted calculator share that preference but changes are not observed live.
 - Text fields go through `textFieldManager` and `apply*Input` from `:core:ui`: a cleared field stays blank while focused and the last value returns on blur.
+- In the parameters card two fields share a row only while each gets 120 dp × font scale (`CalculatorFieldPair`); decide this from the width alone, or fields move while the teacher types.
 - `CalculatorContent` puts result and parameter cards side by side from 560 dp; `AdaptiveGradeScaleSelector` shows a scale list pane on wide windows, else a dropdown is used.
 
 ## Depends on / used by
@@ -19,7 +20,7 @@ Converts between points, percentage and grade for one selected grade scale, in a
 - Used by: `:composeApp` only (`/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/di/MainModule.kt` includes the Koin module). No other feature depends on it.
 
 ## Verify
-Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: state and UIModel under `entities/features/calculator/`, field editing regressions under `features/calculator/`. `composeApp` also has `CalculatorTabTest`.
+Tests in `src/commonTest/kotlin/de/felixlf/gradingscale2/`: state and UIModel under `entities/features/calculator/`, field editing regressions under `features/calculator/`. Compose layout tests are in `src/jvmTest`. `composeApp` also has `CalculatorTabTest`.
 ```bash
 ./gradlew :feature:calculator:impl:jvmTest :feature:calculator:impl:testAndroidHostTest
 ./gradlew :feature:calculator:impl:ktlintCheck :composeApp:compileKotlinJvm  # ktlintCheck exits 0 with violations: read the output
