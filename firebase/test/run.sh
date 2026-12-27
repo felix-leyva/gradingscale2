@@ -2,7 +2,8 @@
 # `node --test` can pass without testing anything: a file that defines no test counts as one passing test.
 # Every test file holds one group, so fewer suites than files means a group did not run.
 set -euo pipefail
-cd "$(dirname "$0")"
+# The folder of the test files; the review script has its own (review/test).
+cd "${1:-$(dirname "$0")}"
 report="$(mktemp)"
 trap 'rm -f "$report"' EXIT
 files=(./*.test.mjs)

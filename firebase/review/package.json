@@ -1,0 +1,14 @@
+{
+  "name": "gradingscale-review",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-admin": "14.7.0"
+  },
+  "overrides": {
+    "@firebase/database-compat": "2.1.4",
+    "@firebase/database-types": "1.0.20"
+  }
+}

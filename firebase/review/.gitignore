@@ -1,0 +1,4 @@
+node_modules/
+*adminsdk*.json
+*service*account*.json
+*.key.json
