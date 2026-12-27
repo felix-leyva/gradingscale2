@@ -8,6 +8,6 @@
 
 ## Shared rules
 - Adapters implement interfaces from `core/domain` and expose a Koin module; `composeApp` is the only consumer.
-- They do not depend on each other through Gradle, except `persistance/*` on `persistance/wasmjs-storage`. `network` gets its token through a domain port that `authFirebase` implements.
+- They do not depend on each other through Gradle, except `persistance/*` on `persistance/wasmjs-storage`, and in tests only `persistance/db` (`jvmTest`) on `network`, to run the sync engine with the real transport against the database emulator (#118). `network` gets its token through a domain port that `authFirebase` implements.
 - No Compose or Molecule dependencies.
 - The folder name is spelled `persistance` (not "persistence"); keep it.

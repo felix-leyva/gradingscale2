@@ -46,6 +46,8 @@ kotlin {
             // The sync engine is tested here, against real SQL and triggers. Never a dependency of the module itself.
             implementation(projects.core.sync)
             implementation(projects.tools.fakeSync)
+            // The real transport, for ConvergenceEmulatorTest only.
+            implementation(projects.data.network)
         }
 
         val wasmJsMain by getting {
@@ -83,6 +85,40 @@ tasks.withType<Test>().configureEach {
         // ReleasedGradeScales compares the frozen copy in 6.sqm with the shipped file.
         inputs.file(rootProject.file("core/ui/src/commonMain/composeResources/files/grade_in_scale.json"))
             .withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+}
+
+// Random work on several devices (#118) against the real rules needs the database emulator, so jvmTest leaves it out and a
+// task of its own, which fails without an emulator, is the only way to run it.
+val emulatorTests = "*EmulatorTest"
+
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    filter {
+        excludeTestsMatching(emulatorTests)
+        isFailOnNoMatchingTests = false
+    }
+}
+
+tasks.register<Test>("convergenceEmulatorTest") {
+    group = "verification"
+    description = "Runs the convergence tests of the sync engine against the Realtime Database emulator."
+    val testCompilation = kotlin.jvm().compilations.getByName("test")
+    testClassesDirs = testCompilation.output.classesDirs
+    classpath = files(testCompilation.output.allOutputs, testCompilation.runtimeDependencyFiles)
+    filter { includeTestsMatching(emulatorTests) }
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    systemProperty("rtdb.rules", rootProject.file("firebase/database.rules.json").absolutePath)
+    val emulatorHost = providers.environmentVariable("FIREBASE_DATABASE_EMULATOR_HOST")
+    doFirst {
+        require(emulatorHost.isPresent) { "No database emulator: run this through `firebase emulators:exec`" }
+    }
+}
+
+// Which seeds the convergence tests run: see AGENTS.md. They are test inputs, so another seed runs again.
+tasks.withType<Test>().matching { it.name == "jvmTest" || it.name == "convergenceEmulatorTest" }.configureEach {
+    listOf("convergence.seeds", "convergence.runs", "convergence.workerRuns").forEach { name ->
+        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
     }
 }
 
@@ -131,6 +167,8 @@ val pitestJvm = tasks.register<JavaExec>("pitestJvm") {
             "--targetClasses", targetClassesProp.get(),
             "--targetTests", targetTestsProp.get(),
             "--excludedClasses", "*Test*",
+            // They need the database emulator and would leave the suite red.
+            "--excludedTestClasses", emulatorTests,
             "--sourceDirs", sourceDirs.filter { it.exists() }.joinToString(",") { it.absolutePath },
             "--classPathFile", cpFile.absolutePath,
             "--avoidCallsTo", "kotlin.jvm.internal,org.slf4j,java.util.logging",
