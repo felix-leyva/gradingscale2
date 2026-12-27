@@ -26,6 +26,7 @@ class BrowserGoogleSignInTest {
             foreground = foreground,
             open = { asked.add("open" to it).let { Unit.right() } },
             reopen = { asked.add("reopen" to it).let { Unit.right() } },
+            isOffline = { false },
         )
 
         assertEquals(Unit.right(), sut.signIn())
@@ -35,8 +36,16 @@ class BrowserGoogleSignInTest {
     }
 
     @Test
+    fun without_a_network_no_page_opens_and_it_says_so() = runTest {
+        val sut = BrowserGoogleSignIn(foreground, open = { error("opened") }, reopen = { error("opened") }, isOffline = { true })
+
+        assertEquals(SdkFailure("network-request-failed").left(), sut.signIn())
+        assertEquals(SdkFailure("network-request-failed").left(), sut.reauthenticate())
+    }
+
+    @Test
     fun a_destroyed_activity_ends_the_wait_as_cancelled() = runTest {
-        val sut = BrowserGoogleSignIn(foreground, open = { awaitCancellation() }, reopen = { awaitCancellation() })
+        val sut = BrowserGoogleSignIn(foreground, open = { awaitCancellation() }, reopen = { awaitCancellation() }, isOffline = { false })
         val answer = async { sut.signIn() }
         runCurrent()
 

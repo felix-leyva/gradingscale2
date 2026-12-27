@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.account
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import arrow.core.left
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.OAuthProvider
@@ -22,7 +24,15 @@ internal fun googleSignInOrNull(context: Context, foreground: ForegroundActivity
             auth.currentUser?.let { user -> browserCall { user.startActivityForReauthenticateWithProvider(activity, provider).await() } }
                 ?: SdkFailure(SdkFailureCodes.NO_USER).left()
         },
+        isOffline = { !hasNetwork(context) },
     )
+}
+
+/** A network which claims to reach the internet; whether it does, only the request shows. */
+private fun hasNetwork(context: Context): Boolean {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+    return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }
 
 /** By name, because the google-services plugin creates this text in the app module, and only if there is a client. */

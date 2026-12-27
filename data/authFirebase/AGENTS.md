@@ -32,7 +32,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - `SdkFailureCodes.providerErrorOf` never gives an error about a password. `SdkFailure.email` is never logged.
 - Traps:
   - Android: Firebase checks package name and SHA before and on the browser page. A wrong SHA can fail in the app before any browser opens (not checked, #100).
-  - Android: offline, a tap on Google gives the general error, not "no network": the SDK hides the cause of its first request. The same holds for the confirmation before a deletion.
+  - Android: the SDK hides why its first request failed, so `BrowserGoogleSignIn` looks for a network before it opens the page. A network without internet access still ends in the general error.
   - Android: the SDK remembers a page in progress until it hears from it. If both its Activities are destroyed while the process lives on, the next tap gives the general error (`web-context-already-presented`) until the app restarts.
   - The first click after a fresh load on desktop Chrome or Firefox can end as `popup-blocked`: the SDK initialises before it opens the window, and on a slow network the click is over by then. The second click works.
   - The web SDK waits about 8 s after the pop-up was closed before it says so; the window stays busy for that time. A pop-up that the page loses track of keeps the call open.
