@@ -86,6 +86,8 @@ namespaces are created at once.
   accounts never depend on `email_verified`. Sync needs a confirmed address, for reading too: with only the writes
   refused, the app would look for a bad row. The exception is the delete of the tree after the marker, and
   `/accountState` has no such clause either: an account with a mistyped address must be deletable.
+- **After the marker the tree goes only as a whole**, and again when it is gone already: the app deletes it with one request and
+  repeats that one after a lost answer (#123, `RtdbAccountDeletionServer` in `data/network`).
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
   A test instance accepted the file as of 2026-12-27 (size, expression length, nested groups in the key pattern);

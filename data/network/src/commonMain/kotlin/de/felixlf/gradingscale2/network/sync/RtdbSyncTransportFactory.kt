@@ -3,8 +3,8 @@ package de.felixlf.gradingscale2.network.sync
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
-/** One client for all transports, so that switching accounts leaves none behind. */
-private val syncHttpClient by lazy { provideSyncHttpClient() }
+/** One client for all transports and for deleting an account, so that switching accounts leaves none behind. */
+internal val syncHttpClient by lazy { provideSyncHttpClient() }
 
 /**
  * The sync transport over the Realtime Database REST interface, for the account [uid] and the device [deviceId].
