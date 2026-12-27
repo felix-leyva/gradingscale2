@@ -1,12 +1,15 @@
-# :feature:importer:impl — import of remote grade scales
+# :feature:importer:impl — public grade scales and what teachers shared
 
 ## Purpose
-Lists ready-made grade scales by country from the remote API, previews one and copies it into the local database.
+Lists ready-made grade scales from the remote API, previews one and copies it into the local database. With a sharing server it also lists and previews shared scales and rubrics (read only).
 
 ## Public surface
 - `importerFeatureModule` (Koin): the only public symbol; binds `ImporterScreenEntry`. Everything else is `internal`.
 
 ## How it works
+- `SharingAvailability` decides the screen (`ImporterFeatureModule.kt`): without a server it is the old `ImportScreen`; with one it is `SharedImportScreen`. `GRADINGSCALE_SHARED_URL` is empty today, so released apps show the old one.
+
+### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
@@ -15,19 +18,28 @@ Lists ready-made grade scales by country from the remote API, previews one and c
 - `CountryFilter` lists "All countries" first (sends `SelectCountry(null)`) and always passes `DropboxSelector` a selection, so restored text never outlives the UIModel's filter.
 - The preview formats thresholds with `fractionToPercentText()` (half up), as the Grade Scales list does.
 - `ImportDialogContent` holds the dialog title and scrolls it with the grades, so buttons and the failure message stay on screen with large text on a phone held sideways.
-- Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`, which replaces the whole screen with a retry view (also when only opening the dialog failed).
+- Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`. The old screen replaces itself with a retry view (also when only opening the dialog failed, `openFailed`); the new one keeps its list and shows a failed open as a dialog.
+
+
+### Shared scales and rubrics (#128)
+- Screen in `features/import/shared/`, state in `entities/features/shared/`: `SharedImportUIModel` (plain flows) reads the `SharedCatalog` port. The old UIModel still loads the public scales and runs their import dialog.
+- A list is read once per (part, country) and kept while the ViewModel lives; Retry reads again. The text search filters what was read, in both sections.
+- The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
+- `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
+- The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
+- No import and no report button yet (#129, #131). `GRADINGSCALE_SHARED_URL` must not be set in a release before #129.
 
 ## Depends on / used by
 - Depends on: `:feature:importer:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.
 - Used by: `:composeApp` only (`/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/di/MainModule.kt` includes the Koin module). No other feature depends on it.
 
 ## Verify
-Tests: `src/commonTest/kotlin/de/felixlf/gradingscale2/entities/features/import/ImportUIModelTest.kt` with `FakeTrackerUseCase`; Compose UI tests in `src/jvmTest/kotlin/de/felixlf/gradingscale2/features/import/`.
+Tests: `src/commonTest/kotlin/de/felixlf/gradingscale2/entities/features/` (`import/`, and `shared/` with `FakeSharedCatalog`); Compose UI tests in `src/jvmTest/kotlin/de/felixlf/gradingscale2/features/import/`.
 ```bash
 ./gradlew :feature:importer:impl:jvmTest :feature:importer:impl:testAndroidHostTest
 ./gradlew :feature:importer:impl:ktlintCheck :composeApp:compileKotlinJvm  # ktlintCheck exits 0 with violations: read the output
 ```
 
 ## Gotchas and open work
-- Still Molecule; state holds a `StringResource`. `ImportUIEvent` has no members and the events channel is unused.
+- The old UIModel is still Molecule and its state holds a `StringResource`. `ImportUIEvent` has no members and the events channel is unused.
 - The package is named `import` (`features.import`, `entities.features.import`).

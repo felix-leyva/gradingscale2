@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.webmigration
 
-import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
+import de.felixlf.gradingscale2.db.hasTable
 
 /**
  * The "already copied" mark. The table is outside the SQLDelight schema, because only web databases have it, and is
@@ -10,18 +10,7 @@ import app.cash.sqldelight.db.SqlDriver
 internal class LegacyMigrationMarker(
     private val driver: SqlDriver,
 ) {
-    suspend fun isSet(): Boolean = driver.executeQuery(
-        identifier = null,
-        sql = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '$TABLE'",
-        mapper = { cursor ->
-            // Synchronous drivers close the cursor after the mapper, so only async ones may be awaited.
-            when (val next = cursor.next()) {
-                is QueryResult.Value -> QueryResult.Value(if (next.value) cursor.getLong(0) ?: 0L else 0L)
-                is QueryResult.AsyncValue -> QueryResult.AsyncValue { if (next.await()) cursor.getLong(0) ?: 0L else 0L }
-            }
-        },
-        parameters = 0,
-    ).await() > 0L
+    suspend fun isSet(): Boolean = driver.hasTable(TABLE)
 
     /** Call inside the transaction that writes [rows]. */
     suspend fun set(rows: LegacyWebRows, text: LegacyWebText) {

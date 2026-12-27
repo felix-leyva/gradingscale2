@@ -129,11 +129,12 @@ class SqlSavepointTest {
         listOf("DELETE FROM rubric" to "r1", "DELETE FROM school_class" to "k0").forEach { (failingStatement, id) ->
             val collection = if (id == "r1") SyncCollectionType.Rubrics else SyncCollectionType.Classes
             val before = committed().filterKeys { it != "sync_state" }
-            page {
+            val result = page {
                 driver.failOn = failingStatement
                 assertEquals(None, savepoint { rowWriter.delete(key(collection, id)) })
                 driver.failOn = null
             }
+            assertEquals(Some(Unit), result)
             assertEquals(before, committed().filterKeys { it != "sync_state" })
         }
         page { assertEquals(None, savepoint { rowWriter.delete(key(SyncCollectionType.Classes, "k1")) }, "a foreign key") }

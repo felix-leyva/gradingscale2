@@ -60,8 +60,8 @@ class RowKeyCodecTest {
     }
 
     @Test
-    fun refuses_keys_over_768_bytes() {
-        val longest = "a".repeat(768 - "students~".length)
+    fun refuses_keys_over_600_bytes() {
+        val longest = "a".repeat(600 - "students~".length)
         assertBothWays(longest, longest)
         assertEquals(KeyProblem.TOO_LONG.left(), RowKeyCodec.encode(studentKey(longest + "a")))
         assertEquals(KeyProblem.TOO_LONG.left(), RowKeyCodec.decode("students~${longest}a"))

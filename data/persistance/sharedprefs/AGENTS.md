@@ -10,7 +10,7 @@ Persists the few user preferences and the signed-in account's marker as one JSON
 ## How it works
 - `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token).
 - `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
-- Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory if only that one exists).
+- Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory `1` if only that one exists; that name is fixed and does not follow `versionCode`).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
 - Android, iOS and desktop wrap the file codec in `ResilientCodec`: an undecodable file is cleared and the defaults are used, so a corrupt file cannot stop the app.
 - iOS marks preferences.json as excluded from backup (#91) when the store is provided and, through `AfterWriteCodec`, after every write: KStore replaces the file on save, which drops the mark.

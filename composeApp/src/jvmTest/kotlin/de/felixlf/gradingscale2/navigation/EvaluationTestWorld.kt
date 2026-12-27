@@ -245,7 +245,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GradeScalesScreenEntry { _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { ImporterScreenEntry {} }
+        single { ImporterScreenEntry { _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }
 

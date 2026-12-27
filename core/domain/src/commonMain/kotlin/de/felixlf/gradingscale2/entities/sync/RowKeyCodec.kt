@@ -17,8 +17,13 @@ object RowKeyCodec {
     private const val SEPARATOR = "~"
     private const val EMPTY_COMPONENT = "!"
     private const val ESCAPE = '!'
-    private const val MAX_KEY_BYTES = 768
     private val token = Regex("[A-Za-z0-9_-]|![0-9A-F]{2}")
+
+    /**
+     * The server's 768 bytes are for the whole path, not for one key: less `users` 5, a uid of up to 128, `rows` 4, `v` 1
+     * and 30 for a field name.
+     */
+    private const val MAX_KEY_BYTES = 600
 
     fun encode(key: RowKey): Either<KeyProblem, String> = either {
         val parts = listOf(key.collection.wireName) + key.components.map { encodeComponent(it) }

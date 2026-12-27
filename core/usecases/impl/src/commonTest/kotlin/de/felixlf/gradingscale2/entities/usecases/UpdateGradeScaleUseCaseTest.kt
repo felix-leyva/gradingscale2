@@ -68,6 +68,18 @@ class UpdateGradeScaleUseCaseTest {
     }
 
     @Test
+    fun `renaming keeps the total points of an imported scale`() = runTest {
+        fakeRepository.addGradeScale(GradeScale("2", "Points", totalPoints = 100.0, grades = persistentListOf()))
+
+        useCase("Renamed", "2", "A")
+
+        fakeRepository.getGradeScaleById("2").test {
+            assertEquals(100.0, awaitItem()?.totalPoints)
+            cancelAndConsumeRemainingEvents()
+        }
+    }
+
+    @Test
     fun `test update non-existing grade scale`() = runTest {
         // Given
         val newName = "New Scale Name"
