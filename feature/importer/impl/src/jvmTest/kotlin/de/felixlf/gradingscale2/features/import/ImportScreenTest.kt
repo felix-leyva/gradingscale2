@@ -1,9 +1,13 @@
 package de.felixlf.gradingscale2.features.import
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -12,12 +16,16 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
 import de.felixlf.gradingscale2.entities.features.import.ImportCommand
 import de.felixlf.gradingscale2.entities.features.import.ImportUIState
 import de.felixlf.gradingscale2.entities.models.remote.Country
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
+import de.felixlf.gradingscale2.features.import.components.PRIVACY_POLICY_URL
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -51,7 +59,37 @@ class ImportScreenTest {
         onNode(isFilterField).assertTextContains("All countries")
     }
 
-    private fun ComposeUiTest.showScreen(selectedCountry: Country?): List<ImportCommand> {
+    @Test
+    fun privacyPolicy_opensThePolicyPage() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        showScreen(selectedCountry = null, openUri = { opened += it })
+
+        onNodeWithText("Privacy policy").performClick()
+
+        assertEquals(listOf(PRIVACY_POLICY_URL), opened)
+    }
+
+    @Test
+    fun privacyPolicy_staysWhenTheListCannotBeLoaded() = runComposeUiTest {
+        showScreen(selectedCountry = null, error = Res.string.import_grade_get_remote_grades_error)
+
+        onNodeWithText("Privacy policy").assertIsDisplayed()
+    }
+
+    @Test
+    fun privacyPolicy_doesNothingWhenNothingCanOpenIt() = runComposeUiTest {
+        showScreen(selectedCountry = null, openUri = { throw IllegalArgumentException("no browser") })
+
+        onNodeWithText("Privacy policy").performClick()
+
+        onNodeWithText("Privacy policy").assertIsDisplayed()
+    }
+
+    private fun ComposeUiTest.showScreen(
+        selectedCountry: Country?,
+        error: StringResource? = null,
+        openUri: (String) -> Unit = {},
+    ): List<ImportCommand> {
         val sent = mutableListOf<ImportCommand>()
         val state = ImportUIState(
             countryGradingScales = persistentListOf(
@@ -60,10 +98,17 @@ class ImportScreenTest {
             ),
             displayedGradeScaleDTO = null,
             selectedCountry = selectedCountry,
-            error = null,
+            error = error,
             isLoading = false,
         )
-        setContent { AppTheme { ImportScreen(uiState = state, onSendCommand = { sent += it }) } }
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) = openUri(uri)
+        }
+        setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                AppTheme { ImportScreen(uiState = state, onSendCommand = { sent += it }) }
+            }
+        }
         return sent
     }
 
