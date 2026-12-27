@@ -18,10 +18,13 @@ import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
+import de.felixlf.gradingscale2.entities.sync.store.SqlAccountDevices
+import de.felixlf.gradingscale2.entities.sync.store.SqlKnownDevices
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalData
@@ -77,6 +80,7 @@ internal class SyncWorld private constructor(
     )
     val store: SyncStore = syncStore(driver, database, dispatcherProvider)
     val notices: SyncNotices = syncNotices(database, dispatcherProvider)
+    val accountDevices: AccountDevices = SqlAccountDevices(database.syncNoticeQueries, dispatcherProvider)
     val network = FakeNetwork()
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)
     val transport: SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
@@ -133,6 +137,7 @@ internal class SyncWorld private constructor(
                     parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
                     setAsideGrades = setAsideGrades(database),
                     notices = SqlNoticeBook(database.syncNoticeQueries),
+                    devices = SqlKnownDevices(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
                     localData = localData(database),

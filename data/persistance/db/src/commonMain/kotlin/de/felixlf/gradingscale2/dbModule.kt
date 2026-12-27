@@ -45,7 +45,9 @@ import de.felixlf.gradingscale2.entities.daos.rubric.StudentSnapshotSql
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapper
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.KnownDevices
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.LocalData
@@ -58,6 +60,8 @@ import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
+import de.felixlf.gradingscale2.entities.sync.store.SqlAccountDevices
+import de.felixlf.gradingscale2.entities.sync.store.SqlKnownDevices
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalData
@@ -160,8 +164,8 @@ private fun provideExportQueries(database: Database): ExportQueries = database.e
 private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
 
 /**
- * The SQL DAOs, the only DAO implementations, and the sync store with its feed and its notices: every platform module includes
- * them and binds a [DriverFactory].
+ * The SQL DAOs, the only DAO implementations, and the sync store with its feed, its notices and the devices: every platform
+ * module includes them and binds a [DriverFactory].
  */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
@@ -213,6 +217,7 @@ internal val sqlDaoModule = module {
     single<SqlSetAsideGrades>() bind SetAsideGrades::class
     single { create(::provideSyncNoticeQueries) }
     single<SqlNoticeBook>() bind NoticeBook::class
+    single<SqlKnownDevices>() bind KnownDevices::class
     single<SyncTraces>()
     single<SqlStoredRelations>() bind StoredRelations::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
@@ -226,6 +231,7 @@ internal val sqlDaoModule = module {
     single<RefusedChangeReader>()
     single<StoredNoticeReader>()
     single<SqlSyncNotices>() bind SyncNotices::class
+    single<SqlAccountDevices>() bind AccountDevices::class
 
     single { create(::provideShareOriginQueries) }
     single<SharedCopyDaoImpl>() bind SharedCopyDao::class

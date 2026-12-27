@@ -7,7 +7,12 @@ import kotlinx.coroutines.CoroutineScope
  * The one [SyncService] of the app. [scope] must live as long as the process, with a `SupervisorJob` and
  * `Dispatchers.Default`: in the scope of a screen, sync would end with the screen.
  */
-fun syncService(parts: SyncParts, scope: CoroutineScope): SyncService = SyncServiceImpl(parts, scope) { permit ->
+fun syncService(parts: SyncParts, scope: CoroutineScope): SyncService {
+    val ownEntry = OwnDeviceEntry(parts.ownDevice, parts.clock)
+    return SyncServiceImpl(parts, scope) { permit -> accountLine(parts, permit, ownEntry) }
+}
+
+private fun accountLine(parts: SyncParts, permit: SyncPermit.Run, ownEntry: OwnDeviceEntry): AccountLine {
     val transport = parts.server.transport(permit.uid, permit.deviceId)
     val round = syncRound(
         uid = permit.uid,
@@ -17,7 +22,8 @@ fun syncService(parts: SyncParts, scope: CoroutineScope): SyncService = SyncServ
         accounts = parts.accounts,
         appVersion = parts.appVersion,
         onParked = parts.onParked,
+        ownEntry = ownEntry,
         newId = parts.newId,
     )
-    AccountLine(round, transport.doorbell())
+    return AccountLine(round, transport.doorbell())
 }

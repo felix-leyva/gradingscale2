@@ -7,6 +7,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`, `LocalDataDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`, and `SyncFeed`, which wakes its worker. Only `SyncModule` of `:composeApp` asks for either, with the release switch on.
 - `SyncNotices` (`:core:domain`, `entities.sync.notice`): what the teacher has to know about sync, for the screens of #121 and #122. Nobody asks for it yet, and the engine in `:core:sync` writes the notices.
+- `AccountDevices` (`:core:domain`, `entities.sync.device`): the devices of the account, for the list of #121. Nobody asks for it yet.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 - Android: `OldAppImport.run()` → `OldAppImportResult` (bound in `dbModule.android.kt`, started by `:composeApp`).
@@ -44,7 +45,8 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
   - `SqlNoticeBook.put` replaces under a **new id** (`AUTOINCREMENT`), so an OK or a deletion for an older text does nothing. A combined rubric keeps the parts of the notice that was not seen yet.
   - Seen means deleted, together with the `DISCARDED` entries. Only `GRADES_SET_ASIDE` stays, with `is_seen`, because the grades stay.
   - Refused changes are not stored there: `RefusedChangeReader` reads the `FAILED` entries with the names of now.
-  - The name of a device is looked up in `sync_device` (nothing fills it yet); a notice holds only the id. No entry, no name or this device: null.
+  - The name of a device is looked up in `sync_device`; a notice holds only the id. No entry, no name or this device: null.
+  - `sync_device` holds what the last round read (`SqlKnownDevices`). It is written only if something but the time of this device differs, because each write runs the queries of the notices. `SqlAccountDevices` lists it, this device first.
   - `observe()` runs with every local save, reads in one transaction and holds equal lists back. `StoredNotices` is comparable for that; `SyncNotice` is not.
 - **No name outlives its pupil**: a DAO method that deletes a pupil, an evaluation or a rubric calls `SyncTraces` in its transaction, which removes grades set aside and, for a pupil, the notices. A pull does the same for the grades, but without an account there is none. The notice about a pupil who was deleted elsewhere keeps the name until OK. Undo brings neither back.
 - **Never open a SQLDelight transaction inside `SyncStore.transaction`** (every DAO write does): if the inner one fails, the outer one is rolled back at its end, and `ROLLBACK TO` does not take that back. So the store uses `RubricSyncExecutor.writeRubric` / `removeRubric`, which open none, and generated queries.
