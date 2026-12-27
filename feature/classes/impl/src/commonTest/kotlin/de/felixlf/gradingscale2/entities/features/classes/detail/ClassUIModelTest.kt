@@ -65,6 +65,7 @@ class ClassUIModelTest {
     private val removals = mutableListOf<Pair<String, String>>()
     private val archiveCalls = mutableListOf<Pair<String, Boolean>>()
     private val archiveGates = mutableMapOf<String, CompletableDeferred<Unit>>()
+    private var archiveResult: Option<Unit> = Some(Unit)
     private val creations = mutableListOf<Pair<String, String?>>()
     private val snackbars = mutableListOf<RecordedSnackbar>()
     private val events = mutableListOf<ClassUIEvent>()
@@ -108,7 +109,7 @@ class ClassUIModelTest {
                 setClassArchived = { id, archived ->
                     archiveGates[id]?.await()
                     archiveCalls += id to archived
-                    Some(Unit)
+                    archiveResult
                 },
                 showTextSnackbar = showTextSnackbar,
                 texts = FakeClassesTexts,
@@ -544,6 +545,32 @@ class ClassUIModelTest {
         assertEquals(listOf("9b" to true, "9b" to false), archiveCalls)
         assertEquals(1, events.size)
         assertEquals(listOf("classArchived:9b", "classRestored:9b"), snackbars.texts)
+    }
+
+    @Test
+    fun archive_twiceWhileWriting_oneCall() = runTest {
+        val gate = CompletableDeferred<Unit>().also { archiveGates["9b"] = it }
+        val sut = createSut()
+        send(sut, ClassCommand.SetArchived(true))
+        assertTrue(sut.uiState.value.isBusy)
+        send(sut, ClassCommand.SetArchived(true))
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("9b" to true), archiveCalls)
+        assertEquals(listOf<ClassUIEvent>(ClassUIEvent.Closed("9b")), events)
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun archive_failed_snackbar_staysOpen_busyReset() = runTest {
+        archiveResult = None
+        val sut = createSut()
+        send(sut, ClassCommand.SetArchived(true))
+
+        assertEquals(listOf("saveFailed"), snackbars.texts)
+        assertTrue(events.isEmpty())
+        assertFalse(sut.uiState.value.isBusy)
     }
 
     @Test
