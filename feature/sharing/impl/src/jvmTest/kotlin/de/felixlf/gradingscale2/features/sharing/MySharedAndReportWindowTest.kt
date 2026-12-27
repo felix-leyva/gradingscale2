@@ -70,6 +70,7 @@ class MySharedAndReportWindowTest {
         waitForIdle()
 
         assertEquals(listOf(OwnShares.second.id), catalog.removed)
+        onNodeWithText("“Grades 1–6” is no longer shared.").assertExists()
         onNodeWithText("Grades 1–6").assertDoesNotExist()
         onNodeWithText("Oral exam").assertExists()
     }

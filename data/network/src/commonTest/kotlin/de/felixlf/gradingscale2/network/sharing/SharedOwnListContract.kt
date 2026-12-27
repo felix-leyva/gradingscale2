@@ -86,6 +86,24 @@ abstract class SharedOwnListContract {
     }
 
     @Test
+    fun aListWithAnItemWhichCannotBeAskedFails_insteadOfLosingItsLine() = contract {
+        val share = share()
+        teacher.published(share)
+        server.faults.failsReadsOf = "items/${share.id.value}/listed"
+
+        assertEquals(SharingError.Unreachable.left(), teacher.mine())
+    }
+
+    @Test
+    fun anAnswerWhichSaysNeitherListedNorGoneIsUnreadable() = contract {
+        val share = share()
+        teacher.published(share)
+        server.write("shared/v1/items/${share.id.value}/listed", JsonPrimitive("yes"))
+
+        assertEquals(SharingError.Unreadable.left(), teacher.mine())
+    }
+
+    @Test
     fun theListNeedsAConnectionAndAWorkingSignIn() = contract {
         teacher.published(share())
         assertEquals(SharingError.SignInNeeded.left(), device(SharingTestAccounts.expired()).mine())

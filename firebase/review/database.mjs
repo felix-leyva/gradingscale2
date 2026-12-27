@@ -90,9 +90,9 @@ export const heldIds = async (db) => held((await read(db, 'owners')) ?? {});
 /** An older report is about an earlier item under the same id. */
 export const reportsSince = (reports, createdAt) => (createdAt === null ? [] : reports.filter((report) => report?.at >= createdAt));
 
-/** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
 const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
 
+/** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
 export async function readQueue(db) {
   const [pending, index, owners, reports] = await Promise.all(
     ['pending', 'index', 'owners', 'reports'].map(async (node) => (await read(db, node)) ?? {}),

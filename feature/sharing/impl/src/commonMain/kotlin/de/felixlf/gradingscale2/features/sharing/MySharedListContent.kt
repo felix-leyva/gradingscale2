@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.mine_empty
 import de.felixlf.gradingscale2.core.ui.resources.mine_loading
 import de.felixlf.gradingscale2.core.ui.resources.mine_note
+import de.felixlf.gradingscale2.core.ui.resources.mine_snackbar_stopped
 import de.felixlf.gradingscale2.core.ui.resources.mine_title
 import de.felixlf.gradingscale2.core.ui.resources.share_done
 import de.felixlf.gradingscale2.core.ui.resources.shared_retry
@@ -42,6 +43,13 @@ internal fun MySharedListContent(
     ShareColumn(title = stringResource(Res.string.mine_title)) {
         Text(text = stringResource(Res.string.mine_note), style = MaterialTheme.typography.bodyMedium)
         SharingContactLine()
+        (uiState as? MySharedUIState.Loaded)?.stoppedName?.let {
+            Text(
+                text = stringResource(Res.string.mine_snackbar_stopped, it),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         when (uiState) {
             MySharedUIState.Loading -> LoadingRow()
             is MySharedUIState.Failed -> {

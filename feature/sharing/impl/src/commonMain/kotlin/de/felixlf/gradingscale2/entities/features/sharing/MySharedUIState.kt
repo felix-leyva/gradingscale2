@@ -15,5 +15,7 @@ internal sealed interface MySharedUIState {
         val confirming: OwnShare? = null,
         val isStopping: Boolean = false,
         val stopError: SharingError? = null,
+        /** The name of the item which was just stopped, to be said once. */
+        val stoppedName: String? = null,
     ) : MySharedUIState
 }

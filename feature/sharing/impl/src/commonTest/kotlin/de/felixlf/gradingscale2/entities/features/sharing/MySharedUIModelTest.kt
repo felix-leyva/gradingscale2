@@ -13,6 +13,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -35,7 +37,10 @@ class MySharedUIModelTest {
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
         calls = calls,
         accountService = accounts,
-    ).also { it.sendCommand(MySharedCommand.Load) }
+    ).also {
+        it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        it.sendCommand(MySharedCommand.Load)
+    }
 
     private val MySharedUIModelImpl.loaded get() = uiState.value as MySharedUIState.Loaded
 
@@ -90,7 +95,10 @@ class MySharedUIModelTest {
         sut.stop(1)
 
         assertEquals(listOf(OwnShares.second.id), catalog.removed)
-        assertEquals(MySharedUIState.Loaded(persistentListOf(OwnShares.first)), sut.uiState.value)
+        assertEquals(
+            MySharedUIState.Loaded(persistentListOf(OwnShares.first), stoppedName = OwnShares.second.name),
+            sut.uiState.value,
+        )
         assertEquals(emptyList(), snackbars)
     }
 
@@ -185,6 +193,70 @@ class MySharedUIModelTest {
         listGate.complete(Unit)
 
         assertEquals(persistentListOf(OwnShares.second), reopened.loaded.items)
+    }
+
+    @Test
+    fun aStopWhichFailsAfterTheAccountChanged_isSaidBySnackbar_notUnderAnotherQuestion() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        catalog.gate = gate
+        val sut = window()
+        catalog.failure = SharingError.Unreachable
+        sut.stop(0)
+        catalog.failure = null
+        accounts.session.value = signedIn("teacher")
+        sut.sendCommand(MySharedCommand.AskStop(OwnShares.second.id))
+
+        gate.complete(Unit)
+
+        assertEquals(OwnShares.second, sut.loaded.confirming)
+        assertEquals(null, sut.loaded.stopError)
+        assertEquals<List<Any>>(
+            listOf(ComposeUiText(Res.string.mine_snackbar_stop_failed, persistentListOf(OwnShares.first.name))),
+            snackbars,
+        )
+    }
+
+    @Test
+    fun aStopWhichEndsAfterTheAccountChanged_leavesTheNewQuestionOpen() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        catalog.gate = gate
+        val sut = window()
+        sut.stop(0)
+        accounts.session.value = signedIn("teacher")
+        sut.sendCommand(MySharedCommand.AskStop(OwnShares.second.id))
+
+        gate.complete(Unit)
+
+        assertEquals(OwnShares.second, sut.loaded.confirming)
+        assertEquals(persistentListOf(OwnShares.second), sut.loaded.items)
+        assertEquals(1, snackbars.size)
+    }
+
+    @Test
+    fun aWindowOpenedDuringAStop_losesTheLineWhenItEnds() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        catalog.gate = gate
+        val calls = app()
+        window(calls).apply {
+            stop(0)
+            sendCommand(MySharedCommand.Leave)
+        }
+        val reopened = window(calls)
+        reopened.sendCommand(MySharedCommand.AskStop(OwnShares.first.id))
+
+        gate.complete(Unit)
+
+        assertEquals(MySharedUIState.Loaded(persistentListOf(OwnShares.second)), reopened.uiState.value)
+    }
+
+    @Test
+    fun theSameIdOnlineAgain_isListed_soThatItCanBeStopped() = runTest {
+        val calls = app()
+        window(calls).stop(0)
+        val again = OwnShares.first.copy(createdAt = 3)
+        catalog.shares.add(0, again)
+
+        assertEquals(persistentListOf(again, OwnShares.second), window(calls).loaded.items)
     }
 
     private fun signedIn(uid: String) =

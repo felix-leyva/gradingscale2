@@ -64,6 +64,11 @@ class SharePreviewRenderTest {
                 MySharedPreviewData.loaded.copy(confirming = MySharedPreviewData.waiting, stopError = SharingError.Rejected),
             )
         },
+        "stopping" to {
+            MySharedContent(MySharedPreviewData.loaded.copy(confirming = MySharedPreviewData.waiting, isStopping = true))
+        },
+        "stopped" to { MySharedContent(MySharedPreviewData.empty.copy(stoppedName = MySharedPreviewData.waiting.name)) },
+        "report-sending" to { Report(ReportUIState(reason = ReportReason.Other, isSending = true)) },
         "31-report" to { Report(ReportUIState(reason = ReportReason.Person)) },
         "report-failed" to { Report(ReportUIState(reason = ReportReason.Other, error = SharingError.Unreachable)) },
     )
