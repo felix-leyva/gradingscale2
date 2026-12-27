@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.SyncStoreQueries
 import de.felixlf.gradingscale2.entities.sync.RowKey
@@ -32,8 +31,10 @@ internal class SqlLocalChanges(private val queries: SyncStoreQueries) : LocalCha
         queries.deleteUnsent(stored.collection, stored.k1, stored.k2, stored.k3)
     }
 
-    override suspend fun failedCount(error: String, collection: SyncCollectionType): Int =
-        queries.countFailed(error = error, collection = collection.wireName).awaitAsOne().toInt()
+    override suspend fun failed(error: String, collection: SyncCollectionType): ImmutableList<RowKey> =
+        queries.selectFailedKeys(error = error, collection = collection.wireName, mapper = ::StoredRowKey).awaitAsList()
+            .map { it.toRowKey() }
+            .toImmutableList()
 
     override suspend fun settle(key: RowKey, status: SyncableStatus, error: String?) {
         failTransactionUnless(status == SyncableStatus.FAILED || status == SyncableStatus.DISCARDED) { "$status does not end a change" }

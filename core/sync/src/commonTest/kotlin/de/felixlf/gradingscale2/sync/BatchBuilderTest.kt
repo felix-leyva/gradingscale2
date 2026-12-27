@@ -235,7 +235,7 @@ class BatchBuilderTest {
     @Test
     fun more_than_500_tombstones_go_in_several_batches() = runTest {
         val keys = students(501).map { it.key }
-        assertEquals(keys.reversed().take(500), keysOf(ReadingTransaction(keys, known = keys.map { known(it) })))
+        assertEquals(keys.take(500), keysOf(ReadingTransaction(keys, known = keys.map { known(it) })))
     }
 
     private fun studentOfSize(id: String, bytes: Int): SyncItem.Student {
@@ -277,6 +277,36 @@ class BatchBuilderTest {
 
         assertEquals(rosterRows.map { it.key }, keysOf(transaction))
         assertEquals(1, transaction.lookedUpKeys.count { it == evaluation.key })
+    }
+
+    @Test
+    fun a_scope_names_the_rows_and_how_many() = runTest {
+        val items = students(5)
+        val keys = items.map { it.key }
+        suspend fun build(scope: BatchScope) = keysOf(sut.build(ReadingTransaction(keys, items), scope))
+
+        assertEquals(listOf(keys[1], keys[3]), build(BatchScope(candidates = setOf(keys[3], keys[1]))))
+        assertEquals(keys.take(1), build(BatchScope(maxRows = 1)))
+        assertEquals(keys.take(3), build(BatchScope(maxRows = 3)))
+        assertEquals(keys.drop(1), build(BatchScope(leftOut = setOf(keys[0]))))
+        assertEquals(listOf(keys[1]), build(BatchScope(candidates = keys.take(2).toSet(), leftOut = setOf(keys[0]))))
+        assertEquals(emptyList(), build(BatchScope(candidates = emptySet())))
+    }
+
+    @Test
+    fun the_rows_of_a_closed_group_wait_and_their_children_too() = runTest {
+        val member = SyncItem.ClassMember("k1", "ana", position = 0)
+        val transaction = ReadingTransaction(
+            pending = listOf(member.key, ana.key, ben.key, schoolClass.key),
+            present = listOf(ana, schoolClass, member),
+            known = listOf(known(ben.key)),
+        )
+        suspend fun build(isDeletion: Boolean) =
+            keysOf(sut.build(transaction, BatchScope(closedGroups = setOf(RowGroup(SyncCollectionType.Students, isDeletion)))))
+
+        assertEquals(listOf(schoolClass.key, ben.key), build(isDeletion = false), "deletions are another group")
+        assertEquals(listOf(schoolClass.key, ana.key, member.key), build(isDeletion = true))
+        assertEquals(emptyList(), transaction.dropped + transaction.failed)
     }
 
     @Test

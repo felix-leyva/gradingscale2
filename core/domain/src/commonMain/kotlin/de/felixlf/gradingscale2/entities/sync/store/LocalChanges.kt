@@ -22,8 +22,8 @@ interface LocalChanges {
     /** Forgets the unsent change, if there is one: the row has nothing to send. */
     suspend fun drop(key: RowKey)
 
-    /** How many rows of [collection] are `FAILED` with this code; tells a few bad rows from a general fault (#110). */
-    suspend fun failedCount(error: String, collection: SyncCollectionType): Int
+    /** The rows of [collection] that are `FAILED` with this code, oldest first; the engine may try them again (#110). */
+    suspend fun failed(error: String, collection: SyncCollectionType): ImmutableList<RowKey>
 
     /**
      * Ends an unsent change, if there is one, as `FAILED` or `DISCARDED`; another [status] fails the transaction. [error]

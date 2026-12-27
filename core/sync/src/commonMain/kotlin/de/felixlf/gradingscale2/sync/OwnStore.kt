@@ -7,6 +7,7 @@ import arrow.core.right
 import de.felixlf.gradingscale2.entities.sync.store.SyncState
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
+import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 
 /**
  * The database as long as it belongs to [uid] and [deviceId], which every transaction checks again. Otherwise account B
@@ -23,4 +24,8 @@ internal class OwnStore(
             if (state.uid == uid && state.deviceId == deviceId) block(state).right() else PushResult.StateMismatch.left()
         }
         .getOrElse { PushResult.TryLater.left() }
+
+    /** Null while the account is still the one this device has downloaded, or both are empty. */
+    suspend fun reasonOfEpoch(server: ServerMeta): Either<PushResult, PushResult?> =
+        transaction { state -> PushResult.FullResyncNeeded.takeIf { state.epoch != server.epoch } }
 }
