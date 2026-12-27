@@ -4,7 +4,7 @@
 Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`.
 
 ## Public surface
-- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`.
+- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 
@@ -17,6 +17,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
 - A criterion grade with an `exact_percent` outside `0.0..1.0` is not left out: it loads with `CriterionGrade.isDamaged` and is stored back unchanged. NaN is stored as NULL by SQL, which means "the level's own percent", so the web copy writes -1.0 instead.
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
+- **Data export** (`Export.sq`, `entities/daos/export`): raw `SELECT *` of every table with teacher data in one transaction, damaged rows included. A new column breaks the row mapper until it is exported. **A new table must be exported or added to the exclusions** in `DataExportSqlTest` (today `built_in_scales_created` and the sync tables; #110/#111 must revisit `sync_parked`). The web copy's `web_storage_migration` is excluded too, so items that copy skipped are not in the export.
 - `built_in_scales_created` holds one row once the shipped scales were written (#97). `createBuiltInGradeScales` inserts them and the row in one transaction and does nothing when the row exists, so scales the user deleted never come back. 5.sqm sets it for every database that already holds data.
 - 6.sqm gives the shipped scales of older versions their fixed ids (`builtin-<n>`, `builtin-<n>-<slot>`) in every table that names them. It recognises them by content, because an imported or edited scale can carry the same old id; whatever it does not recognise keeps its ids. It changes data only and may run again. The web copy runs it once more on the rows it copied, so it must stay correct on the newest schema: **the columns and tables it names can never be removed or renamed**, and its frozen content list describes released versions, not the current JSON.
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).

@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.damaged.DamagedDataReporter
 import de.felixlf.gradingscale2.damaged.LoggingDamagedDataReporter
 import de.felixlf.gradingscale2.db.DriverFactory
 import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
+import de.felixlf.gradingscale2.entities.daos.DataExportDao
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeMapper
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
@@ -19,6 +20,7 @@ import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
+import de.felixlf.gradingscale2.entities.daos.export.DataExportDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDbMapper
@@ -93,6 +95,8 @@ private fun provideRubricQueries(database: Database): RubricQueries = database.r
 
 private fun provideClassesQueries(database: Database): ClassesQueries = database.classesQueries
 
+private fun provideExportQueries(database: Database): ExportQueries = database.exportQueries
+
 /** The SQL DAOs, the only DAO implementations: every platform module includes them and binds a [DriverFactory]. */
 internal val sqlDaoModule = module {
     single<DatabaseSchemaInitializer>()
@@ -126,6 +130,9 @@ internal val sqlDaoModule = module {
     single<StudentRestoreSql>()
     single<StudentDaoImpl>() bind StudentDao::class
     single<SchoolClassDaoImpl>() bind SchoolClassDao::class
+
+    single { create(::provideExportQueries) }
+    single<DataExportDaoImpl>() bind DataExportDao::class
 }
 
 val dbModule = module {

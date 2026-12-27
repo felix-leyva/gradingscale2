@@ -10,6 +10,8 @@ import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvForma
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatterImpl
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepository
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.DataExportRepository
+import de.felixlf.gradingscale2.entities.repositories.DataExportRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.DefaultRepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepository
 import de.felixlf.gradingscale2.entities.repositories.EvaluationRepositoryImpl
@@ -34,6 +36,10 @@ import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.ExportDataAsJsonUseCase
+import de.felixlf.gradingscale2.entities.usecases.ExportDataAsJsonUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.ExportGradesAsCsvUseCase
+import de.felixlf.gradingscale2.entities.usecases.ExportGradesAsCsvUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
@@ -157,6 +163,7 @@ val usecasesModule = module {
     single<CriterionGradeRepositoryImpl>() bind CriterionGradeRepository::class
     single<StudentRepositoryImpl>() bind StudentRepository::class
     single<SchoolClassRepositoryImpl>() bind SchoolClassRepository::class
+    single<DataExportRepositoryImpl>() bind DataExportRepository::class
 
     // Use cases
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
@@ -224,4 +231,6 @@ val usecasesModule = module {
     single<GradeScaleTableHtmlFormatterImpl>() bind GradeScaleTableHtmlFormatter::class
     single<GradeScaleTableTsvFormatterImpl>() bind GradeScaleTableTsvFormatter::class
     single<GradeScaleTableMarkdownFormatterImpl>() bind GradeScaleTableMarkdownFormatter::class
+    single<ExportDataAsJsonUseCaseImpl>() bind ExportDataAsJsonUseCase::class
+    single<ExportGradesAsCsvUseCaseImpl>() bind ExportGradesAsCsvUseCase::class
 }
