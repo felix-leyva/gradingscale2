@@ -67,6 +67,7 @@ same project.
 
 - Each run prints both targets first. It ends with code 1 when the two sides differ.
 - The source is only read, as a signed-in client, so its rules apply.
+- Both commands stop when a node of the source has no entries: missing, empty, or not an object.
 - `missing` is in the source and not in the target; `extra` is only in the target, and `copy` removes it.
 - `compare` needs the two read rules of `../database.rules.json` on the target.
 

@@ -161,16 +161,30 @@ describe('catalogue', () => {
     }
   });
 
-  test('copy refuses an empty source', async () => {
-    const filled = changed(({ countriesAndGrades }) => (countriesAndGrades.Mexico = ['Other']));
-    for (const node of NODES) {
-      await seed(SOURCE, '/', null);
-      await fill(SOURCE, { ...catalogue(), [node]: null });
-      await fill(TARGET, filled);
+  // The real shape of both nodes is an object keyed by name; the app reads the list as one.
+  for (const [what, value] of [['nothing', null], ['a text', 'IHK'], ['a number', 5], ['a boolean', true], ['a list', ['IHK', 'SEP']]]) {
+    test(`copy and compare refuse a source node which holds ${what}`, async () => {
+      for (const node of NODES) {
+        const source = { ...catalogue(), [node]: value };
+        const target = changed(({ countriesAndGrades }) => (countriesAndGrades.Mexico = ['Other']));
+        await seed(SOURCE, '/', null);
+        await fill(SOURCE, source);
+        await fill(TARGET, target);
 
-      await assert.rejects(run('copy', [TARGET]), new RegExp(`nothing under ${node}\\. Nothing was written`));
-      assert.deepEqual(await peek(TARGET), filled);
-    }
+        for (const command of ['copy', 'compare']) {
+          await assert.rejects(run(command, [TARGET]), new RegExp(`no entries under ${node}\\. Nothing was written`), command);
+          assert.deepEqual(await peek(TARGET), target);
+        }
+      }
+    });
+  }
+
+  test('two empty sides are not "the same"', async () => {
+    const { code, out, err } = await cli(['compare']);
+
+    assert.equal(code, 1, out);
+    assert.doesNotMatch(out, /The same/);
+    assert.match(err, /no entries under countriesAndGrades and gradeScales\./);
   });
 
   test('the source is only read', async () => {

@@ -31,6 +31,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   signed-in client (`databaseAuthVariableOverride`), so the source's rules apply and nothing can write to it.
   `compare` reads both sides that way, which also proves their rules; only `copy`'s target is the admin's.
 - **Only the two catalogue nodes move**, in one `update`, and the target has to be a `europe-west1` instance.
+- **A source node has to be an object with entries**, for `copy` and `compare`: else the target would be spoiled,
+  or two empty sides would pass as the same.
 - Read the catalogue one node after the other: a read still open when a refusal closes the connection never
   settles, and its time limit holds the run.
 

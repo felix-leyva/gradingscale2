@@ -63,7 +63,8 @@ async function valuesOf(read, side) {
   return values;
 }
 
-const entryCount = (value) => Object.keys(value ?? {}).length;
+/** Both nodes are objects keyed by name; a text would count its characters, and the app cannot read a list. */
+const entryCount = (value) => (value !== null && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0);
 
 const counts = (side, values) => `Entries in the ${side}: ${NODES.map((node) => `${node} ${entryCount(values[node])}`).join(', ')}`;
 
@@ -90,11 +91,16 @@ async function signedOutLine(side, read) {
   return `Signed-out read of the ${side}: ${answers.join(', ')}`;
 }
 
+/** Why: such a source would empty or spoil the target, and two empty sides would pass as "the same". */
+function requireCatalogue(source) {
+  const empty = NODES.filter((node) => entryCount(source[node]) === 0);
+  if (empty.length > 0) throw new Stop(`The source has no entries under ${empty.join(' and ')}. Nothing was written.`);
+}
+
 /** Replaces the two nodes of the target with those of the source; true when both are the same afterwards. */
 export async function copy({ source, target, say, confirm }) {
   const from = await valuesOf(source, 'source');
-  const empty = NODES.filter((node) => entryCount(from[node]) === 0);
-  if (empty.length > 0) throw new Stop(`The source has nothing under ${empty.join(' and ')}. Nothing was written.`);
+  requireCatalogue(from);
   const readTarget = readerOf(target);
   const before = await valuesOf(readTarget, 'target');
   say(counts('source', from));
@@ -116,6 +122,7 @@ export async function copy({ source, target, say, confirm }) {
 /** Reads both sides as a signed-in client, so it also proves their rules; true when both are the same. */
 export async function compare({ source, target, say }) {
   const from = await valuesOf(source.client, 'source');
+  requireCatalogue(from);
   const to = await valuesOf(target.client, 'target');
   say(counts('source', from));
   say(counts('target', to));
