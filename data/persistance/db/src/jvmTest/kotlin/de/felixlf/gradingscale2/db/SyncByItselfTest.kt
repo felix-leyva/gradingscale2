@@ -517,6 +517,9 @@ class SyncByItselfTest {
         assertAllArrived()
         val both = listOf(mapOf("name" to "Phone", "subject" to "Laptop"))
         listOf(phone, laptop).forEach { assertEquals(both, it.world.driver.rows("SELECT name, subject FROM rubric WHERE id = 'r1'")) }
+        assertEquals(listOf<String?>("RUBRIC_COMBINED"), noticeKinds(), "on the device that merged")
+        assertRests()
+        this.both.forEach { it.world.dismissNotices() }
         assertRests()
     }
 

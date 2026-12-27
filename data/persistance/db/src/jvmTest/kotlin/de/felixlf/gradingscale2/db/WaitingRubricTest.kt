@@ -66,6 +66,22 @@ class WaitingRubricTest {
         }
     }
 
+    /** What is told has happened. */
+    @Test
+    fun a_merge_that_waits_is_told_with_the_last_page() = syncedTest {
+        editName()
+        leaveOverlap()
+        account.put(split, rev = 4)
+        account.put(eve, rev = 1)
+        fillLastPage()
+        pullFirstPageOnly()
+        assertEquals(inUse, snapshot()[parked(essay.key)])
+        assertEquals(emptyList(), storedNotices())
+
+        assertEquals(true, pull().getOrNull())
+        assertEquals(setOf("aside rubrics~r1", "combined rubrics~r1 (Here)"), notices().map { it.substringBefore(":") }.toSet())
+    }
+
     @Test
     fun a_rubric_that_takes_no_grades_along_is_applied_at_once() = syncedTest {
         val renamed = essay.copy(rubric = essay.rubric.copy(name = "There"))
