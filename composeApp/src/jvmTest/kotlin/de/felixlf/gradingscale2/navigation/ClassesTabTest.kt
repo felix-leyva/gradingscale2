@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import arrow.core.None
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
@@ -30,11 +31,11 @@ import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUse
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
+import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
-import kotlin.test.Test
 
 /** The part Classes comes back as it was left (#68), with the real Classes screen on a wide window. */
 @OptIn(ExperimentalTestApi::class)
@@ -48,6 +49,7 @@ class ClassesTabTest {
         listOf(
             classesFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
                 single { GradeScalesScreenEntry { _, _ -> } }

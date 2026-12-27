@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import arrow.core.Some
 import de.felixlf.gradingscale2.core.presentation.di.presentationModule
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
@@ -21,10 +22,10 @@ import de.felixlf.gradingscale2.feature.calculator.di.calculatorFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
+import kotlin.test.Test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.module
-import kotlin.test.Test
 
 /** The calculator reads the chosen scale only when it is created, so it must be dropped when its tab is left. */
 @OptIn(ExperimentalTestApi::class)
@@ -36,6 +37,7 @@ class CalculatorTabTest {
             calculatorFeatureModule,
             gradeScalesFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 val scales = persistentListOf(TestGradeScales.first, TestGradeScales.second)
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }

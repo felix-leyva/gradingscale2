@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.AppState
 import de.felixlf.gradingscale2.LocalAppState
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
@@ -35,12 +36,12 @@ import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 private const val SCREEN = "screen"
 private const val WIDTH = 500
@@ -58,6 +59,7 @@ class EditingScreenInsetsTest {
     }
 
     private val fakeScreens = module {
+        single { SharingAvailability(isAvailable = false) }
         single { SnackbarHostState() }
         single { CreateRubricScreenEntry { modifier, _, _ -> Screen(modifier) } }
         single { EditRubricScreenEntry { _, modifier, _, _, _, _, _ -> Screen(modifier) } }
