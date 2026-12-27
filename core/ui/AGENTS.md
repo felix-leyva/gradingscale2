@@ -33,6 +33,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `./gradlew :core:ui:ktlintCheck` (exits 0 even with violations: read the output).
 
 ## Gotchas and open work
+- Compose publishes a secure field's real text as `editableText` (by design, #196). `PasswordField` overrides it with a mask; a new password field must use `PasswordField`, not `OutlinedSecureTextField` directly.
 - Compose resources cannot load in `commonTest`; hence the `UiTextResolver` seam and tests in `jvmTest`.
 - A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
 - `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
