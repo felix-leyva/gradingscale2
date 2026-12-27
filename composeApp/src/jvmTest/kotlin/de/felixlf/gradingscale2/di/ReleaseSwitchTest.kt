@@ -24,7 +24,8 @@ import kotlin.test.assertTrue
  * a feature: put its entry point behind [AccountFeatures], test it with the switch off, then update the check here.
  * They fail in a run with the switch on. The account screens are in the app, but only [AccountHost] may offer them;
  * `AccountEntryPointsTest` looks at every tab. Sharing screens are tested where they are: without [SharingAvailability]
- * they show nothing. A direct call from the app to [de.felixlf.gradingscale2.entities.network.AccountService] is not caught.
+ * they show nothing. A direct call from the app to [de.felixlf.gradingscale2.entities.network.AccountService] is not caught, and
+ * neither is an `AccountService` created at start: the tripwires load after `koinSetup()`.
  */
 @OptIn(ExperimentalTestApi::class)
 class ReleaseSwitchTest {
