@@ -18,6 +18,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 ## How it works
 - `AdaptiveLayout` is Desktop only if content width ≥ 840 dp and window height ≥ 480 dp, so a phone on its side stays Phone. `AdaptiveModal` picks dialog or sheet from it.
 - `ListTopBar` also shows what the app hands it through `LocalListTopBarExtras` (account button, notice), so the screens need no parameter for it. The title does not scroll: the notice is hidden in windows lower than 480 dp, and `SignInExpiredNotice` turns into a compact one where window height / font scale is below 480 dp.
+- A floating label stands half above its `CalculatorTextField`, so a clipping parent needs that room. A wrapped one stands twice as high: pass `labelMaxLines = 1` where the room is for one line (`GradeScaleSelectorDropdown` does).
 - Use `AppModalBottomSheet`, not the Material sheet: it handles insets, keyboard room and status bar icons.
 - Status bar icons are light in dark theme or while an editing title fills the bar.
 - Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator, grade scale and weighted calculator screens; in fields that pass `isFocused` it treats a two-decimal rounding or cut of the typed value as an echo and leaves the typing alone, and `settleOnBlur` shows the rendered value once the field is left.
