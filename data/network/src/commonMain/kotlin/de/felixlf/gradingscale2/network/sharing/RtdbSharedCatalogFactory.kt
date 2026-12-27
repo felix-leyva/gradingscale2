@@ -15,7 +15,7 @@ private val sharedHttpClient by lazy {
 /**
  * The shared catalogue over the Realtime Database REST interface. [databaseUrl] is the root of the database; query
  * parameters in it (`?ns=` for the emulator) are kept. Keep one instance: it remembers its last publish to explain a
- * refusal. Not bound in Koin yet: the database it needs is not configured before #115.
+ * refusal. The app's instance is the one bound in `networkModule`.
  */
 fun rtdbSharedCatalog(databaseUrl: String, accounts: AccountService, anonymous: AuthTokenProvider): SharedCatalog =
     RtdbSharedCatalog(sharedHttpClient, databaseUrl, accounts, anonymous)

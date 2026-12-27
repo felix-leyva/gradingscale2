@@ -7,6 +7,7 @@ The design system and everything Compose that two or more features share, includ
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.
 - `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
 - `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
+- `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). Not placed in the app yet (#128, #130).
 - `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). Not placed in the app yet.
 - `uicomponents` (`EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPercentText`, `gradedPointsText`, `fractionToPercentText`, `dialogScopedViewModel`, `onPreviewTab`.
@@ -20,6 +21,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator, grade scale and weighted calculator screens; in fields that pass `isFocused` it treats a two-decimal rounding or cut of the typed value as an echo and leaves the typing alone, and `settleOnBlur` shows the rendered value once the field is left.
 - A percentage shown beside a grade uses `gradedPercentText()` (epsilon, truncated); points beside a grade use `GradeScale.gradedPointsText()` (half up, unless that would show another grade); weights and shares round half up.
 - `ShowTextSnackbarUseCase` replaces the current snackbar, runs on an app scope so Undo survives a closed screen; call it on the main thread.
+- Country codes are what public shares store; the names are a table, not locale data, so all platforms agree. Search also knows common other names (`countryAliases`). The older public grade scales are filed by free names ("USA", "International"), which need a mapping of their own.
 - Shipped grade scales come from `src/commonMain/composeResources/files/grade_in_scale.json`, with the id of each scale (`builtin-<n>`) and grade (`builtin-<n>-<slot>`) in the file. They are stored on every device and will be server keys: **never change or reuse a released id**, a new scale or grade gets a new one (`ShippedScaleIdsTest`).
 - Strings are in `src/commonMain/composeResources/values/strings.xml` (English only); `Res` is public, package `de.felixlf.gradingscale2.core.ui.resources`.
 
