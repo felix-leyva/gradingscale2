@@ -72,6 +72,7 @@ private fun DestinationNavEntry(
 
         Destinations.GradeImporter -> {
             val importerEntry = koinInject<ImporterScreenEntry>()
+            val reportWindow = reportWindowFor()
             PersistentScaffold {
                 importerEntry(
                     Modifier.padding(it),
@@ -79,6 +80,7 @@ private fun DestinationNavEntry(
                     appNavController::changeImport,
                     importedCopies::onImported,
                     importedCopies::onOpenCopy,
+                    reportWindow,
                 )
             }
         }

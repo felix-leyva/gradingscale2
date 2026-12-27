@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.scaffold
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +24,8 @@ private val LabelledItemSpacing = 4.dp
  * The side navigation. Its own and not Material's, because that one grows with its labels (132 dp, at 200 % text
  * 263 dp) and the content must know its width: this rail is exactly [NavigationLayout.railWidth] wide, border included.
  * It scrolls when the window is too low, and the selected item is always scrolled into view, together with what stands
- * [belowSelected] (the parts of "Rubrics & Classes", [RailPartsGroup]).
+ * [belowSelected] (the parts of "Rubrics & Classes", [RailPartsGroup]). [footer] stands below the tabs, is none of them
+ * and never scrolls away.
  */
 @Composable
 internal fun AppNavigationRail(
@@ -34,6 +36,7 @@ internal fun AppNavigationRail(
     colors: CompactNavigationBarColors,
     modifier: Modifier = Modifier,
     belowSelected: @Composable () -> Unit = {},
+    footer: (@Composable () -> Unit)? = null,
 ) {
     val railWidth = layout.railWidth ?: return
     RailSurface(
@@ -42,31 +45,35 @@ internal fun AppNavigationRail(
         startInsets = NavigationRailDefaults.windowInsets.only(WindowInsetsSides.Start),
         modifier = modifier,
     ) {
-        CappedLabelScale {
-            val labels = Destinations.entries.map { stringResource(it.label) }
-            val labelStyle = if (layout.showsRailLabels) {
-                railLabelStyle(
-                    labels,
-                    maxWidth = railWidth - RailBorderWidth - LabelPadding * 2,
-                )
-            } else {
-                null
+        Column {
+            CappedLabelScale {
+                val labels = Destinations.entries.map { stringResource(it.label) }
+                val labelStyle = if (layout.showsRailLabels) {
+                    railLabelStyle(
+                        labels,
+                        maxWidth = railWidth - RailBorderWidth - LabelPadding * 2,
+                    )
+                } else {
+                    null
+                }
+                ScrollingRailColumn(
+                    items = Destinations.entries,
+                    selected = selected,
+                    spacing = railItemSpacing(labelStyle),
+                    modifier = Modifier.weight(1f),
+                ) { destination ->
+                    AppNavigationRailItem(
+                        icon = destination.icon,
+                        label = stringResource(destination.label),
+                        isSelected = destination == selected,
+                        labelStyle = labelStyle,
+                        onClick = { onSelect(destination) },
+                        colors = colors,
+                    )
+                    if (destination == selected) belowSelected()
+                }
             }
-            ScrollingRailColumn(
-                items = Destinations.entries,
-                selected = selected,
-                spacing = railItemSpacing(labelStyle),
-            ) { destination ->
-                AppNavigationRailItem(
-                    icon = destination.icon,
-                    label = stringResource(destination.label),
-                    isSelected = destination == selected,
-                    labelStyle = labelStyle,
-                    onClick = { onSelect(destination) },
-                    colors = colors,
-                )
-                if (destination == selected) belowSelected()
-            }
+            footer?.invoke()
         }
     }
 }

@@ -7,15 +7,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.report_action
 import de.felixlf.gradingscale2.core.ui.resources.shared_back
 import de.felixlf.gradingscale2.core.ui.resources.shared_context_rubric
 import de.felixlf.gradingscale2.core.ui.resources.shared_context_scale
@@ -40,7 +44,13 @@ internal fun SharedPreviewPane(
 ) {
     val onCommand = callbacks.onCommand
     Column(modifier = modifier) {
-        PreviewHeader(state, entryName, layout, onBack = { onCommand(SharedImportCommand.Close) })
+        PreviewHeader(
+            state = state,
+            entryName = entryName,
+            layout = layout,
+            onBack = { onCommand(SharedImportCommand.Close) },
+            onReport = callbacks.onReport?.let { report -> { report(state.id) } },
+        )
         HorizontalDivider()
         when (state) {
             is SharedPreviewState.Loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -73,6 +83,7 @@ private fun PreviewHeader(
     entryName: String?,
     layout: AdaptiveLayout,
     onBack: () -> Unit,
+    onReport: (() -> Unit)?,
 ) {
     val shown = state as? SharedPreviewState.Shown
     val showsDescriptors = shown?.showsDescriptors == true
@@ -86,6 +97,24 @@ private fun PreviewHeader(
             layout = layout,
             modifier = Modifier.weight(1f).padding(end = 12.dp),
         )
+        // Only for what can be seen: a preview which loads or failed offers nothing to judge.
+        if (onReport != null && shown != null) ReportButton(layout, onReport)
+    }
+}
+
+/** A flag on a phone, where the header is narrow; with its word on a wide window. */
+@Composable
+private fun ReportButton(layout: AdaptiveLayout, onClick: () -> Unit) {
+    val label = stringResource(Res.string.report_action)
+    if (layout == AdaptiveLayout.Desktop) {
+        TextButton(onClick = onClick) {
+            Icon(Icons.Outlined.Flag, contentDescription = null)
+            Text(label, Modifier.padding(start = 8.dp))
+        }
+    } else {
+        IconButton(onClick = onClick) {
+            Icon(Icons.Outlined.Flag, contentDescription = label)
+        }
     }
 }
 

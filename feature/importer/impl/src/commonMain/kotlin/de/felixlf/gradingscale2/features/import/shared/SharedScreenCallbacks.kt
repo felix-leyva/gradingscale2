@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.import.shared
 
 import de.felixlf.gradingscale2.entities.features.shared.OfficialScale
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 
 internal data class SharedScreenCallbacks(
@@ -11,4 +12,6 @@ internal data class SharedScreenCallbacks(
     val onOpenOfficial: (OfficialScale) -> Unit = {},
     val onRetryOfficial: () -> Unit = {},
     val onOpenMine: (itemId: String) -> Unit = {},
+    /** Null offers no "Report". */
+    val onReport: ((ShareId) -> Unit)? = null,
 )

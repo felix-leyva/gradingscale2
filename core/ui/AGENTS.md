@@ -6,10 +6,10 @@ The design system and everything Compose that two or more features share, includ
 ## Public surface
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.
 - `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
-- `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
+- `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `ListTopBarExtras`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
 - `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). The Import tab (#128) and the share form (#130) use them when a sharing server is configured.
 - `uicomponents.sharing`: `SharingContactLine` with `SharingContact.EMAIL` (a placeholder until #141), for every place where public content is shared or reported (#131).
-- `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). Not placed in the app yet.
+- `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). `:feature:account` uses them; they show only with the release switch on.
 - `uicomponents` (`importedFromText`, `EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`.
 - `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
@@ -17,6 +17,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 
 ## How it works
 - `AdaptiveLayout` is Desktop only if content width ≥ 840 dp and window height ≥ 480 dp, so a phone on its side stays Phone. `AdaptiveModal` picks dialog or sheet from it.
+- `ListTopBar` also shows what the app hands it through `LocalListTopBarExtras` (account button, notice), so the screens need no parameter for it. The title does not scroll: the notice is hidden in windows lower than 480 dp, and `SignInExpiredNotice` turns into a compact one where window height / font scale is below 480 dp.
 - Use `AppModalBottomSheet`, not the Material sheet: it handles insets, keyboard room and status bar icons.
 - Status bar icons are light in dark theme or while an editing title fills the bar.
 - Text fields: `rememberSyncedTextFieldState` ignores late echoes of the user's typing; `textFieldManager` (debounce, commit on blur) serves the calculator, grade scale and weighted calculator screens; in fields that pass `isFocused` it treats a two-decimal rounding or cut of the typed value as an echo and leaves the typing alone, and `settleOnBlur` shows the rendered value once the field is left.
@@ -28,7 +29,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:presentation`, Material 3 (+ adaptive), Haze. No feature modules, keep it so.
-- Used by the seven `:feature:*:impl` modules and `:composeApp`.
+- Used by the eight `:feature:*:impl` modules and `:composeApp`.
 
 ## Verify
 - `./gradlew :core:ui:jvmTest :core:ui:testAndroidHostTest` (`src/commonTest`; Compose UI and resource tests in `src/jvmTest`).

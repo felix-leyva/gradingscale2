@@ -15,4 +15,7 @@ internal sealed interface SignInStep {
     data object ResetSent : SignInStep
 
     data class CheckInbox(val mail: ConfirmationMail) : SignInStep
+
+    /** Opened while already signed in. Interim: the account panel of #121 replaces it. */
+    data object SignedIn : SignInStep
 }

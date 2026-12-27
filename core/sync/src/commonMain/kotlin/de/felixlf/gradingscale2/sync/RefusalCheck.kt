@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync
 
 import arrow.core.Either
 import arrow.core.raise.either
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 
