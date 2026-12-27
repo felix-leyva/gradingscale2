@@ -4,7 +4,10 @@ sealed interface PushResult {
     /** What is still pending has to wait for something else, such as a parent the server refused. */
     data object Done : PushResult
 
-    /** The server is unreachable or has not acknowledged the batch yet, or the database refused a write. */
+    /**
+     * The server is unreachable or has not acknowledged the batch yet, or the database refused a write. Also when it refuses
+     * several rows and nothing tells whether they are bad: that costs refused batches in each call, so wait longer (#115).
+     */
     data object TryLater : PushResult
 
     /** The server's epoch is not the local one, or this device never downloaded it (#111, #117). */

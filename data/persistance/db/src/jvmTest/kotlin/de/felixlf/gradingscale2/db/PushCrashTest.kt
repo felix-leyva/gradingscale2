@@ -2,12 +2,18 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
+import de.felixlf.gradingscale2.db.PushSupport.entries
+import de.felixlf.gradingscale2.db.PushSupport.failures
+import de.felixlf.gradingscale2.db.PushSupport.refuseStudents
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
+import de.felixlf.gradingscale2.db.PushSupport.saveStudents
 import de.felixlf.gradingscale2.db.PushSupport.serverRevs
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
+import de.felixlf.gradingscale2.db.PushSupport.studentIds
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.sync.PushResult
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -111,6 +117,53 @@ class PushCrashTest {
         }
         assertEquals(2, stopEverywhere(atRequest, { loseAnswer() }) { verifyFirstUpload(it) }, "before and after meta")
         assertEquals(1 + ROWS + 1 + 2, stopEverywhere(atWrite, { loseAnswer() }) { verifyFirstUpload(it) }, "unknown; confirm")
+    }
+
+    /** Another device was faster: refused, checked, burnt, taken back, pulled and sent again. */
+    @Test
+    fun a_stop_at_any_step_of_giving_up_a_refused_batch() {
+        suspend fun SyncWorld.beBehind() {
+            storeTeacherData()
+            assertEquals(PushResult.Done, worker().push())
+            server.write("users/$uid/rows/students~ben/rev", JsonPrimitive(2))
+            saveStudent("ben", "Benno")
+            daos.classDao.renameClass("k1", "10b").assertWritten()
+        }
+
+        fun SyncWorld.verify(step: String) {
+            assertEquals(3L, serverRevs()["students~ben"], step)
+            assertEquals(2L, serverRevs()["classes~k1"], step)
+            assertEquals(setOf(1L), (serverRevs() - "students~ben" - "classes~k1").values.toSet(), step)
+        }
+
+        val requests = stopEverywhere(atRequest, { beBehind() }) { verify(it) }
+        assertEquals(2 * (3 + 3 + 2 + 2), requests, "until refused; meta, account, config; burn and meta; again and meta")
+        val writes = stopEverywhere(atWrite, { beBehind() }) { verify(it) }
+        assertEquals(4 + 3 + 1 + 4 + 1 + 4, writes, "freeze; release; known rev; freeze; sent; confirm")
+    }
+
+    /** One bad row among others: whatever is interrupted, the others arrive once and only the bad one fails. */
+    @Test
+    fun a_stop_at_any_step_of_finding_a_bad_row() {
+        listOf(atRequest, atWrite).forEach { stop ->
+            var step = 0
+            do {
+                val wasStopped = runBlocking {
+                    SyncWorld.open().use { world ->
+                        world.saveStudents(studentIds(3))
+                        world.refuseStudents(listOf("s2"))
+                        val wasStopped = stop.runUntil(world, step)
+                        assertEquals(PushResult.Done, world.worker().push(), "after a stop at step $step")
+                        assertEquals(mapOf("students~s1" to 1L, "students~s3" to 1L), world.serverRevs(), "step $step")
+                        assertEquals(listOf("s2"), world.failures().map { it.substringBefore(":") }, "step $step")
+                        assertEquals(1, world.entries().size, "step $step")
+                        wasStopped
+                    }
+                }
+                step++
+            } while (wasStopped)
+            assertTrue(step > 30, "$step")
+        }
     }
 
     private companion object {

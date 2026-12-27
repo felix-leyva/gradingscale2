@@ -14,16 +14,24 @@ internal class StoppableTransport(
     var before: suspend (request: String) -> Unit = {},
     var after: suspend (request: String) -> Unit = {},
 ) : SyncTransport by delegate {
+    /** Batches with rows. */
     val sent = mutableListOf<FrozenBatch>()
+    val burns = mutableListOf<FrozenBatch>()
+
+    /** Of [sent], in the same order. */
+    val outcomes = mutableListOf<PushOutcome>()
 
     override suspend fun push(batch: FrozenBatch): PushOutcome = around(PUSH) {
-        sent += batch
-        delegate.push(batch)
+        val isBurn = batch.id.startsWith("burn-")
+        (if (isBurn) burns else sent) += batch
+        delegate.push(batch).also { if (!isBurn) outcomes += it }
     }
 
     override suspend fun meta(): Either<TransportError, ServerMeta> = around(META) { delegate.meta() }
 
     override suspend fun config(): Either<TransportError, ServerSyncConfig> = around(CONFIG) { delegate.config() }
+
+    override suspend fun isAccountDeleting(): Either<TransportError, Boolean> = around(ACCOUNT) { delegate.isAccountDeleting() }
 
     private suspend fun <T> around(name: String, request: suspend () -> T): T {
         before(name)
@@ -54,5 +62,6 @@ internal class StoppableTransport(
         const val PUSH = "push"
         const val META = "meta"
         const val CONFIG = "config"
+        const val ACCOUNT = "account"
     }
 }

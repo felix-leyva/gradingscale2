@@ -19,8 +19,10 @@ settleUnsent:
 UPDATE syncable SET status = :status, last_error = :error
 WHERE collection = :collection AND k1 = :k1 AND k2 = :k2 AND k3 = :k3 AND status IN ('PENDING', 'FAILED');
 
-countFailed:
-SELECT COUNT(*) FROM syncable WHERE status = 'FAILED' AND last_error = :error AND collection = :collection;
+selectFailedKeys:
+SELECT collection, k1, k2, k3 FROM syncable
+WHERE status = 'FAILED' AND last_error = :error AND collection = :collection
+ORDER BY id;
 
 -- sync_row
 selectKnownRow:

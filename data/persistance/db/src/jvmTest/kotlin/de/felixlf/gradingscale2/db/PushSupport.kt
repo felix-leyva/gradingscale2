@@ -1,15 +1,25 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.getOrElse
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
+import de.felixlf.gradingscale2.entities.sync.ServerRow
+import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.sync.PullChanges
+import de.felixlf.gradingscale2.sync.PullProblem
 import de.felixlf.gradingscale2.sync.PushChanges
 import de.felixlf.gradingscale2.sync.pushChanges
 import kotlinx.collections.immutable.toImmutableList
@@ -31,7 +41,49 @@ internal object PushSupport {
         uid: String = this.uid,
         deviceId: String = this.deviceId,
         store: SyncStore = this.store,
-    ): PushChanges = pushChanges(uid, deviceId, store, transport) { "batch-${batchNumber.incrementAndGet()}" }
+        pull: PullChanges = this.pullRevs(),
+    ): PushChanges = pushChanges(uid, deviceId, store, transport, accounts, pull) { "batch-${batchNumber.incrementAndGet()}" }
+
+    /** Stands in for #111: only takes over what the server has into `sync_row`, and applies no content. */
+    fun SyncWorld.pullRevs() = PullChanges {
+        transport.pull(since = 0, until = Long.MAX_VALUE, limit = 10_000).fold(
+            ifLeft = { PullProblem.Server(it).left() },
+            ifRight = { page ->
+                store.transaction {
+                    if (outbox.batch() != null) return@transaction PullProblem.BatchInFlight.left()
+                    val known = page.rows.mapNotNull(::knownRow)
+                    known.filter { (knownRows.find(it.key)?.rev ?: 0) < it.rev }.onEach { knownRows.put(it) }.isNotEmpty().right()
+                }.getOrElse { PullProblem.NotStored.left() }
+            },
+        )
+    }
+
+    private fun knownRow(row: ServerRow): KnownRow? {
+        val key = RowKeyCodec.decode(row.rowKey).getOrNull() ?: return null
+        val content = row.content.getOrNull()?.takeIf { row.deletedAt == null }
+        return KnownRow(key, row.rev, row.deletedAt != null, content?.let(ContentHash::of), content?.let(SyncBase::of))
+    }
+
+    /** `id: code` of the failed rows, sorted. */
+    suspend fun SyncWorld.failures(): List<String> =
+        driver.rows("SELECT k1, last_error FROM syncable WHERE status = 'FAILED'").map { "${it["k1"]}: ${it["last_error"]}" }.sorted()
+
+    fun studentIds(count: Int): List<String> = (1..count).map { "s$it" }
+
+    fun List<PushOutcome>.refused(): Int = count { it == PushOutcome.Refused }
+
+    suspend fun SyncWorld.saveStudents(ids: List<String>) =
+        daos.studentDao.upsertStudents(ids.map { Student(it, "Name $it") }).assertWritten()
+
+    /** Whether the server refuses each upsert or deletion of the students [ids]. */
+    fun SyncWorld.refuseStudents(ids: Collection<String>) {
+        val keys = ids.map { "students~$it" }.toSet()
+        server.refusesRow = { rowKey, _ -> rowKey in keys }
+    }
+
+    fun SyncWorld.refuseNothing() {
+        server.refusesRow = { _, _ -> false }
+    }
 
     /** A row of each of the nine collections. */
     suspend fun SyncWorld.storeTeacherData() {
