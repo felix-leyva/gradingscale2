@@ -23,7 +23,7 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
 
     private fun allowsPublish(id: String, body: JsonObject, claims: TokenClaims, now: Long): Boolean {
         val uid = claims.uid
-        val needsReview = claims.provider == "anonymous" || (claims.provider == "password" && !claims.isEmailVerified)
+        val needsReview = claims.provider == "anonymous"
         val listed = (body.getValue("items/$id").jsonObject["listed"] as? JsonPrimitive)?.booleanOrNull
         val lastPublish = (tree["shared/v1/rate/$uid/at"] as? JsonPrimitive)?.longOrNull
         val owner = tree["shared/v1/owners/$id"]

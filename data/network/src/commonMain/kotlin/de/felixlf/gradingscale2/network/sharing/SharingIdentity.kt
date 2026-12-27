@@ -5,6 +5,6 @@ internal class SharingIdentity(
     val token: String,
     val uid: String,
     val isAccount: Boolean,
-    /** Anonymous, or an email account with an unconfirmed address: the rules keep its shares out of search. */
+    /** An anonymous session: the rules keep its shares out of search until they are reviewed. */
     val waitsForReview: Boolean,
 )
