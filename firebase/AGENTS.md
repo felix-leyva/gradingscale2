@@ -84,8 +84,7 @@ namespaces are created at once.
 - **The emulator is not the whole proof.** `real` in a case records that spike S0 (#94) also ran it on a real
   instance ('adapted': the anonymous clause replaced by `true`); no script here does that or reads the field.
   A test instance accepted the file as of 2026-12-27 (size, expression length, nested groups in the key pattern);
-  only signed-out requests were tried there. The change of `/shared` for unconfirmed addresses came after and is not
-  deployed there.
+  only signed-out requests were tried there. It was deployed there again after #214.
   Measured on the emulator only: `replace`, `beginsWith` and `%`, the email clause with real tokens, `getPriority()` and
   writes with a `.priority`, and what `.length` and `.val()` do with a number or an object. So a type check stays in
   front of them even where the emulator does not need it.
