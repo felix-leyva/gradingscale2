@@ -35,6 +35,12 @@ SELECT :id, :grade_scale_name, :total_points,
     MAX(COALESCE(MAX(sort_key), 0) + 1, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
 FROM grade_scale;
 
+-- Only the import of a share writes it (#129): updates keep it
+setGradeScaleSource:
+UPDATE grade_scale
+SET source_share_id = ?
+WHERE id = ?;
+
 -- Built-in scales have fixed keys, so that they are the same on every new install and on an upgraded one (7.sqm)
 insertBuiltInGradeScale:
 INSERT INTO grade_scale (id, grade_scale_name, total_points, sort_key)

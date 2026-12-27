@@ -17,7 +17,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Logging is off by default (`LogLevel.NONE`). If enabled, `RedactingLogger` must stay: the token is in the URL.
 - Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
 - Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything.
-- Release switch: Gradle property `gradingscale.accountFeatures` (#225), `false` unless the build command passes `-Pgradingscale.accountFeatures=true`; bound as `AccountFeatures`. Not read from `local.properties`, so a release build cannot pick it up from a developer's machine.
+- Release switch: Gradle property `gradingscale.accountFeatures` (#225), `false` unless the build command passes `-Pgradingscale.accountFeatures=true`; bound as `AccountFeatures`. Not read from `local.properties`. Pass it on the command line only: in a `gradle.properties` (repository or user home) it would reach release builds too.
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
 ## Sync transport (`network/sync`)

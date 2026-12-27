@@ -24,5 +24,5 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 - Renders: `SharePreviewRenderTest`, only with `PREVIEW_OUTPUT_DIR` (`/tools/preview-renderer`).
 
 ## Gotchas and open work
-- `scaleShareId` is always null until imported items keep their origin (#129).
+- `scaleShareId` is always null. Imported scales keep their origin since #129; filling the field from it is not done and has no ticket.
 - No "See my shared items" link until #131 builds that screen; no sign-in window until #100.
