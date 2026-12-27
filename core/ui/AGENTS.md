@@ -41,6 +41,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - Compose publishes a secure field's real text as `editableText` (by design, #196). `PasswordField` overrides it with a mask; a new password field must use `PasswordField`, not `OutlinedSecureTextField` directly.
 - Compose resources cannot load in `commonTest`; hence the `UiTextResolver` seam and tests in `jvmTest`.
 - A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
+- `deviceDecimalSeparator()` on desktop Linux/Unix reads `LC_ALL`, `LC_NUMERIC`, `LANG` itself (Java ignores `LC_NUMERIC`); `-Duser.language` does not override them there.
 - `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
 - `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
 - `GradeScaleSelectionList` hardcodes "Grade Scales" (the app only has English strings).
