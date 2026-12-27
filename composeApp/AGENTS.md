@@ -4,7 +4,7 @@
 Composes every core, feature and data module into the app: starts Koin, hosts `App()`, navigation and the adaptive bars and rails. Desktop, iOS and web start here; Android goes through `/androidApp`.
 
 ## Public surface
-- `App()`; `koinSetup(config)`, `mainModule`, `getApplicationModule()` (per platform: `DispatcherProvider`, `TableClipboardExporter`, `AppVisibility`, `BackgroundTime`, `ExportFileSaver`).
+- `App()`; `koinSetup(config)`, `mainModule`, `getApplicationModule()` (per platform: `DispatcherProvider`, `TableClipboardExporter`, `AppVisibility`, `BackgroundTime`, `OwnDevice`, `ExportFileSaver`).
 - Entry points: `main()` (desktop `src/jvmMain/kotlin/de/felixlf/gradingscale2/Main.kt`, web `src/wasmJsMain/kotlin/de/felixlf/gradingscale2/main.kt`), `MainViewController()`, `DependenciesProviderHelper` + `Koin.get(objCClass)` (Swift).
 - `PersistentScaffold`, `PersistentSnackbarHost`, `ScaffoldState`, `AppState`. All navigation types are `internal`.
 
@@ -22,6 +22,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - Signals for the sync worker (#115), in `device/`, bound per platform in `getApplicationModule()`: they must stay lazy (`SyncSignalsTest`), as they are in every build.
   - `AppVisibilityState` (`AppVisibility`): hidden until a window calls `onWindowShown`. Only `SyncHost` calls it, on the main thread, shown and hidden in one effect: a hide without its show would leave the app hidden for good (`SyncHostTest`). `runsWhileHidden` is false on Android and iOS.
   - `BackgroundTime`: `LentBackgroundTime` over `IosSystemTime` on iOS. It gives the time back inside the expiration handler, because iOS ends an app that is late. Elsewhere `PlainBackgroundTime` just runs the block.
+  - `OwnDevice` (#119): what this device tells its account. **`DeviceNaming` alone decides the name: model or system, never one that the user typed** (no device name from the settings, no host, no user). The platform classes only hand in what it asks for. Only the engine calls it, so a default build never reads it (`ReleaseSwitchTest`, `SyncSignalsTest`).
 - Accounts (#103), switch on: exactly one account button per window (`scaffold/AccountPlaces`): pinned at the bottom of the main rail, or, without a rail, in the title of the lists (`LocalListTopBarExtras` of `:core:ui`; Grades List and the calculators have no title and so no button). The notice (sign-in expired, deletion not finished) goes to the list titles in every window. `AccountHost` also hosts the sign-in and the delete window (#123), one at a time, above the navigation, so a running call survives a change of tab or size; they are windows, not routes. It runs `ResumeDeletionUseCase` once at start.
 - `leaveScreens` (`navigation`): before "remove the data" it calls `AppNavController.startOver()`, dismisses every snackbar and waits for the last save of closing screens. An editor or an Undo would otherwise write data back.
 - Export of grades (#134), in every build: the navigation entries of the evaluation, grading and class screens get the windows of `:feature:export` as lambdas (as they do the classes windows), so those features stay independent.

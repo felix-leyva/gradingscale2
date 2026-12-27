@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -50,10 +51,12 @@ class SyncServiceTest {
             connection = ConnectionReturns { connection },
             visibility = visibility,
             backgroundTime = BackgroundTime { it() },
+            ownDevice = { error("Only a real round asks") },
             appVersion = "1",
             onParked = { _, _ -> },
             newId = { "id" },
             timeSource = scope.testScheduler.timeSource,
+            clock = Clock.System,
         )
         var onNewLine: () -> Unit = {}
         val sut = SyncServiceImpl(parts, scope.backgroundScope) { permit ->

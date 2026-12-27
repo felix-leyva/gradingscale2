@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.entities.sync.store.KnownDevices
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
@@ -103,6 +104,7 @@ internal class ReadingTransaction(
     override val rowWriter: LocalRowWriter get() = error("not read")
     override val setAsideGrades: SetAsideGrades get() = error("not read")
     override val notices: NoticeBook get() = error("not read")
+    override val devices: KnownDevices get() = error("not read")
     override val relations: StoredRelations get() = error("not read")
     override val outbox: Outbox get() = error("not read")
     override val state: SyncStateRecord get() = error("not read")

@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
@@ -33,6 +34,7 @@ internal class SyncTripwires(private val isServerConfigured: Boolean = true) {
         tripwire<ConnectionReturns> { unusable() }
         tripwire<AppVisibility> { unusable() }
         tripwire<BackgroundTime> { unusable() }
+        tripwire<OwnDevice> { unusable() }
         // A window asks for the class itself.
         tripwire<AppVisibilityState> { AppVisibilityState(runsWhileHidden = true) }
     }

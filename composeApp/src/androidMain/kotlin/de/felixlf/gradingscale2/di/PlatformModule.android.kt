@@ -1,11 +1,13 @@
 package de.felixlf.gradingscale2.di
 
+import de.felixlf.gradingscale2.device.AndroidOwnDevice
 import de.felixlf.gradingscale2.device.AppVisibilityState
 import de.felixlf.gradingscale2.device.PlainBackgroundTime
 import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.export.AndroidExportFileSaver
 import de.felixlf.gradingscale2.export.AndroidTableClipboardExporter
@@ -28,4 +30,5 @@ actual fun getApplicationModule() =
         single<AndroidExportFileSaver>() bind ExportFileSaver::class
         single { create(::provideAppVisibilityState) } bind AppVisibility::class
         single<PlainBackgroundTime>() bind BackgroundTime::class
+        single<AndroidOwnDevice>() bind OwnDevice::class
     }

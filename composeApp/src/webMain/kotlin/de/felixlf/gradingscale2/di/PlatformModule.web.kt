@@ -2,10 +2,12 @@ package de.felixlf.gradingscale2.di
 
 import de.felixlf.gradingscale2.device.AppVisibilityState
 import de.felixlf.gradingscale2.device.PlainBackgroundTime
+import de.felixlf.gradingscale2.device.WebOwnDevice
 import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.export.WebExportFileSaver
 import de.felixlf.gradingscale2.export.WebTableClipboardExporter
@@ -28,4 +30,5 @@ actual fun getApplicationModule() =
         single<WebExportFileSaver>() bind ExportFileSaver::class
         single { create(::provideAppVisibilityState) } bind AppVisibility::class
         single<PlainBackgroundTime>() bind BackgroundTime::class
+        single<WebOwnDevice>() bind OwnDevice::class
     }
