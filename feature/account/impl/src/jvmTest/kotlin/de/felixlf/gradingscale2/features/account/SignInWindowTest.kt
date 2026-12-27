@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,6 +24,7 @@ import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
@@ -252,6 +254,8 @@ class SignInWindowTest {
             ProviderSignInError.PopupBlocked to "The sign-in window did not open.",
             ProviderSignInError.EmailHasOtherSignIn("t@example.com") to "another way to sign in. Use that way.",
             ProviderSignInError.Failed(AccountError.Offline) to "No internet connection.",
+            ProviderSignInError.BrowserNotOpened to "Your browser could not be opened.",
+            ProviderSignInError.BrowserTimedOut to "The browser did not answer in time.",
         ).forEach { (error, text) ->
             accountService.googleResult = error.left()
             click("Continue with Google")
@@ -276,6 +280,70 @@ class SignInWindowTest {
         click("Other ways to sign in")
 
         onNodeWithText("Continue with Google").assertIsEnabled()
+    }
+
+    /** Desktop: the answer comes from the browser, so the window offers only the ways to get it or to give up. */
+    private fun ComposeUiTest.waitForBrowser(): CompletableDeferred<Unit> {
+        useGoogle()
+        val browser = CompletableDeferred<Unit>().also { accountService.gate = it }
+        accountService.googleResult = ProviderSignInError.Cancelled.left()
+        showWindow()
+        click("Continue with Google")
+        return browser
+    }
+
+    @Test
+    fun browserWait_showsTheCodeAndOnlyItsOwnActions() = runComposeUiTest {
+        val browser = waitForBrowser()
+
+        accountService.browserSignIn.value = BrowserSignIn("47 82")
+        waitForIdle()
+
+        onNodeWithText("Finish signing in in your browser").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        onNode(hasText("Code") and hasText("47 82")).assertExists()
+        onNodeWithText("Continue with email").assertDoesNotExist()
+        click("Open the page again")
+        click("Cancel")
+        assertEquals(listOf("google", "openBrowserAgain", "cancelBrowserSignIn"), accountService.calls)
+
+        accountService.browserSignIn.value = null
+        browser.complete(Unit)
+        waitForIdle()
+        onNodeWithText("Continue with Google").assertIsEnabled()
+        assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun closingWhileTheBrowserWaits_cancelsTheWait() = runComposeUiTest {
+        val browser = waitForBrowser()
+        accountService.browserSignIn.value = BrowserSignIn("47 82")
+        waitForIdle()
+
+        clickScrim()
+
+        onNodeWithText("Finish signing in in your browser").assertDoesNotExist()
+        assertEquals(listOf("google", "cancelBrowserSignIn"), accountService.calls)
+        accountService.browserSignIn.value = null
+        browser.complete(Unit)
+        waitForIdle()
+        assertEquals(1, dismissals)
+    }
+
+    /** The key and the listener take a moment: a close in that gap must still end the wait which follows. */
+    @Test
+    fun closingBeforeTheCodeShows_cancelsTheWaitWhenItStarts() = runComposeUiTest {
+        val browser = waitForBrowser()
+        click("Not now")
+        assertEquals(listOf("google"), accountService.calls)
+
+        accountService.browserSignIn.value = BrowserSignIn("47 82")
+        waitForIdle()
+
+        assertEquals(listOf("google", "cancelBrowserSignIn"), accountService.calls)
+        accountService.browserSignIn.value = null
+        browser.complete(Unit)
+        waitForIdle()
+        assertEquals(1, dismissals)
     }
 
     private companion object {

@@ -1,0 +1,93 @@
+// The sign-in page of the computer app: Google in this browser, then, after the teacher's yes, the token to the app on
+// this computer. Its Firebase app is its own and lives in memory, so whoever is signed in to the web app stays so.
+import { callbackAddress, codeOf, readRequest } from './desktop-signin-request.js';
+
+const element = (id) => document.getElementById(id);
+const show = (id, isShown = true) => { element(id).hidden = !isShown; };
+const say = (text) => { element('message').textContent = text; };
+const fail = (text) => { element('error').textContent = text; };
+
+const ERRORS = {
+    'auth/popup-blocked': 'The sign-in window did not open. Try again. If it still does not open, allow pop-ups for this page.',
+    'auth/account-exists-with-different-credential':
+        'There is already an account for this email with another way to sign in. Use that way in the app.',
+    'auth/network-request-failed': 'No internet connection. Check it and try again.',
+    'auth/user-disabled': 'This account has been disabled.',
+};
+// The teacher closed the window: they know.
+const SILENT = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
+
+async function ownAuth(config) {
+    const app = firebase.initializeApp(config, 'desktop-signin');
+    const auth = app.auth();
+    await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    // For tests and development against the Auth emulator; a deployment's configuration has no such entry.
+    if (config.authEmulatorUrl) auth.useEmulator(config.authEmulatorUrl);
+    return auth;
+}
+
+/** What the teacher confirms: who is signed in here, and the code the app shows. */
+function showConfirmation(email) {
+    const address = document.createElement('strong');
+    address.textContent = email;
+    element('message').replaceChildren(
+        'You are signed in here as ', address, '. Go on only if the app on this computer shows the same code.',
+    );
+    show('google', false);
+    show('confirm');
+    show('other');
+    element('note').textContent = 'Did not start this from the app? Close this page; nothing happens. This page does not '
+        + 'keep you signed in. If the next page cannot be reached, the app has stopped waiting: start again there.';
+}
+
+function signInWithGoogle(auth) {
+    fail('');
+    const google = new firebase.auth.GoogleAuthProvider();
+    google.setCustomParameters({ prompt: 'select_account' });
+    // Straight from the click, or the browser blocks the window.
+    auth.signInWithPopup(google).then(
+        ({ user }) => {
+            showConfirmation(user.email ?? 'your Google account');
+            element('confirm').focus();
+        },
+        (error) => { if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.'); },
+    );
+}
+
+async function handOver(auth, request) {
+    element('confirm').disabled = true;
+    element('other').disabled = true;
+    try {
+        const address = await callbackAddress(request, auth.currentUser.refreshToken);
+        await auth.signOut();
+        location.replace(address);
+    } catch {
+        fail('Something went wrong. Start again in the app.');
+    }
+}
+
+async function start() {
+    const request = readRequest(window.desktopSignInFragment ?? '');
+    if (!request) {
+        element('title').textContent = 'Open this page from the app';
+        return say('To sign in, start in the app on your computer and choose “Continue with Google” there.');
+    }
+    element('code').textContent = await codeOf(request);
+    show('code-box');
+    show('note');
+    let auth;
+    try {
+        auth = await ownAuth(window.desktopSignInConfig);
+    } catch {
+        show('code-box', false);
+        return say('Sign-in is not set up on this website.');
+    }
+    say('Sign in with Google, then check that the app on this computer shows the same code.');
+    element('google').addEventListener('click', () => signInWithGoogle(auth));
+    element('other').addEventListener('click', () => signInWithGoogle(auth));
+    element('confirm').addEventListener('click', () => handOver(auth, request));
+    element('google').disabled = false;
+    show('google');
+}
+
+start();

@@ -39,6 +39,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 
 ## Gotchas and open work
 - Keep the Conveyor rewiring block at the bottom of `build.gradle.kts`.
+- `src/accountWebResources` holds the web page `/desktop-signin` of the desktop app (#105; `docker/nginx.conf` maps the address). `build.gradle.kts` adds the folder only with `-Pgradingscale.accountFeatures=true`, so web pages of account features go there and not into `src/wasmJsMain/resources` (`AccountWebResourcesTest`). Its pure script is tested by `node --test composeApp/web-tests/*.test.mjs` (workflow `web-pages.yml`).
 - `src/jsMain` is not built (no `js` target); it only holds the web Firebase template and notes. The Wasm page `src/wasmJsMain/resources/index.html` loads firebase-config.js, which is gitignored and must be put into `src/wasmJsMain/resources` (`/build-wasmjs.sh` copies it from either folder into the deploy folder).
-- Web `main()` shows the "could not be opened" screen if `koinSetup` fails. The desktop window is `alwaysOnTop = true`.
+- Web `main()` shows the "could not be opened" screen if `koinSetup` fails. The desktop window is `alwaysOnTop`, except while a sign-in waits for the browser (#105), which it would cover.
 - `/iosApp`: the Xcode build phase runs `:composeApp:embedAndSignAppleFrameworkForXcode`; `/iosApp/iosApp/iOSApp.swift` calls `FirebaseApp.configure()` then `setupKoin()`; it needs the gitignored GoogleService-Info.plist; Sentry and Firebase come from Swift packages. `/build-ios.sh` builds it locally.

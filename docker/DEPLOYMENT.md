@@ -153,6 +153,13 @@ curl -I http://localhost:8082/your-app.wasm
 
 nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the container needs DNS and will not start without it.
 
+## Sign-in of the desktop app (`/desktop-signin`)
+
+The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`; without it `/desktop-signin` is a 404. Do not use that property for a release (#225).
+
+- The page reads `firebase-config.js`, which must be there; it needs the sign-in settings above.
+- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` in `local.properties` (`https://…`). Without it the desktop app shows no Google button.
+
 ## Security Considerations
 
 1. Always use HTTPS in production (handled by Nginx Proxy Manager). HTTPS (or localhost) is required: the app stores its data in browser storage that only exists on a secure origin (see the warning at the top; this includes the direct port access of step 6).

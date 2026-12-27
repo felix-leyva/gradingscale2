@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- nginx cannot add this header for one page without losing the server's others. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src 'self' https://*.firebaseapp.com https://apis.google.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
+    <title>Sign in to the computer app - GradingScale</title>
+    <link rel="stylesheet" href="desktop-signin.css">
+</head>
+<body>
+<main>
+    <p class="brand">GradingScale</p>
+    <h1 id="title">Sign in to the computer app?</h1>
+    <p id="message">Loading…</p>
+    <p class="code" id="code-box" hidden><span>Code</span> <strong id="code"></strong></p>
+    <p class="error" id="error" role="alert"></p>
+    <button type="button" id="google" hidden disabled>Continue with Google</button>
+    <button type="button" id="confirm" hidden>Yes, sign in to the app</button>
+    <button type="button" id="other" class="outlined" hidden>Use another account</button>
+    <p class="note" id="note" hidden>Did not start this from the app? Close this page; nothing happens. This page does not keep you signed in.</p>
+    <noscript><p>This page needs JavaScript.</p></noscript>
+</main>
+<!-- The order counts: the first script takes the address away before any other runs. -->
+<script src="desktop-signin-start.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script type="module" src="desktop-signin.js"></script>
+</body>
+</html>
