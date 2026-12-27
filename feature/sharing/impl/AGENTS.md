@@ -25,4 +25,4 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 
 ## Gotchas and open work
 - `scaleShareId` is always null. Imported scales keep their origin since #129; filling the field from it is not done and has no ticket.
-- No "See my shared items" link until #131 builds that screen; no sign-in window until #100.
+- No "See my shared items" link until #131 builds that screen; `composeApp` passes no sign-in window yet.
