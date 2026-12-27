@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
 import de.felixlf.gradingscale2.entities.features.shared.SharedListState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -42,6 +43,7 @@ class SharedImportContentTest {
     private fun screen(
         state: SharedScreenState,
         layout: AdaptiveLayout = AdaptiveLayout.Phone,
+        onReport: ((ShareId) -> Unit)? = null,
         block: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = if (layout == AdaptiveLayout.Desktop) 1200 else 400, height = 1000) {
         setContent {
@@ -49,7 +51,11 @@ class SharedImportContentTest {
                 SharedImportContent(
                     state = state,
                     layout = layout,
-                    callbacks = SharedScreenCallbacks(onCommand = { commands += it }, onOpenOfficial = { openedOfficial += it }),
+                    callbacks = SharedScreenCallbacks(
+                        onCommand = { commands += it },
+                        onOpenOfficial = { openedOfficial += it },
+                        onReport = onReport,
+                    ),
                 )
             }
         }
@@ -112,7 +118,7 @@ class SharedImportContentTest {
     }
 
     @Test
-    fun thePreviewOnAPhone_coversTheList_andOffersNoImportOrReport() = screen(
+    fun thePreviewOnAPhone_coversTheList_andOffersNoImportOrReportUnasked() = screen(
         state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric)),
     ) {
         onNodeWithText("Shared rubric · Dec 2026").assertExists()
@@ -121,12 +127,32 @@ class SharedImportContentTest {
         onNodeWithText("Grade scale: German grades 1–6").assertExists()
         onNodeWithText("2 shared rubrics").assertDoesNotExist()
         onNodeWithText("Import", substring = true).assertDoesNotExist()
-        onNodeWithText("Report").assertDoesNotExist()
+        onNodeWithContentDescription("Report").assertDoesNotExist()
 
         onNodeWithText("32 of 36 written").performClick()
         onNodeWithContentDescription("Back").performClick()
 
         assertEquals(listOf(SharedImportCommand.OpenDescriptors, SharedImportCommand.Close), commands)
+    }
+
+    @Test
+    fun aShownPreview_canBeReported_fromTheFlagOnAPhone_andTheButtonOnADesktop() {
+        val reported = mutableListOf<ShareId>()
+        val shown = state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric))
+
+        screen(shown, onReport = { reported += it }) { onNodeWithContentDescription("Report").performClick() }
+        screen(shown, layout = AdaptiveLayout.Desktop, onReport = { reported += it }) {
+            onNodeWithText("Report").performClick()
+        }
+
+        assertEquals(listOf(entry.id, entry.id), reported)
+    }
+
+    @Test
+    fun aPreviewWhichShowsNothing_canNotBeReported() {
+        listOf(SharedPreviewState.Loading(entry.id), SharedPreviewState.Failed(entry.id, SharingError.Unreachable)).forEach {
+            screen(state(preview = it), onReport = {}) { onNodeWithContentDescription("Report").assertDoesNotExist() }
+        }
     }
 
     @Test

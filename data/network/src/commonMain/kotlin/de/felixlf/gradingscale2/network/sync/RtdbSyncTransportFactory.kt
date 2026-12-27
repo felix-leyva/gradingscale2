@@ -9,7 +9,7 @@ private val syncHttpClient by lazy { provideSyncHttpClient() }
 /**
  * The sync transport over the Realtime Database REST interface, for the account [uid] and the device [deviceId].
  * [databaseUrl] is the root of the database; query parameters in it (`?ns=` for the emulator) are kept.
- * Not bound in Koin yet: nothing collects it before #115.
+ * The app gets it from its `SyncServer`; it is never bound in Koin, because there is one for each account and device.
  */
 fun rtdbSyncTransport(databaseUrl: String, uid: String, deviceId: String, accounts: AccountService): SyncTransport =
     RtdbSyncTransport(syncHttpClient, databaseUrl, uid, deviceId, accounts)
