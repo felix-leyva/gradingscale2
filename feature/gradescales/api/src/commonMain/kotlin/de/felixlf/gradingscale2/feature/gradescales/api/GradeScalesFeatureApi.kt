@@ -9,5 +9,8 @@ fun interface GradeScalesScreenEntry {
         modifier: Modifier,
         /** The sharing feature's window for a scale, passed in by the app; null shows nothing about sharing. */
         shareWindow: (@Composable (gradeScaleId: String, onDismiss: () -> Unit) -> Unit)?,
+        /** A scale which the app asks to select, for example one just imported; [onScaleShown] says it was done. */
+        scaleToShow: String?,
+        onScaleShown: () -> Unit,
     )
 }

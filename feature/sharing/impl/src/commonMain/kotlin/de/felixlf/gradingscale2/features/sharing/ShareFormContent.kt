@@ -33,6 +33,7 @@ internal fun ShareFormContent(
     onCommand: (ShareCommand) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onCancel: () -> Unit = {},
+    onMySharedItems: () -> Unit = {},
 ) {
     ShareColumn(title = stringResource(Res.string.share_title, form.itemName)) {
         ShareCard(icon = Icons.Outlined.IosShare, text = stringResource(Res.string.share_note))
@@ -69,6 +70,7 @@ internal fun ShareFormContent(
             onSubmit = { onCommand(ShareCommand.Submit) },
             onCancel = onCancel,
         )
+        MySharedItemsButton(onClick = onMySharedItems)
         SharingContactLine()
     }
 }

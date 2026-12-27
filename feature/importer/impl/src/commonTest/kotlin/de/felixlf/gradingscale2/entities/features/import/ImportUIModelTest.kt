@@ -745,6 +745,54 @@ class ImportUIModelTest {
     }
 
     @Test
+    fun aSecondTapWhileAScaleIsOpening_isIgnored_andTheNextOneWorks() = runTest {
+        val answers = mutableListOf<CompletableDeferred<Unit>>()
+        getRemoteGradeScaleUseCase = GetRemoteGradeScaleUseCase { countryAndName ->
+            CompletableDeferred<Unit>().also { answers += it }.await()
+            testGradeScaleDTO.copy(gradeScaleName = countryAndName.name).right()
+        }
+        initSUT()
+        importUIModel.uiState.test {
+            importUIModel.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName.copy(name = "first")))
+            runCurrent()
+            importUIModel.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName.copy(name = "second")))
+            runCurrent()
+            assertEquals(1, answers.size)
+
+            answers.single().complete(Unit)
+            runCurrent()
+            assertEquals("first", expectMostRecentItem().displayedGradeScaleDTO?.gradeScaleName)
+
+            importUIModel.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            assertEquals(2, answers.size)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun openingAgainAfterAFailure_clearsTheError() = runTest {
+        var isBroken = true
+        getRemoteGradeScaleUseCase = GetRemoteGradeScaleUseCase {
+            if (isBroken) testRemoteError.left() else testGradeScaleDTO.right()
+        }
+        initSUT()
+        importUIModel.uiState.test {
+            importUIModel.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            assertEquals(Res.string.import_grade_open_import_dialog_error, expectMostRecentItem().error)
+
+            isBroken = false
+            importUIModel.sendCommand(ImportCommand.OpenImportDialog(testCountryAndName))
+            runCurrent()
+            val opened = expectMostRecentItem()
+            assertNull(opened.error)
+            assertNotNull(opened.displayedGradeScaleDTO)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun selectingNoCountry_showsAllCountriesAgain() = runTest {
         val france = CountryGradingScales(country = "France", gradesScalesNames = listOf("French Grading Scale"))
         val sut = ImportUIModelWithEvents(

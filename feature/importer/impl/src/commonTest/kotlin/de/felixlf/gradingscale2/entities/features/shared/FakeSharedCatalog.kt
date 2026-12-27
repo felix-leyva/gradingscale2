@@ -5,6 +5,7 @@ import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.sharing.NewShare
 import de.felixlf.gradingscale2.entities.sharing.PublishedShare
+import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
@@ -39,4 +40,8 @@ internal class FakeSharedCatalog : SharedCatalog {
     override suspend fun publish(share: NewShare): Either<SharingError, PublishedShare> = SharingError.Disabled.left()
 
     override suspend fun remove(id: ShareId): Either<SharingError, Unit> = SharingError.Disabled.left()
+
+    override suspend fun mine() = error("Not used")
+
+    override suspend fun report(id: ShareId, reason: ReportReason) = error("Not used")
 }

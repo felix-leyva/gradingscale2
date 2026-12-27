@@ -7,10 +7,10 @@ The design system and everything Compose that two or more features share, includ
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names below are its subpackages.
 - `theme`: `AppTheme`, `MaterialTheme.rubricColors` / `gradeColors`, `LocalHazeState`, `isDarkTitleShown()`.
 - `uicomponents.adaptive`: `AdaptiveLayout`, `AdaptiveModal`, `AppModalBottomSheet`, `ConfirmContent`, `AppSnackbarHost`, `EditingTopBar`, `ListTopBar`, `TitleWithContext`, `LabeledTextField`, `AppSegmentedButtonRow`, `KeyboardRoom`, `keepAboveKeyboard()`, `LocalContentWidth`.
-- `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). The Import tab uses them (#128) when a sharing server is configured, the share form of #130 too.
+- `uicomponents.country`: `CountrySelector` (field plus searchable list in a sheet or dialog), `Countries` / `CountryOption` (ISO 3166-1, English names), `deviceCountryCode()` (null when unknown). The Import tab (#128) and the share form (#130) use them when a sharing server is configured.
 - `uicomponents.sharing`: `SharingContactLine` with `SharingContact.EMAIL` (a placeholder until #141), for every place where public content is shared or reported (#131).
 - `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). Not placed in the app yet.
-- `uicomponents` (`EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
+- `uicomponents` (`importedFromText`, `EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`.
 - `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
 - `coreUiModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/core/ui/di/CoreUiModule.kt`): `SnackbarHostState`, both snackbar use cases, `ResourceGradeScaleGenerator`.

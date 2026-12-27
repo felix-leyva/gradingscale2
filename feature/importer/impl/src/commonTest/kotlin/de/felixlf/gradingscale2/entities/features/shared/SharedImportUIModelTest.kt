@@ -1,17 +1,26 @@
 package de.felixlf.gradingscale2.entities.features.shared
 
+import app.cash.turbine.test
+import arrow.core.Either
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.sharing.ImportedItem
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedError
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedImportUIModelTest {
@@ -24,8 +33,22 @@ class SharedImportUIModelTest {
         items[SharedTestData.id(2)] = SharedTestData.rubricItem(2)
     }
 
+    private val imports = mutableListOf<Pair<ShareId, String>>()
+    private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
+    private val ownScales = MutableStateFlow(persistentListOf<GradeScale>())
+    private var importResult = CompletableDeferred<Either<ImportSharedError, ImportedItem>>()
+
     private fun TestScope.model(): SharedImportUIModel {
-        val model = SharedImportUIModel(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)), catalog)
+        val model = SharedImportUIModel(
+            scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            catalog = catalog,
+            importSharedItem = { id, countryName ->
+                imports += id to countryName
+                importResult.await()
+            },
+            getImportedItems = { importedItems },
+            getAllGradeScales = { ownScales },
+        )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
     }
@@ -189,5 +212,75 @@ class SharedImportUIModelTest {
         model.sendCommand(SharedImportCommand.RetryPreview)
 
         assertEquals(2, catalog.asked.size)
+    }
+
+    private fun imported(number: Int, itemId: String = "mine", importedAt: Long? = 5) =
+        ImportedItem(SharedType.Rubrics, itemId, SharedTestData.id(number).value, "DE", null, importedAt)
+
+    private fun SharedImportUIModel.copy(): SharedCopyState? = assertIs<SharedPreviewState.Shown>(uiState.value.preview).copy
+
+    private fun SharedImportUIModel.import() = sendCommand(SharedImportCommand.Import("Germany"))
+
+    @Test
+    fun aPreview_saysWhatTheTeacherHasAlready() = runTest {
+        val model = model()
+        model.show("DE")
+
+        model.open(1)
+        assertNull(model.copy()?.own)
+
+        importedItems.value = persistentListOf(imported(2), imported(1, "newer", 9), imported(1, "older", 9))
+        assertEquals(OwnCopy("newer", 9), model.copy()?.own)
+    }
+
+    @Test
+    fun anImport_runsOnce_closesThePreview_andSaysSo() = runTest {
+        val model = model()
+        model.show("DE")
+        model.open(1)
+
+        model.import()
+        model.import()
+        assertEquals(true, model.copy()?.isImporting)
+
+        model.eventFlow().test {
+            importResult.complete(Either.Right(imported(1)))
+
+            assertEquals(SharedImportEvent.Imported(imported(1)), awaitItem())
+        }
+        assertEquals(listOf(SharedTestData.id(1) to "Germany"), imports)
+        assertEquals(SharedPreviewState.None, model.uiState.value.preview)
+    }
+
+    @Test
+    fun aFailedImport_isShown_untilAnItemIsOpenedAgain() = runTest {
+        val model = model()
+        model.show("DE")
+        model.open(1)
+        importResult.complete(Either.Left(ImportSharedError.NotSaved))
+
+        model.import()
+        assertEquals(ImportSharedError.NotSaved, model.copy()?.error)
+        assertEquals(false, model.copy()?.isImporting)
+
+        model.sendCommand(SharedImportCommand.Close)
+        model.open(1)
+        assertNull(model.copy()?.error)
+    }
+
+    @Test
+    fun anImportWhichEndsAfterTheTeacherLeft_doesNotJumpToTheCopy() = runTest {
+        val model = model()
+        model.show("DE")
+        model.open(1)
+        model.import()
+
+        model.open(2)
+        model.eventFlow().test {
+            importResult.complete(Either.Right(imported(1)))
+
+            expectNoEvents()
+        }
+        assertEquals(SharedTestData.id(2), assertIs<SharedPreviewState.Shown>(model.uiState.value.preview).id)
     }
 }
