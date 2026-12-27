@@ -35,6 +35,30 @@ internal class RestAccountDeletion(
     }
 
     /**
+     * The token which the sign-in page handed back after Google. [before] is older than the wait for the browser. Any
+     * account may have been chosen there, so only one with the same uid confirms, and nothing else is stored.
+     */
+    suspend fun confirmWithToken(before: AccountState.Snapshot, refreshToken: String): Either<ConfirmSignInError, Unit> = either {
+        val now = state.snapshot
+        val uid = now.account?.takeIf { it.refreshToken != null && it.uid == before.account?.uid }?.uid
+        ensure(uid != null && now.generation == before.generation) { ConfirmSignInError.Failed(state.missingTokenError) }
+        val tokens = api.refresh(refreshToken).getOrElse { raise(chosenAccountError(it)) }
+        val chosen = api.lookup(tokens.idToken).getOrElse { raise(chosenAccountError(it)) }
+        if (chosen.localId != uid) raise(otherAccountError())
+        state.renew(before, tokens.refreshToken, cached(uid, tokens.idToken, tokens.expiresIn))
+            .mapLeft(ConfirmSignInError::Failed)
+            .bind()
+    }
+
+    /** The page removes an account which its sign-in has just created, so its token is refused: that is another one too. */
+    private suspend fun chosenAccountError(failure: AuthRestFailure): ConfirmSignInError =
+        if (failure.code in AuthRestErrors.REJECTED_REFRESH_CODES) otherAccountError() else ConfirmSignInError.Failed(failure.error)
+
+    /** The own account may be the one that is gone, and then Google made a new one: only the own token tells. */
+    private suspend fun otherAccountError(): ConfirmSignInError =
+        renewToken().leftOrNull()?.let(ConfirmSignInError::Failed) ?: ConfirmSignInError.OtherAccount
+
+    /**
      * These answers are about the address; whether the session has ended too, only its own token tells. If it cannot be
      * renewed, for example offline, nothing is known, so that error is the answer.
      */

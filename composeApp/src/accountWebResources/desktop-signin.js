@@ -1,6 +1,6 @@
 // The sign-in page of the computer app: Google in this browser, then, after the teacher's yes, the token to the app on
 // this computer. Its Firebase app is its own and lives in memory, so whoever is signed in to the web app stays so.
-import { callbackAddress, codeOf, readRequest } from './desktop-signin-request.js';
+import { callbackAddress, codeOf, readRequest, tokenOf } from './desktop-signin-request.js';
 
 const element = (id) => document.getElementById(id);
 const show = (id, isShown = true) => { element(id).hidden = !isShown; };
@@ -40,14 +40,18 @@ function showConfirmation(email) {
         + 'keep you signed in. If the next page cannot be reached, the app has stopped waiting: start again there.';
 }
 
-function signInWithGoogle(auth) {
+// What goes to the app after its yes, from the last sign-in with Google.
+let chosenToken;
+
+function signInWithGoogle(auth, request) {
     fail('');
     const google = new firebase.auth.GoogleAuthProvider();
     google.setCustomParameters({ prompt: 'select_account' });
     // Straight from the click, or the browser blocks the window.
     auth.signInWithPopup(google).then(
-        ({ user }) => {
-            showConfirmation(user.email ?? 'your Google account');
+        async (result) => {
+            chosenToken = await tokenOf(result, request);
+            showConfirmation(result.user.email ?? 'your Google account');
             element('confirm').focus();
         },
         (error) => { if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.'); },
@@ -58,7 +62,7 @@ async function handOver(auth, request) {
     element('confirm').disabled = true;
     element('other').disabled = true;
     try {
-        const address = await callbackAddress(request, auth.currentUser.refreshToken);
+        const address = await callbackAddress(request, chosenToken);
         await auth.signOut();
         location.replace(address);
     } catch {
@@ -77,6 +81,10 @@ async function start() {
         element('title').textContent = 'Open this page from the app';
         return say('To sign in, start in the app on your computer and choose “Continue with Google” there.');
     }
+    if (request.isConfirmation) {
+        element('title').textContent = 'Confirm it is you in the computer app?';
+        element('confirm').textContent = 'Yes, confirm in the app';
+    }
     element('code').textContent = await codeOf(request);
     show('code-box');
     show('note');
@@ -89,9 +97,11 @@ async function start() {
         // The SDK did not load. The address is cleared already, so a reload is not enough.
         return stop('Sign-in could not be loaded. Check your internet connection and start again in the app.');
     }
-    say('Sign in with Google, then check that the app on this computer shows the same code.');
-    element('google').addEventListener('click', () => signInWithGoogle(auth));
-    element('other').addEventListener('click', () => signInWithGoogle(auth));
+    say(request.isConfirmation
+        ? 'Sign in with the Google account you use in the app, then check that the app shows the same code.'
+        : 'Sign in with Google, then check that the app on this computer shows the same code.');
+    element('google').addEventListener('click', () => signInWithGoogle(auth, request));
+    element('other').addEventListener('click', () => signInWithGoogle(auth, request));
     element('confirm').addEventListener('click', () => handOver(auth, request));
     element('google').disabled = false;
     show('google');

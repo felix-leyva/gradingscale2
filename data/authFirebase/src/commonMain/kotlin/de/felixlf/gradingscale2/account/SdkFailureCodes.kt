@@ -88,10 +88,9 @@ internal object SdkFailureCodes {
             when (val error = providerErrorOf(failure)) {
                 ProviderSignInError.Cancelled -> ConfirmSignInError.Cancelled
                 ProviderSignInError.PopupBlocked -> ConfirmSignInError.PopupBlocked
-                is ProviderSignInError.EmailHasOtherSignIn,
-                ProviderSignInError.BrowserNotOpened,
-                ProviderSignInError.BrowserTimedOut,
-                -> ConfirmSignInError.Failed(AccountError.Unexpected(failure.code))
+                is ProviderSignInError.EmailHasOtherSignIn -> ConfirmSignInError.Failed(AccountError.Unexpected(failure.code))
+                ProviderSignInError.BrowserNotOpened -> ConfirmSignInError.BrowserNotOpened
+                ProviderSignInError.BrowserTimedOut -> ConfirmSignInError.BrowserTimedOut
                 is ProviderSignInError.Failed -> ConfirmSignInError.Failed(error.error)
             }
         }

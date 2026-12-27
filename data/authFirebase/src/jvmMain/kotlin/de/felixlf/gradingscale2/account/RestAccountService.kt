@@ -120,7 +120,27 @@ internal class RestAccountService(
 
     override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> = when (proof) {
         is SignInProof.Password -> calls.withLock { deletion.confirm(proof.value) }
-        SignInProof.Google -> super.confirmSignIn(proof)
+        SignInProof.Google -> confirmWithGoogle()
+    }
+
+    /** Like [signInWithGoogle], the wait for the browser is outside [calls]. */
+    private suspend fun confirmWithGoogle(): Either<ConfirmSignInError, Unit> {
+        val page = browser ?: return super.confirmSignIn(SignInProof.Google)
+        val before = state.snapshot
+        if (before.account?.refreshToken == null) return ConfirmSignInError.Failed(state.missingTokenError).left()
+        return page.refreshToken(isConfirmation = true)
+            .mapLeft(::confirmErrorOf)
+            .flatMap { refreshToken -> calls.withLock { deletion.confirmWithToken(before, refreshToken) } }
+    }
+
+    private fun confirmErrorOf(error: ProviderSignInError): ConfirmSignInError = when (error) {
+        ProviderSignInError.Cancelled -> ConfirmSignInError.Cancelled
+        ProviderSignInError.PopupBlocked -> ConfirmSignInError.PopupBlocked
+        ProviderSignInError.BrowserNotOpened -> ConfirmSignInError.BrowserNotOpened
+        ProviderSignInError.BrowserTimedOut -> ConfirmSignInError.BrowserTimedOut
+        is ProviderSignInError.Failed -> ConfirmSignInError.Failed(error.error)
+        // Never from the browser: the page handles it.
+        is ProviderSignInError.EmailHasOtherSignIn -> ConfirmSignInError.Failed(AccountError.Unexpected("other-sign-in"))
     }
 
     override suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> = calls.withLock { deletion.delete(uid) }

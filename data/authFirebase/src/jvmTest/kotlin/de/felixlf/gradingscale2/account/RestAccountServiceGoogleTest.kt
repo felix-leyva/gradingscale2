@@ -137,16 +137,133 @@ class RestAccountServiceGoogleTest {
         assertEquals(AccountSession.SignedOut, createSUT().session.value)
     }
 
+    private fun CoroutineScope.confirmation(sut: RestAccountService) = async { sut.confirmSignIn(SignInProof.Google) }
+
+    private val signedIn = AccountSession.SignedIn(teacher, survivesRestart = true)
+
     @Test
-    fun an_old_google_sign_in_needs_a_fresh_one_which_google_cannot_confirm_yet() = test {
-        val sut = signedInWithGoogle(googleUser())
+    fun an_old_google_sign_in_is_confirmed_through_the_page_and_then_deleted() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
         server.rejections["delete"] = FakeAuthServer.Rejection(400, "CREDENTIAL_TOO_OLD_LOGIN_AGAIN")
-
         assertEquals(DeleteAccountError.NeedsFreshSignIn.left(), sut.deleteAccount("uid-1"))
+        server.rejections.remove("delete")
 
-        val notBuilt = ConfirmSignInError.Failed(AccountError.Unexpected("confirm-unavailable"))
-        assertEquals(notBuilt.left(), sut.confirmSignIn(SignInProof.Google))
-        assertEquals(AccountSession.SignedIn(teacher, survivesRestart = true), sut.session.value)
+        val result = confirmation(sut)
+        val address = page.awaitOpened()
+        assertTrue(address.fragment.endsWith("&confirm=1"))
+        assertNotNull(sut.browserSignIn.first { it != null })
+        page.answer(address, pageToken(user))
+
+        assertEquals(Unit.right(), result.await())
+        assertEquals(signedIn, sut.session.value)
+        assertEquals(Unit.right(), sut.deleteAccount("uid-1"))
+    }
+
+    @Test
+    fun confirming_with_another_google_account_keeps_the_own_one() = test {
+        val sut = signedInWithGoogle(googleUser())
+        val colleague = server.addUser("colleague@school.test")
+
+        val result = confirmation(sut)
+        page.answer(page.awaitOpened(), pageToken(colleague))
+
+        assertEquals(ConfirmSignInError.OtherAccount.left(), result.await())
+        assertEquals(signedIn, sut.session.value)
+        assertEquals(signedIn, createSUT().session.value)
+        assertEquals("uid-1", sut.idToken().getOrNull()?.uid)
+    }
+
+    @Test
+    fun an_account_which_the_page_has_deleted_again_is_another_account() = test {
+        val sut = signedInWithGoogle(googleUser())
+        val created = server.addUser("new@school.test")
+        val token = pageToken(created)
+        server.users -= created
+
+        val result = confirmation(sut)
+        page.answer(page.awaitOpened(), token)
+
+        assertEquals(ConfirmSignInError.OtherAccount.left(), result.await())
+        assertEquals(signedIn, sut.session.value)
+    }
+
+    @Test
+    fun confirming_an_account_which_was_deleted_elsewhere_ends_the_session() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        // Added first: the fake numbers its users by how many there are.
+        val newAccount = server.addUser(TEACHER)
+        server.users -= user
+
+        val result = confirmation(sut)
+        page.answer(page.awaitOpened(), pageToken(newAccount))
+
+        assertEquals(ConfirmSignInError.Failed(AccountError.SessionExpired).left(), result.await())
+        assertEquals(AccountSession.SignInExpired(teacher), sut.session.value)
+    }
+
+    @Test
+    fun an_offline_answer_is_no_other_account() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        val result = confirmation(sut)
+        val address = page.awaitOpened()
+
+        server.isOffline = true
+        page.answer(address, pageToken(user))
+
+        assertEquals(ConfirmSignInError.Failed(AccountError.Offline).left(), result.await())
+        assertEquals(signedIn, sut.session.value)
+    }
+
+    @Test
+    fun a_sign_out_during_the_wait_drops_the_confirmation() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        val result = confirmation(sut)
+        val address = page.awaitOpened()
+
+        sut.signOut()
+        page.answer(address, pageToken(user))
+
+        assertEquals(ConfirmSignInError.Failed(AccountError.NotSignedIn).left(), result.await())
+        assertEquals(AccountSession.SignedOut, sut.session.value)
+    }
+
+    @Test
+    fun another_sign_in_during_the_wait_is_not_confirmed_by_the_old_account() = test {
+        val user = googleUser()
+        val sut = signedInWithGoogle(user)
+        server.addUser("colleague@school.test")
+        val result = confirmation(sut)
+        val address = page.awaitOpened()
+
+        sut.signIn("colleague@school.test", FakeAuthServer.PASSWORD)
+        page.answer(address, pageToken(user))
+
+        assertTrue(result.await().isLeft())
+        assertEquals("uid-2", sut.idToken().getOrNull()?.uid)
+    }
+
+    @Test
+    fun a_closed_wait_is_a_cancelled_confirmation() = test {
+        val sut = signedInWithGoogle(googleUser())
+        val result = confirmation(sut)
+        page.awaitOpened()
+
+        sut.cancelBrowserSignIn()
+
+        assertEquals(ConfirmSignInError.Cancelled.left(), result.await())
+        assertEquals(signedIn, sut.session.value)
+    }
+
+    @Test
+    fun nobody_signed_in_has_nothing_to_confirm() = test {
+        val notSignedIn = ConfirmSignInError.Failed(AccountError.NotSignedIn)
+
+        assertEquals(notSignedIn.left(), createSUT().confirmSignIn(SignInProof.Google))
+        assertNull(createSUT().browserSignIn.value)
     }
 
     @Test
