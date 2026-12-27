@@ -47,8 +47,13 @@ val rubricFeatureModule = module {
     viewModel<RubricListViewModel>()
     viewModel<EditRubricViewModel>()
     single<RubricListScreenEntry> {
-        RubricListScreenEntry { modifier, onCreateRubric, onOpenRubric ->
-            RubricListScreen(onCreateRubric = onCreateRubric, onOpenRubric = onOpenRubric, modifier = modifier)
+        RubricListScreenEntry { modifier, onCreateRubric, onOpenRubric, onFindShared ->
+            RubricListScreen(
+                onCreateRubric = onCreateRubric,
+                onOpenRubric = onOpenRubric,
+                onFindShared = onFindShared,
+                modifier = modifier,
+            )
         }
     }
     single<CreateRubricScreenEntry> {
@@ -57,7 +62,7 @@ val rubricFeatureModule = module {
         }
     }
     single<EditRubricScreenEntry> {
-        EditRubricScreenEntry { rubricId, modifier, onBack, onOpenRubric, onStartGrading, newClassWindow ->
+        EditRubricScreenEntry { rubricId, modifier, onBack, onOpenRubric, onStartGrading, newClassWindow, shareWindow ->
             EditRubricScreen(
                 rubricId = rubricId,
                 onBack = onBack,
@@ -65,6 +70,7 @@ val rubricFeatureModule = module {
                 onStartGrading = onStartGrading,
                 newClassWindow = newClassWindow,
                 modifier = modifier,
+                shareWindow = shareWindow,
             )
         }
     }

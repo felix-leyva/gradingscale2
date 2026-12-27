@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
@@ -238,12 +239,13 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     }
 
     private val storedData = module {
+        single { SharingAvailability(isAvailable = false) }
         single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
-        single { GradeScalesScreenEntry {} }
+        single { GradeScalesScreenEntry { _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { ImporterScreenEntry {} }
+        single { ImporterScreenEntry { _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }
 

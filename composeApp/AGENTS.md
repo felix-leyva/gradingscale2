@@ -13,9 +13,11 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - Web start (`startup/WebStartup`): after `koinSetup`, `WebDatabaseOpener.open()` runs first and `App()` is composed only on `Ready`. Nothing that touches a DAO may run before it: no other tab may hold the database, and the old web data must be copied first. The other states are shown by `StartupStatusContent` (common code, so it has previews and a JVM render test).
 - `App()`: `initDiagnostics()`, `AppTheme`, `SharedTransitionLayout`, `AppNavigationSuite { MainNavHost }`.
 - Screens are `*ScreenEntry` / `*WindowEntry` interfaces from feature `:api` modules, resolved with `koinInject`. This module hands the classes windows to rubric screens, so those features stay independent.
-- `AppNavState` (tab, part, one route stack per `RubricPart`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
+- `shareWindowFor` (`navigation`) gives the grade scale list and the rubric editor the share window of `:feature:sharing`, or null when `SharingAvailability` says no: then nothing about sharing shows. It passes no sign-in window before #100.
+- `AppNavState` (tab, part, one route stack per `RubricPart`, `ImportPlace`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
 - `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
 - In Rubrics, `open` keeps an already open wizard/editor (unfinished work).
+- "Find shared rubrics" in the rubric list is `openImport(Rubrics)`: it switches to the Import tab, keeping its country. The card is passed only when `SharingAvailability` says so.
 - `MainNavHost` keeps all three part stacks composed so hidden screens keep ViewModels. The Grades List entry also stays composed; the other tabs are dropped on leaving, because calculators read the selected scale only when created. Transitions are `None` (desktop resize freeze).
 - State is saved as JSON text (`AppNavStateCodec`); anything unreadable gives `AppNavState.Start`. `AppNavState` fields have no defaults on purpose, so old texts fail uniformly.
 - A new route needs: `navSavedStateConfiguration`, `partOf`, `navEntryProvider`, `isEditing` if it has a coloured title, and `allRoutes` in `src/commonTest`.

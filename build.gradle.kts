@@ -10,6 +10,7 @@ plugins {
 
 dependencies {
     kover(project(":core:domain"))
+    kover(project(":core:sync"))
     kover(project(":core:usecases:api"))
     kover(project(":core:usecases:impl"))
     kover(project(":core:presentation"))
@@ -28,6 +29,8 @@ dependencies {
     kover(project(":feature:classes:impl"))
     kover(project(":feature:account:api"))
     kover(project(":feature:account:impl"))
+    kover(project(":feature:sharing:api"))
+    kover(project(":feature:sharing:impl"))
     kover(project(":data:network"))
     kover(project(":data:persistance:db"))
     kover(project(":composeApp"))

@@ -6,9 +6,9 @@ The only contract of the rubric feature: what `:composeApp` needs to put rubric,
 ## Public surface
 All in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/rubric/api/`.
 - `CreateRubricRoute` (data object), `EditRubricRoute(rubricId)`, `EvaluationRoute(evaluationId)`, `GradeStudentRoute(evaluationId, studentId)`: `@Serializable` `NavKey`s.
-- `RubricListScreenEntry` (declared in `RubricFeatureApi.kt`): `onCreateRubric`, `onOpenRubric`.
+- `RubricListScreenEntry` (declared in `RubricFeatureApi.kt`): `onCreateRubric`, `onOpenRubric`, `onFindShared` (`null`: no card for shared rubrics).
 - `CreateRubricScreenEntry`: `onClose`, `onRubricSaved`.
-- `EditRubricScreenEntry`: `onBack`, `onOpenRubric` (Duplicate), `onStartGrading(evaluationId, studentId?)`, `newClassWindow`.
+- `EditRubricScreenEntry`: `onBack`, `onOpenRubric` (Duplicate), `onStartGrading(evaluationId, studentId?)`, `newClassWindow`, `shareWindow` (null: no share button).
 - `EvaluationListScreenEntry`: `onOpenEvaluation`, `onStartGrading`, `isRubricOpen`, `onNewRubric`, `newClassWindow`.
 - `EvaluationScreenEntry`: `onBack`, `onStartGrading`, `editClassWindow`.
 - `GradeStudentScreenEntry`: `onBack`.

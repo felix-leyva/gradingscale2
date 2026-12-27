@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import arrow.core.Some
 import de.felixlf.gradingscale2.core.presentation.di.presentationModule
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
@@ -36,6 +37,7 @@ class CalculatorTabTest {
             calculatorFeatureModule,
             gradeScalesFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 val scales = persistentListOf(TestGradeScales.first, TestGradeScales.second)
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }

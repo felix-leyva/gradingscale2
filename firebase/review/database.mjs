@@ -1,5 +1,5 @@
-// Which database, and everything that is read from or written to it. The Admin SDK bypasses the rules, so the
-// invariants of /shared/v1 are kept here.
+// Which database, how it is opened, and everything the review reads from or writes to it. The Admin SDK bypasses the
+// rules, so the invariants of /shared/v1 are kept here.
 import { realpathSync } from 'node:fs';
 import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,24 +10,25 @@ export const ROOT = 'shared/v1';
 export const HOLD = '!review!';
 const TIME_LIMIT_MS = 30_000;
 const DATABASE_HOSTS = ['.firebasedatabase.app', '.firebaseio.com'];
+let connections = 0;
 
 /**
  * Why: the service-account token must only ever go to a Firebase database, and the target comes only from the
  * caller, so the public repository names no instance. `name` is what the person types before the first write.
  */
-export function targetFrom(env) {
-  const url = URL.parse(env.REVIEW_DATABASE_URL ?? '');
-  if (!url) throw new Error('REVIEW_DATABASE_URL is missing or not a URL');
+export function targetFrom(env, variable = 'REVIEW_DATABASE_URL') {
+  const url = URL.parse(env[variable] ?? '');
+  if (!url) throw new Error(`${variable} is missing or not a URL`);
   const emulator = env.FIREBASE_DATABASE_EMULATOR_HOST || null;
   if (emulator) {
     if (!/^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(emulator)) throw new Error('The emulator host is not on this computer');
     const name = url.searchParams.get('ns');
-    if (!name) throw new Error('FIREBASE_DATABASE_EMULATOR_HOST is set, but the URL has no ?ns= (unset it for a real database)');
+    if (!name) throw new Error(`FIREBASE_DATABASE_EMULATOR_HOST is set, but ${variable} has no ?ns= (unset it for a real database)`);
     return { url: `${url.origin}/?ns=${encodeURIComponent(name)}`, name, keyPath: null, emulator };
   }
   const plain = url.href === `${url.origin}/`;
   if (url.protocol !== 'https:' || !plain || url.port || !DATABASE_HOSTS.some((host) => url.hostname.endsWith(host))) {
-    throw new Error(`The URL has to be https://<name>...${DATABASE_HOSTS.join(' or ...')}, without a path`);
+    throw new Error(`${variable} has to be https://<name>...${DATABASE_HOSTS.join(' or ...')}, without a path`);
   }
   return { url: url.origin, name: url.hostname.split('.')[0], keyPath: keyOutsideRepository(env), emulator: null };
 }
@@ -47,7 +48,7 @@ function keyOutsideRepository(env) {
 
 /** Why: the SDK sends an unacknowledged write again after reconnecting, so a run that waits could write late. */
 export function abandon(why) {
-  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: run "list", then run again.\n`);
+  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: check what is there, then run again.\n`);
   process.exit(1);
 }
 
@@ -56,8 +57,15 @@ export function answered(operation, limit = TIME_LIMIT_MS, giveUp = abandon) {
   return operation.finally(() => clearTimeout(timer));
 }
 
-export function connect(target, key) {
-  const app = initializeApp({ databaseURL: target.url, ...(key ? { credential: cert(key) } : {}) });
+/** `as` is the `auth` the rules see; without it the connection is the admin's, past the rules. */
+export function connect(target, key, { as } = {}) {
+  const options = {
+    databaseURL: target.url,
+    ...(key ? { credential: cert(key) } : {}),
+    ...(as === undefined ? {} : { databaseAuthVariableOverride: as }),
+  };
+  // A name of its own, so that two connections can be open at once.
+  const app = initializeApp(options, `connection-${(connections += 1)}`);
   const db = getDatabase(app);
   const connected = db.ref('.info/connected');
   let seen = false;
@@ -67,6 +75,9 @@ export function connect(target, key) {
   });
   return { db, close: () => (connected.off(), deleteApp(app)) };
 }
+
+/** Why: copy and compare get this for the source and never its database handle, so they have nothing to write with. */
+export const readerOf = (db) => async (node) => (await answered(db.ref(node).get())).val();
 
 export const read = async (db, path) => (await answered(db.ref(`${ROOT}/${path}`).get())).val();
 

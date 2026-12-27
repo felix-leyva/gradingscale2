@@ -63,6 +63,23 @@ class CountriesTest {
     }
 
     @Test
+    fun matching_ignoresDotsAndDoubleSpaces() {
+        assertEquals("PS", Countries.matching("palestine").first().code)
+        assertEquals("CD", Countries.matching("congo kinshasa").first().code)
+        assertEquals("VI", Countries.matching("us virgin").first().code)
+        assertEquals("VN", Countries.matching("viet nam").first().code)
+    }
+
+    @Test
+    fun named_takesTheWholeNameOrAnotherName() {
+        assertEquals("US", Countries.named("USA")?.code)
+        assertEquals("DE", Countries.named(" germany ")?.code)
+        assertNull(Countries.named("International"))
+        assertNull(Countries.named("Germ"))
+        assertNull(Countries.named(""))
+    }
+
+    @Test
     fun matching_blankIsEverything_andNonsenseIsNothing() {
         assertEquals(Countries.all, Countries.matching("  "))
         assertTrue(Countries.matching("xyzzy").isEmpty())

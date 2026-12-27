@@ -11,4 +11,6 @@ class PullPage(
     val rows: ImmutableList<ServerRow>,
     val unreadable: ImmutableList<UnreadableRow>,
     val nextSince: Long?,
+    /** Largest `updatedAt` of the raw rows, also of unreadable ones, or the cursor would stay behind them. Null for an empty page. */
+    val newestUpdatedAt: Long?,
 )

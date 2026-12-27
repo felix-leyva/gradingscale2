@@ -54,7 +54,7 @@ internal fun CountryPickerContent(
         if (countries.isEmpty() && suggested.isEmpty()) {
             Text(
                 text = stringResource(Res.string.country_search_empty),
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = if (isFull) 24.dp else 4.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

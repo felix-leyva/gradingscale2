@@ -5,6 +5,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Public surface
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`.
+- `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`.
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 
@@ -24,9 +25,10 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - **List order** (#98): grade scales, grades, rubrics, classes, students and evaluations are ordered by `sort_key`, then id, so the order is the same on every device. Never order them by `rowid`. Class members and criteria keep their `position`. `GradeScale.grades` comes in creation order, not by percentage: UI code uses `sortedGrades`.
 - The insert queries make the key: creation time in ms, but always after the highest key of the table (a pasted list keeps its order, a clock set back does no harm). It is an order, not a date. Update queries never name `sort_key` or `source_share_id`, so an edited item keeps its place; a restored student is a new row, at the end. Old rows have their old `rowid` as key (7.sqm; `LegacyWebWriter` does the same for the web copy). The built-in scales get the same small keys (1–10, grades 1–158) on a new install, but only while `grade_scale` is empty; next to stored scales they are appended.
 - `source_share_id` (`grade_scale`, `rubric`): the share an item was copied from. NULL everywhere until #129 writes it. Neither column is in the domain models or, yet, in the sync format.
-- **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. Only the capture triggers below write to them; no engine reads them yet (#110, #111). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
+- **Sync tables** (#107, `Sync.sq`, 8.sqm): `syncable` (local changes to send), `sync_batch`, `sync_row`, `sync_parked`, `sync_state`. The capture triggers below write `syncable`; everything else goes through `SqlSyncStore`, which no engine uses yet (#110, #111). `collection` is a `SyncCollectionType.wireName`, `status` a `SyncableStatus` name, `k1..k3` raw ids in the order of `RowKey`, unused ones `''`.
 - `sync_state` has exactly one row, on new and upgraded databases; `capture` 0 and mode `LOCAL_ONLY` mean "no account". Never delete that row.
-- A unique index allows one `PENDING` syncable per row. So a `SENDING` entry that goes back to `PENDING` is deleted instead when the row was edited meanwhile and has a `PENDING` entry already.
+- **Sync store** (#110, `entities/sync/store`, `SyncStore.sq`, `SyncRows.sq`): one `Sql*` class for each part of `SyncTransaction`. They throw where the contract says "fails the transaction" and `SqlSyncStore` turns that into `None`; a cancellation passes. `SqlLocalRows` reads columns, not models, so that a bad value is seen and not taken for a deleted row; only a damaged rubric has no item.
+- A unique index allows one `PENDING` syncable per row. So a `SENDING` entry that goes back to `PENDING` is deleted instead when the row was edited meanwhile and has an unsent entry already (`Outbox.release`).
 - **Change capture** (#107, `SyncCapture.sq`, 9.sqm): triggers on the twelve synced tables mark every changed row in `syncable`, inside the write that changes it, so no DAO knows about sync. They only name a key; the view `sync_mark` with its trigger decides: nothing while `sync_state.capture` is 0, else one `PENDING` entry per row, however often it changes. Entries that were sent stay beside it.
   - Capture is off everywhere until #116 turns it on, so seeding, migrations and the web copy record nothing. `setCapture` is the switch: call it inside the transaction it is meant for and check that it changed one row (without the `sync_state` row nothing is recorded).
   - Inserts and deletes always mark, cascaded deletes too; an update only if a column differs. Criteria, levels and descriptors mark their rubric. A changed key marks the old and the new key. One exception: never `REPLACE` a `criterion`, because a move to another rubric would not mark the old one.
@@ -35,7 +37,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
   - A new column of a synced table goes into its update trigger, or its changes are lost silently. A new writing DAO method gets a test in `ChangeCaptureDaoTest`.
 - Never `INSERT OR REPLACE` a row that has children (cascade wipes rosters and grades) or a `sort_key` (it would move to the end): update, else insert (`updateOrInsertGrade`). Weighted grades are not synced and have no `sort_key`: their query orders by `rowid`, so the same rule holds for them.
 - Delete children explicitly: SQLDelight notifies only the named tables and direct cascades, so observers would go stale.
-- `SchoolClassDao` changes a stored class only through `addMembers`, `removeMembers`, `renameClass`, `setClassArchived` (#114): each is one transaction and writes only the rows it changes, none for a no-op, because sync counts a written row as a local change (`ClassCommandWritesSqlTest`). `upsertClass` sets the exact member list and renumbers positions: new and restored classes only.
+- `SchoolClassDao` changes a stored class only through `addMembers`, `removeMembers`, `renameClass`, `setClassArchived` (#114): each is one transaction and writes only the rows it changes, none for a no-op, because sync counts a written row as a local change (`ClassCommandWritesSqlTest`). `upsertClass` sets the exact member list and renumbers positions: new classes only. `restoreClass` (undo of a deletion) checks that the id is free and writes in one transaction (#111).
 - Roster of an evaluation = class members ∪ graded leavers (`leftClass`), synced in the same transaction as membership changes. Its class never changes; switching its rubric deletes its grades.
 - Grades and descriptors target leaf criteria only; grades only students on the roster.
 - Flows over the rubric tables are triggered by the `observeRubricTables` query in the Rubric.sq file.
@@ -53,6 +55,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
+- `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`).
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify

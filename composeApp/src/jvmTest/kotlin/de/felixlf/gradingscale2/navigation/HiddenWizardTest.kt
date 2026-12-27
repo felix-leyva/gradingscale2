@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
@@ -38,6 +39,7 @@ class HiddenWizardTest {
         listOf(
             rubricFeatureModule,
             module {
+                single { SharingAvailability(isAvailable = false) }
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
                 single { GetAllGradeScalesUseCase { flowOf(persistentListOf(TestGradeScales.first, TestGradeScales.second)) } }
@@ -50,7 +52,7 @@ class HiddenWizardTest {
                     }
                 }
                 single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
-                single { GradeScalesScreenEntry {} }
+                single { GradeScalesScreenEntry { _, _ -> } }
                 single { ClassesScreenEntry { _, _, _, _ -> } }
                 single { NewClassWindowEntry { _, _ -> } }
             },

@@ -22,5 +22,7 @@ fun interface EditRubricScreenEntry {
         onStartGrading: (evaluationId: String, studentId: String?) -> Unit,
         /** The New class window of the classes feature, see [EvaluationListScreenEntry]. */
         newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
+        /** The sharing feature's window for a rubric, passed in by the app; null shows nothing about sharing. */
+        shareWindow: (@Composable (rubricId: String, onDismiss: () -> Unit) -> Unit)?,
     )
 }

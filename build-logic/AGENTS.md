@@ -4,7 +4,7 @@
 Included build (`pluginManagement { includeBuild }` in `/settings.gradle.kts`) holding the precompiled script plugins that define targets and shared dependencies of the modules.
 
 ## Public surface (plugin ids in `src/main/kotlin`) and users
-- `kmp-library-pure` — KMP targets plus coroutines, Arrow, immutable collections, test libs; no Koin/Compose. `:core:domain`, `:core:usecases:api`.
+- `kmp-library-pure` — KMP targets plus coroutines, Arrow, immutable collections, test libs; no Koin/Compose. `:core:domain`, `:core:sync`, `:core:usecases:api`, `:tools:fake-sync`.
 - `kmp-library-di` — the above plus Koin compiler plugin and Koin. `:core:usecases:impl`.
 - `kmp-compose-runtime` — plus Compose runtime, Molecule, ViewModel. `:core:presentation`.
 - `kmp-compose-feature-api` — pure plus serialization, Compose runtime/UI, Navigation 3. All feature `:api`.

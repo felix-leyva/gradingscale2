@@ -4,6 +4,7 @@ import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,6 +99,11 @@ class PreferencesDaoImplTest {
         } finally {
             tempRoot.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    fun legacyJvmPreferencesDir_stays_the_folder_of_versionCode_1_after_later_releases() {
+        assertEquals("1", File(legacyJvmPreferencesDir()).name)
     }
 
     private fun inMemoryDao(initial: AppPreferences? = null): PreferencesDaoImpl {

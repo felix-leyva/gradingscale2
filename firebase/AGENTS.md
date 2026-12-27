@@ -1,13 +1,13 @@
 # firebase/: Realtime Database rules
 
-Security rules of cloud sync and sharing, and their tests against the database emulator. The rules are
-the only server-side code of the app: what they allow, any client can do.
+Security rules of the public catalogue, cloud sync and sharing, and their tests against the database emulator.
+The rules are the only server-side code of the app: what they allow, any client can do.
 
 | Path | Content |
 |---|---|
-| `database.rules.json` | `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `review/` | The owner's script for waiting shares, reports and takedown, with its own `AGENTS.md`, npm package and tests |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, part of `foreign` and `queries` |
+| `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
+| `review/` | The owner's scripts (waiting shares, reports and takedown; copy of the catalogue), with their own `AGENTS.md`, npm package and tests |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, part of `foreign` and `queries` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
 | `test/support/golden.mjs` | Reads the golden rows of `core/domain` (`src/jvmTest/resources/sync/v1/`); `content` sends them through the rules |
@@ -30,6 +30,9 @@ namespaces are created at once.
   change with them.
 - The rules and their tests are used by CI only, `review/` by the owner. The app does not read this folder; what its sync code sends (row keys and shape:
   `core/domain`, package `entities/sync`) has to pass these rules.
+- The catalogue client (`data/network`, `GradeScaleApiImpl`) reads the two catalogue nodes with the anonymous token;
+  `GradeScaleApiEmulatorTest` runs it against these rules. On an instance which serves the catalogue, every deploy of
+  rules has to contain the two nodes, or import stops working.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
   `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
   a change to those goes into the fake and the contract in the same PR.
@@ -76,6 +79,8 @@ namespaces are created at once.
 - **Under `/shared` an email account with an unconfirmed address shares like every account** (owner decision,
   2026-12-27): its share is in search at once. The anonymous clause stands alone in the three places that decide
   review (the switch and `listed` of an item, and a new search entry), and no rule there reads `email_verified`.
+- **`/banned/{uid}` stops publishing only** (#139): the create clause of an item refuses the uid, so it has no new
+  entry either. Stop sharing, hand-over and reports stay. No client can read or write the list.
 - **Under `/users` every `.read` and `.write` but one has that clause and a second one**,
   `(auth.token.firebase.sign_in_provider !== 'password' || auth.token.email_verified === true)`; Google and Apple
   accounts never depend on `email_verified`. Sync needs a confirmed address, for reading too: with only the writes

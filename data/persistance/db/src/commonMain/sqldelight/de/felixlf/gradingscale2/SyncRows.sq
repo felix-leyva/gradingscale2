@@ -1,0 +1,19 @@
+-- One synced row by its key, with every column, for the sync engine. Rubrics, classes and students have such a query already
+-- (Rubric.sq, Classes.sq).
+selectGradeScaleRow:
+SELECT * FROM grade_scale WHERE id = ?;
+
+selectGradeRow:
+SELECT * FROM grade WHERE uuid = ?;
+
+selectClassMemberRow:
+SELECT * FROM class_student WHERE class_id = ? AND student_id = ?;
+
+selectEvaluationRow:
+SELECT * FROM evaluation WHERE id = ?;
+
+selectRosterRow:
+SELECT * FROM evaluation_student WHERE evaluation_id = ? AND student_id = ?;
+
+selectCriterionGradeRow:
+SELECT * FROM criterion_grade WHERE evaluation_id = ? AND student_id = ? AND criterion_id = ?;

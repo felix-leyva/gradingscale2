@@ -8,7 +8,7 @@ All rubric screens and presentation logic: list, 5-step wizard, auto-saving edit
 
 ## Map
 UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logic (UIModel, UIState, Command, pure rules) in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/rubric/`. Names below are folders in one or both.
-- **list**: rubric list, drafts apart. **wizard**: create flow, `CreateRubricSessionReducer`, saved state. **editor**: edit flow, auto-save, lock and evaluation rules.
+- **list**: rubric list, drafts apart, and the card to shared rubrics (`FindSharedCard`, only when the app passes `onFindShared`). **wizard**: create flow, `CreateRubricSessionReducer`, saved state. **editor**: edit flow, auto-save, lock and evaluation rules.
 - **weights**: donut weights modal, used by wizard and editor. **evaluations**: all-evaluations list, filter, "New evaluation" windows. **students**: one evaluation, rename, delete.
 - **grading** (UI subfolder "desktop"): phone screen and desktop grid on one `GradeStudentUIModel`.
 - **components** (UI only): criteria tree with drag, split, delete, undo; route back/Esc helpers. Subfolders: levels, descriptors, share (grade pie).
@@ -16,6 +16,7 @@ UI is in `src/commonMain/kotlin/de/felixlf/gradingscale2/features/rubric/`, logi
 ## How it works
 - UIModels are pure Kotlin (`combine` + `stateIn`, no Molecule) with an injected `uiModelScope` (immediate dispatcher); ViewModels delegate to them. `sendCommand` reads shared `stateIn` flows, not the lagging `uiState`.
 - Editor: the working copy is seeded once (`Load`) and never replaced by database emissions, which would revert newer typing. `RubricAutoSaver` debounces 500 ms, serializes writes and finishes a started one (`NonCancellable`); Back, Duplicate and "Use for evaluation" flush first. After a failed Back flush the next Back closes.
+- Editor: the share button (only with a `shareWindow` from the app) sends `Share`, which flushes like "Use for evaluation" and opens the window on `OpenShare`, so the window reads what is on screen. A failed flush opens nothing; a draft stays a draft.
 - Editor: a change stored elsewhere while it is open (sync, a deleted scale) survives the next save but is not shown until the rubric is opened again (#114). `EditedRubricWriter` passes each save its `base`: the rubric as opened, then the editor's last written copy, never the merged result.
 - Editor: `EditedRubricWriter` stashes grades a save removed and restores them when the criterion is a leaf again (tree Undo). `ScaleLockRule`: an in-use one-per-grade rubric cannot change its scale.
 - Scale lookup goes through `EditorScaleResolver` / `GradeScaleResolver`: a shipped scale that a version before #97 re-created (same id, new grade ids) is not the old one. A deleted scale's levels are kept in `deletedScaleLevels`.

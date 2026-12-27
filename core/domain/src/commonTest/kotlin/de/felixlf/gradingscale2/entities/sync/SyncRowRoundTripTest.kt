@@ -41,6 +41,7 @@ class SyncRowRoundTripTest {
                 deletedAt = null,
                 by = "device-1",
                 content = SyncFixtures.student.right(),
+                source = SyncFixtures.serverRow(row),
             ),
             read,
         )

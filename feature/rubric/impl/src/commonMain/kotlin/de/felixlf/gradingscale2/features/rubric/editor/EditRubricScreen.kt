@@ -39,6 +39,7 @@ internal fun EditRubricScreen(
     onStartGrading: (evaluationId: String, studentId: String?) -> Unit,
     newClassWindow: @Composable (onCreated: (classId: String) -> Unit, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    shareWindow: (@Composable (rubricId: String, onDismiss: () -> Unit) -> Unit)? = null,
     viewModel: EditRubricViewModel = koinViewModel(key = rubricId),
     newEvaluationViewModel: NewEvaluationViewModel = koinViewModel(),
 ) {
@@ -49,6 +50,7 @@ internal fun EditRubricScreen(
     var isEditingDescriptors by rememberSaveable { mutableStateOf(false) }
     var evaluationOverlay by rememberSaveable { mutableStateOf<NewEvaluationOverlay?>(null) }
     var openCriterionId by rememberSaveable { mutableStateOf<String?>(null) }
+    var isSharing by rememberSaveable { mutableStateOf(false) }
     val treeState = rememberCriteriaTreeState()
     val snackbarHostState = koinInject<SnackbarHostState>()
     val pendingUndos = rememberPendingUndos()
@@ -67,7 +69,7 @@ internal fun EditRubricScreen(
         if (command is EditRubricCommand.UpdateCriteria) scaleSnackbar.clear()
         viewModel.sendCommand(command)
     }
-    val hasOverlay = overlay != null || openCriterionId != null || evaluationOverlay != null
+    val hasOverlay = overlay != null || openCriterionId != null || evaluationOverlay != null || isSharing
     val resolveBack = { EditorBackResolver.resolve(hasOverlay, isDescriptorMode, layout) }
     val onBackAction: (EditorBackAction) -> Unit = { action ->
         when (action) {
@@ -75,6 +77,7 @@ internal fun EditRubricScreen(
                 overlay = null
                 openCriterionId = null
                 evaluationOverlay = null
+                isSharing = false
             }
             EditorBackAction.LeaveDescriptorMode -> isDescriptorMode = false
             EditorBackAction.SendBack -> viewModel.sendCommand(EditRubricCommand.Back)
@@ -101,6 +104,10 @@ internal fun EditRubricScreen(
             scaleSnackbar.clear()
             evaluationOverlay = evaluationOverlay ?: NewEvaluationOverlay.Form
         },
+        onOpenShare = {
+            scaleSnackbar.clear()
+            isSharing = true
+        },
     )
 
     val copyName = copyNameOf(uiState.name)
@@ -117,6 +124,7 @@ internal fun EditRubricScreen(
         onOpenDescriptors = openCriterion,
         onDuplicate = { viewModel.sendCommand(EditRubricCommand.Duplicate(copyName)) },
         onUseForEvaluation = { viewModel.sendCommand(EditRubricCommand.UseForEvaluation) },
+        onShare = shareWindow?.let { { viewModel.sendCommand(EditRubricCommand.Share) } },
     )
     val rootFocus = remember { FocusRequester() }
     var hasFocusWithin by remember { mutableStateOf(false) }
@@ -153,4 +161,5 @@ internal fun EditRubricScreen(
         newClassWindow = newClassWindow,
         viewModel = newEvaluationViewModel,
     )
+    if (isSharing) shareWindow?.invoke(rubricId) { isSharing = false }
 }

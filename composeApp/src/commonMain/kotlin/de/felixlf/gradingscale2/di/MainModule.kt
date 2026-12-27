@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
+import de.felixlf.gradingscale2.feature.sharing.di.sharingFeatureModule
 import de.felixlf.gradingscale2.feature.weightedcalculator.di.weightedCalculatorFeatureModule
 import de.felixlf.gradingscale2.network.di.networkModule
 import de.felixlf.gradingscale2.sharedprefs.preferencesModule
@@ -29,6 +30,7 @@ val mainModule = module {
         gradeScalesFeatureModule,
         rubricFeatureModule,
         classesFeatureModule,
+        sharingFeatureModule,
         preferencesModule,
         diagnosticsModule,
     )
