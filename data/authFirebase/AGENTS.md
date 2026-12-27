@@ -36,7 +36,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
   - Android: the SDK remembers a page in progress until it hears from it. If both its Activities are destroyed while the process lives on, the next tap gives the general error (`web-context-already-presented`) until the app restarts.
   - The first click after a fresh load on desktop Chrome or Firefox can end as `popup-blocked`: the SDK initialises before it opens the window, and on a slow network the click is over by then. The second click works.
   - The web SDK waits about 8 s after the pop-up was closed before it says so; the window stays busy for that time. A pop-up that the page loses track of keeps the call open.
-  - Android: without any browser the SDK reports a closed tab, so the button does nothing. The browser page is not checked against real Google (#100).
+  - Android: without any browser the SDK usually reports a closed tab, so the button does nothing (not tried). The browser page is not checked against real Google (#100).
   - Resource shrinking (off today) would need a `keep` for `default_web_client_id`, which is read by name.
 
 ## Confirm the sign-in, delete the account (#123)
@@ -92,7 +92,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Used by `:composeApp`. The token is consumed by `:data:network` through `AuthTokenProvider`.
 
 ## Verify
-- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine with its deletion; `src/androidHostTest` the GitLive token machine, its failure mapping and the Google dialog without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
+- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine with its deletion; `src/androidHostTest` the GitLive token machine, its failure mapping and the browser sign-in without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
 - `LibSecretRoundTripTest` is skipped by default (CI has no keyring); its KDoc says how to run it against a throwaway `gnome-keyring`. Run it after touching the libsecret code.
 - `./gradlew :data:authFirebase:compileKotlinWasmJs` — CI does not compile Wasm, and the Wasm test task is disabled.
 
