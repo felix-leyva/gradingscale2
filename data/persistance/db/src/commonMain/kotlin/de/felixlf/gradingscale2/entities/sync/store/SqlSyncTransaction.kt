@@ -14,6 +14,7 @@ internal class SqlSyncTransaction(
     override val notices: NoticeBook,
     override val relations: StoredRelations,
     override val state: SyncStateRecord,
+    override val localData: LocalData,
     private val savepoint: SqlSavepoint,
 ) : SyncTransaction {
     override suspend fun <T> savepoint(block: suspend SyncTransaction.() -> T): Option<T> = savepoint.run { block() }

@@ -14,6 +14,7 @@ interface SyncTransaction {
     val notices: NoticeBook
     val relations: StoredRelations
     val state: SyncStateRecord
+    val localData: LocalData
 
     /**
      * All of [block] or nothing of it, with a real `SAVEPOINT`; `None` means undone, and the transaction goes on. For

@@ -90,3 +90,14 @@ UPDATE sync_state SET epoch = ?;
 
 setCursor:
 UPDATE sync_state SET cursor = ?;
+
+-- Changes no row if there is an owner, so that nobody is replaced by mistake. The mode is what later migrations restore
+-- capture from.
+adoptOwner:
+UPDATE sync_state
+SET capture = 1, mode = 'ACCOUNT', uid = :uid, device_id = :deviceId, account_email = :email, first_sync_done = 0,
+    next_seq = 1, epoch = NULL, cursor = 0, last_synced_at = NULL
+WHERE uid IS NULL;
+
+setFirstSyncDone:
+UPDATE sync_state SET first_sync_done = 1 WHERE uid IS NOT NULL;

@@ -13,10 +13,12 @@ internal class SqlSyncStateRecord(
         return SyncState(
             uid = stored.uid,
             deviceId = stored.device_id,
+            accountEmail = stored.account_email,
             epoch = stored.epoch,
             nextSeq = stored.next_seq,
             cursor = stored.cursor,
             isCapturing = stored.capture != 0L,
+            isFirstSyncDone = stored.first_sync_done != 0L,
         )
     }
 
@@ -28,7 +30,16 @@ internal class SqlSyncStateRecord(
 
     override suspend fun setCursor(updatedAt: Long) = requireOneRow(queries.setCursor(updatedAt))
 
-    private fun requireOneRow(changedRows: Long) = failTransactionUnless(changedRows == 1L) { LOST_ROW }
+    override suspend fun adopt(owner: NewOwner) = requireOneRow(
+        changedRows = queries.adoptOwner(uid = owner.uid, deviceId = owner.deviceId, email = owner.email),
+        problem = "The data has an owner, or $LOST_ROW",
+    )
+
+    override suspend fun setFirstSyncDone() =
+        requireOneRow(queries.setFirstSyncDone(), problem = "The data has no owner, or $LOST_ROW")
+
+    private fun requireOneRow(changedRows: Long, problem: String = LOST_ROW) =
+        failTransactionUnless(changedRows == 1L) { problem }
 
     private companion object {
         const val LOST_ROW = "sync_state has lost its row"

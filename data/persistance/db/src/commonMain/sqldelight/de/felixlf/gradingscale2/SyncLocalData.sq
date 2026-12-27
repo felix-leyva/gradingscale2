@@ -1,0 +1,57 @@
+-- The stored data as a whole, for a take-over (#116). A new synced table goes into both lists, which SqlLocalDataTest compares
+-- with the capture triggers.
+
+-- Keys only, so damaged rows are among them
+selectStoredKeys:
+SELECT collection, k1, k2, k3 FROM (
+    SELECT 'gradeScales' AS collection, id AS k1, '' AS k2, '' AS k3 FROM grade_scale
+    UNION ALL
+    SELECT 'grades', uuid, '', '' FROM grade
+    UNION ALL
+    SELECT 'rubrics', id, '', '' FROM rubric
+    UNION ALL
+    SELECT 'classes', id, '', '' FROM school_class
+    UNION ALL
+    SELECT 'students', id, '', '' FROM student
+    UNION ALL
+    SELECT 'classMembers', class_id, student_id, '' FROM class_student
+    UNION ALL
+    SELECT 'evaluations', id, '', '' FROM evaluation
+    UNION ALL
+    SELECT 'rosterRows', evaluation_id, student_id, '' FROM evaluation_student
+    UNION ALL
+    SELECT 'criterionGrades', evaluation_id, student_id, criterion_id FROM criterion_grade
+)
+WHERE collection = ?
+ORDER BY k1, k2, k3;
+
+-- Parents first. One statement, because a teacher can have tens of thousands of grades.
+markAllRows:
+INSERT INTO sync_mark (collection, k1, k2, k3)
+SELECT 'gradeScales', id, '', '' FROM grade_scale
+UNION ALL
+SELECT 'grades', uuid, '', '' FROM grade
+UNION ALL
+SELECT 'rubrics', id, '', '' FROM rubric
+UNION ALL
+SELECT 'classes', id, '', '' FROM school_class
+UNION ALL
+SELECT 'students', id, '', '' FROM student
+UNION ALL
+SELECT 'classMembers', class_id, student_id, '' FROM class_student
+UNION ALL
+SELECT 'evaluations', id, '', '' FROM evaluation
+UNION ALL
+SELECT 'rosterRows', evaluation_id, student_id, '' FROM evaluation_student
+UNION ALL
+SELECT 'criterionGrades', evaluation_id, student_id, criterion_id FROM criterion_grade;
+
+-- A row that was edited again while it is being sent counts once. A LOST_CRITERION entry is a grade which only this device has.
+countUnsentChanges:
+SELECT
+  (
+    SELECT COUNT(*) FROM (
+      SELECT DISTINCT collection, k1, k2, k3 FROM syncable
+      WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN', 'FAILED')
+    )
+  ) + (SELECT COUNT(*) FROM sync_parked WHERE reason = 'LOST_CRITERION');

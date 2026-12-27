@@ -17,7 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The sync tables and triggers (#107) on a new database and after 8.sqm, 9.sqm and 11.sqm. Android upgrades with foreign keys off, the others with them on. */
+/**
+ * The sync tables and triggers (#107) on a new database and after 8.sqm, 9.sqm, 11.sqm and
+ * 12.sqm. Android upgrades with foreign keys off, the others with them on.
+ */
 class SyncTablesTest {
 
     /** Runs [block] on a new database and on one upgraded from each earlier version that holds a teacher's data. */
@@ -28,7 +31,7 @@ class SyncTablesTest {
                     DatabaseSchemaInitializer(driver).initSchema()
                     block(driver, "new, foreignKeys=$foreignKeys")
                 }
-                (1L..11L).forEach { version ->
+                (1L..12L).forEach { version ->
                     OldDatabase.create(version, foreignKeys).use { driver ->
                         storeTeacherData(driver, version)
                         DatabaseSchemaInitializer(driver).initSchema()
@@ -40,7 +43,7 @@ class SyncTablesTest {
 
     @Test
     fun a_database_starts_with_capture_off_and_empty_tables() = syncTablesTest { driver, case ->
-        assertEquals("12", driver.value("PRAGMA user_version"), case)
+        assertEquals("13", driver.value("PRAGMA user_version"), case)
         assertTrue(driver.rows("PRAGMA foreign_key_check").isEmpty(), case)
         assertEquals(listOf(INITIAL_STATE), driver.rows("SELECT * FROM sync_state"), case)
         (SYNC_TABLES - "sync_state").forEach { table ->
@@ -51,7 +54,7 @@ class SyncTablesTest {
     @Test
     fun the_upgrade_changes_no_stored_row() = listOf(false, true).forEach { foreignKeys ->
         runBlocking {
-            (8L..11L).forEach { version ->
+            (8L..12L).forEach { version ->
                 OldDatabase.create(version, foreignKeys).use { driver ->
                     storeTeacherData(driver, version)
                     if (version > 8L) storeSyncData(driver)
@@ -59,7 +62,7 @@ class SyncTablesTest {
 
                     DatabaseSchemaInitializer(driver).initSchema()
 
-                    val after = driver.dump()
+                    val after = driver.dump().withoutColumnsOf12()
                     val added = SYNC_TABLES + "share_origin" - before.keys
                     assertEquals(before, after - added, "from $version")
                     assertEquals(before.keys + added, after.keys, "from $version")
@@ -68,10 +71,29 @@ class SyncTablesTest {
         }
     }
 
+    /** Nobody asked for the address or knows of a complete sync before: an owner of a development build has neither. */
+    @Test
+    fun the_upgrade_from_12_adds_no_address_and_no_finished_sync() = runBlocking {
+        val withOwner = "UPDATE sync_state SET uid = 'uid-1', device_id = 'd', capture = 1, epoch = 3"
+        val withoutRow = "DELETE FROM sync_state"
+        listOf(withOwner to listOf(null to "0"), withoutRow to emptyList()).forEach { (statement, expected) ->
+            OldDatabase.create(12L).use { driver ->
+                driver.sql(statement)
+                DatabaseSchemaInitializer(driver).initSchema()
+                val states = driver.rows("SELECT * FROM sync_state")
+                assertEquals(expected, states.map { it["account_email"] to it["first_sync_done"] }, statement)
+            }
+        }
+    }
+
+    /** 12.sqm adds two columns to the one row of `sync_state`. */
+    private fun Map<String, List<Map<String, String?>>>.withoutColumnsOf12() =
+        mapValues { (table, rows) -> if (table == "sync_state") rows.map { it - "account_email" - "first_sync_done" } else rows }
+
     /** Whole statements: a lost AUTOINCREMENT, CHECK, index condition or compared column of a trigger shows nowhere else. */
     @Test
     fun an_upgraded_database_has_the_statements_of_a_new_one() = runBlocking {
-        val upgraded = (8L..11L).map { version ->
+        val upgraded = (8L..12L).map { version ->
             OldDatabase.create(version).use { driver ->
                 DatabaseSchemaInitializer(driver).initSchema()
                 driver.syncStatements()
@@ -168,12 +190,12 @@ class SyncTablesTest {
 
     private suspend fun SqlDriver.statuses(): List<String?> = rows("SELECT status FROM syncable ORDER BY id").map { it["status"] }
 
-    /** Without comments and line breaks, which the migrations do not share with the .sq files. */
+    /** Without comments and line breaks, which the migrations do not share with the .sq files; ADD COLUMN moves the last one. */
     private suspend fun SqlDriver.syncStatements(): Map<String?, String> =
         rows(
             "SELECT name, sql FROM sqlite_master WHERE (name LIKE 'sync%' OR name LIKE 'idx_sync%') AND sql IS NOT NULL",
         ).associate { row ->
-            row["name"] to row.getValue("sql")!!.replace(Regex("--.*"), "").replace(Regex("\\s+"), " ")
+            row["name"] to row.getValue("sql")!!.replace(Regex("--.*"), "").replace(Regex("\\s+"), " ").replace(Regex(" (?=[,)])"), "")
         }
 
     private companion object {
@@ -191,6 +213,8 @@ class SyncTablesTest {
             "epoch" to null,
             "cursor" to "0",
             "last_synced_at" to null,
+            "account_email" to null,
+            "first_sync_done" to "0",
         )
     }
 }

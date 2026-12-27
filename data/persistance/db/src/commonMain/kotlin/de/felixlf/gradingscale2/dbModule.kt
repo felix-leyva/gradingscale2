@@ -48,6 +48,7 @@ import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.LocalData
 import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 import de.felixlf.gradingscale2.entities.sync.store.NoticeBook
@@ -59,6 +60,7 @@ import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalData
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlNoticeBook
@@ -145,6 +147,8 @@ private fun provideSyncRowsQueries(database: Database): SyncRowsQueries = databa
 
 private fun provideSyncStoreQueries(database: Database): SyncStoreQueries = database.syncStoreQueries
 
+private fun provideSyncLocalDataQueries(database: Database): SyncLocalDataQueries = database.syncLocalDataQueries
+
 private fun provideSyncFeedQueries(database: Database): SyncFeedQueries = database.syncFeedQueries
 
 private fun provideSyncNoticeQueries(database: Database): SyncNoticeQueries = database.syncNoticeQueries
@@ -212,6 +216,8 @@ internal val sqlDaoModule = module {
     single<SyncTraces>()
     single<SqlStoredRelations>() bind StoredRelations::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
+    single { create(::provideSyncLocalDataQueries) }
+    single<SqlLocalData>() bind LocalData::class
     single<SqlSavepoint>()
     single<SqlSyncTransaction>()
     single<SqlSyncStore>() bind SyncStore::class

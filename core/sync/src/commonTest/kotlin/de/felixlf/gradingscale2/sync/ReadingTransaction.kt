@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
 import de.felixlf.gradingscale2.entities.sync.store.LocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.LocalData
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
@@ -106,6 +107,7 @@ internal class ReadingTransaction(
     override val relations: StoredRelations get() = error("not read")
     override val outbox: Outbox get() = error("not read")
     override val state: SyncStateRecord get() = error("not read")
+    override val localData: LocalData get() = error("not read")
 
     override suspend fun <T> savepoint(block: suspend SyncTransaction.() -> T): Option<T> = error("not read")
 }

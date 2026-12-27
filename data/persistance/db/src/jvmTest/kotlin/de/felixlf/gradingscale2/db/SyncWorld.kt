@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
 import de.felixlf.gradingscale2.entities.daos.SharedCopyDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricCriteriaSync
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
@@ -23,6 +24,7 @@ import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
+import de.felixlf.gradingscale2.entities.sync.store.SqlLocalData
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlNoticeBook
@@ -133,6 +135,7 @@ internal class SyncWorld private constructor(
                     notices = SqlNoticeBook(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
+                    localData = localData(database),
                     savepoint = SqlSavepoint(driver),
                 ),
                 dispatcherProvider = dispatcherProvider,
@@ -156,6 +159,13 @@ internal class SyncWorld private constructor(
                 dispatcherProvider = dispatcherProvider,
             )
         }
+
+        private fun localData(database: Database) = SqlLocalData(
+            database.syncLocalDataQueries,
+            database.gradeScaleQueries,
+            LocalDataSql(database.localDataQueries),
+            SqlSyncStateRecord(database.syncStoreQueries, database.syncQueries),
+        )
 
         private fun setAsideGrades(database: Database) =
             SqlSetAsideGrades(database.syncApplyQueries, database.syncRowsQueries, database.classesQueries)
