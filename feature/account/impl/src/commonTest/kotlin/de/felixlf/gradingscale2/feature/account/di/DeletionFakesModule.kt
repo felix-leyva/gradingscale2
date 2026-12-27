@@ -1,0 +1,28 @@
+package de.felixlf.gradingscale2.feature.account.di
+
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
+import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
+import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
+import org.koin.dsl.module
+
+internal fun deletionFakesModule(fakes: DeletionFakes) = module {
+    single<AccountDeletionServer> { fakes.server(isConfigured = true) }
+    single<AccountDeletionDao> { FakeAccountDeletionDao() }
+    single<ResumeDeletionUseCase> { fakes.resume }
+    single<GetUnfinishedDeletionUseCase> { fakes.getUnfinished }
+    single<GetDeletionOverviewUseCase> { fakes.getOverview }
+    single<DeleteAccountUseCase> { fakes.delete }
+    single<FinishLocalDeletionUseCase> { fakes.finishLocal }
+    single<CancelDeletionUseCase> { fakes.cancel }
+    single<ConfirmAccountGoneUseCase> { fakes.confirmGone }
+    single<SignOutUseCase> { fakes.signOut }
+}

@@ -26,17 +26,20 @@ private val WIDE_DIALOG_WINDOW_MARGIN = 24.dp
  * [maxWidth] defaults to the 440 dp every rubric dialog uses. The platform default dialog width caps wider content
  * (skiko: 580 / 440 / 320 dp by window size), so only a wider [maxWidth] opts out of it; the default keeps the plain
  * Dialog call, which leaves every existing dialog unchanged.
+ *
+ * [motion] tells whether the sheet is on its way out, long before [onDismissRequest].
  */
 @Composable
 fun AdaptiveModal(
     layout: AdaptiveLayout,
     onDismissRequest: () -> Unit,
     maxWidth: Dp = AppSheetDefaults.DialogMaxWidth,
+    motion: ModalMotion? = null,
     content: @Composable () -> Unit,
 ) {
     when (layout) {
         AdaptiveLayout.Desktop -> DesktopDialog(onDismissRequest = onDismissRequest, maxWidth = maxWidth, content = content)
-        AdaptiveLayout.Phone -> AppModalBottomSheet(onDismissRequest = onDismissRequest) {
+        AdaptiveLayout.Phone -> AppModalBottomSheet(onDismissRequest = onDismissRequest, motion = motion) {
             content()
         }
     }

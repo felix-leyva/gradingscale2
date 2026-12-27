@@ -4,16 +4,17 @@
 The contract `composeApp` uses for accounts (#103), only in a build with the release switch on (#225). No routes: signing in is a window, not a destination.
 
 ## Public surface
-- `SignInWindowEntry(onDismiss)`: sheet or dialog to sign in, or to sign out for who is signed in. Keep it composed until `onDismiss`: a running call finishes first.
+- `SignInWindowEntry(onDismiss, onDeleteAccount)`: sheet or dialog to sign in, or to sign out for who is signed in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the two callbacks.
+- `DeleteAccountWindowEntry(onDismiss, onSignIn, leaveScreens)` (#123): sheet or dialog to delete the account, to finish that, or to decide about the data it left. Same rule. The data goes only after `leaveScreens` returned.
 - `AccountButtonEntry(modifier, onClick)`: the button of a title bar.
 - `AccountRailItemEntry(modifier, showLabel, onClick)`: the same for a navigation rail; only the label rail shows labels.
-- `SignInExpiredNoticeEntry(modifier, onSignInAgain)`: draws nothing, not even the space of `modifier`, unless the sign-in is expired.
+- `SignInExpiredNoticeEntry(modifier, onSignInAgain, onFinishDeletion)`: draws nothing, not even the space of `modifier`, unless the sign-in is expired or a deletion is not finished; that comes first.
 
 ## How it works
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session by themselves.
 
 ## Gotchas and open work
-- While a dismissed sign-in window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. A Google pop-up on web can keep the call open for long. Accepted for now.
+- While a dismissed window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. A Google pop-up on web can keep the call open for long. Accepted for now.
 
 ## Depends on / used by
 - Depends on no project module (`kmp-compose-feature-api` plugin).

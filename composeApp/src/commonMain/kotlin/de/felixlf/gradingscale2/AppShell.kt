@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -9,7 +10,9 @@ import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.MainNavHost
+import de.felixlf.gradingscale2.navigation.leaveScreens
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
+import org.koin.compose.koinInject
 
 /** Everything of [App] below the theme. The navigation tests draw this too, so they test the real wiring. */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -18,7 +21,8 @@ internal fun AppShell(appNavController: AppNavController, modifier: Modifier = M
     SharedTransitionLayout(modifier = modifier) {
         val appState = remember(this) { AppState(sharedTransitionScope = this) }
         CompositionLocalProvider(LocalAppState provides appState) {
-            AccountHost { account ->
+            val snackbarHostState = koinInject<SnackbarHostState>()
+            AccountHost(leaveScreens = { appNavController.leaveScreens(snackbarHostState) }) { account ->
                 AppNavigationSuite(appNavController = appNavController, account = account) {
                     MainNavHost(appNavController = appNavController)
                 }

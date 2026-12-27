@@ -61,6 +61,7 @@ internal fun CheckInboxStep(uiState: SignInUIState, mail: ConfirmationMail, onCo
                 onClick = { onCommand(SignInCommand.UseAnotherAddress) },
             )
         }
+        DeleteAccountLink(uiState, onCommand)
     }
 }
 
