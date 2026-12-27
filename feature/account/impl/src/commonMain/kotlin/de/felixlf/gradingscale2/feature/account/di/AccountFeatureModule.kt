@@ -25,7 +25,10 @@ import org.koin.plugin.module.dsl.factory
 import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
 
-/** Account screens (#103). Needs an [AccountService] from the platform; not part of the app until sync works. */
+/**
+ * Account screens (#103). Needs an [AccountService] from the platform. Part of every build, also of those with the release
+ * switch off, so nothing here may be created at start.
+ */
 val accountFeatureModule = module {
     factory { create(::provideSignInUIModel) } bind SignInUIModel::class
     factory { create(::provideAccountStatusUIModel) } bind AccountStatusUIModel::class

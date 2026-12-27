@@ -52,13 +52,13 @@ internal class SignInUIModelImpl(
             SignInCommand.ConfirmLinkOpened -> confirm()
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
+            SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
         }
     }
 
     private suspend fun open(session: AccountSession) {
         when (val start = SignInStart.of(session)) {
             is SignInStart.Show -> state.update { it.copy(step = start.step, email = start.email) }
-            SignInStart.NothingToDo -> finish()
             SignInStart.Wait -> Unit
         }
     }
@@ -126,6 +126,11 @@ internal class SignInUIModelImpl(
             state.update { it.copy(email = "") }
             show(SignInStep.CreateAccount)
         }
+    }
+
+    /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
+    private fun signOut() = work {
+        accountService.signOut().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
     }
 
     private fun show(step: SignInStep) = state.update { it.copy(step = step, error = null, notice = null) }
