@@ -15,7 +15,18 @@ export function readRequest(fragment) {
     const [port, state, publicKey] = ['port', 'state', 'key'].map((name) => parameters.get(name) ?? '');
     const isPort = /^[0-9]{4,5}$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535;
     if (!isPort || !BASE64URL.test(state) || !BASE64URL.test(publicKey)) return null;
-    return { port: Number(port), state, publicKey };
+    return { port: Number(port), state, publicKey, isConfirmation: parameters.get('confirm') === '1' };
+}
+
+/**
+ * The token for the app after Google. A confirmation is about an account which exists, so one that this sign-in has just
+ * created is not it: it is deleted again and there is no token (null).
+ */
+export async function tokenOf({ user, additionalUserInfo }, { isConfirmation }) {
+    if (!isConfirmation || !additionalUserInfo?.isNewUser) return user.refreshToken;
+    // If the deletion fails, an empty account stays, as on the web app; the computer app gets nothing of it.
+    await user.delete().catch(() => {});
+    return null;
 }
 
 /** The four digits which the app shows too. */

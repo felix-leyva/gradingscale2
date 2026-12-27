@@ -88,6 +88,9 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
         const val GONE = "gone"
         const val PENDING = "PENDING"
 
+        /** What [setAside] has in a snapshot. */
+        const val SET_ASIDE = "LOST_CRITERION 0"
+
         /** An empty device and an account without rows. */
         fun emptyTest(block: suspend PullTestDevice.() -> Unit) = runBlocking {
             val account = ServerAccount(FakeSyncServer())
@@ -119,6 +122,9 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
         fun known(key: RowKey) = "known ${sqlKey(key)}"
 
         fun parked(key: RowKey) = "parked ${ServerAccount.encoded(key)}"
+
+        /** The entry of a grade that was set aside, beside the one [parked] names. */
+        fun setAside(key: RowKey) = "parked lost:${ServerAccount.encoded(key)}"
 
         /** `sync_row` after the server's [item] with [rev]. */
         fun alive(item: SyncItem, rev: Long) = "$rev alive ${ContentHash.of(item)} ${SyncBase.of(item)}"

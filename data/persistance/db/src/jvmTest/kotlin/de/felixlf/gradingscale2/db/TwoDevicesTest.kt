@@ -166,4 +166,36 @@ class TwoDevicesTest {
         },
         expected = { copy(name = "Round 3").withText("Round 3") },
     )
+
+    /**
+     * The laptop splits a criterion, the phone grades it offline. The grades are on the phone's list only, in no result and
+     * not on the server. The other order, in which the grades are sent first, needs the rule for waiting rows (#113, PR 4).
+     */
+    @Test
+    fun a_criterion_split_while_graded_sets_the_grades_aside() = listOf(false, true).forEach { isRubricEdited ->
+        twoDevices { phone, laptop ->
+            val halves = persistentListOf(Criterion("c2a", "Words", 0.5), Criterion("c2b", "Grammar", 0.5))
+            val edited = SyncItem.CriterionGrade("e1", ADA, "c2", "l1")
+            val added = SyncItem.CriterionGrade("e1", "ben", "c2", "l1", exactPercent = 0.8)
+            laptop.editEssay {
+                copy(
+                    criteria = persistentListOf(criteria.first(), criteria.last().copy(subCriteria = halves)),
+                    descriptors = persistentListOf(descriptors.first()),
+                )
+            }
+            laptop.sync()
+            phone.edit(edited, added)
+            if (isRubricEdited) phone.editEssay { copy(name = "Phone") }
+            phone.sync()
+            laptop.sync()
+
+            val listed = phone.world.inStore { setAsideGrades.all() }
+            assertEquals(listOf(added, edited), listed.map { it.grade })
+            assertEquals(listOf<String?>("Style", "Style"), listed.map { it.criterionName })
+            assertEquals(emptyList(), laptop.world.inStore { setAsideGrades.all() }, "it knew only the grade that it deleted")
+            val onServer = checkNotNull(phone.world.server.read("users/${phone.world.uid}/rows")).toString()
+            assertFalse(ServerAccount.encoded(added.key) in onServer)
+            if (isRubricEdited) assertEquals("Phone", laptop.essay().name)
+        }
+    }
 }

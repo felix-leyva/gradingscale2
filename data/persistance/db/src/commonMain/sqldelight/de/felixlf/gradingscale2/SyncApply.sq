@@ -140,6 +140,12 @@ WHERE grade_scale.id = ? AND rubric.level_mode_type = 'ONE_PER_GRADE'
   AND NOT EXISTS (SELECT 1 FROM custom_level WHERE custom_level.rubric_id = rubric.id);
 
 -- sync_parked. A LOST_CRITERION entry is a local grade, all others are server rows.
+selectSetAsideKeys:
+SELECT row_key FROM sync_parked WHERE reason = 'LOST_CRITERION' ORDER BY row_key;
+
+selectSetAsideBodies:
+SELECT body FROM sync_parked WHERE reason = 'LOST_CRITERION' ORDER BY row_key;
+
 selectParkedServerRows:
 SELECT row_key, rev, body, reason, app_version FROM sync_parked WHERE reason <> 'LOST_CRITERION' ORDER BY row_key;
 

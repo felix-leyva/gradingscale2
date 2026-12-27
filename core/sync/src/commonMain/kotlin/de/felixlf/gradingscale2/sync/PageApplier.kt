@@ -40,8 +40,11 @@ internal class PageApplier(
         val rows = parking.dueRows(page)
         val deletedInPage = rows.mapNotNull { (it.row.content as? RemoteContent.Tombstone)?.key }.toSet()
         val tombstones = TombstoneApplier(transaction, deletedInPage, page.isLast)
-        val applier = RowApplier(transaction, parking, UpsertApplier(transaction), tombstones)
-        return rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
+        val writer = ContentWriter(transaction, LostGrades(transaction, rows), page.isLast)
+        val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer), tombstones)
+        val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
+        if (page.isLast) transaction.setAsideGrades.removeWithoutOwner()
+        return results
     }
 
     /** Only then is the pull complete, and "not here" means that the server does not have it either. */
