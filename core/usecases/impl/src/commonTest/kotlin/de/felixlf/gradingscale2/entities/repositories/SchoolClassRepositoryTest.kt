@@ -32,50 +32,28 @@ class SchoolClassRepositoryTest {
     }
 
     @Test
-    fun update_class_serialises_concurrent_writes() = runTest {
+    fun class_commands_take_the_lock() = runTest {
         seed()
         dao.holdNextWrite()
 
-        val rename = async { sut.updateClass(nineB.id, emptyList()) { it.copy(name = "10b") } }
+        val rename = async { sut.renameClass(nineB.id, "10b") }
         runCurrent()
-        val add = async { sut.updateClass(nineB.id, emptyList()) { it.copy(studentIds = it.studentIds.add("ben")) } }
+        val add = async { sut.addMembers(nineB.id, listOf("ben"), emptyList()) }
+        val remove = async { sut.removeMembers(nineB.id, listOf("anna")) }
+        val archive = async { sut.setClassArchived(nineB.id, true) }
+        val delete = async { sut.deleteClass(other.id) }
         runCurrent()
-        assertFalse(add.isCompleted)
-        assertTrue(state.writes.isEmpty(), "the rename is held inside its write, the add waits for the lock")
+        assertTrue(state.writes.isEmpty(), "the rename is held inside its write, the others wait for the lock")
 
         dao.release()
 
-        assertEquals(Some(ClassUpdate(nineB, nineB.copy(name = "10b"))), rename.await())
-        assertEquals(
-            Some(ClassUpdate(nineB.copy(name = "10b"), nineB.copy(name = "10b", studentIds = persistentListOf("anna", "ben")))),
-            add.await(),
-        )
-        assertEquals(nineB.copy(name = "10b", studentIds = persistentListOf("anna", "ben")), state.snapshot.value.classes.last())
-        assertEquals(other, state.snapshot.value.classes.first())
-    }
-
-    @Test
-    fun update_class_without_change_writes_nothing_and_unknown_is_None() = runTest {
-        seed()
-
-        assertEquals(Some(ClassUpdate(nineB, nineB)), sut.updateClass(nineB.id, emptyList()) { it })
-        assertEquals(None, sut.updateClass("missing", emptyList()) { it.copy(name = "X") })
-        assertTrue(state.writes.isEmpty())
-
-        state.shouldFail = true
-        assertEquals(None, sut.updateClass(nineB.id, emptyList()) { it.copy(name = "X") })
-        assertEquals(nineB, state.snapshot.value.classes.last())
-    }
-
-    @Test
-    fun update_class_passes_new_students_to_the_same_write() = runTest {
-        seed()
-        val cem = Student("cem", "Cem")
-
-        assertTrue(sut.updateClass(nineB.id, listOf(cem)) { it.copy(studentIds = it.studentIds.add("cem")) }.isSome())
-
-        assertEquals(listOf(anna, ben, cem), state.snapshot.value.students)
-        assertEquals(listOf("upsertClass"), state.writes)
+        assertEquals(Some(Unit), rename.await())
+        assertEquals(Some(persistentListOf("ben")), add.await())
+        assertEquals(Some(persistentListOf("anna")), remove.await())
+        assertEquals(Some(Unit), archive.await())
+        assertEquals(Some(other), delete.await())
+        assertEquals(listOf("renameClass", "addMembers", "removeMembers", "setClassArchived", "deleteClass"), state.writes)
+        assertEquals(listOf(nineB.copy(name = "10b", archived = true, studentIds = persistentListOf("ben"))), state.snapshot.value.classes)
     }
 
     @Test
@@ -83,15 +61,11 @@ class SchoolClassRepositoryTest {
         seed()
         dao.readsHang = true
 
-        val update = async { sut.updateClass(nineB.id, emptyList()) { it.copy(name = "X") } }
         val delete = async { sut.deleteClass(nineB.id) }
         advanceTimeBy(ReadCap.TIMEOUT_MILLIS - 1)
         runCurrent()
-        assertFalse(update.isCompleted)
+        assertFalse(delete.isCompleted)
         advanceTimeBy(2)
-        runCurrent()
-        assertEquals(None, update.await())
-        advanceTimeBy(ReadCap.TIMEOUT_MILLIS + 1)
         runCurrent()
         assertEquals(None, delete.await())
         assertTrue(state.writes.isEmpty())
@@ -115,7 +89,7 @@ class SchoolClassRepositoryTest {
     fun upsert_class_takes_the_lock() = runTest {
         seed()
         dao.holdNextWrite()
-        val rename = async { sut.updateClass(nineB.id, emptyList()) { it.copy(name = "10b") } }
+        val rename = async { sut.renameClass(nineB.id, "10b") }
         runCurrent()
         val upsert = async { sut.upsertClass(SchoolClass("class-new", "New"), emptyList()) }
         runCurrent()

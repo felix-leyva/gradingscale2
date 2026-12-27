@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.testfixtures
 
 import app.cash.turbine.test
 import app.cash.turbine.turbineScope
+import arrow.core.Some
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedRosterEntry
@@ -274,6 +275,86 @@ internal abstract class ClassesDaosContract {
         assertEquals(anna, studentDao.getStudentById("anna").first())
         assertEquals(listOf("anna", "ben", "cem", "dora"), members("class-9b"))
         assertEquals(current(anna, ben, cem, dora), roster("e1"))
+    }
+
+    @Test
+    fun add_members_appends_only_the_new_ids_and_rosters_follow() = withSeeded {
+        assertEquals(Some(persistentListOf("cem")), classDao.addMembers("class-9b", listOf("anna", "cem"), listOf(cem)))
+
+        assertEquals(listOf("anna", "ben", "cem"), members("class-9b"))
+        assertEquals(current(anna, ben, cem), roster("e1"))
+        assertEquals(current(anna, ben, cem), roster("e2"))
+        assertEquals(current(dana), roster("e3"))
+        assertEquals(Some(persistentListOf<String>()), classDao.addMembers("class-9b", listOf("ben"), emptyList()))
+        assertEquals(listOf("anna", "ben", "cem"), members("class-9b"))
+    }
+
+    @Test
+    fun add_members_refused_writes_nothing() = withSeeded {
+        val eve = Student("eve", "Eve")
+        val students = studentDao.getAllStudents().first()
+        listOf(
+            classDao.addMembers("missing", listOf("dana"), emptyList()),
+            classDao.addMembers("missing", listOf("eve"), listOf(eve)),
+            classDao.addMembers("class-9b", listOf("dana", "ghost"), emptyList()),
+            classDao.addMembers("class-9b", listOf("dana", ""), emptyList()),
+            classDao.addMembers("class-9b", listOf("dana", "dana"), emptyList()),
+            classDao.addMembers("class-9b", listOf("dana"), listOf(eve)),
+            classDao.addMembers("class-9b", listOf("eve", "anna"), listOf(eve, Student("anna", "Renamed"))),
+            // Refused after eve was inserted, so it is rolled back.
+            classDao.addMembers("class-9b", listOf("eve", "ghost"), listOf(eve)),
+        ).forEachIndexed { index, result -> assertTrue(result.isNone(), "case $index") }
+
+        assertEquals(listOf("anna", "ben"), members("class-9b"))
+        assertEquals(students, studentDao.getAllStudents().first())
+        assertEquals(current(anna, ben), roster("e1"))
+    }
+
+    @Test
+    fun remove_members_keeps_the_others_and_graded_rows_and_add_brings_them_back() = withSeeded {
+        assertTrue(gradeDao.upsertCriterionGrade(grade("e1", anna)).isSome())
+
+        assertEquals(Some(persistentListOf("anna")), classDao.removeMembers("class-9b", listOf("ghost", "dana", "anna")))
+
+        assertEquals(listOf("ben"), members("class-9b"))
+        assertEquals(listOf("dana"), members("class-9c"))
+        assertEquals(listOf(RosterStudent(anna, leftClass = true), RosterStudent(ben)), roster("e1"))
+        assertEquals(current(ben), roster("e2"))
+        assertEquals(Some(persistentListOf<String>()), classDao.removeMembers("class-9b", listOf("anna")))
+        assertTrue(classDao.removeMembers("missing", listOf("ben")).isNone())
+
+        assertEquals(Some(persistentListOf("anna")), classDao.addMembers("class-9b", listOf("anna"), emptyList()))
+
+        assertEquals(listOf("ben", "anna"), members("class-9b"))
+        assertEquals(current(anna, ben), roster("e1"))
+        assertEquals(current(anna, ben), roster("e2"))
+        assertEquals(listOf(grade("e1", anna)), gradeDao.getGradesForEvaluation("e1").first())
+    }
+
+    /** A new member goes after the highest position, not after the member count: positions have gaps after a removal. */
+    @Test
+    fun add_members_after_a_removal_still_appends_at_the_end() = withSeeded {
+        assertTrue(classDao.addMembers("class-9b", listOf("dana"), emptyList()).isSome())
+        assertTrue(classDao.removeMembers("class-9b", listOf("anna")).isSome())
+
+        assertTrue(classDao.addMembers("class-9b", listOf("cem"), listOf(cem)).isSome())
+
+        assertEquals(listOf("ben", "dana", "cem"), members("class-9b"))
+    }
+
+    @Test
+    fun rename_and_archive_change_only_their_own_value() = withSeeded {
+        assertTrue(classDao.setClassArchived("class-9b", true).isSome())
+        assertTrue(classDao.renameClass("class-9b", "10b").isSome())
+
+        val renamed = SchoolClass("class-9b", "10b", archived = true, studentIds = persistentListOf("anna", "ben"))
+        assertEquals(renamed, classDao.getClassById("class-9b").first())
+        assertEquals("9c", classDao.getClassById("class-9c").first()?.name)
+
+        assertTrue(classDao.setClassArchived("class-9b", false).isSome())
+        assertEquals(renamed.copy(archived = false), classDao.getClassById("class-9b").first())
+        assertTrue(classDao.renameClass("missing", "X").isNone())
+        assertTrue(classDao.setClassArchived("missing", true).isNone())
     }
 
     /** Clearing a grade is no class change: the leaver's row stays marked, so nothing disappears while grading. */
