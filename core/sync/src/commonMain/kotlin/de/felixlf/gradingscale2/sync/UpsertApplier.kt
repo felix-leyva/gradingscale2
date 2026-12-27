@@ -14,7 +14,11 @@ import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /** The lines 1, 3 and 5 of the merge table, for one page: it remembers which parents it found. */
-internal class UpsertApplier(private val transaction: SyncTransaction, private val writer: ContentWriter) {
+internal class UpsertApplier(
+    private val transaction: SyncTransaction,
+    private val writer: ContentWriter,
+    private val shelf: GradeShelf,
+) {
     /** So that 200 grades of one student do not read the same evaluation 200 times. No upsert deletes a parent. */
     private val storedParents = mutableSetOf<RowKey>()
     private val unsentRows = UnsentRowKeeper(transaction, writer)
@@ -31,7 +35,7 @@ internal class UpsertApplier(private val transaction: SyncTransaction, private v
         when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
             RemoteRowAction.WRITE -> write(item, local)
             RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, item, hash).bind()
-            else -> Unit
+            else -> if (item is SyncItem.CriterionGrade) keepLost(item)
         }
         transaction.knownRows.put(KnownRow(item.key, upsert.rev, isDeleted = false, hash = hash, base = SyncBase.of(item)))
     }
@@ -39,7 +43,18 @@ internal class UpsertApplier(private val transaction: SyncTransaction, private v
     private suspend fun Raise<ParkReason>.write(item: SyncItem, local: LocalVersion) {
         ensure(item.parents.all { isStored(it) }) { ParkReason.MISSING_PARENT }
         writer.write(item).bind()
+        if (item is SyncItem.SchoolClass && !local.isStored) ClassReturn(transaction).forgetDeletedMembers(item.key)
         if (local.hasEntry) transaction.changes.drop(item.key)
+    }
+
+    /**
+     * [grade] stays deleted here. If it went with its criterion, the teacher has not decided about this version, which the
+     * tombstone is going to replace. A criterion that is still there was cleared on purpose.
+     */
+    private suspend fun keepLost(grade: SyncItem.CriterionGrade) {
+        val rubricKey = transaction.localRows.rubricKeyOf(grade) ?: return
+        val leaves = transaction.localRows.read(rubricKey).leafCriterionIds ?: return
+        if (grade.criterionId !in leaves && grade.owners.all { isStored(it) }) shelf.put(rubricKey, listOf(grade))
     }
 
     private suspend fun isStored(parent: RowKey): Boolean {

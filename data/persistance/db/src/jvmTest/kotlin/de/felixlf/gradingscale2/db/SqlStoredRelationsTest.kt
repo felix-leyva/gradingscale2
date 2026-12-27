@@ -32,6 +32,16 @@ class SqlStoredRelationsTest {
     }
 
     @Test
+    fun members_and_the_next_place_on_a_roster() = syncTest {
+        takeOver()
+        val members = listOf("ben", ADA).map { key(SyncCollectionType.ClassMembers, "k1", it) }
+        assertEquals(members, inStore { relations.membersOf("k1") }, "2 and 3, not in the order of the ids")
+        assertEquals(emptyList(), inStore { relations.membersOf("k9") })
+        assertEquals(5, inStore { relations.nextRosterPosition("e1") }, "after Ada's 4")
+        assertEquals(0, inStore { relations.nextRosterPosition("e9") })
+    }
+
+    @Test
     fun students_who_are_missing_in_a_class_are_those_on_its_rosters() = syncTest {
         takeOver()
         assertEquals(emptyList(), inStore { relations.studentsMissingInClass("k2") }, "Ada is a member")

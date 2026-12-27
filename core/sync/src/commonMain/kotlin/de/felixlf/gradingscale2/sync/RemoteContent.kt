@@ -10,9 +10,9 @@ import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 internal sealed interface RemoteContent {
     class Upsert(val item: SyncItem, val rev: Long) : RemoteContent
 
-    /** [keptItem]: a class keeps its content, so that it can come back (#113). Null if it has none or nobody can read it. */
+    /** [keptItem]: a class keeps its content, so that it can come back. Null if it has none or nobody can read it. */
     class Tombstone(val key: RowKey, val rev: Long, val keptItem: SyncItem?) : RemoteContent {
-        /** Nobody can fetch the content of a class again after its tombstone, and #113 needs it to bring the class back. */
+        /** Nobody can fetch the content of a class again after its tombstone, and [WaitingRows] needs it to bring the class back. */
         fun asKnown(before: KnownRow?): KnownRow {
             val isOfClass = key.collection == SyncCollectionType.Classes
             val base = if (isOfClass) keptItem?.let { SyncBase.of(it) } ?: before?.base else null

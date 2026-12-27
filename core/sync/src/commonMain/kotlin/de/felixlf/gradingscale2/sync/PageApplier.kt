@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.raise.either
+import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -40,11 +41,27 @@ internal class PageApplier(
         val rows = parking.dueRows(page)
         val deletedInPage = rows.mapNotNull { (it.row.content as? RemoteContent.Tombstone)?.key }.toSet()
         val tombstones = TombstoneApplier(transaction, deletedInPage, page.isLast)
-        val writer = ContentWriter(transaction, LostGrades(transaction, rows), page.isLast)
-        val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer), tombstones)
+        val shelf = GradeShelf(transaction)
+        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf), page.isLast)
+        val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
-        if (page.isLast) transaction.setAsideGrades.removeWithoutOwner()
+        if (page.isLast) reconcile(transaction, writer, shelf, deletedInPage)
         return results
+    }
+
+    /**
+     * The repairs that look at the stored state, not at the page. So one that is refused or interrupted is made by the next pull.
+     * With an applier of its own, because the first one remembers parents that the tombstones have deleted since.
+     */
+    private suspend fun reconcile(
+        transaction: SyncTransaction,
+        writer: ContentWriter,
+        shelf: GradeShelf,
+        deletedInPull: Set<RowKey>,
+    ) {
+        WaitingRows.of(transaction, UpsertApplier(transaction, writer, shelf), shelf).settle()
+        ServerOrphans(transaction).markDeleted(deletedInPull)
+        transaction.setAsideGrades.removeWithoutOwner()
     }
 
     /** Only then is the pull complete, and "not here" means that the server does not have it either. */

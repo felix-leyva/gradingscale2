@@ -7,6 +7,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
+import de.felixlf.gradingscale2.entities.sync.transport.PullPage
 import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
@@ -39,8 +40,8 @@ internal class PullChangesImpl(
         var since: Long? = firstSince
         while (since != null) {
             val page = transport.pull(since, until = Long.MAX_VALUE, PAGE_SIZE).mapLeft { PullProblem.Server(it) }.bind()
-            val isOnlyPage = since == firstSince
-            if (page.nextSince == null && (start.epoch == null || !isOnlyPage)) ensureSameEpoch(epoch)
+            val isExpected = start.epoch != null && since == firstSince && !hasLostRows(start, page)
+            if (page.nextSince == null && !isExpected) ensureSameEpoch(epoch)
             val applied = pages.apply(pulled.basis, page, epoch).bind()
             pulled = PulledPages(pulled.basis.copy(cursor = applied.cursor), isNews = pulled.isNews || applied.isNews)
             since = page.nextSince
@@ -51,10 +52,15 @@ internal class PullChangesImpl(
     /**
      * The epoch says "this device has everything of it", so the server must still have it after a first download. A longer pull
      * asks too: an account that was deleted between two pages answers with an empty last one. Asked before that page is applied,
-     * because what waits for it must not be decided from a mix of two epochs. One page alone comes right after the first question.
+     * because what waits for it must not be decided from a mix of two epochs. One page alone comes right after the first question,
+     * so for that one [hasLostRows] decides.
      */
     private suspend fun Raise<PullProblem>.ensureSameEpoch(epoch: Long) =
         ensure(meta().epoch == epoch) { PullProblem.EpochChanged }
+
+    /** The row that set the cursor always comes again, or a newer version of it: without any row the server's data is gone. */
+    private fun hasLostRows(start: PullBasis, page: PullPage): Boolean =
+        start.cursor > 0 && page.rows.isEmpty() && page.unreadable.isEmpty()
 
     private suspend fun Raise<PullProblem>.meta(): ServerMeta = transport.meta().mapLeft { PullProblem.Server(it) }.bind()
 

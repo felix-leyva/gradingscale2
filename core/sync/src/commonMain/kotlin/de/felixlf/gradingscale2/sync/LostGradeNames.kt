@@ -21,6 +21,9 @@ internal class LostGradeNames(private val rubric: Rubric?, scale: GradeScale?) {
     private val criterionNames: Map<String, String> = rubric?.allCriteria.orEmpty().associate { it.id to it.name }
     private val levels: ImmutableList<RubricLevel> = rubric?.let { levelsOf(it, scale) } ?: persistentListOf()
 
+    /** Whether this version of the rubric has the criterion of [grade]. */
+    fun knows(grade: SyncItem.CriterionGrade): Boolean = grade.criterionId in criterionNames
+
     fun nameGrade(grade: SyncItem.CriterionGrade, rubricId: String, evaluationName: String, studentName: String) = SetAsideGrade(
         grade = grade,
         rubricId = rubricId,
