@@ -1,0 +1,97 @@
+package de.felixlf.gradingscale2.db
+
+import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.sync.SyncParts
+import de.felixlf.gradingscale2.sync.syncService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
+/**
+ * A [SyncWorld] whose app is open: the real service over the real feed, so that nobody calls a round. Each request takes
+ * [LATENCY]. [noticesConnection]: whether the platform says that the network is back; nothing may rely on it.
+ */
+internal class SelfSyncingDevice(
+    val world: SyncWorld,
+    private val dispatchers: DispatcherProvider,
+    private val scope: TestScope,
+    runsWhileHidden: Boolean,
+    private val noticesConnection: Boolean,
+) {
+    /** The name of each request of the engine with its time; those of the doorbell are not among them. */
+    val requests = mutableListOf<DeviceRequest>()
+    val transport = StoppableTransport(
+        delegate = world.transport,
+        before = { name ->
+            delay(LATENCY)
+            requests += DeviceRequest(name, scope.currentTime.milliseconds)
+        },
+    )
+    val isVisible = MutableStateFlow(true)
+    private val visibility = object : AppVisibility {
+        override val isVisible = this@SelfSyncingDevice.isVisible
+        override val runsWhileHidden = runsWhileHidden
+    }
+    private var process: CoroutineScope? = null
+    private var status: (() -> SyncStatus)? = null
+    private var batchCount = 0
+
+    val syncStatus: SyncStatus get() = checkNotNull(status)()
+
+    /** Begun rounds that came as far as the pull. */
+    val pulls: List<Duration> get() = requests.filter { it.name == StoppableTransport.PULL }.map { it.at }
+
+    /** A new process on the same database. */
+    fun openApp() {
+        val newProcess = CoroutineScope(scope.backgroundScope.coroutineContext + SupervisorJob(scope.backgroundScope.coroutineContext.job))
+        val service = syncService(parts(), newProcess)
+        process = newProcess
+        status = { service.status.value }
+        service.start()
+    }
+
+    /** As if the system had killed it. */
+    fun killApp() {
+        process?.cancel()
+    }
+
+    private fun parts() = SyncParts(
+        store = world.store,
+        feed = SqlSyncFeed(Database(world.driver).syncFeedQueries, dispatchers),
+        server = object : SyncServer {
+            override val isConfigured = true
+
+            override fun transport(uid: String, deviceId: String): SyncTransport = transport
+        },
+        accounts = world.accounts,
+        connection = ConnectionReturns { world.network.isOnline.drop(1).filter { it && noticesConnection }.map { } },
+        visibility = visibility,
+        backgroundTime = BackgroundTime { it() },
+        appVersion = "7",
+        onParked = { _, _ -> },
+        newId = { "${world.deviceId}-${++batchCount}" },
+        timeSource = scope.testScheduler.timeSource,
+    )
+
+    companion object {
+        val LATENCY = 200.milliseconds
+    }
+}
