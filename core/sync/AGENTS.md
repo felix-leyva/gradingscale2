@@ -43,7 +43,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | Local change | 1.5 s after the last, 10 s after the first at the latest | – | – |
 
 - A signal during a round is kept and gives one more round.
-- A local change is a `SyncQueue.newestEntry` above the highest seen. **#113 must not mark rows again in every round**: sync would never rest.
+- A local change is a `SyncQueue.newestEntry` above the highest seen. A `changes.mark` of the engine looks the same (`BlameStore`, the merge of a `FAILED` rubric): it costs one more round after `Done`. **#113 must not mark rows again in every round**: sync would never rest.
 - Hidden, on every platform: 500 ms for what screens still save, then a running round, then `sendOnly()`, once more if something was recorded meanwhile; 25 s for all of it. Its result is ignored on purpose. Visible again cancels it, and the round that starts settles what it left open.
 - `SerialRounds` is the only caller of `SyncRound`: two calls at once would end as `TryLater`.
 - Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure. A flow of a part goes through `withoutStrayCancellation`, or such a timeout would end its collector without a trace; a new flow needs it too, and a call of a part outside of a round needs `attempt` (`BackgroundTime.during`, `AccountService.reload`).
@@ -112,7 +112,7 @@ The server never says why, so the engine finds out (§4.3).
 - An accused row need not be bad: wrong rules refuse good rows too. `Blame` judges per `RowGroup` (collection + upsert or deletion). `FAILED` needs an accepted row of the group in the same call, or that at most two rows of it were refused in all. Three without an accepted one close the group for the call; they stay `PENDING`, go to the end of the queue, and the result is `TryLater`. Ten accused rows end the call.
 - Codes in `last_error`, never rename one: `REFUSED_UPSERT` / `REFUSED_DELETE` are provisional and tried once more (five per call) when a row of the group is accepted; `REFUSED` is final, and only an edit sends the row again.
 - `BlameStore` compares row and rev again in the transaction that settles, because an edit of a `PENDING` row leaves no trace.
-- A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min and does not wake on the engine's own writes to `syncable`. Moving and retrying rows uses `changes.mark`, which needs capture on.
+- A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min, and no entry wakes it after a failure. Moving and retrying rows uses `changes.mark`, which needs capture on and makes a new entry.
 
 ## Depends on / used by
 - Depends on `:core:domain` only (and Napier for the log). Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring yet (last part of #115, not before #113).
