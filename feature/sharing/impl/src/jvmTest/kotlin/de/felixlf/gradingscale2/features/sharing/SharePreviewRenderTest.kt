@@ -31,7 +31,7 @@ class SharePreviewRenderTest {
         "22-rubric-form" to SharePreviewData.rubricForm(),
         "23-not-signed-in" to SharePreviewData.rubricForm(notice = ShareNotice.SignedOut),
         "24-offline" to SharePreviewData.rubricForm(error = SharingError.Unreachable),
-        "form-unconfirmed-sending" to SharePreviewData.rubricForm(notice = ShareNotice.Unconfirmed, isSending = true),
+        "form-sending" to SharePreviewData.rubricForm(isSending = true),
         "form-expired" to SharePreviewData.rubricForm(notice = ShareNotice.SignInExpired),
         "form-subject-too-long" to SharePreviewData.rubricForm(error = SharingError.Invalid(ShareProblem.Subject)),
         "form-too-soon" to SharePreviewData.rubricForm(error = SharingError.TooSoon),

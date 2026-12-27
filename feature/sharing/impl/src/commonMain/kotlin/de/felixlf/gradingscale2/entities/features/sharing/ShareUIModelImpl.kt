@@ -140,9 +140,9 @@ internal class ShareUIModelImpl(
 
     private fun noticeOf(session: AccountSession): ShareNotice = when (session) {
         AccountSession.SignedOut -> ShareNotice.SignedOut
-        is AccountSession.SignedIn -> if (session.account.isEmailConfirmed) ShareNotice.None else ShareNotice.Unconfirmed
         is AccountSession.SignInExpired -> ShareNotice.SignInExpired
-        AccountSession.Restoring -> ShareNotice.None
+        // An account needs no notice, confirmed or not: what it shares appears at once.
+        is AccountSession.SignedIn, AccountSession.Restoring -> ShareNotice.None
     }
 
     private companion object {

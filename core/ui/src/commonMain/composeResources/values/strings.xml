@@ -893,8 +893,6 @@
     <string name="share_sign_in">Sign in</string>
     <string name="share_signed_out_title">You are not signed in</string>
     <string name="share_signed_out">It appears in search after a review. Only this device can stop sharing it, and not after you delete the app.</string>
-    <string name="share_unconfirmed_title">Your email is not confirmed</string>
-    <string name="share_unconfirmed">It appears in search after a review, or at once if you confirm your email first.</string>
     <string name="share_expired_title">Your sign-in has ended</string>
     <string name="share_expired">Sign in again to share.</string>
     <string name="share_error_unreachable">Could not reach the server. Sharing needs a connection; it is not sent later by itself.</string>

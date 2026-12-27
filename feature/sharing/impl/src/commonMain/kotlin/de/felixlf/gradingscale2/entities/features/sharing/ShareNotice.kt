@@ -4,6 +4,5 @@ package de.felixlf.gradingscale2.entities.features.sharing
 internal enum class ShareNotice {
     None,
     SignedOut,
-    Unconfirmed,
     SignInExpired,
 }

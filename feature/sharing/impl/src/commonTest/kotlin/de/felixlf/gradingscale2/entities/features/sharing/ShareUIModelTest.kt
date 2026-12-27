@@ -298,7 +298,7 @@ class ShareUIModelTest {
 
         assertEquals(ShareNotice.SignedOut, sut.form.notice)
         run.accounts.session.value = AccountSession.SignedIn(account, survivesRestart = true)
-        assertEquals(ShareNotice.Unconfirmed, sut.form.notice)
+        assertEquals(ShareNotice.None, sut.form.notice)
         run.accounts.session.value = AccountSession.SignedIn(account.copy(isEmailConfirmed = true), survivesRestart = true)
         assertEquals(ShareNotice.None, sut.form.notice)
         run.accounts.session.value = AccountSession.SignInExpired(account)
