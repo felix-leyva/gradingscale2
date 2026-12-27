@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.entities.features.sharing.ShareCommand
-import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
@@ -33,14 +32,9 @@ internal fun ShareWindow(
     DisposableEffect(viewModel) { onDispose { viewModel.sendCommand(ShareCommand.Leave) } }
     val layout = currentAdaptiveLayout()
     AdaptiveModal(layout = layout, onDismissRequest = onDismiss, maxWidth = DIALOG_WIDTH) {
-        val form = uiState as? ShareUIState.Form
         ShareContent(
             uiState = uiState,
             layout = layout,
-            countryName = (uiState as? ShareUIState.Done)?.country.orEmpty(),
-            countryField = { modifier ->
-                if (form != null) ShareCountryField(form = form, onCommand = viewModel::sendCommand, modifier = modifier)
-            },
             onCommand = viewModel::sendCommand,
             onSignIn = signInWindow?.let { { isSigningIn = true } },
             onClose = onDismiss,

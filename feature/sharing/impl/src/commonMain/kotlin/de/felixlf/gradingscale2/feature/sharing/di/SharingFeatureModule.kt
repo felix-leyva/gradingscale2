@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.features.sharing.ShareViewModel
 import de.felixlf.gradingscale2.features.sharing.ShareWindow
+import de.felixlf.gradingscale2.uicomponents.country.deviceCountryCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
@@ -56,5 +57,5 @@ private fun provideShareUIModel(
     source = ShareSource(getRubric, getGradeScale),
     publisher = publisher,
     accountService = accountService,
-    defaultCountry = null,
+    defaultCountry = deviceCountryCode(),
 )

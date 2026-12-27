@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.features.sharing
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.share_error_country
+import de.felixlf.gradingscale2.core.ui.resources.country_field_missing
 import de.felixlf.gradingscale2.core.ui.resources.share_error_disabled
 import de.felixlf.gradingscale2.core.ui.resources.share_error_name
 import de.felixlf.gradingscale2.core.ui.resources.share_error_other
@@ -35,7 +35,7 @@ internal fun formErrorOf(error: SharingError?, isRubric: Boolean): String? = whe
     null, SharingError.Unreachable -> null
     is SharingError.Invalid -> when (error.problem) {
         ShareProblem.Name, ShareProblem.City, ShareProblem.Subject, ShareProblem.SharedBy -> null
-        ShareProblem.Country -> stringResource(Res.string.share_error_country)
+        ShareProblem.Country -> stringResource(Res.string.country_field_missing)
         ShareProblem.Language, ShareProblem.Scale, ShareProblem.Rubric -> stringResource(Res.string.share_error_other)
     }
     SharingError.TooSoon -> stringResource(Res.string.share_error_too_soon)

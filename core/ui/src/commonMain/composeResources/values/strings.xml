@@ -904,7 +904,6 @@
     <string name="share_error_other">That did not work. Try again.</string>
     <string name="share_error_name">Use 1 to 120 characters.</string>
     <string name="share_error_short_text">Use at most 80 characters.</string>
-    <string name="share_error_country">Choose a country.</string>
     <string name="share_blocked_title">This can’t be shared</string>
     <string name="share_blocked_missing">It no longer exists.</string>
     <string name="share_blocked_unreadable">It could not be read. Try again.</string>

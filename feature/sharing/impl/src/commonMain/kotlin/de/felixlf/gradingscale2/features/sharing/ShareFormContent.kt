@@ -28,14 +28,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ShareFormContent(
     form: ShareUIState.Form,
     layout: AdaptiveLayout,
-    countryField: @Composable (Modifier) -> Unit,
     onCommand: (ShareCommand) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onCancel: () -> Unit = {},
 ) {
     ShareColumn(title = stringResource(Res.string.share_title, form.itemName)) {
         ShareCard(icon = Icons.Outlined.Share, text = stringResource(Res.string.share_note))
-        ShareFields(form = form, countryField = countryField, onCommand = onCommand)
+        ShareFields(form = form, onCommand = onCommand)
         ShareNoticeCard(notice = form.notice, onSignIn = onSignIn)
         unreachableErrorOf(form.error)?.let {
             ShareCard(
@@ -70,7 +69,6 @@ private fun ShareFormNotSignedInPreview() = AppTheme(darkTheme = false) {
         ShareFormContent(
             form = SharePreviewData.rubricForm(notice = ShareNotice.SignedOut),
             layout = AdaptiveLayout.Phone,
-            countryField = {},
             onSignIn = {},
         )
     }
@@ -83,7 +81,6 @@ private fun ShareFormOfflineDarkPreview() = AppTheme(darkTheme = true) {
         ShareFormContent(
             form = SharePreviewData.rubricForm(error = SharingError.Unreachable),
             layout = AdaptiveLayout.Phone,
-            countryField = {},
         )
     }
 }

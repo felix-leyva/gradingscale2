@@ -27,12 +27,14 @@ import de.felixlf.gradingscale2.core.ui.resources.share_done_scale
 import de.felixlf.gradingscale2.core.ui.resources.share_done_title
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.country.Countries
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where others find the copy, or that it waits for a review. */
 @Composable
-internal fun ShareDoneContent(done: ShareUIState.Done, countryName: String, onDone: () -> Unit = {}) {
+internal fun ShareDoneContent(done: ShareUIState.Done, onDone: () -> Unit = {}) {
+    val countryName = Countries.byCode(done.country)?.name ?: done.country
     ShareColumn(
         title = stringResource(if (done.waitsForReview) Res.string.share_done_review_title else Res.string.share_done_title),
         icon = if (done.waitsForReview) Icons.Rounded.Sync else Icons.Rounded.Check,
@@ -62,7 +64,7 @@ private fun placeOf(done: ShareUIState.Done): StringResource = when {
 @Composable
 private fun ShareDoneOnlinePreview() = AppTheme(darkTheme = false) {
     Surface {
-        ShareDoneContent(ShareUIState.Done("Oral exam, year 9", "DE", isRubric = true, waitsForReview = false), "Germany")
+        ShareDoneContent(ShareUIState.Done("Oral exam, year 9", "DE", isRubric = true, waitsForReview = false))
     }
 }
 
@@ -70,6 +72,6 @@ private fun ShareDoneOnlinePreview() = AppTheme(darkTheme = false) {
 @Composable
 private fun ShareDoneReviewDarkPreview() = AppTheme(darkTheme = true) {
     Surface {
-        ShareDoneContent(ShareUIState.Done("German grades 1–6", "DE", isRubric = false, waitsForReview = true), "Germany")
+        ShareDoneContent(ShareUIState.Done("German grades 1–6", "DE", isRubric = false, waitsForReview = true))
     }
 }

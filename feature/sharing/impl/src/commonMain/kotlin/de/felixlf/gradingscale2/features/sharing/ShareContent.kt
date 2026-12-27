@@ -20,8 +20,6 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 internal fun ShareContent(
     uiState: ShareUIState,
     layout: AdaptiveLayout,
-    countryName: String,
-    countryField: @Composable (Modifier) -> Unit,
     onCommand: (ShareCommand) -> Unit = {},
     onSignIn: (() -> Unit)? = null,
     onClose: () -> Unit = {},
@@ -34,17 +32,16 @@ internal fun ShareContent(
         is ShareUIState.Form -> ShareFormContent(
             form = uiState,
             layout = layout,
-            countryField = countryField,
             onCommand = onCommand,
             onSignIn = onSignIn,
             onCancel = onClose,
         )
-        is ShareUIState.Done -> ShareDoneContent(done = uiState, countryName = countryName, onDone = onClose)
+        is ShareUIState.Done -> ShareDoneContent(done = uiState, onDone = onClose)
     }
 }
 
 @Preview(widthDp = 390)
 @Composable
 private fun ShareContentLoadingPreview() = AppTheme(darkTheme = false) {
-    Surface { ShareContent(uiState = ShareUIState.Loading, layout = AdaptiveLayout.Phone, countryName = "", countryField = {}) }
+    Surface { ShareContent(uiState = ShareUIState.Loading, layout = AdaptiveLayout.Phone) }
 }

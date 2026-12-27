@@ -12,8 +12,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.country_field_missing
 import de.felixlf.gradingscale2.core.ui.resources.share_city
 import de.felixlf.gradingscale2.core.ui.resources.share_city_placeholder
+import de.felixlf.gradingscale2.core.ui.resources.share_country
 import de.felixlf.gradingscale2.core.ui.resources.share_name
 import de.felixlf.gradingscale2.core.ui.resources.share_shared_by
 import de.felixlf.gradingscale2.core.ui.resources.share_shared_by_placeholder
@@ -22,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareCommand
 import de.felixlf.gradingscale2.entities.features.sharing.ShareDetails
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.country.CountrySelector
 import org.jetbrains.compose.resources.stringResource
 
 /** Country and city share a line when both still have this much room at the font size in use. */
@@ -31,7 +34,6 @@ private val HALF_FIELD_MIN_WIDTH = 140.dp
 @Composable
 internal fun ShareFields(
     form: ShareUIState.Form,
-    countryField: @Composable (Modifier) -> Unit,
     onCommand: (ShareCommand) -> Unit = {},
 ) {
     val details = form.details
@@ -46,7 +48,13 @@ internal fun ShareFields(
             errorText = nameErrorOf(form.error),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            countryField(Modifier.weight(1f).widthIn(min = halfWidth))
+            CountrySelector(
+                selectedCode = details.country,
+                onSelectCountry = { code -> edit { it.copy(country = code) } },
+                label = stringResource(Res.string.share_country),
+                modifier = Modifier.weight(1f).widthIn(min = halfWidth),
+                errorText = if (details.country == null) stringResource(Res.string.country_field_missing) else null,
+            )
             ShareTextField(
                 value = details.city,
                 onValueChange = { city -> edit { it.copy(city = city) } },
@@ -87,5 +95,5 @@ internal fun ShareFields(
 @Preview(widthDp = 390)
 @Composable
 private fun ShareFieldsPreview() = AppTheme(darkTheme = false) {
-    Surface { ShareFields(form = SharePreviewData.rubricForm(), countryField = {}) }
+    Surface { ShareFields(form = SharePreviewData.rubricForm()) }
 }
