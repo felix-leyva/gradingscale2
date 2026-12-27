@@ -391,8 +391,9 @@ class LostGradesTest {
     fun a_merge_that_loses_a_grade_gives_one_too() = syncedTest {
         edit(essay.copy(rubric = essay.rubric.copy(name = "Renamed here")))
         pullOf(withoutStyle)
-        assertEquals(listOf("$asideOfEssay: [0.245]"), notices())
-        assertEquals(listOf("1 laptop"), storedNotices())
+        val merge = "combined rubrics~r1 (Renamed here): took [Criteria], overruled []"
+        assertEquals(listOf(merge, "$asideOfEssay: [0.245]"), notices(), "two notices about one rubric")
+        assertEquals(listOf("1 laptop", "2 laptop"), storedNotices())
     }
 
     @Test
