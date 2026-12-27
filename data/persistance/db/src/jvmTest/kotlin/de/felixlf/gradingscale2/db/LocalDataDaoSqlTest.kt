@@ -110,17 +110,17 @@ class LocalDataDaoSqlTest {
     @Test
     fun a_failure_at_any_write_changes_nothing() = syncedTest { dao ->
         val before = driver.dump()
-        var writesDone = 0
-        while (true) {
-            driver.writesLeft = writesDone
-            val result = dao.removeAll("uid-a")
+        val writesNeeded = (0..200).firstOrNull { writes ->
+            driver.writesLeft = writes
+            val isRemoved = dao.removeAll("uid-a").isSome()
             driver.writesLeft = Int.MAX_VALUE
-            if (result.isSome()) break
-            assertEquals(before, driver.dump(), "stopped after $writesDone writes")
-            assertEquals(Some(false), dao.endRemoval("uid-a"))
-            writesDone++
+            if (!isRemoved) {
+                assertEquals(before, driver.dump(), "stopped after $writes writes")
+                assertEquals(Some(false), dao.endRemoval("uid-a"))
+            }
+            isRemoved
         }
-        assertTrue(writesDone > 20, "$writesDone")
+        assertTrue(writesNeeded != null && writesNeeded > 20, "$writesNeeded")
     }
 
     @Test

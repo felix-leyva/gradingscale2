@@ -32,6 +32,9 @@ internal class FakeTeacherAccount(
     var confirmError: ConfirmSignInError? = null
     var deleteError: DeleteAccountError? = null
 
+    /** What happens to the session while the teacher confirms the sign-in. */
+    var whileConfirming: () -> Unit = {}
+
     override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {
         val uid = session.value.signedInUid ?: return AccountError.NotSignedIn.left()
         return AccountIdToken(uid, unsignedIdToken(uid, "password", emailVerified = false)).right()
@@ -39,6 +42,7 @@ internal class FakeTeacherAccount(
 
     override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> {
         calls += "confirm"
+        whileConfirming()
         return interruption.step(ConfirmSignInError.Failed(AccountError.Offline).left()) { confirmError?.left() ?: Unit.right() }
     }
 

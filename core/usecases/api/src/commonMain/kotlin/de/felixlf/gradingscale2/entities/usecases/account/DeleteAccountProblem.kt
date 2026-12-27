@@ -17,6 +17,9 @@ sealed interface DeleteAccountProblem {
     /** A deletion has begun and can be continued. Never "nothing has changed": a lost answer looks like this too. */
     data class Unfinished(val cause: AccountError) : DeleteAccountProblem
 
-    /** What to do with the data of an earlier deleted account is still open and comes first: [GetUnfinishedDeletionUseCase] has it. */
+    /**
+     * A deletion on this device has finished its online part and what to do with its data here is still open. That comes first:
+     * [GetUnfinishedDeletionUseCase] has it. It can be an earlier account, or this one if the call came again after its success.
+     */
     data object EarlierDataFirst : DeleteAccountProblem
 }

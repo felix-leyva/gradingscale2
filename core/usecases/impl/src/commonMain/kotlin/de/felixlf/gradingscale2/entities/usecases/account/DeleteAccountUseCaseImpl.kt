@@ -32,8 +32,12 @@ internal class DeleteAccountUseCaseImpl(
 
     /** "Nothing has changed" would be untrue while an earlier try is unfinished. */
     private suspend fun withoutProof(uid: String?, cause: ConfirmSignInError): DeleteAccountProblem {
-        val isUntouched = record.read().isSome { it == null || (uid != null && it.uid != uid) }
-        return if (isUntouched) DeleteAccountProblem.NotStarted(cause) else DeleteAccountProblem.NeedsProof(cause)
+        val stored = record.read().getOrElse { return DeleteAccountProblem.NeedsProof(cause) }
+        return when {
+            stored == null || (uid != null && stored.uid != uid) -> DeleteAccountProblem.NotStarted(cause)
+            uid == null && stored.stage == AccountDeletionStage.Local -> DeleteAccountProblem.EarlierDataFirst
+            else -> DeleteAccountProblem.NeedsProof(cause)
+        }
     }
 
     private suspend fun goOn(removesLocalData: Boolean, confirmedUid: String?): Either<DeleteAccountProblem, Unit> = either {
@@ -64,13 +68,13 @@ internal class DeleteAccountUseCaseImpl(
         PendingAccountDeletion(uid, removesLocalData, AccountDeletionStage.Online)
     }
 
-    /** A user who is missing proves nothing, whatever the stage: the login may only be revoked. */
+    /** A user who is missing proves nothing before Local: the login may only be revoked. */
     private fun withoutUser(stored: PendingAccountDeletion?): DeleteAccountProblem {
         val error = if (accounts.session.value is AccountSession.SignInExpired) AccountError.SessionExpired else AccountError.NotSignedIn
-        return if (stored == null) {
-            DeleteAccountProblem.NotStarted(ConfirmSignInError.Failed(error))
-        } else {
-            DeleteAccountProblem.Unfinished(error)
+        return when (stored?.stage) {
+            null -> DeleteAccountProblem.NotStarted(ConfirmSignInError.Failed(error))
+            AccountDeletionStage.Local -> DeleteAccountProblem.EarlierDataFirst
+            else -> DeleteAccountProblem.Unfinished(error)
         }
     }
 }

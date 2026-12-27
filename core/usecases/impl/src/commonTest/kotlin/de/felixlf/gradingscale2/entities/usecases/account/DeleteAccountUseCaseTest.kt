@@ -243,6 +243,46 @@ class DeleteAccountUseCaseTest {
         assertNothingDeleted()
     }
 
+    /** A screen can still offer the deletion that has just succeeded. */
+    @Test
+    fun `a second call after success points to the data on this device`() = runTest {
+        val app = device.start()
+        assertEquals(Unit.right(), app.delete(true, proof))
+        val callsOfFirst = device.calls.toList()
+
+        assertEquals(DeleteAccountProblem.EarlierDataFirst.left(), app.delete(false, null))
+        app.accounts.confirmError = ConfirmSignInError.Failed(AccountError.NotSignedIn)
+        assertEquals(DeleteAccountProblem.EarlierDataFirst.left(), app.delete(false, proof))
+
+        assertEquals(callsOfFirst + "confirm", device.calls)
+        assertEquals(PendingAccountDeletion(TEACHER, true, Local), device.record)
+    }
+
+    @Test
+    fun `a proof is only good for the account that gave it`() = runTest {
+        val app = device.start()
+        app.accounts.whileConfirming = { app.accounts.session.value = FakeTeacherAccount.signedIn(OTHER) }
+
+        assertEquals(DeleteAccountProblem.NeedsProof(null).left(), app.delete(true, proof))
+
+        assertNull(device.record)
+        assertTrue(device.online.hasData(OTHER) && OTHER in device.online.logins)
+        assertFalse(device.online.isMarked(OTHER))
+        assertNothingDeleted()
+    }
+
+    @Test
+    fun `a session that ends during the data deletion requests nothing more`() = runTest {
+        val app = device.start()
+        device.whileDeletingData = { app.accounts.session.value = expired }
+
+        assertEquals(DeleteAccountProblem.Unfinished(AccountError.SessionExpired).left(), app.delete(true, proof))
+
+        assertEquals(Account, device.record?.stage)
+        assertEquals("store Account", device.calls.last())
+        assertTrue(TEACHER in device.online.logins)
+    }
+
     /** "The account is already deleted" was a mistake: a proof is stronger, and nothing may claim that it was deleted. */
     @Test
     fun `an account that was thought gone is deleted from the start`() = runTest {

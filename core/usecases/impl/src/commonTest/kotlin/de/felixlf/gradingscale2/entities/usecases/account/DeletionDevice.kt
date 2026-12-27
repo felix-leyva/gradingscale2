@@ -30,6 +30,9 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
     /** Every request and every stage that was stored, in order. */
     val calls = mutableListOf<String>()
 
+    /** What happens to the session while the online data is deleted. */
+    var whileDeletingData: () -> Unit = {}
+
     init {
         localData.syncedUid = uid
         localData.onRemoved = {
@@ -112,7 +115,7 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
 
         override suspend fun deleteData(uid: String): Either<TransportError, Unit> {
             calls += "deleteData"
-            return interruption.step(TransportError.Unreachable.left()) { delegate.deleteData(uid) }
+            return interruption.step(TransportError.Unreachable.left()) { delegate.deleteData(uid) }.also { whileDeletingData() }
         }
     }
 
