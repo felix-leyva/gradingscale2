@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To notice that a network is back (:data:network, #115). Firebase Auth asks for it too; neither shows a dialog. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
         Student names and grades never leave the device with a system backup or a phone-to-phone transfer (#91).
