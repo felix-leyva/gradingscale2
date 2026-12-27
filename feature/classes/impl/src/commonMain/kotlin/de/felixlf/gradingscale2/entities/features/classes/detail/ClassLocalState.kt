@@ -13,8 +13,6 @@ internal data class ClassLocalState(
     /** How often an add cleared [quickQuery]: the screen may never see the query it cleared. */
     val quickQueryClears: Int = 0,
     val isBusy: Boolean = false,
-    /** A quick add is being written: further adds are ignored until it finishes (no duplicate new students). */
-    val isAdding: Boolean = false,
     /** The Add students window's draft; Load(otherId) replaces the whole state, so a draft never leaks to another class. */
     val addStudents: AddStudentsDraft = AddStudentsDraft(),
 )
