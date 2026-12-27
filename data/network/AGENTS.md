@@ -1,11 +1,12 @@
-# :data:network — REST clients: the grade scale catalogue and the sync transport
+# :data:network — REST clients: grade scale catalogue, sync transport and shared catalogue
 
 ## Purpose
-Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account.
+Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account, and the client of the public shares.
 
 ## Public surface
 - `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`) and an `HttpClient`.
-- `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. Not in Koin and not called yet (#115); only the desktop binds an `AccountService`.
+- `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. Not in Koin and not called yet (#115).
+- `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`. Not in Koin and not called yet (#128-#131; the database it needs comes with #115).
 
 ## How it works
 - `GradeScaleApiImpl.countriesAndGrades()`: `GET <base>/countriesAndGrades.json`, a JSON object of country → array of scale names.
@@ -25,6 +26,12 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Limits: meta, config, account state 15 s; push and pull 120 s (a shorter one would resend a 1 MB batch for ever).
 - Doorbell: SSE on `meta/lastWrite`. From spike S0: the catch-all `Accept` header must be removed (else plain JSON comes back), OkHttp needs a socket timeout above the 30 s keep-alive, the web engine ignores it, so `doorbellSignals` also ends a silent stream after 70 s. Every end reconnects with 2 s doubling to 5 min.
 
+## Shared catalogue (`network/sharing`)
+- Own client: no auth plugin, no logging, no OkHttp resend. Errors are `SharingError`s without texts.
+- Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid, provider and `email_verified` are read from the token which is sent (`TokenClaims`), because the rules test those.
+- The first request of an operation proves the token (one renewal after a 401). The server says 401 for every refusal, so after a refused or unanswered `PATCH` the outcome is read back: an own item means success. `TooSoon` comes from this instance's last publish or the owner's list; keep one instance.
+- Removal also cleans up entries whose item an admin removed.
+
 ## Depends on / used by
 - Depends on `:core:domain` and Ktor; its tests on `:tools:fake-sync`.
 - Used by `:composeApp` (includes the module). `GradeScaleApi` is consumed by `RemoteSyncRepositoryImpl` in `:core:usecases:impl`.
@@ -32,6 +39,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Verify
 - `./gradlew :data:network:jvmTest :data:network:testAndroidHostTest` (`src/commonTest`, Ktor `MockEngine`; the Wasm test task is disabled).
+- The sharing contract (`Shared*Contract`) runs the same way: against `FakeSharedServer` in `jvmTest` and against the rules in `rtdbEmulatorTest`. A change to `/shared` in the rules goes through both.
 - The sync contract (`Sync*Contract` in `commonTest`) runs against `FakeSyncServer` in `jvmTest` and against the real rules with `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:network:rtdbEmulatorTest"` (Java 21 for the emulator; CI: `sync-transport.yml`). Classes named `*EmulatorTest` run only there. A change to the rules or the fake goes through both.
 - The mock engine has no server-sent events: test the stream against the emulator, the reconnect loop with `DoorbellStream`.
 - Mutation tests: `./gradlew :data:network:pitestJvm` (default target `...network.api.*`).

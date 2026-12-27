@@ -11,7 +11,7 @@ package de.felixlf.gradingscale2.entities.rubric
 object NameOrder : Comparator<String> {
     private val TOKEN = Regex("[0-9]+|[^0-9]")
 
-    private val FOLDS: Map<Char, String> = buildMap {
+    internal val FOLDS: Map<Char, String> = buildMap {
         "àáâãäå".forEach { put(it, "a") }
         put('ç', "c")
         "èéêë".forEach { put(it, "e") }

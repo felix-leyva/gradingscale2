@@ -1,0 +1,61 @@
+{
+  "rubricId": "r-1",
+  "rubric": {
+    "name": "Oral exam",
+    "subject": "English",
+    "gradeScaleId": "de-1-6",
+    "levelMode": "ONE_PER_GRADE",
+    "levels": [],
+    "criteria": [
+      {
+        "id": "c-exec",
+        "name": "Execution",
+        "weight": 0.4,
+        "subCriteria": []
+      },
+      {
+        "id": "c-vocab",
+        "name": "Vocabulary",
+        "weight": 0.6,
+        "subCriteria": [
+          {
+            "id": "c-range",
+            "name": "Range",
+            "weight": 0.25
+          },
+          {
+            "id": "c-choice",
+            "name": "Choice",
+            "weight": 0.75
+          }
+        ]
+      }
+    ],
+    "descriptors": [
+      {
+        "criterionId": "c-exec",
+        "levelKey": "grade-1",
+        "text": "Fluent"
+      }
+    ],
+    "isDraft": false
+  },
+  "gradeScale": {
+    "id": "de-1-6",
+    "name": "Deutschland 1–6",
+    "totalPoints": 100.0,
+    "grades": [
+      {
+        "id": "grade-1",
+        "name": "1",
+        "percentage": 0.875
+      },
+      {
+        "id": "grade-6",
+        "name": "6",
+        "percentage": 0.0
+      }
+    ]
+  },
+  "gradeScaleShareId": null
+}

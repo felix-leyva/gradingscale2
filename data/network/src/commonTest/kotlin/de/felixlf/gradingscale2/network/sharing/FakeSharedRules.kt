@@ -1,0 +1,57 @@
+package de.felixlf.gradingscale2.network.sharing
+
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
+
+/**
+ * The part of the `/shared/v1` rules which decides the outcomes the app has to tell apart. Field limits are not repeated:
+ * the same contract runs against the real rules on the emulator.
+ */
+internal class FakeSharedRules(private val tree: FakeSharedTree) {
+    fun allows(body: JsonObject, claims: TokenClaims, now: Long): Boolean {
+        val published = body.entries.firstOrNull { it.key.startsWith("items/") && it.value != JsonNull }
+        return if (published == null) {
+            body.keys.all { allowsDelete(it, body, claims.uid) }
+        } else {
+            allowsPublish(published.key.removePrefix("items/"), body, claims, now)
+        }
+    }
+
+    private fun allowsPublish(id: String, body: JsonObject, claims: TokenClaims, now: Long): Boolean {
+        val uid = claims.uid
+        val needsReview = claims.provider == "anonymous" || (claims.provider == "password" && !claims.isEmailVerified)
+        val listed = (body.getValue("items/$id").jsonObject["listed"] as? JsonPrimitive)?.booleanOrNull
+        val lastPublish = (tree["shared/v1/rate/$uid/at"] as? JsonPrimitive)?.longOrNull
+        val owner = tree["shared/v1/owners/$id"]
+        return !tree.exists("shared/v1/items/$id") &&
+            listOf("index/gradeScales", "index/rubrics", "pending").none { tree.exists("shared/v1/$it/$id") } &&
+            !isOff("enabled") &&
+            !(needsReview && isOff("anonymousEnabled")) &&
+            !(needsReview && (listed != false || body.keys.any { it.startsWith("index/") })) &&
+            (lastPublish == null || lastPublish < now - RATE_LIMIT_MILLIS) &&
+            (owner == JsonNull || owner == JsonPrimitive(uid))
+    }
+
+    private fun allowsDelete(path: String, body: JsonObject, uid: String): Boolean {
+        val node = path.substringBefore('/')
+        val id = path.substringAfterLast('/')
+        val isOwner = tree["shared/v1/owners/$id"] == JsonPrimitive(uid)
+        return when (node) {
+            "items" -> isOwner && tree.exists("shared/v1/items/$id")
+            "index", "pending" -> isOwner
+            "owners" -> isOwner && (!tree.exists("shared/v1/items/$id") || "items/$id" in body)
+            "byOwner" -> path == "byOwner/$uid/$id"
+            else -> false
+        }
+    }
+
+    private fun isOff(switch: String): Boolean = (tree["config/sharing/$switch"] as? JsonPrimitive)?.booleanOrNull == false
+
+    private companion object {
+        const val RATE_LIMIT_MILLIS = 30_000L
+    }
+}

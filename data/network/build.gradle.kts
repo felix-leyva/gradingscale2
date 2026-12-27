@@ -30,12 +30,12 @@ kotlin {
             implementation(libs2.ktor.serialization.kotlinx.json)
             implementation(libs2.ktor.client.logging)
             implementation(libs2.ktor.client.auth)
+            implementation(libs2.kotlinx.collections.immutable)
             implementation(projects.core.domain)
         }
 
         commonTest.dependencies {
             implementation(libs2.ktor.client.test)
-            implementation(libs2.kotlinx.collections.immutable)
             implementation(projects.tools.fakeSync)
         }
 
