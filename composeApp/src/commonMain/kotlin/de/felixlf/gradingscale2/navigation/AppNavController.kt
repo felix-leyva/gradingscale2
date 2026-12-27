@@ -75,6 +75,19 @@ internal interface AppNavController {
      */
     fun openImport(part: ImportPart)
 
+    /**
+     * From Import to the list which holds a copy made there: Grades List or Rubrics. False, and nothing happens, while
+     * another tab is lit (a late answer must not pull the user back) or while a rubric wizard or editor is open, which
+     * would be shown in place of the copy.
+     */
+    fun showCopies(part: ImportPart): Boolean
+
+    /**
+     * Opens the editor of a rubric which the user asked for, from any tab. A wizard or editor which was open stays
+     * below it, so no unfinished work is lost.
+     */
+    fun openCopy(rubricId: String)
+
     /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
 }
@@ -148,6 +161,25 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
     override fun openImport(part: ImportPart) {
         if (!isInRubricsAndClasses) return
         state = state.copy(tab = Destinations.GradeImporter, importPlace = state.importPlace.copy(part = part))
+    }
+
+    override fun showCopies(part: ImportPart): Boolean {
+        val isRubricsBusy = part == ImportPart.Rubrics && state.rubrics.isNotEmpty()
+        if (state.tab != Destinations.GradeImporter || isRubricsBusy) return false
+        state = when (part) {
+            ImportPart.GradeScales -> state.copy(tab = Destinations.GradeScaleList)
+            ImportPart.Rubrics -> state.copy(tab = Destinations.RubricsAndClasses, part = RubricPart.Rubrics)
+        }
+        return true
+    }
+
+    override fun openCopy(rubricId: String) {
+        val route = EditRubricRoute(rubricId)
+        state = state.copy(
+            tab = Destinations.RubricsAndClasses,
+            part = RubricPart.Rubrics,
+            rubrics = state.rubrics.removing(route).adding(route),
+        )
     }
 
     override fun back() {

@@ -4,6 +4,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
+import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
 import de.felixlf.gradingscale2.entities.features.shared.SharedListState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
@@ -33,7 +35,21 @@ private val rubricState = SharedScreenState(
     shared = SharedImportUIState(
         query = "oral",
         list = SharedListState.Results(SharedPreviewData.rubricEntries),
-        preview = SharedPreviewState.Shown(SharedPreviewData.rubricEntries.first().id, SharedPreviewData.rubric),
+        preview = SharedPreviewState.Shown(
+            SharedPreviewData.rubricEntries.first().id,
+            SharedPreviewData.rubric,
+            copy = SharedCopyState(reusesScale = true),
+        ),
+    ),
+)
+
+private val ownedState = rubricState.copy(
+    shared = rubricState.shared.copy(
+        preview = SharedPreviewState.Shown(
+            SharedPreviewData.rubricEntries.first().id,
+            SharedPreviewData.rubric,
+            copy = SharedCopyState(own = OwnCopy("r", 1_797_000_000_000)),
+        ),
     ),
 )
 
@@ -44,6 +60,10 @@ private fun SharedImportScalesPreview() = ContentPreview(scalesState, darkTheme 
 @Preview(widthDp = 390, heightDp = 780)
 @Composable
 private fun SharedImportRubricPreviewPreview() = ContentPreview(rubricState, darkTheme = true)
+
+@Preview(widthDp = 390, heightDp = 780)
+@Composable
+private fun SharedImportOwnedPreview() = ContentPreview(ownedState, darkTheme = false)
 
 @Preview(widthDp = 1200, heightDp = 800)
 @Composable

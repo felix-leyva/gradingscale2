@@ -5,4 +5,4 @@
 - `impl/` — UIModels, screens and Koin module.
 
 ## Together
-Only `composeApp` uses them. Importing is how remote scales get into the local database that the other features read. Shared items can only be looked at so far; importing them is #129.
+Only `composeApp` uses them. Importing is how remote scales get into the local database that the other features read. A shared item is imported as the teacher's own copy (#129); showing the copy is up to `composeApp`, which the entry tells through `onImported` and `onOpenCopy`.

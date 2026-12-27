@@ -66,6 +66,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCas
 import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
@@ -242,10 +243,10 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { SharingAvailability(isAvailable = false) }
         single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
-        single { GradeScalesScreenEntry { _, _ -> } }
+        single { GradeScalesScreenEntry { _, _, _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { ImporterScreenEntry { _, _, _ -> } }
+        single { ImporterScreenEntry { _, _, _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { _, _ -> } }
 
@@ -279,6 +280,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetEvaluationProgressUseCase { allProgress } }
         single { GetRubricUseCase(::rubric) }
         single { GetRubricsUseCase { rubrics } }
+        single { GetImportedItemsUseCase { flowOf(persistentListOf()) } }
         single { GetAllGradeScalesUseCase { gradeScales } }
         single { GetLastSelectedGradeScaleIdUseCase { lastSelectedScaleId } }
         single {
