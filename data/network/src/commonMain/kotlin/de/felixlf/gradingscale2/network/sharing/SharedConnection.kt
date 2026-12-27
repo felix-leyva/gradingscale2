@@ -31,6 +31,13 @@ internal class SharedConnection(
         Writer(proven.identity, switches as? JsonObject ?: JsonObject(emptyMap()))
     }
 
+    /** The anonymous identity, proven like a writer's, for what needs no account. */
+    suspend fun anonymousWriter(): Either<SharingError, SharingIdentity> = either {
+        val proven = proving(identities.anonymous().bind(), urls.switches).bind()
+        json(proven.response).bind()
+        proven.identity
+    }
+
     suspend fun get(identity: SharingIdentity, url: String): SharedResponse? = rest.get(url, identity.token)
 
     suspend fun patch(identity: SharingIdentity, body: JsonObject): SharedResponse? = rest.patch(urls.root, identity.token, body)

@@ -24,8 +24,13 @@ val gradeScalesFeatureModule = module {
     viewModel<UpsertGradeScaleViewModel>()
     viewModel<ExportExamTableViewModel>()
     single<GradeScalesScreenEntry> {
-        GradeScalesScreenEntry { modifier, shareWindow ->
-            GradeScaleListScreen(modifier = modifier, shareWindow = shareWindow)
+        GradeScalesScreenEntry { modifier, shareWindow, scaleToShow, onScaleShown ->
+            GradeScaleListScreen(
+                modifier = modifier,
+                shareWindow = shareWindow,
+                scaleToShow = scaleToShow,
+                onScaleShown = onScaleShown,
+            )
         }
     }
 }

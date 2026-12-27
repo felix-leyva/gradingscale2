@@ -10,9 +10,14 @@ class SharedFaults {
     var losesNextPatchAnswer = false
     var dropsNextPatch = false
 
+    /** Reads of an address which holds this get no answer. */
+    var failsReadsOf: String? = null
+
     val plugin = createClientPlugin("SharedFaults") {
         on(Send) { request ->
             check(!isOffline) { "No network" }
+            val lost = failsReadsOf
+            check(lost == null || request.method != HttpMethod.Get || lost !in request.url.buildString()) { "No answer" }
             val isPatch = request.method == HttpMethod.Patch
             if (isPatch && dropsNextPatch) {
                 dropsNextPatch = false

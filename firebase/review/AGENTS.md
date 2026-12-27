@@ -18,6 +18,7 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 ## Rules for changing it
 
 - **A new path under `/shared/v1` that belongs to an item goes into `takeDown`**, with a test.
+- Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).
 - **The hold depends on the rules.** It moves `owners/{id}` to `!review!<uid>`, which freezes a share only while
   every client write to an item or its entries checks `owners/{id}` or `!data.exists()`. A rule that allows a
   write on another ground breaks approve.

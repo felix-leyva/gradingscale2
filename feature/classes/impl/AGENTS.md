@@ -40,5 +40,6 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:classes:impl:jvmTest --tests 
 - Text fields own their text while typing (`rememberSyncedTextFieldState`; `PasteNamesField` is never written back). Do not push state back into them naively.
 - A clear can fall between two compositions and leave the query unchanged for the screen, so `QuickAddField` also follows `QuickAddState.clearCount`.
 - Quick add clears the query before its write (about 0.4 s on web): `ClassQuickAdd` queues the writes, puts the text of a failed one back into a blank field, names all failed ones of a class in one snackbar once its last write ends, and holds pending and failed names outside `ClassLocalState`, so a `Load` does not forget them.
+- Desktop and web give a `clickable` the focus on press. A quick-add row leaves with its own add, so it uses `leaveFocusOnPress`; after a keyboard add `QuickAddSuggestions` moves the focus to the field (#217).
 - `NewClassWindow` calls exactly one of `onCreated` / `onDismiss`, waiting for a running create; keep that when changing events.
 - KDoc tags such as "OQ-6 A" mark design decisions of the ticket; do not reverse them silently.

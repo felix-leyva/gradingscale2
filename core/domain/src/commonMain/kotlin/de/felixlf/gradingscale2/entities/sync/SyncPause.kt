@@ -1,5 +1,6 @@
-package de.felixlf.gradingscale2.sync
+package de.felixlf.gradingscale2.entities.sync
 
+/** Why sync stands still until somebody does something. Local work goes on. */
 enum class SyncPause {
     SIGN_IN_EXPIRED,
     OTHER_ACCOUNT,

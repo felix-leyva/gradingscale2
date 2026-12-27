@@ -28,11 +28,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.account.AccountSlots
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.navigation.isEditing
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListTopBarExtras
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
 
@@ -42,12 +44,14 @@ private const val SURFACE_ELEVATION_DP = 3
  * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
  * [NavigationLayout]. In "Rubrics & Classes" its three parts are there too: in a second bar, inside the rail, or in a
  * second rail, coloured while something is edited ([isEditing]). Only windows and the open keyboard may cover them. Tells
- * the content how much width the rails leave ([LocalContentWidth]).
+ * the content how much width the rails leave ([LocalContentWidth]). [account] is null in a build without accounts; the
+ * suite never asks Koin itself, so it stays drawable without it.
  */
 @Composable
 internal fun AppNavigationSuite(
     appNavController: AppNavController,
     modifier: Modifier = Modifier,
+    account: AccountSlots? = null,
     content: @Composable () -> Unit,
 ) {
     val state = appNavController.state
@@ -58,7 +62,7 @@ internal fun AppNavigationSuite(
     Column(modifier = modifier) {
         Surface(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.background) {
             Row {
-                NavigationRails(layout, state.tab, litPart, appNavController)
+                NavigationRails(layout, state.tab, litPart, appNavController, account)
                 // Same tree in every layout, so resizing the window never recreates the content. The bars already fill
                 // the bottom of the window, system navigation bar included, so the content does not pad for that part
                 // again: with the keyboard open it ends right above it, and the keyboard covers the bars. The rail does
@@ -78,7 +82,11 @@ internal fun AppNavigationSuite(
                         .imePadding(),
                 ) {
                     val contentWidth = layout.contentWidth(currentWindowWidth(), currentSideInsets(), showsParts = litPart != null)
-                    CompositionLocalProvider(LocalContentWidth provides contentWidth, content = content)
+                    CompositionLocalProvider(
+                        LocalContentWidth provides contentWidth,
+                        LocalListTopBarExtras provides rememberListTopBarExtras(account, layout),
+                        content = content,
+                    )
                 }
             }
         }
@@ -93,7 +101,13 @@ internal fun AppNavigationSuite(
 
 /** One call of the main rail for every layout and tab, so it keeps its focus and scroll place when the parts appear. */
 @Composable
-private fun NavigationRails(layout: NavigationLayout, litTab: Destinations, litPart: RubricPart?, appNavController: AppNavController) {
+private fun NavigationRails(
+    layout: NavigationLayout,
+    litTab: Destinations,
+    litPart: RubricPart?,
+    appNavController: AppNavController,
+    account: AccountSlots?,
+) {
     if (layout.railWidth == null) return
     val partsRailWidth = layout.partsRailWidth
     val isEditing = isEditing(appNavController.current)
@@ -109,6 +123,7 @@ private fun NavigationRails(layout: NavigationLayout, litTab: Destinations, litP
                 RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors)
             }
         },
+        footer = account?.railFooter(layout),
     )
     if (litPart != null && partsRailWidth != null) {
         PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing))

@@ -19,21 +19,29 @@ import de.felixlf.gradingscale2.core.ui.resources.shared_descriptors
 import de.felixlf.gradingscale2.core.ui.resources.shared_descriptors_written
 import de.felixlf.gradingscale2.core.ui.resources.shared_grade_count
 import de.felixlf.gradingscale2.core.ui.resources.shared_scale_card
+import de.felixlf.gradingscale2.core.ui.resources.shared_scale_reused
+import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
 import de.felixlf.gradingscale2.uicomponents.country.Countries
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun SharedPreviewBody(preview: SharedPreview, onOpenDescriptors: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SharedPreviewBody(
+    preview: SharedPreview,
+    copy: SharedCopyState?,
+    onOpenDescriptors: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        copy?.own?.let { SharedOwnBanner(it) }
         PreviewChips(preview)
         when (preview) {
             is SharedPreview.Scale -> SharedGradeTable(preview.grades)
-            is SharedPreview.Rubric -> RubricParts(preview, onOpenDescriptors)
+            is SharedPreview.Rubric -> RubricParts(preview, copy, onOpenDescriptors)
         }
     }
 }
@@ -48,12 +56,17 @@ private fun PreviewChips(preview: SharedPreview) {
 }
 
 @Composable
-private fun RubricParts(preview: SharedPreview.Rubric, onOpenDescriptors: () -> Unit) {
+private fun RubricParts(preview: SharedPreview.Rubric, copy: SharedCopyState?, onOpenDescriptors: () -> Unit) {
     SharedCriteriaTable(preview.criteria)
     SharedInfoCard(
         icon = Icons.AutoMirrored.Rounded.ListAlt,
         title = stringResource(Res.string.shared_scale_card, preview.scaleName),
-        subtitle = pluralStringResource(Res.plurals.shared_grade_count, preview.grades.size, preview.grades.size),
+        // Said only before the first import; afterwards the banner says what the teacher has.
+        subtitle = if (copy?.reusesScale == true && copy.own == null) {
+            stringResource(Res.string.shared_scale_reused)
+        } else {
+            pluralStringResource(Res.plurals.shared_grade_count, preview.grades.size, preview.grades.size)
+        },
     )
     SharedInfoCard(
         icon = Icons.Rounded.Edit,

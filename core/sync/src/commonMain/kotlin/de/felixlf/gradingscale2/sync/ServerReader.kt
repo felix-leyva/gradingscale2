@@ -4,13 +4,17 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.entities.sync.transport.syncToken
 
-/** What one call of [PushChanges] reads from the server. A refused read is explained here, so that Left is always a result. */
+/**
+ * What one call of [PushChanges], or the check in a [SyncRound], reads from the server. A refused read is explained here, so
+ * that Left is always a result.
+ */
 internal class ServerReader(
     private val uid: String,
     private val transport: SyncTransport,

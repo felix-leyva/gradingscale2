@@ -19,6 +19,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
@@ -106,9 +107,11 @@ private fun provideCreateRubricUIModel(
 private fun provideRubricListUIModel(
     dispatcherProvider: DispatcherProvider,
     getRubrics: GetRubricsUseCase,
+    getImportedItems: GetImportedItemsUseCase,
 ): RubricListUIModelImpl = RubricListUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubrics = getRubrics,
+    getImportedItems = getImportedItems,
 )
 
 private fun provideEditRubricUIModel(

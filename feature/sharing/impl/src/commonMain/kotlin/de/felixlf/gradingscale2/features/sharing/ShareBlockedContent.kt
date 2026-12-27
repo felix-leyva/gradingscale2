@@ -26,12 +26,13 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Says why this item cannot be shared, instead of a form that could only fail. */
 @Composable
-internal fun ShareBlockedContent(blocker: ShareBlocker, onClose: () -> Unit = {}) {
+internal fun ShareBlockedContent(blocker: ShareBlocker, onClose: () -> Unit = {}, onMySharedItems: () -> Unit = {}) {
     ShareColumn(title = stringResource(Res.string.share_blocked_title)) {
         Text(text = stringResource(reasonOf(blocker)), style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
             Text(stringResource(Res.string.share_close))
         }
+        MySharedItemsButton(onClick = onMySharedItems)
     }
 }
 

@@ -13,12 +13,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.sharing.MySharedUIState
+import de.felixlf.gradingscale2.entities.features.sharing.ReportUIState
 import de.felixlf.gradingscale2.entities.features.sharing.ShareBlocker
 import de.felixlf.gradingscale2.entities.features.sharing.ShareDetails
 import de.felixlf.gradingscale2.entities.features.sharing.ShareNotice
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
+import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.entities.sharing.ShareProblem
 import de.felixlf.gradingscale2.entities.sharing.SharedTextPlace
+import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
@@ -47,23 +51,70 @@ class SharePreviewRenderTest {
         "blocked-draft" to ShareUIState.Blocked(ShareBlocker.Draft),
     )
 
+    private val managing: Map<String, @Composable () -> Unit> = mapOf(
+        "32-my-shared-items" to { MySharedContent(MySharedPreviewData.loaded) },
+        "my-shared-loading" to { MySharedContent(MySharedUIState.Loading) },
+        "my-shared-empty" to { MySharedContent(MySharedPreviewData.empty) },
+        "my-shared-failed" to { MySharedContent(MySharedUIState.Failed(SharingError.Unreachable)) },
+        "33-stop-sharing" to {
+            MySharedContent(MySharedPreviewData.loaded.copy(confirming = MySharedPreviewData.waiting))
+        },
+        "stop-failed" to {
+            MySharedContent(
+                MySharedPreviewData.loaded.copy(confirming = MySharedPreviewData.waiting, stopError = SharingError.Rejected),
+            )
+        },
+        "stopping" to {
+            MySharedContent(MySharedPreviewData.loaded.copy(confirming = MySharedPreviewData.waiting, isStopping = true))
+        },
+        "stopped" to { MySharedContent(MySharedPreviewData.empty.copy(stoppedName = MySharedPreviewData.waiting.name)) },
+        "report-sending" to { Report(ReportUIState(reason = ReportReason.Other, isSending = true)) },
+        "31-report" to { Report(ReportUIState(reason = ReportReason.Person)) },
+        "report-failed" to { Report(ReportUIState(reason = ReportReason.Other, error = SharingError.Unreachable)) },
+    )
+
     @Test
     fun renderWindow() {
         ComposePreviewRenderer.renderIfEnabled(subdir = "sharing") {
             states.forEach { (name, state) ->
                 listOf(false, true).forEach { dark ->
                     val theme = if (dark) "dark" else "light"
-                    render(phone("phone-$name-$theme.png")) { Phone(dark, state) }
-                    render(desktop("desktop-$name-$theme.png")) { Desktop(dark, state) }
+                    render(phone("phone-$name-$theme.png")) { Phone(dark) { PhoneShare(state) } }
+                    render(desktop("desktop-$name-$theme.png")) { Desktop(dark) { DesktopShare(state) } }
                 }
             }
             listOf("23-not-signed-in", "24-offline", "43-waits-for-review").forEach { name ->
                 val state = states.getValue(name)
-                render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 1200)) { Phone(false, state) }
-                render(phone("font200-$name.png").copy(heightDp = 1800, fontScale = 2f)) { Phone(false, state) }
+                render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 1200)) { Phone(false) { PhoneShare(state) } }
+                render(phone("font200-$name.png").copy(heightDp = 1800, fontScale = 2f)) { Phone(false) { PhoneShare(state) } }
             }
         }
     }
+
+    /** "My shared items", the question before a stop, and "Report" (#131). */
+    @Test
+    fun renderMySharedItemsAndReport() {
+        ComposePreviewRenderer.renderIfEnabled(subdir = "sharing") {
+            managing.forEach { (name, content) ->
+                listOf(false, true).forEach { dark ->
+                    val theme = if (dark) "dark" else "light"
+                    render(phone("phone-$name-$theme.png")) { Phone(dark, content) }
+                    render(desktop("desktop-$name-$theme.png")) { Desktop(dark, content) }
+                }
+                render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 1200)) { Phone(false, content) }
+                render(phone("font200-$name.png").copy(heightDp = 1800, fontScale = 2f)) { Phone(false, content) }
+            }
+        }
+    }
+
+    @Composable
+    private fun PhoneShare(state: ShareUIState) = ShareContent(uiState = state, layout = AdaptiveLayout.Phone, onSignIn = {})
+
+    @Composable
+    private fun DesktopShare(state: ShareUIState) = ShareContent(uiState = state, layout = AdaptiveLayout.Desktop)
+
+    @Composable
+    private fun Report(state: ReportUIState) = ReportContent(state, MySharedPreviewData.waiting.id, SharedType.Rubrics)
 
     private fun phone(filename: String) = PreviewRenderConfig(filename, widthDp = 390, heightDp = 960, density = 1.5f)
 
@@ -71,7 +122,7 @@ class SharePreviewRenderTest {
 
     /** The sheet by hand: windows do not render headlessly. */
     @Composable
-    private fun Phone(dark: Boolean, state: ShareUIState) = AppTheme(darkTheme = dark) {
+    private fun Phone(dark: Boolean, content: @Composable () -> Unit) = AppTheme(darkTheme = dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))) {
                 Surface(
@@ -79,14 +130,14 @@ class SharePreviewRenderTest {
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
-                    ShareContent(uiState = state, layout = AdaptiveLayout.Phone, onSignIn = {})
+                    content()
                 }
             }
         }
     }
 
     @Composable
-    private fun Desktop(dark: Boolean, state: ShareUIState) = AppTheme(darkTheme = dark) {
+    private fun Desktop(dark: Boolean, content: @Composable () -> Unit) = AppTheme(darkTheme = dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
@@ -97,7 +148,7 @@ class SharePreviewRenderTest {
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    ShareContent(uiState = state, layout = AdaptiveLayout.Desktop)
+                    content()
                 }
             }
         }
