@@ -6,8 +6,9 @@ Decides what a device sends to the server and what it does with rows from there.
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
-- `PushChanges` (`resolve`, `push`), `PushResult`, `SyncPause`, made by `pushChanges(...)` for one account and device.
-- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and #115 call it.
+- `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker of #115 will call, and nothing else.
+- `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
+- `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
 
 ## How it works
@@ -18,7 +19,14 @@ Package `de.felixlf.gradingscale2.sync`.
 - A damaged local row is neither sent nor a deletion; the server's copy may repair it.
 - While a batch is in flight nothing is applied: the transaction that applies checks `outbox.batch() == null` itself.
 - **Do not run a pull in the app before #113**: a pulled rubric deletes unsent grades on the criteria it no longer has.
-- `minReadSchema` is checked by the caller, before it calls `PullChanges`.
+- `minReadSchema` is checked by the caller, before it calls `PullChanges`: `SyncRound` does.
+
+### A round (#115)
+- `SyncRound.run`: drop unchanged rows (offline too, so that the number of waiting changes is right), settle an open batch, `meta` and the gates, pull, push. It stops at the first step that is not done, so nothing is pulled in a pause or beside an open batch. An idle round is four small requests; the push reads `meta` and the gates again, but only if it has something to send.
+- `sendOnly` is the push alone: no pull unless a row is refused, and no request without changes.
+- `TryLater` of the push also covers "no connection". After it, and only then, the round asks `config()` once more to tell `Unreachable` from `TryLater`: "offline" would be untrue while the server refuses rows.
+- An account that is being deleted can still be read, so an idle device notices it only when a change is refused.
+- Pure rules for the worker, which is not written yet: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
 
 ### A pull (§6.5, §7)
 - `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #112 or #113 belongs into this order.
@@ -79,7 +87,7 @@ The server never says why, so the engine finds out (§4.3).
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts, in `src/commonTest`.
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems. Mutants of all else (`Push*`, `Pull*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work

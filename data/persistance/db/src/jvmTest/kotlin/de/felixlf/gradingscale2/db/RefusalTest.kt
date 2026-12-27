@@ -20,12 +20,12 @@ import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.sync.PullChanges
 import de.felixlf.gradingscale2.sync.PullProblem
 import de.felixlf.gradingscale2.sync.PushResult
-import de.felixlf.gradingscale2.sync.SyncPause
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import de.felixlf.gradingscale2.sync.fake.unsignedIdToken
 import kotlinx.serialization.json.JsonNull
