@@ -7,4 +7,6 @@ internal data class SdkUser(
     val email: String?,
     val isEmailConfirmed: Boolean,
     val provider: AccountProvider,
+    /** Whether the user has a name or a picture, which the app removes: an account keeps only its email (#279). */
+    val hasProfile: Boolean,
 )

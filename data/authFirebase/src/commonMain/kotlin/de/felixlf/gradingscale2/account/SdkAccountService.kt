@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Email/password and Google account over a Firebase SDK, for Android, iOS and web. */
@@ -26,6 +27,17 @@ internal class SdkAccountService(
     private val state = SdkAccountState(gateway, marker, scope)
     private val calls = SdkCalls(state)
     private val deletion = SdkAccountDeletion(gateway, state, calls)
+
+    init {
+        // For an account from before, and for a sign-in which ends after its call did, as one in a browser tab can.
+        // Outside [calls]: a click on Google's button must not wait behind it on web.
+        scope.launch {
+            gateway.changes.collect {
+                state.awaitRestore()
+                removeProfile()
+            }
+        }
+    }
 
     override val session = state.session
     override val canSignInWithGoogle = gateway.canSignInWithGoogle
@@ -50,7 +62,9 @@ internal class SdkAccountService(
         either {
             calls.asSignedIn(since) { gateway.reload() }.bind()
             calls.asSignedIn(since) { gateway.idToken(forceRefresh = true) }.bind()
-            state.reloaded(since).bind()
+            val account = state.reloaded(since).bind()
+            removeProfile()
+            account
         }
     }
 
@@ -94,7 +108,15 @@ internal class SdkAccountService(
     ): Either<E, Account> = calls.queued { since ->
         // The SDK finishes a sign-in even if the caller leaves; stay until a later sign-out has undone it
         withContext(NonCancellable) {
-            call().mapLeft(errorOf).flatMap { state.signedIn(since).mapLeft(overtakenErrorOf) }
+            call().mapLeft(errorOf).flatMap { state.signedIn(since).mapLeft(overtakenErrorOf) }.onRight { removeProfile() }
         }
+    }
+
+    /**
+     * An account keeps only its email (#279), but Google can send a name and a picture along. Best effort: if this
+     * fails, the next start, sign-in or reload tries again.
+     */
+    private suspend fun removeProfile() {
+        if (state.currentUser?.hasProfile == true) gateway.removeProfile()
     }
 }

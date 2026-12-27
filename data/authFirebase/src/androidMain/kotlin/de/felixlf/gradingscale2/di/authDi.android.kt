@@ -11,12 +11,13 @@ import de.felixlf.gradingscale2.account.GitLiveAccountGateway
 import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
-import de.felixlf.gradingscale2.account.googleIdTokenSourceOrNull
+import de.felixlf.gradingscale2.account.googleSignInOrNull
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
 import dev.gitlive.firebase.Firebase
+import dev.gitlive.firebase.auth.android
 import dev.gitlive.firebase.auth.auth
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -43,11 +44,14 @@ private fun provideAccountService(
     context: Context,
     foreground: ForegroundActivity,
     marker: SignedInAccountDao,
-): AccountService = SdkAccountService(
-    gateway = GitLiveAccountGateway(accountAuth(context), googleIdTokenSourceOrNull(context, foreground)),
-    marker = marker,
-    scope = accountScope(),
-)
+): AccountService {
+    val auth = accountAuth(context)
+    return SdkAccountService(
+        gateway = GitLiveAccountGateway(auth, googleSignInOrNull(context, foreground, auth.android)),
+        marker = marker,
+        scope = accountScope(),
+    )
+}
 
 internal actual fun authPlatformModule(): Module =
     module {

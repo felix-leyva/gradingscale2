@@ -5,6 +5,21 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
+        Lets Firebase Auth find a browser, so that Google's sign-in opens in a tab over the app and not in the browser
+        app (#279). Without it Android 11 and newer hide the browsers from the app.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <!--
         Student names and grades never leave the device with a system backup or a phone-to-phone transfer (#91).
         allowBackup alone does not stop device transfer on Android 12+; the two rule files do.
         verify<Variant>BackupExclusion fails the build if any of this is lost.

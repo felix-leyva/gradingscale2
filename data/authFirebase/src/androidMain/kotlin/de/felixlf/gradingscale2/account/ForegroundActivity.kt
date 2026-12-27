@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 
 /**
- * The Activity that can show a system dialog, so that neither the port nor the screens need one. Register it before the
+ * The Activity that can open Google's sign-in, so that neither the port nor the screens need one. Register it before the
  * first Activity starts. No reference outlives the destruction of its Activity.
  */
 internal class ForegroundActivity : Application.ActivityLifecycleCallbacks {
@@ -26,7 +26,7 @@ internal class ForegroundActivity : Application.ActivityLifecycleCallbacks {
 
     /**
      * [show] ends as cancelled when its Activity is destroyed: nobody would answer then, and the caller would wait for
-     * ever. It must be that Activity, not the latest one, because the play-services library puts its own on top.
+     * ever. It must be that Activity, not the latest one, because the Firebase SDK puts its own on top.
      */
     suspend fun <T> showDialog(show: suspend (Activity) -> Either<SdkFailure, T>): Either<SdkFailure, T> {
         val activity = latest ?: return SdkFailure("no-activity").left()

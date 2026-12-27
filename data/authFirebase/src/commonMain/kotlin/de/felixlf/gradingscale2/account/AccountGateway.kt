@@ -32,6 +32,9 @@ internal interface AccountGateway {
      */
     suspend fun delete(uid: String): Either<SdkFailure, Unit>
 
+    /** Removes name and picture of the current user, on the server and here. */
+    suspend fun removeProfile(): Either<SdkFailure, Unit>
+
     suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit>
 
     suspend fun reload(): Either<SdkFailure, Unit>
