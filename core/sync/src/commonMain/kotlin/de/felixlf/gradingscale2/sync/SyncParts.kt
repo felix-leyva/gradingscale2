@@ -1,0 +1,28 @@
+package de.felixlf.gradingscale2.sync
+
+import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import kotlin.time.TimeSource
+
+/**
+ * What the engine needs from the app. A class without defaults, so that a new part is a compile error where the app is put
+ * together. [newId] names a batch: unique for ever. [timeSource] is `TimeSource.Monotonic` outside of tests.
+ */
+class SyncParts(
+    val store: SyncStore,
+    val feed: SyncFeed,
+    val server: SyncServer,
+    val accounts: AccountService,
+    val connection: ConnectionReturns,
+    val visibility: AppVisibility,
+    val backgroundTime: BackgroundTime,
+    val appVersion: String,
+    val onParked: ParkedRowReport,
+    val newId: () -> String,
+    val timeSource: TimeSource,
+)

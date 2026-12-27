@@ -1,12 +1,13 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110) and taking rows over (#111) work, and nothing in the app starts them yet (#115).
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111) and the worker that decides when (#115) work, and nothing in the app starts them yet: the ports of the worker have no implementation and `:composeApp` does not depend on this module.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
-- `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker of #115 will call, and nothing else.
+- `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker calls, and nothing else.
+- `syncService(SyncParts, scope)` — the `SyncService` of the app, not bound yet. `SyncParts` has no defaults: a new part is a compile error in the app.
 - `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
@@ -26,7 +27,25 @@ Package `de.felixlf.gradingscale2.sync`.
 - `sendOnly` is the push alone: no pull unless a row is refused, and no request without changes.
 - `TryLater` of the push also covers "no connection". After it, and only then, the round asks `config()` once more to tell `Unreachable` from `TryLater`: "offline" would be untrue while the server refuses rows.
 - An account that is being deleted can still be read, so an idle device notices it only when a change is refused.
-- Pure rules for the worker, which is not written yet: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
+- Two pure rules: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
+
+### The worker (#115)
+- `SyncServiceImpl` follows `SyncPermit` (owner in the database + session): `Off`, `Blocked` with a reason, or one `SyncWorker` for the account, which has ended before the next one begins. While the address is not confirmed, "app visible" and "Sync now" call `AccountService.reload()`.
+- `SyncWorker` has two parts: the last send when the app is hidden, and `RoundLoop` (round, wait, round) while it is awake. On a phone it is awake until the last send is over, then the doorbell closes too; elsewhere always.
+- `RoundLoop` puts every signal into one channel and decides in one coroutine. `RoundTiming` holds the decision and has no coroutine in it: change the rules there, with `StreamWatch` and `LocalChangeWatch`.
+
+| Signal | After `Done` | After a failure | In a pause |
+|---|---|---|---|
+| "Sync now", network back, visible again | at once | at once, waits begin small again | at once |
+| Ring on a connected stream | at once | 30 s after the last round at the latest, the failure count goes on | – |
+| First ring of a connection | – (30 s until a round has proven the stream) | the same 30 s | – |
+| Local change | 1.5 s after the last, 10 s after the first at the latest | – | – |
+
+- A signal during a round is kept and gives one more round.
+- A local change is a `SyncQueue.newestEntry` above the highest seen. **#113 must not mark rows again in every round**: sync would never rest.
+- Hidden, on every platform: 500 ms for what screens still save, then a running round, then `sendOnly()`, once more if something was recorded meanwhile; 25 s for all of it. Its result is ignored on purpose. Visible again cancels it, and the round that starts settles what it left open.
+- `SerialRounds` is the only caller of `SyncRound`: two calls at once would end as `TryLater`.
+- Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure.
 
 ### A pull (§6.5, §7)
 - `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #112 or #113 belongs into this order.
@@ -79,16 +98,16 @@ The server never says why, so the engine finds out (§4.3).
 - An accused row need not be bad: wrong rules refuse good rows too. `Blame` judges per `RowGroup` (collection + upsert or deletion). `FAILED` needs an accepted row of the group in the same call, or that at most two rows of it were refused in all. Three without an accepted one close the group for the call; they stay `PENDING`, go to the end of the queue, and the result is `TryLater`. Ten accused rows end the call.
 - Codes in `last_error`, never rename one: `REFUSED_UPSERT` / `REFUSED_DELETE` are provisional and tried once more (five per call) when a row of the group is accepted; `REFUSED` is final, and only an edit sends the row again.
 - `BlameStore` compares row and rev again in the transaction that settles, because an edit of a `PENDING` row leaves no trace.
-- For #115: a `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. It needs a long backoff and must not wake on the engine's own writes to `syncable`. Moving and retrying rows uses `changes.mark`, which needs capture on.
+- A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min and does not wake on the engine's own writes to `syncable`. Moving and retrying rows uses `changes.mark`, which needs capture on.
 
 ## Depends on / used by
-- Depends on `:core:domain` only. Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring before #115.
+- Depends on `:core:domain` only (and Napier for the log). Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring yet (last part of #115, not before #113).
 
 ## Verify
-- `./gradlew :core:sync:jvmTest` — pure parts, in `src/commonTest`.
+- `./gradlew :core:sync:jvmTest` — pure parts and the worker, in `src/commonTest`. The worker runs in virtual time over a `ScriptedRound` (`WorkerRun`).
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
-- Open: rubric merge (#112; `KEEP_LOCAL` in `UpsertApplier` is the place, and `DueRow.known` has the old base), reconcile (#113), waking and wiring (#115), account and capture (#116), full resync (#117).
+- Open: rubric merge (#112; `KEEP_LOCAL` in `UpsertApplier` is the place, and `DueRow.known` has the old base), reconcile (#113), the ports of the worker on real platforms and the wiring (#115), account and capture (#116), full resync (#117).
