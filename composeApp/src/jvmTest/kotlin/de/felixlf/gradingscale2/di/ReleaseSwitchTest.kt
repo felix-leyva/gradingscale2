@@ -5,27 +5,47 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.account.AccountSlots
 import de.felixlf.gradingscale2.account.accountTripwires
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
+import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
+import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.synchost.SyncHost
+import de.felixlf.gradingscale2.synchost.SyncOff
+import de.felixlf.gradingscale2.synchost.SyncTripwires
 import io.github.aakira.napier.Napier
+import org.koin.core.Koin
 import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 import java.io.File
+import kotlin.reflect.KClass
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
+import kotlin.test.assertSame
 
 /**
  * A build nobody asked anything of has no accounts, sync or sharing (#225). If one of these fails because you added such
  * a feature: put its entry point behind [AccountFeatures], test it with the switch off, then update the check here.
  * They fail in a run with the switch on. The account screens are in the app, but only [AccountHost] may offer them;
  * `AccountEntryPointsTest` looks at every tab. Sharing screens are tested where they are: without [SharingAvailability]
- * they show nothing. A direct call from the app to [de.felixlf.gradingscale2.entities.network.AccountService] is not caught, and
- * neither is an `AccountService` created at start: the tripwires load after `koinSetup()`.
+ * they show nothing. The sync engine is in the app, but only `SyncModule` may use it, and it makes one only with the switch on. A
+ * direct call from the app to [AccountService] is not caught. What is created at the start is seen by [SyncSignalsTest] only:
+ * the tripwires load after `koinSetup()`.
  */
 @OptIn(ExperimentalTestApi::class)
 class ReleaseSwitchTest {
@@ -61,12 +81,75 @@ class ReleaseSwitchTest {
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
     }
 
+    /**
+     * The server of the tripwires has an address, so the switch alone keeps sync off, also in a build without one. Only here
+     * nothing overrides the switch: this is what a release does.
+     */
     @Test
-    fun theSyncEngineIsNotPartOfTheApp() {
-        val modules = System.getProperty("java.class.path").split(File.pathSeparator).map { it.replace('\\', '/') }
+    fun aDefaultBuildGetsNoSyncEngine() = runComposeUiTest {
+        val tripwires = SyncTripwires()
+        val koin = koinSetup().koin.apply { loadModules(listOf(tripwires.module)) }
 
-        // So that the check cannot pass because the class path looks different from what it expects.
-        assertTrue(modules.any { "/feature/account/" in it })
-        assertFalse(modules.any { "/core/sync/" in it })
+        val sync = koin.get<SyncService>()
+        setContent { SyncHost() }
+        waitForIdle()
+        sync.syncNow()
+
+        assertSame<SyncService>(SyncOff, sync)
+        assertEquals(SyncStatus(SyncPhase.Off, waitingChanges = 0), sync.status.value)
+        assertEquals(emptySet(), tripwires.touched)
     }
+
+    /** Or the test above could pass because it looks at the wrong things. The service is not started: its parts only fail. */
+    @Test
+    fun withTheSwitchOn_theSameAppCreatesEveryPartOfSync() {
+        val tripwires = SyncTripwires()
+
+        assertNotSame<SyncService>(SyncOff, switchedOnApp(tripwires).get<SyncService>())
+
+        val parts = setOf(
+            AccountService::class,
+            AccountDeletionDao::class,
+            LocalDataDao::class,
+            SyncStore::class,
+            SyncFeed::class,
+            SyncServer::class,
+            ConnectionReturns::class,
+            AppVisibility::class,
+            BackgroundTime::class,
+        )
+        assertEquals<Set<KClass<*>>>(parts, tripwires.touched)
+    }
+
+    @Test
+    fun withTheSwitchOnButNoServer_thereIsNoSync() {
+        val tripwires = SyncTripwires(isServerConfigured = false)
+
+        assertSame<SyncService>(SyncOff, switchedOnApp(tripwires).get<SyncService>())
+        assertEquals<Set<KClass<*>>>(setOf(SyncServer::class), tripwires.touched)
+    }
+
+    private fun switchedOnApp(tripwires: SyncTripwires): Koin = koinSetup().koin.apply {
+        loadModules(listOf(tripwires.module, module { single { AccountFeatures(isEnabled = true) } }))
+    }
+
+    /**
+     * Who uses the engine past `SyncModule` is past the switch. Looks for the package anywhere in a file, so an import with a
+     * wildcard, a full name in the code and a file that claims to be in the package are found too.
+     */
+    @Test
+    fun onlyTheSyncModuleUsesTheEngine() {
+        val engine = Regex("""\bde\.felixlf\.gradingscale2\.sync\b""")
+        val folders = listOf("src", "../androidApp/src", "../feature", "../core", "../data").map(::File)
+        val sources = folders.associateWith { it.productionSources() }
+
+        assertEquals(emptyList(), sources.filterValues { it.isEmpty() }.keys.toList(), "Not the folders of the app")
+        val users = sources.values.flatten().filter { engine.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(listOf("SyncModule.kt"), users)
+    }
+
+    private fun File.productionSources(): List<File> = walkTopDown()
+        .onEnter { it.name != "build" && !it.name.endsWith("Test") && !it.endsWith("core/sync") }
+        .filter { it.extension == "kt" }
+        .toList()
 }

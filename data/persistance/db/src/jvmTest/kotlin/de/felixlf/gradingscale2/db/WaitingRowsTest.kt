@@ -176,6 +176,8 @@ class WaitingRowsTest {
             assertEquals(alive(added, 1), after[known(added.key)])
             assertFalse(entry(added.key) in after)
             assertEquals(emptyList(), world.inStore { parkedRows.all() })
+            assertEquals(listOf("back classes~k0 (Club, New), deleted here: true"), notices())
+            assertEquals(listOf("1 laptop"), storedNotices())
             assertRests()
 
             push()
@@ -188,7 +190,7 @@ class WaitingRowsTest {
     @Test
     fun two_evaluations_bring_the_same_class_back_with_the_members_of_both() = syncedTest {
         deleteAndPush(club.key)
-        val second = exam.copy(id = "e8")
+        val second = exam.copy(id = "e8", name = "Earlier", sortKey = 29)
         val hasLeft = SyncItem.RosterRow("e8", ADA, position = 1, leftClass = true)
         val zoe = SyncItem.Student("zoe", "Zoe", sortKey = 50)
         account.batch {
@@ -205,6 +207,7 @@ class WaitingRowsTest {
         val members = world.driver.rows("SELECT student_id FROM class_student WHERE class_id = 'k0' ORDER BY position")
         assertEquals(listOf<String?>("ben", "zoe"), members.map { it["student_id"] }, "not Ada, who left")
         assertEquals(1, world.driver.rows("SELECT * FROM syncable WHERE collection = 'classes'").size)
+        assertEquals(listOf("back classes~k0 (Club, Earlier), deleted here: true"), notices(), "the first one of the list")
     }
 
     /** Nobody can write the class again, but the grades below the evaluation must not be deleted for that. */
@@ -245,6 +248,8 @@ class WaitingRowsTest {
         assertEquals(expected, changed)
         val listed = world.inStore { setAsideGrades.all() }.single()
         assertEquals(listOf(stray, "Essay", null, "Good"), listOf(listed.grade, listed.rubricName, listed.criterionName, listed.levelName))
+        assertEquals(listOf("aside rubrics~r1: [0.7]"), notices())
+        assertEquals(listOf("1 laptop"), storedNotices())
         assertRests()
     }
 
@@ -297,6 +302,7 @@ class WaitingRowsTest {
             push()
         }
         assertEquals(listOf<Double?>(0.6), world.inStore { setAsideGrades.all() }.map { it.percent })
+        assertEquals(listOf("2 laptop"), storedNotices(), "a new grade makes it a new notice")
     }
 
     /** Taken out of the class here, where the roster row had no grade; graded meanwhile on another device. */

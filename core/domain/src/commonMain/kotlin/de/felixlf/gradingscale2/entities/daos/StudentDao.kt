@@ -25,6 +25,9 @@ interface StudentDao {
      * first in the same transaction and returned, so the delete can be undone with [restoreStudent] without data loss.
      * Memberships change here outside the use-case layer's class lock (SchoolClassRepository); that residual race with
      * a concurrent class write is accepted.
+     *
+     * No name outlives its pupil: the grades that sync has set aside and the notices about this pupil go too. They are not in
+     * the result, so [restoreStudent] does not bring them back.
      */
     suspend fun deleteStudent(studentId: String): Option<DeletedStudent>
 

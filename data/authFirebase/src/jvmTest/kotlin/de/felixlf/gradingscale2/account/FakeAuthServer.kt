@@ -10,14 +10,17 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /** The Firebase Auth endpoints the desktop clients call. "Method" is the part after `accounts:`, or `token`. */
 internal class FakeAuthServer {
-    class User(val uid: String, val email: String, val password: String, var isVerified: Boolean = false)
+    class User(val uid: String, val email: String, val password: String, var isVerified: Boolean = false) {
+        var displayName: String? = null
+        var photoUrl: String? = null
+    }
 
     class Rejection(val status: Int, val message: String)
 
@@ -59,7 +62,9 @@ internal class FakeAuthServer {
 
     fun fieldsOf(request: HttpRequestData): Map<String, String> = when (val body = request.body) {
         is FormDataContent -> body.formData.entries().associate { it.key to it.value.single() }
-        is TextContent -> Json.parseToJsonElement(body.text).jsonObject.mapValues { it.value.jsonPrimitive.content }
+        is TextContent -> Json.parseToJsonElement(body.text).jsonObject.mapValues { (_, value) ->
+            if (value is JsonPrimitive) value.content else value.toString()
+        }
         else -> error("Unexpected body $body")
     }
 
@@ -80,6 +85,7 @@ internal class FakeAuthServer {
             "signUp" -> signUp(fields["email"], fields["password"])
             "signInWithPassword" -> signIn(fields.getValue("email"), fields.getValue("password"))
             "lookup" -> withUser(fields.getValue("idToken")) { lookup(it) }
+            "update" -> withUser(fields.getValue("idToken")) { removeAttributes(it, fields.getValue("deleteAttribute")) }
             "delete" -> withUser(fields.getValue("idToken")) { delete(it) }
             "sendOobCode" -> sendOobCode(fields)
             "token" -> refresh(fields.getValue("refresh_token"))
@@ -109,8 +115,17 @@ internal class FakeAuthServer {
             """"refreshToken":"${issue(refreshTokens, "refresh", user.uid)}","expiresIn":"3600"}""",
     )
 
-    private fun MockRequestHandleScope.lookup(user: User) =
-        ok("""{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}}]}""")
+    private fun MockRequestHandleScope.lookup(user: User): HttpResponseData {
+        val profile = user.displayName?.let { ""","displayName":"$it"""" }.orEmpty() +
+            user.photoUrl?.let { ""","photoUrl":"$it"""" }.orEmpty()
+        return ok("""{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}$profile}]}""")
+    }
+
+    private fun MockRequestHandleScope.removeAttributes(user: User, attributes: String): HttpResponseData {
+        if ("DISPLAY_NAME" in attributes) user.displayName = null
+        if ("PHOTO_URL" in attributes) user.photoUrl = null
+        return ok("""{"localId":"${user.uid}"}""")
+    }
 
     private fun MockRequestHandleScope.delete(user: User): HttpResponseData {
         users -= user

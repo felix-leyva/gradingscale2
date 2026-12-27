@@ -58,7 +58,9 @@ function showWrongAccount(email) {
 
 function signInWithGoogle(auth, request) {
     fail('');
-    const google = new firebase.auth.GoogleAuthProvider();
+    // The email only: GoogleAuthProvider would also ask for the profile, with name and picture.
+    const google = new firebase.auth.OAuthProvider('google.com');
+    google.addScope('email');
     google.setCustomParameters({ prompt: 'select_account' });
     // Straight from the click, or the browser blocks the window.
     auth.signInWithPopup(google).then(

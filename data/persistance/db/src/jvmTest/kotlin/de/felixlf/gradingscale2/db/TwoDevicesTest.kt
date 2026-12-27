@@ -97,9 +97,11 @@ class TwoDevicesTest {
         phone.sync()
         val after = phone.snapshot()
         assertFalse(PullTestDevice.row(SyncRowSamples.student.key) in after)
-        // The laptop sent a tombstone for the grade too, which goes before the one of the student and names the grade itself.
-        val grade = SyncRowSamples.criterionGrade.key
-        assertEquals(PullTestDevice.discardedBy(grade), after[PullTestDevice.entry(grade)])
+        // The laptop sent a tombstone for the grade too, but the teacher deleted the student.
+        val entry = after[PullTestDevice.entry(SyncRowSamples.criterionGrade.key)]
+        assertEquals(PullTestDevice.discardedBy(SyncRowSamples.student.key), entry)
+        assertEquals(listOf("deleted ${ServerAccount.encoded(SyncRowSamples.student.key)} (Ada, null): 1 grades, 0 other"), phone.notices())
+        assertEquals(listOf("1 ${laptop.world.deviceId}"), phone.storedNotices())
     }
 
     // A rubric that both edited (§7.3)

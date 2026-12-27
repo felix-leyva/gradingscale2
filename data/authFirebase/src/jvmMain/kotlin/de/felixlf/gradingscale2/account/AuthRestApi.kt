@@ -23,8 +23,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** The Firebase Auth REST endpoints. Its client has no logging: requests carry passwords and tokens. */
 internal class AuthRestApi(
@@ -48,6 +50,18 @@ internal class AuthRestApi(
     suspend fun lookup(idToken: String): Either<AuthRestFailure, LookupResponse.User> =
         accounts("lookup", LookupResponse.serializer(), buildJsonObject { put("idToken", idToken) })
             .flatMap { it.users.firstOrNull()?.right() ?: AuthRestErrors.unexpected("EMPTY_LOOKUP").left() }
+
+    /** Removes name and picture: an account keeps only its email (#279). */
+    suspend fun removeProfile(idToken: String): Either<AuthRestFailure, Unit> {
+        val body = buildJsonObject {
+            put("idToken", idToken)
+            putJsonArray("deleteAttribute") {
+                add("DISPLAY_NAME")
+                add("PHOTO_URL")
+            }
+        }
+        return accounts("update", JsonObject.serializer(), body).map {}
+    }
 
     /** Only a JSON object counts as success: nothing else may pass for a deleted account. */
     suspend fun delete(idToken: String): Either<AuthRestFailure, Unit> =

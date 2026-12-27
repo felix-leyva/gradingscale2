@@ -72,7 +72,9 @@ internal object SdkFailureCodes {
     }
 
     fun providerErrorOf(failure: SdkFailure): ProviderSignInError = when (failure.code) {
-        CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled" -> ProviderSignInError.Cancelled
+        // The last one is Android's for a browser tab which the teacher closed, and also for a device without a browser
+        CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled", "web-context-canceled" ->
+            ProviderSignInError.Cancelled
         "popup-blocked" -> ProviderSignInError.PopupBlocked
         OTHER_SIGN_IN -> ProviderSignInError.EmailHasOtherSignIn(failure.email)
         else -> ProviderSignInError.Failed(withoutPasswordError(failure))

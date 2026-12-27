@@ -67,9 +67,11 @@ internal fun GradeScaleCalculatorScreen(
                 selectedName?.let { onSelectGradeScale(it) }
             }
         },
+        // Around both panes: the modifier brings the insets, and the list pane must stay under the status bar too.
+        modifier = modifier,
     ) { isListPaneVisible ->
         Column(
-            modifier = modifier
+            modifier = Modifier
                 .hazeSource(LocalHazeState.current)
                 .fillMaxSize()
                 .padding(16.dp),

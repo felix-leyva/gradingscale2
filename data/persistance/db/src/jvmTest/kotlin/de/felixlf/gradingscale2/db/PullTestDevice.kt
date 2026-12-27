@@ -10,12 +10,14 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PullProblem
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.pullChanges
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.assertEquals
 
@@ -41,6 +43,24 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
 
     /** An entry without a change of the row, as saving a rubric unchanged leaves it. */
     suspend fun mark(vararg keys: RowKey) = world.inStore { keys.forEach { changes.mark(it) } }
+
+    /** What the teacher is told, newest first: `deleted students~ben (Ben, null): 3 grades, 1 other`. */
+    suspend fun notices(): List<String> = world.notices.observe().first().map { notice ->
+        val subject = ServerAccount.encoded(notice.subject)
+        when (notice) {
+            is SyncNotice.DeletedElsewhere -> with(notice) {
+                "deleted $subject ($name, $evaluationName): $lostGrades grades, $otherLostChanges other"
+            }
+            is SyncNotice.GradesSetAside -> "aside $subject: ${notice.grades.map { it.percent }}"
+            is SyncNotice.ClassIsBack -> with(notice) { "back $subject ($className, $evaluationName), deleted here: $wasDeletedHere" }
+            is SyncNotice.RubricCombined -> with(notice) { "combined $subject ($rubricName): took $taken, overruled $overruled" }
+            is SyncNotice.NotAccepted -> "$notice"
+        }
+    }
+
+    /** `id device` of each stored notice, oldest first. */
+    suspend fun storedNotices(): List<String> =
+        world.driver.rows("SELECT id, device_id FROM sync_notice ORDER BY id").map { "${it["id"]} ${it["device_id"]}" }
 
     /** What [action] changed in rows, `syncable`, `sync_row`, `sync_parked`, cursor and capture: all else stayed as it was. */
     suspend fun changesOf(action: suspend () -> Unit): Map<String, String> {

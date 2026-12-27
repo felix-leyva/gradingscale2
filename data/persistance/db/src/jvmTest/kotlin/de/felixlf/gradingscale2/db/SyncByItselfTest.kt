@@ -1,8 +1,8 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.Some
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
-import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.deleteAccount
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
@@ -15,6 +15,10 @@ import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
+import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Student
@@ -139,8 +143,11 @@ class SyncByItselfTest {
     private suspend fun SyncWorld.gradedPercents(): List<String?> =
         driver.rows("SELECT exact_percent FROM criterion_grade").map { it["exact_percent"] }
 
-    /** An edit that lost against a deletion on the other device leaves one. */
-    private suspend fun SyncWorld.dismissNotices() = driver.sql("DELETE FROM syncable WHERE status = 'DISCARDED'")
+    /** The teacher presses "OK to all". An edit that lost against a deletion on the other device leaves a notice. */
+    private suspend fun SyncWorld.dismissNotices() {
+        val ids = driver.rows("SELECT id FROM sync_notice").map { it.getValue("id")!!.toLong() }
+        notices.markSeen(ids.toSet()).assertWritten()
+    }
 
     @Test
     fun a_change_appears_on_the_other_device_within_seconds() = twoDevices {
@@ -248,6 +255,98 @@ class SyncByItselfTest {
         assertEquals(SyncStatus(deleted, 1), laptop.syncStatus)
         assertEquals(names + "Cem", laptop.world.names())
         assertEquals(JsonNull, server.read("users/${laptop.world.uid}"), "nothing makes the account again")
+    }
+
+    /**
+     * The steps of `DeleteAccountUseCase` and `FinishLocalDeletionUseCase`, at any moment of a round: the record stops it, so
+     * it neither writes to the account that was emptied nor to the data that is kept or removed here. [stepTime] is what each
+     * step takes: with none, the database is changed before the round has noticed anything.
+     */
+    private fun deletedDuringARound(removesLocalData: Boolean, stepTime: Duration) =
+        (1_400..3_600 step 100).forEach { moment ->
+            twoDevices {
+                val name = "removes: $removesLocalData, at $moment ms, steps of $stepTime"
+                val laptopNames = laptop.world.names()
+                phone.world.saveStudent("cem", "Cem")
+                val phoneNames = phone.world.names()
+                pass(moment.milliseconds)
+
+                val record = PendingAccountDeletion(phone.world.uid, removesLocalData, AccountDeletionStage.Online)
+                phone.pendingDeletion.value = record
+                pass(stepTime)
+                phone.requests.clear()
+                val requestCount = phone.world.network.requestCount
+                phone.world.deleteAccount()
+                pass(stepTime)
+                phone.world.accounts.signOut()
+                phone.pendingDeletion.value = record.copy(stage = AccountDeletionStage.Local)
+                pass(stepTime)
+                val result = phone.localData.run { if (removesLocalData) removeAll(record.uid) else leaveAccount(record.uid) }
+                assertEquals(Some(LocalDataResult.Done), result, name)
+                pass(stepTime)
+                phone.pendingDeletion.value = null
+                pass(1.hours)
+
+                assertEquals(SyncStatus(SyncPhase.Off, waitingChanges = 0), phone.syncStatus, name)
+                assertEquals(emptyList(), phone.requests, name)
+                assertEquals(requestCount, phone.world.network.requestCount, "$name: the stream is closed too")
+                assertEquals(if (removesLocalData) emptySet() else phoneNames, phone.world.names(), name)
+                listOf("syncable", "sync_batch", "sync_row", "sync_parked").forEach { table ->
+                    assertEquals(emptyList(), phone.world.driver.rows("SELECT * FROM $table"), "$name: $table")
+                }
+                assertEquals(JsonNull, server.read("users/${phone.world.uid}"), "$name: nothing makes the account again")
+                assertEquals(laptopNames, laptop.world.names() - "Cem", name)
+                assertEquals(SyncPhase.Paused(SyncPause.ACCOUNT_DELETED), laptop.syncStatus.phase, name)
+            }
+        }
+
+    @Test
+    fun an_account_that_is_deleted_here_during_a_round_takes_no_data_with_it() =
+        listOf(Duration.ZERO, 700.milliseconds, 40.seconds).forEach { deletedDuringARound(removesLocalData = false, stepTime = it) }
+
+    @Test
+    fun data_that_is_removed_here_during_a_round_is_removed_nowhere_else() =
+        listOf(Duration.ZERO, 700.milliseconds, 40.seconds).forEach { deletedDuringARound(removesLocalData = true, stepTime = it) }
+
+    /** Stopped at any moment of a round. What was edited meanwhile waits and goes too. */
+    @Test
+    fun a_deletion_that_is_cancelled_lets_sync_go_on() = (1_400..3_600 step 200).forEach { moment ->
+        twoDevices {
+            phone.world.saveStudent("cem", "Cem")
+            pass(moment.milliseconds)
+            phone.pendingDeletion.value = PendingAccountDeletion(phone.world.uid, removesLocalData = true, AccountDeletionStage.Online)
+            pass(Duration.ZERO)
+            val requestCount = phone.world.network.requestCount
+            phone.world.saveStudent("dana", "Dana")
+            pass(1.hours)
+            assertEquals(requestCount, phone.world.network.requestCount)
+
+            phone.pendingDeletion.value = null
+
+            timeUntil(5.seconds) { laptop.world.names().containsAll(listOf("Cem", "Dana")) }
+            pass(1.minutes)
+            assertAllArrived("at $moment ms")
+            assertEquals(1L, phone.world.serverRevs()["students~cem"], "sent once")
+            assertRests()
+        }
+    }
+
+    /** The data of an earlier account was removed here and old copies are still left: the account of now syncs all the same. */
+    @Test
+    fun a_clear_up_that_keeps_failing_does_not_stop_sync() = twoDevices {
+        phone.pendingDeletion.value = PendingAccountDeletion("earlier", removesLocalData = true, AccountDeletionStage.Local)
+        phone.world.saveStudent("cem", "Cem")
+        pass(1.minutes)
+        assertEquals(SyncPhase.Off, phone.syncStatus.phase, "Not removed yet: still a question")
+        assertTrue("Cem" !in laptop.world.names())
+
+        phone.killApp()
+        LocalDataRemovalMark(phone.world.driver).set("earlier")
+        phone.openApp()
+
+        timeUntil(5.seconds) { "Cem" in laptop.world.names() }
+        pass(1.minutes)
+        assertAllArrived()
     }
 
     /** Neither device can make the whole roster alone, so one of them repairs it after a pull, and then both are at rest. */
@@ -437,7 +536,32 @@ class SyncByItselfTest {
         assertAllArrived()
         val both = listOf(mapOf("name" to "Phone", "subject" to "Laptop"))
         listOf(phone, laptop).forEach { assertEquals(both, it.world.driver.rows("SELECT name, subject FROM rubric WHERE id = 'r1'")) }
+        assertEquals(listOf<String?>("RUBRIC_COMBINED"), noticeKinds(), "on the device that merged")
         assertRests()
+        this.both.forEach { it.world.dismissNotices() }
+        assertRests()
+    }
+
+    private suspend fun TwoDevices.noticeKinds(): List<String?> =
+        both.flatMap { it.world.driver.rows("SELECT kind FROM sync_notice") }.map { it["kind"] }
+
+    /** The phone graded a pupil whom the laptop deleted. The list is only for the teacher: writing or ending it sends nothing. */
+    @Test
+    fun a_notice_wakes_no_device() = twoDevices {
+        setOnline(false)
+        phone.world.grade(0.4)
+        laptop.world.daos.studentDao.deleteStudent("e1/s0").assertWritten()
+        pass(1.minutes)
+        laptop.world.network.setOnline(true)
+        pass(1.minutes)
+        phone.world.network.setOnline(true)
+        pass(15.minutes)
+        assertEquals(listOf<String?>("DELETED_ELSEWHERE"), noticeKinds())
+        assertRests()
+        both.forEach { it.world.dismissNotices() }
+        assertEquals(emptyList(), noticeKinds())
+        assertRests()
+        assertAllArrived()
     }
 
     /** The phone brings the class back, and the evaluation that the laptop deleted leaves nothing behind. */
@@ -451,6 +575,8 @@ class SyncByItselfTest {
         pass(1.minutes)
         setOnline(true)
         pass(15.minutes)
+        assertEquals(listOf<String?>("CLASS_IS_BACK"), noticeKinds())
+        assertRests()
         both.forEach { it.world.dismissNotices() }
         assertAllArrived()
         both.forEach {

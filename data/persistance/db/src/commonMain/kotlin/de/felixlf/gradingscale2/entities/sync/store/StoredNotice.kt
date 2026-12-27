@@ -1,0 +1,58 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+
+/** Everything that a [SyncNotice] is made of, comparable, because that type is not. */
+internal data class StoredNotice(
+    val id: Long,
+    val subject: RowKey,
+    val body: NoticeBody,
+    val isSeen: Boolean,
+    val device: AccountDevice?,
+    /** Of [NoticeBody.GradesSetAside]. */
+    val grades: ImmutableList<SetAsideGradeBody>,
+    /** Of [NoticeBody.DeletedElsewhere], as the next one. */
+    val lostGrades: Int,
+    val otherLostChanges: Int,
+) {
+    fun toSyncNotice(): SyncNotice = when (body) {
+        is NoticeBody.DeletedElsewhere -> SyncNotice.DeletedElsewhere(
+            id = id,
+            subject = subject,
+            device = device,
+            name = body.name,
+            evaluationName = body.evaluationName,
+            lostGrades = lostGrades,
+            otherLostChanges = otherLostChanges,
+        )
+        is NoticeBody.GradesSetAside -> SyncNotice.GradesSetAside(
+            id = id,
+            subject = subject,
+            device = device,
+            rubricName = grades.firstNotNullOfOrNull { it.rubricName },
+            grades = grades.map { it.toSetAsideGrade() }.toImmutableList(),
+            isSeen = isSeen,
+        )
+        is NoticeBody.ClassIsBack -> SyncNotice.ClassIsBack(
+            id = id,
+            subject = subject,
+            device = device,
+            className = body.className,
+            evaluationName = body.evaluationName,
+            wasDeletedHere = body.wasDeletedHere,
+        )
+        is NoticeBody.RubricCombined -> SyncNotice.RubricCombined(
+            id = id,
+            subject = subject,
+            device = device,
+            rubricName = body.rubricName,
+            taken = body.taken.toImmutableSet(),
+            overruled = body.overruled.toImmutableSet(),
+        )
+    }
+}

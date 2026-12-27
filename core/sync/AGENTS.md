@@ -1,13 +1,13 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. Sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113) and the worker that decides when (#115) work, and nothing in the app starts them yet: `:composeApp` does not depend on this module.
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. It covers sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113) and the worker that decides when (#115). `:composeApp` puts it together and starts it, only with the release switch on; no account syncs before #116 writes uid and device id.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
 - `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker calls, and nothing else.
-- `syncService(SyncParts, scope)` — the `SyncService` of the app, not bound yet. `SyncParts` has no defaults: a new part is a compile error in the app.
+- `syncService(SyncParts, scope)` — the `SyncService` of the app, called only by `SyncModule` of `:composeApp`, behind the release switch. `SyncParts` has no defaults: a new part is a compile error in the app.
 - `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
@@ -30,7 +30,8 @@ Package `de.felixlf.gradingscale2.sync`.
 - Two pure rules: `waitAfter` (the longest wait after a result; wake-ups, also a ring, only shorten it) and `syncPhaseOf` (the `SyncPhase` for the UI). `Done` with waiting rows is `Syncing`, also while they wait for a refused one: the screens of #119 and #121 must not promise that it ends by itself.
 
 ### The worker (#115)
-- `SyncServiceImpl` follows `SyncPermit` (owner in the database + session): `Off`, `Blocked` with a reason, or one `SyncWorker` for the account, which has ended before the next one begins. While the address is not confirmed, "app visible" and "Sync now" call `AccountService.reload()`.
+- `SyncServiceImpl` follows `SyncPermit` (open deletion + owner in the database + session): `Off`, `Blocked` with a reason, or one `SyncWorker` for the account, which has ended before the next one begins. While the address is not confirmed, "app visible" and "Sync now" call `AccountService.reload()`.
+- **While `AccountDeletionDao.isDeletionPending(localData)` nothing runs** (#123), whoever is signed in and also if reading the record or the mark of the removal fails. A record that only repeats the clear-up after a committed removal is not pending, or a later account could never sync here. While it is pending the permit is `Off`, so a running round or last send is cancelled and the doorbell closed. What the round had begun is safe: its transactions are whole, and the marker on the server refuses a late batch. `leaveAccount` and `removeAll` may run beside a round that is just ending, because `OwnStore` finds another uid then and writes nothing. If the deletion is cancelled, the next round settles the open batch. `SyncByItselfTest` deletes the account at every moment of a round. A damaged preferences file is not a failed read: the store erases it and the record is lost; then only the server's marker pauses sync (`ACCOUNT_DELETED`).
 - `SyncWorker` has two parts: the last send when the app is hidden, and `RoundLoop` (round, wait, round) while it is awake. On a phone it is awake until the last send is over, then the doorbell closes too; elsewhere always.
 - `RoundLoop` puts every signal into one channel and decides in one coroutine. `RoundTiming` holds the decision and has no coroutine in it: change the rules there, with `StreamWatch` and `LocalChangeWatch`.
 
@@ -67,7 +68,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | 6 | unsent, deleted | tombstone | nothing | dropped |
 
 - After every line but 0 `sync_row` describes the server's row, also for 3 and 5: the next push builds on that `rev`. The rule goes before the question for parents, or a deletion made here would be parked and never sent.
-- `DISCARDED` has the row key of the deleted thing in `last_error`. A child with a tombstone of its own names itself, not its parent; a grade of a scale names the scale.
+- `DISCARDED` has the server key of the thing that explains the loss in `last_error`: see "Notices".
 - Children that go with their parent keep their `sync_row` alive with the old `rev`, as the server has them. `ServerOrphans` finds them by it.
 - A tombstone is applied without readable content, but not if `c` does not fit its key. A class keeps its content in `sync_row`: `WaitingRows` brings a class back from it that was deleted here.
 
@@ -91,7 +92,7 @@ Package `de.felixlf.gradingscale2.sync`.
 | clean, nothing about it | yes: the other device did not know it | a tombstone, or it would stay on the server for ever |
 
 - "In this pull" are all due rows of the last page, the parked ones included. Known limit: if the tombstones come only with a later pull (a deletion of more than 500 rows), grades that the teacher deleted on purpose are listed too. And a clean grade is listed only on the device that notices it first.
-- `SetAsideGrades` keeps the grade with its names (`LostGradeNames`, from the rubric before the write), one per cell; the server's row of the same cell can be parked beside it. They are never sent, never put back and in no result; #119 / #122 show them. All entries of a page go through one `GradeShelf`: the first grade of a cell wins, so the unsent one of this device is not replaced by the server's; an entry of an earlier pull is. Its names are those of the rubric before the write, else of the stored one, else of the last version of the server; what nobody can read stays null.
+- `SetAsideGrades` keeps the grade with its names (`LostGradeNames`, from the rubric before the write), one per cell; the server's row of the same cell can be parked beside it. They are never sent, never put back and in no result; the notice of their rubric lists them for #122. All entries of a page go through one `GradeShelf`: the first grade of a cell wins, so the unsent one of this device is not replaced by the server's; an entry of an earlier pull is. Its names are those of the rubric before the write, else of the stored one, else of the last version of the server; what nobody can read stays null.
 - The teacher's own removal of a criterion goes through the DAO and deletes the grades as always. If a newer version of such a grade arrives before the deletion is sent, the deletion stays (line 5), but the value is listed: nobody here has seen it.
 - **A screen that gives an evaluation another rubric, or takes a criterion away, must not leave grades behind**: a later pull would list them as lost.
 - `recorded { }` is the one way to mark a row during a pull: capture on for that block only. Never mark before the content or the known state is found to differ, because a new entry wakes the worker of #115.
@@ -112,6 +113,23 @@ Package `de.felixlf.gradingscale2.sync`.
 - `ScaleLevelsKeeper`: a deleted scale goes, and leaves a copy of its levels in every "one per grade" rubric without one (`DeletedScaleLevels`, the rule of the app's own deletion). A copy that is there is never replaced: it comes from the device that deleted the scale. A damaged scale or rubric does not stop the deletion. If SQLite refuses a copy, the scale waits as `REFUSED` and its grades with it (`IN_USE`).
 - Mark repaired rows only through `recordChanged`, after content and `sync_row` are written: it compares first, so a pull without a repair writes no entry.
 - Known limits: a parked evaluation keeps the members of its class also if this app cannot read it, but only by its `p2`; one without that keeps nobody. The grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull comes back without them: its rosters have followed (graded pupils as left, the others gone). A member who went here with a class in an earlier pull and has no tombstone is not brought back either, if an evaluation then brings the class back here and names that pupil on no roster. The server rules prevent that state: they take no evaluation of a deleted class, so the device that has it brings the class back itself and sends all members again. When a rubric merge keeps a criterion that the other side removed, that side's tombstones still delete the grades on it. An evaluation uploaded in several batches while its class is deleted elsewhere can lose ungraded pupils from its roster. A repair tombstone that is not sent yet still goes out if another device brings the parent back meanwhile; the next pull of that device can then miss a member. Grades can go the same way: if the deletion of a pupil or an evaluation is undone on the other device, the grades below it that the deleting device never knew were marked here in the same pull as the deletion, and their tombstones still go out. A pupil whom a teacher took out of a class on purpose is a member again if the device that keeps the class gets this removal together with the deletion of the class, or before the return of the class is confirmed: it cannot tell the two reasons for the tombstone apart.
+
+### Notices (#119)
+What sync did by itself and the teacher has to know goes into `transaction.notices`, in the savepoint of the row that caused it: a refused row leaves none. A notice wakes nobody, because it touches neither `syncable` nor the wire. `device_id` is the `by` of a server row (`RemoteContent.by`).
+
+| Notice | Written by | Device |
+|---|---|---|
+| deleted elsewhere | `DeletedElsewhere`, called by `TombstoneApplier.delete` and `LostGrades`: the only place that writes `DISCARDED` | that of the tombstone of the subject |
+| grades set aside, one per rubric | `GradeShelf.put`, the only place that calls `SetAsideGrades.put` | that of the rubric, or of the grade that found no criterion |
+| class is back | `ClassReturn.tell`, from `TombstoneApplier.bringBack` (deleted there) and `WaitingRows.bringBack` (deleted here) | the one that deleted the class, or that wrote the first evaluation |
+| rubric combined | `UnsentRowKeeper`, after the merged rubric is written, also if the result is the local one: so a rubric that waits or is refused leaves none | that of the server's row; none if two merges before the OK came from different devices |
+
+- **Every put of a set-aside grade puts the notice of its rubric again**, or no screen lists the grade; the new id makes an OK or a deletion for the old list harmless.
+- Only lost work makes a notice: an unsent change (or a damaged row with an entry) that a deletion took. A clean row just goes. Unsent roster rows are bookkeeping of the app: their entry is dropped and never counted.
+- The subject is what the teacher knows (`LostSubject`): the first of rubric, evaluation, pupil, class and scale that has a tombstone in the same pull, else the row that took the change along. `last_error` of each lost change is that subject, and by it they are counted. Names are read before the delete.
+- `RubricMergeReport` (`:core:domain`) says which parts came from the other device and which lost against this one. No notice if both are empty: the same content, only the place in the list, the source or the draft flag differs, or the other device only wrote texts in a criterion or level that this one removed. A second merge before the OK adds its parts (`NoticeBook`). A merge that sets grades aside leaves two notices about the same rubric; #122 joins them by the subject.
+- `ClassReturn.tell` skips the notice if a name is missing. A notice must never throw for that: it would undo the repair in whose savepoint it is written.
+- Known limits: if the tombstone of a parent comes only with a later pull, the lost changes name themselves. If SQLite refuses the deletion of the parent, the notice about its children is true only after the next pull. A device that deleted a class gets no notice if the other one has already sent the class again. A class that a third device deleted in an earlier pull and that an evaluation brings back counts as deleted here, because `sync_row` does not know who deleted it. A member that `ClassReturn` only sent again, or added itself (`completeMembers`), counts as a lost change if the pupil is deleted before the member is confirmed. A text that the other device wrote or edited in a criterion or level that this one removed is dropped on purpose and not told, also not by a notice about other parts of that rubric.
 
 ### Rows that still wait (`WaitingRows`, last page)
 - Only rows parked as `MISSING_PARENT`. `WaitingRowReader` reads the situation, `WaitingRowRule` decides, the first line that fits counts:
@@ -180,15 +198,15 @@ The server never says why, so the engine finds out (§4.3).
 - A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min, and no entry wakes it after a failure. Moving and retrying rows uses `changes.mark`, which needs capture on and makes a new entry.
 
 ## Depends on / used by
-- Depends on `:core:domain` only (and Napier for the log). Used by the `jvmTest` of `:data:persistance:db`; no Koin wiring yet (last part of #115).
+- Depends on `:core:domain` only (and Napier for the log). Used by `:composeApp` (`di/SyncModule`, no other file) and the `jvmTest` of `:data:persistance:db`. No Koin here.
 
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts and the worker, in `src/commonTest`. The worker runs in virtual time over a `ScriptedRound` (`WorkerRun`).
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices; `SelfSyncingDevice` runs the whole service on one in virtual time, and `SyncByItselfTest` is the acceptance test of #115, also for the repairs of a pull). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `WaitingRowRule`, `RosterRule`, `RubricRowMerge`, `LostGradeNames`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`, `NeededRows`, `ClassReturn`, `ScaleLevelsKeeper`, `WaitingRows` with its reader, `RosterRepair` with `RosterDoubts`, `ServerOrphans`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
-- `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `WaitingRowRule`, `RosterRule`, `RubricRowMerge`, `LostGradeNames`, `LostSubject`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`, `DeletedElsewhere`, `NeededRows`, `ClassReturn`, `ScaleLevelsKeeper`, `WaitingRows` with its reader, `RosterRepair` with `RosterDoubts`, `ServerOrphans`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- CI compiles neither Wasm nor iOS: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: the wiring (#115), account and capture (#116), full resync (#117).
+- Open: account and capture (#116), full resync (#117), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.

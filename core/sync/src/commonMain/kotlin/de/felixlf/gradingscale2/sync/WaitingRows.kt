@@ -51,7 +51,7 @@ internal class WaitingRows private constructor(
         WaitingRowAction.REVIVE_CLASS -> Unit
         WaitingRowAction.DELETE_ON_SERVER -> repair { deleteOnServer(row) }
         WaitingRowAction.SET_ASIDE -> repair {
-            setAside(row.item as SyncItem.CriterionGrade)
+            setAside(row.item as SyncItem.CriterionGrade, row.upsert.by)
             deleteOnServer(row)
         }
         WaitingRowAction.ADD_ROSTER_ROW -> repair {
@@ -87,7 +87,10 @@ internal class WaitingRows private constructor(
             .filter { row -> row.item.parents.any { it in evaluationKeys } && actionFor(row) == WaitingRowAction.APPLY }
             .forEach { takeOver(it) }
         transaction.recordChanged(listOf(classKey))
-        ClassReturn(transaction).completeMembers(classKey)
+        val classReturn = ClassReturn(transaction)
+        classReturn.completeMembers(classKey)
+        val devices = evaluations.associate { it.key to it.upsert.by }
+        classReturn.tell(classKey, wasDeletedHere = true) { evaluationKey -> devices[evaluationKey] }
     }
 
     /** With capture off, like any row of the page: it is the server's version. */
@@ -110,8 +113,8 @@ internal class WaitingRows private constructor(
         parked = parked.removing(row.key)
     }
 
-    private suspend fun setAside(grade: SyncItem.CriterionGrade) =
-        shelf.put(checkNotNull(transaction.localRows.rubricKeyOf(grade)), listOf(grade))
+    private suspend fun setAside(grade: SyncItem.CriterionGrade, deviceId: String) =
+        shelf.put(checkNotNull(transaction.localRows.rubricKeyOf(grade)), listOf(grade), deviceId)
 
     /** As the app does it for a graded pupil who is no member any more. One whose membership is parked is a member. */
     private suspend fun addRosterRow(grade: SyncItem.CriterionGrade) {

@@ -1,0 +1,35 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import kotlinx.collections.immutable.ImmutableSet
+
+/**
+ * What the engine tells the teacher about [subject]; `SyncNotice` is the same as a screen reads it. Not data classes: they
+ * hold names. How many changes or grades were lost is not told but counted when the notice is read, so that a pull that runs
+ * twice cannot count twice.
+ */
+sealed interface NewNotice {
+    val subject: RowKey
+
+    /** The lost changes are the `DISCARDED` entries whose cause is the server key of [subject]. */
+    class DeletedElsewhere(override val subject: RowKey, val name: String?, val evaluationName: String?) : NewNotice
+
+    /** [subject] is the rubric. The grades are those of it in [SetAsideGrades]: call it after every put there. */
+    class GradesSetAside(override val subject: RowKey) : NewNotice
+
+    /** [evaluationName]: the first evaluation of the class, which is why it is back. */
+    class ClassIsBack(
+        override val subject: RowKey,
+        val className: String,
+        val evaluationName: String,
+        val wasDeletedHere: Boolean,
+    ) : NewNotice
+
+    class RubricCombined(
+        override val subject: RowKey,
+        val rubricName: String,
+        val taken: ImmutableSet<RubricPart>,
+        val overruled: ImmutableSet<RubricPart>,
+    ) : NewNotice
+}

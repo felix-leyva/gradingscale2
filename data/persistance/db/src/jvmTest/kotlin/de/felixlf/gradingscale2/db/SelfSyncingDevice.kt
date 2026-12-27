@@ -1,6 +1,16 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.Option
+import arrow.core.Some
+import arrow.core.some
 import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -9,6 +19,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import de.felixlf.gradingscale2.sync.SyncParts
 import de.felixlf.gradingscale2.sync.syncService
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +61,29 @@ internal class SelfSyncingDevice(
         override val isVisible = this@SelfSyncingDevice.isVisible
         override val runsWhileHidden = runsWhileHidden
     }
+
+    /** The record of an account that is being deleted on this device. */
+    val pendingDeletion = MutableStateFlow<PendingAccountDeletion?>(null)
+    private val deletions = object : AccountDeletionDao {
+        override fun getPendingDeletion() = pendingDeletion
+
+        override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> {
+            pendingDeletion.value = pending
+            return Unit.some()
+        }
+    }
+
+    /** What the deletion does to the database that the engine is working on. */
+    val localData: LocalDataDao = Database(world.driver).localDataQueries.let { queries ->
+        LocalDataDaoImpl(
+            queries,
+            LocalDataSql(queries),
+            LocalDataRemovalMark(world.driver),
+            OldAppImportMarker(world.driver),
+            OldDataCopies { Some(Unit) },
+            dispatchers,
+        )
+    }
     private var process: CoroutineScope? = null
     private var status: (() -> SyncStatus)? = null
     private var batchCount = 0
@@ -82,6 +116,8 @@ internal class SelfSyncingDevice(
             override fun transport(uid: String, deviceId: String): SyncTransport = transport
         },
         accounts = world.accounts,
+        deletions = deletions,
+        localData = localData,
         connection = ConnectionReturns { world.network.isOnline.drop(1).filter { it && noticesConnection }.map { } },
         visibility = visibility,
         backgroundTime = BackgroundTime { it() },

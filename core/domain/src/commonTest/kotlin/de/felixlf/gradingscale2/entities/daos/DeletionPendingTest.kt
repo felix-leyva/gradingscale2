@@ -7,12 +7,14 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,8 +25,11 @@ class DeletionPendingTest {
         override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> = error("read only")
     }
 
-    private fun removalOf(removedUid: String?, canRead: Boolean = true) = object : LocalDataDao {
-        override fun observeRemoval(uid: String): Flow<Option<Boolean>> = flowOf(if (canRead) Some(uid == removedUid) else None)
+    private fun removalOf(removedUid: String?, canRead: Boolean = true) =
+        removalOf { uid -> flowOf(if (canRead) Some(uid == removedUid) else None) }
+
+    private fun removalOf(observe: (uid: String) -> Flow<Option<Boolean>>) = object : LocalDataDao {
+        override fun observeRemoval(uid: String): Flow<Option<Boolean>> = observe(uid)
 
         override suspend fun getOverview(): Option<LocalDataOverview> = error("not asked")
 
@@ -78,5 +83,22 @@ class DeletionPendingTest {
     @Test
     fun `a removal that cannot be told is pending`() = runTest {
         assertEquals(listOf(true), isPending(AccountDeletionStage.Local, removalOf("u", canRead = false)))
+    }
+
+    /** A timeout is a cancellation, which could end the question without an answer. */
+    @Test
+    fun `a removal whose reading throws is pending, and the next record is heard`() = runTest {
+        val timeout = removalOf { flow { withTimeout(1) { awaitCancellation() } } }
+        val broken = removalOf { flow { error("disk") } }
+        listOf(timeout, broken).forEach { localData ->
+            val records = flow {
+                listOf(null, recordAt(AccountDeletionStage.Local), null).forEach {
+                    emit(it)
+                    delay(10)
+                }
+            }
+
+            assertEquals(listOf(false, true, false), daoOf(records).isDeletionPending(localData).toList())
+        }
     }
 }

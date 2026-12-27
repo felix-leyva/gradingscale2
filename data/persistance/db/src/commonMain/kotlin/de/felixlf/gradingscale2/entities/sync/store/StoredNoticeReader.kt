@@ -1,0 +1,61 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import de.felixlf.gradingscale2.SelectNotices
+import de.felixlf.gradingscale2.SyncNoticeQueries
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
+import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+
+/** Puts the notices together with what is counted or listed elsewhere. Call it in a transaction, or the tables do not fit. */
+internal class StoredNoticeReader(
+    private val queries: SyncNoticeQueries,
+    private val setAsideGrades: SetAsideGrades,
+    private val refusedChanges: RefusedChangeReader,
+) {
+    suspend fun read() = StoredNotices(notices = notices(), refused = refusedChanges.read())
+
+    /** Without the damaged ones, and without those whose grades have all gone. */
+    private suspend fun notices(): ImmutableList<StoredNotice> {
+        val gradesByRubric = setAsideGrades.all().map(SetAsideGradeBody::of).groupBy { it.rubricId }
+        val lostByCause = queries.countLostChanges(::LostChangeCount).awaitAsList().groupBy { it.cause }
+        return queries.selectNotices().awaitAsList()
+            .mapNotNull { row -> toNotice(row, gradesByRubric, lostByCause[row.subject].orEmpty()) }
+            .filterNot { it.body is NoticeBody.GradesSetAside && it.grades.isEmpty() }
+            .toImmutableList()
+    }
+
+    private fun toNotice(
+        row: SelectNotices,
+        gradesByRubric: Map<String, List<SetAsideGradeBody>>,
+        lostChanges: List<LostChangeCount>,
+    ): StoredNotice? {
+        val subject = RowKeyCodec.decode(row.subject).getOrNull() ?: return null
+        val body = NoticeBodyJson.read(row.body) ?: return null
+        val (lostGrades, otherChanges) = lostChanges.partition { it.collection == SyncCollectionType.CriterionGrades.wireName }
+        return StoredNotice(
+            id = row.id,
+            subject = subject,
+            body = body,
+            isSeen = row.is_seen != 0L,
+            device = deviceOf(row),
+            grades = if (body is NoticeBody.GradesSetAside) gradesOf(subject, gradesByRubric) else persistentListOf(),
+            lostGrades = lostGrades.sumOf { it.rowCount }.toInt(),
+            otherLostChanges = otherChanges.sumOf { it.rowCount }.toInt(),
+        )
+    }
+
+    private fun gradesOf(rubricKey: RowKey, gradesByRubric: Map<String, List<SetAsideGradeBody>>): ImmutableList<SetAsideGradeBody> =
+        gradesByRubric[rubricKey.components.first()].orEmpty().toImmutableList()
+
+    private fun deviceOf(row: SelectNotices): AccountDevice? {
+        val id = row.device_id ?: return null
+        val lastSeen = row.device_last_seen ?: return null
+        return AccountDevice(id, row.device_name, DeviceKind.of(row.device_kind), lastSeen)
+    }
+}

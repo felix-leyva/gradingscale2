@@ -18,12 +18,12 @@ internal class ContentWriter(
     private val lostGrades: LostGrades,
     private val isLastPage: Boolean,
 ) {
-    /** Left: nothing was written and the row waits. */
-    suspend fun write(item: SyncItem): Either<ParkReason, Unit> = either {
+    /** Left: nothing was written and the row waits. [deviceId] wrote the server's version, for the notice about lost grades. */
+    suspend fun write(item: SyncItem, deviceId: String): Either<ParkReason, Unit> = either {
         if (item is SyncItem.Rubric) {
             val lost = transaction.rowWriter.gradesLostBy(item)
             ensure(isLastPage || lost.isEmpty()) { ParkReason.IN_USE }
-            lostGrades.settle(item.key, lost)
+            lostGrades.settle(item.key, lost, deviceId)
         }
         ensure(transaction.rowWriter.write(item)) { reasonWithoutPlace() }
     }

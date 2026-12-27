@@ -136,6 +136,7 @@ kotlin {
             implementation(libs2.arrow.core)
 
             implementation(projects.core.domain)
+            implementation(projects.core.sync)
             implementation(projects.core.usecases.api)
             implementation(projects.core.usecases.impl)
             implementation(projects.core.presentation)
@@ -189,13 +190,29 @@ kotlin {
         }
     }
 }
-// What AccountWebResourcesTest and WebAnalyticsTest read the web pages from.
+// What AccountWebResourcesTest and WebAnalyticsTest read the web pages from, and GoogleScopeTest the sign-in sources.
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     val webFolders = kotlin.sourceSets.getByName("wasmJsMain").resources.srcDirs
     // The source folders only: webFolders also has a generated one, which would need its task as a dependency.
     inputs.files("src/wasmJsMain/resources", "src/jsMain/resources", "src/accountWebResources").withPropertyName("webResources")
+    val authSources = "../data/authFirebase/src"
+    inputs.files(
+        "$authSources/wasmJsMain/kotlin/de/felixlf/gradingscale2/account/AccountJs.kt",
+        "$authSources/androidMain/kotlin/de/felixlf/gradingscale2/account/GoogleSignInOrNull.kt",
+    ).withPropertyName("signInSources")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
     systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
+}
+
+// ReleaseSwitchTest looks for uses of the sync engine in them. Not in build/, whose files are written by tasks.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    val sources = listOf("src", "../androidApp/src", "../feature", "../core", "../data").map { folder ->
+        fileTree(folder) {
+            include("**/*.kt")
+            exclude("**/build/**")
+        }
+    }
+    inputs.files(sources).withPropertyName("appSources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 compose.desktop {

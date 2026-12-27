@@ -27,10 +27,12 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
@@ -277,7 +279,7 @@ class LostGradesTest {
         }
 
     @Test
-    fun an_unsent_grade_that_was_deleted_with_its_pupil_names_its_own_deletion() = syncedTest {
+    fun an_unsent_grade_that_was_deleted_with_its_pupil_names_the_pupil() = syncedTest {
         val facts = SyncItem.CriterionGrade("e1", "ben", "c1a", "l1", exactPercent = 0.2)
         val order = content.subCriteria.last().copy(weight = 1.0)
         edit(facts)
@@ -285,7 +287,9 @@ class LostGradesTest {
             delete(facts.key, rev = 4)
             delete(key(SyncCollectionType.Students, "ben"), rev = 4)
         }
-        assertEquals(discardedBy(facts.key), snapshot()[entry(facts.key)])
+        assertEquals(discardedBy(key(SyncCollectionType.Students, "ben")), snapshot()[entry(facts.key)])
+        // Nobody deleted Ada's grade on the same criterion
+        assertEquals(setOf("deleted students~ben (Ben, null): 1 grades, 0 other", "aside rubrics~r1: [0.75]"), notices().toSet())
         assertEquals(dead(4), snapshot()[known(facts.key)])
     }
 
@@ -369,6 +373,76 @@ class LostGradesTest {
         assertEquals(mapOf(stored(withoutStyle), row(lost.key) to GONE, entry(lost.key) to PENDING, entry(essay.key) to PENDING), changed)
     }
 
+    // The notice: one per rubric, whichever way the grades went
+
+    private val asideOfEssay = "aside rubrics~r1"
+
+    @Test
+    fun two_rubrics_give_two_notices() = syncedTest {
+        edit(lostOfBen)
+        pullOf(withoutStyle, talkWithoutVoice)
+        assertEquals(setOf("$asideOfEssay: [0.55, 0.245]", "aside rubrics~r2: [0.905]"), notices().toSet())
+        assertEquals(listOf("1 laptop", "2 laptop"), storedNotices())
+        assertPull(isNews = false)
+        assertEquals(listOf("1 laptop", "2 laptop"), storedNotices(), "the same pull again tells nothing new")
+    }
+
+    @Test
+    fun a_merge_that_loses_a_grade_gives_one_too() = syncedTest {
+        edit(essay.copy(rubric = essay.rubric.copy(name = "Renamed here")))
+        pullOf(withoutStyle)
+        val merge = "combined rubrics~r1 (Renamed here): took [Criteria], overruled []"
+        assertEquals(listOf(merge, "$asideOfEssay: [0.245]"), notices(), "two notices about one rubric")
+        assertEquals(listOf("1 laptop", "2 laptop"), storedNotices())
+    }
+
+    @Test
+    fun a_newer_grade_of_a_criterion_that_was_removed_here_gives_one_too() = syncedTest {
+        edit(withoutStyle)
+        pullOf(version(lost, 8))
+        assertEquals(listOf("$asideOfEssay: [0.08]"), notices())
+        assertEquals(listOf("1 laptop"), storedNotices())
+    }
+
+    /** The teacher looks at the old list and has seen it; the newer grade of the same cell must not go with it. */
+    @Test
+    fun a_grade_set_aside_again_makes_the_notice_new() = syncedTest {
+        pullOf(withoutStyle)
+        assertTrue(world.notices.markSeen(setOf(1)).isSome())
+        account.put(essay, rev = 5)
+        assertPull()
+        edit(version(lost, 7))
+        account.put(withoutStyle, rev = 6)
+        assertPull()
+        assertEquals(listOf("2 laptop"), storedNotices())
+        assertFalse((world.notices.observe().first().single() as SyncNotice.GradesSetAside).isSeen)
+        assertTrue(world.notices.deleteSetAsideGrades(noticeId = 1, grades = setOf(lost.key)).isNone())
+        assertEquals(listOf("$asideOfEssay: [0.07]"), notices())
+    }
+
+    /** The rubric waits for the last page, and an interrupted pull ends before it. */
+    @Test
+    fun a_rubric_that_waits_or_is_refused_gives_none() {
+        syncedTest {
+            leaveOverlap()
+            account.put(withoutStyle, rev = 4)
+            fillLastPage()
+            pullFirstPageOnly()
+            assertEquals(emptyList(), storedNotices())
+            assertPull()
+            assertEquals(listOf("$asideOfEssay: [0.245]"), notices())
+        }
+        syncedTest {
+            account.put(withoutStyle, rev = 4)
+            world.driver.failOn = "UPDATE rubric"
+            assertPull()
+            assertEquals(emptyList(), storedNotices())
+            world.driver.failOn = null
+            assertPull()
+            assertEquals(listOf("$asideOfEssay: [0.245]"), notices())
+        }
+    }
+
     // The tombstone comes before the rubric
 
     /** The other device removed the criterion with its grade, but this one cannot take over the rubric yet. */
@@ -436,7 +510,7 @@ class LostGradesTest {
                     delete(owner, rev = 4)
                 }
                 assertPull()
-                assertEquals(discardedBy(lost.key), snapshot()[entry(lost.key)])
+                assertEquals(discardedBy(owner), snapshot()[entry(lost.key)])
                 assertFalse(parked(lost.key) in snapshot())
             }
         }

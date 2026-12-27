@@ -39,13 +39,13 @@ internal class PageApplier(
     private suspend fun takeOver(transaction: SyncTransaction, page: PullPage): List<RowResult> {
         val parking = RowParking(transaction, appVersion, page.isLast)
         val rows = parking.dueRows(page)
-        val deletedInPage = rows.mapNotNull { (it.row.content as? RemoteContent.Tombstone)?.key }.toSet()
-        val tombstones = TombstoneApplier(transaction, deletedInPage, page.isLast)
+        val deletedElsewhere = DeletedElsewhere(transaction, rows)
+        val tombstones = TombstoneApplier(transaction, deletedElsewhere, page.isLast)
         val shelf = GradeShelf(transaction)
-        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf), page.isLast)
+        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), page.isLast)
         val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
-        if (page.isLast) reconcile(transaction, writer, shelf, deletedInPage)
+        if (page.isLast) reconcile(transaction, writer, shelf, deletedElsewhere.keys)
         return results
     }
 
