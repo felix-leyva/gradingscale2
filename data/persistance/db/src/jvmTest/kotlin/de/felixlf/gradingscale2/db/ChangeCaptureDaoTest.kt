@@ -24,6 +24,10 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.sharing.CopyScale
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.ShareOrigin
+import de.felixlf.gradingscale2.entities.sharing.SharedCopy
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,6 +56,34 @@ internal class ChangeCaptureDaoTest {
             scaleDao.createBuiltInGradeScales(shipped).assertWritten()
         }
         assertMarks { scaleDao.createBuiltInGradeScales(shipped).assertWritten() }
+    }
+
+    /** A reused scale is not written, and the local origin table is not synced. */
+    @Test
+    fun insertSharedCopy() = captureTest {
+        val shareId = checkNotNull(ShareId.parseOrNull("3q2-7wAAQJmZ8Q2qVb1aWg"))
+        val origin = ShareOrigin(shareId, country = "DE", city = null, importedAt = 1)
+        val copied = rubric1.copy(
+            id = "r3",
+            gradeScaleId = "scale-c",
+            criteria = persistentListOf(Criterion("x1", "Content", 1.0)),
+            descriptors = persistentListOf(Descriptor("r3", "x1", "l1", "Fluent")),
+        )
+        val withNewScale = SharedCopy(CopyScale.New(scale("scale-c", "n1" to 0.4), shareId), copied, origin)
+        val reusing = SharedCopy(
+            CopyScale.Reused("scale-a"),
+            copied.copy(
+                id = "r4",
+                gradeScaleId = "scale-a",
+                criteria = persistentListOf(Criterion("x2", "Content", 1.0)),
+                descriptors = persistentListOf(),
+            ),
+            origin,
+        )
+
+        assertMarks("gradeScales~scale-c", "grades~n1", "rubrics~r3") { sharedCopyDao.insert(withNewScale).assertWritten() }
+        assertMarks("rubrics~r4") { sharedCopyDao.insert(reusing).assertWritten() }
+        assertMarks { assertEquals(None, sharedCopyDao.insert(withNewScale)) }
     }
 
     @Test

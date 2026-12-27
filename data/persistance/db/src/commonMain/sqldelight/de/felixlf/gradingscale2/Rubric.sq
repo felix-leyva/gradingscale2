@@ -112,6 +112,12 @@ UPDATE rubric
 SET name = ?, subject = ?, grade_scale_id = ?, level_mode_type = ?, is_draft = ?
 WHERE id = ?;
 
+-- Only the import of a share writes it (#129): updates keep it
+setRubricSource:
+UPDATE rubric
+SET source_share_id = ?
+WHERE id = ?;
+
 -- sort_key: see insertGradeScale
 insertRubric:
 INSERT INTO rubric (id, name, subject, grade_scale_id, level_mode_type, is_draft, sort_key)

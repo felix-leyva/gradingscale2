@@ -1,12 +1,19 @@
 package de.felixlf.gradingscale2.features.sharing
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import de.felixlf.gradingscale2.entities.features.sharing.FakeSessionAccountService
 import de.felixlf.gradingscale2.entities.features.sharing.FakeSharedCatalog
 import de.felixlf.gradingscale2.entities.features.sharing.MySharedUIModelImpl
@@ -73,6 +80,29 @@ class MySharedAndReportWindowTest {
         onNodeWithText("“Grades 1–6” is no longer shared.").assertExists()
         onNodeWithText("Grades 1–6").assertDoesNotExist()
         onNodeWithText("Oral exam").assertExists()
+    }
+
+    @Test
+    fun aTapOutsideTheStopQuestion_answersCancel_onAPhone() = tapOutsideTheQuestion(width = 400, height = 800)
+
+    @Test
+    fun aTapOutsideTheStopQuestion_answersCancel_onADesktop() = tapOutsideTheQuestion(width = 1400, height = 900)
+
+    private fun tapOutsideTheQuestion(width: Int, height: Int) = runDesktopComposeUiTest(width, height) {
+        val viewModel = mine()
+        var closed = 0
+        setContent { AppTheme { MySharedItemsWindow(onDismiss = { closed++ }, viewModel = viewModel) } }
+        waitForIdle()
+        onNodeWithContentDescription("Stop sharing “Grades 1–6”").performScrollTo().performClick()
+        waitForIdle()
+
+        onAllNodes(isRoot()).onLast().performTouchInput { click(Offset(5f, 5f)) }
+        waitForIdle()
+
+        onNodeWithText("My shared items").assertIsDisplayed()
+        onNodeWithText("Stop sharing “Grades 1–6”?").assertDoesNotExist()
+        assertEquals(0, closed)
+        assertEquals(emptyList(), catalog.removed)
     }
 
     @Test
