@@ -90,23 +90,25 @@ abstract class SharedPublishContract {
     }
 
     @Test
-    fun anAccountWithAnUnconfirmedAddressWaitsForReviewToo() = contract {
+    fun anAccountWithAnUnconfirmedAddressIsFoundAtOnce() = contract {
         val share = share()
 
         val published = device(SharingTestAccounts.signedIn(TEACHER, isConfirmed = false)).published(share)
 
-        assertTrue(published.waitsForReview)
-        assertTrue(exists("pending/${share.id.value}"))
+        assertEquals(PublishedShare(share.id, waitsForReview = false), published)
+        assertEquals(listOf(share.id), found(SharedType.Rubrics))
+        assertTrue(read(share.id).listed)
+        assertEquals(false, exists("pending/${share.id.value}"))
     }
 
     @Test
-    fun anAddressConfirmedJustNowGetsANewTokenBeforeItPublishes() = contract {
-        val accounts = SharingTestAccounts(SharingTestAccounts.session(TEACHER, isConfirmed = true)) { forced ->
-            SharingTestAccounts.token(TEACHER, emailVerified = forced)
+    fun aTokenWhichDoesNotSayConfirmedYetIsNotRenewed() = contract {
+        val accounts = SharingTestAccounts(SharingTestAccounts.session(TEACHER, isConfirmed = true)) {
+            SharingTestAccounts.token(TEACHER, emailVerified = false)
         }
 
         assertEquals(false, device(accounts).published(share()).waitsForReview)
-        assertEquals(1, accounts.forcedRefreshes)
+        assertEquals(0, accounts.forcedRefreshes)
     }
 
     @Test
@@ -161,10 +163,10 @@ abstract class SharedPublishContract {
     @Test
     fun aRetryAfterALostAnswerTellsHowTheStoredItemIs() = contract {
         val share = share()
-        val unconfirmed = device(SharingTestAccounts.signedIn(TEACHER, isConfirmed = false))
-        unconfirmed.published(share)
+        visitor.published(share)
+        // Handed over at sign-in: the account owns it now, and it still waits for review.
+        server.write("shared/v1/owners/${share.id.value}", JsonPrimitive(TEACHER))
 
-        // The address is confirmed by now, but what is online still waits for review.
         assertEquals(PublishedShare(share.id, waitsForReview = true), teacher.published(share))
     }
 
@@ -197,14 +199,11 @@ abstract class SharedPublishContract {
     }
 
     @Test
-    fun switchedOffForSessionsWhichNeedReview() = contract {
+    fun switchedOffForAnonymousSessionsOnly() = contract {
         switch("anonymousEnabled", on = false)
 
         assertEquals(SharingError.Disabled.left(), visitor.publish(share()))
-        assertEquals(
-            SharingError.Disabled.left(),
-            device(SharingTestAccounts.signedIn(COLLEAGUE, isConfirmed = false)).publish(share()),
-        )
+        device(SharingTestAccounts.signedIn(COLLEAGUE, isConfirmed = false)).published(share())
         teacher.published(share())
     }
 

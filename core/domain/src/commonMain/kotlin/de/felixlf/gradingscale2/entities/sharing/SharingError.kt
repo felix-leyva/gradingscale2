@@ -7,7 +7,7 @@ sealed interface SharingError {
     /** The account's session ended. Sharing must not go on as the anonymous session without the teacher knowing. */
     data object SignInNeeded : SharingError
 
-    /** Sharing is switched off on the server, for everyone or for unconfirmed sessions. */
+    /** Sharing is switched off on the server, for everyone or for sessions without an account. */
     data object Disabled : SharingError
 
     /** The server takes one share per identity in 30 seconds. */
