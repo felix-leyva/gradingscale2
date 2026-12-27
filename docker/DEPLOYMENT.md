@@ -119,6 +119,8 @@ cd /path/to/gradingscale/docker
 docker-compose restart gradingscale-web
 ```
 
+`nginx.conf` is built into the image: after a change to it, copy `docker/` to the server and run `docker-compose up -d --build` instead of the restart.
+
 ## Troubleshooting
 
 ### Check container logs

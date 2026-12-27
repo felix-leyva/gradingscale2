@@ -121,10 +121,13 @@ fi
 
 # /__/auth/ must not reach the real Firebase from a test: point the proxy at a stub server that
 # answers with what it was asked, plus the headers the proxy has to drop.
-if ! grep -qF "proxy_pass $AUTH_UPSTREAM;" "$CONF" || ! grep -q "proxy_ssl_server_name on;" "$CONF"; then
-  echo "[FAIL] AUTH: expected 'proxy_pass $AUTH_UPSTREAM;' with 'proxy_ssl_server_name on;' in $CONF" >&2
-  exit 1
-fi
+# Firebase routes by Host and by SNI, and the certificate is checked, so these lines must be active.
+for directive in "proxy_pass $AUTH_UPSTREAM;" "proxy_ssl_server_name on;" "proxy_ssl_verify on;"; do
+  if ! grep -qE "^[[:space:]]*${directive}" "$CONF"; then
+    echo "[FAIL] AUTH: expected '$directive' in $CONF" >&2
+    exit 1
+  fi
+done
 sed -i "s#proxy_pass $AUTH_UPSTREAM;#proxy_pass http://127.0.0.1:$STUB_PORT;#" "$WORK/default.conf"
 cat >> "$WORK/default.conf" <<NGINX
 
@@ -133,6 +136,7 @@ server {
     location / {
         default_type text/plain;
         add_header X-Stub-Request "\$request_method \$request_uri" always;
+        add_header X-Stub-Host "\$http_host" always;
         add_header Strict-Transport-Security "max-age=31556926; includeSubDomains; preload" always;
         add_header Alt-Svc "h3=\":443\"" always;
         add_header X-Frame-Options "DENY" always;
@@ -383,15 +387,19 @@ expect_security_headers /grade/2.5 200
 
 # --- AUTH: Firebase sign-in helpers come from the upstream, not from this site ---
 expect_proxied() { # method path-with-query
-  local method="$1" path="$2" got bad="" name
+  local method="$1" path="$2" got host bad="" name
   STATUS="$(curl -sS --max-time 5 -X "$method" -o "$BODY" -D "$HDR" -w '%{http_code}' \
               "http://127.0.0.1:$PORT$path" 2>/dev/null)" || STATUS=000
   got="$(header_values 'X-Stub-Request' | paste -sd' | ' -)"
+  # nginx's default is the upstream's own name (here the stub's), never the visitor's Host.
+  host="$(header_values 'X-Stub-Host' | paste -sd' | ' -)"
   for name in Strict-Transport-Security Alt-Svc; do
     [[ "$(header_count "$name")" == 0 ]] || bad+="$name "
   done
   if [[ "$STATUS" != 200 || "$(cat "$BODY")" != "auth-helper" || "$got" != "$method $path" ]]; then
     fail "AUTH $method $path: not proxied unchanged (status $STATUS, upstream saw '${got:-<nothing>}')"
+  elif [[ "$host" != "127.0.0.1:$STUB_PORT" ]]; then
+    fail "AUTH $method $path: upstream got Host '$host' instead of its own name"
   elif [[ -n "$bad" ]]; then
     fail "AUTH $method $path: upstream transport header(s) passed through: ${bad% }"
   else
