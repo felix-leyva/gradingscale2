@@ -412,7 +412,7 @@ private fun ExpandedWeightedCalculatorContent(
                 )
                 if (uiState.weightedGrades.isNotEmpty()) {
                     Text(
-                        text = "${uiState.weightedGrades.size} items • Total weight: ${uiState.totalWeight}",
+                        text = "${uiState.weightedGrades.size} items • Total weight: ${uiState.totalWeightText}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
