@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -123,6 +124,29 @@ class SyncWorkerVisibilityTest {
         run.show(true)
         assertEquals(2, run.round.runs.size)
     }
+
+    /** Otherwise the phone would stay awake, with an open stream, and the next hiding would send nothing. */
+    @Test
+    fun a_background_time_that_throws_or_lets_its_cancellation_out_does_no_harm() =
+        listOf(CancellationException("over"), IllegalStateException()).forEach { failure ->
+            runTest {
+                val run = phone(backgroundTime = { block ->
+                    withTimeoutOrNull(3.seconds) { block() }
+                    throw failure
+                })
+                run.round.sendDuration = 10.seconds
+                run.begin()
+                repeat(2) {
+                    run.show(false)
+                    run.pass(3.seconds)
+                    assertFalse(run.isStreamOpen, "$failure")
+                    run.show(true)
+                    assertTrue(run.isStreamOpen, "$failure")
+                }
+                assertEquals(2, run.round.sends.size)
+                assertEquals(3, run.round.runs.size)
+            }
+        }
 
     @Test
     fun visible_again_during_the_last_send_starts_a_round_at_once() = listOf(true, false).forEach { runsWhileHidden ->
