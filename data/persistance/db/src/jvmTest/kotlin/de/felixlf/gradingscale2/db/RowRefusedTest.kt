@@ -5,6 +5,7 @@ import arrow.core.left
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.SET_ASIDE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.emptyTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.seed
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.setAside
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.waits
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
@@ -167,6 +169,8 @@ class RowRefusedTest {
                 known(server.key) to alive(server, 4),
                 parked(server.key) to GONE,
                 row(lostGrade) to GONE,
+                entry(lostGrade) to PENDING,
+                setAside(lostGrade) to SET_ASIDE,
             )
             assertEquals(expected, changed)
             assertEquals(PENDING, snapshot()[entry(server.key)])

@@ -19,7 +19,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - A marked row need not have changed: only `RowChange` tells. Dirty (§7.1) = `changes.unsent(key) != null` **and** `RowChange` is `Upsert` or `Delete`.
 - A damaged local row is neither sent nor a deletion; the server's copy may repair it.
 - While a batch is in flight nothing is applied: the transaction that applies checks `outbox.batch() == null` itself.
-- **Do not run a pull in the app before #113**: a pulled rubric, also a merged one, deletes unsent grades on the criteria it no longer has.
+- **Do not run a pull in the app before #113 is complete**: until then rows that belong together can stay apart after a pull (a grade that waits for its criterion, a class that is still needed, a roster that does not fit its class).
 - `minReadSchema` is checked by the caller, before it calls `PullChanges`: `SyncRound` does.
 
 ### A round (#115)
@@ -43,15 +43,16 @@ Package `de.felixlf.gradingscale2.sync`.
 | Local change | 1.5 s after the last, 10 s after the first at the latest | – | – |
 
 - A signal during a round is kept and gives one more round.
-- A local change is a `SyncQueue.newestEntry` above the highest seen. A `changes.mark` of the engine looks the same (`BlameStore`, the merge of a `FAILED` rubric): it costs one more round after `Done`. **#113 must not mark rows again in every round**: sync would never rest.
+- A local change is a `SyncQueue.newestEntry` above the highest seen. A `changes.mark` of the engine looks the same (`BlameStore`, the merge of a `FAILED` rubric, the tombstones of `LostGrades`): it costs one more round after `Done`. **#113 must not mark rows again in every round**: sync would never rest.
 - Hidden, on every platform: 500 ms for what screens still save, then a running round, then `sendOnly()`, once more if something was recorded meanwhile; 25 s for all of it. Its result is ignored on purpose. Visible again cancels it, and the round that starts settles what it left open.
 - `SerialRounds` is the only caller of `SyncRound`: two calls at once would end as `TryLater`.
 - Nothing that throws may end sync: `attempt` makes a round a `TryLater`, and `SyncServiceImpl` starts the worker again with the same waits. It logs the class name only, never the exception: messages can quote rows. It lets a cancellation pass only if its own coroutine is cancelled; a stray one (a timeout let out by a part) is a failure. A flow of a part goes through `withoutStrayCancellation`, or such a timeout would end its collector without a trace; a new flow needs it too, and a call of a part outside of a round needs `attempt` (`BackgroundTime.during`, `AccountService.reload`).
 
 ### A pull (§6.5, §7)
-- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. A new step of #113 belongs into this order.
+- `PullChangesImpl` fetches pages of 2,000 rows; `PageApplier` makes each one transaction. In it: `PullBasis.problemIn` (uid, epoch and cursor still as when it was asked for, no batch), capture off, parked rows and page together, upserts parents first, tombstones children first (but rubrics before members and classes: a rubric takes its evaluations along, which would keep the class), cursor, capture as before. The last page then removes grades that were set aside for pupils or evaluations that are gone. A new step of #113 belongs into this order.
 - **A pull has no upper limit.** Rows come in the order of `updatedAt`, so one that is written again meanwhile moves to a later page. Never stop at `lastWrite`: such a row would be in no page, and "not here" would not mean "does not exist". The last page is the one without `nextSince`; the cursor can be newer than the `lastWrite` read before.
 - **Deletions wait for the last page.** On a page before it the tombstone of a stored row is parked as `IN_USE`, that of a row that is not stored is applied at once. So upserts go before tombstones across pages, and members, grades and children go in one transaction with their parent, wherever their tombstones were. After an interruption the waiting rows are held, and the last page of the next pull applies them, also without news.
+- **So does a rubric that takes grades along**: if it would remove a criterion with stored grades (line 1 or merged), it is parked as `IN_USE` before the last page. A later page can bring the criterion back, or the tombstones that tell which grades the other device deleted itself. A grade whose criterion is missing waits as `IN_USE` too on these pages, because it may belong to that rubric.
 - A first download asks `meta()` once more before its last page, and that page's transaction stores the epoch. If the epoch changed, the pages before stay and the next call goes on from the cursor. Another epoch fetches nothing.
 - `RowApplier` gives each row one savepoint for content, `sync_row`, entries and its parked copy. Parking comes after it.
 - Line 0 is `KnownRevisionRule`, the other lines `RemoteRowRule`:
@@ -78,12 +79,27 @@ Package `de.felixlf.gradingscale2.sync`.
 - No usable base (`sync_row` missing, known as deleted, body damaged, or a living row without a body because `BatchConfirmer` could not read the stored batch body) or a result with ids that a save would refuse: local is kept whole and sent. A missing base comes back with the next pull of a newer server row or the next confirmed push.
 - SQLite refuses the merged rubric: parked as `REFUSED`, nothing changed, and it is held, so later edits of this rubric wait with it. It is freed when the cause goes, when a newer server version can be merged, or when the local edit wins the refused part. Never "keep local" instead: that would send it over the other device's work.
 - Levels come from the stored scales, and the page has applied its scales and grades before its rubrics. A scale that is not stored only means that no text is dropped. Known limit: one grade deleted from a scale that stays leaves its text in the rubric.
-- **For #113**: lines 1 and 3 write through `ContentWriter`, the one place to hook in. Unsent grades must be set aside **before** that write (`rowWriter.unsentBelow` lists candidates), because a pass after the rows no longer finds them, and their entries must be settled there too, or the next push sends tombstones for grades the server has. `RubricMergeTableTest.a_merge_that_takes_the_server_tree_deletes_grades_like_line_1` states today's behaviour and changes with it.
+
+### Grades that lose their criterion (`LostGrades`)
+- Lines 1 and 3 write through `ContentWriter`. Before a rubric is written it asks `rowWriter.gradesLostBy` for the stored grades on criteria that are gone or no longer leaves (from the tables, so a damaged rubric counts too) and settles them in the same savepoint. Afterwards nobody would find them, and the next push would send tombstones without a word to the teacher.
+
+| Grade here | Set aside | Its entry in `syncable` |
+|---|---|---|
+| its evaluation or pupil is deleted in the same pull | no | `DISCARDED` if unsent, else none, as for any child of a deleted row |
+| unsent, `FAILED` too | yes | a tombstone if the server has the row, else none |
+| clean, with a tombstone in this pull | no: the other device knew it | none |
+| clean, with a newer version in this pull or parked as `UNDECODABLE` | no: that version waits, PR 4 of #113 decides about it | none |
+| clean, nothing about it | yes: the other device did not know it | a tombstone, or it would stay on the server for ever |
+
+- "In this pull" are all due rows of the last page, the parked ones included. Known limit: if the tombstones come only with a later pull (a deletion of more than 500 rows), grades that the teacher deleted on purpose are listed too. And a clean grade is listed only on the device that notices it first.
+- `SetAsideGrades` keeps the grade with its names (`LostGradeNames`, from the rubric before the write), one per cell; the server's row of the same cell can be parked beside it. They are never sent, never put back and in no result; #119 / #122 show them. Entries are made only in the transaction of the last page, so for PR 4 "made in this pull" means "by this `LostGrades`".
+- The teacher's own removal of a criterion goes through the DAO and deletes the grades as always.
+- `recorded { }` is the one way to mark a row during a pull: capture on for that block only. Never mark before the content or the known state is found to differ, because a new entry wakes the worker of #115.
 
 ### Parking (`RowParking`)
 | Reason | Tried again |
 |---|---|
-| `MISSING_PARENT`, `REFUSED` | with every page |
+| `MISSING_PARENT` (a missing criterion too), `REFUSED` | with every page |
 | `IN_USE` | on the last page of every pull |
 | `UNDECODABLE` | by another `appVersion` |
 | `NEWER_SCHEMA` | `rev` in `sync_row`: taken over, again when the app knows that `s`. Higher: refused, with every pull |
@@ -91,7 +107,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - Of a pulled and a parked version the higher `rev` counts, the pulled one if nobody can compare. A row without a readable `rev` is never skipped.
 - A tombstone at the known `rev` never runs again: the teacher may have made the row again since. An applied one of a newer schema stays parked until the app knows that `s`, because the server refuses a row with a lower `s` than the one it has, and with it the whole batch. Then only the entry is removed (for a class its content goes to `sync_row` once more) and the new row can be sent.
 - A child whose parent is not stored here is parked, never dropped, also if the parent is known as deleted: it can come back on the next page. #113 decides about it after the last page. While the tombstone of a stored parent still waits, the child is stored like any other and goes with the parent on the last page; its `sync_row` stays alive, so #113 finds it.
-- `IN_USE` is a tombstone that waits for the last page. It is no fault and never reported. One that failed before (`REFUSED`, `NEWER_SCHEMA`) keeps that reason while it waits, or it would be reported with every pull.
+- `IN_USE` is a row that waits for the last page: a tombstone, a rubric that takes grades along, or a grade without its criterion. It is no fault and never reported. One that failed before (`REFUSED`, `NEWER_SCHEMA`) keeps that reason while it waits, or it would be reported with every pull.
 - Until PR 3 of #113 `IN_USE` can stay after a complete pull too: a class with evaluations or a scale a rubric needs stays, with the members or grades deleted in the same pull. Evaluations are not held back by their class: they are what keeps it.
 - `PullChanges` must not call the push, which holds its lock meanwhile.
 
@@ -120,7 +136,7 @@ The server never says why, so the engine finds out (§4.3).
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts and the worker, in `src/commonTest`. The worker runs in virtual time over a `ScriptedRound` (`WorkerRun`).
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices; `SelfSyncingDevice` runs the whole service on one in virtual time, and `SyncByItselfTest` is the acceptance test of #115: #113 has to pass it). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `RubricRowMerge`, `LostGradeNames`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - `:composeApp` does not depend on this module yet, so compile the other targets here: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work

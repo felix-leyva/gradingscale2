@@ -1,15 +1,33 @@
 package de.felixlf.gradingscale2.sync
 
+import arrow.core.Either
+import arrow.core.raise.either
+import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
+import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /**
  * The one place where a pull writes an upserted row, for line 1 and for a merged rubric of line 3. A rubric takes along the
- * grades on criteria it no longer has: #113 sets the unsent ones aside here, before the write, because afterwards nobody can
- * find them.
+ * grades on criteria it no longer has. So it waits for the last page if there are any: only then this device knows which of
+ * them the other one deleted itself, and that no later page brings the criterion back.
  */
-internal class ContentWriter(private val transaction: SyncTransaction) {
-    /** False, and nothing written: the row has no place here ([LocalRowWriter.write]). */
-    suspend fun write(item: SyncItem): Boolean = transaction.rowWriter.write(item)
+internal class ContentWriter(
+    private val transaction: SyncTransaction,
+    private val lostGrades: LostGrades,
+    private val isLastPage: Boolean,
+) {
+    /** Left: nothing was written and the row waits. */
+    suspend fun write(item: SyncItem): Either<ParkReason, Unit> = either {
+        if (item is SyncItem.Rubric) {
+            val lost = transaction.rowWriter.gradesLostBy(item)
+            ensure(isLastPage || lost.isEmpty()) { ParkReason.IN_USE }
+            lostGrades.settle(item.key, lost)
+        }
+        ensure(transaction.rowWriter.write(item)) { reasonWithoutPlace() }
+    }
+
+    /** What [LocalRowWriter.write] finds no place for misses its criterion, which may come with a rubric that waits. */
+    private fun reasonWithoutPlace(): ParkReason = if (isLastPage) ParkReason.MISSING_PARENT else ParkReason.IN_USE
 }

@@ -14,10 +14,9 @@ import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /** The lines 1, 3 and 5 of the merge table, for one page: it remembers which parents it found. */
-internal class UpsertApplier(private val transaction: SyncTransaction) {
+internal class UpsertApplier(private val transaction: SyncTransaction, private val writer: ContentWriter) {
     /** So that 200 grades of one student do not read the same evaluation 200 times. No upsert deletes a parent. */
     private val storedParents = mutableSetOf<RowKey>()
-    private val writer = ContentWriter(transaction)
     private val unsentRows = UnsentRowKeeper(transaction, writer)
 
     /**
@@ -31,14 +30,15 @@ internal class UpsertApplier(private val transaction: SyncTransaction) {
         val hash = ContentHash.of(item)
         when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
             RemoteRowAction.WRITE -> write(item, local)
-            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, item, hash)
+            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, item, hash).bind()
             else -> Unit
         }
         transaction.knownRows.put(KnownRow(item.key, upsert.rev, isDeleted = false, hash = hash, base = SyncBase.of(item)))
     }
 
     private suspend fun Raise<ParkReason>.write(item: SyncItem, local: LocalVersion) {
-        ensure(item.parents.all { isStored(it) } && writer.write(item)) { ParkReason.MISSING_PARENT }
+        ensure(item.parents.all { isStored(it) }) { ParkReason.MISSING_PARENT }
+        writer.write(item).bind()
         if (local.hasEntry) transaction.changes.drop(item.key)
     }
 

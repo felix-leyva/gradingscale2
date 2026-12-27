@@ -5,7 +5,7 @@ import kotlinx.collections.immutable.ImmutableSet
 
 /** `sync_parked`. */
 interface ParkedRows {
-    /** Without [ParkReason.LOST_CRITERION]: those are local grades (#113). */
+    /** Without [ParkReason.LOST_CRITERION]: those are local grades ([SetAsideGrades]). */
     suspend fun all(): ImmutableList<ParkedRow>
 
     /** There is one entry per key: this one replaces it. Writes nothing if the same one is stored. */

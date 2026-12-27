@@ -49,6 +49,7 @@ import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
+import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlKnownRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalChanges
 import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRowWriter
@@ -56,6 +57,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SqlLocalRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlOutbox
 import de.felixlf.gradingscale2.entities.sync.store.SqlParkedRows
 import de.felixlf.gradingscale2.entities.sync.store.SqlSavepoint
+import de.felixlf.gradingscale2.entities.sync.store.SqlSetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncStore
@@ -181,6 +183,7 @@ internal val sqlDaoModule = module {
     single<SqlKnownRows>() bind KnownRows::class
     single<SqlOutbox>() bind Outbox::class
     single<SqlParkedRows>() bind ParkedRows::class
+    single<SqlSetAsideGrades>() bind SetAsideGrades::class
     single<SqlSyncStateRecord>() bind SyncStateRecord::class
     single<SqlSavepoint>()
     single<SqlSyncTransaction>()

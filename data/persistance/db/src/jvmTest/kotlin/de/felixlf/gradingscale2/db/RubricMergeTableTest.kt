@@ -3,11 +3,13 @@ package de.felixlf.gradingscale2.db
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.SET_ASIDE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.dead
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.known
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.setAside
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
@@ -151,7 +153,8 @@ class RubricMergeTableTest {
         edit(base.with { withText("c2", "l2", "Edited").withText("c1b", "l2", "New") })
         val server = base.with { withText("c2", "l2", null).copy(criteria = persistentListOf(content.copy(weight = 1.0))) }
         val changed = pullOf(server)
-        val lostGrade = row(key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2")) to GONE
+        val lostKey = key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2")
+        val lostGrade = mapOf(row(lostKey) to GONE, entry(lostKey) to PENDING, setAside(lostKey) to SET_ASIDE)
         assertEquals(serverIsKnown(server) + stored(server.with { withText("c1b", "l2", "New") }) + lostGrade, changed)
         assertStatus(PENDING, base)
     }
@@ -326,9 +329,9 @@ class RubricMergeTableTest {
 
     // Grades
 
-    /** #113 changes this expectation: it sets the unsent grades aside before the rubric is written. */
+    /** Nothing in the page tells that the other device knew one of them. */
     @Test
-    fun a_merge_that_takes_the_server_tree_deletes_grades_like_line_1() = listOf(true, false).forEach { isMerged ->
+    fun a_merge_that_takes_the_server_tree_sets_grades_aside_like_line_1() = listOf(true, false).forEach { isMerged ->
         syncedTest {
             val clean = SyncRowSamples.criterionGrade
             val edited = SyncRowSamples.all.first { it is SyncItem.CriterionGrade && it.studentId == "ben" }
@@ -342,11 +345,11 @@ class RubricMergeTableTest {
                     .withText("c1a", "l1", null)
             }
             val rubric = if (isMerged) server.with { copy(name = "Here") } else server
-            val lost = listOf(clean, edited, unknown).associate { row(it.key) to GONE }
+            val lost = listOf(clean, edited, unknown).associate { row(it.key) to GONE } +
+                listOf(clean, edited, unknown).associate { setAside(it.key) to SET_ASIDE } +
+                mapOf(entry(clean.key) to PENDING, entry(unknown.key) to GONE)
             assertPulled(server, lost + stored(rubric), message = "the grades on c1b and c2 stay")
-            assertStatus(null, clean)
             assertStatus(PENDING, edited)
-            assertStatus(PENDING, unknown)
             assertStatus(PENDING.takeIf { isMerged }, base)
         }
     }

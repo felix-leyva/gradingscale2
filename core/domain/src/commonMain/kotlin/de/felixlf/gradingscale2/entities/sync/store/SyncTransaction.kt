@@ -10,6 +10,7 @@ interface SyncTransaction {
     val knownRows: KnownRows
     val outbox: Outbox
     val parkedRows: ParkedRows
+    val setAsideGrades: SetAsideGrades
     val state: SyncStateRecord
 
     /**
