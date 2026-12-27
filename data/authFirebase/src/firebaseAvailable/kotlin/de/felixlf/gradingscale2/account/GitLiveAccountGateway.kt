@@ -7,14 +7,13 @@ import arrow.core.right
 import dev.gitlive.firebase.auth.EmailAuthProvider
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
-import dev.gitlive.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /** Android and iOS over GitLive; [auth] is the one of the `account` app. */
 internal class GitLiveAccountGateway(
     private val auth: FirebaseAuth,
-    private val googleIdTokens: GoogleIdTokenSource?,
+    private val google: GoogleSignIn?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
         get() = auth.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
@@ -27,27 +26,15 @@ internal class GitLiveAccountGateway(
     override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
         gitLiveCall { auth.signInWithEmailAndPassword(email, password) }.map { }
 
-    override val canSignInWithGoogle: Boolean = googleIdTokens != null
+    override val canSignInWithGoogle: Boolean = google != null
 
-    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> {
-        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
-        return source.ask().flatMap { token ->
-            gitLiveCall { auth.signInWithCredential(GoogleAuthProvider.credential(token.value, accessToken = null)) }
-                .mapLeft { SdkFailureCodes.failure(it.code, token.email) }
-                .map { }
-        }
-    }
+    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = google?.signIn() ?: googleUnavailable()
 
     override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> = withUser { user ->
         user.reauthenticate(EmailAuthProvider.credential(user.email.orEmpty(), password))
     }
 
-    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> {
-        val source = googleIdTokens ?: return SdkFailure("google-unavailable").left()
-        return source.ask().flatMap { token ->
-            withUser { it.reauthenticate(GoogleAuthProvider.credential(token.value, accessToken = null)) }
-        }
-    }
+    override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> = google?.reauthenticate() ?: googleUnavailable()
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
@@ -69,6 +56,8 @@ internal class GitLiveAccountGateway(
     override suspend fun sendPasswordReset(email: String): Either<SdkFailure, Unit> = gitLiveCall { auth.sendPasswordResetEmail(email) }
 
     override suspend fun signOut(): Either<SdkFailure, Unit> = gitLiveCall { auth.signOut() }
+
+    private fun googleUnavailable(): Either<SdkFailure, Unit> = SdkFailure("google-unavailable").left()
 
     private fun FirebaseUser.toSdkUser() =
         SdkUser(

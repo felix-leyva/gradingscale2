@@ -36,7 +36,6 @@ android-targetSdk = "36" # https://developer.android.com/tools/releases/platform
 androidx-activityCompose = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
 androidx-appcompat = "1.8.0" # https://developer.android.com/jetpack/androidx/releases/appcompat
 androidx-core-ktx = "1.19.1" # https://developer.android.com/jetpack/androidx/releases/core
-androidx-credentials = "1.6.0" # https://developer.android.com/jetpack/androidx/releases/credentials - Google sign-in dialog; keep both artifacts on one version
 androidx-espresso-core = "3.7.0" # https://developer.android.com/jetpack/androidx/releases/test
 androidx-lifecycle = "2.11.0" # https://developer.android.com/jetpack/androidx/releases/lifecycle
 androidx-test-junit = "1.3.0" # https://developer.android.com/jetpack/androidx/releases/test
@@ -61,7 +60,6 @@ kotlinxSerialization = "1.12.0" # https://github.com/Kotlin/kotlinx.serializatio
 
 #Firebase
 firebase-kotlin = "2.7.0" # https://github.com/GitLiveApp/firebase-kotlin-sdk/releases - 2.4.0 restored iosX64 support and works with Firebase BOM 34.x
-googleid = "1.2.1" # https://maven.google.com/web/index.html#com.google.android.libraries.identity.googleid:googleid
 google-services = "4.5.0" # https://developers.google.com/android/guides/google-services-plugin
 firebaseCrashlyticsBuildtools = "3.0.8" # https://firebase.google.com/support/release-notes/android
 foundationAndroid = "1.12.1" # https://developer.android.com/jetpack/androidx/releases/compose-foundation
@@ -90,7 +88,6 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 coroutines-extensions = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqlDelightVersion" }
 firebase-auth-android = { module = "com.google.firebase:firebase-auth" } # version from firebase-bom; BOM 34.x removed the -ktx artifacts
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 firebase-common-android = { module = "com.google.firebase:firebase-common" } # version from firebase-bom
 kotlinx-serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
@@ -102,8 +99,6 @@ coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-
 
 # Android
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidx-core-ktx" }
-androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }
-androidx-credentials-playServices = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "androidx-credentials" }
 androidx-test-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidx-test-junit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "androidx-espresso-core" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "androidx-appcompat" }
@@ -122,6 +117,7 @@ molecule-runtime = { module = "app.cash.molecule:molecule-runtime", version.ref 
 androidx-lifecycle-viewmodel = { group = "org.jetbrains.androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutable" }
 kotlinx-coroutines-swing = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-playServices = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 
 # Persistence

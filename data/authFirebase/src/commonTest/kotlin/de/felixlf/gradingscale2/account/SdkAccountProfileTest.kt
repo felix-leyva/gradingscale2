@@ -58,6 +58,17 @@ class SdkAccountProfileTest {
     }
 
     @Test
+    fun a_sign_in_which_ends_after_its_call_is_cleaned_too() = runTest {
+        service()
+        gateway.giveProfile(MAIL)
+
+        // As the SDK does for a browser tab whose caller has given up
+        gateway.switchUser(MAIL)
+
+        assertFalse(gateway.hasProfile(MAIL))
+    }
+
+    @Test
     fun reload_removes_a_name_that_came_from_another_device() = runTest {
         val sut = service()
         sut.signIn(MAIL, PASSWORD)

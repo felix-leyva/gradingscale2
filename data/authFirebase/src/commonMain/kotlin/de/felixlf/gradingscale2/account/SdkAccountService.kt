@@ -29,10 +29,13 @@ internal class SdkAccountService(
     private val deletion = SdkAccountDeletion(gateway, state, calls)
 
     init {
-        // For an account from before. Outside [calls]: a click on Google's button must not wait behind it on web.
+        // For an account from before, and for a sign-in which ends after its call did, as one in a browser tab can.
+        // Outside [calls]: a click on Google's button must not wait behind it on web.
         scope.launch {
-            state.awaitRestore()
-            removeProfile()
+            gateway.changes.collect {
+                state.awaitRestore()
+                removeProfile()
+            }
         }
     }
 
