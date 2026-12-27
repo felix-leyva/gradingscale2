@@ -21,9 +21,9 @@ import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import io.ktor.client.HttpClient
 import io.ktor.client.request.parameter
+import kotlinx.collections.immutable.ImmutableList
 import kotlin.time.Clock
 import kotlin.time.TimeSource
-import kotlinx.collections.immutable.ImmutableList
 
 /** `SharedCatalog` over the Realtime Database REST interface (sharing §3 in the design repository). */
 internal class RtdbSharedCatalog(

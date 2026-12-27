@@ -6,7 +6,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 ## Public surface
 - `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog` and `SharingAvailability`.
 - `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. Not in Koin and not called yet (#115).
-- `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (the screens are #128-#131).
+- `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (its screens are in `:feature:sharing` and `:feature:importer`).
 
 ## How it works
 - `GradeScaleApiImpl.countriesAndGrades()`: `GET <base>/countriesAndGrades.json`, a JSON object of country → array of scale names.
@@ -32,6 +32,8 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Reads use the anonymous token, so they work signed out. Writes use the account while signed in, else the anonymous session; an expired sign-in is `SignInNeeded`, never anonymous. uid and provider are read from the token which is sent (`TokenClaims`), because the rules test those. Only an anonymous session's share waits for review: a confirmed address makes no difference to sharing (sync needs one).
 - The first request of an operation proves the token (one renewal after a 401). The server says 401 for every refusal, so after a refused or unanswered `PATCH` the outcome is read back: an own item means success. `TooSoon` comes from this instance's last publish or the owner's list; keep one instance.
 - Removal also cleans up entries whose item an admin removed.
+- "My shared items" (`SharedOwnList`) reads `byOwner/{uid}` and then `items/{id}/listed` per line: `null` = gone (hidden, nothing is deleted), `false` = waits for review. One failed read fails the list.
+- A report (`SharedReporting`) always uses the anonymous session, so it works signed out and with an expired account. After a 401 with the item still there, the answer is `AlreadyReported`: the rules refuse nothing else in a well-formed report.
 
 ## Depends on / used by
 - Depends on `:core:domain` and Ktor; its tests on `:tools:fake-sync`.
