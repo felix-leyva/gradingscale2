@@ -1,7 +1,9 @@
 package de.felixlf.gradingscale2.entities.sync.store
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import de.felixlf.gradingscale2.ClassesQueries
+import de.felixlf.gradingscale2.RubricQueries
 import de.felixlf.gradingscale2.SyncApplyQueries
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
@@ -9,12 +11,15 @@ import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 
 internal class SqlLocalRowWriter(
     private val upserts: RowUpserts,
     private val deletes: RowDeletes,
     private val unsent: UnsentBelow,
     private val referenceValidator: RubricSqlReferenceValidator,
+    private val rubricQueries: RubricQueries,
     private val classesQueries: ClassesQueries,
     private val applyQueries: SyncApplyQueries,
 ) : LocalRowWriter {
@@ -22,6 +27,15 @@ internal class SqlLocalRowWriter(
         if (item is SyncItem.CriterionGrade && !hasTarget(item)) return false
         upserts.upsert(item)
         return true
+    }
+
+    override suspend fun gradesLostBy(rubric: SyncItem.Rubric): ImmutableList<SyncItem.CriterionGrade> {
+        val storedCriteria = rubricQueries.selectCriteriaByRubricId(rubric.rubric.id).awaitAsList().map { it.id }
+        val lostCriteria = storedCriteria.filterNot { it in rubric.rubric.leafCriterionIds }
+        if (lostCriteria.isEmpty()) return persistentListOf()
+        return rubricQueries.selectGradesForCriteria(lostCriteria).awaitAsList()
+            .map { SyncItem.CriterionGrade(it.evaluation_id, it.student_id, it.criterion_id, it.level_key, it.exact_percent) }
+            .toImmutableList()
     }
 
     override suspend fun delete(key: RowKey) = deletes.delete(key)

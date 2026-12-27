@@ -1,0 +1,21 @@
+package de.felixlf.gradingscale2.entities.sync.store
+
+import de.felixlf.gradingscale2.entities.sync.SyncItem
+
+/**
+ * With its names, because the criterion is gone and nobody can look it up later. Not a data class: toString() would print
+ * them.
+ */
+class SetAsideGrade(
+    val grade: SyncItem.CriterionGrade,
+    val rubricId: String,
+    /** Null if the stored rubric was damaged; then nobody could read its criteria and levels either. */
+    val rubricName: String?,
+    val evaluationName: String,
+    val studentName: String,
+    /** Null if this device never had the criterion or the level. */
+    val criterionName: String?,
+    val levelName: String?,
+    /** The exact percentage, else that of the level. Null for a damaged one (`CriterionGrade.isDamaged`), which stays in [grade]. */
+    val percent: Double?,
+)

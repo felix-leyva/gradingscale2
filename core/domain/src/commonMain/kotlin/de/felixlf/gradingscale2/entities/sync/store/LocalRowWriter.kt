@@ -21,6 +21,12 @@ interface LocalRowWriter {
     suspend fun write(item: SyncItem): Boolean
 
     /**
+     * The stored grades that [write] of [rubric] deletes, in the order of their keys. They come from the tables, so also if the
+     * stored rubric is damaged. Ask before [write]: afterwards nobody knows them.
+     */
+    suspend fun gradesLostBy(rubric: SyncItem.Rubric): ImmutableList<SyncItem.CriterionGrade>
+
+    /**
      * The row and everything below it, child first, each table named: SQLDelight does not report a two-step cascade. Does
      * nothing if the row is not stored.
      */

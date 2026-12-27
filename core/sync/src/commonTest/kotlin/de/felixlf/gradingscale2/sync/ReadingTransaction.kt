@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
+import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrades
 import de.felixlf.gradingscale2.entities.sync.store.SyncStateRecord
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import kotlinx.collections.immutable.ImmutableList
@@ -93,6 +94,7 @@ internal class ReadingTransaction(
     }
 
     override val rowWriter: LocalRowWriter get() = error("not read")
+    override val setAsideGrades: SetAsideGrades get() = error("not read")
     override val outbox: Outbox get() = error("not read")
     override val state: SyncStateRecord get() = error("not read")
 
