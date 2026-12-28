@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -21,6 +22,10 @@ internal class DeletionWatch(
 ) {
     private val pending = MutableStateFlow(true)
     val isPending: StateFlow<Boolean> = pending.asStateFlow()
+
+    /** The record as it is now, for right before a transaction: [isPending] can be a moment behind. */
+    suspend fun readIsPending(): Boolean =
+        attempt("Reading the deletion record") { deletions.isDeletionPending(localData).first() }.getOrNull() != false
 
     suspend fun keepWatching() {
         while (

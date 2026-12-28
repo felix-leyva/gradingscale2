@@ -28,7 +28,7 @@ fun syncSetup(
         deletion = deletion,
         confirmation = EmailConfirmation(parts.accounts, parts.visibility),
         waits = SetupWaits(parts.visibility, parts.connection),
-        setup = SetupRun(look, takeOver, builtInScales, preferences),
+        setup = SetupRun(look, takeOver, builtInScales, preferences, deletion),
         otherData = OtherData(parts.store),
         firstSync = FirstSyncWatch(parts.store, parts.feed),
         scope = scope,

@@ -17,10 +17,12 @@ internal class SetupRun(
     private val takeOver: AccountTakeOver,
     private val builtInScales: GradeScaleGenerator,
     private val preferences: PreferencesDao,
+    private val deletion: DeletionWatch,
 ) {
     suspend fun run(choice: TakeOverChoice, accountUid: String): TakeOverResult {
         val snapshot = look.look(accountUid).getOrElse { return TakeOverResult.Failed(it) }
         val shipped = shippedScales() ?: return TakeOverResult.Failed(SetupObstacle.TryLater)
+        if (deletion.readIsPending()) return TakeOverResult.Refused
         // The commit changes the owner, which cancels the caller: what follows it has to happen all the same
         return withContext(NonCancellable) {
             takeOver.apply(choice, snapshot, shipped).also { forgetSelection(it) }

@@ -38,8 +38,8 @@ import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
 import de.felixlf.gradingscale2.sync.setup.syncSetup
 import de.felixlf.gradingscale2.sync.syncService
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -93,10 +94,14 @@ internal class SetupDevice(
 
     /** Rows per page at most. */
     var pageLimit = Int.MAX_VALUE
-    var shipped: List<GradeScale> = SHIPPED
+    var shipped: ImmutableList<GradeScale> = SHIPPED
     val isVisible = MutableStateFlow(true)
     val connection = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val pendingDeletion = MutableStateFlow<PendingAccountDeletion?>(null)
+    var isRecordUnreadable = false
+
+    /** Whether the platform says that the network is back; nothing may rely on it. */
+    var noticesConnection = true
     val selectedScale = MutableStateFlow<String?>(null)
 
     private val database = Database(world.driver)
@@ -109,7 +114,7 @@ internal class SetupDevice(
     val state: SyncSetupState get() = setup.state.value
 
     private val deletions = object : AccountDeletionDao {
-        override fun getPendingDeletion() = pendingDeletion
+        override fun getPendingDeletion() = pendingDeletion.onEach { check(!isRecordUnreadable) { "unreadable" } }
 
         override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> {
             pendingDeletion.value = pending
@@ -249,7 +254,7 @@ internal class SetupDevice(
         clock = wallClock,
     )
 
-    private fun networkReturns() = merge(connection, world.network.isOnline.drop(1).filter { it }.map { })
+    private fun networkReturns() = merge(connection, world.network.isOnline.drop(1).filter { it && noticesConnection }.map { })
 
     private fun line(uid: String, deviceId: String): SyncTransport {
         val real = FakeSyncTransport(world.server, uid, deviceId, accounts, world.network)
@@ -275,7 +280,7 @@ internal class SetupDevice(
             return GradeScale(id, "Shipped $number", 10.0, grades.toPersistentList())
         }
 
-        val SHIPPED: List<GradeScale> = persistentListOf(shippedScale(1), shippedScale(2)).toImmutableList()
+        val SHIPPED: ImmutableList<GradeScale> = persistentListOf(shippedScale(1), shippedScale(2))
 
         /** A device without data, whose teacher is signed in as `uid-1` and whose app is not open yet. */
         fun setupTest(server: FakeSyncServer = FakeSyncServer(), block: suspend SetupDevice.() -> Unit) = runTest {
