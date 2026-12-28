@@ -1,16 +1,27 @@
 plugins {
     id("io.sentry.android.gradle")
 }
+
+val sentryOrg = System.getenv("SENTRY_ORG")?.takeIf { it.isNotBlank() }
+val sentryProject = System.getenv("SENTRY_PROJECT_NAME")?.takeIf { it.isNotBlank() }
+val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
+val uploadOverride = providers.gradleProperty("gradingscale.uploadSentryMapping").orNull?.toBooleanStrictOrNull()
+val hasCredentials = sentryOrg != null && sentryProject != null && sentryToken != null
+
 sentry {
-    // Prevent Sentry dependencies from being included in the Android app through the AGP.
+    // Prevent Sentry dependencies from being included in the Android app through the AGP (KMP plugin provides SDK).
     autoInstallation {
         enabled.set(false)
     }
+    // Avoid bytecode instrumentation beyond R8 mapping generation/upload.
+    tracingInstrumentation {
+        enabled.set(false)
+    }
     telemetry.set(false)
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(uploadOverride ?: hasCredentials)
 
-    org.set(System.getenv("SENTRY_ORG") ?: throw NullPointerException("SENTRY_ORG environmental variable not set yet"))
-    projectName.set(
-        System.getenv("SENTRY_PROJECT_NAME") ?: throw NullPointerException("SENTRY_PROJECT_NAME environmental variable not set yet"),
-    )
-    authToken.set(System.getenv("SENTRY_AUTH_TOKEN") ?: throw NullPointerException("SENTRY_AUTH_TOKEN environmental variable not set yet"))
+    sentryOrg?.let { org.set(it) }
+    sentryProject?.let { projectName.set(it) }
+    sentryToken?.let { authToken.set(it) }
 }
