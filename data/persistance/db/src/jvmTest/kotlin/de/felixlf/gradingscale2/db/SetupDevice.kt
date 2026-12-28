@@ -167,7 +167,7 @@ internal class SetupDevice(
     }
 
     /** Another device of the teacher, which already belongs to the account [uid]. */
-    suspend fun otherDevice(uid: String = "uid-1", name: String = "laptop"): SyncWorld =
+    suspend fun otherDevice(uid: String = "uid-1", name: String = "laptop-${others.size}"): SyncWorld =
         SyncWorld.open(world.server, uid, name, dispatcherProvider = dispatchers).also { others += it }
 
     fun closeOthers() = others.forEach { it.close() }
