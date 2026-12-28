@@ -76,9 +76,11 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SetupDevice(
     val world: SyncWorld,
-    private val dispatchers: DispatcherProvider,
+    val dispatchers: DispatcherProvider,
     private val scope: TestScope,
 ) {
+    private val others = mutableListOf<SyncWorld>()
+
     val accounts = world.accounts
 
     /** `uid request` of each request of the setup and the engine, without the doorbell. */
@@ -163,6 +165,12 @@ internal class SetupDevice(
         ).also { it.start() }
         pass()
     }
+
+    /** Another device of the teacher, which already belongs to the account [uid]. */
+    suspend fun otherDevice(uid: String = "uid-1", name: String = "laptop"): SyncWorld =
+        SyncWorld.open(world.server, uid, name, dispatcherProvider = dispatchers).also { others += it }
+
+    fun closeOthers() = others.forEach { it.close() }
 
     /** As if the system had killed it. */
     fun killApp() {
@@ -268,6 +276,7 @@ internal class SetupDevice(
                 val device = SetupDevice(world, dispatchers, this)
                 device.block()
                 device.killApp()
+                device.closeOthers()
             }
         }
     }
