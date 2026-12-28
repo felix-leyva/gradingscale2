@@ -1,14 +1,27 @@
 # Releasing the Android app to Play internal testing
 
+The same Gradle command works locally, in GitHub Actions, and in GitLab CI:
+
+```bash
+./gradlew clean :androidApp:publishReleaseBundle
+```
+
+It builds the release `.aab`, runs backup-exclusion and (once `#297` merges) release-manifest/R8 checks, signs the bundle, uploads the R8 mapping file to Sentry (once `#297` merges), refuses `gradingscale.accountFeatures=true`, and publishes to Google Play's **internal testing** track. Promoting to production stays a manual step in Play Console.
+
+## Where R8 mappings go
+- **Google Play Console (Android Vitals)**: embedded automatically inside the `.aab` at `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`.
+- **Sentry**: uploaded automatically during `bundleRelease` / `publishReleaseBundle` when `SENTRY_ORG`, `SENTRY_PROJECT_NAME`, and `SENTRY_AUTH_TOKEN` are set (override with `-Pgradingscale.uploadSentryMapping=false`).
+- **CI backup artifact**: GitHub Actions (and the GitLab example below) archives `mapping.txt`, `configuration.txt`, and the signed `.aab` for 90 days as a fallback for local `retrace`.
+
 ## Once, in Play Console
 - The app uses Play App Signing (app bundles need it), and the keystore below is its registered **upload** key.
 - Testing > Internal testing has a list of testers; each opens the opt-in link once.
 
-## Once, on the computer that releases
-Both files live in `~/.config/gradingscale2/release/`, never in the repository.
+## Option A: Local release (files in `~/.config/gradingscale2/release/`)
+Never commit these files to the repository.
 
-1. **Signing**: `signing.properties` (`chmod 600`, it holds passwords in plain text):
-   ```
+1. **Signing**: `signing.properties` (`chmod 600`, plain-text passwords):
+   ```properties
    storeFile=/path/to/the/upload/keystore.jks
    storePassword=...
    keyAlias=...
@@ -16,20 +29,63 @@ Both files live in `~/.config/gradingscale2/release/`, never in the repository.
    ```
    A relative `storeFile` starts at this folder. Another file: `-Pgradingscale.signingFile=<path>`.
 2. **Upload**: `play-service-account.json`, the key of a service account ([Google's steps](https://developers.google.com/android-publisher/getting_started)):
-   - In a Google Cloud project, enable the Google Play Developer API, create a service account and add a JSON key. It needs no Cloud role.
-   - In Play Console > Users and permissions, invite its e-mail address. Give it access to this app only, with the permission to release to testing tracks, not to production.
+   - Enable the Google Play Developer API, create a service account, and add a JSON key (no Cloud role needed).
+   - Invite its e-mail address in Play Console > Users and permissions with access to this app only (testing tracks, not production).
+3. **Config**: set `SENTRY_DSN` (plus `SENTRY_ORG`, `SENTRY_PROJECT_NAME`, `SENTRY_AUTH_TOKEN` for mapping upload), provide `androidApp/google-services.json` (or `GOOGLE_SERVICES`), and set `GRADINGSCALE_BASE_URL` in `local.properties` or as an environment variable.
 
-   Instead of the file, the variable `ANDROID_PUBLISHER_CREDENTIALS` can hold the JSON.
+## Option B: Environment variables (local shell, GitHub Actions, or GitLab CI)
+Signing resolves in priority order: `-Pgradingscale.signingFile`, `ANDROID_*` environment variables, then `~/.config/gradingscale2/release/signing.properties`. If any `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` variable is set, all four are required.
+
+| Variable | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_PATH` | Path to the `.jks` upload keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Upload key alias (e.g. `gradingscale_key`) |
+| `ANDROID_KEY_PASSWORD` | Key password |
+| `ANDROID_PUBLISHER_CREDENTIALS` | Play service account JSON content **or** path to the `.json` file |
+| `GRADINGSCALE_BASE_URL` | Catalogue database root URL (overrides `local.properties`) |
+| `GOOGLE_SERVICES` | Contents of `androidApp/google-services.json` |
+| `SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT_NAME`, `SENTRY_AUTH_TOKEN` | Sentry DSN and mapping upload credentials |
+
+To build and sign locally without uploading to Play:
+```bash
+./gradlew :androidApp:bundleRelease
+```
+
+## GitHub Actions (`Android Release` workflow)
+[android-release.yml](../.github/workflows/android-release.yml) runs manually via `workflow_dispatch` on `main` or `release/*`, gated by the protected **`play-internal`** GitHub Environment (`felix-leyva` required reviewer).
+
+Set these secrets in the **`play-internal`** environment (`GOOGLE_SERVICES` and `SENTRY_*` are already repository secrets):
+
+```bash
+base64 -w 0 /path/to/keystore.jks | gh secret set ANDROID_KEYSTORE_BASE64 --env play-internal
+gh secret set ANDROID_KEYSTORE_PASSWORD --env play-internal
+gh secret set ANDROID_KEY_ALIAS --env play-internal
+gh secret set ANDROID_KEY_PASSWORD --env play-internal
+gh secret set GRADINGSCALE_BASE_URL --env play-internal
+gh secret set ANDROID_PUBLISHER_CREDENTIALS --env play-internal < /path/to/play-service-account.json
+```
+
+Run it from **Actions > Android Release > Run workflow** (or `gh workflow run android-release.yml --ref release/2.0 -f publish=false`):
+- `publish=false` (default): builds, verifies, signs, uploads Sentry mapping (if `upload_sentry_mapping=true`), and backs up `.aab` + R8 mappings for 90 days.
+- `publish=true`: also publishes the signed `.aab` to Google Play internal testing.
+
+## GitLab CI example
+The exact same Gradle command and variables work in GitLab CI (mask all secret variables; `ANDROID_KEYSTORE_PATH` and `ANDROID_PUBLISHER_CREDENTIALS` can be GitLab **File** variables):
+
+```yaml
+android_release:
+  image: eclipse-temurin:17-jdk
+  when: manual
+  script:
+    - ./gradlew clean :androidApp:publishReleaseBundle
+  artifacts:
+    expire_in: 90 days
+    paths:
+      - androidApp/build/outputs/bundle/release/*.aab
+      - androidApp/build/outputs/mapping/release/mapping.txt
+      - androidApp/build/outputs/mapping/release/configuration.txt
+```
 
 ## The 2.0 release branch
-Version 2.0 is built and uploaded from `release/2.0`, cut at version code 101 (576f31f8), because `main` goes on with later work: the branch has no export screen (#134). A fix goes into `main` first and then into `release/2.0`, each with its own pull request; CI runs for both. A new upload needs a new `versionCode`, raised the same way.
-
-## Each release
-1. Raise `versionCode` in `gradle/libs.versions.toml` if it was uploaded before: Play takes each number once.
-2. On an up-to-date `release/2.0` for version 2.0 (`main` for a later one), with the real `SENTRY_DSN`, `androidApp/google-services.json` and `GRADINGSCALE_BASE_URL` in `local.properties`:
-   ```
-   ./gradlew clean :androidApp:publishReleaseBundle
-   ```
-   It builds, signs and releases to the **internal testing** track. Testers get it from Play. It refuses a build with `gradingscale.accountFeatures` on. It only sees the switch of its own run: do not pass it a bundle built earlier (`--artifact-dir`).
-
-Without the upload part, `./gradlew :androidApp:bundleRelease` leaves a signed bundle in `androidApp/build/outputs/bundle/release/` to upload by hand.
+Version 2.0 is built and uploaded from `release/2.0`, cut at version code 101 (`576f31f8`), because `main` goes on with later work: the branch has no export screen (`#134`). A fix goes into `main` first and then into `release/2.0`, each with its own pull request; CI runs for both. A new upload needs a new `versionCode` in `gradle/libs.versions.toml`: Play takes each number once.

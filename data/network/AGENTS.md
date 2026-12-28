@@ -15,8 +15,8 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `provideGradingScaleHttpClient`: `HttpCache`, timeouts (request 15 s, connect 10 s, socket 15 s), lenient JSON ignoring unknown keys, and `FirebaseAuthPlugin`.
 - `FirebaseAuthPlugin`: waits up to 5 s for a non-null token from `AuthTokenProvider` and sends it as query parameter `auth` (the Realtime Database REST convention). Without a token the request still goes out. On 401 it calls `refreshToken()` and retries once.
 - Logging is off by default (`LogLevel.NONE`). If enabled, `RedactingLogger` must stay: the token is in the URL.
-- Base URL: property `GRADINGSCALE_BASE_URL` in the gitignored local.properties at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
-- Shared database: property `GRADINGSCALE_SHARED_URL`, same file, root of the database with `/shared` and the synced data (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything. Empty: `SyncServer.isConfigured` is false. Empty or switched off: `AccountDeletionServer.isConfigured` is false, and it sends nothing and never answers with a success.
+- Base URL: `GRADINGSCALE_BASE_URL` from the environment first, falling back to gitignored `local.properties` at the repo root, baked into `BuildBaseUrls.BASE_URL` at configuration time (empty string if absent). It is the root of the instance with the catalogue; after a change every platform has to be rebuilt. The rules of the two nodes are in `firebase/database.rules.json`.
+- Shared database: `GRADINGSCALE_SHARED_URL` (environment first, falling back to `local.properties`), root of the database with `/shared` and the synced data (the EU one, #115). Empty, or the release switch off (next line): `SharingAvailability` is false, the app shows nothing about sharing, and the bound `SharedCatalog` answers `Disabled` without sending anything. Empty: `SyncServer.isConfigured` is false. Empty or switched off: `AccountDeletionServer.isConfigured` is false, and it sends nothing and never answers with a success.
 - Release switch: Gradle property `gradingscale.accountFeatures` (#225), `false` unless the build command passes `-Pgradingscale.accountFeatures=true`; bound as `AccountFeatures`. Not read from `local.properties`. Pass it on the command line only: in a `gradle.properties` (repository or user home) it would reach release builds too.
 - Engines: OkHttp (Android, JVM), Darwin (iOS), Js (Wasm).
 
@@ -65,6 +65,6 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - `./gradlew :data:network:compileKotlinWasmJs` — CI does not compile Wasm.
 
 ## Gotchas and open work
-- The CI workflow provides no local.properties and no base URL, so its builds carry an empty `BASE_URL`.
+- The normal CI workflow provides no `local.properties` and no base URL, so its builds carry an empty `BASE_URL`; the release workflow supplies `GRADINGSCALE_BASE_URL` via environment variable.
 - While Firebase yields no token, every request is delayed by the 5 s token wait.
 - Test HTTP behaviour through `configureGradingScaleClient` / `setupAuth` on a `MockEngine` client, as the existing tests do.
