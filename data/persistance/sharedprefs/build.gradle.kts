@@ -18,6 +18,7 @@ kotlin {
             implementation(projects.core.domain)
             implementation(libs2.kstore)
             implementation(libs2.kotlinx.serialization)
+            implementation(libs2.kotlinx.collections.immutable)
         }
         androidMain.dependencies {
             implementation(libs2.kstore.file)
