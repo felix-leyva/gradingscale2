@@ -1,8 +1,8 @@
 package de.felixlf.gradingscale2.sync.setup
 
-import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 
 /**
  * One side of a generated sign-in: rows, the rubrics that are damaged here and the rows the account has deleted.

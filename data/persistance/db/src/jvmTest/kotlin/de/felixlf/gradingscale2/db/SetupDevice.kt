@@ -17,7 +17,6 @@ import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
-import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -63,7 +62,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -229,7 +227,11 @@ internal class SetupDevice(
             if (state == SyncSetupState.Done) return pass(30.seconds)
             pass()
         }
-        fail("Not done, but $state; owner ${ownerUid()}; sync ${world.driver.rows("SELECT collection, k1, status, last_error FROM syncable LIMIT 5")}")
+        fail(
+            "Not done, but $state; owner ${ownerUid()}; sync ${world.driver.rows(
+                "SELECT collection, k1, status, last_error FROM syncable LIMIT 5",
+            )}",
+        )
     }
 
     private fun parts() = SyncParts(

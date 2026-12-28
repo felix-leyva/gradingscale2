@@ -69,7 +69,10 @@ class CombineSqlTest {
         assertEquals(listOf("Laptop", "Phone"), names("grade_scale", "grade_scale_name"))
         assertEquals(listOf("Essay of the laptop", "Essay of the phone"), names("rubric"))
         assertEquals(2, names("evaluation", "id").size)
-        assertEquals(listOf("0.2", "0.81"), world.driver.rows("SELECT exact_percent FROM criterion_grade ORDER BY 1").map { it["exact_percent"] })
+        assertEquals(
+            listOf("0.2", "0.81"),
+            world.driver.rows("SELECT exact_percent FROM criterion_grade ORDER BY 1").map { it["exact_percent"] },
+        )
         assertInSync("uid-1")
         laptop.catchUp()
         assertEquals(2, laptop.driver.rows("SELECT * FROM evaluation").size)
@@ -190,7 +193,10 @@ class CombineSqlTest {
 
         assertEquals(before, world.server.read("users/uid-1/rows/gradeScales~scale-a"))
         assertEquals(listOf("Laptop", "Phone"), names("grade_scale", "grade_scale_name"))
-        assertEquals(listOf("scale-a"), world.driver.rows("SELECT grade_scale_id FROM rubric WHERE id = 'bad'").map { it["grade_scale_id"] })
+        assertEquals(
+            listOf("scale-a"),
+            world.driver.rows("SELECT grade_scale_id FROM rubric WHERE id = 'bad'").map { it["grade_scale_id"] },
+        )
     }
 
     /** Rules 10 and 11: the same content under other ids becomes one, the account's, and the references follow. */

@@ -1,10 +1,10 @@
 package de.felixlf.gradingscale2.sync.setup
 
-import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 import de.felixlf.gradingscale2.entities.rubric.RubricStructureValidator
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.ImmutableSet

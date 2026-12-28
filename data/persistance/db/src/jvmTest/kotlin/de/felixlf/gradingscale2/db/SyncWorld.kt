@@ -46,12 +46,12 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import de.felixlf.gradingscale2.sync.fake.FakeNetwork
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
-import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.coroutines.runBlocking
 import kotlin.test.fail
 

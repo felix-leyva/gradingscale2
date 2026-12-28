@@ -2,13 +2,16 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.db.SetupData.fill
+import de.felixlf.gradingscale2.db.SetupData.storeOtherData
 import de.felixlf.gradingscale2.db.SetupDevice.Companion.setupTest
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -46,6 +49,26 @@ class SetupOfflineTest {
                 assertNull(ownerUid())
             }
         }
+    }
+
+    /** Nobody is asked anything while the teacher decides, also not when the app comes back or on "retry". */
+    @Test
+    fun an_open_question_sends_no_request() = setupTest {
+        fill()
+        world.storeOtherData()
+        openApp()
+        val question = question<SyncSetupQuestion.BothHaveData>()
+        val asked = requests.toList()
+
+        pass(1.hours)
+        setup.retry()
+        isVisible.value = false
+        pass()
+        isVisible.value = true
+        pass()
+
+        assertEquals(asked, requests.toList())
+        assertEquals(question, question<SyncSetupQuestion.BothHaveData>())
     }
 
     /** A bug in a part must not leave the screen at a look which has stopped. */
