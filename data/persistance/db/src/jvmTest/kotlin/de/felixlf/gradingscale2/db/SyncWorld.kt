@@ -51,6 +51,7 @@ import de.felixlf.gradingscale2.sync.fake.FakeNetwork
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
 import de.felixlf.gradingscale2.testfixtures.ClassesDaos
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.coroutines.runBlocking
 import kotlin.test.fail
 
@@ -140,7 +141,7 @@ internal class SyncWorld private constructor(
                     devices = SqlKnownDevices(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
-                    localData = localData(database),
+                    localData = localData(database, driver),
                     savepoint = SqlSavepoint(driver),
                 ),
                 dispatcherProvider = dispatcherProvider,
@@ -165,11 +166,12 @@ internal class SyncWorld private constructor(
             )
         }
 
-        private fun localData(database: Database) = SqlLocalData(
+        private fun localData(database: Database, driver: SqlDriver) = SqlLocalData(
             database.syncLocalDataQueries,
             database.gradeScaleQueries,
             LocalDataSql(database.localDataQueries),
             SqlSyncStateRecord(database.syncStoreQueries, database.syncQueries),
+            OldAppImportMarker(driver),
         )
 
         private fun setAsideGrades(database: Database) =

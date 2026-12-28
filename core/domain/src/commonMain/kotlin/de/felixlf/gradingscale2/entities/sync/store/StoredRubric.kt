@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.sync.setup
+package de.felixlf.gradingscale2.entities.sync.store
 
 import kotlinx.collections.immutable.ImmutableSet
 
@@ -7,7 +7,7 @@ import kotlinx.collections.immutable.ImmutableSet
  * [de.felixlf.gradingscale2.entities.sync.SyncItem]: its scale must stay, and only the tables tell which of its grades
  * are stale.
  */
-internal class StoredRubric(
+class StoredRubric(
     val id: String,
     val gradeScaleId: String,
     /** The criteria of the `criterion` table without a child. A grade of another criterion can never be written. */

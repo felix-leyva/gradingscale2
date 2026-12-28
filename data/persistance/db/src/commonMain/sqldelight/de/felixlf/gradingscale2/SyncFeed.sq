@@ -1,7 +1,10 @@
--- What wakes the sync worker (#115). Both queries run again after every write to their table, so they stay small.
+-- What wakes the sync worker (#115). The queries run again after every write to their table, so they stay small.
 
 selectOwner:
 SELECT uid, device_id FROM sync_state;
+
+selectFirstSync:
+SELECT epoch IS NOT NULL, first_sync_done FROM sync_state;
 
 -- waiting counts a row once, also when it was edited again while it is being sent. newest_entry: an id is given only to a new
 -- entry (AUTOINCREMENT), so the way of an entry through a batch never raises it. A mark does, also one of the engine: a refused

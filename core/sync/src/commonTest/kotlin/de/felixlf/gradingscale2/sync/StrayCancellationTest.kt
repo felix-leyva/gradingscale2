@@ -54,6 +54,8 @@ class StrayCancellationTest {
             override fun owner(): Flow<SyncOwner> = feed.owner.leakingAs(Part.Owner)
 
             override fun queue(): Flow<SyncQueue> = feed.queue.leakingAs(Part.Queue)
+
+            override fun firstSync() = feed.firstSync()
         }
         private val parts = SyncParts(
             store = NoSyncStore,

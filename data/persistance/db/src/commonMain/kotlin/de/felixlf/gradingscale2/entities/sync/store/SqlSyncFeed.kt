@@ -21,6 +21,13 @@ internal class SqlSyncFeed(
         .map { it ?: SyncOwner(uid = null, deviceId = null) }
         .distinctUntilChanged()
 
+    override fun firstSync(): Flow<FirstSyncMarks> = queries
+        .selectFirstSync { hasEpoch, isDone -> FirstSyncMarks(hasEpoch, isDone != 0L) }
+        .asFlow()
+        .mapToOneOrNull(dispatcherProvider.io)
+        .map { it ?: FirstSyncMarks(hasEpoch = false, isDone = false) }
+        .distinctUntilChanged()
+
     override fun queue(): Flow<SyncQueue> = queries
         .selectQueue { waiting, newestEntry -> SyncQueue(waiting.toInt(), newestEntry) }
         .asFlow()

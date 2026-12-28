@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync.setup
 
+import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion

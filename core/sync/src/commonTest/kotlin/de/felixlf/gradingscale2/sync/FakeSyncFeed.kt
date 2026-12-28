@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.sync.store.FirstSyncMarks
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
@@ -18,7 +19,11 @@ class FakeSyncFeed : SyncFeed {
     /** Whether the queue throws with its next change. */
     var failsOnNextChange = false
 
+    val marks = MutableStateFlow(FirstSyncMarks(hasEpoch = false, isDone = false))
+
     override fun owner(): Flow<SyncOwner> = owner
+
+    override fun firstSync(): Flow<FirstSyncMarks> = marks
 
     override fun queue(): Flow<SyncQueue> = queue
         .onStart { check(failuresLeft-- <= 0) { "The feed failed at the start" } }
