@@ -3,20 +3,24 @@ package de.felixlf.gradingscale2.sync.setup
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
+import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
+import de.felixlf.gradingscale2.sync.BatchBuilder
+import de.felixlf.gradingscale2.sync.BatchScope
 import de.felixlf.gradingscale2.sync.withoutStrayCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Data that has its owner: setting up until it was downloaded or pushed to a new account and nothing waits to be sent. The
- * sync service does that; this only watches the database. Refused rows do not hold it back: they are notices.
+ * Data that has its owner: setting up until it was downloaded or pushed to a new account and nothing more can be sent. The
+ * sync service does that; this only watches the database. Refused rows do not hold it back: they are notices. Nor do the rows
+ * which wait for one: they stay pending without an error, so an empty queue would never come.
  */
 internal class FirstSyncWatch(
     private val store: SyncStore,
@@ -44,21 +48,27 @@ internal class FirstSyncWatch(
             }
     }
 
-    private suspend fun endWhenComplete(uid: String) = combine(
-        feed.firstSync().withoutStrayCancellation(),
-        feed.queue().withoutStrayCancellation(),
-    ) { marks, queue -> marks to queue }
-        .collect { (marks, queue) ->
-            if (!marks.isDone && marks.hasEpoch && queue.waiting == 0) end(uid)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun endWhenComplete(uid: String) = feed.firstSync().withoutStrayCancellation()
+        .distinctUntilChanged()
+        .flatMapLatest { marks ->
+            if (marks.hasEpoch && !marks.isDone) feed.sendWrites().withoutStrayCancellation() else emptyFlow()
         }
+        .collect { end(uid) }
 
-    /** Checked again in the transaction, because the two flows need not be of one moment. */
+    /** Not while a batch is in flight. Without one, what is pending can be sent, or it waits for another row. */
     private suspend fun end(uid: String) {
         store.transaction {
             val stored = state.read()
-            if (stored.uid == uid && stored.epoch != null && changes.pending().isEmpty() && outbox.batch() == null) {
-                state.setFirstSyncDone()
-            }
+            val isSettled = stored.uid == uid && stored.epoch != null && outbox.batch() == null
+            if (isSettled && !canSendMore(checkNotNull(stored.deviceId))) state.setFirstSyncDone()
         }
     }
+
+    /**
+     * The same question as the engine's next send, for one row. Like it, this drops entries with nothing to send and fails
+     * rows that can never be sent.
+     */
+    private suspend fun SyncTransaction.canSendMore(deviceId: String): Boolean =
+        BatchBuilder(deviceId).build(this, BatchScope(maxRows = 1)).isNotEmpty()
 }

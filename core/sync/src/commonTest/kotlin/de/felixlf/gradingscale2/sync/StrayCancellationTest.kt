@@ -58,6 +58,8 @@ class StrayCancellationTest {
             override fun firstSync() = feed.firstSync()
 
             override fun setupCounts() = feed.setupCounts()
+
+            override fun sendWrites() = feed.sendWrites()
         }
         private val parts = SyncParts(
             store = NoSyncStore,

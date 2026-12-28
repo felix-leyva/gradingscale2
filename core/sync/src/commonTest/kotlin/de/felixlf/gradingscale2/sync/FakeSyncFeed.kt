@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 
@@ -31,6 +32,8 @@ class FakeSyncFeed : SyncFeed {
     val counts = MutableStateFlow<ImmutableList<SetupCount>>(persistentListOf())
 
     override fun setupCounts(): Flow<ImmutableList<SetupCount>> = counts
+
+    override fun sendWrites(): Flow<Unit> = queue.map { }
 
     override fun queue(): Flow<SyncQueue> = queue
         .onStart { check(failuresLeft-- <= 0) { "The feed failed at the start" } }

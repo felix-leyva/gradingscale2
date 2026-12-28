@@ -12,6 +12,12 @@ interface SyncFeed {
 
     fun queue(): Flow<SyncQueue>
 
+    /**
+     * Emits after every write to what decides whether something can be sent: the changes, the batch, the parked and the known
+     * rows. For the end of a first sync: [queue] does not change when the last row that could be sent gets parked.
+     */
+    fun sendWrites(): Flow<Unit>
+
     /** Of the present owner; both false without one. */
     fun firstSync(): Flow<FirstSyncMarks>
 

@@ -32,6 +32,11 @@ internal class SqlSyncFeed(
         .map { it ?: FirstSyncMarks(hasEpoch = false, isDone = false) }
         .distinctUntilChanged()
 
+    /** Not compared: what was written is often not in the result. */
+    override fun sendWrites(): Flow<Unit> = queries.selectSendTables()
+        .asFlow()
+        .map { }
+
     /** Every row which names a collection was written by this app, so none is unknown. */
     override fun setupCounts(): Flow<ImmutableList<SetupCount>> = queries
         .selectSetupCounts { collection, done, waiting ->

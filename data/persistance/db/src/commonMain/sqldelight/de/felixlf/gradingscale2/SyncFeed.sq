@@ -21,6 +21,14 @@ SELECT
   ) AS waiting,
   (SELECT COALESCE(MAX(id), 0) FROM syncable) AS newest_entry;
 
+-- For the end of a first sync (#116), collected only while it runs: it only tells that one of these tables was written.
+selectSendTables:
+SELECT
+  EXISTS (SELECT 1 FROM syncable),
+  EXISTS (SELECT 1 FROM sync_batch),
+  EXISTS (SELECT 1 FROM sync_parked),
+  EXISTS (SELECT 1 FROM sync_row);
+
 -- For the progress of a first sync (#116), collected only while it runs. done: rows which the server is known to have alive
 -- and which have no change on its way; waiting: rows with such a change. A FAILED entry is not on its way.
 -- GROUP BY, not DISTINCT: see selectQueue.
