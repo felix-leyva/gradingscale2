@@ -56,6 +56,8 @@ class StrayCancellationTest {
             override fun queue(): Flow<SyncQueue> = feed.queue.leakingAs(Part.Queue)
 
             override fun firstSync() = feed.firstSync()
+
+            override fun setupCounts() = feed.setupCounts()
         }
         private val parts = SyncParts(
             store = NoSyncStore,

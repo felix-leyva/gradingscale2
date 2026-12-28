@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FirstSyncMarks
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
+import de.felixlf.gradingscale2.entities.sync.store.SetupCount
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
@@ -192,6 +193,40 @@ class SqlSyncFeedTest {
             marks,
         )
         assertTrue(collector.isActive)
+    }
+
+    @Test
+    fun the_counts_of_a_first_sync_tell_rows_the_server_has_from_rows_which_wait() = feedTest {
+        world.driver.sql("DELETE FROM syncable")
+        world.driver.sql("DELETE FROM sync_row")
+        val counts = mutableListOf<List<SetupCount>>()
+        collectInto(counts, feed.setupCounts())
+        world.saveStudent("ana", "Ana")
+        world.saveStudent("ben", "Ben")
+        // Ana: the server has her and nothing waits. Ben: it has him, and an edit waits. Cy: deleted there.
+        world.driver.sql("DELETE FROM syncable WHERE k1 = 'ana'")
+        listOf("'ana', 1, 0", "'ben', 1, 0", "'cy', 2, 1").forEach {
+            world.driver.sql("INSERT INTO sync_row (collection, k1, rev, deleted) VALUES ('students', $it)")
+        }
+        queuesAfter { inStore { state.setCursor(1) } }
+        world.saveStudent("dee", "Dee")
+        queuesAfter { }
+
+        assertEquals(listOf(SetupCount(SyncCollectionType.Students, done = 1, waiting = 2)), counts.last())
+    }
+
+    /** A refused change is not on its way, so it does not count as waiting. */
+    @Test
+    fun a_refused_change_waits_for_nothing() = feedTest {
+        world.driver.sql("DELETE FROM syncable")
+        world.driver.sql("DELETE FROM sync_row")
+        world.saveStudent("ana", "Ana")
+        world.driver.sql("UPDATE syncable SET status = 'FAILED'")
+        val counts = mutableListOf<List<SetupCount>>()
+        collectInto(counts, feed.setupCounts())
+        queuesAfter { }
+
+        assertEquals(listOf(emptyList()), counts.toList())
     }
 
     @Test

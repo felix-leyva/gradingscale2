@@ -20,3 +20,22 @@ SELECT
     )
   ) AS waiting,
   (SELECT COALESCE(MAX(id), 0) FROM syncable) AS newest_entry;
+
+-- For the progress of a first sync (#116), collected only while it runs. done: rows which the server is known to have alive
+-- and which have no change on its way; waiting: rows with such a change. A FAILED entry is not on its way.
+-- GROUP BY, not DISTINCT: see selectQueue.
+selectSetupCounts:
+SELECT collection, SUM(done) AS done, SUM(waiting) AS waiting FROM (
+  SELECT collection, 1 AS done, 0 AS waiting FROM sync_row
+  WHERE deleted = 0 AND NOT EXISTS (
+    SELECT 1 FROM syncable
+    WHERE syncable.collection = sync_row.collection AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2
+      AND syncable.k3 = sync_row.k3 AND syncable.status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN')
+  )
+  UNION ALL
+  SELECT collection, 0, 1 FROM (
+    SELECT collection, k1, k2, k3 FROM syncable WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN')
+    GROUP BY collection, k1, k2, k3
+  )
+)
+GROUP BY collection;

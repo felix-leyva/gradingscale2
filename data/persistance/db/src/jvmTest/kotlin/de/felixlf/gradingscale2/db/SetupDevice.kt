@@ -102,6 +102,9 @@ internal class SetupDevice(
     var noticesConnection = true
     val selectedScale = MutableStateFlow<String?>(null)
 
+    /** Every state the first sign-in of the open app has shown, in order. */
+    val shown = mutableListOf<SyncSetupState>()
+
     private val database = Database(world.driver)
     private var process: CoroutineScope? = null
     private var currentSetup: SyncSetup? = null
@@ -166,7 +169,11 @@ internal class SetupDevice(
             preferences = preferences,
             newDeviceId = { "${world.deviceId}-${++deviceIds}" },
             scope = newProcess,
-        ).also { it.start() }
+        ).also { setup ->
+            shown.clear()
+            newProcess.launch { setup.state.collect { shown += it } }
+            setup.start()
+        }
         pass()
     }
 

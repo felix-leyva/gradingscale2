@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.store.NewOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
@@ -20,6 +21,7 @@ internal class AccountTakeOver(
     private val store: SyncStore,
     private val accounts: AccountService,
     private val isDeletionPending: () -> Boolean,
+    private val outlines: FirstSyncOutlines,
     private val newDeviceId: () -> String,
     private val newId: () -> String,
 ) {
@@ -40,11 +42,26 @@ internal class AccountTakeOver(
             is TakeOverVerdict.AskAgain -> TakeOverResult.Ask(verdict.question)
             is TakeOverVerdict.Proceed -> {
                 val changedScales = changeOwner(verdict, moment, shipped)
+                val outline = outlineOf(moment, verdict.removesLocal)
                 // Both can have changed while the rows were written: fail, or a deleted account would be adopted
                 check(allowedAccount(snapshot.uid) != null) { "No longer allowed" }
+                // Before the commit: the new owner is followed as soon as it is stored
+                outlines.record(outline)
                 TakeOverResult.Done(changedScales)
             }
         }
+    }
+
+    /** From the rows as they are after the writes, against what they were before for whose work moves. */
+    private suspend fun SyncTransaction.outlineOf(moment: TakeOverMoment, removesLocal: Boolean): FirstSyncOutline {
+        val account = moment.snapshot.content
+        val direction = FirstSyncOutline.directionOf(
+            hasOwnDataHere = !removesLocal && OwnData.isIn(moment.local, moment.builtIns),
+            accountHasOwnData = OwnData.isIn(account, moment.builtIns),
+            accountHasRows = account.hasRows,
+        )
+        val storedKeys = SyncCollectionType.entries.flatMap { localData.keys(it) }
+        return FirstSyncOutline.of(moment.snapshot.uid, direction, storedKeys, account)
     }
 
     private fun allowedAccount(uid: String): Account? {

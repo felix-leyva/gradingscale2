@@ -1,15 +1,18 @@
 package de.felixlf.gradingscale2.sync.setup
 
-import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
-import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.sync.withoutStrayCancellation
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-
-private val SETTING_UP = SyncSetupState.SettingUp(FirstSyncProgress(SetupDirection.Combine, persistentListOf()))
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * Data that has its owner: setting up until it was downloaded or pushed to a new account and nothing waits to be sent. The
@@ -18,13 +21,34 @@ private val SETTING_UP = SyncSetupState.SettingUp(FirstSyncProgress(SetupDirecti
 internal class FirstSyncWatch(
     private val store: SyncStore,
     private val feed: SyncFeed,
+    private val outlines: FirstSyncOutlines,
 ) {
-    suspend fun follow(uid: String, show: (SyncSetupState) -> Unit) = combine(
+    suspend fun follow(uid: String, show: (SyncSetupState) -> Unit): Unit = coroutineScope {
+        launch { endWhenComplete(uid) }
+        statesOf(uid).collect { show(it) }
+    }
+
+    /** The counts are collected only while setting up: they go over whole tables. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun statesOf(uid: String): Flow<SyncSetupState> {
+        val tally = FirstSyncTally(outlines.of(uid))
+        return feed.firstSync().withoutStrayCancellation()
+            .distinctUntilChanged()
+            .flatMapLatest { marks ->
+                if (marks.isDone) {
+                    flowOf(SyncSetupState.Done)
+                } else {
+                    feed.setupCounts().withoutStrayCancellation()
+                        .map { SyncSetupState.SettingUp(tally.progressOf(marks.hasEpoch, it)) }
+                }
+            }
+    }
+
+    private suspend fun endWhenComplete(uid: String) = combine(
         feed.firstSync().withoutStrayCancellation(),
         feed.queue().withoutStrayCancellation(),
     ) { marks, queue -> marks to queue }
         .collect { (marks, queue) ->
-            show(if (marks.isDone) SyncSetupState.Done else SETTING_UP)
             if (!marks.isDone && marks.hasEpoch && queue.waiting == 0) end(uid)
         }
 

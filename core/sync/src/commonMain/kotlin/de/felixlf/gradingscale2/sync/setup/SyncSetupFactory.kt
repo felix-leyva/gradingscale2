@@ -20,7 +20,8 @@ fun syncSetup(
     scope: CoroutineScope,
 ): SyncSetup {
     val deletion = DeletionWatch(parts.deletions, parts.localData)
-    val takeOver = AccountTakeOver(parts.store, parts.accounts, { deletion.isPending.value }, newDeviceId, parts.newId)
+    val outlines = FirstSyncOutlines()
+    val takeOver = AccountTakeOver(parts.store, parts.accounts, { deletion.isPending.value }, outlines, newDeviceId, parts.newId)
     val look = AccountLook(parts.server, parts.accounts, newDeviceId)
     return SyncSetupImpl(
         accounts = parts.accounts,
@@ -30,7 +31,7 @@ fun syncSetup(
         waits = SetupWaits(parts.visibility, parts.connection),
         setup = SetupRun(look, takeOver, builtInScales, preferences, deletion),
         otherData = OtherData(parts.store),
-        firstSync = FirstSyncWatch(parts.store, parts.feed),
+        firstSync = FirstSyncWatch(parts.store, parts.feed, outlines),
         scope = scope,
     )
 }
