@@ -12,7 +12,7 @@ Included build (`pluginManagement { includeBuild }` in `/settings.gradle.kts`) h
 - `multiplatform-plugin` = `multiplatform-lib` (targets) + `multiplatform-dependencies` (Koin, coroutines, Arrow, test libs). The `:data:*` modules except `wasmjs-storage`.
 - `android-backup-exclusion` (with `VerifyBackupExclusionTask`) — build check that no app data reaches a system backup. `:androidApp`.
 - `android-release-hygiene` (with `VerifyReleaseManifestTask`) — build check that no `PreviewActivity` / `ui.tooling` component leaks into the merged release manifest. `:androidApp`.
-- `android-release-publishing` — release signing from a file outside the repository and Gradle Play Publisher (internal testing track, refuses `gradingscale.accountFeatures`). `:androidApp`, see its `RELEASING.md`.
+- `android-release-publishing` — release signing (priority: `-Pgradingscale.signingFile`, `ANDROID_KEYSTORE_*`/`ANDROID_KEY_*` env vars, then `~/.config/gradingscale2/release/signing.properties`; partial env config fails fast) and Gradle Play Publisher (internal testing track, accepts `ANDROID_PUBLISHER_CREDENTIALS` as file path or raw JSON, refuses `gradingscale.accountFeatures`, missing signing, or missing `GRADINGSCALE_BASE_URL`). `:androidApp`, see its `RELEASING.md`.
 - `sonarqube-base` — root `/build.gradle.kts`. `sentry-android` — `:androidApp` (embeds ProGuard UUID, disables auto-install & tracing instrumentation, uploads mapping when `SENTRY_ORG`/`SENTRY_PROJECT_NAME`/`SENTRY_AUTH_TOKEN` are set or controlled via `-Pgradingscale.uploadSentryMapping`).
 - Helpers in `src/main/kotlin/extensions`: `configureFirebaseBuildConfig()` (used by `/data/authFirebase`), `sonarQubeBaseConfig()`, `skipSonarqube()` (unused), `gitBranch()`.
 
