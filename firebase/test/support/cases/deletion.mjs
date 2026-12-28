@@ -1,5 +1,6 @@
 // Account deletion (architecture 13.3).
 import { acceptance, refusal } from '../runner.mjs';
+import { SHARED, allowPublish, publication, published, removal, share } from '../sharing.mjs';
 import { NOW, batch, push, pushed, rowKey, upsert, userPath } from '../sync.mjs';
 
 const marker = (client, role) => `/accountState/${client.uid(role)}`;
@@ -115,6 +116,41 @@ export const deletion = [
     control: async (client) => [
       acceptance('the tree', await removeTree(client, 'C'), { holds: (await client.peek(userPath(client, 'C'))) === null }),
       acceptance('the empty tree', await removeTree(client, 'C')),
+    ],
+  },
+  {
+    group: 'deletion',
+    // Why the app takes the shares offline after the marker (#138): nothing new can come in between, and what is there
+    // goes without a confirmed address.
+    name: 'after the marker shares can go, but none can come',
+    real: null,
+    arrange: async (client) => {
+      const confirmed = await published(client, 'C', { session: 'confirmed' });
+      const unconfirmed = await published(client, 'B', { session: 'unconfirmed' });
+      await mark(client, 'C', { deleting: NOW }, 'confirmed');
+      await mark(client, 'B', { deleting: NOW }, 'unconfirmed');
+      await allowPublish(client, 'C');
+      await allowPublish(client, 'B');
+      return { confirmed, unconfirmed };
+    },
+    refused: async (client, { confirmed }) => {
+      const stop = removal(client.uid('C'), confirmed);
+      return [
+        refusal('a new share', await share(client, 'C', publication(client, 'C', { session: 'confirmed' }), 'confirmed')),
+        refusal('a new share, unconfirmed', await share(client, 'B', publication(client, 'B', { session: 'unconfirmed' }), 'unconfirmed')),
+        refusal('stopped by another user', await share(client, 'A', stop, 'confirmed'), {
+          intact: (await client.peek(`${SHARED}/items/${confirmed}`)) !== null,
+        }),
+      ];
+    },
+    control: async (client, { confirmed, unconfirmed }) => [
+      acceptance('stop sharing', await share(client, 'C', removal(client.uid('C'), confirmed), 'confirmed'), {
+        holds: (await client.peek(`${SHARED}/items/${confirmed}`)) === null,
+      }),
+      acceptance('stop sharing, unconfirmed', await share(client, 'B', removal(client.uid('B'), unconfirmed), 'unconfirmed'), {
+        holds: (await client.peek(`${SHARED}/items/${unconfirmed}`)) === null,
+      }),
+      acceptance('a new share without a marker', await share(client, 'A', publication(client, 'A', { session: 'confirmed' }), 'confirmed')),
     ],
   },
 ];
