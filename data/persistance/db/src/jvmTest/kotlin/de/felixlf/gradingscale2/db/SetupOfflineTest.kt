@@ -48,6 +48,21 @@ class SetupOfflineTest {
         }
     }
 
+    /** A bug in a part must not leave the screen at a look which has stopped. */
+    @Test
+    fun a_look_that_throws_is_tried_again() = setupTest {
+        world.storeTeacherData()
+        before = { if (it == "pull") error("a bug") }
+        openApp(withSync = false)
+        assertEquals(SyncSetupState.NotNow(SetupObstacle.TryLater), state)
+        assertNull(ownerUid())
+
+        before = {}
+        pass(10.minutes)
+
+        assertEquals("uid-1", ownerUid())
+    }
+
     @Test
     fun it_goes_on_when_the_network_is_back() = Back.entries.forEach { back ->
         setupTest {

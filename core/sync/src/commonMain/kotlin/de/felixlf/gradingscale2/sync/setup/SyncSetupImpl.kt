@@ -108,9 +108,14 @@ internal class SyncSetupImpl(
         }
     }
 
-    /** [open] returns null when the data was taken over. While a question is open, nobody is asked anything. */
+    /**
+     * [open] returns null when the data was taken over. While a question is open, nobody is asked anything. What throws is
+     * tried again with growing waits: the screen must not show a look which has stopped.
+     */
     private suspend fun untilSettled(episode: SetupEpisode, open: suspend () -> SyncSetupState?) {
-        suspend fun openAndShow() = mutex.withLock { open()?.also { show(episode, it) } }
+        suspend fun openAndShow() = mutex.withLock {
+            attempt("The first sign-in") { open() }.getOrElse { TRY_LATER }?.also { show(episode, it) }
+        }
         var failuresInARow = 0
         var next = openAndShow()
         while (next != null) {
