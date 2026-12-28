@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
@@ -30,6 +31,10 @@ internal class AccountProbes {
 
     /** How often the start asked for an unfinished deletion. */
     var resumedDeletions = 0
+        private set
+
+    /** How often the start began to watch for shares to hand over. */
+    var startedHandOvers = 0
         private set
 
     /** Of the sign-in window that is open. */
@@ -87,6 +92,7 @@ internal class AccountProbes {
             }
         }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
+        single { HandOverSharesUseCase { startedHandOvers++ } }
     }
 
     val switchedOn = module { single { AccountFeatures(isEnabled = true) } }

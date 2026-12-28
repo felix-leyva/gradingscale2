@@ -171,6 +171,9 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.UuidRubricIdGenerator
 import de.felixlf.gradingscale2.entities.usecases.sharing.DeviceClock
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverStep
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.SystemDeviceClock
@@ -242,6 +245,8 @@ val usecasesModule = module {
     single<SystemDeviceClock>() bind DeviceClock::class
     single<ImportSharedItemUseCaseImpl>() bind ImportSharedItemUseCase::class
     single<GetImportedItemsUseCaseImpl>() bind GetImportedItemsUseCase::class
+    single<HandOverStep>()
+    single<HandOverSharesUseCaseImpl>() bind HandOverSharesUseCase::class
 
     // Class and student use cases
     single<GetClassesUseCaseImpl>() bind GetClassesUseCase::class

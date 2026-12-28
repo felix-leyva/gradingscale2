@@ -127,6 +127,18 @@ class AccountHostTest {
         }
     }
 
+    /** With the switch off the tripwire of the use case fails the first test above. */
+    @Test
+    fun withTheSwitchOn_theHandOverOfSharesStartsOnceForEachStart() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        assertEquals(1, account.startedHandOvers)
+
+        reopen(::switchedOn)
+
+        assertEquals(2, account.startedHandOvers)
+    }
+
     @Test
     fun withTheSwitchOn_aSecondTapOpensNoSecondWindow() = runComposeUiTest {
         start(switchedOn())
