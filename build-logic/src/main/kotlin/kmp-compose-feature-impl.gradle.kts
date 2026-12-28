@@ -12,10 +12,6 @@ kotlin {
     }
 
     sourceSets {
-        androidMain.dependencies {
-            implementation(libs.libraries.composePreviewTooling)
-        }
-
         commonMain.dependencies {
             implementation(compose.foundation)
             implementation(compose.material3)

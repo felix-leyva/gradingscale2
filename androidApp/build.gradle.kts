@@ -6,8 +6,9 @@ plugins {
     id(libs2.plugins.compose.compiler.get().pluginId)
     id(libs2.plugins.google.services.get().pluginId)
     id("android-backup-exclusion")
+    id("android-release-hygiene")
     id("android-release-publishing")
-    // id("sentry-android")
+    id("sentry-android")
 }
 
 android {
@@ -26,6 +27,20 @@ android {
         compose = true
     }
 
+    buildTypes {
+        release {
+            optimization {
+                enable = true
+            }
+        }
+    }
+
+    lint {
+        // LoginCredentialsPolicyDetector in insights-lint 0.1.5 calls context.getMainProject() during module
+        // analysis, which AGP 9.5 rejects as LintError. Re-enable once Google ships a fixed insights-lint.
+        disable += "LoginCredentials"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.toVersion(libs2.versions.java.get())
         targetCompatibility = JavaVersion.toVersion(libs2.versions.java.get())
@@ -42,6 +57,7 @@ dependencies {
     implementation(libs2.androidx.activity.compose)
     implementation(libs2.koin.android)
     debugImplementation(libs2.compose.preview.tooling)
+    lintChecks(libs2.play.policy.insights.lint)
 }
 
 tasks.register("checkAndCreateGoogleServices") {
