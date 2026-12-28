@@ -4,7 +4,7 @@
 Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account, and the client of the public shares, and tells the sync worker when a network is back.
 
 ## Public surface
-- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer` and `ConnectionReturns`.
+- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer`, `AccountShares` and `ConnectionReturns`.
 - `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. The app gets one for each account and device from `SyncServer`, so it is never bound itself. `SyncServer` knows the address, not the release switch, which `SyncModule` of `:composeApp` asks before it.
 - `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (its screens are in `:feature:sharing` and `:feature:importer`).
 
@@ -46,6 +46,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - The first request of an operation proves the token (one renewal after a 401). The server says 401 for every refusal, so after a refused or unanswered `PATCH` the outcome is read back: an own item means success. `TooSoon` comes from this instance's last publish or the owner's list; keep one instance.
 - Removal also cleans up entries whose item an admin removed.
 - "My shared items" (`SharedOwnList`) reads `byOwner/{uid}` and then `items/{id}/listed` per line: `null` = gone (hidden, nothing is deleted), `false` = waits for review. One failed read fails the list.
+- `RtdbAccountShares` (#138) lists and stops for one named account while deleting it: the session and the token must carry that uid, else `SignInNeeded`, and there is no anonymous session in it (`NoAnonymousSession`). Without the release switch or a server it is `UnconfiguredAccountShares`, which sends nothing. Contract: `AccountSharesContract`, against the fake and the rules.
 - A report (`SharedReporting`) always uses the anonymous session, so it works signed out and with an expired account. After a 401 with the item still there, the answer is `AlreadyReported`: the rules refuse nothing else in a well-formed report.
 
 ## Depends on / used by

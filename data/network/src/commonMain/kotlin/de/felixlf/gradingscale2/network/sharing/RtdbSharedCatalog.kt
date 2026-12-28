@@ -43,7 +43,9 @@ internal class RtdbSharedCatalog(
 
     override suspend fun publish(share: NewShare): Either<SharingError, PublishedShare> = publishing.publish(share)
 
-    override suspend fun remove(id: ShareId): Either<SharingError, Unit> = removal.remove(id)
+    override suspend fun remove(id: ShareId): Either<SharingError, Unit> = either {
+        removal.remove(connection.writer().bind().identity, id).bind()
+    }
 
     override suspend fun search(type: SharedType, country: String): Either<SharingError, ImmutableList<SharedEntry>> = either {
         ensure(SharedRequests.isCountry(country)) { SharingError.Invalid(ShareProblem.Country) }

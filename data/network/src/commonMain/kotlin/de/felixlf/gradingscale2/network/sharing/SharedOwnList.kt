@@ -25,7 +25,7 @@ import kotlinx.serialization.json.booleanOrNull
 internal class SharedOwnList(private val connection: SharedConnection, private val urls: RtdbSharedUrls) {
     suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>> = either {
         val identity = connection.writer().bind().identity
-        val ownList = read(identity, urls.ownList(identity.uid))
+        val ownList = connection.read(identity, urls.ownList(identity.uid)).bind()
         ensure(ownList is JsonObject || ownList == JsonNull) { SharingError.Unreadable }
         SharedAnswers.ownShares(ownList, listedById(identity, SharedAnswers.ownIds(ownList)))
     }
@@ -33,7 +33,7 @@ internal class SharedOwnList(private val connection: SharedConnection, private v
     /** Items which are gone have no entry. */
     private suspend fun Raise<SharingError>.listedById(identity: SharingIdentity, ids: List<ShareId>): Map<ShareId, Boolean> {
         val answers = coroutineScope {
-            ids.map { id -> async { id to either { read(identity, urls.listed(id)) } } }.awaitAll()
+            ids.map { id -> async { id to connection.read(identity, urls.listed(id)) } }.awaitAll()
         }
         return answers.mapNotNull { (id, answer) -> listed(answer.bind())?.let { id to it } }.toMap()
     }
@@ -41,11 +41,5 @@ internal class SharedOwnList(private val connection: SharedConnection, private v
     private fun Raise<SharingError>.listed(answer: JsonElement): Boolean? {
         if (answer == JsonNull) return null
         return (answer as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull ?: raise(SharingError.Unreadable)
-    }
-
-    private suspend fun Raise<SharingError>.read(identity: SharingIdentity, url: String): JsonElement {
-        val response = connection.get(identity, url) ?: raise(SharingError.Unreachable)
-        ensure(response.isSuccess) { response.error() }
-        return response.json() ?: raise(SharingError.Unreadable)
     }
 }
