@@ -1,13 +1,14 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. It covers sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113), the worker that decides when (#115) and the first sign-in that gives the data its owner (#116). `:composeApp` puts the sync service together and starts it, only with the release switch on. It does not make `SyncSetup` yet (next PR of #116), so no account syncs.
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. It covers sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113), the worker that decides when (#115) and the first sign-in that gives the data its owner (#116). `:composeApp` puts the sync service and the first sign-in together and starts them, only with the release switch on.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
 - `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker calls, and nothing else.
 - `syncService(SyncParts, scope)` — the `SyncService` of the app, called only by `SyncModule` of `:composeApp`, behind the release switch. `SyncParts` has no defaults: a new part is a compile error in the app.
+- `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao, newDeviceId, scope)` (`sync.setup`) — the `SyncSetup` of the app, called there too.
 - `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
@@ -260,5 +261,5 @@ Known limits:
 - A take-over reads every stored row and writes them in one transaction: not measured on a large database.
 - A first sign-in whose stored rows contradict each other (`LocalContent` refuses them) fails every time as `TryLater` and changes nothing.
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: binding the first sign-in in the app and sign-out (#116), full resync (#117), the check on two real devices (#115).
+- Open: sign-out (#116), full resync (#117), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.

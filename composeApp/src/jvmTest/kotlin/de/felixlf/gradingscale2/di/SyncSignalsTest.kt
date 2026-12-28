@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
@@ -41,6 +42,7 @@ class SyncSignalsTest {
         val koin = koinSetup().koin
         val parts = listOf(
             SyncService::class,
+            SyncSetup::class,
             SyncServer::class,
             AccountService::class,
             SyncStore::class,
