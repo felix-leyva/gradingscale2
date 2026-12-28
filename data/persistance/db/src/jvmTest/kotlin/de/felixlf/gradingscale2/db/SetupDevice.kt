@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -175,6 +176,14 @@ internal class SetupDevice(
     /** As if the system had killed it. */
     fun killApp() {
         process?.cancel()
+    }
+
+    val isRunning: Boolean get() = process?.coroutineContext?.job?.isActive == true
+
+    /** An answer of the teacher while the test goes on, which may be killed with the app. */
+    fun answer(block: suspend SyncSetup.() -> Unit) {
+        val current = setup
+        scope.backgroundScope.launch { current.block() }
     }
 
     /** Kills the app where this is called, which never returns. */
