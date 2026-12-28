@@ -8,5 +8,5 @@
 Sign-in screens (#103), with Google on Android and web (#102), on top of the `AccountService` port in `core:domain`. Linked into `composeApp` behind the release switch (#225): only its `AccountHost` may place the entries, and with the switch off, as in every release, nothing of this is drawn or created. The window promises "Sync your devices", so the switch must stay off until sync works (#116, #120) and what follows is true. Sign-in must also be set up for the real project (#100). Google on iPhone is not built.
 
 ## Before the switch is turned on (#123)
-- #138: deleting the account does not remove the shared items, and afterwards nobody can stop them in the app.
+- #138: deleting the account can remove the shared items of that account, but shares published before signing in (anonymous session) are not handed over to it yet, so nobody can stop those after the session is gone.
 - The sync engine (#115, #116, #117): no worker runs while `AccountDeletionDao.isDeletionPending(localData)`; a missing epoch is not a new epoch (the online copy may just have been deleted, and downloading the empty tree would remove local data); before it adopts data, #116 asks for the marker (`isAccountDeleting`) and `isDeletionPending`.

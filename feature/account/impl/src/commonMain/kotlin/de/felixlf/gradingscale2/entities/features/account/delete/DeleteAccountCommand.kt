@@ -4,6 +4,9 @@ package de.felixlf.gradingscale2.entities.features.account.delete
 internal sealed interface DeleteAccountCommand {
     data class ChooseLocalData(val removes: Boolean) : DeleteAccountCommand
 
+    /** The box "Also stop sharing". */
+    data class ChooseShares(val stops: Boolean) : DeleteAccountCommand
+
     class DeleteWithPassword(val password: String) : DeleteAccountCommand
     data object DeleteWithGoogle : DeleteAccountCommand
 

@@ -173,9 +173,9 @@ class LocalDeletionTest {
         device.signIn.uid = OTHER
         device.online.mark(OTHER)
         val app = device.start()
-        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), app.unfinished())
+        assertEquals(unfinished(), app.unfinished())
 
-        assertEquals(Unit.right(), app.delete(true, SignInProof.Google))
+        assertEquals(Unit.right(), app.delete(true, stopping(), SignInProof.Google))
 
         assertEquals(PendingAccountDeletion(OTHER, true, Local), device.record)
         assertEquals(UnfinishedDeletion.LocalData(OTHER), device.start().unfinished())
@@ -191,7 +191,7 @@ class LocalDeletionTest {
         device.signIn.uid = OTHER
         device.recordDao.refused += AccountDeletionStage.Online
 
-        assertEquals(DeleteAccountProblem.NotStored.left(), device.start().delete(true, SignInProof.Google))
+        assertEquals(DeleteAccountProblem.NotStored.left(), device.start().delete(true, stopping(), SignInProof.Google))
 
         assertNull(device.record)
         assertNull(device.start().unfinished())

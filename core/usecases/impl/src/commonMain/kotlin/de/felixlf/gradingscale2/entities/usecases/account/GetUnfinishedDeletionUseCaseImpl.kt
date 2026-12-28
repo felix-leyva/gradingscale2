@@ -35,6 +35,8 @@ internal class GetUnfinishedDeletionUseCaseImpl(
         return UnfinishedDeletion.Account(
             removesLocalData = pending?.removesLocalData ?: false,
             canCancel = !isMarked && pending?.stage == AccountDeletionStage.Online,
+            shares = pending?.shares,
+            isSharesOpen = pending?.settledShares == null,
         )
     }
 }

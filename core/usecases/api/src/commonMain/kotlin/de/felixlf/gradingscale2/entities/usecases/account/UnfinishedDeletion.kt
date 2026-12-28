@@ -1,8 +1,19 @@
 package de.felixlf.gradingscale2.entities.usecases.account
 
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
+
 sealed interface UnfinishedDeletion {
-    /** The deletion of the signed-in account has begun, maybe on another device. [removesLocalData] is the choice made before. */
-    data class Account(val removesLocalData: Boolean, val canCancel: Boolean) : UnfinishedDeletion
+    /**
+     * The deletion of the signed-in account has begun, maybe on another device. [removesLocalData] is the choice made before,
+     * as is [shares], which is null without a record on this device. [isSharesOpen] is false once the online part is done: then
+     * nothing about shared items is asked or done any more.
+     */
+    data class Account(
+        val removesLocalData: Boolean,
+        val canCancel: Boolean,
+        val shares: SharesChoice?,
+        val isSharesOpen: Boolean,
+    ) : UnfinishedDeletion
 
     /**
      * Without a sign-in it cannot go on, and nobody can tell whether the account still exists. Offer to sign in again, and "The

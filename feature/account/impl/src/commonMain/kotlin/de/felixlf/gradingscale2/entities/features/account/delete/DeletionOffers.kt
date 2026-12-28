@@ -4,11 +4,15 @@ import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDelet
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** What the window has to ask now, with the data on this device counted anew. */
 internal class DeletionOffers(
@@ -16,6 +20,7 @@ internal class DeletionOffers(
     private val findUnfinishedDeletion: UnfinishedDeletionCheck,
     private val getOverview: GetDeletionOverviewUseCase,
     private val signOut: SignOutUseCase,
+    private val accountShares: AccountShares,
 ) {
     /** Null = nothing: no deletion is open and nobody is signed in. */
     suspend fun current(): DeleteAccountUIState? {
@@ -27,10 +32,26 @@ internal class DeletionOffers(
             unfinished is UnfinishedDeletion.LocalData && unfinished.uid != account?.uid -> localData(unfinished.uid, session)
             unfinished is UnfinishedDeletion.SignInLost -> DeleteAccountUIState(DeleteAccountStep.SignInLost)
             account == null -> null
-            unfinished is UnfinishedDeletion.Account ->
-                of(account, DeleteAccountStep.Finish(unfinished.canCancel), unfinished.removesLocalData)
+            unfinished is UnfinishedDeletion.Account -> finishing(account, unfinished)
             else -> of(account, DeleteAccountStep.Confirm, removesLocalData = false)
+                .copy(shares = sharesOffer(account.uid, stored = null))
         }
+    }
+
+    private suspend fun finishing(account: Account, unfinished: UnfinishedDeletion.Account): DeleteAccountUIState {
+        val state = of(account, DeleteAccountStep.Finish(unfinished.canCancel), unfinished.removesLocalData)
+        return if (unfinished.isSharesOpen) {
+            state.copy(shares = sharesOffer(account.uid, unfinished.shares))
+        } else {
+            state.copy(settledShares = unfinished.shares)
+        }
+    }
+
+    /** Ticked unless [stored] says keep. No answer is shown as such: it must not look like "nothing shared". */
+    private suspend fun sharesOffer(uid: String, stored: SharesChoice?): SharesOffer? {
+        if (!accountShares.isConfigured) return null
+        val shown = withTimeoutOrNull(SHARES_PATIENCE) { accountShares.list(uid).getOrNull() }?.items
+        return SharesOffer(shown, stops = stored != SharesChoice.Keep).takeUnless { shown?.isEmpty() == true }
     }
 
     /** The teacher said that the account is gone, so its expired sign-in must not ask for a new one. */
@@ -61,4 +82,8 @@ internal class DeletionOffers(
         } else {
             SignInProofKind.Password
         }
+
+    private companion object {
+        val SHARES_PATIENCE = 5.seconds
+    }
 }
