@@ -72,6 +72,7 @@ pitest = "1.30.1" # https://github.com/hcoles/pitest
 pitestJunit5 = "1.2.3" # https://github.com/pitest/pitest-junit5-plugin
 kover = "0.9.11" # https://github.com/Kotlin/kotlinx-kover
 playPublisher = "4.1.2" # https://github.com/Triple-T/gradle-play-publisher/releases - 4.x needs AGP 9
+playPolicyInsightsLint = "0.1.5" # https://maven.google.com/web/index.html#com.google.play.policy.insights:insights-lint
 
 [libraries]
 android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqlDelightVersion" }
@@ -167,6 +168,7 @@ gradle-compose-compiler = { module = "org.jetbrains.kotlin:compose-compiler-grad
 gradle-kotlinMultiplatform = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" } # https://plugins.gradle.org/plugin/org.jetbrains.kotlin.multiplatform
 gradle-ksp = { module = "com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" } # https://maven.google.com/web/index.html#com.google.devtools.ksp
 gradle-playPublisher = { module = "com.github.triplet.gradle:play-publisher", version.ref = "playPublisher" } # https://plugins.gradle.org/plugin/com.github.triplet.play
+play-policy-insights-lint = { module = "com.google.play.policy.insights:insights-lint", version.ref = "playPolicyInsightsLint" }
 gradle-google-services = { module = "com.google.gms.google-services:com.google.gms.google-services.gradle.plugin", version.ref = "google-services" } # https://maven.google.com/web/index.html#com.google.gms.google-services:com.google.gms.google-services.gradle.plugin
 gradle-kotlinxSerialization = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" } # https://plugins.gradle.org/plugin/org.jetbrains.kotlin.plugin.serialization
 gradle-gmazzoBuildConfig = { module = "com.github.gmazzo.buildconfig:plugin", version.ref = "gmazzoBuildConfig" } # https://plugins.gradle.org/plugin/com.github.gmazzo.buildconfig
