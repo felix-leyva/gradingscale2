@@ -31,7 +31,7 @@ Never commit these files to the repository.
 2. **Upload**: `play-service-account.json`, the key of a service account ([Google's steps](https://developers.google.com/android-publisher/getting_started)):
    - Enable the Google Play Developer API, create a service account, and add a JSON key (no Cloud role needed).
    - Invite its e-mail address in Play Console > Users and permissions with access to this app only (testing tracks, not production).
-3. **Config**: set `SENTRY_DSN` (plus `SENTRY_ORG`, `SENTRY_PROJECT_NAME`, `SENTRY_AUTH_TOKEN` for mapping upload), provide `androidApp/google-services.json` (or `GOOGLE_SERVICES`), and set `GRADINGSCALE_BASE_URL` in `local.properties` or as an environment variable.
+3. **Config**: set `SENTRY_DSN` (plus `SENTRY_ORG`, `SENTRY_PROJECT_NAME`, `SENTRY_AUTH_TOKEN` for mapping upload) as environment variables (the build does not read them from `local.properties`), provide `androidApp/google-services.json` (or `GOOGLE_SERVICES`), and set `GRADINGSCALE_BASE_URL` in `local.properties` or as an environment variable.
 
 ## Option B: Environment variables (local shell, GitHub Actions, or GitLab CI)
 Signing resolves in priority order: `-Pgradingscale.signingFile`, `ANDROID_*` environment variables, then `~/.config/gradingscale2/release/signing.properties`. If any `ANDROID_KEYSTORE_*` / `ANDROID_KEY_*` variable is set, all four are required.
