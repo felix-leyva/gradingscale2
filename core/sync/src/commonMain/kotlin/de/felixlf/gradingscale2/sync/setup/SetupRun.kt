@@ -1,0 +1,41 @@
+package de.felixlf.gradingscale2.sync.setup
+
+import arrow.core.getOrElse
+import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
+import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.sync.attempt
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+
+/** One attempt to take the data over: a look at the account, then [AccountTakeOver]. */
+internal class SetupRun(
+    private val look: AccountLook,
+    private val takeOver: AccountTakeOver,
+    private val builtInScales: GradeScaleGenerator,
+    private val preferences: PreferencesDao,
+    private val deletion: DeletionWatch,
+) {
+    suspend fun run(choice: TakeOverChoice, accountUid: String): TakeOverResult {
+        val snapshot = look.look(accountUid).getOrElse { return TakeOverResult.Failed(it) }
+        val shipped = shippedScales() ?: return TakeOverResult.Failed(SetupObstacle.TryLater)
+        if (deletion.readIsPending()) return TakeOverResult.Refused
+        // The commit changes the owner, which cancels the caller: what follows it has to happen all the same
+        return withContext(NonCancellable) {
+            takeOver.apply(choice, snapshot, shipped).also { forgetSelection(it) }
+        }
+    }
+
+    /** Null also for an empty list: then every built-in scale would look like the teacher's own, or be missing. */
+    private suspend fun shippedScales(): ImmutableList<GradeScale>? =
+        attempt("Reading the shipped scales") { builtInScales.getGradeScales().toImmutableList() }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+
+    private suspend fun forgetSelection(result: TakeOverResult) {
+        if (result is TakeOverResult.Done && result.changedScales) preferences.setLastSelectedGradeScaleId(null)
+    }
+}

@@ -18,9 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -42,6 +40,7 @@ internal class SyncServiceImpl(
     private val lineOf: (SyncPermit.Run) -> AccountLine,
 ) : SyncService {
     private val mutableStatus = MutableStateFlow(OFF)
+    private val confirmation = EmailConfirmation(parts.accounts, parts.visibility)
     private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Lazy, because a job can be started only once, by whichever thread. */
@@ -82,17 +81,9 @@ internal class SyncServiceImpl(
 
     /** The number goes on, because the teacher should know what is only on this device. */
     private suspend fun showBlocked(reason: SyncPause) = coroutineScope {
-        if (reason == SyncPause.EMAIL_NOT_CONFIRMED) launch { askWhetherConfirmed() }
+        if (reason == SyncPause.EMAIL_NOT_CONFIRMED) launch { confirmation.keepAsking(syncNowRequests) }
         queue().collect { mutableStatus.value = SyncStatus(SyncPhase.Paused(reason), it.waiting) }
     }
-
-    /**
-     * The link in the mail opens elsewhere, so nothing tells the app. The new session then changes the permit. A failure is
-     * caught here, because a timeout let out would end this coroutine without a trace, and nobody would ask again.
-     */
-    private suspend fun askWhetherConfirmed() = merge(parts.visibility.isVisible.filter { it }.map { }, syncNowRequests)
-        .conflate()
-        .collect { attempt("Reading the account") { parts.accounts.reload() } }
 
     private suspend fun work(line: AccountLine) = coroutineScope {
         val queue = queue().stateIn(this)

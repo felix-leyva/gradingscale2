@@ -61,7 +61,6 @@ internal class ScaleSettling(
         return when {
             unit.content(ignoring = malformedKeys(unit)) == theirs.content() -> keep()
             isReadable(theirs) && builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
-            isPinned && account.isUnreadable(unit.scale.key) -> keep()
             isPinned -> copies.copyBesideAccount(unit, theirs)
             else -> copies.copy(unit)
         }

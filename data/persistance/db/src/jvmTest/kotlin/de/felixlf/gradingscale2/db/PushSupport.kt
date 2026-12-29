@@ -97,14 +97,15 @@ internal object PushSupport {
     }
 
     /** The server has the rows of this device and no other living ones, and nothing is left to send. */
-    suspend fun SyncWorld.assertInSync(message: String = "") {
+    /** [line] to the account of the data, for a world which has changed it. */
+    suspend fun SyncWorld.assertInSync(message: String = "", line: SyncTransport = transport) {
         assertEquals(emptyList(), driver.rows("SELECT * FROM syncable"), message)
         assertEquals(emptyList(), driver.rows("SELECT id FROM sync_batch"), message)
-        assertEquals(localHashes(), serverHashes(), message)
+        assertEquals(localHashes(), serverHashes(line), message)
     }
 
-    private suspend fun SyncWorld.serverHashes(): Map<RowKey, String> {
-        val page = assertNotNull(transport.pull(since = 0, until = Long.MAX_VALUE, limit = 10_000).getOrNull())
+    private suspend fun serverHashes(line: SyncTransport): Map<RowKey, String> {
+        val page = assertNotNull(line.pull(since = 0, until = Long.MAX_VALUE, limit = 10_000).getOrNull())
         assertEquals(0, page.unreadable.size)
         return page.rows.filter { it.deletedAt == null }
             .map { assertNotNull(it.content.getOrNull(), it.rowKey) }
