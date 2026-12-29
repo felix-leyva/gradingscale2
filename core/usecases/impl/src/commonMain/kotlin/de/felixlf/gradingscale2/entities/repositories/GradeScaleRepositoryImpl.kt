@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.repositories
 import arrow.core.Option
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import io.github.aakira.napier.Napier
 import kotlinx.collections.immutable.ImmutableList
@@ -63,6 +64,9 @@ internal class GradeScaleRepositoryImpl(
         gradeScaleDao.upsertGradeScale(gradeScale).bind()
         gradeScale.id
     }
+
+    override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult =
+        gradeScaleDao.restoreGradeScale(gradeScale)
 
     override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> =
         gradeScaleDao.deleteGradeScale(gradeScaleId)

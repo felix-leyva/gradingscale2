@@ -43,7 +43,7 @@ internal class LostGradeNames(private val rubric: Rubric?, scale: GradeScale?) {
         is LevelMode.Custom -> Levels.forCustomLevels(mode.levels)
         LevelMode.OnePerGrade -> {
             val ofScale = scale?.let(Levels::forGradeScale).orEmpty()
-            (ofScale + Levels.forCustomLevels(rubric.deletedScaleLevels)).toImmutableList()
+            (ofScale + Levels.fromCopy(rubric.deletedScaleLevels)).toImmutableList()
         }
     }
 }

@@ -8,7 +8,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-/** Pure projection of the editor's four inputs, so every derivation is tested without coroutines. */
+/** Pure projection of the editor's inputs, so every derivation is tested without coroutines. */
 internal object EditRubricUIStateBuilder {
     /**
      * Loading until the rubric, the scales AND the usage are known: before usage arrives the tree is not shown, so a
@@ -20,13 +20,14 @@ internal object EditRubricUIStateBuilder {
         scales: ImmutableList<GradeScale>?,
         usageInputs: UsageInputs,
         saveStatus: SaveStatus,
+        isScaleRestorable: Boolean = false,
     ): EditRubricUIState = when (load) {
         EditorLoad.Loading -> EditRubricUIState(isLoading = true, isMissing = false, rubricId = "")
         is EditorLoad.Missing -> EditRubricUIState(isLoading = false, isMissing = true, rubricId = load.rubricId)
         is EditorLoad.Loaded -> if (scales == null || usageInputs.usage == null) {
             EditRubricUIState(isLoading = true, isMissing = false, rubricId = load.rubricId)
         } else {
-            loadedState(load, scales, usageInputs, usageInputs.usage, saveStatus)
+            loadedState(load, scales, usageInputs, usageInputs.usage, saveStatus, isScaleRestorable)
         }
     }
 
@@ -36,9 +37,11 @@ internal object EditRubricUIStateBuilder {
         usageInputs: UsageInputs,
         usage: RubricUsage,
         saveStatus: SaveStatus,
+        isScaleRestorable: Boolean,
     ): EditRubricUIState {
         val draft = load.session.draft
         val gradeScale = EditorScaleResolver.resolve(scales, draft)
+        val isGradeScaleDeleted = gradeScale == null && draft.rubric.gradeScaleId.isNotEmpty()
         return EditRubricUIState(
             isLoading = false,
             isMissing = false,
@@ -55,7 +58,8 @@ internal object EditRubricUIStateBuilder {
             saveStatus = saveStatus,
             isBusy = load.session.isBusy,
             evaluationBlocker = evaluationBlocker(usage, draft, gradeScale),
-            isGradeScaleDeleted = gradeScale == null && draft.rubric.gradeScaleId.isNotEmpty(),
+            isGradeScaleDeleted = isGradeScaleDeleted,
+            canRestoreScale = isGradeScaleDeleted && isScaleRestorable,
         )
     }
 

@@ -58,6 +58,7 @@ import de.felixlf.gradingscale2.entities.usecases.classes.RestoreClassMemberUseC
 import de.felixlf.gradingscale2.entities.usecases.classes.RestoreStudentUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
@@ -73,6 +74,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreScaleError
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
@@ -363,6 +366,8 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetCriteriaGradeCountUseCase(::gradeCount) }
         single { SaveEditedRubricUseCase { _, rubric, restore -> save(rubric, restore) } }
         single { DuplicateRubricUseCase { _, _ -> None } }
+        single { CanRestoreDeletedScaleUseCase { flowOf(false) } }
+        single { RestoreDeletedScaleUseCase { _, _ -> RestoreScaleError.NothingToRestore.left() } }
         single { UpsertRubricUseCase { rubric, _ -> create(rubric) } }
         single { UpsertEvaluationUseCase { create(it) } }
         single { RenameEvaluationUseCase { _, _ -> None } }

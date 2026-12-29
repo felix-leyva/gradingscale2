@@ -9,6 +9,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_evaluations
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_students
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_title
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restored_scale_name
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restored_scale_name_blank
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_copied
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_gathered
@@ -107,6 +109,12 @@ internal fun evaluationBlockerText(blocker: EvaluationBlocker): String = when (b
 internal fun copyNameOf(name: String): String = name.trim().takeIf { it.isNotEmpty() }
     ?.let { stringResource(Res.string.rubric_editor_copy_name, it) }
     ?: name
+
+/** The name of a deleted scale is not kept, so a restored one is called after the rubric that needs it. */
+@Composable
+internal fun restoredScaleNameOf(rubricName: String): String = rubricName.trim().takeIf { it.isNotEmpty() }
+    ?.let { stringResource(Res.string.rubric_editor_restored_scale_name, it) }
+    ?: stringResource(Res.string.rubric_editor_restored_scale_name_blank)
 
 /** Resolved off composition, inside the scale snackbar's own coroutine (OQ-7 wording per outcome). */
 internal suspend fun scaleChangedMessage(gradeScaleName: String, outcome: ScaleChangeOutcome): String = when (outcome) {
