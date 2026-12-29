@@ -12,11 +12,13 @@ class DesktopBrowserOpenerTest {
 
     private fun createSUT(
         system: String = "Linux",
+        desktop: String = "ubuntu:GNOME",
         id: String? = "launch_TIME7",
         commandWorks: Boolean = true,
         awtWorks: Boolean = true,
     ) = DesktopBrowserOpener(
         system = system,
+        desktop = desktop,
         announcer = {
             calls += "announce"
             id
@@ -32,7 +34,7 @@ class DesktopBrowserOpenerTest {
     )
 
     @Test
-    fun linuxHandsTheAnnouncedIdToTheSystemCommand() {
+    fun gnomeHandsTheAnnouncedIdToTheSystemCommand() {
         assertTrue(createSUT().open(address))
 
         val environment = "{DESKTOP_STARTUP_ID=launch_TIME7, XDG_ACTIVATION_TOKEN=launch_TIME7}"
@@ -51,6 +53,14 @@ class DesktopBrowserOpenerTest {
         assertTrue(createSUT(commandWorks = false).open(address))
 
         assertEquals("awt $address", calls.last())
+    }
+
+    @Test
+    fun otherLinuxDesktopsAnnounceNothing() {
+        assertTrue(createSUT(desktop = "KDE").open(address))
+        assertTrue(createSUT(desktop = "").open(address))
+
+        assertEquals(listOf("awt $address", "awt $address"), calls)
     }
 
     @Test

@@ -20,7 +20,7 @@ internal class X11LaunchAnnouncer : LaunchAnnouncer {
         return try {
             val root = x11.XDefaultRootWindow(display)
             val window = x11.XCreateSimpleWindow(display, root, -1, -1, 1, 1, 0, 0, 0)
-            val time = serverTime(x11, display, window)
+            val time = serverTime(x11, display, window) ?: return null
             val id = "gradingscale-${ProcessHandle.current().pid()}-${time}_TIME$time"
             send(x11, display, root, window, StartupMessage(id, x11.XDefaultScreen(display)))
             x11.XDestroyWindow(display, window)
@@ -31,12 +31,14 @@ internal class X11LaunchAnnouncer : LaunchAnnouncer {
     }
 
     /** X11 has no request for its time; changing a property of an own window makes the server report it. */
-    private fun serverTime(x11: X11, display: X11.Display, window: X11.Window): Long {
+    private fun serverTime(x11: X11, display: X11.Display, window: X11.Window): Long? {
         x11.XSelectInput(display, window, NativeLong(X11.PropertyChangeMask.toLong()))
         val property = x11.XInternAtom(display, "_GRADINGSCALE_TIME", false)
         x11.XChangeProperty(display, window, property, X11.XA_STRING, BYTE_FORMAT, APPEND, null, 0)
+        // After the sync the event is here or never comes; waiting for it could hang the sign-in beyond its time limit.
+        x11.XSync(display, false)
         val event = X11.XEvent()
-        x11.XWindowEvent(display, window, NativeLong(X11.PropertyChangeMask.toLong()), event)
+        if (!x11.XCheckWindowEvent(display, window, NativeLong(X11.PropertyChangeMask.toLong()), event)) return null
         event.setType(X11.XPropertyEvent::class.java)
         event.read()
         return event.xproperty.time.toLong()
