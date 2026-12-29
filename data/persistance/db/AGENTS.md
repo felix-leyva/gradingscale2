@@ -93,13 +93,32 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
 - `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices. Both halves are the real ones, also behind each other: `PushAndPullTest` and `TwoDevicesTest` run them on two devices, `SyncRoundTest` in the order of a whole round, and `SyncByItselfTest` with the real worker on both (`SelfSyncingDevice`), where nobody calls the engine.
+- `jvmTest` also uses `:data:network`, for the real transport in `ConvergenceEmulatorTest` only.
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify
 - `./gradlew :data:persistance:db:jvmTest :data:persistance:db:testAndroidHostTest` (SQL DAO, migration and web-copy tests are in `src/jvmTest`; the reader of the old web data is tested in `src/commonTest`).
+- Convergence tests (#118): see below. They are part of `jvmTest`.
 - The web driver, lock and start order have no automated test: check them in a browser against `:composeApp:wasmJsBrowserDistribution`.
 - `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so a test under `src/wasmJsTest` would never run.
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
+
+## Convergence tests (`src/jvmTest/…/db/convergence`, #118)
+Random work of a teacher on two or three devices, through the DAOs, with a real engine and bad lines, must end with the same data on all of them and on the server. The seed decides everything.
+- `RandomConvergenceTest` (style A): `RoundsRun` calls real rounds (`syncRound`) and breaks half of them (`FaultyRounds`, `UnreliableTransport`). `WorkerConvergenceTest` (B): the real worker on two `SelfSyncingDevice`s in virtual time. `HardCasesTest`: the conflicts of #118 as scripts. `ConvergenceEmulatorTest`: the scripts and ten seeds of A with the real transport and rules.
+- `ConvergenceCheck` says what must be true at the end; `ConvergenceCheckTest` breaks each of these things once. **Devices can agree on a loss**, so `TeacherLedger` notes what the teacher did, and `LossCheck` accepts only what is explained there. Never widen a reason to make a seed green: a failing seed is a finding, first in the ledger, then in the engine.
+- A failure prints seed, steps and the command that repeats it. Ids, percentages and steps are the same each time; places in lists (`sort_key`) come from the clock and can differ.
+
+| To | Run |
+|---|---|
+| repeat seeds, with their steps | `./gradlew :data:persistance:db:jvmTest --tests '*RandomConvergenceTest' -Pconvergence.seeds=17,201` (or `'*WorkerConvergenceTest'`) |
+| run more seeds (about 190 ms each) | the same with `-Pconvergence.runs=3000`, for the worker `-Pconvergence.workerRuns=600` |
+| run against the emulator, by hand | from the root: `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:persistance:db:convergenceEmulatorTest"` |
+
+- A filter that matches nothing passes (`jvmTest` leaves out `*EmulatorTest`): look for the test in the output.
+- With the default seeds each test also checks that enough happened (`minimums`). A new `TeacherAction`, weight or fault changes what every seed does, so measure again; the test prints the counts. A new synced table or DAO write needs an action.
+- Not tested: the pull cursor against the emulator (its time is real, so the short runs stay in the 10 s overlap; A moves the clock of the fake past it), the first sign-in (#116), a full resync (#117), a refused scale or grade of a scale (known limit of `:core:sync`: levels). Giving an evaluation another rubric is tested although no screen offers it.
+- What the random runs cannot see, because `LossCheck` must not depend on the order of the syncs: a cell that a rubric change took on some device counts as explained whatever value is lost (the split script of `HardCasesTest` covers a newer grade of another device); who wins between two edits of the same row (`TwoDevicesTest` and the engine's tests); what was deleted or cleared once stays explained, also after a restore or a new grade elsewhere.
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add the next migration (13.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).
