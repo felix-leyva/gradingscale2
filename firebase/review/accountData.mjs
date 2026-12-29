@@ -71,19 +71,19 @@ export function summary({ sync, state, shares, sharerCode, acceptedRules }) {
   ];
 }
 
+const profileOf = ({ email, displayName, photoURL }) => ({ email: email ?? null, displayName: displayName ?? null, photoURL: photoURL ?? null });
+
 export async function copyOf(db, { uid, user }) {
   const data = await readAccountData(db, uid);
   const items = {};
   for (const id of data.shares) items[id] = await valueAt(db, `${ROOT}/items/${id}`);
   const signIn = user && {
-    email: user.email ?? null,
     emailVerified: user.emailVerified,
     createdAt: user.metadata.creationTime,
     lastSignInAt: user.metadata.lastSignInTime,
-    providers: user.providerData.map((provider) => provider.providerId),
-    // The app removes them (#279); what a provider still left there is the person's.
-    displayName: user.displayName ?? null,
-    photoURL: user.photoURL ?? null,
+    // The app removes the account's own name and picture (#279), not the ones the server keeps with a provider.
+    ...profileOf(user),
+    providers: user.providerData.map((provider) => ({ providerId: provider.providerId, uid: provider.uid, ...profileOf(provider) })),
   };
   const { sync, state, sharerCode, acceptedRules, lastPublication, ban, restored } = data;
   return { uid, signIn, accountState: state, sync, restored, sharing: { sharerCode, acceptedRules, lastPublication, ban, items } };

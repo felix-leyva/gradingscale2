@@ -128,17 +128,21 @@ describe('account copy and deletion', () => {
     const file = join(files, 'copy.json');
     await client.seed(`/banned/${uid}`, true);
     await client.seed(`/maintenance/restored/${uid}`, { fileHash: 'x', epoch: 2, at: 1 });
-    await auth.updateUser(uid, { displayName: 'A. Teacher', photoURL: 'https://example.com/a.png' });
+    // As Google leaves it: the app removes the account's own name, the provider's entry keeps one.
+    const google = { providerId: 'google.com', uid: 'google-1', email, displayName: 'A. Teacher' };
+    await auth.updateUser(uid, { providerToLink: google });
 
     const said = await run('copy', { who: email, file });
 
     const copy = JSON.parse(readFileSync(file, 'utf8'));
-    assert.deepEqual([copy.uid, copy.signIn.email, copy.signIn.providers], [uid, email, ['password']]);
+    assert.deepEqual([copy.uid, copy.signIn.email, copy.signIn.displayName], [uid, email, null]);
+    assert.deepEqual(copy.signIn.providers.map((provider) => provider.providerId).sort(), ['google.com', 'password']);
     assert.equal(copy.sync.rows['students~s1'].v.name, 'Ada Example');
     assert.deepEqual(Object.keys(copy.sharing.items).sort(), [...own].sort());
     assert.equal(copy.sharing.sharerCode, codeOf(client, 'A'));
     assert.deepEqual([copy.sharing.ban, copy.restored.epoch, typeof copy.sharing.lastPublication.at], [true, 2, 'number']);
-    assert.deepEqual([copy.signIn.displayName, copy.signIn.photoURL], ['A. Teacher', 'https://example.com/a.png']);
+    // The emulator keeps no picture for a linked provider, so only its field is there.
+    assert.deepEqual(copy.signIn.providers.find((provider) => provider.providerId === 'google.com'), { ...google, photoURL: null });
     assert.doesNotMatch(readFileSync(file, 'utf8'), new RegExp(`Colleague|${theirs}`));
     assert.equal(statSync(file).mode & 0o777, 0o600);
     assert.match(said, /classes 1, students 2\. Devices: 1\. Shared items: 3/);
