@@ -1,7 +1,11 @@
 package de.felixlf.gradingscale2.features.account
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -54,12 +58,15 @@ class SyncChangesContentTest {
         isAllElseSynced = isAllElseSynced,
     )
 
-    private fun ComposeUiTest.show(state: SyncChangesUIState, widthDp: Int = 390, fontScale: Float = 1f) = setContent {
+    private fun ComposeUiTest.show(state: SyncChangesUIState, widthDp: Int = 390, fontScale: Float = 1f) =
+        show({ state }, Modifier.width(widthDp.dp), fontScale)
+
+    private fun ComposeUiTest.show(state: () -> SyncChangesUIState, modifier: Modifier, fontScale: Float = 1f) = setContent {
         CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
             AppTheme {
                 SyncChangesContent(
-                    uiState = state,
-                    modifier = Modifier.width(widthDp.dp),
+                    uiState = state(),
+                    modifier = modifier,
                     onCommand = { commands += it },
                     onOpenClass = { openedClasses += it },
                     onSendReport = { reports += it },
@@ -131,6 +138,97 @@ class SyncChangesContentTest {
         )
         assertEquals(listOf("k"), openedClasses)
         assertEquals(listOf(state.changes.last().notice), reports.toList<SyncNotice>())
+    }
+
+    /** Entries 8 to 1, newest first: more than a window of 400 dp shows. */
+    private fun manyDeleted(vararg arrived: Long): SyncChangesUIState {
+        val ids = arrived.toList() + (8L downTo 1L)
+        return stateOf(*ids.map { deleted(SyncCollectionType.Rubrics, "Rubric $it", id = it) }.toTypedArray())
+    }
+
+    private var listState by mutableStateOf(SyncChangesUIState())
+
+    private fun ComposeUiTest.scrollTo(text: String) {
+        onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.showShortAtItsButton(state: SyncChangesUIState) {
+        listState = state
+        show({ listState }, Modifier.width(390.dp).height(400.dp))
+        waitForIdle()
+        scrollTo("OK to all")
+    }
+
+    private fun ComposeUiTest.arrive(state: SyncChangesUIState) {
+        listState = state
+        waitForIdle()
+    }
+
+    @Test
+    fun okToAll_leavesAnEntryWhichArrivedAboveTheTeacherAndWasNeverOnScreen() = runComposeUiTest {
+        showShortAtItsButton(manyDeleted())
+
+        arrive(manyDeleted(9))
+        onNodeWithText("“Rubric 9” was deleted").assertDoesNotExist()
+        onNodeWithText("OK to all").performClick()
+
+        assertEquals(listOf<SyncChangesCommand>(SyncChangesCommand.Confirm((1L..8L).toSet())), commands)
+    }
+
+    @Test
+    fun okToAll_takesALaterEntry_onceItWasOnScreen() = runComposeUiTest {
+        showShortAtItsButton(manyDeleted())
+
+        arrive(manyDeleted(9))
+        scrollTo("“Rubric 9” was deleted")
+        scrollTo("OK to all")
+        onNodeWithText("OK to all").performClick()
+
+        assertEquals(listOf<SyncChangesCommand>(SyncChangesCommand.Confirm((1L..9L).toSet())), commands)
+    }
+
+    @Test
+    fun okToAll_takesWhatWasThereWhenTheListWasRead_evenIfNotYetScrolledPast() = runComposeUiTest {
+        listState = SyncChangesUIState()
+        show({ listState }, Modifier.width(390.dp).height(400.dp))
+        waitForIdle()
+
+        arrive(manyDeleted())
+        scrollTo("OK to all")
+        onNodeWithText("OK to all").performClick()
+
+        assertEquals(listOf<SyncChangesCommand>(SyncChangesCommand.Confirm((1L..8L).toSet())), commands)
+    }
+
+    @Test
+    fun blankNames_areSaidNeutrally_neverAsEmptyQuotes() = runComposeUiTest {
+        fun classBack(id: Long, wasDeletedHere: Boolean) = SyncNotice.ClassIsBack(
+            id = id,
+            subject = previewRowKey(SyncCollectionType.Classes, "k$id"),
+            device = windows,
+            className = "7b",
+            evaluationName = " ",
+            wasDeletedHere = wasDeletedHere,
+        )
+        val setAside = SyncNotice.GradesSetAside(
+            id = 4,
+            subject = previewRowKey(SyncCollectionType.Rubrics, "s"),
+            device = windows,
+            rubricName = "",
+            grades = previewSetAside(id = 4, isSeen = false).grades,
+            isSeen = false,
+        )
+        val combined = combined(taken = setOf(RubricPart.Name), overruled = emptySet(), rubricName = "  ")
+        show(stateOf(combined, classBack(2, wasDeletedHere = true), classBack(3, wasDeletedHere = false), setAside))
+
+        assertTexts(
+            "A rubric was changed on two devices",
+            "It was deleted on this device, but an evaluation on Windows uses it.",
+            "It was deleted on Windows, but an evaluation on this device uses it.",
+            "They belong to a rubric, and their criterion is gone after the sync with Windows.",
+        )
+        onAllNodesWithText("“", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -249,12 +347,16 @@ class SyncChangesContentTest {
         onAllNodesWithText("safe on this device", substring = true).assertCountEquals(0)
     }
 
-    private fun combined(taken: Set<RubricPart>, overruled: Set<RubricPart>, device: AccountDevice? = windows) =
-        SyncNotice.RubricCombined(
+    private fun combined(
+        taken: Set<RubricPart>,
+        overruled: Set<RubricPart>,
+        device: AccountDevice? = windows,
+        rubricName: String = "Essay",
+    ) = SyncNotice.RubricCombined(
             id = 1,
             subject = previewRowKey(SyncCollectionType.Rubrics, "r"),
             device = device,
-            rubricName = "Essay",
+            rubricName = rubricName,
             taken = taken.toImmutableSet(),
             overruled = overruled.toImmutableSet(),
         )
@@ -272,6 +374,18 @@ class SyncChangesContentTest {
 
         onNodeWithText(
             "The criteria from Windows are used. The levels of this device are used. The name from Windows is used. " +
+                "Some descriptors come from Windows, some from this device.",
+        ).assertExists()
+    }
+
+    @Test
+    fun aPartCombinedTwiceWithDifferentEnds_asksToCheckIt_butDescriptorsAreSaidToBeMixed() = runComposeUiTest {
+        val twice = setOf(RubricPart.Criteria, RubricPart.Levels, RubricPart.Name, RubricPart.Subject, RubricPart.Descriptors)
+        show(stateOf(combined(taken = twice, overruled = twice)))
+
+        onNodeWithText(
+            "Check the criteria: they were combined more than once. Check the levels: they were combined more than once. " +
+                "Check the name: it was combined more than once. Check the subject: it was combined more than once. " +
                 "Some descriptors come from Windows, some from this device.",
         ).assertExists()
     }

@@ -1213,13 +1213,13 @@
         <item quantity="other">%1$d other changes</item>
     </plurals>
     <string name="sync_changes_lost_both">%1$s and %2$s you made here were not used.</string>
-    <string name="sync_changes_combined_title">“%1$s” was changed on two devices</string>
+    <string name="sync_changes_combined_title">%1$s was changed on two devices</string>
     <string name="sync_changes_criteria_taken">The criteria from %1$s are used.</string>
     <string name="sync_changes_criteria_kept">The criteria of this device are used.</string>
-    <string name="sync_changes_criteria_both">Some criteria come from %1$s, some from this device.</string>
+    <string name="sync_changes_criteria_both">Check the criteria: they were combined more than once.</string>
     <string name="sync_changes_levels_taken">The levels from %1$s are used.</string>
     <string name="sync_changes_levels_kept">The levels of this device are used.</string>
-    <string name="sync_changes_levels_both">Some levels come from %1$s, some from this device.</string>
+    <string name="sync_changes_levels_both">Check the levels: they were combined more than once.</string>
     <string name="sync_changes_name_taken">The name from %1$s is used.</string>
     <string name="sync_changes_name_kept">The name of this device is used.</string>
     <string name="sync_changes_name_both">Check the name: it was combined more than once.</string>
@@ -1243,8 +1243,8 @@
     </plurals>
     <string name="sync_changes_class_back_title">%1$s is back</string>
     <string name="sync_changes_class_back_unnamed">A class is back</string>
-    <string name="sync_changes_class_deleted_here">It was deleted on this device, but “%1$s” on %2$s uses it.</string>
-    <string name="sync_changes_class_deleted_there">It was deleted on %1$s, but “%2$s” on this device uses it.</string>
+    <string name="sync_changes_class_deleted_here">It was deleted on this device, but %1$s on %2$s uses it.</string>
+    <string name="sync_changes_class_deleted_there">It was deleted on %1$s, but %2$s on this device uses it.</string>
     <string name="sync_changes_not_uploaded_title">%1$s could not be uploaded</string>
     <string name="sync_changes_not_uploaded_safe">It is safe on this device.</string>
     <string name="sync_changes_others_synced">The other changes were synced.</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -37,7 +38,9 @@ internal fun SyncChangesContent(
     onOpenClass: (classId: String) -> Unit = {},
     onSendReport: (SyncNotice.NotAccepted) -> Unit = {},
 ) {
-    LazyColumn(modifier = modifier.fillMaxWidth(), contentPadding = contentPadding) {
+    val listState = rememberLazyListState()
+    val idsToConfirm = rememberIdsToConfirm(uiState, listState)
+    LazyColumn(modifier = modifier.fillMaxWidth(), state = listState, contentPadding = contentPadding) {
         item(key = "header", contentType = "header") { SyncChangesHeader(uiState) }
         items(uiState.changes, key = { it.listKey() }, contentType = { "change" }) { change ->
             SyncChangeRow(
@@ -50,11 +53,11 @@ internal fun SyncChangesContent(
                 onSendReport = onSendReport,
             )
         }
-        if (uiState.idsToConfirm.isNotEmpty()) {
+        if (idsToConfirm.isNotEmpty()) {
             item(key = "ok-all", contentType = "ok-all") {
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    onClick = { onCommand(SyncChangesCommand.Confirm(uiState.idsToConfirm)) },
+                    onClick = { onCommand(SyncChangesCommand.Confirm(idsToConfirm)) },
                 ) { Text(stringResource(Res.string.sync_changes_ok_all)) }
             }
         }
@@ -78,7 +81,7 @@ private fun SyncChangesHeader(uiState: SyncChangesUIState) {
 }
 
 /** By ids, never by names: the list saves the keys of its items. */
-private fun SyncChange.listKey(): String = when (val notice = notice) {
+internal fun SyncChange.listKey(): String = when (val notice = notice) {
     is SyncNotice.DeletedElsewhere -> "notice ${notice.id}"
     is SyncNotice.GradesSetAside -> "notice ${notice.id}"
     is SyncNotice.ClassIsBack -> "notice ${notice.id}"

@@ -18,7 +18,7 @@ internal class SyncChangesUIState(
     /** The refused change whose report no mail app took: its line shows the address instead. */
     val reportNotOpened: RowKey? = null,
 ) {
-    /** What "OK to all" marks; empty: there is no such button. */
+    /** All that can be confirmed. "OK to all" marks only those of it which the screen has shown. */
     val idsToConfirm: ImmutableSet<Long> = changes.flatMap { it.idsToConfirm }.toImmutableSet()
 
     val isEmpty: Boolean = isLoaded && changes.isEmpty()

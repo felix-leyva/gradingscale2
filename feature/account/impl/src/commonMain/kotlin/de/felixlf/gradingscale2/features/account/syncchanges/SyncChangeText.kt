@@ -10,8 +10,7 @@ import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_safe
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_others_synced
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_sentence
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_text
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_thing_named
-import de.felixlf.gradingscale2.core.ui.resources.sync_changes_thing_rubric
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import org.jetbrains.compose.resources.pluralStringResource
@@ -39,16 +38,18 @@ private fun SyncNotice.GradesSetAside.sentence(): String =
 
 @Composable
 private fun SyncNotice.GradesSetAside.text(): String {
-    val rubric = rubricName?.let { stringResource(Res.string.sync_changes_thing_named, it) }
-        ?: stringResource(Res.string.sync_changes_thing_rubric)
+    val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
     return pluralStringResource(Res.plurals.sync_changes_set_aside_text, grades.size, rubric, deviceName())
 }
 
 @Composable
-private fun SyncNotice.ClassIsBack.text(): String = if (wasDeletedHere) {
-    stringResource(Res.string.sync_changes_class_deleted_here, evaluationName, deviceName())
-} else {
-    stringResource(Res.string.sync_changes_class_deleted_there, deviceName(), evaluationName)
+private fun SyncNotice.ClassIsBack.text(): String {
+    val evaluation = thingPhrase(SyncCollectionType.Evaluations, evaluationName, evaluationName = null)
+    return if (wasDeletedHere) {
+        stringResource(Res.string.sync_changes_class_deleted_here, evaluation, deviceName())
+    } else {
+        stringResource(Res.string.sync_changes_class_deleted_there, deviceName(), evaluation)
+    }
 }
 
 @Composable

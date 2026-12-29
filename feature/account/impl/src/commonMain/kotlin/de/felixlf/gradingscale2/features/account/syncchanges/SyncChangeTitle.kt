@@ -24,7 +24,7 @@ internal fun SyncChange.title(): String = when (val notice = notice) {
     is SyncNotice.ClassIsBack ->
         classText(notice.className)?.let { stringResource(Res.string.sync_changes_class_back_title, it) }
             ?: stringResource(Res.string.sync_changes_class_back_unnamed)
-    is SyncNotice.RubricCombined -> stringResource(Res.string.sync_changes_combined_title, notice.rubricName)
+    is SyncNotice.RubricCombined -> notice.title()
     is SyncNotice.NotAccepted -> notice.title()
 }
 
@@ -35,6 +35,12 @@ private fun SyncNotice.DeletedElsewhere.title(): String {
     if (pupil != null) return stringResource(Res.string.sync_changes_deleted_title, pupil)
     val thing = thingPhrase(subject.collection, name, evaluationName)
     return stringResource(Res.string.sync_changes_deleted_title, thing).startingWithCapital()
+}
+
+@Composable
+private fun SyncNotice.RubricCombined.title(): String {
+    val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
+    return stringResource(Res.string.sync_changes_combined_title, rubric).startingWithCapital()
 }
 
 @Composable
