@@ -12,12 +12,22 @@ import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.TEACHER
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
 /** What is offered, cancelling it, and the teacher's own word that the account is gone. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class UnfinishedDeletionTest {
     private val device = DeletionDevice(OnlineWorld())
 
@@ -47,14 +57,70 @@ class UnfinishedDeletionTest {
     }
 
     @Test
-    fun `without an answer the record decides`() = runTest {
+    fun `without an answer the record decides, and whether it can be cancelled is not known`() = runTest {
+        device.online.mark(TEACHER)
         device.network.setOnline(false)
 
         assertNull(device.start().unfinished())
         assertEquals(
-            unfinished(removes = true, canCancel = true, shares = stopping()),
+            unfinished(removes = true, canCancel = null, shares = stopping()),
             device.has(Online, removes = true).start().unfinished(),
         )
+        assertEquals(Online, device.record?.stage)
+        listOf(Account, AccountRequested).forEach {
+            assertEquals(unfinished(shares = stopping(), isSharesOpen = false), device.has(it).start().unfinished(), "$it")
+        }
+    }
+
+    @Test
+    fun `a silent server is given up after the patience of the caller, and the record decides`() = runTest {
+        device.beforeMarkerAnswer = { awaitCancellation() }
+        assertNull(device.start().unfinished(3.seconds))
+        assertEquals(3_000, currentTime)
+
+        val app = device.has(Online, removes = true).start()
+        val before = device.record
+        assertEquals(unfinished(removes = true, canCancel = null, shares = stopping()), app.unfinished(7.seconds))
+
+        assertEquals(10_000, currentTime)
+        assertEquals(before, device.record)
+    }
+
+    @Test
+    fun `an answer within the patience counts`() = runTest {
+        device.beforeMarkerAnswer = { delay(2_999) }
+        val app = device.has(Online).start()
+
+        assertEquals(unfinished(canCancel = true, shares = stopping()), app.unfinished(3.seconds))
+        device.online.mark(TEACHER)
+        assertEquals(unfinished(canCancel = false, shares = stopping()), app.unfinished(3.seconds))
+    }
+
+    @Test
+    fun `a caller that stops waiting is not answered`() = runTest {
+        device.beforeMarkerAnswer = { awaitCancellation() }
+        val app = device.has(Online).start()
+        var isAnswered = false
+        val caller = launch {
+            app.unfinished(3.seconds)
+            isAnswered = true
+        }
+        advanceTimeBy(1_000)
+
+        caller.cancelAndJoin()
+
+        assertFalse(isAnswered)
+        assertEquals(1_000, currentTime)
+    }
+
+    @Test
+    fun `a tap on cancel waits for a server that answers slowly`() = runTest {
+        device.beforeMarkerAnswer = { delay(10_000) }
+
+        assertEquals(CancelDeletionResult.Cancelled, device.has(Online).start().cancel())
+
+        device.online.mark(TEACHER)
+        assertEquals(CancelDeletionResult.TooLate, device.has(Online).start().cancel())
     }
 
     @Test

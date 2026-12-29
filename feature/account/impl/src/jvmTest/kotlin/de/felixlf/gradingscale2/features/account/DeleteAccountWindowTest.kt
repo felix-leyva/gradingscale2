@@ -26,6 +26,7 @@ import arrow.core.Some
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccount
 import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
@@ -197,6 +198,21 @@ class DeleteAccountWindowTest {
 
         assertEquals(1, signIns)
         assertEquals(0, dismissals)
+    }
+
+    @Test
+    fun anUnfinishedDeletion_claimsAboutUndoingOnlyWhatIsKnown() = listOf(
+        Triple(true, "Deleting was started. Nothing syncs until it is finished.", true),
+        Triple(false, "Deleting was started and cannot be undone. Nothing syncs until it is finished.", false),
+        Triple(null, "Deleting was started. Nothing syncs until it is finished.", false),
+    ).forEach { (canCancel, body, offersCancel) ->
+        runComposeUiTest {
+            deletion.unfinished = unfinishedAccount(canCancel = canCancel)
+            showWindow()
+
+            onNodeWithText(body).assertExists()
+            onAllNodes(hasText("Cancel deletion")).assertCountEquals(if (offersCancel) 1 else 0)
+        }
     }
 
     @Test

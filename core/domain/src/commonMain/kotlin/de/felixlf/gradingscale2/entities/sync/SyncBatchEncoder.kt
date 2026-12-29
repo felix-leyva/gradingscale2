@@ -33,21 +33,23 @@ object SyncBatchEncoder {
         val body = buildJsonObject {
             put("meta/lastWrite", serverTime)
             if (createsEpoch) put("meta/epoch", epoch)
-            putAck(deviceId, seq, epoch)
-            put("meta/acks/$deviceId/batch", id)
+            putAck(deviceId, id, seq, epoch)
             rows.forEach { putRow(it, deviceId) }
         }
         return FrozenBatch(id = id, seq = seq, body = body.toString())
     }
 
     /**
-     * Spends [seq] without rows, so that a late copy of an older batch can never land (§4.2). [epoch] is null while the
-     * server has none, because the first batch never arrived; the rules then want none in the ack either.
+     * Spends the number of [batch] without rows, so that a late copy of it can never land (§4.2). It names itself in the ack,
+     * by the id and not by the number: a copy of this database can use the same number, and nobody could tell the two apart
+     * (#117). [epoch] is null while the server has none, because the first batch never arrived; the rules then want none in the
+     * ack either.
      */
-    fun burn(deviceId: String, seq: Long, epoch: Long?): FrozenBatch {
+    fun burn(deviceId: String, batch: FrozenBatch, epoch: Long?): FrozenBatch {
         requireSyncDeviceId(deviceId)
-        val body = buildJsonObject { putAck(deviceId, seq, epoch) }
-        return FrozenBatch(id = "burn-$seq", seq = seq, body = body.toString())
+        val id = "burn-${batch.id}"
+        val body = buildJsonObject { putAck(deviceId, id, batch.seq, epoch) }
+        return FrozenBatch(id = id, seq = batch.seq, body = body.toString())
     }
 
     /** The most that [row] adds to a body, in bytes. The paths of an upsert repeat its key for every field. */
@@ -57,10 +59,11 @@ object SyncBatchEncoder {
     /** Reads back the body of a [batch]. `None`: the stored text is damaged. */
     fun read(body: String): Option<FrozenBody> = Option.catch { FrozenBody.of(Json.parseToJsonElement(body).jsonObject) }
 
-    private fun JsonObjectBuilder.putAck(deviceId: String, seq: Long, epoch: Long?) {
+    private fun JsonObjectBuilder.putAck(deviceId: String, id: String, seq: Long, epoch: Long?) {
         put("meta/acks/$deviceId/seq", seq)
         put("meta/acks/$deviceId/at", serverTime)
         if (epoch != null) put("meta/acks/$deviceId/epoch", epoch)
+        put("meta/acks/$deviceId/batch", id)
     }
 
     private fun JsonObjectBuilder.putRow(row: RowWrite, deviceId: String) {

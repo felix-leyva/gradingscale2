@@ -1,0 +1,16 @@
+package de.felixlf.gradingscale2.feature.account.api
+
+import androidx.compose.runtime.Composable
+
+/**
+ * The sheet or dialog of the first sync (#120): the question what happens with the data, and the progress. Draws nothing while
+ * there is neither. Keep it composed all the time, so that it knows what happened since the sign-in.
+ */
+fun interface FirstSyncWindowEntry {
+    /**
+     * [isAllowed] is false while another account window is open: replacing that one would cut its work off. [leaveScreens]
+     * returns when no screen is open that could still write; only then an answer is given.
+     */
+    @Composable
+    operator fun invoke(isAllowed: Boolean, leaveScreens: suspend () -> Unit)
+}

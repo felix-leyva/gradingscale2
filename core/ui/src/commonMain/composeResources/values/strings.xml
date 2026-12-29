@@ -1325,6 +1325,78 @@
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>
     <string name="export_error_retry">Try again</string>
+
+    <string name="first_sync_both_title">Your account already has data</string>
+    <string name="first_sync_on_device">On this device</string>
+    <string name="first_sync_in_account">In your account</string>
+    <plurals name="first_sync_scales">
+        <item quantity="one">%1$d grade scale</item>
+        <item quantity="other">%1$d grade scales</item>
+    </plurals>
+    <string name="first_sync_from_device">From %1$s</string>
+    <string name="first_sync_another_device">another device</string>
+    <string name="first_sync_last_change">Last change %1$s</string>
+    <string name="first_sync_moments_ago">moments ago</string>
+    <plurals name="first_sync_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="first_sync_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="first_sync_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="first_sync_combine_title">Combine both</string>
+    <string name="first_sync_combine_body">Recommended. Nothing is lost. Things you made on both devices can show up twice.</string>
+    <string name="first_sync_account_title">Use only the account’s data</string>
+    <string name="first_sync_account_body">What is on this device is replaced by your account.</string>
+    <string name="first_sync_continue">Continue</string>
+    <string name="first_sync_cancel">Cancel and stay signed out</string>
+    <string name="first_sync_asked_again">Something changed in the meantime. Check again.</string>
+    <string name="first_sync_sign_out_failed">Signing out did not work. Try again.</string>
+    <string name="first_sync_other_title">This device has data of another account</string>
+    <string name="first_sync_other_body">The data here belongs to %1$s. You are signing in as %2$s. The two are never mixed.</string>
+    <string name="first_sync_other_owner">another account</string>
+    <string name="first_sync_other_signed_in">this account</string>
+    <plurals name="first_sync_unsent_title">
+        <item quantity="one">%1$d change was never synced</item>
+        <item quantity="other">%1$d changes were never synced</item>
+    </plurals>
+    <string name="first_sync_unsent_body">What was never synced exists only on this device. If you replace the data, it is deleted.</string>
+    <string name="first_sync_go_back_title">Go back</string>
+    <string name="first_sync_go_back_body">Keep that data on this device and do not sign in.</string>
+    <string name="first_sync_replace_title">Replace it with my account</string>
+    <string name="first_sync_replace_body">That data is removed from this device. The other account keeps everything that was synced. The weighted calculator is not synced and is deleted.</string>
+    <string name="first_sync_progress_title">Setting up sync</string>
+    <string name="first_sync_progress_items">%1$d of %2$d items · %3$s</string>
+    <string name="first_sync_combining">combining this device with your account</string>
+    <string name="first_sync_uploading">sending to your account</string>
+    <string name="first_sync_downloading">getting your data</string>
+    <string name="first_sync_group_scales">Grade scales</string>
+    <string name="first_sync_group_rubrics">Rubrics</string>
+    <string name="first_sync_group_classes">Classes and students</string>
+    <string name="first_sync_group_evaluations">Evaluations and grades</string>
+    <string name="first_sync_status_done">Done</string>
+    <string name="first_sync_status_syncing">Syncing</string>
+    <string name="first_sync_status_waiting">Waiting</string>
+    <string name="first_sync_keep_working">You can keep working. Sync continues while the app is open.</string>
+    <string name="first_sync_background">Continue in the background</string>
+    <string name="first_sync_nothing_title">Nothing was changed</string>
+    <string name="first_sync_nothing_offline">There is no connection. You can choose again when you are back online.</string>
+    <string name="first_sync_nothing_try_later">The server could not be reached. You can choose again in a moment.</string>
+    <string name="first_sync_nothing_paused">Sync is paused for this account, so your data cannot be set up now.</string>
+    <string name="first_sync_try_again">Try again</string>
+    <string name="first_sync_close">Close</string>
+    <string name="first_sync_offer_title">Already use GradingScale on another device?</string>
+    <string name="first_sync_offer_body">Sign in to get your rubrics, classes and grades. They do not move to a new device by themselves.</string>
+    <string name="first_sync_offer_sign_in">Sign in</string>
+    <string name="first_sync_getting_title">Getting your data</string>
+    <string name="first_sync_getting_items">%1$d of %2$d items. %3$s</string>
+    <string name="first_sync_getting_body">Keep the app open until it is done.</string>
+
     <!-- "What sync changed" (#122). The phrases for things start small: a title starts them with a capital letter. -->
     <string name="sync_changes_title">What sync changed</string>
     <string name="sync_changes_intro">For your information. OK removes an entry. Grades set aside stay until you delete them.</string>

@@ -145,6 +145,15 @@ class SqlSyncFeedTest {
         }
     }
 
+    /** They are not sent before a full download has ended. */
+    @Test
+    fun changes_of_an_old_copy_do_not_wait_and_wake_nobody() = feedTest {
+        queuesAfter { saveStudents(listOf("ana", "ben")) }
+        assertEquals(listOf(SyncQueue(0, 2)), queuesAfter { inStore { changes.setAsOldCopy() } })
+        assertEquals(listOf(SyncQueue(1, 3)), queuesAfter { saveStudent("ana", "Anna") })
+        assertEquals(listOf(SyncQueue(2, 3)), queuesAfter { inStore { changes.settleOldCopy(student("ben")) } })
+    }
+
     /** All entity tables change, but nothing is this device's change. */
     @Test
     fun rows_from_the_server_give_no_signal() = feedTest {

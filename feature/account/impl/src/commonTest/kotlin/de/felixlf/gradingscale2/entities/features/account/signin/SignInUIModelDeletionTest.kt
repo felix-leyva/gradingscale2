@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignInUIModelDeletionTest {
@@ -64,6 +65,23 @@ class SignInUIModelDeletionTest {
         val sut = signInModel(service, deletion)
 
         assertEquals(listOf("resume", "unfinished?"), service.calls)
+        // Longer than the delete window: missing a deletion of another device would let the teacher into the account.
+        assertEquals(listOf(12.seconds), deletion.patiences)
+        assertEquals(listOf<SignInUIEvent>(SignInUIEvent.DeleteAccount), sut.sentEvents())
+    }
+
+    @Test
+    fun `AC-4 a silent server does not hide the deletion that this device has stored`() = runTest {
+        val service = signedIn()
+        val deletion = DeletionFakes(service).apply {
+            unfinished = halfDeleted
+            isServerSilent = true
+        }
+        val sut = signInModel(service, deletion)
+
+        advanceTimeBy(15_000)
+        runCurrent()
+
         assertEquals(listOf<SignInUIEvent>(SignInUIEvent.DeleteAccount), sut.sentEvents())
     }
 

@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -61,12 +62,21 @@ internal fun EvaluationListContent(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
     ) { innerPadding ->
+        val body: @Composable () -> Unit = { EvaluationListBody(uiState, isRubricOpen, callbacks) }
+        val notice = LocalListNotice.current
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            when {
-                uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                uiState.isEmpty -> EvaluationListEmptyState(uiState.needsRubricFirst, isRubricOpen, callbacks.onNewRubric)
-                else -> EvaluationListColumn(uiState, callbacks, Modifier.align(Alignment.TopCenter))
-            }
+            if (notice == null || uiState.isLoading) body() else notice(uiState.needsRubricFirst, uiState.isEmpty, body)
+        }
+    }
+}
+
+@Composable
+private fun EvaluationListBody(uiState: EvaluationListUIState, isRubricOpen: Boolean, callbacks: EvaluationListCallbacks) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            uiState.isEmpty -> EvaluationListEmptyState(uiState.needsRubricFirst, isRubricOpen, callbacks.onNewRubric)
+            else -> EvaluationListColumn(uiState, callbacks, Modifier.align(Alignment.TopCenter))
         }
     }
 }
