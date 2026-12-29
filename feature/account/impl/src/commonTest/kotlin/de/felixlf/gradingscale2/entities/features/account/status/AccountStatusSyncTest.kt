@@ -65,6 +65,18 @@ class AccountStatusSyncTest {
     }
 
     @Test
+    fun `the notice has a card for exactly the pauses which hide the first sync`() = runTest {
+        val sut = model()
+
+        SyncPause.entries.forEach { reason ->
+            val state = shown(sut, SyncPhase.Paused(reason))
+            val hasCard = state is AccountStatusUIState.Expired || state is AccountStatusUIState.DeletionOpen ||
+                state is AccountStatusUIState.SignedIn && state.mark == SyncMark.UpdateNeeded
+            assertEquals(PauseCard.of(SyncPhase.Paused(reason)) != null, hasCard, "$reason")
+        }
+    }
+
+    @Test
     fun `the mark follows the phase and carries the waiting changes`() = runTest {
         val sut = model()
 

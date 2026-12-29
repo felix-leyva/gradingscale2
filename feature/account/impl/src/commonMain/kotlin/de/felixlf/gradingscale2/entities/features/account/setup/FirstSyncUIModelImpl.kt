@@ -38,15 +38,15 @@ internal class FirstSyncUIModelImpl(
     private var memory = FirstSyncMemory()
     private var state: SyncSetupState = SyncSetupState.Off
     private var isAllowed = true
-    private var isPaused = false
+    private var hasPauseCard = false
     private var presentation = 0
     private var progressDelay: Job? = null
 
     init {
         scope.launch { setup.state.collect(::follow) }
         scope.launch {
-            sync.isPaused().collect {
-                isPaused = it
+            sync.hasPauseCard().collect {
+                hasPauseCard = it
                 render()
             }
         }
@@ -177,7 +177,7 @@ internal class FirstSyncUIModelImpl(
 
     private fun stepAfter(shown: FirstSyncStep): FirstSyncStep {
         val step = firstSyncStep(state, memory, shown, clock.now().toEpochMilliseconds())
-        return if (isPaused && step is FirstSyncStep.Progress) FirstSyncStep.Hidden else step
+        return if (hasPauseCard && step is FirstSyncStep.Progress) FirstSyncStep.Hidden else step
     }
 
     private fun render() {

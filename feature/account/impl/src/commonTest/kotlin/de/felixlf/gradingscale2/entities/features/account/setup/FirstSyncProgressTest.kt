@@ -32,17 +32,32 @@ class FirstSyncProgressTest {
     }
 
     @Test
-    fun `no progress window while sync is paused`() = runTest {
+    fun `no progress window next to the card of a pause`() = runTest {
         val run = FirstSyncTestRun(this)
         run.reach(asksBoth)
         run.answer()
         run.reach(settingUp(SetupDirection.Combine))
 
-        run.sync.status.value = SyncStatus(SyncPhase.Paused(SyncPause.APP_TOO_OLD), waitingChanges = 3)
-        assertEquals(FirstSyncStep.Hidden, run.step)
+        listOf(SyncPause.APP_TOO_OLD, SyncPause.SIGN_IN_EXPIRED, SyncPause.ACCOUNT_DELETED).forEach { reason ->
+            run.sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 3)
+            assertEquals(FirstSyncStep.Hidden, run.step, "$reason")
 
-        run.sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 3)
-        assertIs<FirstSyncStep.Progress>(run.step)
+            run.sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 3)
+            assertIs<FirstSyncStep.Progress>(run.step, "$reason")
+        }
+    }
+
+    @Test
+    fun `the progress window stays through a pause which has no card of its own`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.reach(asksBoth)
+        run.answer()
+        run.reach(settingUp(SetupDirection.Combine))
+
+        listOf(SyncPause.WRITING_PAUSED, SyncPause.EMAIL_NOT_CONFIRMED, SyncPause.OTHER_ACCOUNT).forEach { reason ->
+            run.sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 3)
+            assertIs<FirstSyncStep.Progress>(run.step, "$reason")
+        }
     }
 
     @Test

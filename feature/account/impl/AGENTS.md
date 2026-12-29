@@ -30,7 +30,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - One mark at a time (`syncMarkOf`): open deletion or account gone on the server, expired, too old, email not confirmed, then something to look at (`SyncChange.isToLookAt`), offline or paused, syncing, synced. Unreadable notices never give "synced"; sync `Off` shows no mark and reads no notices.
 - `SyncPause.ACCOUNT_DELETED` without a deletion record is "not deleted yet" with "Finish deleting", never "was deleted": nobody knows how far it got. A `SIGN_IN_EXPIRED` pause counts as expired before the session says so.
 - The expired and update cards name the waiting changes.
-- A paused sync moves nothing while `SyncSetup` stays `SettingUp`, so the first-sync card and progress window (`setup/`) hide then (`isPaused`); the mark and the notice say why.
+- A paused sync moves nothing while `SyncSetup` stays `SettingUp`. Where the notice has a card for the pause (`PauseCard`: app too old, sign-in expired, account gone), the first-sync card and progress window (`setup/`) hide, so none claims progress next to it; for the other pauses they stay, as only the mark says why. `PauseCard.of` is the one list: the notice, the mark and `setup/` read it.
 - `announcement/SignInAnnouncement` is one `single` outside the ViewModels (several buttons would each say it). Due after `SignedOut` or `SignInExpired` turned into `SignedIn`, said when `SyncSetup` is `Done` and the sync word is `Synced`; a restored session is never announced.
 
 ### Ways to sign in (`methods/`, #104)

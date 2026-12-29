@@ -13,7 +13,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncPhase
  * "synced" is not said.
  */
 internal fun syncMarkOf(account: Account, phase: SyncPhase, hasThingsToLookAt: Boolean?): SyncMark = when {
-    phase == SyncPhase.Paused(SyncPause.APP_TOO_OLD) -> SyncMark.UpdateNeeded
+    PauseCard.of(phase) == PauseCard.Update -> SyncMark.UpdateNeeded
     account.needsConfirmation() || phase == SyncPhase.Paused(SyncPause.EMAIL_NOT_CONFIRMED) -> SyncMark.EmailNotConfirmed
     hasThingsToLookAt == true -> SyncMark.ToLookAt
     else -> when (phase) {

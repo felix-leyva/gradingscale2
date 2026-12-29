@@ -105,16 +105,30 @@ class FirstSyncNoticeUIModelTest {
     }
 
     @Test
-    fun `no card claims progress while sync is paused`() = runTest {
+    fun `no card claims progress next to the card of a pause`() = runTest {
         val sut = model()
         accounts.session.value = AccountSession.SignedIn(testAccount(), survivesRestart = true)
         setup.state.value = settingUp(SetupDirection.Download, done = 2, total = 10)
 
-        sync.status.value = SyncStatus(SyncPhase.Paused(SyncPause.APP_TOO_OLD), waitingChanges = 0)
-        assertEquals(FirstSyncNotice.None, sut.uiState.value)
+        listOf(SyncPause.APP_TOO_OLD, SyncPause.SIGN_IN_EXPIRED, SyncPause.ACCOUNT_DELETED).forEach { reason ->
+            sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 0)
+            assertEquals(FirstSyncNotice.None, sut.uiState.value, "$reason")
 
-        sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 0)
-        assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value)
+            sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 0)
+            assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value, "$reason")
+        }
+    }
+
+    @Test
+    fun `the card stays through a pause which has no card of its own`() = runTest {
+        val sut = model()
+        accounts.session.value = AccountSession.SignedIn(testAccount(), survivesRestart = true)
+        setup.state.value = settingUp(SetupDirection.Download, done = 2, total = 10)
+
+        listOf(SyncPause.WRITING_PAUSED, SyncPause.EMAIL_NOT_CONFIRMED, SyncPause.OTHER_ACCOUNT).forEach { reason ->
+            sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 0)
+            assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value, "$reason")
+        }
     }
 
     @Test

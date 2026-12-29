@@ -8,7 +8,6 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
-import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -75,12 +74,12 @@ internal class AccountStatusUIModelImpl(
 
     /** The server can know before the session does that the account is gone or the sign-in no longer valid. */
     private fun signedInStatusOf(account: Account, sync: SyncStatus, hasThingsToLookAt: Boolean?): AccountStatusUIState =
-        when (sync.phase) {
+        when (PauseCard.of(sync.phase)) {
             // Without a record of a deletion nobody knows how far it got: never "was deleted".
-            SyncPhase.Paused(SyncPause.ACCOUNT_DELETED) ->
+            PauseCard.FinishDeletion ->
                 AccountStatusUIState.DeletionOpen(initialOf(account), DeletionNotice.AccountNotDeleted)
-            SyncPhase.Paused(SyncPause.SIGN_IN_EXPIRED) -> AccountStatusUIState.Expired(initialOf(account), sync.waitingChanges)
-            else -> AccountStatusUIState.SignedIn(
+            PauseCard.SignInAgain -> AccountStatusUIState.Expired(initialOf(account), sync.waitingChanges)
+            PauseCard.Update, null -> AccountStatusUIState.SignedIn(
                 initial = initialOf(account),
                 mark = syncMarkOf(account, sync.phase, hasThingsToLookAt),
                 waitingChanges = sync.waitingChanges,
