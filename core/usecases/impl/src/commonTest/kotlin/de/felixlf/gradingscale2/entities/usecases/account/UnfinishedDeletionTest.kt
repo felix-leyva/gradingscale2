@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Acc
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Local
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Online
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.TEACHER
@@ -29,14 +30,20 @@ class UnfinishedDeletionTest {
     fun `the server and the record together decide for a signed-in teacher`() = runTest {
         assertNull(device.start().unfinished())
 
-        assertEquals(UnfinishedDeletion.Account(true, canCancel = true), device.has(Online, removes = true).start().unfinished())
-        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), device.has(Account).start().unfinished())
+        assertEquals(
+            unfinished(removes = true, canCancel = true, shares = stopping()),
+            device.has(Online, removes = true).start().unfinished(),
+        )
+        assertEquals(unfinished(shares = stopping(), isSharesOpen = false), device.has(Account).start().unfinished())
         assertNull(device.has(Online, uid = OTHER).start().unfinished())
 
         device.online.mark(TEACHER)
-        assertEquals(UnfinishedDeletion.Account(true, canCancel = false), device.has(Online, removes = true).start().unfinished())
+        assertEquals(
+            unfinished(removes = true, canCancel = false, shares = stopping()),
+            device.has(Online, removes = true).start().unfinished(),
+        )
         device.record = null
-        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), device.start().unfinished())
+        assertEquals(unfinished(), device.start().unfinished())
     }
 
     @Test
@@ -44,7 +51,10 @@ class UnfinishedDeletionTest {
         device.network.setOnline(false)
 
         assertNull(device.start().unfinished())
-        assertEquals(UnfinishedDeletion.Account(true, canCancel = true), device.has(Online, removes = true).start().unfinished())
+        assertEquals(
+            unfinished(removes = true, canCancel = true, shares = stopping()),
+            device.has(Online, removes = true).start().unfinished(),
+        )
     }
 
     @Test
@@ -93,7 +103,7 @@ class UnfinishedDeletionTest {
     fun `a deletion that another device finished has a way out`() = runTest {
         val laptop = DeletionDevice(device.online)
         device.has(Online, removes = true)
-        laptop.start().delete(false, SignInProof.Google)
+        laptop.start().delete(false, stopping(), SignInProof.Google)
 
         val phone = device.start()
         phone.accounts.session.value = expired(TEACHER)
@@ -136,12 +146,24 @@ class UnfinishedDeletionTest {
     fun `a marker that lands after the cancel is found at the next opening`() = runTest {
         device.network.holdNextRequest()
         val app = device.start()
-        app.delete(true, SignInProof.Google)
+        app.delete(true, stopping(), SignInProof.Google)
         assertEquals(CancelDeletionResult.Cancelled, app.cancel())
         assertNull(app.unfinished())
 
         device.network.deliverHeld()
 
-        assertEquals(UnfinishedDeletion.Account(false, canCancel = false), device.start().unfinished())
+        assertEquals(unfinished(), device.start().unfinished())
+    }
+
+    @Test
+    fun `the stored choice about shares is offered, and only while the online part is open`() = runTest {
+        device.has(Online).record = device.record?.copy(shares = SharesChoice.Keep)
+        assertEquals(unfinished(canCancel = true, shares = SharesChoice.Keep), device.start().unfinished())
+
+        listOf(Account, AccountRequested).forEach { stage ->
+            device.has(stage).record = device.record?.copy(shares = stopping(1))
+
+            assertEquals(unfinished(shares = stopping(1), isSharesOpen = false), device.start().unfinished())
+        }
     }
 }

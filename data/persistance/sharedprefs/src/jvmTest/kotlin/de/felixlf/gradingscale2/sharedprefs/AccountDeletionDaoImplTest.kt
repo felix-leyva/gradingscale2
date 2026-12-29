@@ -5,6 +5,10 @@ import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -46,6 +50,45 @@ class AccountDeletionDaoImplTest {
         assertNull(sut.getPendingDeletion().first())
         assertEquals(account, SignedInAccountDaoImpl(reopened(directory)).getSignedInAccount().first())
         assertEquals("s", PreferencesDaoImpl(reopened(directory)).getLastSelectedGradeScaleId().first())
+    }
+
+    @Test
+    fun every_choice_about_shared_items_survives_a_restart() = daoTest { directory ->
+        val ids = listOf("shareshareshareshare-1", "shareshareshareshare-2").mapNotNull(ShareId::parseOrNull)
+        val choices = listOf(SharesChoice.Keep, SharesChoice.Stop(persistentSetOf()), SharesChoice.Stop(ids.toImmutableSet()))
+
+        choices.forEach { choice ->
+            val pending = PendingAccountDeletion("uid-1", removesLocalData = true, AccountDeletionStage.Online, choice)
+            assertTrue(AccountDeletionDaoImpl(reopened(directory)).setPendingDeletion(pending).isSome())
+
+            assertEquals(pending, AccountDeletionDaoImpl(reopened(directory)).getPendingDeletion().first(), "$choice")
+        }
+    }
+
+    /** A record from before #138: nothing was shown then, so it must neither remove items unasked nor keep them silently. */
+    @Test
+    fun a_record_without_the_fields_stops_sharing_with_nothing_shown() = daoTest { directory ->
+        directory.resolve("preferences.json").writeText(
+            """{"lastSelectedGradeScaleId":"s","pendingAccountDeletion":{"uid":"u","removesLocalData":false,"stage":"Account"}}""",
+        )
+
+        val pending = AccountDeletionDaoImpl(reopened(directory)).getPendingDeletion().first()
+
+        assertEquals(SharesChoice.Stop(persistentSetOf()), pending?.shares)
+    }
+
+    @Test
+    fun an_id_that_is_none_is_left_out() = daoTest { directory ->
+        directory.resolve("preferences.json").writeText(
+            """{"lastSelectedGradeScaleId":"s","pendingAccountDeletion":{"uid":"u","removesLocalData":false,"stage":"Online",""" +
+                """"sharesToStop":["short","shareshareshareshare-2","no/path/no/path/no/pat"]}}""",
+        )
+
+        val pending = AccountDeletionDaoImpl(reopened(directory)).getPendingDeletion().first()
+
+        val valid = listOfNotNull(ShareId.parseOrNull("shareshareshareshare-2")).toImmutableSet()
+        assertEquals(SharesChoice.Stop(valid), pending?.shares)
+        assertEquals(1, valid.size)
     }
 
     @Test

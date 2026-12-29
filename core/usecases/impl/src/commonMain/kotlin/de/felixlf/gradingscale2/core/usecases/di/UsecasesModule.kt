@@ -101,6 +101,7 @@ import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.StopSharingStep
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
@@ -261,6 +262,7 @@ val usecasesModule = module {
 
     // Deleting the account. One DeletionRecord: its lock is shared.
     single<DeletionRecord>()
+    single<StopSharingStep>()
     single<AccountDeletionSteps>()
     single<LocalDeletionSteps>()
     single<CancelDeletionUseCaseImpl>() bind CancelDeletionUseCase::class

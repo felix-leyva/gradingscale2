@@ -4,6 +4,7 @@ import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.coroutines.CompletableDeferred
@@ -17,7 +18,7 @@ import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignInUIModelDeletionTest {
-    private val halfDeleted = UnfinishedDeletion.Account(removesLocalData = false, canCancel = false)
+    private val halfDeleted = unfinishedAccount(removesLocalData = false, canCancel = false)
 
     private fun signedIn(isEmailConfirmed: Boolean = true) =
         FakeAccountService(AccountSession.SignedIn(testAccount(isEmailConfirmed = isEmailConfirmed), survivesRestart = true))

@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.network.sharing
 import arrow.core.Either
 import arrow.core.raise.Raise
 import arrow.core.raise.either
+import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -14,18 +15,34 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
-/** The account while one is signed in, else the anonymous session, which is created if there is none. */
+/** Who a request acts as: the account or the anonymous session. */
 internal class SharingIdentities(
     private val accounts: AccountService,
     private val anonymousTokens: AuthTokenProvider,
 ) {
+    /** The account while one is signed in, else the anonymous session, which is created if there is none. */
     suspend fun writer(): Either<SharingError, SharingIdentity> = either {
-        when (val session = withTimeoutOrNull(PATIENCE) { accounts.session.first { it != AccountSession.Restoring } }) {
+        when (settledSession()) {
             is AccountSession.SignedIn -> accountToken(forceRefresh = false).bind()
             is AccountSession.SignInExpired -> raise(SharingError.SignInNeeded)
             AccountSession.SignedOut -> anonymous().bind()
             AccountSession.Restoring, null -> raise(SharingError.Unreachable)
         }
+    }
+
+    /**
+     * The account [uid] and nobody else, or [SharingError.SignInNeeded]: never the anonymous session. For what must not touch
+     * anybody else's items (#138). [forceRefresh] for a token which the server did not take.
+     */
+    suspend fun account(uid: String, forceRefresh: Boolean = false): Either<SharingError, SharingIdentity> = either {
+        when (val session = settledSession()) {
+            is AccountSession.SignedIn -> ensure(session.account.uid == uid) { SharingError.SignInNeeded }
+            is AccountSession.SignInExpired, AccountSession.SignedOut -> raise(SharingError.SignInNeeded)
+            AccountSession.Restoring, null -> raise(SharingError.Unreachable)
+        }
+        val identity = accountToken(forceRefresh).bind()
+        ensure(identity.uid == uid) { SharingError.SignInNeeded }
+        identity
     }
 
     suspend fun anonymous(): Either<SharingError, SharingIdentity> = either {
@@ -42,6 +59,9 @@ internal class SharingIdentities(
             identity(freshAnonymousToken(), isAccount = false)
         }
     }
+
+    private suspend fun settledSession(): AccountSession? =
+        withTimeoutOrNull(PATIENCE) { accounts.session.first { it != AccountSession.Restoring } }
 
     private suspend fun accountToken(forceRefresh: Boolean): Either<SharingError, SharingIdentity> = either {
         val token = accounts.idToken(forceRefresh).mapLeft(::sharingError).bind()

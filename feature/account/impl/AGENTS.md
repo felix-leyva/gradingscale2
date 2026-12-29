@@ -4,7 +4,7 @@
 The account screens (#103): the sign-in window (email, Google), the account button, rail item and "sign-in expired" notice.
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
@@ -27,6 +27,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
+- Shared items (#138): the box (`SharesOffer`) is there only with sharing configured and something shared; it is read before any tap. No answer within 5 s is its own wording, never "nothing shared". Ticked unless the stored choice says keep. No box sends `Stop` with nothing, never `Keep`, so an item found later is asked about. After the online part there is no box and the settled choice is sent. `SharesToConfirm` shows the new number and waits for a tap.
 - "Nothing has changed" is said only for `DeleteAccountProblem.NotStarted`. A closed Google dialog shows nothing.
 - Data on this device is removed only for a tap in a window that is still open, with counts just read, after `leaveScreens`. Closed during the calls or while the screens close: the account is deleted, the data stays and the notice asks again with new counts. "Keep" closes no screens. A sheet reports a dismissal only after sliding out, so `DeleteAccountWindow` waits for `ModalMotion.awaitRest()` before `ScreensLeft` (`DeleteAccountWindowClosingTest`). If the sheet does not come to rest it sends `MayBeClosing`: nothing is removed and the window asks again.
 - Counts stand in the sentence about the online copy only if the data belongs to this account, else in "Remove it from this device too".

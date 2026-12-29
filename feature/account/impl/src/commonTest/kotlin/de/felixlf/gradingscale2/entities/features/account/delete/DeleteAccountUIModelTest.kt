@@ -5,6 +5,7 @@ import arrow.core.Some
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -238,7 +239,7 @@ class DeleteAccountUIModelTest {
         val wrong = ConfirmSignInError.Failed(AccountError.WrongCredentials)
         deletion.deleteResult = DeleteAccountProblem.NeedsProof(wrong).left()
         val sut = deletionModel(service, deletion)
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = true)
+        deletion.unfinished = unfinishedAccount(removesLocalData = false, canCancel = true)
 
         sut.delete()
 
@@ -277,7 +278,7 @@ class DeleteAccountUIModelTest {
         deletion.deleteResult = DeleteAccountProblem.Unfinished(AccountError.Offline).left()
         val sut = deletionModel(service, deletion)
         sut.sendCommand(DeleteAccountCommand.ChooseLocalData(removes = true))
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = true, canCancel = true)
+        deletion.unfinished = unfinishedAccount(removesLocalData = true, canCancel = true)
 
         sut.delete()
 

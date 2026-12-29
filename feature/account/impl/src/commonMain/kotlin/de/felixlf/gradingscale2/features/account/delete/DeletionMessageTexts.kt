@@ -7,6 +7,9 @@ import de.felixlf.gradingscale2.core.ui.resources.account_delete_error_other_acc
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_error_password
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_no_answer
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_nothing_changed
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_shares_changed
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_shares_not_stopped
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_shares_settled
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_too_late
 import de.felixlf.gradingscale2.core.ui.resources.account_error_browser_not_opened
 import de.felixlf.gradingscale2.core.ui.resources.account_error_browser_timed_out
@@ -47,6 +50,9 @@ private fun DeletionMessage.resource(): StringResource = when (this) {
     DeletionMessage.NotStored -> Res.string.account_delete_error_not_stored
     DeletionMessage.TooLateToCancel -> Res.string.account_delete_too_late
     DeletionMessage.NoAnswerToCancel -> Res.string.account_delete_no_answer
+    DeletionMessage.SharesChanged -> Res.string.account_delete_shares_changed
+    DeletionMessage.SharesNotStopped -> Res.string.account_delete_shares_not_stopped
+    DeletionMessage.SharesSettled -> Res.string.account_delete_shares_settled
     is DeletionMessage.Failed -> error.resource()
     is DeletionMessage.ProofRefused -> cause.resource()
 }

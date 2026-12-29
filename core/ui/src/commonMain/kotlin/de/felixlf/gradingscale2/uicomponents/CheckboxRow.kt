@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.sharing
+package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,15 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.share_include_descriptors
-import de.felixlf.gradingscale2.core.ui.resources.share_include_descriptors_hint
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringResource
 
-/** The whole row toggles, so a screen reader hears the label and the hint with the box. */
+/** A checkbox with its label and hint. The whole row toggles, so a screen reader hears both with the box. */
 @Composable
-internal fun DescriptorsCheckbox(checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+fun CheckboxRow(title: String, hint: String, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -37,18 +33,29 @@ internal fun DescriptorsCheckbox(checked: Boolean, enabled: Boolean, onCheckedCh
     ) {
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         Column {
-            Text(text = stringResource(Res.string.share_include_descriptors), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = stringResource(Res.string.share_include_descriptors_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(text = hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-@Preview(widthDp = 390)
 @Composable
-private fun DescriptorsCheckboxPreview() = AppTheme(darkTheme = false) {
-    Surface { DescriptorsCheckbox(checked = true, enabled = true, onCheckedChange = {}) }
+private fun CheckboxRowPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+    Surface {
+        CheckboxRow(
+            title = "Include descriptions",
+            hint = "What you wrote for each level of each criterion.",
+            checked = true,
+            enabled = true,
+            onCheckedChange = {},
+        )
+    }
 }
+
+@Preview(widthDp = 360)
+@Composable
+private fun CheckboxRowLightPreview() = CheckboxRowPreview(darkTheme = false)
+
+@Preview(widthDp = 360)
+@Composable
+private fun CheckboxRowDarkPreview() = CheckboxRowPreview(darkTheme = true)
