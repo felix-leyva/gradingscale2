@@ -251,12 +251,17 @@ class EditRubricSessionReducerTest {
         assertTrue(duplicate.session.isBusy)
         assertEquals(persistentListOf<EditorEffect>(EditorEffect.Duplicate("Oral exam (copy)")), duplicate.effects)
 
+        val restore = reducer.reduce(session(), EditRubricCommand.RestoreScale("Restored scale"), context())
+        assertTrue(restore.session.isBusy)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.RestoreScale("Restored scale")), restore.effects)
+
         val busy = duplicate.session
         listOf(
             EditRubricCommand.SetName("x"),
             EditRubricCommand.UpdateCriteria(withoutGrammar),
             EditRubricCommand.SelectGradeScale(kmk.id),
             EditRubricCommand.Duplicate("again"),
+            EditRubricCommand.RestoreScale("again"),
             EditRubricCommand.UseForEvaluation,
             EditRubricCommand.SaveNow,
             EditRubricCommand.Back,

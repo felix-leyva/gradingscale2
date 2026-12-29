@@ -47,5 +47,5 @@ internal fun rtdbAnonymousShares(
 internal fun rtdbAccountShares(client: HttpClient, databaseUrl: String, accounts: AccountService): AccountShares {
     val urls = RtdbSharedUrls(databaseUrl)
     val connection = SharedConnection(SharedRest(client), urls, SharingIdentities(accounts, NoAnonymousSession))
-    return RtdbAccountShares(connection, urls, SharedRemoval(connection, urls))
+    return RtdbAccountShares(connection, urls, SharedRemoval(connection, urls), SharerCodes(connection, urls))
 }

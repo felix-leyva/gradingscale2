@@ -16,7 +16,5 @@ internal sealed interface SignInError {
 
     data object BrowserTimedOut : SignInError
 
-    data class EmailHasOtherSignIn(val email: String?) : SignInError
-
     data class Account(val error: AccountError) : SignInError
 }

@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedRequests
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -60,6 +61,8 @@ internal class FakeSharedCatalog : SharedCatalog {
         gate?.await()
         return failure?.let { Either.Left(it) } ?: receipt.right()
     }
+
+    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason) = error("Not used")
 
     override suspend fun search(type: SharedType, country: String) = error("Not used")
 

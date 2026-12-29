@@ -96,9 +96,9 @@ No key and no real project; Java 21 is needed. In `firebase/`:
 In a second terminal, in `firebase/review/`, add a waiting share and look at it:
 
     curl -s -X PUT 'http://127.0.0.1:9000/shared/v1.json?ns=demo-gradingscale' -H 'Authorization: Bearer owner' -d '{
-      "items": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "meta": {"country": "DE", "name": "Essay"},
+      "items": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "meta": {"country": "DE", "name": "Essay", "by": "BBBBBBBBBBBBBBBBBBBBBB"},
                 "payload": "{}", "v": 1, "createdAt": 1, "listed": false}},
-      "pending": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "country": "DE", "name": "Essay", "createdAt": 1}},
+      "pending": {"AAAAAAAAAAAAAAAAAAAAAA": {"type": "rubrics", "country": "DE", "name": "Essay", "by": "BBBBBBBBBBBBBBBBBBBBBB", "createdAt": 1}},
       "owners": {"AAAAAAAAAAAAAAAAAAAAAA": "someone"}}'
     export FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000
     export REVIEW_DATABASE_URL='http://127.0.0.1:9000?ns=demo-gradingscale'

@@ -23,7 +23,7 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 
 ## Rules for changing it
 
-- **A new path under `/shared/v1` that belongs to an item goes into `takeDown`**, with a test.
+- **A new path under `/shared/v1` that belongs to an item goes into `takeDown`** and into the places `takedown` names, with a test.
 - Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).
 - **The hold depends on the rules.** It moves `owners/{id}` to `!review!<uid>`, which freezes a share only while
   every client write to an item or its entries checks `owners/{id}` or `!data.exists()`. A rule that allows a
@@ -32,7 +32,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   value only after checking that it is one key.
 - **Never read `items` whole.** Anyone can fill it with payloads of 200,000 characters.
 - **Every database operation goes through `answered()`**, so a run exits instead of writing late.
-- The search entry is built from the item, never copied from `pending`, and without `nameKey`, `cityKey` or
+- The search entry is built from the item, never copied from `pending`, with its sharer code (`meta.by`: the app leaves out
+  an entry without one), and without `nameKey`, `cityKey` or
   `subjectKey`: the app computes them.
 - **`catalogue.mjs` never opens the source as admin.** Both commands get a read function for it, opened as a
   signed-in client (`databaseAuthVariableOverride`), so the source's rules apply and nothing can write to it.

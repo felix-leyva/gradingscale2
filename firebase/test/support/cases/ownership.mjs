@@ -12,11 +12,11 @@ export const ownership = [
       await allowPublish(client, 'A');
       return [
         refusal('one field', await share(client, 'A', { [`items/${id}/meta/name`]: 'Changed' })),
-        refusal('the whole item again', await share(client, 'A', publication(client, 'A', { id, name: 'Changed' }))),
+        refusal('the whole item again', await share(client, 'A', await publication(client, 'A', { id, name: 'Changed' }))),
       ];
     },
     control: async (client) => [
-      acceptance('the change as a new item', await share(client, 'A', publication(client, 'A', { name: 'Changed' }))),
+      acceptance('the change as a new item', await share(client, 'A', await publication(client, 'A', { name: 'Changed' }))),
     ],
   },
   {
@@ -121,10 +121,10 @@ export const ownership = [
       return { id };
     },
     refused: async (client, { id }) => [
-      refusal('publish under the id of another user', await share(client, 'B', publication(client, 'B', { id, searchable: false }))),
+      refusal('publish under the id of another user', await share(client, 'B', await publication(client, 'B', { id, searchable: false }))),
     ],
     control: async (client, { id }) => [
-      acceptance('the owner publishes under it again', await share(client, 'A', publication(client, 'A', { id, searchable: false }))),
+      acceptance('the owner publishes under it again', await share(client, 'A', await publication(client, 'A', { id, searchable: false }))),
     ],
   },
   {
@@ -137,7 +137,7 @@ export const ownership = [
     ],
     control: async (client, { id }) => {
       await allowPublish(client, 'A');
-      return [acceptance('publish under the id', await share(client, 'A', publication(client, 'A', { id })))];
+      return [acceptance('publish under the id', await share(client, 'A', await publication(client, 'A', { id })))];
     },
   },
   {

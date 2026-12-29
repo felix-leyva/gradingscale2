@@ -67,7 +67,7 @@ data class RubricDraft(
             previousScale != null -> switched.withDescriptorsFrom(activeLevels(previousScale), gradeScale)
             levels.resolvedMode(gradeScale) == LevelModeChoice.Custom -> ScaleChange(switched, ScaleChangeOutcome.LevelsUnchanged)
             rubric.deletedScaleLevels.isNotEmpty() ->
-                switched.withDescriptorsFrom(Levels.forCustomLevels(rubric.deletedScaleLevels), gradeScale)
+                switched.withDescriptorsFrom(Levels.fromCopy(rubric.deletedScaleLevels), gradeScale)
             else -> switched.withGatheredDescriptors(gradeScale)
         }
     }

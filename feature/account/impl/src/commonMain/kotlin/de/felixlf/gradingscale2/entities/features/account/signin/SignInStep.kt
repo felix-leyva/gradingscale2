@@ -16,6 +16,9 @@ internal sealed interface SignInStep {
 
     data class CheckInbox(val mail: ConfirmationMail) : SignInStep
 
+    /** The address has an account already; signing in the way it has leads to adding the other one to it (v2 05). */
+    data class AlreadyHasAccount(val way: ExistingWay, val address: String) : SignInStep
+
     /** Opened while already signed in. Interim: the account panel of #121 replaces it. */
     data object SignedIn : SignInStep
 }

@@ -8,6 +8,9 @@ internal sealed interface SyncChangesCommand {
 
     data class TryAgain(val key: RowKey) : SyncChangesCommand
 
+    /** "Delete these grades" of the notice [noticeId]: [grades] are those which the screen showed, and no others. */
+    data class DeleteGrades(val noticeId: Long, val grades: Set<RowKey>) : SyncChangesCommand
+
     /** No mail app took the report of the refused change [key]. */
     data class ReportNotOpened(val key: RowKey) : SyncChangesCommand
 }

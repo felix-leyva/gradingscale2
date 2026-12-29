@@ -22,6 +22,7 @@ class SharedAnswersTest {
         putJsonObject("meta") {
             put("country", "DE")
             put("name", "Oral exam")
+            put("by", SharingFixtures.code.value)
         }
         put("payload", SharedPayloadCodec.encode(SharingFixtures.rubricContent))
         put("v", 1)
@@ -33,7 +34,14 @@ class SharedAnswersTest {
 
     @Test
     fun an_item_is_read() {
-        val expected = SharedItem(id, ShareMeta("DE", "Oral exam"), SharingFixtures.rubricContent, 1_782_400_000_000, listed = true)
+        val expected = SharedItem(
+            id = id,
+            meta = ShareMeta("DE", "Oral exam"),
+            content = SharingFixtures.rubricContent,
+            createdAt = 1_782_400_000_000,
+            listed = true,
+            by = SharingFixtures.code,
+        )
 
         assertEquals(expected.right(), read())
         assertEquals(expected.right(), read("curated" to JsonPrimitive(true)))
@@ -57,7 +65,9 @@ class SharedAnswersTest {
             read("payload" to JsonPrimitive("{}")),
             read("payload" to JsonNull),
             read("v" to JsonPrimitive("1")),
-            read("meta" to JsonObject(mapOf("name" to JsonPrimitive("no country")))),
+            read("meta" to JsonObject(mapOf("name" to JsonPrimitive("no country"), "by" to JsonPrimitive(SharingFixtures.code.value)))),
+            read("meta" to JsonObject(mapOf("country" to JsonPrimitive("DE"), "name" to JsonPrimitive("no code")))),
+            read("meta" to JsonPrimitive("text")),
             read("createdAt" to JsonNull),
             read("type" to JsonPrimitive(1)),
             SharedAnswers.item(id, JsonPrimitive("text")),
@@ -66,17 +76,20 @@ class SharedAnswersTest {
 
     @Test
     fun entries_come_newest_first_and_damaged_ones_are_left_out() {
+        val by = "\"by\":\"${SharingFixtures.code.value}\""
         val answer = Json.parseToJsonElement(
             """
             {
-              "BBBBBBBBBBBBBBBBBBBBBB": {"country":"DE","name":"Old","createdAt":1,"nameKey":"stale"},
-              "too-short": {"country":"DE","name":"Bad id","createdAt":9},
-              "CCCCCCCCCCCCCCCCCCCCCC": {"country":"DE","createdAt":9},
+              "BBBBBBBBBBBBBBBBBBBBBB": {$by,"country":"DE","name":"Old","createdAt":1,"nameKey":"stale"},
+              "too-short": {$by,"country":"DE","name":"Bad id","createdAt":9},
+              "CCCCCCCCCCCCCCCCCCCCCC": {$by,"country":"DE","createdAt":9},
               "DDDDDDDDDDDDDDDDDDDDDD": "text",
-              "FFFFFFFFFFFFFFFFFFFFFF": {"name":"No country","createdAt":9},
-              "GGGGGGGGGGGGGGGGGGGGGG": {"country":"DE","name":"No time"},
-              "EEEEEEEEEEEEEEEEEEEEEE": {"country":"DE","name":"Tie B","createdAt":2},
-              "AAAAAAAAAAAAAAAAAAAAAA": {"country":"DE","name":"Tie A","city":"Köln","createdAt":2,"count":3,"levelCount":4}
+              "HHHHHHHHHHHHHHHHHHHHHH": {"country":"DE","name":"No code","createdAt":9},
+              "IIIIIIIIIIIIIIIIIIIIII": {"by":"too-short","country":"DE","name":"Bad code","createdAt":9},
+              "FFFFFFFFFFFFFFFFFFFFFF": {$by,"name":"No country","createdAt":9},
+              "GGGGGGGGGGGGGGGGGGGGGG": {$by,"country":"DE","name":"No time"},
+              "EEEEEEEEEEEEEEEEEEEEEE": {$by,"country":"DE","name":"Tie B","createdAt":2},
+              "AAAAAAAAAAAAAAAAAAAAAA": {$by,"country":"DE","name":"Tie A","city":"Köln","createdAt":2,"count":3,"levelCount":4}
             }
             """,
         )
@@ -85,6 +98,7 @@ class SharedAnswersTest {
 
         assertEquals(listOf("Tie A", "Tie B", "Old"), entries.map { it.name })
         val first = entries.first()
+        assertEquals(SharingFixtures.code, first.by)
         assertEquals("koln", first.cityKey)
         assertEquals(3, first.count)
         assertEquals(4, first.levelCount)

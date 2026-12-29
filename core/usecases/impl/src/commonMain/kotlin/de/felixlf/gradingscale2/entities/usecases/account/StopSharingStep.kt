@@ -14,15 +14,20 @@ import de.felixlf.gradingscale2.entities.sharing.SharingError
  * and the login go, because without the login nobody could remove what is left.
  */
 internal class StopSharingStep(private val shares: AccountShares) {
-    /** Right: nothing chosen is left. Nothing is removed while there is an item which [choice] does not name. */
+    /**
+     * Right: nothing chosen is left, and the account's sharer code is retired, whatever [choice] is: what stays online cannot
+     * be imitated. Nothing is removed while there is an item which [choice] does not name.
+     */
     suspend fun run(uid: String, choice: SharesChoice): Either<DeleteAccountProblem, Unit> = either {
-        if (choice is SharesChoice.Stop && shares.isConfigured) {
-            val found = shares.list(uid).mapLeft(::listProblem).bind()
+        if (!shares.isConfigured) return@either
+        if (choice is SharesChoice.Stop) {
+            val found = shares.list(uid).mapLeft { problemOf(it, "shares-not-listed") }.bind()
             ensure(choice.shown.containsAll(found.items)) { DeleteAccountProblem.SharesToConfirm(found.items) }
             ensure(stopAll(uid, found.items).bind()) { DeleteAccountProblem.SharesNotStopped }
             // Nobody sees them, so a failure here never holds up the deletion.
             found.leftovers.forEach { shares.stop(uid, it) }
         }
+        shares.retireSharer(uid).mapLeft { problemOf(it, "sharer-not-retired") }.bind()
     }
 
     /** False if the server keeps one of them. Offline or signed out ends it at once: the others would fail alike. */
@@ -45,7 +50,7 @@ internal class StopSharingStep(private val shares: AccountShares) {
         else -> null
     }
 
-    /** A list which cannot be read proves nothing about what is shared, so it must not read as "some items are left". */
-    private fun listProblem(error: SharingError): DeleteAccountProblem =
-        endingProblem(error) ?: DeleteAccountProblem.Unfinished(AccountError.Unexpected("shares-not-listed"))
+    /** Neither a failed list nor a failed retirement proves that items are left, so it must not read as "some are". */
+    private fun problemOf(error: SharingError, cause: String): DeleteAccountProblem =
+        endingProblem(error) ?: DeleteAccountProblem.Unfinished(AccountError.Unexpected(cause))
 }

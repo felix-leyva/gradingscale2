@@ -19,6 +19,7 @@ internal class FakeSyncNotices(vararg initial: SyncNotice) : SyncNotices {
     val notices = MutableStateFlow(initial.toList().toImmutableList())
     val confirmed = mutableListOf<Set<Long>>()
     val retried = mutableListOf<RowKey>()
+    val deleted = mutableListOf<Pair<Long, Set<RowKey>>>()
 
     /** Writes answer None and change nothing. */
     var fails = false
@@ -39,7 +40,21 @@ internal class FakeSyncNotices(vararg initial: SyncNotice) : SyncNotices {
         return Some(Unit)
     }
 
-    override suspend fun deleteSetAsideGrades(noticeId: Long, grades: Set<RowKey>): Option<Unit> = error("not used")
+    /** As the database: None for an id which no list has any more, and the notice goes with its last grade. */
+    override suspend fun deleteSetAsideGrades(noticeId: Long, grades: Set<RowKey>): Option<Unit> {
+        gate?.await()
+        val isListed = notices.value.any { it is SyncNotice.GradesSetAside && it.id == noticeId }
+        if (fails || !isListed) return None
+        deleted += noticeId to grades
+        notices.update { list -> list.mapNotNull { it.without(noticeId, grades) }.toImmutableList() }
+        return Some(Unit)
+    }
+
+    private fun SyncNotice.without(noticeId: Long, keys: Set<RowKey>): SyncNotice? {
+        if (this !is SyncNotice.GradesSetAside || id != noticeId) return this
+        val left = grades.filterNot { it.grade.key in keys }.toImmutableList()
+        return if (left.isEmpty()) null else SyncNotice.GradesSetAside(id, subject, device, rubricName, left, isSeen)
+    }
 
     override suspend fun tryAgain(key: RowKey): Option<Unit> {
         gate?.await()

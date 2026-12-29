@@ -8,7 +8,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Pure command handling. While busy every command is ignored (no effects), so nothing is written after a leave,
- * duplicate or use decision; Load never reaches the reducer's state (the UIModel seeds the session itself).
+ * duplicate, restore or use decision; Load never reaches the reducer's state (the UIModel seeds the session itself).
  */
 internal object EditRubricSessionReducer {
     fun reduce(session: EditRubricSession, command: EditRubricCommand, context: EditContext): EditReduceResult {
@@ -21,6 +21,7 @@ internal object EditRubricSessionReducer {
             is EditRubricCommand.SelectGradeScale -> switchScale(session, command.gradeScaleId, context, announce = true)
             is EditRubricCommand.UndoScaleChange -> switchScale(session, command.previousGradeScaleId, context, announce = false)
             is EditRubricCommand.Duplicate -> busy(session, EditorEffect.Duplicate(command.copyName))
+            is EditRubricCommand.RestoreScale -> busy(session, EditorEffect.RestoreScale(command.fallbackName))
             EditRubricCommand.SaveNow -> EditReduceResult(session, persistentListOf(EditorEffect.SaveNow))
             EditRubricCommand.UseForEvaluation -> useForEvaluation(session)
             EditRubricCommand.Share -> busy(session, EditorEffect.OpenShare)

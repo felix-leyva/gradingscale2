@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RubricArrival
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -26,12 +27,23 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
     /** `collection REASON`, as diagnostics get it. */
     val reports = mutableListOf<String>()
 
+    /** What an open screen would have heard. */
+    val arrivals = mutableListOf<RubricArrival>()
+
+    /** Runs when an arrival is reported, after it is in [arrivals]; what it throws is the fault of a listener. */
+    var onArrival: (RubricArrival) -> Unit = {}
+
     suspend fun pull(
         appVersion: String = "7",
         transport: PullTransport = PullTransport(world.transport),
-    ): Either<PullProblem, Boolean> = pullChanges(world.uid, world.store, transport, appVersion) { collection, reason ->
+    ): Either<PullProblem, Boolean> = pullChanges(world.uid, world.store, transport, appVersion, ::arrived) { collection, reason ->
         reports += "$collection $reason"
     }()
+
+    private fun arrived(arrival: RubricArrival) {
+        arrivals += arrival
+        onArrival(arrival)
+    }
 
     suspend fun assertPull(isNews: Boolean = true, appVersion: String = "7") = assertEquals(isNews.right(), pull(appVersion))
 

@@ -29,10 +29,11 @@ class SqlSetAsideGradesTest {
         criterionName = "Style",
         levelName = "Good",
         percent = percent,
+        levelText = "Clear, \"small\" slips",
     )
 
     private fun fields(grade: SetAsideGrade) = with(grade) {
-        listOf(this.grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent)
+        listOf(this.grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent, levelText)
     }
 
     private suspend fun SyncWorld.put(vararg grades: SetAsideGrade) = inStore { grades.forEach { setAsideGrades.put(it) } }
@@ -43,7 +44,7 @@ class SqlSetAsideGradesTest {
     @Test
     fun all_fields_come_back_also_without_names_and_with_any_id() = syncTest {
         val grade = SyncItem.CriterionGrade("e/1", "a~b:c", "c 2", "l:1")
-        val unnamed = SetAsideGrade(grade, "r1", null, "", "", null, null, null)
+        val unnamed = SetAsideGrade(grade, "r1", null, "", "", null, null, null, null)
         put(setAside(), unnamed)
         assertStored(unnamed, setAside())
     }
@@ -102,6 +103,20 @@ class SqlSetAsideGradesTest {
         driver.writes.clear()
         inStore { setAsideGrades.removeWithoutOwner() }
         assertTrue(driver.writes.none { "sync_parked" in it })
+    }
+
+    /** Stored by a build without the field: unreadable, it would vanish from the list. */
+    @Test
+    fun a_body_stored_without_the_text_of_the_level_is_still_read() = syncTest {
+        put(setAside())
+        val body = """{"grade":{"evaluationId":"e1","studentId":"${SyncRowSamples.ADA}","criterionId":"c2",""" +
+            """"levelKey":"l1","exactPercent":0.75},"rubricId":"r1","rubricName":"Essay","evaluationName":"Exam",""" +
+            """"studentName":"Ada","criterionName":"Style","levelName":"Good","percent":0.75}"""
+        driver.sql("UPDATE sync_parked SET body = '$body'")
+
+        val read = inStore { setAsideGrades.all() }.single()
+
+        assertEquals(listOf("Ada", "Style", "Good", null), listOf(read.studentName, read.criterionName, read.levelName, read.levelText))
     }
 
     /** No server ever had it, so it stays where it is: the caller's savepoint is undone. */

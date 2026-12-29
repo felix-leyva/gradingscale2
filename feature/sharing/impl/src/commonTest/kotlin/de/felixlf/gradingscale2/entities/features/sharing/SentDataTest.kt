@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.sharing
 
 import de.felixlf.gradingscale2.entities.sharing.SharedRequests
+import de.felixlf.gradingscale2.entities.sharing.Sharer
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -18,12 +20,14 @@ import kotlin.test.assertTrue
 
 /** The acceptance criterion on the bytes which leave the device, not on the objects they are made from. */
 class SentDataTest {
+    private val sharer = SharerCode.random()
+
     private suspend fun ShareTestRun.sentRequest(edit: (ShareDetails) -> ShareDetails): JsonObject {
         val sut = openWindow()
         sut.edit(edit)
         sut.submit()
         val prepared = SharedRequests.prepare(catalog.published.single()).getOrNull()!!
-        return SharedRequests.publish(prepared, uid = "uid", waitsForReview = false)
+        return SharedRequests.publish(prepared, uid = "uid", waitsForReview = false, Sharer(sharer, isNew = true), rulesVersion = 1)
     }
 
     private fun JsonObject.item(): JsonObject = entries.single { it.key.startsWith("items/") }.value.jsonObject
@@ -46,7 +50,9 @@ class SentDataTest {
         advanceUntilIdle()
 
         val meta = request.item().getValue("meta").jsonObject
-        assertEquals(setOf("country", "name", "subject", "criteriaCount", "levelCount"), meta.keys)
+        assertEquals(setOf("country", "name", "by", "subject", "criteriaCount", "levelCount"), meta.keys)
+        assertEquals(sharer.value, meta.getValue("by").jsonPrimitive.content)
+        assertEquals(setOf("v", "at"), request.getValue("terms/uid").jsonObject.keys)
         val sent = request.everyString()
         assertFalse("9b, Ms Muster" in sent, sent)
         assertFalse("Anna" in sent, sent)

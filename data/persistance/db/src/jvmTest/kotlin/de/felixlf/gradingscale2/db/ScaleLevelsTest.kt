@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 class ScaleLevelsTest {
     private val scale = SyncRowSamples.scale.key
     private val grades = listOf(key(SyncCollectionType.Grades, "g1a"), key(SyncCollectionType.Grades, "g1b"))
-    private val levels = persistentListOf(CustomLevel("g1a", "1+", 0.81), CustomLevel("g1b", "2", 0.0))
+    private val levels = persistentListOf(CustomLevel("g1a", "1+", 0.8099999999999999), CustomLevel("g1b", "2", 0.4))
     private val talk = SyncItem.Rubric(SyncRowSamples.rubric2, sortKey = 1)
 
     private fun withLevels(item: SyncItem.Rubric) = item.copy(rubric = item.rubric.copy(deletedScaleLevels = levels))

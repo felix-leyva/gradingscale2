@@ -6,6 +6,8 @@ import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDelet
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionOffers
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModel
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
@@ -30,6 +32,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
+import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.features.account.status.AccountButton
@@ -53,18 +56,20 @@ import org.koin.plugin.module.dsl.viewModel
  */
 val accountFeatureModule = module {
     factory { create(::provideSignInUIModel) } bind SignInUIModel::class
+    factory { create(::provideSignInMethodsUIModel) } bind SignInMethodsUIModel::class
     factory { create(::provideAccountStatusUIModel) } bind AccountStatusUIModel::class
     factory { create(::provideDeleteAccountUIModel) } bind DeleteAccountUIModel::class
     factory<UnfinishedDeletionCheck>()
     factory<DeletionOffers>()
     viewModel<SignInViewModel>()
+    viewModel<SignInMethodsViewModel>()
     viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
     factory { create(::provideSyncChangesUIModel) } bind SyncChangesUIModel::class
     viewModel<SyncChangesViewModel>()
     single<SyncChangesWindowEntry> {
-        SyncChangesWindowEntry { railWidth, onDismiss, _, onOpenClass ->
-            SyncChangesWindow(railWidth = railWidth, onDismiss = onDismiss, onOpenClass = onOpenClass)
+        SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
+            SyncChangesWindow(railWidth = railWidth, onDismiss = onDismiss, onOpenRubric = onOpenRubric, onOpenClass = onOpenClass)
         }
     }
     single<SignInWindowEntry> {
@@ -119,6 +124,11 @@ private fun provideSyncChangesUIModel(
     syncService: SyncService,
 ): SyncChangesUIModelImpl =
     SyncChangesUIModelImpl(scope = uiModelScope(dispatcherProvider), syncNotices = syncNotices, syncService = syncService)
+
+private fun provideSignInMethodsUIModel(
+    dispatcherProvider: DispatcherProvider,
+    accountService: AccountService,
+): SignInMethodsUIModelImpl = SignInMethodsUIModelImpl(uiModelScope(dispatcherProvider), accountService)
 
 private fun provideDeleteAccountUIModel(
     dispatcherProvider: DispatcherProvider,

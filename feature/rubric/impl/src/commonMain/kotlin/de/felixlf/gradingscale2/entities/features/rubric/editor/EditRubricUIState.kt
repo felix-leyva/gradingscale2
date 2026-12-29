@@ -36,6 +36,8 @@ internal data class EditRubricUIState(
     val evaluationBlocker: EvaluationBlocker? = null,
     /** The rubric names a scale that does not exist any more. */
     val isGradeScaleDeleted: Boolean = false,
+    /** Enough of the deleted scale is known to store it again. */
+    val canRestoreScale: Boolean = false,
 ) {
     /** Marked only (red outline + "Name missing"), never blocking (design note "Missing things"). */
     val isNameMissing: Boolean = name.isBlank()

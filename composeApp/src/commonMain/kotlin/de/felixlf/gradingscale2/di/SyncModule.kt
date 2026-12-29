@@ -6,6 +6,8 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
+import de.felixlf.gradingscale2.entities.sync.RubricArrivals
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -19,14 +21,17 @@ import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.sync.SyncParts
 import de.felixlf.gradingscale2.sync.setup.syncSetup
 import de.felixlf.gradingscale2.sync.syncService
+import de.felixlf.gradingscale2.synchost.RubricArrivalBus
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import org.koin.dsl.binds
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
+import org.koin.plugin.module.dsl.single
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
@@ -34,6 +39,8 @@ import kotlin.uuid.Uuid
 
 /** The only file that may use `:core:sync` (`ReleaseSwitchTest`). */
 internal val syncModule = module {
+    // In every build: whoever listens needs one also without sync, where nobody reports.
+    single<RubricArrivalBus>() binds arrayOf(RubricArrivals::class, RubricArrivalReport::class)
     single { create(::provideSyncParts) }
     single { create(::provideSyncService) }
     single { create(::provideSyncSetup) }
@@ -78,6 +85,7 @@ private fun provideSyncParts(
     visibility: AppVisibility,
     backgroundTime: BackgroundTime,
     ownDevice: OwnDevice,
+    rubricArrivals: RubricArrivalReport,
 ): SyncParts = SyncParts(
     store = store,
     feed = feed,
@@ -91,6 +99,7 @@ private fun provideSyncParts(
     ownDevice = ownDevice,
     appVersion = BuildConfigs.VERSION_CODE,
     onParked = { collection, reason -> Napier.w { "A synced row was not taken over: $collection, $reason" } },
+    rubricArrivals = rubricArrivals,
     newId = { Uuid.random().toString() },
     timeSource = TimeSource.Monotonic,
     clock = Clock.System,

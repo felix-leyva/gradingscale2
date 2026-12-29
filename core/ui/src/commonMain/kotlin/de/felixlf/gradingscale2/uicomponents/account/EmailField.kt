@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -49,30 +48,32 @@ fun EmailField(
     val label = stringResource(Res.string.account_email)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(text = label)
-        OutlinedTextField(
-            state = state,
-            modifier = Modifier
-                .fillMaxWidth()
-                .keepAboveKeyboard()
-                .onPreviewTab()
-                .semantics {
-                    contentDescription = label
-                    contentType = ContentType.EmailAddress
-                    errorText?.let { error(it) }
-                },
-            enabled = enabled,
-            isError = errorText != null,
-            supportingText = errorText?.let { { Text(it) } },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Email,
-                imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done,
-            ),
-            onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
-            textStyle = MaterialTheme.typography.bodyLarge,
-        )
+        FieldErrorBox(errorText) {
+            OutlinedTextField(
+                state = state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .keepAboveKeyboard()
+                    .onPreviewTab()
+                    .semantics {
+                        contentDescription = label
+                        contentType = ContentType.EmailAddress
+                        errorText?.let { error(it) }
+                    },
+                enabled = enabled,
+                isError = errorText != null,
+                supportingText = errorText?.let { { FieldSupportingText(text = it, isError = true) } },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Email,
+                    imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done,
+                ),
+                onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
+                textStyle = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 }
 

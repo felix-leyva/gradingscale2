@@ -45,6 +45,7 @@ internal class SyncChangesUIModelImpl(
         when (command) {
             is SyncChangesCommand.Confirm -> write { syncNotices.markSeen(command.ids) }
             is SyncChangesCommand.TryAgain -> write { syncNotices.tryAgain(command.key) }
+            is SyncChangesCommand.DeleteGrades -> write { syncNotices.deleteSetAsideGrades(command.noticeId, command.grades) }
             is SyncChangesCommand.ReportNotOpened -> reportNotOpened.value = command.key
         }
     }

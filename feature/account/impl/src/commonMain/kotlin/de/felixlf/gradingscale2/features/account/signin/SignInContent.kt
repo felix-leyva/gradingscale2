@@ -34,6 +34,7 @@ internal fun SignInContent(
         SignInStep.ForgotPassword -> ForgotPasswordStep(uiState, onCommand)
         SignInStep.ResetSent -> ResetSentStep(uiState, onCommand)
         is SignInStep.CheckInbox -> CheckInboxStep(uiState, step.mail, onCommand)
+        is SignInStep.AlreadyHasAccount -> AlreadyHasAccountStep(uiState, step, password, onCommand)
         SignInStep.SignedIn -> SignedInStep(uiState, onCommand)
     }
 }

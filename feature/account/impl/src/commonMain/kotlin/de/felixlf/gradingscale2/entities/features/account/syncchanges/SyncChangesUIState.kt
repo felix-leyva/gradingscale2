@@ -24,4 +24,13 @@ internal class SyncChangesUIState(
     val isEmpty: Boolean = isLoaded && changes.isEmpty()
 
     val refusedCount: Int = changes.count { it.notice is SyncNotice.NotAccepted }
+
+    /**
+     * The set-aside grades with [noticeId]. A grade which is set aside later gives the list of its rubric a new id, so
+     * [rubric] finds it again.
+     */
+    fun setAside(noticeId: Long, rubric: RowKey?): SyncNotice.GradesSetAside? {
+        val lists = changes.mapNotNull { it.setAside }
+        return lists.firstOrNull { it.id == noticeId } ?: lists.firstOrNull { it.subject == rubric }
+    }
 }

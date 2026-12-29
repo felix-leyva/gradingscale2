@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -150,6 +151,7 @@ class ReleaseSwitchTest {
             AppVisibility::class,
             BackgroundTime::class,
             OwnDevice::class,
+            RubricArrivalReport::class,
             GradeScaleGenerator::class,
             PreferencesDao::class,
         )

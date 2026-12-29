@@ -92,6 +92,7 @@ class LostGradesTest {
         val changed = pullOf(withoutStyle)
         assertEquals(taken(withoutStyle) + wasSetAside(lost.key), changed)
         assertSetAside(listOf(lost, "r1", "Essay", "Exam", "Ada", "Style", "Basic", 0.245))
+        assertEquals("Plain", setAsideGrades().single().levelText, "what the teacher wrote for the level of the grade")
         assertFalse("Ada" in setAsideGrades().toString())
 
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) }, "and only once")
@@ -201,7 +202,11 @@ class LostGradesTest {
             assertSetAside(listOf(voice, "r2", "Talk", "Talk", "Ada", "Voice", "1+", 0.905))
         }
         syncedTest {
-            val copies = persistentListOf(CustomLevel("g0a", "Other", 0.9), CustomLevel("g1a", "Copied", 0.4))
+            val copies = persistentListOf(
+                CustomLevel("g0a", "Other", 0.9),
+                CustomLevel("g1a", "Copied", 0.4),
+                CustomLevel("g1b", "Low", 0.0),
+            )
             edit(talk.copy(rubric = talk.rubric.copy(deletedScaleLevels = copies)))
             delete(SyncRowSamples.scale.key)
             world.inStore { changes.drop(talk.key) }

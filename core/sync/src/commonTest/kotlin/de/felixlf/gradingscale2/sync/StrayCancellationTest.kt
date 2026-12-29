@@ -74,6 +74,7 @@ class StrayCancellationTest {
             ownDevice = { error("Only a real round asks") },
             appVersion = "1",
             onParked = { _, _ -> },
+            rubricArrivals = {},
             newId = { "id" },
             timeSource = scope.testScheduler.timeSource,
             clock = Clock.System,

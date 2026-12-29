@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_continue_email
+import de.felixlf.gradingscale2.core.ui.resources.account_error_wrong_credentials_google
 import de.felixlf.gradingscale2.core.ui.resources.account_forgot_password
 import de.felixlf.gradingscale2.core.ui.resources.account_new_here
 import de.felixlf.gradingscale2.core.ui.resources.account_sign_in
@@ -34,7 +35,7 @@ internal fun EmailSignInStep(uiState: SignInUIState, password: TextFieldState, o
             state = password,
             isNewPassword = false,
             enabled = !uiState.isBusy,
-            errorText = uiState.error.textAt(SignInErrorPlace.Password),
+            errorText = uiState.passwordErrorText(),
             onDone = submit,
         )
         LinkButton(
@@ -52,6 +53,15 @@ internal fun EmailSignInStep(uiState: SignInUIState, password: TextFieldState, o
         OtherWaysLink(uiState, onCommand)
     }
 }
+
+/** The server does not say whether an address signs in with Google only, so a refused password mentions it. */
+@Composable
+private fun SignInUIState.passwordErrorText(): String? =
+    if (canUseGoogle && error == SignInError.Account(AccountError.WrongCredentials)) {
+        stringResource(Res.string.account_error_wrong_credentials_google)
+    } else {
+        error.textAt(SignInErrorPlace.Password)
+    }
 
 @Preview(widthDp = 390)
 @Composable

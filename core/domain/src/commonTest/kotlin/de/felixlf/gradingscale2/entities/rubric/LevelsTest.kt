@@ -762,12 +762,41 @@ class LevelsTest {
         assertEquals(listOf("L1-5", "L2-5", "L3-5", "L4-5", "L5-5"), ids(5, LevelPreset.FIVE))
     }
 
+    /** Thresholds that become equal when rounded, unsorted, and a lowest one that is not 0. */
+    private val narrowScale = ShippedScaleFixtures.scaleWithGrades(4).let { scale ->
+        val percentages = listOf(0.951, 0.01, 0.954, 0.29)
+        scale.copy(grades = scale.grades.mapIndexed { index, grade -> grade.copy(percentage = percentages[index]) }.toPersistentList())
+    }
+
+    @Test
+    fun copyOf_keepsTheExactThresholdsBestFirst() {
+        val nds = ShippedScaleFixtures.nds
+        assertEquals(listOf(0.875, 0.75, 0.625, 0.5, 0.25, 0.0), Levels.copyOf(nds).map { it.startPercent })
+        assertEquals(
+            listOf("s4-G3" to 0.954, "s4-G1" to 0.951, "s4-G4" to 0.29, "s4-G2" to 0.01),
+            Levels.copyOf(narrowScale).map { it.id to it.startPercent },
+        )
+        assertEquals(listOf("G3", "G1", "G4", "G2"), Levels.copyOf(narrowScale).map { it.name })
+    }
+
+    /** What a version before #328 stored has to mean the same as a new copy, or texts would move to other levels. */
+    @Test
+    fun fromCopy_readsAnOldAndANewCopyAlike() {
+        listOf(ShippedScaleFixtures.nds, ShippedScaleFixtures.kmk, narrowScale).forEach { scale ->
+            val oldCopy = Levels.forGradeScale(scale).map { CustomLevel(it.key, it.name, it.startPercent) }.toPersistentList()
+
+            assertEquals(Levels.forCustomLevels(oldCopy), Levels.fromCopy(oldCopy))
+            assertEquals(Levels.fromCopy(oldCopy), Levels.fromCopy(Levels.copyOf(scale)))
+        }
+        assertTrue(Levels.fromCopy(persistentListOf()).isEmpty())
+    }
+
     /** The copy of a deleted scale stands for it: same keys, names and ranges, but no grades. */
     @Test
-    fun copyOf_givesTheSameLevelsAsTheScale() {
-        listOf(ShippedScaleFixtures.grundschule, ShippedScaleFixtures.nds, ShippedScaleFixtures.kmk).forEach { scale ->
+    fun fromCopy_givesTheSameLevelsAsTheScale() {
+        listOf(ShippedScaleFixtures.grundschule, ShippedScaleFixtures.nds, ShippedScaleFixtures.kmk, narrowScale).forEach { scale ->
             val original = Levels.forGradeScale(scale)
-            val copy = Levels.forCustomLevels(Levels.copyOf(scale))
+            val copy = Levels.fromCopy(Levels.copyOf(scale))
 
             assertEquals(original.map { it.key }, copy.map { it.key })
             assertEquals(original.map { it.name }, copy.map { it.name })

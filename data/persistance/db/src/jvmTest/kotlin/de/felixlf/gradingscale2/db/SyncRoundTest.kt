@@ -47,9 +47,17 @@ class SyncRoundTest {
                 beforeRequest(requests.lastIndex, name)
             },
         )
-        return syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }, ownEntry) {
-            "$deviceId-${++batchCount}"
-        }
+        return syncRound(
+            uid = uid,
+            deviceId = deviceId,
+            store = store,
+            transport = transport,
+            accounts = accounts,
+            appVersion = "7",
+            onParked = { _, _ -> },
+            rubricArrivals = {},
+            ownEntry = ownEntry,
+        ) { "$deviceId-${++batchCount}" }
     }
 
     private suspend fun SyncWorld.assertDone() {
