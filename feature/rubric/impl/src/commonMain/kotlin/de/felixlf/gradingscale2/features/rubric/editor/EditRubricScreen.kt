@@ -55,11 +55,14 @@ internal fun EditRubricScreen(
     val snackbarHostState = koinInject<SnackbarHostState>()
     val pendingUndos = rememberPendingUndos()
     val scaleSnackbar = rememberScaleUndoSnackbar(snackbarHostState, pendingUndos)
+    val noteSnackbar = rememberOtherDeviceNoteSnackbar(snackbarHostState, pendingUndos) {
+        viewModel.sendCommand(EditRubricCommand.ConfirmNote(it))
+    }
     LaunchedEffect(rubricId) { viewModel.sendCommand(EditRubricCommand.Load(rubricId)) }
-    // On return only a copy whose save failed meanwhile is still unsaved.
+    // On return only a copy whose save failed meanwhile is still unsaved, and another device can have changed the rubric.
     OnRouteHidden(
         onHidden = { viewModel.sendCommand(EditRubricCommand.SaveNow) },
-        onShown = { viewModel.sendCommand(EditRubricCommand.SaveNow) },
+        onShown = { viewModel.sendCommand(EditRubricCommand.Shown) },
     )
     // The phone descriptor sheet does not exist on desktop: a resize closes it, so it never holds back or Esc there.
     LaunchedEffect(layout) { if (layout == CriteriaTreeLayout.Desktop) openCriterionId = null }
@@ -92,6 +95,7 @@ internal fun EditRubricScreen(
     EditRubricEffects(
         events,
         scaleSnackbar,
+        noteSnackbar,
         pendingUndos,
         canUndoScaleChange = !uiState.isScaleLocked && uiState.gradeScales.any { it.id == pendingUndos.gradeScale?.previousGradeScaleId },
         viewModel::sendCommand,

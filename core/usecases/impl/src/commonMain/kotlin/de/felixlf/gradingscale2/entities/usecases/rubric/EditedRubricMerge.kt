@@ -3,13 +3,17 @@ package de.felixlf.gradingscale2.entities.usecases.rubric
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricMergeReport
 import de.felixlf.gradingscale2.entities.rubric.RubricScaleRule
 import de.felixlf.gradingscale2.entities.rubric.RubricThreeWayMerge
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 
-/** What the editor's save writes, when the stored rubric may hold changes that the editor never saw. */
+/** What becomes of the editor's copy, saved or still open, when the stored rubric may hold changes that the editor never saw. */
 internal object EditedRubricMerge {
+    private val NOTHING_NEW = RubricMergeReport(taken = persistentSetOf(), overruled = persistentSetOf())
+
     /**
      * As long as storage holds [base], [edited] is written as it is: nothing has to be combined, and the merge would keep
      * texts that the editor dropped when it does not know the old levels.
@@ -24,15 +28,25 @@ internal object EditedRubricMerge {
         edited: Rubric,
         stored: Rubric,
         scales: ImmutableList<GradeScale>,
-    ): Rubric {
-        if (stored.holdsSameContentAs(base)) return edited
+    ): Rubric = combineAndReport(base, edited, stored, scales).merged
+
+    /** [combine] with what it took from [stored]. The report compares what was merged, so an old copy of levels is no news. */
+    fun combineAndReport(
+        base: Rubric,
+        edited: Rubric,
+        stored: Rubric,
+        scales: ImmutableList<GradeScale>,
+    ): CombinedRubric {
+        if (stored.holdsSameContentAs(base)) return CombinedRubric(stored, merged = edited, report = NOTHING_NEW)
         val baseScale = existingScaleOf(base, scales)
         val storedScale = existingScaleOf(stored, scales)
-        return RubricThreeWayMerge.merge(
-            base = if (baseScale != null) base.withoutLevelsCopy() else base,
-            local = edited,
-            server = if (storedScale != null && !stored.hasLevelsCopyOf(storedScale)) stored.withoutLevelsCopy() else stored,
-            gradeScales = scales,
+        val comparableBase = if (baseScale != null) base.withoutLevelsCopy() else base
+        val comparableStored = if (storedScale != null && !stored.hasLevelsCopyOf(storedScale)) stored.withoutLevelsCopy() else stored
+        val merged = RubricThreeWayMerge.merge(comparableBase, local = edited, server = comparableStored, gradeScales = scales)
+        return CombinedRubric(
+            stored = stored,
+            merged = merged,
+            report = RubricMergeReport.of(comparableBase, local = edited, server = comparableStored, merged = merged, gradeScales = scales),
         )
     }
 

@@ -16,8 +16,10 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RubricArrivals
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
@@ -28,6 +30,7 @@ import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
 import de.felixlf.gradingscale2.navigation.RubricPart
+import de.felixlf.gradingscale2.synchost.RubricArrivalBus
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.dsl.module
@@ -86,6 +89,8 @@ class SyncChangesInAppTest {
             module {
                 single<AccountService> { service }
                 single<SyncNotices> { InAppSyncNotices(classIsBack, setAside) }
+                single<RubricArrivals> { RubricArrivalBus() }
+                single<AccountDevices> { InAppAccountDevices() }
             },
     )
 
