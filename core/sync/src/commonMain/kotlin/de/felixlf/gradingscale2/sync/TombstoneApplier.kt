@@ -89,6 +89,7 @@ internal class TombstoneApplier(
             else -> {
                 delete(key, local)
                 tellLostLevel(local, deviceId)
+                tellLostScale(key, local, deviceId)
             }
         }
 
@@ -96,6 +97,15 @@ internal class TombstoneApplier(
     private suspend fun tellLostLevel(local: LocalVersion, deviceId: String) {
         val grade = (local.row as? LocalRow.Present)?.item as? SyncItem.Grade ?: return
         lostLevels.tellDeleted(grade, deviceId)
+    }
+
+    /**
+     * Only for a scale that was stored here. A device that downloads for the first time gets tombstones of scales it never had,
+     * and may hold rubrics that name them.
+     */
+    private suspend fun tellLostScale(key: RowKey, local: LocalVersion, deviceId: String) {
+        if (key.collection != SyncCollectionType.GradeScales || !local.isStored) return
+        lostLevels.tellScaleDeleted(key.components.first(), deviceId)
     }
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */

@@ -8,6 +8,9 @@ interface StoredRelations {
     /** "One per grade" rubrics on this scale without a copy of its levels, damaged ones too, in the order of their ids. */
     suspend fun rubricsWithoutLevelsOf(scaleId: String): ImmutableList<RowKey>
 
+    /** All rubrics on this scale, in both level modes, in the order of their ids. */
+    suspend fun rubricsOf(scaleId: String): ImmutableList<RowKey>
+
     /** All "one per grade" rubrics on this scale, with or without a copy of its levels, in the order of their ids. */
     suspend fun onePerGradeRubricsOf(scaleId: String): ImmutableList<RowKey>
 

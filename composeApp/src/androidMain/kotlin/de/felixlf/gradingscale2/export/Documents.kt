@@ -19,7 +19,7 @@ internal class Documents(
         val wasEmpty = isKnownToBeEmpty(sizeOf(uri))
         catch({
             // Not "w": that need not cut off the rest of a longer file.
-            checkNotNull(resolver.openOutputStream(uri, "wt")) { "no stream" }.use { it.write(file.content.encodeToByteArray()) }
+            checkNotNull(resolver.openOutputStream(uri, "wt")) { "no stream" }.use { it.write(file.content) }
         }) { error ->
             if (wasEmpty) delete(uri)
             raise(SaveFailure(saveStopOf(error), isOlderFileIncomplete = !wasEmpty))

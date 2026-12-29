@@ -19,6 +19,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -153,5 +154,63 @@ class FirstSyncEndTest {
         pass()
 
         assertEquals(SyncSetupState.Done, state)
+    }
+
+    /** Its built-in scales were deleted before, so there is nothing else to send: no batch arrives and none makes an epoch. */
+    private suspend fun SetupDevice.withoutBuiltInScales() = world.inStore { localData.setBuiltInScalesCreated() }
+
+    private suspend fun SetupDevice.epoch(): Long? = world.inStore { state.read().epoch }
+
+    @Test
+    fun it_ends_when_the_only_row_of_a_new_account_is_refused() = setupTest {
+        withoutBuiltInScales()
+        world.saveStudents(listOf("ada"))
+        world.server.refusesRow = { _, _ -> true }
+        openApp()
+        settle()
+
+        assertEquals(listOf("students: FAILED"), entries())
+        assertNull(epoch())
+    }
+
+    @Test
+    fun it_ends_when_the_only_row_of_a_new_account_is_damaged() = setupTest {
+        withoutBuiltInScales()
+        world.driver.sql("INSERT INTO rubric VALUES ('mode', 'Mode', NULL, 'gs', 'FUTURE', 0, 1, NULL)")
+        openApp()
+        settle()
+
+        assertEquals(listOf("rubrics: FAILED"), entries())
+        assertNull(epoch())
+    }
+
+    /** The app stops right after the take-over, and is offline from then on: nothing was tried yet. */
+    @Test
+    fun a_single_row_that_was_not_sent_yet_holds_setting_up_back() = setupTest {
+        withoutBuiltInScales()
+        world.saveStudents(listOf("ada"))
+        openApp(withSync = false)
+        killApp()
+        world.network.setOnline(false)
+        openApp()
+        pass(30.minutes)
+
+        assertEquals(listOf("students: PENDING"), entries())
+        assertIs<SyncSetupState.SettingUp>(state)
+    }
+
+    /** Another device has made the epoch meanwhile, and its rows are coming: a refused row says nothing about them. */
+    @Test
+    fun a_download_that_has_begun_goes_on_beside_a_refused_row() = setupTest {
+        withoutBuiltInScales()
+        world.saveStudents(listOf("ada"))
+        openApp(withSync = false)
+        killApp()
+        world.driver.sql("UPDATE syncable SET status = 'FAILED', last_error = 'REFUSED_UPSERT'")
+        world.driver.sql("UPDATE sync_state SET cursor = 5")
+
+        openApp(withSync = false)
+
+        assertIs<SyncSetupState.SettingUp>(state)
     }
 }

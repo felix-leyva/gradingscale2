@@ -59,5 +59,11 @@ internal fun previewLevelsGone(id: Long, gradeCount: Int = 3): SyncNotice.Levels
     return SyncNotice.LevelsGone(id, previewRowKey(SyncCollectionType.Rubrics, "o"), device, "Oral", gradeCount)
 }
 
+internal fun previewScaleGone(id: Long, isScaleLocked: Boolean): SyncNotice.ScaleGone {
+    val device = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
+    val rubricName = if (isScaleLocked) "Lab report" else "Presentation"
+    return SyncNotice.ScaleGone(id, previewRowKey(SyncCollectionType.Rubrics, rubricName), device, rubricName, isScaleLocked)
+}
+
 internal fun previewRowKey(collection: SyncCollectionType, id: String): RowKey =
     RowKey(collection, List(collection.keySize) { id }.toImmutableList())

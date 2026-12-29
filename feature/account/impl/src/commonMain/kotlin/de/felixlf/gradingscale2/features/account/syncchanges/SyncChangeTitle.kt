@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deleted_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deletion_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_levels_gone_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_title
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_title
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
@@ -27,6 +28,7 @@ internal fun SyncChange.title(): String = when (val notice = notice) {
             ?: stringResource(Res.string.sync_changes_class_back_unnamed)
     is SyncNotice.RubricCombined -> notice.title()
     is SyncNotice.LevelsGone -> notice.title()
+    is SyncNotice.ScaleGone -> notice.title()
     is SyncNotice.NotAccepted -> notice.title()
 }
 
@@ -49,6 +51,12 @@ private fun SyncNotice.RubricCombined.title(): String {
 private fun SyncNotice.LevelsGone.title(): String {
     val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
     return stringResource(Res.string.sync_changes_levels_gone_title, rubric, deviceName())
+}
+
+@Composable
+private fun SyncNotice.ScaleGone.title(): String {
+    val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
+    return stringResource(Res.string.sync_changes_scale_gone_title, rubric, deviceName())
 }
 
 @Composable

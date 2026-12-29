@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.entities.features.gradeexport
 
 import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
 import de.felixlf.gradingscale2.entities.features.export.SheetTable
-import de.felixlf.gradingscale2.entities.features.export.csvFileName
+import de.felixlf.gradingscale2.entities.features.export.exportFileName
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +30,8 @@ internal class EvaluationExportUIModelImpl(
             is EvaluationExportCommand.Load -> load(command.evaluationId)
             EvaluationExportCommand.ToggleCriteria -> state.update { it.copy(showsCriteria = !it.showsCriteria) }
             is EvaluationExportCommand.Save -> deliver(command.texts) { grades, table ->
-                val fileName = csvFileName(grades.evaluationName, grades.className, fallback = command.texts.grades)
-                delivery.save(table, fileName, command.decimalSeparator)
+                val fileName = exportFileName(grades.evaluationName, grades.className, fallback = command.texts.grades)
+                delivery.save(table, fileName)
             }
             is EvaluationExportCommand.Copy -> deliver(command.texts) { _, table -> delivery.copy(table, command.decimalSeparator) }
         }

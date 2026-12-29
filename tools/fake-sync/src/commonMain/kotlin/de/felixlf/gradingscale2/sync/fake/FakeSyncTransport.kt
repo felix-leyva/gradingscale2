@@ -66,7 +66,9 @@ class FakeSyncTransport(
         PullPager.page(limit) { asked -> ask { server.rows(uid, it, since, until, asked) } }
 
     override suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit> =
-        ask { FakeAnswer(server.patchUser(uid, it, DeviceEntryEncoder.body(deviceId, device)), JsonNull) }.map { }
+        patch(DeviceEntryEncoder.body(deviceId, device))
+
+    override suspend fun removeOwnDevice(): Either<TransportError, Unit> = patch(DeviceEntryEncoder.removal(deviceId))
 
     /** Like the real one it never completes: without a stream it reports [DoorbellSignal.Lost] and tries again. */
     override fun doorbell(): Flow<DoorbellSignal> = flow {
@@ -76,6 +78,9 @@ class FakeSyncTransport(
             delay(RECONNECT_MS)
         }
     }
+
+    private suspend fun patch(body: String): Either<TransportError, Unit> =
+        ask { FakeAnswer(server.patchUser(uid, it, body), JsonNull) }.map { }
 
     private suspend fun connect(): Int? {
         val token = accounts.syncToken(uid).getOrNull() ?: return null

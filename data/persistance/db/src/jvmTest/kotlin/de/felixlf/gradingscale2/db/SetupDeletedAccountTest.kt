@@ -140,5 +140,21 @@ class SetupDeletedAccountTest {
         assertNothingTaken(before)
     }
 
+    /** One failed read must not switch the first sign-in off until the next start. */
+    @Test
+    fun a_record_that_can_be_read_again_lets_the_first_sign_in_go_on() = setupTest {
+        world.storeTeacherData()
+        isRecordUnreadable = true
+        openApp()
+        assertEquals(SyncSetupState.Off, state)
+
+        isRecordUnreadable = false
+        pass(30.seconds)
+        settle()
+
+        assertEquals("uid-1", ownerUid())
+        assertInSync("uid-1")
+    }
+
     private suspend fun SyncWorld.storeExtraStudent() = with(PushSupport) { saveStudent("extra", "Extra") }
 }

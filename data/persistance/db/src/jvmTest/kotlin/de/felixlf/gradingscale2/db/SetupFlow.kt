@@ -7,7 +7,9 @@ import de.felixlf.gradingscale2.db.SetupData.serverData
 import de.felixlf.gradingscale2.db.SetupData.storeOtherData
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import kotlinx.serialization.json.JsonElement
+import kotlin.test.fail
 
 /** The ways a device gets its owner, each with what it is made of and what must be there afterwards. */
 internal enum class SetupFlow(val owner: String, val students: List<String>) {
@@ -40,6 +42,33 @@ internal enum class SetupFlow(val owner: String, val students: List<String>) {
         Combine -> answering<SyncSetupQuestion.BothHaveData>(question) { combine(it) }
         UseAccount -> answering<SyncSetupQuestion.BothHaveData>(question) { useAccountData(it) }
         Replace -> answering<SyncSetupQuestion.DataOfOtherAccount>(question) { replaceOtherData(it) }
+    }
+
+    /**
+     * Goes on until [device] has its data and rests, over any number of killed processes. A question is answered once in each,
+     * as [answer] says.
+     */
+    suspend fun finish(device: SetupDevice, what: String) {
+        var isAnswered = false
+        repeat(100) {
+            if (!device.isRunning) {
+                device.openApp()
+                isAnswered = false
+            }
+            isAnswered = answerOnce(device, isAnswered)
+            if (device.state == SyncSetupState.Done && device.ownerUid() == owner) return device.settle()
+            device.pass()
+        }
+        fail("$what did not finish: ${device.state}, owner ${device.ownerUid()}")
+    }
+
+    /** Whether the open question is answered now, for the next call. */
+    fun answerOnce(device: SetupDevice, isAnswered: Boolean): Boolean {
+        val current = device.state
+        if (isAnswered || current !is SyncSetupState.Asks) return isAnswered
+        val give = answer(current.question) ?: return false
+        device.answer(give)
+        return true
     }
 
     private inline fun <reified Question : SyncSetupQuestion> answering(

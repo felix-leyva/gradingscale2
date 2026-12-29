@@ -474,6 +474,56 @@ class SyncChangesContentTest {
         ).assertExists()
     }
 
+    private fun scaleGone(
+        isScaleLocked: Boolean,
+        rubric: String = "r",
+        rubricName: String = "Oral",
+        device: AccountDevice? = windows,
+        id: Long = 5,
+    ) = SyncNotice.ScaleGone(id, previewRowKey(SyncCollectionType.Rubrics, rubric), device, rubricName, isScaleLocked)
+
+    @Test
+    fun scaleGone_saysWhetherAnotherScaleCanBeChosen_andOkSendsItsId() = runComposeUiTest {
+        show(
+            stateOf(
+                scaleGone(isScaleLocked = false, id = 7),
+                scaleGone(isScaleLocked = true, rubric = "p", rubricName = "  ", device = null, id = 8),
+            ),
+        )
+
+        assertTexts(
+            "The grade scale of “Oral” was deleted on Windows",
+            "Its evaluations show no results until you choose another grade scale for the rubric.",
+            "The grade scale of a rubric was deleted on another device",
+            "Its evaluations show no results any more. Their grades are kept, but this rubric cannot get another scale. " +
+                "To grade again, duplicate it, choose a grade scale for the copy and make a new evaluation.",
+        )
+        onAllNodesWithText("OK").assertCountEquals(2)
+        onAllNodesWithText("OK")[0].performClick()
+        onNodeWithText("OK to all").performClick()
+
+        assertEquals(
+            listOf<SyncChangesCommand>(SyncChangesCommand.Confirm(setOf(7L)), SyncChangesCommand.Confirm(setOf(7L, 8L))),
+            commands,
+        )
+    }
+
+    @Test
+    fun scaleGone_joinsNeitherTheCombinedRubricNorTheLevelsOfItsRubric() = runComposeUiTest {
+        show(stateOf(levelsGone(gradeCount = 3), scaleGone(isScaleLocked = false), combined(setOf(RubricPart.Name), emptySet())))
+
+        assertTexts(
+            "“Essay” was changed on two devices",
+            "The name from Windows is used. 3 grades have no level any more. Choose them again in grading.",
+            "The grade scale of “Oral” was deleted on Windows",
+            "Its evaluations show no results until you choose another grade scale for the rubric.",
+        )
+        onAllNodesWithText("OK").assertCountEquals(2)
+        onAllNodesWithText("OK")[1].performClick()
+
+        assertEquals(listOf<SyncChangesCommand>(SyncChangesCommand.Confirm(setOf(5L))), commands)
+    }
+
     @Test
     fun aClassDeletedHere_isSaidSo() = runComposeUiTest {
         val notice = SyncNotice.ClassIsBack(

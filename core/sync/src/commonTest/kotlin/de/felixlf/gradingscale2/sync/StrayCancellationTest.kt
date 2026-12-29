@@ -78,7 +78,7 @@ class StrayCancellationTest {
             timeSource = scope.testScheduler.timeSource,
             clock = Clock.System,
         )
-        private val sut = SyncServiceImpl(parts, scope.backgroundScope) {
+        private val sut = SyncServiceImpl(parts, scope.backgroundScope, OwnDeviceEntry(parts.ownDevice, parts.clock)) {
             AccountLine(ScriptedRound { scope.currentTime }.also { rounds += it }, doorbell.leakingAs(Part.Doorbell))
         }
         val phase get() = sut.status.value.phase

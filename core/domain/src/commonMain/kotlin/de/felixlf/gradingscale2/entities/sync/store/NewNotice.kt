@@ -42,4 +42,11 @@ sealed interface NewNotice {
         val rubricName: String,
         val levelKeys: ImmutableSet<String>,
     ) : NewNotice
+
+    /** The scale [gradeScaleId] of the rubric [subject] was deleted elsewhere. */
+    class ScaleGone(
+        override val subject: RowKey,
+        val rubricName: String,
+        val gradeScaleId: String,
+    ) : NewNotice
 }

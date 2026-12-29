@@ -104,6 +104,22 @@ class SyncChangesUIModelTest {
     }
 
     @Test
+    fun aDeletedScale_isAnotherLineThanTheMergeOfItsRubric_andOkToAllTakesBoth() = runTest {
+        val gone = SyncNotice.ScaleGone(6, rubric, null, "Oral exam", isScaleLocked = true)
+        val notices = FakeSyncNotices(merge, gone, refused)
+        val sut = createSUT(notices)
+        sut.uiState.test {
+            val state = loaded()
+            assertEquals(listOf(merge, gone, refused), state.changes.map { it.notice })
+            assertEquals(setOf(2L, 6L), state.idsToConfirm)
+
+            sut.sendCommand(SyncChangesCommand.Confirm(state.idsToConfirm))
+
+            assertEquals(listOf(refused), expectMostRecentItem().changes.map { it.notice })
+        }
+    }
+
+    @Test
     fun okToAll_keepsSetAsideGradesAndRefusedChanges() = runTest {
         val notices = FakeSyncNotices(deleted, setAside, refused)
         val sut = createSUT(notices)

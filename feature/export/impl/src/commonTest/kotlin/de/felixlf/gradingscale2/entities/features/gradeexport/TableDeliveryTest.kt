@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.entities.features.gradeexport
 
-import de.felixlf.gradingscale2.entities.features.export.ExportFile
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
 import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import de.felixlf.gradingscale2.entities.features.export.SavedPlace
@@ -17,14 +16,13 @@ class TableDeliveryTest {
     private val lines = "[[Name, Prozent, Note], [Ana, , ]]"
 
     @Test
-    fun the_file_has_the_form_of_the_device() = runTest {
-        run.delivery.save(table, "a.csv", decimalSeparator = ',')
-        run.delivery.save(table, "a.csv", decimalSeparator = '.')
+    fun the_file_is_what_the_workbook_writer_made_of_the_table() = runTest {
+        run.delivery.save(table, "a")
 
-        assertEquals(
-            listOf(ExportFile("a.csv", "text/csv", "csv Semicolon $lines"), ExportFile("a.csv", "text/csv", "csv Comma $lines")),
-            run.savedFiles,
-        )
+        val file = run.savedFiles.single()
+        assertEquals("a.xlsx", file.name)
+        assertEquals("application/x-test", file.mimeType)
+        assertEquals("book $lines", file.content.decodeToString())
     }
 
     @Test
@@ -38,7 +36,7 @@ class TableDeliveryTest {
             run.messages.clear()
             run.saveResult = ExportSaveResult.Saved(place)
 
-            assertEquals(TableExportOutcome.Delivered, run.delivery.save(table, "a.csv", '.'), "$place")
+            assertEquals(TableExportOutcome.Delivered, run.delivery.save(table, "a"), "$place")
             assertEquals(expected, run.messages, "$place")
         }
     }
@@ -54,7 +52,7 @@ class TableDeliveryTest {
             } else {
                 TableExportOutcome.Failed(TableExportError.NotSaved(stopped))
             }
-            assertEquals(expected, run.delivery.save(table, "a.csv", '.'), "$stop")
+            assertEquals(expected, run.delivery.save(table, "a"), "$stop")
         }
         assertEquals(emptyList(), run.messages)
     }
@@ -63,7 +61,7 @@ class TableDeliveryTest {
     fun a_copy_is_html_and_plain_text_together() = runTest {
         assertEquals(TableExportOutcome.Delivered, run.delivery.copy(table, ','))
 
-        assertEquals(listOf(listOf("html Semicolon $lines", "tsv Semicolon $lines")), run.copies)
+        assertEquals(listOf(listOf("html , $lines", "tsv , $lines")), run.copies)
         assertEquals(listOf("copied"), run.messages)
     }
 

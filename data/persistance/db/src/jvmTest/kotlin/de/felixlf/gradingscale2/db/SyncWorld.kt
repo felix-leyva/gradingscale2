@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.DeletedScaleUse
 import de.felixlf.gradingscale2.entities.sync.store.GradesWithoutLevel
 import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
@@ -142,6 +143,7 @@ internal class SyncWorld private constructor(
                         database.syncNoticeQueries,
                         localRows(database, rubricMapper),
                         gradesWithoutLevel(database),
+                        deletedScaleUse(database),
                     ),
                     devices = SqlKnownDevices(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
@@ -164,7 +166,13 @@ internal class SyncWorld private constructor(
             val setAsideGrades = setAsideGrades(database)
             return SqlSyncNotices(
                 queries = queries,
-                reader = StoredNoticeReader(queries, setAsideGrades, refusedChanges, gradesWithoutLevel(database)),
+                reader = StoredNoticeReader(
+                    queries,
+                    setAsideGrades,
+                    refusedChanges,
+                    gradesWithoutLevel(database),
+                    deletedScaleUse(database),
+                ),
                 setAsideGrades = setAsideGrades,
                 changes = SqlLocalChanges(database.syncStoreQueries),
                 dispatcherProvider = dispatcherProvider,
@@ -173,6 +181,9 @@ internal class SyncWorld private constructor(
 
         private fun gradesWithoutLevel(database: Database) =
             GradesWithoutLevel(database.syncNoticeQueries, localRows(database, RubricDbMapper { _, _, _ -> }))
+
+        private fun deletedScaleUse(database: Database) =
+            DeletedScaleUse(database.syncNoticeQueries, localRows(database, RubricDbMapper { _, _, _ -> }))
 
         private fun localData(database: Database, driver: SqlDriver) = SqlLocalData(
             database.syncLocalDataQueries,

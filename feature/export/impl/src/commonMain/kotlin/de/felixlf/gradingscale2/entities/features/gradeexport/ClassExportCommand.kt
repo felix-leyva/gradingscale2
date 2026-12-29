@@ -14,7 +14,7 @@ internal sealed interface ClassExportCommand {
 
     data object Back : ClassExportCommand
 
-    data class Save(val texts: TableTexts, val decimalSeparator: Char) : ClassExportCommand
+    data class Save(val texts: TableTexts) : ClassExportCommand
 
     data class Copy(val texts: TableTexts, val decimalSeparator: Char) : ClassExportCommand
 }

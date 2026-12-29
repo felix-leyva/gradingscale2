@@ -9,8 +9,10 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -85,6 +87,8 @@ internal class SelfSyncingDevice(
             LocalDataRemovalMark(world.driver),
             OldAppImportMarker(world.driver),
             OldDataCopies { Some(Unit) },
+            Database(world.driver).syncLocalDataQueries,
+            OldCopiesLeftMark(world.driver),
             dispatchers,
         )
     }
@@ -95,6 +99,7 @@ internal class SelfSyncingDevice(
     }
 
     private var process: CoroutineScope? = null
+    private var service: SyncService? = null
     private var status: (() -> SyncStatus)? = null
     private var batchCount = 0
 
@@ -107,10 +112,13 @@ internal class SelfSyncingDevice(
     fun openApp() {
         val newProcess = CoroutineScope(scope.backgroundScope.coroutineContext + SupervisorJob(scope.backgroundScope.coroutineContext.job))
         val service = syncService(parts(), newProcess)
+        this.service = service
         process = newProcess
         status = { service.status.value }
         service.start()
     }
+
+    suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = checkNotNull(service).withoutDeviceEntry(signOut)
 
     /** As if the system had killed it. */
     fun killApp() {

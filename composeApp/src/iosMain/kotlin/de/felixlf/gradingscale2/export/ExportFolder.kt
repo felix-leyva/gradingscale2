@@ -9,20 +9,22 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
+import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import platform.Foundation.NSData
+import platform.Foundation.NSDataWritingAtomic
 import platform.Foundation.NSError
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileWriteNoPermissionError
 import platform.Foundation.NSFileWriteOutOfSpaceError
-import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
-import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.writeToURL
 
@@ -52,10 +54,12 @@ internal class ExportFolder(
     /** Null = written. */
     private fun write(file: ExportFile, url: NSURL): ExportSaveStop? = memScoped {
         val error = alloc<ObjCObjectVar<NSError?>>()
-        val isWritten = NSString.create(string = file.content)
-            .writeToURL(url, atomically = true, encoding = NSUTF8StringEncoding, error = error.ptr)
+        val isWritten = file.content.toNSData().writeToURL(url, options = NSDataWritingAtomic, error = error.ptr)
         if (isWritten) null else saveStopOf(error.value)
     }
+
+    /** A copy, so that the data stays when the array moves or goes. */
+    private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
     private fun saveStopOf(error: NSError?): ExportSaveStop = when (error?.code) {
         NSFileWriteOutOfSpaceError -> ExportSaveStop.NoSpace

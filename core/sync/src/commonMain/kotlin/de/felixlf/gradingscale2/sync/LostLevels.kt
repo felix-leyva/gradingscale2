@@ -11,9 +11,9 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 
 /**
- * Tells which levels a pull takes from a rubric, or grades would lose their level without a word. Call it in the savepoint of
- * the row. Whether any grade is on such a level is counted when the notice is read, because later pages may still bring it or
- * change it.
+ * Tells which levels a pull takes from a rubric, or grades would lose their level without a word, and which rubrics lose their
+ * whole scale. Call it in the savepoint of the row. Whether any grade or evaluation is concerned is asked when the notice is
+ * read, because later pages may still bring it or change it.
  */
 internal class LostLevels(private val transaction: SyncTransaction) {
     /** Read it before the rubric is written. Null if the rubric is not stored or is damaged. */
@@ -34,6 +34,17 @@ internal class LostLevels(private val transaction: SyncTransaction) {
         transaction.relations.onePerGradeRubricsOf(grade.scaleId).forEach { rubricKey ->
             val rubric = stored(rubricKey) ?: return@forEach
             tell(rubricKey, rubric.name, persistentSetOf(grade.id), deviceId)
+        }
+    }
+
+    /**
+     * Another device deleted the scale, which was stored here. Also a rubric without evaluations is told, because one may
+     * come with the same pages.
+     */
+    suspend fun tellScaleDeleted(scaleId: String, deviceId: String) {
+        transaction.relations.rubricsOf(scaleId).forEach { rubricKey ->
+            val rubric = stored(rubricKey) ?: return@forEach
+            transaction.notices.put(NewNotice.ScaleGone(rubricKey, rubric.name, scaleId), deviceId)
         }
     }
 

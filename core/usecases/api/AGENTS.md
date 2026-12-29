@@ -10,9 +10,11 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown). `HandOverShares` (#138, started by `AccountHost`) runs until cancelled and gives the anonymous shares to the account.
 - `usecases.classes`: class list/detail, create/rename/archive (delete only takes back a creation, #269), add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
 - `usecases.account` (#123, called by `:feature:account:impl` and `AccountHost`): `DeleteAccount` (`DeleteAccountProblem`), `FinishLocalDeletion`, `ResumeDeletion`, `GetUnfinishedDeletion` (`UnfinishedDeletion`: what to offer), `ConfirmAccountGone`, `CancelDeletion`, `GetDeletionOverview`, and `SignOut`, which replaces `AccountService.signOut` for screens.
+- `usecases.account`, sign-out with a choice about the data (#116, no screen yet, #121): `SignOutOfDevice` (`SignOutData`, `SignOutLoss`, `SignOutProblem`, `SignOutResult`) and `GetUnsentChanges`.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
-- Export of grades (#134): `GetEvaluationGrades` (in `usecases`) reads `EvaluationGrades`; a feature makes a `SheetTable` of `TableCell`s from them and `SheetTableFormatter` writes it as CSV, HTML or TSV in a `CsvDialect` (all in `features.export`). `ExportFileSaver` of `:core:domain` saves the file. `TableCell.Text` is what people typed, `TableCell.Formatted` a number written by the app with a decimal point.
+- Export of grades (#134, #319): `GetEvaluationGrades` (in `usecases`) reads `EvaluationGrades`; a feature makes a `SheetTable` of `TableCell`s from them. `WorkbookWriter` turns it into an `.xlsx` `ExportFile`, which `ExportFileSaver` of `:core:domain` saves; `SheetTableFormatter` writes it as HTML or TSV for the clipboard (all in `features.export`).
+- The kind of a `TableCell` says whether a spreadsheet may calculate with it: `Text` never (names, titles, ranges), `Grade` (a grade or level name as typed) only if it is a plain number, `Number` (written by the app, decimal point, optional "≥ " and "%") always. `TableCell.text` is what the preview shows.
 
 ## How it works
 - Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).
@@ -27,6 +29,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Deleting an account is `DeleteAccount` (online data, then login), then `FinishLocalDeletion` for the same tap. At a start or opening: `ResumeDeletion`, then `GetUnfinishedDeletion`. On web `DeleteAccount` must be called directly from the click: confirming with Google is its first call.
 - Only `DeleteAccountProblem.NotStarted` allows a screen to say that nothing has changed.
 - Shared items (#138): `SharesChoice.Stop` names the items the teacher saw; nothing else is removed, and another one ends in `SharesToConfirm`. Once the online part is done the choice is settled: `NeedsProof.settledShares`, `UnfinishedDeletion.Account.isSharesOpen == false`, `SharesSettled` for another choice. A screen then offers none.
+- `SignOutOfDevice(Remove())`: call without a loss first. `MayLose(loss)` means still signed in: name every part of the loss (unsent changes, server not asked, data of the replaced app), and only after a yes to all of it call again with that `loss`. `AccountDeleted` and `NotOnServer` mean still signed in too, and nothing the teacher agrees to changes them. `DataKept` means signed out with the data still there, and a screen has to say so.
 
 ## Depends on / used by
 - Depends on `:core:domain` only (pure Kotlin, no Koin, no Compose).
