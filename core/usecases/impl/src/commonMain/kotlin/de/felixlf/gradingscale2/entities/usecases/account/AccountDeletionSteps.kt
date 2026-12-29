@@ -21,6 +21,7 @@ internal class AccountDeletionSteps(
     private val server: AccountDeletionServer,
     private val accounts: AccountService,
     private val record: DeletionRecord,
+    private val sharing: StopSharingStep,
 ) {
     /** From the stage of [pending] on. Right only if the account is gone. */
     suspend fun run(pending: PendingAccountDeletion): Either<DeleteAccountProblem, Unit> = when (pending.stage) {
@@ -32,9 +33,10 @@ internal class AccountDeletionSteps(
         AccountDeletionStage.Local -> Unit.right()
     }
 
-    /** The shared items (#138) go between the two requests: the marker already keeps every device from sharing again. */
+    /** The shared items go between the two requests: the marker already keeps every device from sharing again. */
     private suspend fun deleteOnlineData(pending: PendingAccountDeletion): Either<DeleteAccountProblem, Unit> = either {
         server.mark(pending.uid).mapLeft { unfinished(it.toAccountError()) }.bind()
+        sharing.run(pending.uid, pending.shares).bind()
         server.deleteData(pending.uid).mapLeft { unfinished(it.toAccountError()) }.bind()
         ensureStored(pending, AccountDeletionStage.Account).bind()
     }
@@ -50,7 +52,7 @@ internal class AccountDeletionSteps(
     private suspend fun afterFailedCall(pending: PendingAccountDeletion, error: DeleteAccountError): DeleteAccountProblem {
         if (error !is DeleteAccountError.Unclear) record.store(pending.copy(stage = AccountDeletionStage.Account))
         return when (error) {
-            DeleteAccountError.NeedsFreshSignIn -> DeleteAccountProblem.NeedsProof(cause = null)
+            DeleteAccountError.NeedsFreshSignIn -> DeleteAccountProblem.NeedsProof(cause = null, settledShares = pending.shares)
             is DeleteAccountError.Refused -> unfinished(error.error)
             is DeleteAccountError.Unclear -> unfinished(error.error)
         }

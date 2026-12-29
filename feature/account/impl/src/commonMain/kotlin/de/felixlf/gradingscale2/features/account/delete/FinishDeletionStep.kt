@@ -40,6 +40,7 @@ internal fun FinishDeletionStep(
     val explanation = if (step.canCancel) Res.string.account_delete_finish_body_cancel else Res.string.account_delete_finish_body
     Text(text = stringResource(explanation), color = MaterialTheme.colorScheme.onSurfaceVariant)
     LocalDataChoice(uiState, saysCounts = true, onCommand)
+    StopSharingChoice(uiState.shares, enabled = !uiState.isBusy, onCommand)
     DeletionAnswer(uiState.message, hasPasswordField = step.asksForProof && uiState.proof == SignInProofKind.Password)
     when {
         uiState.message?.asksForSignIn == true ->

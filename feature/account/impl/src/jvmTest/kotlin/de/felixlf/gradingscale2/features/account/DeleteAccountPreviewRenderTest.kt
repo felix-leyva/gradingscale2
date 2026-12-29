@@ -19,12 +19,14 @@ import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUI
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionMessage
 import de.felixlf.gradingscale2.entities.features.account.delete.LocalDataEnd
 import de.felixlf.gradingscale2.entities.features.account.delete.OtherSession
+import de.felixlf.gradingscale2.entities.features.account.delete.SharesOffer
 import de.felixlf.gradingscale2.entities.features.account.delete.SignInProofKind
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountContent
 import de.felixlf.gradingscale2.features.account.delete.previewDeletion
+import de.felixlf.gradingscale2.features.account.delete.previewShares
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
@@ -40,6 +42,9 @@ class DeleteAccountPreviewRenderTest {
     private val expired = DeletionMessage.ProofRefused(ConfirmSignInError.Failed(AccountError.SessionExpired), isNothingChanged = true)
 
     private fun done(data: LocalDataEnd, isNow: Boolean) = DeleteAccountUIState(DeleteAccountStep.Done(data, isAccountDeletedNow = isNow))
+
+    private val twoShares = previewShares
+    private val finish = DeleteAccountStep.Finish(canCancel = false)
 
     private val states = mapOf(
         "01-google" to google,
@@ -73,6 +78,17 @@ class DeleteAccountPreviewRenderTest {
             otherSession = OtherSession.SignedIn,
         ),
         "25-earlier-done" to done(LocalDataEnd.Removed, isNow = false).copy(otherSession = OtherSession.SignedIn),
+        "26-shares" to previewDeletion.copy(shares = twoShares),
+        "27-shares-unticked" to google.copy(shares = twoShares.copy(stops = false)),
+        "28-shares-unknown" to previewDeletion.copy(shares = SharesOffer(shown = null)),
+        "29-shares-changed" to previewDeletion.copy(step = finish, shares = twoShares, message = DeletionMessage.SharesChanged),
+        "30-shares-not-stopped" to google.copy(step = finish, shares = twoShares, message = DeletionMessage.SharesNotStopped),
+        "31-shares-settled" to previewDeletion.copy(step = finish, message = DeletionMessage.SharesSettled),
+        "32-finish-shares-password" to previewDeletion.copy(
+            step = finish.copy(asksForProof = true),
+            removesLocalData = true,
+            shares = twoShares,
+        ),
     )
 
     private val narrowStates = listOf(
@@ -82,6 +98,13 @@ class DeleteAccountPreviewRenderTest {
         "12-finish-password",
         "14-sign-in-lost",
         "22-earlier-data-left",
+        "26-shares",
+        "27-shares-unticked",
+        "28-shares-unknown",
+        "29-shares-changed",
+        "30-shares-not-stopped",
+        "31-shares-settled",
+        "32-finish-shares-password",
     )
 
     @Test

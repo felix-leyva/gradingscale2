@@ -43,6 +43,7 @@ internal fun ConfirmDeletionStep(
         address = everywhere,
     )
     LocalDataChoice(uiState, saysCounts = onlineCounts == null, onCommand)
+    StopSharingChoice(uiState.shares, enabled = !uiState.isBusy, onCommand)
     DeletionAnswer(uiState.message, hasPasswordField = uiState.proof == SignInProofKind.Password)
     if (uiState.message?.asksForSignIn == true) {
         SecondaryButton(text = stringResource(Res.string.account_sign_in_again), enabled = !uiState.isBusy, onClick = onSignIn)

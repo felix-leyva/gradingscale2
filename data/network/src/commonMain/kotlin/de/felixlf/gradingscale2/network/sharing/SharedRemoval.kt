@@ -13,8 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /** Stop sharing. An item which an admin removed can leave entries behind, which the owner then still can delete. */
 internal class SharedRemoval(private val connection: SharedConnection, private val urls: RtdbSharedUrls) {
-    suspend fun remove(id: ShareId): Either<SharingError, Unit> = either {
-        val identity = connection.writer().bind().identity
+    suspend fun remove(identity: SharingIdentity, id: ShareId): Either<SharingError, Unit> = either {
         val answer = connection.patch(identity, SharedRequests.removal(identity.uid, id))
         when {
             answer != null && answer.isSuccess -> Unit

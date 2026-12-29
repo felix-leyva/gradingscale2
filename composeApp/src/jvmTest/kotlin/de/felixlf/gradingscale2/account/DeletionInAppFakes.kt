@@ -11,6 +11,10 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.SharedByAccount
+import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionResult
@@ -46,6 +50,12 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         override suspend fun deleteData(uid: String): Either<TransportError, Unit> = error("not used")
     }
 
+    private val shares = object : AccountShares {
+        override val isConfigured = false
+        override suspend fun list(uid: String): Either<SharingError, SharedByAccount> = error("not used")
+        override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = error("not used")
+    }
+
     private val dao = object : AccountDeletionDao {
         override fun getPendingDeletion() = record
         override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> = Some(Unit).also { record.value = pending }
@@ -60,6 +70,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
 
     val module = module {
         single<AccountDeletionServer> { server }
+        single<AccountShares> { shares }
         single<AccountDeletionDao> { dao }
         single<LocalDataDao> { RemovalMarkFake() }
         single { ResumeDeletionUseCase {} }
@@ -74,7 +85,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
             }
         }
         single {
-            DeleteAccountUseCase { removes, _ ->
+            DeleteAccountUseCase { removes, _, _ ->
                 val account = (accounts.session.value as AccountSession.SignedIn).account
                 record.value = PendingAccountDeletion(account.uid, removes, AccountDeletionStage.Local)
                 accounts.signOut()

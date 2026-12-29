@@ -33,25 +33,44 @@ internal class SharedConnection(
 
     /** The anonymous identity, proven like a writer's, for what needs no account. */
     suspend fun anonymousWriter(): Either<SharingError, SharingIdentity> = either {
-        val proven = proving(identities.anonymous().bind(), urls.switches).bind()
-        json(proven.response).bind()
-        proven.identity
+        proven(identities.anonymous().bind()).bind()
+    }
+
+    /** The identity of the account [uid], proven, for what no other identity may do: also a renewed token has to be its own. */
+    suspend fun account(uid: String): Either<SharingError, SharingIdentity> = either {
+        proven(identities.account(uid).bind()) { identities.account(uid, forceRefresh = true) }.bind()
+    }
+
+    /** One read with an identity which is proven already. */
+    suspend fun read(identity: SharingIdentity, url: String): Either<SharingError, JsonElement> = either {
+        json(get(identity, url) ?: raise(SharingError.Unreachable)).bind()
     }
 
     suspend fun get(identity: SharingIdentity, url: String): SharedResponse? = rest.get(url, identity.token)
 
     suspend fun patch(identity: SharingIdentity, body: JsonObject): SharedResponse? = rest.patch(urls.root, identity.token, body)
 
+    /** The switches are read because every identity may, and their answer tells that the token is taken. */
+    private suspend fun proven(
+        identity: SharingIdentity,
+        renew: suspend () -> Either<SharingError, SharingIdentity> = { identities.renewed(identity) },
+    ): Either<SharingError, SharingIdentity> = either {
+        val proven = proving(identity, urls.switches, renew = renew).bind()
+        json(proven.response).bind()
+        proven.identity
+    }
+
     private suspend fun proving(
         identity: SharingIdentity,
         url: String,
         query: HttpRequestBuilder.() -> Unit = {},
+        renew: suspend () -> Either<SharingError, SharingIdentity> = { identities.renewed(identity) },
     ): Either<SharingError, Proven> = either {
         val first = rest.get(url, identity.token, query) ?: raise(SharingError.Unreachable)
         if (first.status != HttpStatusCode.Unauthorized) {
             Proven(identity, first)
         } else {
-            val renewed = identities.renewed(identity).bind()
+            val renewed = renew().bind()
             Proven(renewed, rest.get(url, renewed.token, query) ?: raise(SharingError.Unreachable))
         }
     }

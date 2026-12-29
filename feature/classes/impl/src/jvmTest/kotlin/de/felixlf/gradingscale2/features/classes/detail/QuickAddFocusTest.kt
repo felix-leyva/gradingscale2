@@ -1,15 +1,24 @@
 package de.felixlf.gradingscale2.features.classes.detail
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -19,14 +28,19 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.withKeyDown
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
-/** Desktop and web give a clickable the focus on press; a suggestion's row must not keep the field's. */
+/**
+ * Desktop and web give a clickable the focus on press; a suggestion's row must not keep the field's. Focus that Tab
+ * moves out of the field must be visible, also after a click, which hides the focus highlight (#277).
+ */
 @OptIn(ExperimentalTestApi::class)
 class QuickAddFocusTest {
     private val typed = ClassesPreviewData.quickAddSo
@@ -63,6 +77,44 @@ class QuickAddFocusTest {
         focusField()
         field().performKeyInput { pressKey(Key.Tab) }
         onNode(suggestion).assertIsFocused()
+    }
+
+    /** The background between the name at the start and "Add" at the end, where only a highlight changes the colour. */
+    private fun ComposeUiTest.backgroundOf(matcher: SemanticsMatcher): Color =
+        onNode(matcher).captureToImage().toPixelMap().run { this[width / 4 * 3, height / 2] }
+
+    @Test
+    fun `tab from the clicked field marks the suggestion and nothing else`() = runComposeUiTest {
+        showDesktop()
+        focusField()
+        val suggestionBefore = backgroundOf(suggestion)
+        val newStudentRowBefore = backgroundOf(newStudentRow)
+
+        field().performKeyInput { pressKey(Key.Tab) }
+        waitForIdle()
+
+        onNode(suggestion).assertIsFocused()
+        assertNotEquals(suggestionBefore, backgroundOf(suggestion))
+        assertEquals(newStudentRowBefore, backgroundOf(newStudentRow))
+    }
+
+    @Test
+    fun `shift tab from the clicked field marks the button before it`() = runComposeUiTest {
+        val button = hasText("Before")
+        show {
+            Column {
+                TextButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Before") }
+                QuickAddSection(uiState = it, onCommand = ::onCommand, isDesktop = true)
+            }
+        }
+        focusField()
+        val buttonBefore = backgroundOf(button)
+
+        field().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        waitForIdle()
+
+        onNode(button).assertIsFocused()
+        assertNotEquals(buttonBefore, backgroundOf(button))
     }
 
     @Test
