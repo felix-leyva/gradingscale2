@@ -287,17 +287,34 @@ class GetEvaluationGradesUseCaseTest {
     }
 
     @Test
-    fun a_student_whose_only_grades_have_no_level_any_more_is_in_progress_and_not_open() = runTest {
+    fun a_grade_whose_level_is_gone_leaves_its_cell_empty_and_without_a_result_unless_it_has_an_exact_value() = runTest {
+        val ana = member("ana", "Ana")
+        val zoe = member("zoe", "Zoe")
+        val leaver = leaver("lia", "Lia")
+        fun gone(student: String, criterion: String, exact: Double? = null) = grade("e", student, criterion, exact, level = "gone")
         val sut = createSUT(
-            evaluations = listOf(evaluation("e1", twoCriteria.id, member("ana", "Ana"), member("zoe", "Zoe"))),
-            grades = listOf(CriterionGrade("e1", "zoe", "c1", "gone"), CriterionGrade("e1", "zoe", "c2", "gone")),
+            evaluations = listOf(evaluation("e", twoCriteria.id, leaver, zoe, ana)),
+            grades = listOf(
+                gone("zoe", "c1"),
+                gone("zoe", "c2"),
+                gone("zoe", "c3"),
+                gone("lia", "c1"),
+                gone("ana", "c1", exact = 1.0),
+                gone("ana", "c2", exact = 0.6),
+                gone("ana", "c3", exact = 0.8),
+            ),
         )
 
-        val rows = sut(texts, CsvDialect.Comma).getOrNull()!!.lines(CsvDialect.Comma).drop(1)
+        val students = sut.read("e").single().students
 
         assertEquals(
-            listOf(listOf("Ana", "", "offen", "0", "2", "", ""), listOf("Zoe", "", "teilweise", "0", "2", "", "")),
-            rows.map { it.drop(4) },
+            listOf(
+                StudentGrades(ana, persistentListOf("A", "B", "B"), percentage = 0.775, gradeName = "B"),
+                ungraded(zoe, criteria = 3),
+                // Listed, although none of it counts: the grade is still stored.
+                ungraded(leaver, criteria = 3),
+            ),
+            students,
         )
     }
 }
