@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
@@ -14,6 +15,7 @@ import org.koin.dsl.module
 internal val accountTripwires = module {
     single<AccountService> { error("AccountService was created") }
     single<AccountDeletionServer> { error("AccountDeletionServer was asked for") }
+    single<AccountShares> { error("AccountShares was asked for") }
     single<ResumeDeletionUseCase> { error("ResumeDeletionUseCase was asked for") }
     single<SignInWindowEntry> { error("SignInWindowEntry was asked for") }
     single<DeleteAccountWindowEntry> { error("DeleteAccountWindowEntry was asked for") }

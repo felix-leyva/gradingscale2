@@ -6,6 +6,7 @@ import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionResult
@@ -31,7 +32,7 @@ class UnfinishedDeletionUIModelTest {
 
     @Test
     fun `AC-4 the stored choice is preselected and no proof is asked at first`() = runTest {
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = true, canCancel = false)
+        deletion.unfinished = unfinishedAccount(removesLocalData = true, canCancel = false)
         val sut = deletionModel(service, deletion)
         assertEquals(DeleteAccountStep.Finish(canCancel = false), sut.uiState.value.step)
         assertTrue(sut.uiState.value.removesLocalData)
@@ -43,7 +44,7 @@ class UnfinishedDeletionUIModelTest {
 
     @Test
     fun `AC-4 the server can still ask for a proof, which then goes on`() = runTest {
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = true)
+        deletion.unfinished = unfinishedAccount(removesLocalData = false, canCancel = true)
         deletion.deleteResult = DeleteAccountProblem.NeedsProof(cause = null).left()
         val sut = deletionModel(service, deletion)
 
@@ -57,7 +58,7 @@ class UnfinishedDeletionUIModelTest {
 
     @Test
     fun `AC-4 signing out is the way out for a forgotten password`() = runTest {
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = false)
+        deletion.unfinished = unfinishedAccount(removesLocalData = false, canCancel = false)
         val sut = deletionModel(service, deletion)
 
         sut.sendCommand(DeleteAccountCommand.SignOut)
@@ -68,7 +69,7 @@ class UnfinishedDeletionUIModelTest {
 
     @Test
     fun `AC-4 cancelling has three answers`() = runTest {
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = true)
+        deletion.unfinished = unfinishedAccount(removesLocalData = false, canCancel = true)
         listOf(
             CancelDeletionResult.Cancelled to (DeleteAccountStep.Cancelled to null),
             CancelDeletionResult.TooLate to (DeleteAccountStep.Finish(canCancel = false) to DeletionMessage.TooLateToCancel),
@@ -85,7 +86,7 @@ class UnfinishedDeletionUIModelTest {
 
     @Test
     fun `AC-4 what the server has begun cannot be cancelled`() = runTest {
-        deletion.unfinished = UnfinishedDeletion.Account(removesLocalData = false, canCancel = false)
+        deletion.unfinished = unfinishedAccount(removesLocalData = false, canCancel = false)
         val sut = deletionModel(service, deletion)
 
         sut.sendCommand(DeleteAccountCommand.CancelDeletion)

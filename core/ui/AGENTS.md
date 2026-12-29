@@ -11,7 +11,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `uicomponents.sharing`: `SharingContactLine` with `SharingContact.EMAIL` (the address of the app, not a personal one), for every place where public content is shared or reported (#131).
 - `uicomponents.account`: `AccountAvatarButton`, `AccountRailItem`, `AccountIndicator`, `AccountNotice`, `SignInExpiredNotice`, `EmailField`, `PasswordField` (the caller owns a non-saveable state). `:feature:account` uses them; they show only with the release switch on.
 - `uicomponents.export`: `ExportSaveErrorText` and `ExportErrorText`, why a table did not get out of the app; beside the buttons, which try again.
-- `uicomponents` (`RadioCard`, `importedFromText`, `EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
+- `uicomponents` (`RadioCard`, `CheckboxRow` (box, title and hint as one tap target), `importedFromText`, `EmptyStateContent`, grade scale selectors, `CalculatorTextField`, `DropboxSelector`, `FormFactorPreviews`), `uicomponents.rubric` (`LevelBadge`), `uicomponents.uitext` (`uiTextOf`, `asString()`, `resolveString()`, `nameOrMissing`).
 - `utils`: `ObserveAsEvents`, `rememberSyncedTextFieldState`, `textFieldManager`, `gradedPointsText`, `dialogScopedViewModel`, `onPreviewTab`, `deviceDecimalSeparator()`.
 - `entities.usecases`: `ShowSnackbarUseCase` (`StringResource`, awaits result), `ShowTextSnackbarUseCase` (`UiText`, fire and forget with Undo).
 - `coreUiModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/core/ui/di/CoreUiModule.kt`): `SnackbarHostState`, both snackbar use cases, `ResourceGradeScaleGenerator`.
@@ -44,6 +44,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - Compose resources cannot load in `commonTest`; hence the `UiTextResolver` seam and tests in `jvmTest`.
 - A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
 - `deviceDecimalSeparator()` on desktop Linux/Unix reads `LC_ALL`, `LC_NUMERIC`, `LANG` itself (Java ignores `LC_NUMERIC`); `-Duser.language` does not override them there.
-- `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
+- `actual`s differ: iOS icons need `/iosApp/iosApp/Info.plist` setting.
+- `onPreviewTab` takes Tab over from Compose, so it does itself what Compose does for its own Tab (#277): it switches to `InputMode.Keyboard`, else the next button or row shows no focus highlight after a click. The web has its own version (`src/wasmJsMain`), as Compose passes on no key up of a text field there: it moves the focus once, on key down, and gives the browser's focus to the canvas, else the next button or row hears no keys. JVM tests cannot reach the web part: check a change in a browser. Do not add a DOM key listener for Tab: Compose has queued the same key already, and the focus moves twice.
 - `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
 - `GradeScaleSelectionList` hardcodes "Grade Scales" (the app only has English strings).

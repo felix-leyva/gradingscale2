@@ -26,6 +26,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 
 - Deleting an account is `DeleteAccount` (online data, then login), then `FinishLocalDeletion` for the same tap. At a start or opening: `ResumeDeletion`, then `GetUnfinishedDeletion`. On web `DeleteAccount` must be called directly from the click: confirming with Google is its first call.
 - Only `DeleteAccountProblem.NotStarted` allows a screen to say that nothing has changed.
+- Shared items (#138): `SharesChoice.Stop` names the items the teacher saw; nothing else is removed, and another one ends in `SharesToConfirm`. Once the online part is done the choice is settled: `NeedsProof.settledShares`, `UnfinishedDeletion.Account.isSharesOpen == false`, `SharesSettled` for another choice. A screen then offers none.
 
 ## Depends on / used by
 - Depends on `:core:domain` only (pure Kotlin, no Koin, no Compose).

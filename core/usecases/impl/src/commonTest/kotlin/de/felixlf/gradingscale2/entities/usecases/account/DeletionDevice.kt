@@ -10,6 +10,10 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
+import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.SharedByAccount
+import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
@@ -29,6 +33,9 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
 
     /** Every request and every stage that was stored, in order. */
     val calls = mutableListOf<String>()
+
+    /** What happens to the session while the marker is written. */
+    var whileMarking: () -> Unit = {}
 
     /** What happens to the session while the online data is deleted. */
     var whileDeletingData: () -> Unit = {}
@@ -51,13 +58,19 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
         record = PendingAccountDeletion(uid, removes, stage)
     }
 
-    fun start(interruption: Interruption = Interruption.none, isConfigured: Boolean = true): App {
+    fun start(interruption: Interruption = Interruption.none, isConfigured: Boolean = true, offersSharing: Boolean = true): App {
         val accounts = FakeTeacherAccount(signIn, online.logins, interruption, calls)
         val fakeServer = FakeAccountDeletionServer(online.server, accounts, network, isConfigured)
-        return App(accounts, InterruptedServer(fakeServer, interruption), interruption)
+        val fakeShares = FakeAccountShares(online, accounts, network, offersSharing)
+        return App(accounts, InterruptedServer(fakeServer, interruption), InterruptedShares(fakeShares, interruption), interruption)
     }
 
-    inner class App(val accounts: FakeTeacherAccount, server: AccountDeletionServer, interruption: Interruption) {
+    inner class App(
+        val accounts: FakeTeacherAccount,
+        server: AccountDeletionServer,
+        shares: AccountShares,
+        interruption: Interruption,
+    ) {
         private val localDao = InterruptedLocalData(localData, interruption)
         val deletions = DeletionRecord(InterruptedRecord(interruption))
         private val local = LocalDeletionSteps(
@@ -71,7 +84,7 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             server,
             accounts,
             deletions,
-            AccountDeletionSteps(server, accounts, deletions),
+            AccountDeletionSteps(server, accounts, deletions, StopSharingStep(shares)),
             localDao,
         )
         val finish = FinishLocalDeletionUseCaseImpl(deletions, local)
@@ -111,12 +124,27 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
 
         override suspend fun mark(uid: String): Either<TransportError, Unit> {
             calls += "mark"
-            return interruption.step(TransportError.Unreachable.left()) { delegate.mark(uid) }
+            return interruption.step(TransportError.Unreachable.left()) { delegate.mark(uid) }.also { whileMarking() }
         }
 
         override suspend fun deleteData(uid: String): Either<TransportError, Unit> {
             calls += "deleteData"
             return interruption.step(TransportError.Unreachable.left()) { delegate.deleteData(uid) }.also { whileDeletingData() }
+        }
+    }
+
+    private inner class InterruptedShares(
+        private val delegate: AccountShares,
+        private val interruption: Interruption,
+    ) : AccountShares by delegate {
+        override suspend fun list(uid: String): Either<SharingError, SharedByAccount> {
+            calls += "list"
+            return interruption.step(SharingError.Unreachable.left()) { delegate.list(uid) }
+        }
+
+        override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> {
+            calls += "stop ${id.value.last()}"
+            return interruption.step(SharingError.Unreachable.left()) { delegate.stop(uid, id) }
         }
     }
 

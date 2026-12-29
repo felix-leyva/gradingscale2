@@ -905,6 +905,12 @@
     <string name="account_delete_error_other_account">That is another Google account. Choose the one you are signed in with.</string>
     <string name="account_delete_error_password">The password is not correct.</string>
     <string name="account_delete_error_not_stored">The deletion could not be saved on this device, so nothing was sent. Try again.</string>
+    <string name="account_delete_shares_unknown">Also stop sharing my items</string>
+    <string name="account_delete_shares_hint">Items left online cannot be removed in the app later. Imported copies stay.</string>
+    <string name="account_delete_shares_unknown_hint">We could not check what you share. If there is anything, we ask before removing it.</string>
+    <string name="account_delete_shares_changed">There are shared items you have not been asked about. Choose what happens to them and tap again.</string>
+    <string name="account_delete_shares_not_stopped">Some shared items could not be removed. Try again, or untick the box to leave them online for good.</string>
+    <string name="account_delete_shares_settled">The choice about your shared items can no longer be changed. Tap again to finish deleting.</string>
     <string name="account_delete_local_title">Remove the data from this device?</string>
     <string name="account_delete_local_body">Your account was deleted. The data on this device is still here.</string>
     <string name="account_delete_local_body_counts">Your account was deleted. On this device there are still %1$s, also those added since.</string>
@@ -930,6 +936,10 @@
     <string name="account_data_left_notice_title">The data of a deleted account is still on this device</string>
     <string name="account_data_left_notice_body">You can keep it or remove it.</string>
     <string name="account_data_left_notice_button">Choose</string>
+    <plurals name="account_delete_shares">
+        <item quantity="one">Also stop sharing my %1$d item</item>
+        <item quantity="other">Also stop sharing my %1$d items</item>
+    </plurals>
     <plurals name="account_delete_rubrics">
         <item quantity="one">%1$d rubric</item>
         <item quantity="other">%1$d rubrics</item>

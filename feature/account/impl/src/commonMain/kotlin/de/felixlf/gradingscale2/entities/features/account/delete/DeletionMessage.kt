@@ -14,4 +14,12 @@ internal sealed interface DeletionMessage {
     data class Failed(val error: AccountError) : DeletionMessage
     data object TooLateToCancel : DeletionMessage
     data object NoAnswerToCancel : DeletionMessage
+
+    /** There is a shared item the teacher was not told of. */
+    data object SharesChanged : DeletionMessage
+
+    data object SharesNotStopped : DeletionMessage
+
+    /** Another choice about shared items was asked for after the online part was done. */
+    data object SharesSettled : DeletionMessage
 }

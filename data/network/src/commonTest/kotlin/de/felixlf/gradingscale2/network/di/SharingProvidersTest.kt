@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.network.di
 
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.network.sharing.RtdbSharedCatalog
@@ -53,5 +54,22 @@ class SharingProvidersTest {
         val catalog = sharedCatalogOf(on, " https://shared.invalid/ ", SharingTestAccounts.signedOut(), SharingTestTokens("visitor"))
 
         assertIs<RtdbSharedCatalog>(catalog)
+    }
+
+    @Test
+    fun withoutSharing_theSharesOfAnAccountAreNotConfigured_andNothingIsAsked() = runTest {
+        listOf(off to "https://shared.invalid/", on to "  ").forEach { (features, url) ->
+            val accounts = SharingTestAccounts.signedIn("teacher")
+            val shares = accountSharesOf(features, url, accounts)
+
+            assertFalse(shares.isConfigured)
+            assertEquals(SharingError.Disabled.left(), shares.list("teacher"))
+            assertEquals(SharingError.Disabled.left(), shares.stop("teacher", ShareId.random()))
+        }
+    }
+
+    @Test
+    fun withAUrlAndTheSwitchOn_theSharesOfAnAccountAreOnTheServer() {
+        assertTrue(accountSharesOf(on, " https://shared.invalid/ ", SharingTestAccounts.signedOut()).isConfigured)
     }
 }

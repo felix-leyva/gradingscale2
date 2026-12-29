@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
@@ -18,6 +19,7 @@ import org.koin.dsl.module
 
 internal fun deletionFakesModule(fakes: DeletionFakes) = module {
     single<AccountDeletionServer> { fakes.server(isConfigured = true) }
+    single<AccountShares> { fakes.accountShares }
     single<AccountDeletionDao> { FakeAccountDeletionDao() }
     single<LocalDataDao> { FakeLocalDataDao() }
     single<ResumeDeletionUseCase> { fakes.resume }

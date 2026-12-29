@@ -28,7 +28,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); a copied TSV only guards formulas, HTML is escaped. A new column with stored text is a `TableCell.Text`.
 
 ### Deleting the account (`usecases/account`, #123)
-- Order, never to change: marker, online data, account, this device. `AccountDeletionSteps` stores each stage only after the step before it was confirmed; a stage that is not stored ends the run before the next request. `Account` and later never go back to the server's data.
+- Order, never to change: marker, shared items, online data, account, this device. `AccountDeletionSteps` stores each stage only after the step before it was confirmed; a stage that is not stored ends the run before the next request. `Account` and later never go back to the server's data.
+- `StopSharingStep` (#138) runs after the marker, so nothing is removed for a deletion that may not happen. It lists first and removes nothing if an item was not shown. The data and the login stay while a chosen item is left; leftovers (lines without an item) never stop the deletion. It uses `AccountShares`, never the anonymous session.
 - `DeletionRecord` is the stored record with the one lock for everything that acts on it, sign-out included, and what holds the lock is not cancelled. It must stay a single instance. A record that cannot be read is never "no deletion".
 - Nothing is concluded from a missing user, whatever the stage (a revoked login looks the same). `Local` is stored only after `deleteAccount` was Right or by `ConfirmAccountGoneUseCaseImpl`, the teacher's own word.
 - `SignOutUseCaseImpl` sets `AccountRequested` back to `Account` first. Another signed-in account drops a record, but never one at `Local`: that question is about this device.
@@ -38,7 +39,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier; its tests also on `:tools:fake-sync`. Used only by `:composeApp`.
-- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService` and `AccountDeletionServer` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService`, `AccountDeletionServer` and `AccountShares` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
 
 ## Verify
 - `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).

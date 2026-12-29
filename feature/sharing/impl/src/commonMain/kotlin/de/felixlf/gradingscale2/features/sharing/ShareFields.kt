@@ -16,6 +16,8 @@ import de.felixlf.gradingscale2.core.ui.resources.country_field_missing
 import de.felixlf.gradingscale2.core.ui.resources.share_city
 import de.felixlf.gradingscale2.core.ui.resources.share_city_placeholder
 import de.felixlf.gradingscale2.core.ui.resources.share_country
+import de.felixlf.gradingscale2.core.ui.resources.share_include_descriptors
+import de.felixlf.gradingscale2.core.ui.resources.share_include_descriptors_hint
 import de.felixlf.gradingscale2.core.ui.resources.share_name
 import de.felixlf.gradingscale2.core.ui.resources.share_shared_by
 import de.felixlf.gradingscale2.core.ui.resources.share_shared_by_placeholder
@@ -24,6 +26,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareCommand
 import de.felixlf.gradingscale2.entities.features.sharing.ShareDetails
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.CheckboxRow
 import de.felixlf.gradingscale2.uicomponents.country.CountrySelector
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,7 +89,9 @@ internal fun ShareFields(
             errorText = sharedByErrorOf(form.error),
         )
         if (form.hasDescriptors) {
-            DescriptorsCheckbox(
+            CheckboxRow(
+                title = stringResource(Res.string.share_include_descriptors),
+                hint = stringResource(Res.string.share_include_descriptors_hint),
                 checked = details.includeDescriptors,
                 enabled = !form.isSending,
                 onCheckedChange = { include -> edit { it.copy(includeDescriptors = include) } },

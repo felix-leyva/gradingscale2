@@ -9,9 +9,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -27,6 +30,7 @@ import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionResult
@@ -205,6 +209,26 @@ class DeleteAccountWindowTest {
         onAllNodes(hasSetTextAction()).assertCountEquals(0)
         tap("Sign in again")
         assertEquals(1, signIns)
+    }
+
+    /** A screen reader hears the box, its state and the warning as one thing. */
+    @Test
+    fun theSharedItems_areOneTickedCheckboxWithItsWarning() = runComposeUiTest {
+        deletion.offersSharing = true
+        deletion.shared = DeletionFakes.sharedItems(2)
+        deletion.deleteResult = DeleteAccountProblem.NotStored.left()
+        showWindow()
+        val box = onNodeWithText("Also stop sharing my 2 items")
+
+        box.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            .assert(hasText("Items left online cannot be removed in the app later. Imported copies stay."))
+            .assertIsOn()
+        tap("Also stop sharing my 2 items")
+
+        box.assertIsOff()
+        typePassword()
+        tap("Delete account")
+        assertEquals(listOf<SharesChoice>(SharesChoice.Keep), deletion.sentShares)
     }
 
     @Test
