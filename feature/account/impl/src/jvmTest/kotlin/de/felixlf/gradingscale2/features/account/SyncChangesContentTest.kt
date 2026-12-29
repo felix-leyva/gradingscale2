@@ -496,10 +496,11 @@ class SyncChangesContentTest {
 
         assertTexts(
             "The grade scale of “Oral” was deleted on Windows",
-            "Its evaluations show no results until you choose another grade scale for the rubric.",
+            "Its evaluations show no results until you choose another scale for the rubric or, if the rubric offers it, " +
+                "restore the old one.",
             "The grade scale of a rubric was deleted on another device",
-            "Its evaluations show no results any more. Their grades are kept, but this rubric cannot get another scale. " +
-                "To grade again, duplicate it, choose a grade scale for the copy and make a new evaluation.",
+            "Its evaluations show no results for now. Their grades are kept. Open the rubric to restore the scale, or " +
+                "duplicate the rubric to use another one.",
         )
         onAllNodesWithText("OK").assertCountEquals(2)
         onAllNodesWithText("OK")[0].performClick()
@@ -519,7 +520,8 @@ class SyncChangesContentTest {
             "“Essay” was changed on two devices",
             "The name from Windows is used. 3 grades have no level any more. Choose them again in grading.",
             "The grade scale of “Oral” was deleted on Windows",
-            "Its evaluations show no results until you choose another grade scale for the rubric.",
+            "Its evaluations show no results until you choose another scale for the rubric or, if the rubric offers it, " +
+                "restore the old one.",
         )
         onAllNodesWithText("OK").assertCountEquals(2)
         onAllNodesWithText("OK")[1].performClick()

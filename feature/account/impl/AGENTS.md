@@ -50,7 +50,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Saved over a rotation or restart: notice ids only, never names, grades or rubric names.
 - "Delete" of that question is disabled for 500 ms each time it appears, also after a restore (`rememberIsConfirmArmed`): it lies under the finger, and a double tap would delete.
 - The texts, those of the list's line too, say "could no longer be graded" (past: a criterion can become gradable again, the set-aside grades do not come back), and name no device as the cause (the screen says "on this or another device"): the engine also sets grades aside when the criterion was removed here or split into subcriteria, so none may say that it is gone or that only another device changed it.
-- A card shows the pupil, the criterion with the written descriptor (each in its own text; a blank criterion name counts as unknown), and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
+- A card shows the pupil, the criterion with the written descriptor (each in its own text; a blank criterion name counts as unknown; never cut off, since no other screen shows them), and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
