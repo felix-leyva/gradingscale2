@@ -97,7 +97,8 @@ class NoGradeScalesTest {
 
         select(Destinations.WeightedGradeCalculator)
         onNodeWithText(NO_SCALES).assertDoesNotExist()
-        onNodeWithText("1 grade").assertIsDisplayed()
+        // The list header and the summary card count the same way.
+        onAllNodesWithText("1 grade").onFirst().assertIsDisplayed()
     }
 
     private fun ComposeUiTest.select(tab: Destinations) = with(app) { navigate { selectTab(tab) } }
