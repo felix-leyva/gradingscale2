@@ -133,12 +133,15 @@ import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCas
 import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeletedScaleSourcesReader
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
@@ -157,8 +160,12 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUsingScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUsingScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricIdGenerator
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCaseImpl
@@ -238,6 +245,10 @@ val usecasesModule = module {
     single<RenameEvaluationUseCaseImpl>() bind RenameEvaluationUseCase::class
     single<GetEvaluationResultsUseCaseImpl>() bind GetEvaluationResultsUseCase::class
     single<GetEvaluationProgressUseCaseImpl>() bind GetEvaluationProgressUseCase::class
+    single<GetRubricsUsingScaleUseCaseImpl>() bind GetRubricsUsingScaleUseCase::class
+    single<DeletedScaleSourcesReader>()
+    single<CanRestoreDeletedScaleUseCaseImpl>() bind CanRestoreDeletedScaleUseCase::class
+    single<RestoreDeletedScaleUseCaseImpl>() bind RestoreDeletedScaleUseCase::class
 
     // Sharing use cases
     single<SystemDeviceClock>() bind DeviceClock::class

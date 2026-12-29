@@ -106,7 +106,7 @@ internal fun GradeScaleListScreen(
             )
 
             is GradeScaleListDialogCommand.DeleteGradeScale -> DeleteGradeScaleDialog(
-                gradeScaleName = uiState.selectedGradeScaleName,
+                gradeScaleId = command.gradeScaleId,
                 onConfirm = {
                     viewModel.sendCommand(GradeScaleListUIEvent.DeleteGradeScale(command.gradeScaleId))
                     activeDialogCommand = null

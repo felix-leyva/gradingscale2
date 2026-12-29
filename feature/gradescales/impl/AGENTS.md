@@ -17,7 +17,7 @@ Each part is a UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entiti
 - Total points typed in the header only changes this view (default 10); it is not saved. The selected scale id is persisted and read once at start.
 - A scale imported from a share says so under the header (`importedFromText`). `scaleToShow` of the entry is sent as `SelectGradeScaleById`, so it is persisted like a choice from the list.
 - With a `shareWindow` the scale menu (and the wide row) offers "Share a copy…" (`GradeScaleListDialogCommand.Share`); without one there is no trace of it.
-- Deleting a scale uses `DeleteGradeScaleUseCase`, which first copies the levels into rubrics that need them, then the next scale is selected. A failed delete shows a snackbar and changes nothing.
+- Deleting a scale uses `DeleteGradeScaleUseCase`, which first copies the levels into rubrics that need them, then the next scale is selected. A failed delete shows a snackbar and changes nothing. The question before it (`DeleteGradeScaleUIModel`, `DeleteGradeScaleMessage`) names the graded rubrics that show no results without the scale; the button waits for the names, and after 5 s the dialog says that it cannot tell.
 
 ## Depends on / used by
 - Depends on: `:feature:gradescales:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.

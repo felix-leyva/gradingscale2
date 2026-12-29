@@ -29,7 +29,8 @@ data class Rubric(
     val isDraft: Boolean = false,
     /**
      * Only for [LevelMode.OnePerGrade]: the levels of the deleted scale, because grades exist only in their scale and
-     * descriptors need their order. Ids are the grade ids. Empty while the scale exists and as soon as another one is chosen.
+     * descriptors need their order. Ids are the grade ids, starts the exact thresholds, or whole percents with the lowest at
+     * 0 if a version before #328 wrote them (Levels.fromCopy, DeletedScaleRestore). Empty while the scale exists and as soon as another one is chosen.
      */
     @Serializable(with = PersistentListSerializer::class)
     val deletedScaleLevels: PersistentList<CustomLevel> = persistentListOf(),
