@@ -55,4 +55,8 @@ buildConfig {
         "SENTRY_DSN",
         System.getenv("SENTRY_DSN") ?: throw NullPointerException("SENTRY_DSN environmental variable not set yet"),
     )
+    // The release each platform reports to Sentry; iOS reads its own from the app bundle.
+    val androidVersion = "${libs2.versions.versionName.get()}+${libs2.versions.versionCode.get()}"
+    buildConfigField("ANDROID_RELEASE", "${libs2.versions.androidApplicationId.get()}@$androidVersion")
+    buildConfigField("DESKTOP_RELEASE", "${libs2.versions.desktopPackageName.get()}@${libs2.versions.appVersion.get()}")
 }
