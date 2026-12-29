@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
 import de.felixlf.gradingscale2.entities.sharing.SharedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import kotlinx.collections.immutable.ImmutableList
 
@@ -29,4 +30,7 @@ internal object UnconfiguredSharedCatalog : SharedCatalog {
     override suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>> = SharingError.Disabled.left()
 
     override suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt> = SharingError.Disabled.left()
+
+    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason): Either<SharingError, ReportReceipt> =
+        SharingError.Disabled.left()
 }

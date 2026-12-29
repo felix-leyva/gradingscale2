@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
 import de.felixlf.gradingscale2.entities.sharing.SharedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import kotlinx.collections.immutable.ImmutableList
 
@@ -31,4 +32,6 @@ internal class FakeSharedCatalog : SharedCatalog {
     override suspend fun mine() = error("Not used")
 
     override suspend fun report(id: ShareId, reason: ReportReason) = error("Not used")
+
+    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason) = error("Not used")
 }

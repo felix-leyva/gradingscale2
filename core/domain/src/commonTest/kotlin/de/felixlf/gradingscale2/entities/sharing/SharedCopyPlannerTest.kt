@@ -28,7 +28,7 @@ class SharedCopyPlannerTest {
         OwnScales(scales.toList().toImmutableList(), sources.toImmutableMap())
 
     private fun item(content: SharedContent) =
-        SharedItem(shareId, SharingFixtures.meta, content, createdAt = 1, listed = true)
+        SharedItem(shareId, SharingFixtures.meta, content, createdAt = 1, listed = true, by = SharingFixtures.code)
 
     private fun plan(content: SharedContent, own: OwnScales = own()) =
         SharedCopyPlanner.plan(item(content), own, countryName = "Germany", importedAt = 42, newId = newId)

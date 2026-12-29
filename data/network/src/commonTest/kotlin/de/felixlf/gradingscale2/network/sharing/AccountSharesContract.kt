@@ -6,12 +6,15 @@ import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedByAccount
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.network.sharing.SharedContractSession.Companion.share
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -125,5 +128,92 @@ abstract class AccountSharesContract {
 
             assertEquals(SharingError.Unreachable.left(), shares().list(TEACHER), address)
         }
+    }
+
+    private suspend fun SharedContractSession.markDeleted() = server.write("accountState/$TEACHER/deleting", JsonPrimitive(1))
+
+    /** What is left of who [uid] shared as; `retired` is the end of the code. */
+    private suspend fun SharedContractSession.sharer(uid: String, code: SharerCode): List<JsonElement> =
+        listOf("publishers/$uid", "terms/$uid/v", "publisherUids/${code.value}").map { server.read("shared/v1/$it") }
+
+    private val retired = listOf(JsonNull, JsonNull, JsonPrimitive("retired"))
+
+    @Test
+    fun afterTheMarkerTheSharerIsRetired_andAgain_whileItemsAndOthersStay() = contract {
+        val id = publishedByTeacher()
+        colleague.published(share())
+        val code = checkNotNull(codeOf(TEACHER))
+        val other = checkNotNull(codeOf(COLLEAGUE))
+        markDeleted()
+
+        assertEquals(Unit.right(), shares().retireSharer(TEACHER))
+        assertEquals(Unit.right(), shares().retireSharer(TEACHER))
+
+        assertEquals(retired, sharer(TEACHER, code))
+        assertEquals(listOf(other.value, "1", COLLEAGUE), sharer(COLLEAGUE, other).map { it.jsonPrimitive.content })
+        assertEquals(code, visitor.item(id).getOrNull()?.by)
+    }
+
+    @Test
+    fun anAccountWhichNeverSharedHasNothingToRetire() = contract {
+        markDeleted()
+
+        assertEquals(Unit.right(), shares().retireSharer(TEACHER))
+    }
+
+    @Test
+    fun withoutTheMarkerNothingIsRetired() = contract {
+        publishedByTeacher()
+        val code = checkNotNull(codeOf(TEACHER))
+
+        assertEquals(SharingError.Rejected.left(), shares().retireSharer(TEACHER))
+
+        assertEquals(listOf(code.value, "1", TEACHER), sharer(TEACHER, code).map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun aRetirementWhoseAnswerIsLostCountsAsDone_andOneWhichNeverArrivesDoesNot() = contract {
+        publishedByTeacher()
+        val code = checkNotNull(codeOf(TEACHER))
+        markDeleted()
+        server.faults.dropsNextPatch = true
+        assertEquals(SharingError.Unreachable.left(), shares().retireSharer(TEACHER))
+        assertEquals(code, codeOf(TEACHER))
+
+        server.faults.losesNextPatchAnswer = true
+        assertEquals(Unit.right(), shares().retireSharer(TEACHER))
+        assertEquals(retired, sharer(TEACHER, code))
+    }
+
+    @Test
+    fun aRetirementByAnotherDeviceMeanwhileCountsAsDone() = contract {
+        publishedByTeacher()
+        val code = checkNotNull(codeOf(TEACHER))
+        markDeleted()
+        server.faults.beforeNextPatch = { shares().retireSharer(TEACHER) }
+
+        assertEquals(Unit.right(), shares().retireSharer(TEACHER))
+
+        assertEquals(retired, sharer(TEACHER, code))
+    }
+
+    /** A code that could not be read must not pass for "never shared", or it would stay claimable. */
+    @Test
+    fun aFailedReadOfTheCodeRetiresNothing() = contract {
+        publishedByTeacher()
+        val code = checkNotNull(codeOf(TEACHER))
+        markDeleted()
+        server.faults.failsReadsOf = "publishers/"
+
+        assertEquals(SharingError.Unreachable.left(), shares().retireSharer(TEACHER))
+
+        assertEquals(listOf(code.value, "1", TEACHER), sharer(TEACHER, code).map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun offlineNothingIsRetired() = contract {
+        server.faults.isOffline = true
+
+        assertEquals(SharingError.Unreachable.left(), shares().retireSharer(TEACHER))
     }
 }

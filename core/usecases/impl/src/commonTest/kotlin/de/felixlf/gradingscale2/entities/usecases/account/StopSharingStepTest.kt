@@ -20,6 +20,7 @@ class StopSharingStepTest {
         var leftovers: List<Int> = emptyList(),
         var listError: SharingError? = null,
         var failures: Map<Int, SharingError> = emptyMap(),
+        var retireError: SharingError? = null,
         override val isConfigured: Boolean = true,
     ) : AccountShares {
         val calls = mutableListOf<String>()
@@ -35,6 +36,11 @@ class StopSharingStepTest {
             calls += "stop $number"
             return failures[number]?.left() ?: Unit.right()
         }
+
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> {
+            calls += "retire $uid"
+            return retireError?.left() ?: Unit.right()
+        }
     }
 
     private suspend fun Scripted.run(choice: SharesChoice) = StopSharingStep(this).run("uid", choice)
@@ -42,13 +48,36 @@ class StopSharingStepTest {
     private fun toConfirm(vararg numbers: Int) = DeleteAccountProblem.SharesToConfirm(numbers.map(::shareId).toImmutableSet()).left()
 
     @Test
-    fun `keeping them and a build without sharing send no request`() = runTest {
-        val kept = Scripted(items = listOf(1))
-        assertEquals(Unit.right(), kept.run(SharesChoice.Keep))
-        val unconfigured = Scripted(items = listOf(1), isConfigured = false)
-        assertEquals(Unit.right(), unconfigured.run(stopping(1)))
+    fun `a build without sharing sends no request`() = runTest {
+        listOf(stopping(1), SharesChoice.Keep).forEach { choice ->
+            val shares = Scripted(items = listOf(1), isConfigured = false)
 
-        assertEquals(emptyList(), kept.calls + unconfigured.calls)
+            assertEquals(Unit.right(), shares.run(choice))
+
+            assertEquals(emptyList(), shares.calls)
+        }
+    }
+
+    @Test
+    fun `keeping them only retires the sharer`() = runTest {
+        val shares = Scripted(items = listOf(1), leftovers = listOf(7))
+
+        assertEquals(Unit.right(), shares.run(SharesChoice.Keep))
+
+        assertEquals(listOf("retire uid"), shares.calls)
+    }
+
+    @Test
+    fun `a sharer that cannot be retired leaves the deletion unfinished, whatever was chosen`() = runTest {
+        listOf(
+            SharingError.Unreachable to AccountError.Offline,
+            SharingError.SignInNeeded to AccountError.SessionExpired,
+            SharingError.Rejected to AccountError.Unexpected("sharer-not-retired"),
+        ).forEach { (error, cause) ->
+            listOf(stopping(), SharesChoice.Keep).forEach { choice ->
+                assertEquals(DeleteAccountProblem.Unfinished(cause).left(), Scripted(retireError = error).run(choice), "$error")
+            }
+        }
     }
 
     @Test
@@ -58,7 +87,7 @@ class StopSharingStepTest {
 
             assertEquals(Unit.right(), shares.run(stopping(1, 2)), "$now")
 
-            assertEquals(listOf("list uid") + now.map { "stop $it" }, shares.calls)
+            assertEquals(listOf("list uid") + now.map { "stop $it" } + "retire uid", shares.calls)
         }
     }
 
@@ -124,7 +153,7 @@ class StopSharingStepTest {
 
             assertEquals(Unit.right(), shares.run(stopping(1)), "$error")
 
-            assertEquals(listOf("list uid", "stop 1", "stop 7", "stop 8"), shares.calls)
+            assertEquals(listOf("list uid", "stop 1", "stop 7", "stop 8", "retire uid"), shares.calls)
         }
     }
 }

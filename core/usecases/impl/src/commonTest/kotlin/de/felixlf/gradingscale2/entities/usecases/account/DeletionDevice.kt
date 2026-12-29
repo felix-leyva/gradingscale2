@@ -152,6 +152,11 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             calls += "stop ${id.value.last()}"
             return interruption.step(SharingError.Unreachable.left()) { delegate.stop(uid, id) }
         }
+
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> {
+            calls += "retire"
+            return interruption.step(SharingError.Unreachable.left()) { delegate.retireSharer(uid) }
+        }
     }
 
     companion object {

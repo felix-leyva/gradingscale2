@@ -6,7 +6,10 @@ import { NOW } from '../sync.mjs';
 const own = (client, role, method, path, body) => client.send(method, `${SHARED}/${path}`, { token: client.token(role), body });
 
 /** What an entry of the item `id` says, so that only its late arrival can refuse it. */
-const entryOf = async (client, id) => ({ country: 'DE', name: 'Essay', createdAt: await client.peek(`${SHARED}/items/${id}/createdAt`) });
+const entryOf = async (client, id) => {
+  const { meta, createdAt } = await client.peek(`${SHARED}/items/${id}`);
+  return { country: 'DE', name: 'Essay', by: meta.by, createdAt };
+};
 
 const there = async (client, path) => (await client.peek(`${SHARED}/${path}`)) !== null;
 
@@ -20,8 +23,8 @@ const reviewed = async (client) => {
 };
 
 /** An anonymous publish under a given id, with no search or pending entry of its own to be refused. */
-const unlisted = (client, role, id) =>
-  share(client, role, publication(client, role, { id, anonymous: true, searchable: false, name: 'Not reviewed' }), 'anonymous');
+const unlisted = async (client, role, id) =>
+  share(client, role, await publication(client, role, { id, anonymous: true, searchable: false, name: 'Not reviewed' }), 'anonymous');
 
 export const bypass = [
   {
@@ -34,7 +37,7 @@ export const bypass = [
     ],
     control: async (client) => {
       await allowPublish(client, 'A');
-      return [acceptance('a signed-in publish is searchable at once', await share(client, 'A', publication(client, 'A')))];
+      return [acceptance('a signed-in publish is searchable at once', await share(client, 'A', await publication(client, 'A')))];
     },
   },
   {
@@ -59,7 +62,7 @@ export const bypass = [
     },
     control: async (client, { id }) => [
       acceptance('stop sharing', await share(client, 'B', removal(client.uid('B'), id), 'unconfirmed')),
-      acceptance('then a new publish, searchable at once', await share(client, 'B', publication(client, 'B', { id, session: 'unconfirmed' }), 'unconfirmed')),
+      acceptance('then a new publish, searchable at once', await share(client, 'B', await publication(client, 'B', { id, session: 'unconfirmed' }), 'unconfirmed')),
     ],
   },
   {
@@ -72,7 +75,7 @@ export const bypass = [
     ],
     control: async (client) => {
       await allowPublish(client, 'A');
-      return [acceptance('with a new item', await share(client, 'A', publication(client, 'A', { anonymous: true }), 'anonymous'))];
+      return [acceptance('with a new item', await share(client, 'A', await publication(client, 'A', { anonymous: true }), 'anonymous'))];
     },
   },
   {
@@ -109,7 +112,7 @@ export const bypass = [
     arrange: async (client) => ({ id: await published(client, 'A', { searchable: false }) }),
     refused: async (client, { id }) => {
       await allowPublish(client, 'A');
-      const replacement = publication(client, 'A', { id, name: 'Changed', searchable: false })[`items/${id}`];
+      const replacement = (await publication(client, 'A', { id, name: 'Changed', searchable: false }))[`items/${id}`];
       return [
         refusal('delete by another user', await own(client, 'B', 'DELETE', `items/${id}`)),
         refusal('replaced by its owner', await share(client, 'A', { [`items/${id}`]: replacement, [`rate/${client.uid('A')}`]: { at: NOW, id } })),
@@ -140,11 +143,11 @@ export const bypass = [
     },
     refused: async (client) => {
       await allowPublish(client, 'C');
-      return [refusal('publish', await share(client, 'C', publication(client, 'C')))];
+      return [refusal('publish', await share(client, 'C', await publication(client, 'C')))];
     },
     control: async (client) => {
       await allowPublish(client, 'A');
-      return [acceptance('publish without a marker', await share(client, 'A', publication(client, 'A')))];
+      return [acceptance('publish without a marker', await share(client, 'A', await publication(client, 'A')))];
     },
   },
   {

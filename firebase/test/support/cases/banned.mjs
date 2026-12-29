@@ -5,7 +5,7 @@ const banned = (client, role) => `/banned/${client.uid(role)}`;
 
 const tryPublish = async (client, session, options = {}) => {
   await allowPublish(client, 'A');
-  return share(client, 'A', publication(client, 'A', { session, ...options }), session);
+  return share(client, 'A', await publication(client, 'A', { session, ...options }), session);
 };
 
 export const bannedCases = [

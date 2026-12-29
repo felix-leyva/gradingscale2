@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.entities.sharing
 import arrow.core.Either
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -11,37 +10,40 @@ import kotlinx.serialization.json.putJsonObject
 
 /** The bodies of the multi-path `PATCH`es on `/shared/v1`, which the server accepts or refuses as a whole. */
 object SharedRequests {
-    private val serverTime = buildJsonObject { put(".sv", "timestamp") }
-
     fun prepare(share: NewShare): Either<SharingError, PreparedShare> = SharePreparation.prepare(share)
 
     fun isCountry(code: String): Boolean = SharePreparation.isCountry(code)
 
     /**
-     * The item, its owner, the owner's list, the rate entry and the search entry: in the index, or in `pending` while it
-     * [waitsForReview]. Fields without a value are not sent, because the server compares the entries with the item.
+     * What an identity [uid] sends to share. With a new [sharer] it also claims the code, and it always accepts the
+     * [rulesVersion] the server asks for.
      */
-    fun publish(share: PreparedShare, uid: String, waitsForReview: Boolean): JsonObject = buildJsonObject {
-        val id = share.id.value
-        put("items/$id", item(share, listed = !waitsForReview))
-        if (waitsForReview) {
-            put("pending/$id", entry(share, type = share.type.wireName))
-        } else {
-            put("index/${share.type.wireName}/$id", entry(share, type = null))
-        }
-        put("owners/$id", uid)
-        put("byOwner/$uid/$id", ownEntry(share))
-        putJsonObject("rate/$uid") {
-            put("at", serverTime)
-            put("id", id)
-        }
-    }
+    fun publish(share: PreparedShare, uid: String, waitsForReview: Boolean, sharer: Sharer, rulesVersion: Int): JsonObject =
+        PublishRequest.of(share, uid, waitsForReview, sharer, rulesVersion)
 
     /** One report of [uid] about the item; the time is the server's. */
     fun report(uid: String, id: ShareId, reason: ReportReason): JsonObject = buildJsonObject {
         putJsonObject("reports/${id.value}/$uid") {
             put("reason", reason.wireName)
-            put("at", serverTime)
+            put("at", PublishRequest.serverTime)
+        }
+    }
+
+    /** One report of [uid] about whoever shared the item, by the code [by] the item carries. */
+    fun reportPerson(uid: String, id: ShareId, by: SharerCode, reason: ReportReason): JsonObject = buildJsonObject {
+        putJsonObject("personReports/${id.value}/$uid") {
+            put("by", by.value)
+            put("reason", reason.wireName)
+            put("at", PublishRequest.serverTime)
+        }
+    }
+
+    /** Ends what a deleted account shared as, in one request, as the rules demand. Without a [code] only the acceptance goes. */
+    fun retire(uid: String, code: SharerCode?): JsonObject = buildJsonObject {
+        put("terms/$uid", JsonNull)
+        if (code != null) {
+            put("publishers/$uid", JsonNull)
+            put("publisherUids/${code.value}", "retired")
         }
     }
 
@@ -71,50 +73,4 @@ object SharedRequests {
             )
         }.toMap(),
     )
-
-    private fun item(share: PreparedShare, listed: Boolean): JsonObject = buildJsonObject {
-        put("type", share.type.wireName)
-        putJsonObject("meta") {
-            val meta = share.meta
-            put("country", meta.country)
-            put("name", meta.name)
-            putIfPresent("language", meta.language)
-            putIfPresent("city", meta.city)
-            putIfPresent("subject", meta.subject)
-            putIfPresent("sharedBy", meta.sharedBy)
-            put(if (share.type == SharedType.Rubrics) "criteriaCount" else "gradeCount", share.count)
-            share.levelCount?.let { put("levelCount", it) }
-        }
-        put("payload", share.payload)
-        put("v", share.type.payloadVersion)
-        put("createdAt", serverTime)
-        put("listed", listed)
-    }
-
-    private fun entry(share: PreparedShare, type: String?): JsonObject = buildJsonObject {
-        val meta = share.meta
-        type?.let { put("type", it) }
-        put("country", meta.country)
-        put("name", meta.name)
-        putIfPresent("city", meta.city)
-        putIfPresent("subject", meta.subject)
-        put("nameKey", SearchKey.of(meta.name))
-        putIfPresent("cityKey", meta.city?.let(SearchKey::of))
-        putIfPresent("subjectKey", meta.subject?.let(SearchKey::of))
-        put("count", share.count)
-        share.levelCount?.let { put("levelCount", it) }
-        put("createdAt", serverTime)
-    }
-
-    private fun ownEntry(share: PreparedShare): JsonObject = buildJsonObject {
-        put("type", share.type.wireName)
-        put("country", share.meta.country)
-        put("name", share.meta.name)
-        putIfPresent("city", share.meta.city)
-        put("createdAt", serverTime)
-    }
-
-    private fun JsonObjectBuilder.putIfPresent(key: String, value: String?) {
-        value?.let { put(key, JsonPrimitive(it)) }
-    }
 }

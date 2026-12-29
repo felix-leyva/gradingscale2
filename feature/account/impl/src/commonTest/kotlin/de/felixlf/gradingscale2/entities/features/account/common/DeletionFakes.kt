@@ -65,6 +65,8 @@ internal class DeletionFakes(
         }
 
         override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = error("Only the use cases stop sharing")
+
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = error("Only the use cases retire a sharer")
     }
 
     /** Holds the check until it completes, as a server without an answer. */
