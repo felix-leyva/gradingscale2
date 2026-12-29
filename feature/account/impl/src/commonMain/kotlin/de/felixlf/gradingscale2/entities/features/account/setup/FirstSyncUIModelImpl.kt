@@ -98,27 +98,25 @@ internal class FirstSyncUIModelImpl(
     private fun onContinue() {
         if (uiState.value.isBusy) return
         when (val step = uiState.value.step) {
-            is FirstSyncStep.OtherAccount -> if (step.replaces) leaveScreens() else cancel()
-            is FirstSyncStep.BothHaveData -> leaveScreens()
+            is FirstSyncStep.OtherAccount -> if (step.replaces) leaveScreens(step) else cancel()
+            is FirstSyncStep.BothHaveData -> leaveScreens(step)
             else -> Unit
         }
     }
 
-    private fun leaveScreens() {
-        remember { copy(answer = AnswerStage.LeavingScreens, hasSignOutFailed = false) }
+    private fun leaveScreens(question: FirstSyncStep.Question) {
+        remember { copy(answer = AnswerStage.LeavingScreens, answering = question, hasSignOutFailed = false) }
         events.trySend(FirstSyncUIEvent.LeaveScreens)
     }
 
     private fun send() {
-        if (memory.answer != AnswerStage.LeavingScreens) return
-        val step = uiState.value.step
+        val step = memory.answering?.takeIf { memory.answer == AnswerStage.LeavingScreens } ?: return
         remember { copy(answer = AnswerStage.Sent, hasAnswered = true, isProgressHidden = false, isAskedAgain = false) }
         scope.launch {
             val answer = when (step) {
                 is FirstSyncStep.BothHaveData ->
                     if (step.usesAccountOnly) setup.useAccountData(step.question) else setup.combine(step.question)
                 is FirstSyncStep.OtherAccount -> setup.replaceOtherData(step.question)
-                else -> SyncSetupAnswer.AskedAgain
             }
             answered(answer)
         }
@@ -126,13 +124,19 @@ internal class FirstSyncUIModelImpl(
 
     /** The engine can report its new state before or after the answer returns, so both read the one it has now. */
     private fun answered(answer: SyncSetupAnswer) {
+        // Signed out meanwhile: the answer belongs to a sign-in that is gone.
+        if (memory.answer != AnswerStage.Sent) return
         state = setup.state.value
         val obstacle = (state as? SyncSetupState.NotNow)?.reason
+        val isAskedAgain = answer == SyncSetupAnswer.AskedAgain
         memory = memory.copy(
             answer = AnswerStage.None,
             isDismissedWhileSent = false,
             hasAnswered = answer == SyncSetupAnswer.Done,
-            isAskedAgain = answer == SyncSetupAnswer.AskedAgain,
+            isAskedAgain = isAskedAgain,
+            // Consent to what was shown before is none to what is shown now.
+            usesAccountOnly = memory.usesAccountOnly && !isAskedAgain,
+            replaces = memory.replaces && !isAskedAgain,
             nothingChanged = if (answer == SyncSetupAnswer.Done) null else obstacle,
         )
         presentation++

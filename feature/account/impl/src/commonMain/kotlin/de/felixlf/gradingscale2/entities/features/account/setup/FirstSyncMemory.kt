@@ -20,6 +20,8 @@ internal data class FirstSyncMemory(
     val replaces: Boolean = false,
     val isAskedAgain: Boolean = false,
     val answer: AnswerStage = AnswerStage.None,
+    /** The question as it was when the teacher answered it: a newer one under the closing window was not seen. */
+    val answering: FirstSyncStep.Question? = null,
     val isDismissedWhileSent: Boolean = false,
     val isSigningOut: Boolean = false,
     val hasSignOutFailed: Boolean = false,

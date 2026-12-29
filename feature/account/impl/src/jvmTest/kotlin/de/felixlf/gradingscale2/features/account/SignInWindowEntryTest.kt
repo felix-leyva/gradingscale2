@@ -9,7 +9,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
@@ -47,6 +51,14 @@ class SignInWindowEntryTest {
             }
         }
         single<AccountService> { FakeAccountService() }
+        single<SyncSetup> { FakeSyncSetup() }
+        single<SyncServer> {
+            object : SyncServer {
+                override val isConfigured = false
+
+                override fun transport(uid: String, deviceId: String): SyncTransport = error("No window here syncs")
+            }
+        }
     }
 
     @Test
