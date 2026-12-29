@@ -50,6 +50,21 @@ class AccountStatusSyncTest {
     private fun signedIn(mark: SyncMark, waiting: Int = 0) = AccountStatusUIState.SignedIn("A", mark, waiting)
 
     @Test
+    fun `the current sync state is shown before anyone collects`() = runTest {
+        sync.status.value = SyncStatus(SyncPhase.Paused(SyncPause.APP_TOO_OLD), waitingChanges = 4)
+        val sut = AccountStatusUIModelImpl(backgroundScope, account, FakeAccountDeletionDao(), FakeLocalDataDao(), sync, notices)
+
+        assertEquals(signedIn(SyncMark.UpdateNeeded, waiting = 4), sut.uiState.value)
+    }
+
+    @Test
+    fun `synced is not said before the notices were read`() = runTest {
+        val sut = AccountStatusUIModelImpl(backgroundScope, account, FakeAccountDeletionDao(), FakeLocalDataDao(), sync, notices)
+
+        assertEquals(signedIn(SyncMark.None), sut.uiState.value)
+    }
+
+    @Test
     fun `the mark follows the phase and carries the waiting changes`() = runTest {
         val sut = model()
 

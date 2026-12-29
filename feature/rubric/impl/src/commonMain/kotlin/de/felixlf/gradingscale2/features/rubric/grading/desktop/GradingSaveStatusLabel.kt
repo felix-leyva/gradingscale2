@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.grading.desktop
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -62,27 +63,32 @@ internal fun GradingSaveStatusLabel(
         text = AnnotatedString(spoken)
     }
     val color = if (saveStatus == GradingSaveStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    when (word) {
-        SyncWord.Unsaid -> StatusLine(iconFor(saveStatus), spoken, color, semantics)
-        SyncWord.Synced -> StatusLine(Icons.Rounded.CloudDone, stringResource(Res.string.account_sync_word_synced), color, semantics)
-        is SyncWord.OnlyHere -> Surface(
-            modifier = semantics,
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.rubricColors.warningContainer,
-            contentColor = MaterialTheme.rubricColors.onWarningContainer,
-        ) {
-            StatusLine(
-                icon = Icons.Rounded.CloudOff,
-                text = onlyHereText(word.waitingChanges),
-                color = MaterialTheme.rubricColors.onWarningContainer,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+    // One node around every look: a live region that is created anew is announced again.
+    Box(modifier = semantics) {
+        when (word) {
+            SyncWord.Unsaid -> StatusLine(iconFor(saveStatus), spoken, color)
+            SyncWord.Synced -> StatusLine(Icons.Rounded.CloudDone, stringResource(Res.string.account_sync_word_synced), color)
+            is SyncWord.OnlyHere -> OnlyHerePill(word.waitingChanges)
         }
     }
 }
 
 @Composable
-private fun StatusLine(icon: ImageVector, text: String, color: Color, modifier: Modifier) {
+private fun OnlyHerePill(waitingChanges: Int) = Surface(
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.rubricColors.warningContainer,
+    contentColor = MaterialTheme.rubricColors.onWarningContainer,
+) {
+    StatusLine(
+        icon = Icons.Rounded.CloudOff,
+        text = onlyHereText(waitingChanges),
+        color = MaterialTheme.rubricColors.onWarningContainer,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun StatusLine(icon: ImageVector, text: String, color: Color, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

@@ -9,6 +9,8 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -32,6 +34,14 @@ class AccountHostTest {
     private var slots: AccountSlots? = null
     private val openedRubrics = mutableListOf<String>()
     private val openedClasses = mutableListOf<String>()
+    private val openedUris = mutableListOf<String>()
+
+    /** Instead of the real one, which would open a browser. */
+    private val uriHandler = object : UriHandler {
+        override fun openUri(uri: String) {
+            openedUris += uri
+        }
+    }
 
     /** One run of the app; null while none runs. */
     private var process by mutableStateOf<Process?>(null)
@@ -52,7 +62,10 @@ class AccountHostTest {
         process = started
         setContent {
             process?.let { running ->
-                CompositionLocalProvider(LocalSaveableStateRegistry provides running.saveableStateRegistry) {
+                CompositionLocalProvider(
+                    LocalSaveableStateRegistry provides running.saveableStateRegistry,
+                    LocalUriHandler provides uriHandler,
+                ) {
                     KoinIsolatedContext(running.koin) { Host() }
                 }
             }
@@ -177,7 +190,10 @@ class AccountHostTest {
         account.isUpdateNeeded = true
         start(switchedOn())
 
-        onAllNodesWithTag(AccountProbes.UPDATE_NOTICE).assertCountEquals(1)
+        tap(AccountProbes.UPDATE_NOTICE)
+
+        assertEquals(1, account.updates)
+        assertEquals(listOf("https://felix-leyva.github.io/gradingscale2/download"), openedUris)
     }
 
     private fun ComposeUiTest.assertOnlyWindow(tag: String) =

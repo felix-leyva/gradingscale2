@@ -54,7 +54,9 @@ internal class AccountStatusUIModelImpl(
     }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = statusOf(accountService.session.value, SyncStatus(SyncPhase.Off, waitingChanges = 0), hasThingsToLookAt = false),
+        // Each list opens with a model of its own, so the badge and the update card must not wait for the first emission.
+        // The notices cannot be read without waiting: unknown until then, so "synced" is not said too early.
+        initialValue = statusOf(accountService.session.value, syncService.status.value, hasThingsToLookAt = null),
     )
 
     override fun sendCommand(command: Nothing) = Unit

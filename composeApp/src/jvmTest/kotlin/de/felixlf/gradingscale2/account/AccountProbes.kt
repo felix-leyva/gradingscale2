@@ -97,6 +97,7 @@ internal class AccountProbes {
                     Box(
                         modifier.fillMaxWidth().height(48.dp).testTag(UPDATE_NOTICE).clickable {
                             updates++
+                            onUpdate()
                         },
                     )
                 }
