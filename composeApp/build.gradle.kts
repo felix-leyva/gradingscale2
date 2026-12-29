@@ -201,6 +201,12 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
         "$authSources/wasmJsMain/kotlin/de/felixlf/gradingscale2/account/AccountJs.kt",
         "$authSources/androidMain/kotlin/de/felixlf/gradingscale2/account/GoogleSignInOrNull.kt",
     ).withPropertyName("signInSources")
+    // What DeclaredLocalesTest compares besides the string folders.
+    inputs.files(
+        "../androidApp/src/main/res/xml/locales_config.xml",
+        "../iosApp/iosApp/Info.plist",
+    ).withPropertyName("localeDeclarations")
+    inputs.dir("../core/ui/src/commonMain/composeResources").withPropertyName("composeStrings")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
     systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
 }

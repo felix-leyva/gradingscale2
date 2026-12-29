@@ -97,7 +97,7 @@ class NoGradeScalesTest {
 
         select(Destinations.WeightedGradeCalculator)
         onNodeWithText(NO_SCALES).assertDoesNotExist()
-        onNodeWithText("1 items").assertIsDisplayed()
+        onNodeWithText("1 grade").assertIsDisplayed()
     }
 
     private fun ComposeUiTest.select(tab: Destinations) = with(app) { navigate { selectTab(tab) } }

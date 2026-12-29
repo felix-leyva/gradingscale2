@@ -16,11 +16,12 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_unreadable_grades
 import de.felixlf.gradingscale2.entities.features.classes.students.SelectedStudentState
 import de.felixlf.gradingscale2.entities.features.classes.students.StudentEvaluationItem
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
-import de.felixlf.gradingscale2.features.classes.components.classCountText
-import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
+import de.felixlf.gradingscale2.features.classes.components.classCountAfterPrepositionText
+import de.felixlf.gradingscale2.features.classes.components.evaluationCountAfterPrepositionText
 import de.felixlf.gradingscale2.features.classes.components.metaPairText
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -30,8 +31,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /** "14 students in 3 classes" under the All students title. */
 @Composable
-internal fun allStudentsMetaText(totalCount: Int, activeClassCount: Int): String =
-    stringResource(Res.string.classes_all_students_meta, studentCountText(totalCount), classCountText(activeClassCount))
+internal fun allStudentsMetaText(totalCount: Int, activeClassCount: Int): String = stringResource(
+    Res.string.classes_all_students_meta,
+    studentCountText(totalCount),
+    classCountAfterPrepositionText(activeClassCount),
+)
 
 /** "9b · Spanish club" / "No class" under a student's name. */
 @Composable
@@ -41,12 +45,15 @@ internal fun studentClassesText(classesText: String?): String = classesText ?: s
 @Composable
 internal fun selectedStudentMetaText(student: SelectedStudentState): String = metaPairText(
     if (student.classCount > 0) {
-        stringResource(Res.string.classes_student_in_classes, classCountText(student.classCount))
+        stringResource(Res.string.classes_student_in_classes, classCountAfterPrepositionText(student.classCount))
     } else {
         stringResource(Res.string.classes_in_no_class)
     },
     if (student.gradedEvaluationCount > 0) {
-        stringResource(Res.string.classes_student_grades_in, evaluationCountText(student.gradedEvaluationCount))
+        stringResource(
+            Res.string.classes_student_grades_in,
+            evaluationCountAfterPrepositionText(student.gradedEvaluationCount),
+        )
     } else {
         stringResource(Res.string.classes_student_no_grades)
     },
@@ -63,7 +70,9 @@ internal fun studentEvaluationMetaText(item: StudentEvaluationItem): String =
  */
 @Composable
 internal fun studentEvaluationStatusText(item: StudentEvaluationItem): String? = when (val status = item.status) {
-    is StudentGradingStatus.Complete -> item.percentText?.let { stringResource(Res.string.rubric_criteria_weight_percent, it) }
+    is StudentGradingStatus.Complete -> item.percentText?.let {
+        stringResource(Res.string.rubric_criteria_weight_percent, it.localizedDecimals())
+    }
     is StudentGradingStatus.InProgress ->
         stringResource(Res.string.rubric_student_status_graded, status.gradedCount, status.totalCount)
     is StudentGradingStatus.Unreadable ->

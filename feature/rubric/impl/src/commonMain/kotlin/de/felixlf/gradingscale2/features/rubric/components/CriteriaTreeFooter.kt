@@ -39,6 +39,7 @@ import de.felixlf.gradingscale2.entities.rubric.WeightMath
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -133,7 +134,7 @@ private fun FooterTotalIndicator(totalWeight: Double) {
             )
         }
         Text(
-            text = stringResource(Res.string.rubric_criteria_total_percent, totalWeight.fractionToPercentText()),
+            text = stringResource(Res.string.rubric_criteria_total_percent, totalWeight.fractionToPercentText().localizedDecimals()),
             style = MaterialTheme.typography.labelLarge,
             color = totalColor,
         )

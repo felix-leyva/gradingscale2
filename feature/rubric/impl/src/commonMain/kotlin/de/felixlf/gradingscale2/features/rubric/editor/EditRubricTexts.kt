@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_copy_name
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_body_leaf
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_body_main
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_delete_title
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_evaluations_after_preposition
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_evaluations
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_students
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_in_use_title
@@ -19,6 +20,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_changed_re
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_add
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_split_title_move
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_students_after_preposition
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_scale_deleted
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_levels
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_use_without_scale
@@ -43,6 +45,14 @@ internal fun evaluationsText(count: Int): String = pluralStringResource(Res.plur
 @Composable
 internal fun studentsText(count: Int): String = pluralStringResource(Res.plurals.rubric_editor_in_use_students, count, count)
 
+@Composable
+private fun evaluationsAfterPrepositionText(count: Int): String =
+    pluralStringResource(Res.plurals.rubric_editor_evaluations_after_preposition, count, count)
+
+@Composable
+private fun studentsAfterPrepositionText(count: Int): String =
+    pluralStringResource(Res.plurals.rubric_editor_students_after_preposition, count, count)
+
 /** "In use: 2 evaluations · 34 students graded" (graded evaluations only: only those are recalculated, OQ-5). */
 @Composable
 internal fun inUseTitle(usage: RubricUsage): String = stringResource(
@@ -54,7 +64,11 @@ internal fun inUseTitle(usage: RubricUsage): String = stringResource(
 /** #15's weights modal shows it above Apply; null while the rubric is not in use. */
 @Composable
 internal fun weightsInUseWarning(usage: RubricUsage?): String? = usage?.takeIf { it.isInUse }?.let {
-    stringResource(Res.string.rubric_editor_weights_in_use, studentsText(it.gradedStudentCount), evaluationsText(it.gradedEvaluationCount))
+    stringResource(
+        Res.string.rubric_editor_weights_in_use,
+        studentsAfterPrepositionText(it.gradedStudentCount),
+        evaluationsAfterPrepositionText(it.gradedEvaluationCount),
+    )
 }
 
 @Composable
@@ -66,8 +80,8 @@ internal fun deleteCriterionTitle(target: CriterionDeleteTarget): String = strin
 /** Counts are this criterion's own (OQ-4): only its grades are deleted. */
 @Composable
 internal fun deleteCriterionBody(target: CriterionDeleteTarget, impact: CriterionGradeCount): String {
-    val students = studentsText(impact.studentCount)
-    val evaluations = evaluationsText(impact.evaluationCount)
+    val students = studentsAfterPrepositionText(impact.studentCount)
+    val evaluations = evaluationsAfterPrepositionText(impact.evaluationCount)
     return if (target.isMain && target.subCriteriaCount > 0) {
         val subCount = target.subCriteriaCount
         pluralStringResource(Res.plurals.rubric_editor_delete_body_main, subCount, subCount, students, evaluations)
@@ -90,8 +104,8 @@ internal fun splitCriterionTitle(split: CriterionSplit): String = when (split) {
 internal fun splitCriterionBody(split: CriterionSplit, impact: CriterionGradeCount): String = stringResource(
     Res.string.rubric_editor_split_body,
     criterionNameOrMissing(split.criterion.name),
-    studentsText(impact.studentCount),
-    evaluationsText(impact.evaluationCount),
+    studentsAfterPrepositionText(impact.studentCount),
+    evaluationsAfterPrepositionText(impact.evaluationCount),
 )
 
 @Composable

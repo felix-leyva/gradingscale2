@@ -25,6 +25,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_status_one
 import de.felixlf.gradingscale2.core.ui.resources.rubric_levels_status_ready
 import de.felixlf.gradingscale2.entities.rubric.CustomLevelError
 import de.felixlf.gradingscale2.entities.rubric.LevelModeChoice
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -41,8 +42,13 @@ internal fun levelRangeText(startPercent: Int, endPercent: Int): String =
 /** Help line under the segmented control; the grade count is the scale's own (OQ-7). */
 @Composable
 internal fun levelsHelpText(model: LevelsStepModel): String = when (model.mode) {
-    LevelModeChoice.OnePerGrade -> stringResource(Res.string.rubric_levels_help_grade, model.gradeCount, model.scaleName)
-    LevelModeChoice.Custom -> stringResource(Res.string.rubric_levels_help_custom, model.gradeCount)
+    LevelModeChoice.OnePerGrade -> pluralStringResource(
+        Res.plurals.rubric_levels_help_grade,
+        model.gradeCount,
+        model.gradeCount,
+        model.scaleName,
+    )
+    LevelModeChoice.Custom -> pluralStringResource(Res.plurals.rubric_levels_help_custom, model.gradeCount, model.gradeCount)
 }
 
 /** The error replaces the coverage note, matching the validator, which reports no coverage for an erroneous row. */

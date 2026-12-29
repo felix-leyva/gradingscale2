@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.export.TableCell
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 private val CellPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 private val CellMaxWidth = 200.dp
@@ -36,7 +37,8 @@ internal fun GradeTableCell(
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val background = if (isHeader) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.rubricColors.raisedCard
     Text(
-        text = cell.text,
+        // Only a number follows the device, as in the file and the copied table.
+        text = if (cell is TableCell.Number) cell.text.localizedDecimals() else cell.text,
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isHeader) FontWeight.SemiBold else FontWeight.Normal),
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = if (wraps) Int.MAX_VALUE else 1,

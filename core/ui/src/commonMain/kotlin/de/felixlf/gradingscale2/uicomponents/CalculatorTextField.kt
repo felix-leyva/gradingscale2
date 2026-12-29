@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import de.felixlf.gradingscale2.utils.NumericInputFilter
 import de.felixlf.gradingscale2.utils.onPreviewTab
 
@@ -53,9 +54,10 @@ fun CalculatorTextField(
     }
 
     val applyNumericFilter = shouldApplyNumericFilter(readOnly, keyboardOptions.keyboardType)
-    val combinedTransformation = remember(inputTransformation, applyNumericFilter) {
+    val decimalSeparator = LocalDecimalSeparator.current
+    val combinedTransformation = remember(inputTransformation, applyNumericFilter, decimalSeparator) {
         if (applyNumericFilter) {
-            val numericFilter = NumericInputFilter()
+            val numericFilter = NumericInputFilter(decimalSeparator = decimalSeparator)
             if (inputTransformation != null) {
                 // Chain both transformations
                 InputTransformation {

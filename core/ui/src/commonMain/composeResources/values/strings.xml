@@ -20,6 +20,7 @@
     <string name="destinations_menu_classes">Classes</string>
     <string name="calculator_screen_total_points_input">Total points</string>
     <string name="calculator_screen_points_input">Points</string>
+    <string name="calculator_points_of_total">%1$s / %2$s Points</string>
     <string name="calculator_screen_percentage_input">Percentage</string>
     <string name="calculator_screen_grade_name_dropbox_label">Grade Name</string>
     <string name="calculator_screen_grade_name_dropbox_default">Select Grade</string>
@@ -49,6 +50,8 @@
     <string name="import_dialog_no_button">No</string>
     <string name="import_dialog_yes_button">Yes</string>
     <string name="import_dialog_title">Import the selected grade scale?</string>
+    <string name="import_dialog_country_scale">%1$s: %2$s</string>
+    <string name="import_dialog_percent">%1$s%</string>
 
 
     <string name="weighted_grade_dialog_title">Grade</string>
@@ -87,12 +90,30 @@
     <string name="gradescale_list_column_points_needed">Points Needed</string>
     <string name="gradescale_list_view_mode_grid">Grid View</string>
     <string name="gradescale_list_view_mode_list">List View</string>
+    <string name="gradescale_list_points">%1$s pts</string>
+    <string name="gradescale_list_edit_grade_cd">Edit %1$s</string>
+    <string name="gradescale_list_options_cd">Grade scale options</string>
+    <string name="gradescale_selection_title">Grade Scales</string>
     <string name="weighted_calculator_add_grade">Add Grade</string>
     <string name="weighted_calculator_empty_title">No partial grades yet</string>
     <string name="weighted_calculator_empty_desc">Add exams, assignments, or coursework with their weights to compute your final grade.</string>
     <string name="weighted_calculator_no_grade_scales_desc">Create a grade scale in the Grades List first. Partial grades you have added are kept.</string>
     <string name="weighted_calculator_add_first_grade">Add First Grade</string>
-    <string name="weighted_calculator_total_weight_label">Total weight</string>
+    <string name="weighted_calculator_total_weight">Total weight: %1$s</string>
+    <string name="weighted_calculator_count_and_weight">%1$s • Total weight: %2$s</string>
+    <plurals name="weighted_calculator_grade_count">
+        <item quantity="one">%1$d grade</item>
+        <item quantity="other">%1$d grades</item>
+    </plurals>
+    <string name="weighted_calculator_points_of_total">%1$s / %2$s pts</string>
+    <string name="weighted_calculator_add_below">Add partial grades below</string>
+    <string name="weighted_calculator_percent_and_points">%1$s % • %2$s pts</string>
+    <string name="weighted_calculator_weight_share">%1$s %</string>
+    <string name="weighted_calculator_weight">Weight: %1$s</string>
+    <string name="weighted_calculator_weight_with_share">Weight: %1$s (%2$s)</string>
+    <string name="weighted_calculator_edit_grade_cd">Edit grade</string>
+    <string name="weighted_calculator_delete_grade_cd">Delete grade</string>
+
 
     <!-- Exam Table Export -->
     <string name="gradescale_list_menu_export_exam_table">Export Exam Table</string>
@@ -106,6 +127,8 @@
     <string name="gradescale_export_success_table_copied">Table copied to clipboard! Ready to paste into Word or Docs.</string>
     <string name="gradescale_export_success_text_copied">Text copied to clipboard.</string>
     <string name="gradescale_export_error_copying">Failed to copy to clipboard.</string>
+    <string name="gradescale_export_subtitle">%1$s • %2$s pts</string>
+    <string name="gradescale_export_clip_label">Exam Grading Scale</string>
 
     <!-- Rubric Colour Roles & Preview -->
     <string name="rubric_color_hue_blue">Blue</string>
@@ -195,7 +218,10 @@
     <string name="rubric_descriptors_title">Level descriptors</string>
     <string name="rubric_descriptors_group_share">%1$s% of the final grade</string>
     <string name="rubric_descriptors_leaf_meta">%1$s% of the final grade · %2$d of %3$d written</string>
-    <string name="rubric_descriptors_list_total">%1$d of %2$d descriptors written</string>
+    <plurals name="rubric_descriptors_list_total">
+        <item quantity="one">%1$d of %2$d descriptor written</item>
+        <item quantity="other">%1$d of %2$d descriptors written</item>
+    </plurals>
     <string name="rubric_descriptors_open_cd">Edit level descriptors of %1$s, %2$d of %3$d written</string>
     <string name="rubric_descriptors_sheet_meta_grade">%1$s% of the final grade · one text per grade</string>
     <string name="rubric_descriptors_sheet_meta_level">%1$s% of the final grade · one text per level</string>
@@ -222,8 +248,14 @@
     <string name="rubric_levels_mode_group_cd">How to set the levels</string>
     <string name="rubric_levels_mode_one_per_grade">One per grade</string>
     <string name="rubric_levels_mode_custom">Custom levels</string>
-    <string name="rubric_levels_help_grade">%1$d levels, one for each grade of %2$s. You write %1$d descriptors per criterion.</string>
-    <string name="rubric_levels_help_custom">Group grades into your own levels, for example 4 levels instead of %1$d grades. You write one descriptor per level.</string>
+    <plurals name="rubric_levels_help_grade">
+        <item quantity="one">%1$d level, one for each grade of %2$s. You write %1$d descriptor per criterion.</item>
+        <item quantity="other">%1$d levels, one for each grade of %2$s. You write %1$d descriptors per criterion.</item>
+    </plurals>
+    <plurals name="rubric_levels_help_custom">
+        <item quantity="one">Group grades into your own levels, for example 4 levels instead of %1$d grade. You write one descriptor per level.</item>
+        <item quantity="other">Group grades into your own levels, for example 4 levels instead of %1$d grades. You write one descriptor per level.</item>
+    </plurals>
     <string name="rubric_levels_many_grades">%1$d descriptors per criterion is a lot to write. Custom levels let you group grades.</string>
     <string name="rubric_levels_use_custom">Use custom levels</string>
     <string name="rubric_levels_empty_title">No levels yet</string>
@@ -424,6 +456,15 @@
         <item quantity="one">%1$d student</item>
         <item quantity="other">%1$d students</item>
     </plurals>
+    <!-- The same counts after "of", "for" and "in", where languages with cases differ. -->
+    <plurals name="rubric_editor_evaluations_after_preposition">
+        <item quantity="one">%1$d evaluation</item>
+        <item quantity="other">%1$d evaluations</item>
+    </plurals>
+    <plurals name="rubric_editor_students_after_preposition">
+        <item quantity="one">%1$d student</item>
+        <item quantity="other">%1$d students</item>
+    </plurals>
     <string name="rubric_editor_in_use_body">Changing weights or deleting criteria recalculates their grades. You are asked before anything changes.</string>
     <string name="rubric_editor_weights_in_use">In use: applying recalculates the final grades of %1$s in %2$s.</string>
     <string name="rubric_editor_scale_locked">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</string>
@@ -620,8 +661,14 @@
     <string name="rubric_grading_desktop_saving">Saving…</string>
     <string name="rubric_grading_desktop_not_saved">Not saved</string>
     <string name="rubric_grading_desktop_chip_final_cd">Final result %1$s%, grade %2$s</string>
-    <string name="rubric_grading_desktop_chip_provisional_cd">Provisional: %1$d of %2$d criteria graded</string>
-    <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
+    <plurals name="rubric_grading_desktop_chip_provisional_cd">
+        <item quantity="one">Provisional: %1$d of %2$d criterion graded</item>
+        <item quantity="other">Provisional: %1$d of %2$d criteria graded</item>
+    </plurals>
+    <plurals name="rubric_grading_desktop_chip_provisional_grade_cd">
+        <item quantity="one">Provisional: %1$d of %2$d criterion graded, currently grade %3$s</item>
+        <item quantity="other">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</item>
+    </plurals>
     <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
     <string name="rubric_grading_desktop_export">Export</string>
     <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
@@ -641,7 +688,10 @@
     <string name="rubric_grading_desktop_result">RESULT</string>
     <string name="rubric_grading_desktop_total">Total</string>
     <string name="rubric_grading_desktop_total_points">= %1$s%</string>
-    <string name="rubric_grading_desktop_criteria_graded">%1$d of %2$d criteria graded</string>
+    <plurals name="rubric_grading_desktop_criteria_graded">
+        <item quantity="one">%1$d of %2$d criterion graded</item>
+        <item quantity="other">%1$d of %2$d criteria graded</item>
+    </plurals>
     <string name="rubric_grading_desktop_weighted_result">Weighted result</string>
     <!-- Classes (#46) -->
     <string name="classes_title">Classes</string>
@@ -655,6 +705,15 @@
         <item quantity="other">%1$d evaluations</item>
     </plurals>
     <plurals name="classes_class_count">
+        <item quantity="one">%1$d class</item>
+        <item quantity="other">%1$d classes</item>
+    </plurals>
+    <!-- The same counts after a preposition ("used by", "in"), where languages with cases differ. -->
+    <plurals name="classes_evaluation_count_after_preposition">
+        <item quantity="one">%1$d evaluation</item>
+        <item quantity="other">%1$d evaluations</item>
+    </plurals>
+    <plurals name="classes_class_count_after_preposition">
         <item quantity="one">%1$d class</item>
         <item quantity="other">%1$d classes</item>
     </plurals>
@@ -771,8 +830,14 @@
         <item quantity="one">The grades of %1$s in %2$d evaluation are deleted. To keep the grades, keep the student.</item>
         <item quantity="other">The grades of %1$s in %2$d evaluations are deleted. To keep the grades, keep the student.</item>
     </plurals>
-    <string name="classes_unnamed_student">The student</string>
-    <string name="classes_unnamed_student_lower">the student</string>
+    <plurals name="classes_delete_student_body_unnamed">
+        <item quantity="one">The student is removed from %1$s, and their grades in %2$d evaluation are deleted. To keep the grades, only remove them from a class.</item>
+        <item quantity="other">The student is removed from %1$s, and their grades in %2$d evaluations are deleted. To keep the grades, only remove them from a class.</item>
+    </plurals>
+    <plurals name="classes_delete_student_body_no_class_unnamed">
+        <item quantity="one">The grades of the student in %1$d evaluation are deleted. To keep the grades, keep the student.</item>
+        <item quantity="other">The grades of the student in %1$d evaluations are deleted. To keep the grades, keep the student.</item>
+    </plurals>
     <string name="classes_list_and">%1$s and %2$s</string>
     <string name="classes_student_removed_from">%1$s removed from %2$s. Their grades stay.</string>
     <string name="classes_student_deleted">%1$s deleted.</string>
@@ -1238,7 +1303,10 @@
     <string name="export_class_deselect_all">Deselect all</string>
     <string name="export_class_continue">Continue</string>
     <string name="export_class_back">Back</string>
-    <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
+    <plurals name="export_class_chosen">
+        <item quantity="one">%1$s · %2$d of %3$d evaluation</item>
+        <item quantity="other">%1$s · %2$d of %3$d evaluations</item>
+    </plurals>
     <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
     <!-- Part of a file name: "9b grades.xlsx" -->
     <string name="export_file_grades">grades</string>

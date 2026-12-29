@@ -33,6 +33,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 /** Spec §11 / §7.4: the criterion name never gets narrower than this; the values wrap under it instead. */
@@ -106,12 +107,12 @@ internal fun CalculationRow(row: GradingCalculationRow, modifier: Modifier = Mod
 private fun CalculationValues(row: GradingCalculationRow) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         CalculationValueText(
-            text = stringResource(Res.string.rubric_grading_weight_times, row.weightText),
+            text = stringResource(Res.string.rubric_grading_weight_times, row.weightText.localizedDecimals()),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         CalculationValueText(
-            text = row.pointsText?.let { stringResource(Res.string.rubric_grading_points, it) }
+            text = row.pointsText?.let { stringResource(Res.string.rubric_grading_points, it.localizedDecimals()) }
                 ?: stringResource(Res.string.rubric_grading_no_value),
             style = calculationBodyStyle().merge(TextStyle(fontWeight = FontWeight.Medium)),
             color = MaterialTheme.colorScheme.onSurface,
