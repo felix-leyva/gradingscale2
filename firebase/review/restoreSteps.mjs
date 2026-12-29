@@ -1,7 +1,7 @@
 // The steps of a restore that write. A record on the server, made with the pause and removed last, says how far a run
 // came, so that a stop at any moment can be told from an owner who switched writes off on purpose.
 import { digestOf, planOf, SERVER_TIME } from './restorePlan.mjs';
-import { commit, isBeingDeleted, PUSH_ENABLED, readAccount, readSwitch, RECORD, switchAsBefore, switchName } from './restoreServer.mjs';
+import { commit, isBeingDeleted, notePath, PUSH_ENABLED, readAccount, readSwitch, RECORD, switchAsBefore, switchName } from './restoreServer.mjs';
 import { Stop } from './review.mjs';
 
 /** Why: a device that asked for the switch before the pause may still be in its round. */
@@ -23,7 +23,7 @@ async function cleanUpDeleted(session, record) {
   const { db } = session;
   await commit(db, { [`users/${record.uid}`]: null });
   // After the release the switch is the owner's again.
-  await commit(db, { [RECORD]: null, ...(record.phase === 'released' ? {} : switchAsBefore(record)) });
+  await commit(db, { [RECORD]: null, [notePath(record.uid)]: null, ...(record.phase === 'released' ? {} : switchAsBefore(record)) });
   await reportSwitch(session);
   throw new Stop('The teacher has deleted this account. Nothing is restored, and what was left of the account is removed.');
 }
@@ -77,28 +77,32 @@ export async function restore(session, record, backup, isOurPause) {
   return finish(session, { ...record, phase: 'written', digest: plan.digest });
 }
 
+/** Returns the epoch that is on the server. */
 async function requireAllWritten({ db }, record) {
   const { rows, meta } = await readAccount(db, record.uid);
-  if (digestOf(rows, meta.epoch) === record.digest) return;
+  if (digestOf(rows, meta.epoch) === record.digest) return meta.epoch;
   throw new Stop('What is on the server is not what was written. "resume --incomplete" ends the pause; then run the restore again.');
 }
 
 /** For a record in the phase 'written': no row is written any more. */
 export async function finish(session, record) {
   await stopIfDeleted(session, record);
-  await requireAllWritten(session, record);
+  const epoch = await requireAllWritten(session, record);
   // The one ring: during the pause it would only send devices into their wait of ten minutes.
   const ring = { [`users/${record.uid}/meta/lastWrite`]: SERVER_TIME };
-  await commit(session.db, { ...switchAsBefore(record), ...ring, [`${RECORD}/phase`]: 'released' });
+  // With the end of the pause: from here on the teachers write, and a second restore would undo it.
+  const note = { [notePath(record.uid)]: { fileHash: record.fileHash, epoch, at: SERVER_TIME } };
+  await commit(session.db, { ...switchAsBefore(record), ...ring, ...note, [`${RECORD}/phase`]: 'released' });
   await removeRecord(session, { ...record, phase: 'released' });
   session.say('The account is restored. Its devices follow within about 10 minutes.');
   return reportSwitch(session);
 }
 
-/** On demand only: the account stays as the stopped run left it. */
+/** On demand only: the account stays as the stopped run left it. No note of an earlier restore is true any more. */
 export async function giveUp(session, record) {
   await stopIfDeleted(session, record);
-  await commit(session.db, { ...switchAsBefore(record), [`${RECORD}/phase`]: 'released', [`${RECORD}/incomplete`]: true });
+  const ended = { [`${RECORD}/phase`]: 'released', [`${RECORD}/incomplete`]: true };
+  await commit(session.db, { ...switchAsBefore(record), ...ended, [notePath(record.uid)]: null });
   await removeRecord(session, { ...record, phase: 'released' });
   session.say('The pause has ended. The account may be PARTLY restored: run the restore again soon.');
   return reportSwitch(session);

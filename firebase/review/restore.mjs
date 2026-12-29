@@ -6,14 +6,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { connect, targetFrom } from './database.mjs';
 import { readBackup } from './restoreFile.mjs';
 import { planOf } from './restorePlan.mjs';
-import { abandonRestore, isBeingDeleted, PUSH_ENABLED, readAccount, readRecord, readSwitch, switchName } from './restoreServer.mjs';
+import { abandonRestore, isBeingDeleted, PUSH_ENABLED, readAccount, readNote, readRecord, readSwitch, switchName } from './restoreServer.mjs';
 import { finish, forget, giveUp, newRecord, reportSwitch, restore } from './restoreSteps.mjs';
-import { recordText, sayPlan } from './restoreText.mjs';
+import { noteText, recordText, sayPlan } from './restoreText.mjs';
 import { confirmation, keyIn, Stop, terminal } from './review.mjs';
-import { printable } from './show.mjs';
+import { date, printable } from './show.mjs';
 
 const USAGE = `Usage: node restore.mjs check <backup file> <uid>
-       node restore.mjs run <backup file> <uid> [--min-epoch <number>]
+       node restore.mjs run <backup file> <uid> [--min-epoch <number>] [--again]
        node restore.mjs resume [--incomplete]`;
 const UID = /^[^.#$[\]/\x00-\x1f\x7f]{1,128}$/;
 
@@ -26,8 +26,9 @@ async function planNow({ db, say }, uid, backup, minEpoch) {
 /** Writes nothing. */
 async function check(session, { file, uid }) {
   const { db, say } = session;
-  const { account } = readBackup(file, uid);
+  const { hash, account } = readBackup(file, uid);
   say(`Unfinished run: ${recordText(await readRecord(db))}`);
+  say(`Last complete restore: ${noteText(await readNote(db, uid), hash)}`);
   say(`${PUSH_ENABLED}: ${printable(await readSwitch(db))}`);
   say(`Deletion by the teacher: ${(await isBeingDeleted(db, uid)) ? 'YES, the account cannot be restored' : 'no'}`);
   await planNow(session, uid, account);
@@ -42,21 +43,32 @@ function requireSameRun(record, uid, hash) {
 const highest = (...epochs) => epochs.filter((epoch) => epoch !== undefined).sort((a, b) => b - a)[0];
 
 /** The person may have taken long to answer, and a restore that finished meanwhile must not be written over. */
-async function requireUnchanged(db, found) {
-  if (!isDeepStrictEqual(await readRecord(db), found)) throw new Stop('Another run has worked meanwhile. This one wrote nothing.');
+async function requireUnchanged(read, found) {
+  if (!isDeepStrictEqual(await read(), found)) throw new Stop('Another run has worked meanwhile. This one wrote nothing.');
 }
 
 async function refuseDeleted(db, uid) {
   if (await isBeingDeleted(db, uid)) throw new Stop('The teacher is deleting this account. Nothing was written.');
 }
 
-async function begin(session, { uid, minEpoch }, { hash, account }) {
-  const { db, confirm } = session;
+/** Else a stop after the end of a restore would lead to a second one, over what the teacher entered since. */
+function refuseSecond(say, note, hash, again) {
+  if (note?.fileHash !== hash) return;
+  const restored = `This backup was already restored to this account on ${date(note.at)}`;
+  if (!again) throw new Stop(`${restored}. Nothing was written, and nothing more is to do. "--again" restores it a second time: everything the teacher entered since is then deleted or overwritten.`);
+  say(`WARNING: ${restored}. Everything the teacher entered since will be deleted or overwritten.`);
+}
+
+async function begin(session, { uid, minEpoch, again }, { hash, account }) {
+  const { db, say, confirm } = session;
   await refuseDeleted(db, uid);
+  const note = await readNote(db, uid);
+  refuseSecond(say, note, hash, again);
   switchName(await readSwitch(db));
   await planNow(session, uid, account, minEpoch);
   await confirm(uid);
-  await requireUnchanged(db, null);
+  await requireUnchanged(() => readRecord(db), null);
+  await requireUnchanged(() => readNote(db, uid), note);
   await refuseDeleted(db, uid);
   return restore(session, newRecord(uid, hash, await readSwitch(db), minEpoch), account, true);
 }
@@ -73,7 +85,7 @@ async function run(session, options) {
   const minEpoch = highest(options.minEpoch, found.minEpoch);
   if (writesRows) await planNow(session, uid, backup.account, minEpoch);
   await confirm(uid);
-  await requireUnchanged(db, found);
+  await requireUnchanged(() => readRecord(db), found);
   if (!writesRows) return goOn(session, found);
   return restore(session, { ...found, ...(minEpoch === undefined ? {} : { minEpoch }) }, backup.account, false);
 }
@@ -81,11 +93,8 @@ async function run(session, options) {
 /** Not for rows that are still to be written, unless the account is deleted: `finish` cleans up then. */
 const goOn = (session, record) => (record.phase === 'released' ? forget(session, record) : finish(session, record));
 
-/** The server cannot tell these cases apart any more. Only the output of the stopped run can. */
 const NO_RECORD = `There is no unfinished run, and this call wrote nothing.
-- If you ended the run with "resume --incomplete", the account can be PARTLY restored: use "run".
-- Otherwise, if the run before printed "Part n of n written", or "phase written" or "phase released", the restore is complete: do NOT use "run" again.
-- If it wrote no part, nothing was restored: use "run".`;
+If you do not know whether the restore was completed, use "run" with the same file, and the same --min-epoch if you gave one: it refuses if this backup was already restored.`;
 
 async function resume(session, { incomplete }) {
   const { db, say, confirm } = session;
@@ -97,12 +106,12 @@ async function resume(session, { incomplete }) {
   say(`Unfinished run: ${recordText(record)}`);
   const deleted = await isBeingDeleted(db, record.uid);
   if (record.phase === 'writing' && !incomplete && !deleted) {
-    throw new Stop('This run has not written everything yet: use "run" again with the same file. "resume --incomplete" ends the pause and leaves the account PARTLY restored.');
+    throw new Stop('This run has not written everything yet: use "run" again with the same file and uid. "resume --incomplete" ends the pause and leaves the account PARTLY restored.');
   }
   const givesUp = incomplete && record.phase !== 'released';
   if (givesUp && !deleted) say('WARNING: the account may stay PARTLY restored.');
   await confirm();
-  await requireUnchanged(db, record);
+  await requireUnchanged(() => readRecord(db), record);
   return givesUp ? giveUp(session, record) : goOn(session, record);
 }
 
@@ -114,15 +123,26 @@ function epochFrom(text) {
   return epoch;
 }
 
+function runFlags(flags) {
+  const options = {};
+  const left = [...flags];
+  while (left.length > 0) {
+    const flag = left.shift();
+    if (flag === '--again' && !options.again) options.again = true;
+    else if (flag === '--min-epoch' && options.minEpoch === undefined) options.minEpoch = epochFrom(left.shift() ?? '');
+    else throw new Stop(USAGE);
+  }
+  return options;
+}
+
 export function argumentsFrom([command, ...rest]) {
   if (command === 'resume') {
     if (rest.length > 1 || (rest.length === 1 && rest[0] !== '--incomplete')) throw new Stop(USAGE);
     return { command, options: { incomplete: rest.length === 1 } };
   }
-  const [file, uid, flag, epoch, ...more] = rest;
-  const hasEpoch = command === 'run' && flag === '--min-epoch' && epoch !== undefined;
-  if (!['check', 'run'].includes(command) || !file || !UID.test(uid ?? '') || (flag !== undefined && !hasEpoch) || more.length > 0) throw new Stop(USAGE);
-  return { command, options: { file, uid, ...(hasEpoch ? { minEpoch: epochFrom(epoch) } : {}) } };
+  const [file, uid, ...flags] = rest;
+  if (!['check', 'run'].includes(command) || !file || !UID.test(uid ?? '') || (command === 'check' && flags.length > 0)) throw new Stop(USAGE);
+  return { command, options: { file, uid, ...runFlags(flags) } };
 }
 
 function targetOrUsage(env) {
@@ -145,7 +165,7 @@ const failure = (error) => (error instanceof Stop ? error.message : `Failed: ${e
 const STILL_OFF = 'Writes of ALL teachers can still be off. Do not leave it so:';
 const SEE = 'see "After a stop" in RESTORE.md.';
 /** After a stop of unknown cause; a `Stop` has said itself what to do. */
-const RESUME_FIRST = `${STILL_OFF} start with "node restore.mjs resume", not with "run", and ${SEE}\n`;
+const RESUME_FIRST = `${STILL_OFF} start with "node restore.mjs resume", and ${SEE}\n`;
 
 const isPaused = async (db) => {
   const record = await readRecord(db).catch(() => ({ phase: 'unknown' }));

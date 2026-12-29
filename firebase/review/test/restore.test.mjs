@@ -33,7 +33,7 @@ describe('restore', () => {
   const requireNothingLeft = async (switchBefore = true) => {
     assert.equal(await context.account(), null);
     assert.equal(await context.pushEnabled(), switchBefore);
-    assert.equal(await context.record(), null);
+    assert.equal(await context.peek('/maintenance'), null);
   };
 
   test('writes the fixture, waits first, and touches nothing else', async () => {
@@ -62,7 +62,7 @@ describe('restore', () => {
     assert.ok(seen.slice(1, PARTS).every((paths) => paths.length === 0));
     assert.deepEqual(seen.slice(PARTS), [
       [`${user}/meta/epoch`, 'maintenance/restore/phase', 'maintenance/restore/digest'],
-      ['config/sync/pushEnabled', `${user}/meta/lastWrite`, 'maintenance/restore/phase'],
+      ['config/sync/pushEnabled', `${user}/meta/lastWrite`, `maintenance/restored/${context.uid}`, 'maintenance/restore/phase'],
       ['maintenance/restore'],
     ]);
   });
@@ -102,11 +102,14 @@ describe('restore', () => {
           const begun = (await context.record()) !== null;
           if (begun && write <= PARTS + 1) assert.equal(await context.pushEnabled(), false);
 
-          const { result, error } = await context.run();
+          const { result, error, writes } = await context.run();
 
           if (begun || write === 1) {
             assert.equal(error, undefined, `write ${write}: ${error?.message}`);
             assert.equal(result, switchBefore !== false);
+          } else {
+            assert.match(error?.message ?? 'none', /already restored/);
+            assert.equal(writes, 0);
           }
           await requireRestored(switchBefore);
         }
@@ -175,30 +178,101 @@ describe('restore', () => {
     }
   });
 
-  test('stopped at any write after the last rows, the first step of RESTORE.md never undoes what a teacher wrote since', async () => {
-    const grade = 'criterionGrades~e1~p2~c1';
+  const grade = 'criterionGrades~e1~p2~c1';
+  /** A teacher's change after the release. Returns the account with it. */
+  const gradeAgain = async () => {
+    const { rev } = (await context.account()).rows[grade];
+    assert.equal(await status(await batch(context.client, 'A', [rowPaths(grade, { rev: rev + 1, updatedAt: NOW, by: 'd1', 'v/levelKey': 'l2' })])), 200);
+    return context.account();
+  };
+  const note = () => context.peek(`/maintenance/restored/${context.uid}`);
+
+  test('stopped at any write after the last rows, the steps of RESTORE.md never undo what a teacher wrote since', async () => {
     for (let write = PARTS + 1; write <= WRITES; write += 1) {
       await context.reset();
-      const { said: ofRun } = await context.run({}, { hooks: killAfter(write) });
+      await context.run({}, { hooks: killAfter(write) });
       const inUse = write > PARTS + 1;
-      if (inUse) {
-        const { rev } = (await context.account()).rows[grade];
-        assert.equal(await status(await batch(context.client, 'A', [rowPaths(grade, { rev: rev + 1, updatedAt: NOW, by: 'd1', 'v/levelKey': 'l2' })])), 200);
-      }
-      const { rows, meta } = await context.account();
+      const { rows, meta } = inUse ? await gradeAgain() : await context.account();
 
-      const { result, error, said } = await context.resume({ incomplete: false });
-
+      const { result, error } = await context.resume({ incomplete: false });
       assert.equal(error, undefined);
       assert.equal(result, true);
+      const again = await context.run();
+
+      assert.match(again.error?.message ?? 'none', /already restored/);
+      assert.equal(again.writes, 0);
       const after = await context.account();
       assert.deepEqual([after.rows, after.meta.epoch], [rows, meta.epoch], `write ${write}`);
       if (inUse) assert.equal(after.rows[grade].v.levelKey, 'l2');
       assert.equal(await context.record(), null);
-      if (write < WRITES) continue;
-      // Only what was printed tells a complete restore from one that never began.
-      assert.match(ofRun, new RegExp(`Part ${PARTS} of ${PARTS} written`));
-      assert.match(said, /"Part n of n written".* complete.*do NOT use "run" again/s);
+    }
+  });
+
+  test('given up, run again to the end and stopped: the next run is refused and changes nothing', async () => {
+    await context.run({}, { hooks: killAfter(3) });
+    await context.resume({ incomplete: true });
+    assert.equal(await note(), null);
+    const stopped = await context.run({}, { hooks: killAfter(WRITES) });
+    assert.ok(stopped.error instanceof Killed);
+    await gradeAgain();
+    const before = await context.peek('/');
+
+    const resumed = await context.resume({ incomplete: false });
+    assert.match(resumed.said, /no unfinished run.*same file.*--min-epoch.*refuses/s);
+    for (const minEpoch of [undefined, 90]) {
+      const { error, writes, waits } = await context.run({ minEpoch });
+      assert.match(error?.message ?? 'none', /already restored.* on \d{4}-\d\d-\d\dT.*--again/);
+      assert.equal(writes + waits.length, 0);
+    }
+
+    assert.deepEqual(await context.peek('/'), before);
+  });
+
+  test('--again restores a second time after a warning, and can be stopped and gone on with', async () => {
+    await context.run();
+    const first = await gradeAgain();
+    const { error, said } = await context.run({ again: true }, { hooks: killAfter(3) });
+    assert.ok(error instanceof Killed);
+    assert.match(said, /WARNING: .*entered since/);
+
+    assert.equal((await context.run()).error, undefined);
+
+    const { rows, meta } = await context.account();
+    assert.equal(first.rows[grade].v.levelKey, 'l2');
+    assert.deepEqual(contentOf(rows), contentOf(expected.rows));
+    assert.deepEqual(meta.acks, first.meta.acks);
+    assert.equal(await context.pushEnabled(), true);
+    assert.equal(await context.record(), null);
+    assert.equal(meta.epoch, first.meta.epoch + 1);
+    assert.equal((await note()).epoch, meta.epoch);
+  });
+
+  test('a second restore that was given up can be run without --again', async () => {
+    await context.run();
+    await context.run({ again: true }, { hooks: killAfter(3) });
+    await context.resume({ incomplete: true });
+    assert.equal(await note(), null);
+
+    assert.equal((await context.run()).error, undefined);
+    await requireRestored(true);
+  });
+
+  test('another backup file is not refused', async () => {
+    await context.run();
+    const later = context.fileWith('later.json', JSON.stringify({ users: { [context.uid]: fixture().backup } }));
+
+    assert.equal((await context.run({ file: later })).error, undefined);
+    assert.match((await context.run({ file: later })).error.message, /already restored/);
+  });
+
+  test('a run that begins and ends while the person thinks is not followed by a second one', async () => {
+    for (const again of [false, true]) {
+      await context.reset();
+      const meanwhile = async () => ((await context.run()), context.uid);
+      const { error, writes } = await context.run({ again }, { answers: [context.namespace, meanwhile] });
+
+      assert.match(error?.message ?? 'none', /Another run/);
+      assert.equal(writes, 0);
     }
   });
 
@@ -413,6 +487,7 @@ describe('restore', () => {
     assert.match(said, /Epoch: 2 now, 1 in the backup, 3 after/);
     assert.match(said, /pushEnabled: true/);
     assert.match(said, /Unfinished run: none/);
+    assert.match(said, /Last complete restore: none/);
     assert.doesNotMatch(said, /WARNING/);
     assert.doesNotMatch(said, NAMES);
   });
@@ -427,6 +502,15 @@ describe('restore', () => {
     assert.match(said, /Unfinished run: uid "a-restore", phase writing, writes before: true/);
     assert.match(said, /YES, the account cannot be restored/);
     assert.match(said, /WARNING: .*--min-epoch/);
+  });
+
+  test('check tells of a complete restore, and whether it was of the same file', async () => {
+    await context.run();
+    const later = context.fileWith('later.json', JSON.stringify({ users: { [context.uid]: fixture().backup } }));
+    const said = async (file) => (await context.call('check', { file, uid: context.uid })).said;
+
+    assert.match(await said(context.file), /Last complete restore: \d{4}-.*epoch 3, THIS backup file.*refuses/);
+    assert.match(await said(later), /Last complete restore: \d{4}-.*epoch 3, another backup file\n/);
   });
 
   test('an emptied account comes back above the epoch that the owner names', async () => {

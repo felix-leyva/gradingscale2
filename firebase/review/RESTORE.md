@@ -41,24 +41,30 @@ not have, are deleted: `check` counts them.
 
 **Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
 
-**The first step is always `node restore.mjs resume`**, not `run`. It is safe in every state: it finishes a run that had
-written everything, and writes nothing otherwise. A `run` after a restore that had ended would restore a **second** time and
-delete what the teacher entered since. Then:
+1. `node restore.mjs resume`. It is safe in every state: it finishes a run that had written everything, and writes
+   nothing otherwise.
+2. Unless it ended with "The account is restored": `run` again with the same file and uid, **and the same `--min-epoch`**
+   if you gave one. This is safe too. A half restore goes on or begins again, and a complete one is refused with "This
+   backup was already restored": then nothing more is to do.
 
-| Situation | Do |
+| Message | Meaning |
 |---|---|
-| `resume` ends with "The account is restored" or "had already finished" | Nothing more. The restore is complete |
-| `resume` says "This run has not written everything yet" | `run` again with the same file and uid. It goes on from what is there |
-| `resume` says "There is no unfinished run", and an earlier call printed "Part n of n written" (the same number twice), "phase written" or "phase released" | Nothing more. The restore is complete: **do not use `run` again** |
-| "There is no unfinished run", after you had used `resume --incomplete` | `run`, whatever was printed: the account can be partly restored |
-| "There is no unfinished run", and no part was written | `run`. Nothing was restored yet |
-| "There is no unfinished run", and the output of the stopped run is gone | Treat the restore as complete. Look at the account with the teacher before you decide on another `run` |
-| The restore is not to be finished | `node restore.mjs resume --incomplete` only ends the pause. The account stays **partly restored**: run the restore again soon |
-| "What is on the server is not what was written" | `resume --incomplete`, then `run` again |
+| "This run has not written everything yet" | Do step 2 |
+| "There is no unfinished run" | The restore is complete, was given up, or never began. Step 2 is right for all three |
+| "What is on the server is not what was written" | `resume --incomplete`, then step 2 |
 | "Writes are OFF for all teachers" after a finished run | `pushEnabled` was `false` before, or somebody set it. Switch it on in the console when you are ready |
 
-Never set `config/sync/pushEnabled` by hand during a run, and never edit `/maintenance/restore`: this record knows what
-the switch was before and how far the run came. Run **one at a time**, from one computer.
+To end the pause without finishing the restore: `node restore.mjs resume --incomplete`. The account stays **partly
+restored**, so do step 2 soon.
+
+**`--again` is not for a stop.** `run --again` restores a backup that was already restored completely. Everything the
+teacher entered since is then **deleted or overwritten**. If such a run stops, go on with the two
+steps **without** `--again`; a refusal with the date of the earlier restore means that the second one had not begun. The
+script knows only the last complete restore of an account: any other backup file is not refused.
+
+Never set `config/sync/pushEnabled` by hand during a run, and never edit `/maintenance`: `restore` knows what the
+switch was before and how far the run came, `restored` which backup each account got last. Run **one at a time**, from
+one computer.
 
 If the teacher deletes the account during the run, the deletion wins: the script removes what is left and ends with a
 message. If a deletion was there before, the script refuses.
@@ -99,7 +105,8 @@ script has to be changed first. Nothing was written, and no pause is left by thi
 3. Writes each row with a revision above both sides: the content of the backup, or a deletion if the backup does not
    have it. At most 500 rows and 4 MB at a time. The new epoch comes with the last rows.
 4. Reads the account back and compares.
-5. Sets `pushEnabled` as it was, tells the devices, and removes the record.
+5. Sets `pushEnabled` as it was, tells the devices and notes the restore in `/maintenance/restored/<uid>` (checksum of the
+   backup, epoch, time), all in one write. Then removes the record.
 
 It prints numbers and ids, never names.
 

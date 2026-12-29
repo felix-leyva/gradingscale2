@@ -207,6 +207,7 @@ describe('plan of a restore', () => {
     assert.deepEqual(readBackup(file(text), uid).account, { rows: { 'students~a': student() }, meta: {} });
     assert.deepEqual(readBackup(file(gzipSync(text)), uid).account.rows, { 'students~a': student() });
     assert.equal(readBackup(file(text), uid, text.length).account.meta.epoch, undefined);
+    assert.equal(readBackup(file(gzipSync(text)), uid).hash, readBackup(file(text), uid).hash);
     assert.notEqual(readBackup(file(text), uid).hash, readBackup(file(`${text} `), uid).hash);
     for (const [content, reason] of [
       ['Ada Example', /cannot be read as JSON/], ['[]', /no \/users/], ['{"users":[]}', /no \/users/], [`{"users":{"${uid}":true}}`, /no account/],

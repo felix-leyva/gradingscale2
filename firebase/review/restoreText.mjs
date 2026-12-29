@@ -6,6 +6,12 @@ const megabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 export const recordText = (record) => (record ? `uid ${printable(record.uid)}, phase ${record.phase}, writes before: ${record.pushEnabledBefore}` : 'none');
 
+export function noteText(note, fileHash) {
+  if (!note) return 'none';
+  const which = note.fileHash === fileHash ? 'THIS backup file ("run" refuses it without --again)' : 'another backup file';
+  return `${date(note.at)}, epoch ${printable(note.epoch)}, ${which}`;
+}
+
 export function sayPlan(say, plan, backup, current, minEpoch) {
   for (const { collection, now, backup: then, deleted, orphans } of plan.counts) {
     const note = orphans > 0 ? `, ${orphans} of the backup without their parent or criterion (deleted too)` : '';

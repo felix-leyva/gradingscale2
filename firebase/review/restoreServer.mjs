@@ -6,12 +6,14 @@ import { printable } from './show.mjs';
 /** Longer than for the review: a part has megabytes. */
 const TIME_LIMIT_MS = 120_000;
 export const RECORD = 'maintenance/restore';
+/** Of the last complete restore of an account. It outlives the record, so that the same backup is not restored twice. */
+export const notePath = (uid) => `maintenance/restored/${uid}`;
 export const PUSH_ENABLED = 'config/sync/pushEnabled';
 
 const PHASES = ['writing', 'written', 'released'];
 const SWITCH_VALUES = { absent: null, true: true, false: false };
 
-/** Not `run`: it would restore a second time if the stopped one had ended, over what the teacher wrote since. */
+/** Not `run`: only `resume` ends the pause without the backup file, and it tells how far the stopped run came. */
 export const abandonRestore = (why) => abandon(why, 'go on with "node restore.mjs resume"');
 
 const within = (operation) => answered(operation, TIME_LIMIT_MS, abandonRestore);
@@ -33,6 +35,8 @@ export async function readRecord(db) {
   if (!readable) throw new Stop(`/${RECORD} is damaged. Look at it and at ${PUSH_ENABLED} in the console.`);
   return record;
 }
+
+export const readNote = (db, uid) => valueAt(db, notePath(uid));
 
 export async function readAccount(db, uid) {
   const rows = (await valueAt(db, `users/${uid}/rows`)) ?? {};

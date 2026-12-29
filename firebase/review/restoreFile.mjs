@@ -60,10 +60,10 @@ function bytesOf(path) {
   return opened(() => readFileSync(place));
 }
 
-/** `hash` tells whether a later call goes on with the same file; `account` is `/users/{uid}` as it was. */
+/** `hash` tells whether a later call has the same backup, also if a browser unpacked it; `account` is `/users/{uid}` as it was. */
 export function readBackup(path, uid, limit = constants.MAX_STRING_LENGTH) {
-  const bytes = bytesOf(path);
-  const root = parsed(textOf(unpacked(bytes, limit), limit));
+  const bytes = unpacked(bytesOf(path), limit);
+  const root = parsed(textOf(bytes, limit));
   if (!isObject(root) || !isObject(root.users)) throw new Stop('The backup has no /users: it is not an export of the whole database.');
   if (!Object.hasOwn(root.users, uid) || !isObject(root.users[uid])) throw new Stop('The backup is readable, but it has no account with this uid.');
   const { rows = {}, meta = {} } = root.users[uid];

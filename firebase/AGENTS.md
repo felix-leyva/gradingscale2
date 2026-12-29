@@ -41,7 +41,8 @@ namespaces are created at once.
   `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
 - `review/` relies on the `owners` clauses of `/shared/v1`: its hold on `owners/{id}` freezes a share while the
   owner decides. A new write path or clause there has to keep that (`review/AGENTS.md`).
-- `/maintenance/restore` belongs to `review/restore.mjs`. No rule names it, so no client reads or writes it: keep that.
+- `/maintenance` (`restore`, `restored`) belongs to `review/restore.mjs`. No rule names it, so no client reads or writes
+  it: keep that.
 
 ## Rules for changing them
 
