@@ -125,15 +125,17 @@ internal class RestAccountService(
 
     override suspend fun signInMethods(): Either<AccountError, ImmutableList<SignInMethod>> = calls.withLock { methods.read() }
 
-    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+    override suspend fun addPassword(uid: String, password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
         if (password.isEmpty()) {
             ChangeSignInError.Failed(AccountError.WeakPassword).left()
         } else {
-            calls.withLock { methods.addPassword(password) }
+            calls.withLock { methods.addPassword(uid, password) }
         }
 
-    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        calls.withLock { methods.remove(provider) }
+    override suspend fun removeSignInMethod(
+        uid: String,
+        provider: AccountProvider,
+    ): Either<ChangeSignInError, ImmutableList<SignInMethod>> = calls.withLock { methods.remove(uid, provider) }
 
     override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> =
         calls.withLock { idTokens.current(forceRefresh) }

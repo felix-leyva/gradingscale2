@@ -98,13 +98,13 @@ private fun ProvidersStepGoogleBusyPreview() = AppTheme(darkTheme = false) {
 
 @Preview(widthDp = 390)
 @Composable
-private fun ProvidersStepOtherSignInDarkPreview() = AppTheme(darkTheme = true) {
+private fun ProvidersStepErrorDarkPreview() = AppTheme(darkTheme = true) {
     Surface {
         ProvidersStep(
             SignInUIState(
                 step = SignInStep.Providers,
                 canUseGoogle = true,
-                error = SignInError.EmailHasOtherSignIn("felix@example.com"),
+                error = SignInError.PopupBlocked,
             ),
         )
     }

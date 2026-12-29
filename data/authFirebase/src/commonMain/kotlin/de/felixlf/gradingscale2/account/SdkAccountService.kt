@@ -98,14 +98,16 @@ internal class SdkAccountService(
 
     override suspend fun signInMethods(): Either<AccountError, ImmutableList<SignInMethod>> = methods.read()
 
-    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        if (password.isEmpty()) ChangeSignInError.Failed(AccountError.WeakPassword).left() else methods.addPassword(password)
+    override suspend fun addPassword(uid: String, password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        if (password.isEmpty()) ChangeSignInError.Failed(AccountError.WeakPassword).left() else methods.addPassword(uid, password)
 
-    override suspend fun addGoogle(): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        if (canAddGoogle) methods.addGoogle(afterwards = ::removeProfile) else super.addGoogle()
+    override suspend fun addGoogle(uid: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        if (canAddGoogle) methods.addGoogle(uid, afterwards = ::removeProfile) else super.addGoogle(uid)
 
-    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        methods.remove(provider)
+    override suspend fun removeSignInMethod(
+        uid: String,
+        provider: AccountProvider,
+    ): Either<ChangeSignInError, ImmutableList<SignInMethod>> = methods.remove(uid, provider)
 
     private suspend fun authenticate(
         email: String,
