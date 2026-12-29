@@ -19,6 +19,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 ## Account on Android, iOS and web (`…/account`)
 - One state machine (`SdkAccountService` + `SdkAccountState`, `commonMain`) over `AccountGateway`: GitLive in `firebaseAvailable` (Android, iOS), `js()` externals in `wasmJsMain`. Tests fake that seam.
 - It signs in on a second Firebase app `account`: on the default one it would replace the anonymous user. `accountAuth()` creates it natively (GitLive cannot copy the app options on iOS); on iOS its `useAppLanguage()` call also waits for the keychain load, so keep it before any read.
+- **Never use GitLive's `auth.android` or `auth.ios`:** in 2.7.0 both return the default app's Auth, not the wrapped one (#104 QA). Android takes `nativeAccountAuth()`, iOS `FIRAuth.authWithApp`. `NativeAuthAccessorTest` reads the sources for the two imports.
 - The SDKs forget a rejected user, so `SignedInAccountDao` (`:data:persistance:sharedprefs`) keeps who signed in: marker without user = `SignInExpired`. Only `SdkFailureCodes.sessionEnding` answers to token, reload, confirmation and deletion expire a session; sign-out clears the marker first. Android reports some rejections (a deleted account) as a code-less `FirebaseException`; `GitLiveFailures.kt` keeps only the `[CODE]` of its message.
 - `session` is `Restoring` until the SDK's first auth event; `survivesRestart` is always true here.
 - A sign-in or create which has reached the SDK is not cancellable (waiting in the queue is): cancelled with no sign-out, it still signs in.

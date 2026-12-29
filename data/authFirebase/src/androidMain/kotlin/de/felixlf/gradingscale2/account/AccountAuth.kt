@@ -13,6 +13,13 @@ internal fun accountAuth(context: Context): FirebaseAuth {
     val app = FirebaseApp.getApps(context).firstOrNull { it.name == ACCOUNT_APP_NAME }
         ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, ACCOUNT_APP_NAME)
     // Language of the confirmation and reset mails
-    AndroidFirebaseAuth.getInstance(app).useAppLanguage()
+    nativeAccountAuth().useAppLanguage()
     return Firebase.auth(Firebase.app(ACCOUNT_APP_NAME))
 }
+
+/**
+ * The account app's Auth, for what only the Android SDK offers. Not `auth.android`: GitLive 2.7.0 answers that with
+ * the default app's Auth, which holds the anonymous session. Call [accountAuth] first, it creates the app.
+ */
+internal fun nativeAccountAuth(): AndroidFirebaseAuth =
+    AndroidFirebaseAuth.getInstance(FirebaseApp.getInstance(ACCOUNT_APP_NAME))
