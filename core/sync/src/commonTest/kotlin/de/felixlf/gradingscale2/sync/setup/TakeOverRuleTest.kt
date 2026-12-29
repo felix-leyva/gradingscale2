@@ -31,7 +31,7 @@ class TakeOverRuleTest {
         owner: String? = null,
         unsent: Int = 0,
     ) = TakeOverMoment(
-        owner = SyncState(owner, owner?.let { "device" }, "a@school.test", null, 1, 0, owner != null, false),
+        owner = SyncState(owner, owner?.let { "device" }, "a@school.test", null, 1, 0, owner != null, false, null, null),
         unsentChanges = unsent,
         local = local,
         snapshot = AccountSnapshot("b", content, lastWrite = 7, devices = persistentListOf()),

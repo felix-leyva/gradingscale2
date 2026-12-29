@@ -22,7 +22,8 @@ class SyncTestDevice(val transport: SyncTransport, val deviceId: String) {
         return SyncBatchEncoder.batch(deviceId, "$deviceId-$seq", seq, epoch, createsEpoch, rows.toList().toImmutableList())
     }
 
-    fun burn(epoch: Long?): FrozenBatch = SyncBatchEncoder.burn(deviceId, ++seq, epoch)
+    /** Of [batch], or of the next number as if a batch with it had been given up. */
+    fun burn(epoch: Long?, batch: FrozenBatch = batch(epoch = epoch ?: 1)): FrozenBatch = SyncBatchEncoder.burn(deviceId, batch, epoch)
 
     suspend fun commit(vararg rows: RowWrite, createsEpoch: Boolean = false): FrozenBatch {
         val batch = batch(*rows, createsEpoch = createsEpoch)

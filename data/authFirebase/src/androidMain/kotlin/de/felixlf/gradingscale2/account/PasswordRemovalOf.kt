@@ -7,7 +7,7 @@ import kotlinx.coroutines.tasks.await
 
 /** See [RemovePasswordRequest]. The reload afterwards brings the change to the SDK's user. */
 internal fun passwordRemoval(auth: FirebaseAuth): PasswordRemoval {
-    val request = RemovePasswordRequest(auth.app.options.apiKey, ::postJson)
+    val request = RemovePasswordRequest(auth.app.options.apiKey, accountAuthEmulator, ::postJson)
     return PasswordRemoval {
         val user = auth.currentUser
         if (user == null) {

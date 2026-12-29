@@ -25,7 +25,7 @@ internal class OwnStore(
         }
         .getOrElse { PushResult.TryLater.left() }
 
-    /** Null while the account is still the one this device has downloaded, or both are empty. */
+    /** Null while the account is still the one this device knows, or both are empty. */
     suspend fun reasonOfEpoch(server: ServerMeta): Either<PushResult, PushResult?> =
-        transaction { state -> PushResult.FullResyncNeeded.takeIf { state.epoch != server.epoch } }
+        transaction { state -> PushResult.FullResyncNeeded.takeUnless { state.isOfEpoch(server.epoch) } }
 }

@@ -6,8 +6,11 @@ internal sealed interface DeleteAccountStep {
     /** Nothing has begun yet. */
     data object Confirm : DeleteAccountStep
 
-    /** A deletion of the signed-in account has begun, here or on another device. */
-    data class Finish(val canCancel: Boolean, val asksForProof: Boolean = false) : DeleteAccountStep
+    /**
+     * A deletion of the signed-in account has begun, here or on another device. [canCancel] is null if the server did not say
+     * whether it has: the screen then claims neither that it can nor that it cannot be undone.
+     */
+    data class Finish(val canCancel: Boolean?, val asksForProof: Boolean = false) : DeleteAccountStep
 
     /** Without a sign-in nobody can tell whether the account still exists. */
     data object SignInLost : DeleteAccountStep

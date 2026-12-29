@@ -85,6 +85,7 @@ class SyncChangesInAppTest {
     private val world = EvaluationTestWorld("Ana")
     private val app = NavTestApp(
         world.modules + accountFeatureModule + AccountProbes().switchedOn + DeletionInAppFakes(service).module +
+            FirstSyncInAppFake().module +
             module {
                 single<AccountService> { service }
                 single<SyncNotices> { InAppSyncNotices(classIsBack, setAside) }

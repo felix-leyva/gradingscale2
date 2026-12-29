@@ -1,0 +1,113 @@
+package de.felixlf.gradingscale2.entities.features.account.setup
+
+import arrow.core.None
+import arrow.core.Some
+import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The card on the screen of a new device. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class FirstSyncNoticeUIModelTest {
+    private val accounts = FakeAccountService()
+    private val setup = FakeSyncSetup()
+    private val localData = OverviewDao()
+    private var isConfigured = true
+
+    private val server = object : SyncServer {
+        override val isConfigured get() = this@FirstSyncNoticeUIModelTest.isConfigured
+
+        override fun transport(uid: String, deviceId: String): SyncTransport = error("The card never talks to the server")
+    }
+
+    private fun TestScope.model(): FirstSyncNoticeUIModelImpl {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
+        val sut = FirstSyncNoticeUIModelImpl(scope, accounts, setup, server, localData)
+        scope.launch { sut.uiState.collect {} }
+        return sut
+    }
+
+    @Test
+    fun `AC-7 a new device offers to sign in`() = runTest {
+        assertEquals(FirstSyncNotice.SignInOffer, model().uiState.value)
+    }
+
+    @Test
+    fun `AC-7 no offer once there is something here, or nobody knows`() = runTest {
+        val overviews = listOf(
+            Some(nothingHere.copy(rubrics = 1)),
+            Some(nothingHere.copy(classes = 1)),
+            Some(nothingHere.copy(students = 1)),
+            Some(nothingHere.copy(evaluations = 1)),
+            Some(nothingHere.copy(syncedUid = "uid-old")),
+            None,
+        )
+
+        overviews.forEach { overview ->
+            localData.overview = overview
+            assertEquals(FirstSyncNotice.None, model().uiState.value, "$overview")
+        }
+    }
+
+    @Test
+    fun `AC-7 no offer when signed in or without a sync server`() = runTest {
+        isConfigured = false
+        assertEquals(FirstSyncNotice.None, model().uiState.value)
+
+        isConfigured = true
+        accounts.session.value = AccountSession.SignedIn(testAccount(), survivesRestart = true)
+        assertEquals(FirstSyncNotice.None, model().uiState.value)
+    }
+
+    @Test
+    fun `AC-7 the offer is checked again when the card shows again`() = runTest {
+        val sut = model()
+        localData.overview = Some(nothingHere.copy(rubrics = 1))
+
+        sut.sendCommand(FirstSyncNoticeCommand.Shown)
+
+        assertEquals(FirstSyncNotice.None, sut.uiState.value)
+    }
+
+    @Test
+    fun `AC-8 a download shows how far it is`() = runTest {
+        val sut = model()
+
+        setup.state.value = settingUp(SetupDirection.Download, done = 2, total = 10)
+
+        assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value)
+    }
+
+    @Test
+    fun `AC-8 after a restart the direction is unknown and there are no totals`() = runTest {
+        val sut = model()
+
+        setup.state.value = settingUp(SetupDirection.Combine, done = 2, total = null)
+
+        assertEquals(FirstSyncNotice.Getting(done = null, total = null, isDownload = false), sut.uiState.value)
+    }
+
+    @Test
+    fun `AC-8 no card while this device sends or combines`() = runTest {
+        val sut = model()
+
+        listOf(SetupDirection.Upload, SetupDirection.Combine).forEach { direction ->
+            setup.state.value = settingUp(direction)
+            assertEquals(FirstSyncNotice.None, sut.uiState.value, "$direction")
+        }
+        setup.state.value = SyncSetupState.Done
+        assertEquals(FirstSyncNotice.SignInOffer, sut.uiState.value)
+    }
+}
