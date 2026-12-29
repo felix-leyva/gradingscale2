@@ -6,7 +6,7 @@ import { FULL_META, allowPublish, newShareId, publication, share } from '../shar
 const publishWith = async (client, { options, path }, change) => {
   await allowPublish(client, 'A');
   const id = newShareId();
-  const body = publication(client, 'A', { id, meta: FULL_META, ...options });
+  const body = await publication(client, 'A', { id, meta: FULL_META, ...options });
   const name = path(id, client.uid('A'));
   return share(client, 'A', { ...body, [name]: { ...body[name], ...change } }, options.anonymous ? 'anonymous' : 'signed');
 };
@@ -40,6 +40,7 @@ const listFaults = (where) => [
 
 const searchFaults = (rubric, scale) => [
   ...listFaults(rubric),
+  ['another sharer code', rubric, { by: newShareId() }],
   ['another subject', rubric, { subject: 'Art' }],
   ['no subject, though the item has one', rubric, { subject: undefined }],
   ['a subject the item does not have', bare(rubric), { subject: 'History' }],

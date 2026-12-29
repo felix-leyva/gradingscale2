@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.core.ui.resources.share_error_too_large
 import de.felixlf.gradingscale2.core.ui.resources.share_error_too_large_rubric
 import de.felixlf.gradingscale2.core.ui.resources.share_error_too_soon
 import de.felixlf.gradingscale2.core.ui.resources.share_error_unreachable
+import de.felixlf.gradingscale2.core.ui.resources.share_error_update_app
 import de.felixlf.gradingscale2.core.ui.resources.share_expired
 import de.felixlf.gradingscale2.entities.sharing.ShareProblem
 import de.felixlf.gradingscale2.entities.sharing.SharedTextPlace
@@ -50,8 +51,8 @@ internal fun formErrorOf(error: SharingError?, isRubric: Boolean): String? = whe
     SharingError.Disabled -> stringResource(Res.string.share_error_disabled)
     is SharingError.BlockedWord -> stringResource(blockedWordText(error.place), error.word)
     SharingError.SignInNeeded -> stringResource(Res.string.share_expired)
-    SharingError.NotFound, SharingError.NewerApp, SharingError.Unreadable, SharingError.Rejected ->
-        stringResource(Res.string.share_error_other)
+    SharingError.NewerApp -> stringResource(Res.string.share_error_update_app)
+    SharingError.NotFound, SharingError.Unreadable, SharingError.Rejected -> stringResource(Res.string.share_error_other)
 }
 
 @Composable

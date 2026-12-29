@@ -20,6 +20,7 @@ class RtdbAccountSharesTest {
 
         assertEquals(SharingError.SignInNeeded.left(), sut.list(TEACHER))
         assertEquals(SharingError.SignInNeeded.left(), sut.stop(TEACHER, id))
+        assertEquals(SharingError.SignInNeeded.left(), sut.retireSharer(TEACHER))
     }
 
     private fun tokensSent() = server.requests.map { TokenClaims.parse(it.url.parameters["auth"].orEmpty()) }
@@ -58,8 +59,8 @@ class RtdbAccountSharesTest {
         assertSignInNeeded(accounts)
 
         val sent = this@RtdbAccountSharesTest.tokensSent()
-        // The refused one, once for each of the two operations.
-        assertEquals(listOf<String?>(TEACHER, TEACHER), sent.map { it?.uid })
+        // The refused one, once for each of the three operations.
+        assertEquals(listOf<String?>(TEACHER, TEACHER, TEACHER), sent.map { it?.uid })
     }
 
     @Test

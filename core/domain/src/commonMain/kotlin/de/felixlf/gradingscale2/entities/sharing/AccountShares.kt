@@ -15,4 +15,10 @@ interface AccountShares {
 
     /** Right also if it is gone already. [SharingError.Rejected] while the review script holds the item. */
     suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit>
+
+    /**
+     * After the deletion marker and before the login goes: removes the account's publisher and terms nodes and retires its
+     * code, so that items left online cannot be imitated. Right also when nothing is left to do, so it is safe to repeat.
+     */
+    suspend fun retireSharer(uid: String): Either<SharingError, Unit>
 }

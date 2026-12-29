@@ -28,6 +28,9 @@ import { queries } from './cases/queries.mjs';
 import { catalogue } from './cases/catalogue.mjs';
 import { bannedCases } from './cases/banned.mjs';
 import { maintenance } from './cases/maintenance.mjs';
+import { sharer } from './cases/sharer.mjs';
+import { terms } from './cases/terms.mjs';
+import { personReports } from './cases/personReports.mjs';
 
 export const cases = [
   ...identity,
@@ -51,4 +54,7 @@ export const cases = [
   ...catalogue,
   ...bannedCases,
   ...maintenance,
+  ...sharer,
+  ...terms,
+  ...personReports,
 ];

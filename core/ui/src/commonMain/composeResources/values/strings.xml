@@ -1062,6 +1062,7 @@
     <string name="share_error_too_large">This is too long to share.</string>
     <string name="share_error_too_large_rubric">This is too long to share. Leave out the descriptors.</string>
     <string name="share_error_disabled">Sharing is switched off at the moment.</string>
+    <string name="share_error_update_app">Update the app to share.</string>
     <string name="share_error_other">That did not work. Try again.</string>
     <string name="share_error_name">Use 1 to 120 characters.</string>
     <string name="share_error_short_text">Use at most 80 characters.</string>
