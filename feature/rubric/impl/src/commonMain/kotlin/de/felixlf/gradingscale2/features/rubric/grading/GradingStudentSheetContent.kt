@@ -17,9 +17,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIS
 import de.felixlf.gradingscale2.features.rubric.components.StudentStatusRow
 import de.felixlf.gradingscale2.features.rubric.components.rosterStudentItems
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
-import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.studentsDoneText
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.classText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 
 /**

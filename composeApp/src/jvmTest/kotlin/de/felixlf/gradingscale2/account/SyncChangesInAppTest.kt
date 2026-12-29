@@ -1,0 +1,103 @@
+package de.felixlf.gradingscale2.account
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import arrow.core.Either
+import arrow.core.right
+import de.felixlf.gradingscale2.entities.models.account.Account
+import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.navigation.Destinations
+import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
+import de.felixlf.gradingscale2.navigation.NavTestApp
+import de.felixlf.gradingscale2.navigation.RubricPart
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.koin.dsl.module
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The real way to "What sync changed" in the whole app: account button, row, list, class. */
+@OptIn(ExperimentalTestApi::class)
+class SyncChangesInAppTest {
+    private val teacher = Account("uid", "ana@example.com", AccountProvider.Password, isEmailConfirmed = true)
+
+    private val service = object : AccountService {
+        override val session = MutableStateFlow<AccountSession>(AccountSession.SignedIn(teacher, survivesRestart = true))
+
+        override suspend fun signOut(): Either<AccountError, Unit> = Unit.right()
+        override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> = error("not used")
+        override suspend fun signIn(email: String, password: String): Either<AccountError, Account> = error("not used")
+        override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> = error("not used")
+        override suspend fun reload(): Either<AccountError, Account> = error("not used")
+        override suspend fun sendPasswordReset(email: String): Either<AccountError, Unit> = error("not used")
+        override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> = error("not used")
+    }
+
+    private val classIsBack = SyncNotice.ClassIsBack(
+        id = 1,
+        subject = RowKey(SyncCollectionType.Classes, persistentListOf(EvaluationTestWorld.CLASS_ID)),
+        device = null,
+        className = "9b",
+        evaluationName = EvaluationTestWorld.EVALUATION_NAME,
+        wasDeletedHere = false,
+    )
+    private val world = EvaluationTestWorld("Ana")
+    private val app = NavTestApp(
+        world.modules + accountFeatureModule + AccountProbes().switchedOn + DeletionInAppFakes(service).module +
+            module {
+                single<AccountService> { service }
+                single<SyncNotices> { InAppSyncNotices(classIsBack) }
+            },
+    )
+
+    private fun ComposeUiTest.openList() {
+        onNodeWithContentDescription("Account").performClick()
+        waitForIdle()
+        onNodeWithText("What sync changed").performClick()
+        waitForIdle()
+    }
+
+    @Test
+    fun onAPhone_itIsASheet_andOpenClassLeadsToTheClassFromAnyTab() = app.run {
+        with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
+        openList()
+        onNode(isDialog()).assertExists()
+        onNodeWithText("Class 9b is back").assertExists()
+
+        onNodeWithText("Open class").performClick()
+        waitForIdle()
+
+        onNode(isDialog()).assertDoesNotExist()
+        assertEquals(Destinations.RubricsAndClasses, app.controller.state.tab)
+        assertEquals(RubricPart.Classes, app.controller.state.part)
+        assertEquals(listOf(ClassRoute(EvaluationTestWorld.CLASS_ID)), app.controller.state.classes.toList())
+    }
+
+    @Test
+    fun withARail_itIsAPanel_andEscClosesIt() = app.run(widthDp = 1280, heightDp = 800) {
+        with(app) { navigate { selectTab(Destinations.GradeScaleCalculator) } }
+        openList()
+        onNode(isPopup()).assertExists()
+        onNode(isDialog()).assertDoesNotExist()
+
+        with(app.systemKeys) { pressBack() }
+
+        onNode(isPopup()).assertDoesNotExist()
+        assertEquals(Destinations.GradeScaleCalculator, app.controller.state.tab)
+    }
+}

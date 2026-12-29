@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
+import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
@@ -87,6 +88,12 @@ internal interface AppNavController {
      * below it, so no unfinished work is lost.
      */
     fun openCopy(rubricId: String)
+
+    /**
+     * Opens a class which the user asked for, from any tab. It takes the place of what was open in Classes, where every
+     * change is saved at once.
+     */
+    fun openClass(classId: String)
 
     /** As after an installation: Grades List, and nothing above the lists. What was unfinished is lost. */
     fun startOver()
@@ -182,6 +189,14 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
             tab = Destinations.RubricsAndClasses,
             part = RubricPart.Rubrics,
             rubrics = state.rubrics.removing(route).adding(route),
+        )
+    }
+
+    override fun openClass(classId: String) {
+        state = state.copy(
+            tab = Destinations.RubricsAndClasses,
+            part = RubricPart.Classes,
+            classes = persistentListOf(ClassRoute(classId)),
         )
     }
 

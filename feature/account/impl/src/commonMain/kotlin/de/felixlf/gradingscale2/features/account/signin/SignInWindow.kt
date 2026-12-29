@@ -14,15 +14,17 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
-/** The sign-in sheet or dialog. It ends with exactly one of [onDismiss] and [onDeleteAccount]. */
+/** The sign-in sheet or dialog. It ends with exactly one of [onDismiss], [onDeleteAccount] and [onShowSyncChanges]. */
 @Composable
 internal fun SignInWindow(
     onDismiss: () -> Unit,
     onDeleteAccount: () -> Unit,
+    onShowSyncChanges: () -> Unit,
     viewModel: SignInViewModel = dialogScopedViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnDeleteAccount by rememberUpdatedState(onDeleteAccount)
+    val currentOnShowSyncChanges by rememberUpdatedState(onShowSyncChanges)
     val dismissal = rememberWindowDismissal(
         callState = viewModel.uiState,
         onCancelBrowser = { viewModel.sendCommand(SignInCommand.CancelBrowserSignIn) },
@@ -30,10 +32,12 @@ internal fun SignInWindow(
     )
     val events = remember(viewModel) { viewModel.eventFlow() }
     ObserveAsEvents(events) { event ->
-        when {
-            // No window opens for a teacher who closed this one.
-            event == SignInUIEvent.Finished || dismissal.isRequested -> dismissal.answer()
-            else -> dismissal.answer { currentOnDeleteAccount() }
+        // No window opens for a teacher who closed this one.
+        if (dismissal.isRequested) return@ObserveAsEvents dismissal.answer()
+        when (event) {
+            SignInUIEvent.Finished -> dismissal.answer()
+            SignInUIEvent.DeleteAccount -> dismissal.answer { currentOnDeleteAccount() }
+            SignInUIEvent.ShowSyncChanges -> dismissal.answer { currentOnShowSyncChanges() }
         }
     }
     // Not saveable, and new for every step: the password must neither reach saved state nor wait in another form.
