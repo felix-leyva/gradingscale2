@@ -1,5 +1,5 @@
 // What a restore reads and writes on the server. Past the rules, so nothing but the rules' own readers may rely on it.
-import { answered } from './database.mjs';
+import { abandon, answered } from './database.mjs';
 import { Stop } from './review.mjs';
 import { printable } from './show.mjs';
 
@@ -11,10 +11,15 @@ export const PUSH_ENABLED = 'config/sync/pushEnabled';
 const PHASES = ['writing', 'written', 'released'];
 const SWITCH_VALUES = { absent: null, true: true, false: false };
 
-/** One write: all of it arrives or nothing. */
-export const commit = (db, values) => answered(db.ref().update(values), TIME_LIMIT_MS);
+/** Not `run`: it would restore a second time if the stopped one had ended, over what the teacher wrote since. */
+export const abandonRestore = (why) => abandon(why, 'go on with "node restore.mjs resume"');
 
-const valueAt = async (db, path) => (await answered(db.ref(path).get(), TIME_LIMIT_MS)).val();
+const within = (operation) => answered(operation, TIME_LIMIT_MS, abandonRestore);
+
+/** One write: all of it arrives or nothing. */
+export const commit = (db, values) => within(db.ref().update(values));
+
+const valueAt = async (db, path) => (await within(db.ref(path).get())).val();
 
 export const readSwitch = (db) => valueAt(db, PUSH_ENABLED);
 

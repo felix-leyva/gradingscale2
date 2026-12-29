@@ -1,8 +1,9 @@
 // The backup file on this computer: what Firebase exports, as JSON or gzipped.
 import { constants, isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { isInRepository } from './database.mjs';
 import { Stop } from './review.mjs';
 
 /** One UTF-16 unit never takes more bytes than this in UTF-8. */
@@ -44,12 +45,19 @@ function parsed(text) {
   }
 }
 
-function bytesOf(path) {
+function opened(read) {
   try {
-    return readFileSync(path);
+    return read();
   } catch (error) {
     throw new Stop(`The backup file cannot be opened (${error.code}).`);
   }
+}
+
+/** Why: the repository is public, and the file holds the pupils of all teachers. */
+function bytesOf(path) {
+  const place = opened(() => realpathSync(path));
+  if (isInRepository(place)) throw new Stop('The backup file is inside the repository: move it out.');
+  return opened(() => readFileSync(place));
 }
 
 /** `hash` tells whether a later call goes on with the same file; `account` is `/users/{uid}` as it was. */

@@ -50,6 +50,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - **Phases of the record.** `writing`: `run` plans and writes again, `resume` refuses. `written` (in the commit of the last
   rows and the epoch): no row and no epoch is written again. `released` (in the commit that ends the pause): teachers write
   again, so only the record goes, and the switch stays as it is.
+- **After a stop the owner is sent to `resume`, never to `run`**, in every message and in `RESTORE.md`: once the record is gone,
+  `run` begins a new restore and turns what the teacher wrote since into tombstones. `resume` without a record writes nothing.
 - Only the call that made the pause may end it when the second plan fails: an earlier one may have written parts.
 - **After every part the account is complete in itself**, or a device that pulls it half restored deletes or sets aside
   rows on its own: tombstones of criterion grades, living rows parents first, the other tombstones children first.

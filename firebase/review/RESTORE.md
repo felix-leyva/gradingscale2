@@ -13,7 +13,7 @@ computer with the key of `README.md`.
 
 1. `npm ci` in this folder, and the key outside the repository (`README.md`, "Set up, once").
 2. Download the backup file of the wanted day from the Cloud Storage bucket. `.json` and `.json.gz` both work. Keep it
-   **outside the repository**: it holds the pupils of **all** teachers.
+   **outside the repository** (the script refuses it inside): it holds the pupils of **all** teachers.
 3. Find the uid of the teacher in the console under Authentication.
 4. Make a manual backup of the database as it is now.
 5. Choose a quiet time. **No teacher can sync while the script runs**: at least 2 minutes, and about one more for every
@@ -27,7 +27,8 @@ computer with the key of `README.md`.
 1. `node restore.mjs check <file> <uid>` writes nothing. Look at the last write of the account in the backup and at the
    numbers for each collection: how many rows are alive now, how many in the backup, how many will be deleted.
 2. `node restore.mjs run <file> <uid>` shows the same, asks for the database name **and** the uid, and restores.
-3. The last line has to say `config/sync/pushEnabled is now true` or `absent`. If it ends with an error, read the next section.
+3. The last line has to say `config/sync/pushEnabled is now true` or `absent`. If it ends in any other
+   way, read the next section **before** you use `run` again.
 4. Delete the backup file from your computer.
 
 The devices of the teacher follow within about 10 minutes, not at once.
@@ -38,12 +39,20 @@ not have, are deleted: `check` counts them.
 
 ## After a stop
 
-**Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once:
+**Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
+
+**The first step is always `node restore.mjs resume`**, not `run`. It is safe in every state: it finishes a run that had
+written everything, and writes nothing otherwise. A `run` after a restore that had ended would restore a **second** time and
+delete what the teacher entered since. Then:
 
 | Situation | Do |
 |---|---|
-| Any stop | `run` again with the same file and uid. It goes on from what is there |
-| `run` cannot be used any more | `node restore.mjs resume`. It finishes a run that had written everything, and refuses otherwise |
+| `resume` ends with "The account is restored" or "had already finished" | Nothing more. The restore is complete |
+| `resume` says "This run has not written everything yet" | `run` again with the same file and uid. It goes on from what is there |
+| `resume` says "There is no unfinished run", and an earlier call printed "Part n of n written" (the same number twice), "phase written" or "phase released" | Nothing more. The restore is complete: **do not use `run` again** |
+| "There is no unfinished run", after you had used `resume --incomplete` | `run`, whatever was printed: the account can be partly restored |
+| "There is no unfinished run", and no part was written | `run`. Nothing was restored yet |
+| "There is no unfinished run", and the output of the stopped run is gone | Treat the restore as complete. Look at the account with the teacher before you decide on another `run` |
 | The restore is not to be finished | `node restore.mjs resume --incomplete` only ends the pause. The account stays **partly restored**: run the restore again soon |
 | "What is on the server is not what was written" | `resume --incomplete`, then `run` again |
 | "Writes are OFF for all teachers" after a finished run | `pushEnabled` was `false` before, or somebody set it. Switch it on in the console when you are ready |
@@ -66,6 +75,14 @@ all that its devices know ends that:
 is missing. Choose a number clearly above every epoch in the backup and on the server. Then the devices that had
 stopped go on by themselves. It restores the state of the backup: what was sent after it goes, also on the devices, and what was
 not sent arrives. Without a backup of the account there is no repair; the data on the devices stays.
+
+## A limit: `minWriteSchema`
+
+The script refuses if a row it would write has a schema below `config/sync/minWriteSchema`. It counts **every** row of the
+backup **and of the server**, so also old deleted rows that only the server still has: they are written again as deletions,
+with the schema they had. "This backup is from before a migration" can therefore appear for a backup from after it.
+A newer backup does not help then, and `minWriteSchema` must not be lowered for it: old devices could write again. The
+script has to be changed first. Nothing was written, and no pause is left by this refusal if the run was new.
 
 ## Never
 

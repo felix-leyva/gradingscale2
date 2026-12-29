@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { connect, targetFrom } from './database.mjs';
 import { readBackup } from './restoreFile.mjs';
 import { planOf } from './restorePlan.mjs';
-import { isBeingDeleted, PUSH_ENABLED, readAccount, readRecord, readSwitch, switchName } from './restoreServer.mjs';
+import { abandonRestore, isBeingDeleted, PUSH_ENABLED, readAccount, readRecord, readSwitch, switchName } from './restoreServer.mjs';
 import { finish, forget, giveUp, newRecord, reportSwitch, restore } from './restoreSteps.mjs';
 import { recordText, sayPlan } from './restoreText.mjs';
 import { confirmation, keyIn, Stop, terminal } from './review.mjs';
@@ -81,11 +81,17 @@ async function run(session, options) {
 /** Not for rows that are still to be written, unless the account is deleted: `finish` cleans up then. */
 const goOn = (session, record) => (record.phase === 'released' ? forget(session, record) : finish(session, record));
 
+/** The server cannot tell these cases apart any more. Only the output of the stopped run can. */
+const NO_RECORD = `There is no unfinished run, and this call wrote nothing.
+- If you ended the run with "resume --incomplete", the account can be PARTLY restored: use "run".
+- Otherwise, if the run before printed "Part n of n written", or "phase written" or "phase released", the restore is complete: do NOT use "run" again.
+- If it wrote no part, nothing was restored: use "run".`;
+
 async function resume(session, { incomplete }) {
   const { db, say, confirm } = session;
   const record = await readRecord(db);
   if (!record) {
-    say('There is no unfinished run. Nothing was written.');
+    say(NO_RECORD);
     return reportSwitch(session);
   }
   say(`Unfinished run: ${recordText(record)}`);
@@ -136,7 +142,10 @@ export const confirmBoth = (name, ask) => async (uid) => {
 /** An unexpected message can quote a value, so only its kind is printed. */
 const failure = (error) => (error instanceof Stop ? error.message : `Failed: ${error.code ?? error.name}.`);
 
-const STILL_OFF = 'Writes of ALL teachers can still be off. Do not leave it so: see "After a stop" in RESTORE.md.\n';
+const STILL_OFF = 'Writes of ALL teachers can still be off. Do not leave it so:';
+const SEE = 'see "After a stop" in RESTORE.md.';
+/** After a stop of unknown cause; a `Stop` has said itself what to do. */
+const RESUME_FIRST = `${STILL_OFF} start with "node restore.mjs resume", not with "run", and ${SEE}\n`;
 
 const isPaused = async (db) => {
   const record = await readRecord(db).catch(() => ({ phase: 'unknown' }));
@@ -149,18 +158,18 @@ async function main(args, env) {
   const key = target.emulator ? null : keyIn(target.keyPath);
   const io = terminal();
   io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(key.project_id)}`})`);
-  const { db, close } = connect(target, key);
+  const { db, close } = connect(target, key, { giveUp: abandonRestore });
   // No device syncs with the emulator, so there is nothing to wait for.
   const wait = (ms) => sleep(target.emulator ? Math.min(ms, 500) : ms);
   // Also when the connection is lost, which ends the process on the spot.
   let answeredBack = false;
-  process.once('exit', () => answeredBack || process.stderr.write(STILL_OFF));
+  process.once('exit', () => answeredBack || process.stderr.write(RESUME_FIRST));
   try {
     process.exitCode = (await commands[command]({ db, ...io, wait, confirm: confirmBoth(target.name, io.ask) }, options)) ? 0 : 1;
   } catch (error) {
     process.stderr.write(`${failure(error)}\n`);
     process.exitCode = 1;
-    if (await isPaused(db)) process.stderr.write(STILL_OFF);
+    if (await isPaused(db)) process.stderr.write(error instanceof Stop ? `${STILL_OFF} ${SEE}\n` : RESUME_FIRST);
   } finally {
     answeredBack = true;
     io.close();

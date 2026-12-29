@@ -84,6 +84,7 @@ describe('restore command line', () => {
     assert.equal(resumed.code, 1);
     assert.match(resumed.err, /use "run" again/);
     assert.match(resumed.err, /still be off/);
+    assert.doesNotMatch(resumed.err, /restore\.mjs resume"/, 'it has just refused');
 
     assert.equal((await run()).code, 0);
     assert.equal(await context.pushEnabled(), true);
@@ -98,8 +99,9 @@ describe('restore command line', () => {
     drop();
 
     assert.equal(code, 1);
-    assert.match(err, /Connection lost/);
-    assert.match(err, /still be off/);
+    assert.match(err, /Connection lost.* go on with "node restore\.mjs resume"/);
+    assert.match(err, /still be off.* start with "node restore\.mjs resume"/);
+    assert.doesNotMatch(err, /run again/);
     assert.equal(await context.pushEnabled(), false);
   });
 });

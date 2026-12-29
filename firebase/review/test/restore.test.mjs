@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { batch, push, rowKey, upsert } from '../../test/support/sync.mjs';
+import { batch, NOW, push, rowKey, rowPaths, upsert } from '../../test/support/sync.mjs';
 import { digestOf } from '../restorePlan.mjs';
 import { PAUSE_MS } from '../restoreSteps.mjs';
 import { contentOf, fixture, Killed, NAMES, restoreGroup, withoutTimes } from './restoreSupport.mjs';
@@ -175,6 +175,33 @@ describe('restore', () => {
     }
   });
 
+  test('stopped at any write after the last rows, the first step of RESTORE.md never undoes what a teacher wrote since', async () => {
+    const grade = 'criterionGrades~e1~p2~c1';
+    for (let write = PARTS + 1; write <= WRITES; write += 1) {
+      await context.reset();
+      const { said: ofRun } = await context.run({}, { hooks: killAfter(write) });
+      const inUse = write > PARTS + 1;
+      if (inUse) {
+        const { rev } = (await context.account()).rows[grade];
+        assert.equal(await status(await batch(context.client, 'A', [rowPaths(grade, { rev: rev + 1, updatedAt: NOW, by: 'd1', 'v/levelKey': 'l2' })])), 200);
+      }
+      const { rows, meta } = await context.account();
+
+      const { result, error, said } = await context.resume({ incomplete: false });
+
+      assert.equal(error, undefined);
+      assert.equal(result, true);
+      const after = await context.account();
+      assert.deepEqual([after.rows, after.meta.epoch], [rows, meta.epoch], `write ${write}`);
+      if (inUse) assert.equal(after.rows[grade].v.levelKey, 'l2');
+      assert.equal(await context.record(), null);
+      if (write < WRITES) continue;
+      // Only what was printed tells a complete restore from one that never began.
+      assert.match(ofRun, new RegExp(`Part ${PARTS} of ${PARTS} written`));
+      assert.match(said, /"Part n of n written".* complete.*do NOT use "run" again/s);
+    }
+  });
+
   test('after the release nothing but the record goes: what teachers wrote since stays', async () => {
     for (const command of [() => context.run({ minEpoch: 90 }), () => context.resume({ incomplete: false }), () => context.resume({ incomplete: true })]) {
       await context.reset();
@@ -236,10 +263,13 @@ describe('restore', () => {
   });
 
   test('a later run keeps the lowest epoch of the first', async () => {
-    await context.run({ minEpoch: 40 }, { hooks: killAfter(2) });
-    await context.run();
+    for (const minEpoch of [undefined, 20]) {
+      await context.reset();
+      await context.run({ minEpoch: 40 }, { hooks: killAfter(2) });
+      await context.run({ minEpoch });
 
-    assert.equal((await context.account()).meta.epoch, 40);
+      assert.equal((await context.account()).meta.epoch, 40);
+    }
   });
 
   test('what does not match in the end keeps the pause', async () => {
@@ -323,6 +353,25 @@ describe('restore', () => {
     const off = await context.run({}, { answers: [context.namespace, async () => (await context.setSwitch(false), context.uid)] });
     assert.equal(off.result, false);
     assert.equal(await context.pushEnabled(), false);
+  });
+
+  test('resume writes nothing if another run has worked while the person thinks', async () => {
+    for (const [write, incomplete] of [[PARTS + 1, false], [2, true]]) {
+      await context.reset();
+      await context.run({}, { hooks: killAfter(write) });
+      let before;
+      const finishedMeanwhile = async () => {
+        assert.equal((await context.run()).error, undefined);
+        before = await context.peek('/');
+        return context.namespace;
+      };
+
+      const { error, writes } = await context.resume({ incomplete }, { answers: [finishedMeanwhile] });
+
+      assert.match(error?.message ?? 'none', /Another run/);
+      assert.equal(writes, 0);
+      assert.deepEqual(await context.peek('/'), before);
+    }
   });
 
   test('refusals write nothing', async () => {

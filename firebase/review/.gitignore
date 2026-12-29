@@ -5,3 +5,4 @@ node_modules/
 # Database backups: they hold the pupils of all teachers
 *.json.gz
 *data.json
+*export*.json

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { goldenRows } from '../../test/support/golden.mjs';
 import { readBackup } from '../restoreFile.mjs';
@@ -213,5 +215,18 @@ describe('plan of a restore', () => {
     ]) assert.throws(() => readBackup(file(content), uid), (error) => error instanceof Stop && reason.test(error.message) && !/Ada/.test(error.message));
     for (const content of [text, gzipSync(text), gzipSync(text.repeat(9))]) assert.throws(() => readBackup(file(content), uid, text.length - 1), /longest text Node/);
     assert.throws(() => readBackup(join(folder, 'missing'), uid), /ENOENT/);
+  });
+
+  test('a backup inside the repository is refused, also behind a link, and git ignores its usual names', () => {
+    const review = fileURLToPath(new URL('..', import.meta.url));
+    const link = join(folder, 'link.json');
+    symlinkSync(join(review, 'package.json'), link);
+
+    for (const path of [join(review, 'package.json'), join(review, '../../README.md'), link]) {
+      assert.throws(() => readBackup(path, uid), (error) => error instanceof Stop && /inside the repository/.test(error.message), path);
+    }
+    const names = ['demo-default-rtdb-export.json', '2026-12-28_export_1.json', '2026-12-28_demo_data.json', '2026-12-28_demo_data.json.gz'];
+    const ignored = execFileSync('git', ['check-ignore', ...names], { cwd: review, encoding: 'utf8' });
+    assert.deepEqual(ignored.trim().split('\n'), names);
   });
 });

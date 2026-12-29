@@ -154,6 +154,6 @@ describe('command line', () => {
     drop();
 
     assert.equal(code, 1);
-    assert.match(err, /Connection lost/);
+    assert.match(err, /Connection lost.* then run again/);
   });
 });
