@@ -69,7 +69,13 @@ class SignInMethodsWindowTest {
         )
         setContent {
             AppTheme {
-                SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = {}, viewModel = signIn, methodsViewModel = { methods })
+                SignInWindow(
+                    onDismiss = { dismissals++ },
+                    onDeleteAccount = {},
+                    onShowSyncChanges = {},
+                    viewModel = signIn,
+                    methodsViewModel = { methods },
+                )
             }
         }
         waitForIdle()
