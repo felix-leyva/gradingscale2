@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
@@ -51,6 +52,8 @@ class GradeStudentUIModelTest {
     private var axesWriteOutcome: Option<Unit> = Some(Unit)
     private val snackbars = mutableListOf<StringResource>()
     private val savedStudentIds = mutableListOf<String>()
+    private var accountFeatures = AccountFeatures(isEnabled = false)
+    private var scaleReads = 0
 
     private lateinit var sut: GradeStudentUIModelImpl
     private val state get() = sut.uiState.value
@@ -67,6 +70,11 @@ class GradeStudentUIModelTest {
                 }
             },
             getEvaluationResults = { id -> resultsFlow(id) },
+            accountFeatures = accountFeatures,
+            getAllGradeScales = {
+                scaleReads++
+                flowOf(persistentListOf(GradingTestFixtures.german))
+            },
             setCriterionGrade = store.set,
             clearCriterionGrade = store.clear,
             getGradingAutoAdvance = { autoAdvancePreference },
@@ -106,6 +114,43 @@ class GradeStudentUIModelTest {
         assertEquals(3, state.result?.gradedCount)
         assertEquals(GradingSaveStatus.Saved, state.saveStatus)
         assertNull(state.sheet)
+    }
+
+    @Test
+    fun uiModel_goneLevel_switchOff_readsNoScaleAndShowsNothing() = runTest {
+        store = FakeGradingStore(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "nowhere"))
+        start()
+
+        assertEquals(0, scaleReads)
+        assertNull(state.levelGoneNote)
+        assertFalse(state.criteria.flatMap { it.leaves }.any { it.isLevelGone })
+    }
+
+    @Test
+    fun uiModel_goneLevel_choosingAgainCountsAndDropsTheNote() = runTest {
+        accountFeatures = AccountFeatures(isEnabled = true)
+        store = FakeGradingStore(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "nowhere"))
+        start()
+        assertEquals(GradingLevelGoneNote(levelName = null, gradeCount = 1), state.levelGoneNote)
+        assertEquals(3, state.result?.gradedCount)
+
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+
+        assertNull(state.levelGoneNote)
+        assertEquals("de-3", state.choiceOf("conj")?.levelKey)
+        assertEquals(4, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_goneLevel_canBeCleared() = runTest {
+        accountFeatures = AccountFeatures(isEnabled = true)
+        store = FakeGradingStore(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "nowhere"))
+        start()
+
+        send(GradeStudentCommand.ClearGrade("conj"))
+
+        assertEquals(listOf(GradeTarget(LENA, "conj")), store.clearCalls)
+        assertNull(state.levelGoneNote)
     }
 
     @Test

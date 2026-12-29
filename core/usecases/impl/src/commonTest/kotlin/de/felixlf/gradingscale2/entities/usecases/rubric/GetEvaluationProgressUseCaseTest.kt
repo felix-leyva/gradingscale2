@@ -365,4 +365,16 @@ class GetEvaluationProgressUseCaseTest {
         assertEquals(true, progress.hasGrades)
         assertEquals(lena.id, progress.nextStudentId)
     }
+
+    @Test
+    fun grades_without_their_level_start_an_evaluation_but_finish_nobody() = runTest {
+        val gone = listOf("c1", "c2").map { CriterionGrade("e1", lena.id, it, levelKey = "gone") }
+        val harness = seeded(listOf(evaluation("e1", nineB.id, *nineBRoster)), grades = gone)
+
+        val progress = harness.progress().first { it.evaluation.id == "e1" }
+
+        assertEquals(0, progress.doneCount)
+        assertTrue(progress.hasGrades)
+        assertEquals(anna.id, progress.nextStudentId)
+    }
 }

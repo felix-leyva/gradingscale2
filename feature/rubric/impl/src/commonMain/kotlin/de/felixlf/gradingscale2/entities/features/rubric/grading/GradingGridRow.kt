@@ -17,6 +17,7 @@ internal sealed interface GradingGridRow {
         val subtotalPercentText: String?,
         val subtotalGradeName: String?,
         val damagedCount: Int = 0,
+        val levelGoneCount: Int = 0,
     ) : GradingGridRow
 
     /** A sticky row header and one cell per column. */

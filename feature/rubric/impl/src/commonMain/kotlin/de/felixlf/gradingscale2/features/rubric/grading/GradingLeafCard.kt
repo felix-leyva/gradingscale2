@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_choose_grade
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_level_gone
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_unreadable
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -45,8 +46,8 @@ private val TEXTS_MIN_WIDTH = 140.dp
  * White tappable card of one leaf (board lines 53–80): name + summary ("Some slight errors · 88%" or "20% of final
  * grade"), the grade badge and a chevron. A directly graded main shows "Choose a grade" / "Not graded yet" or its
  * descriptor / "Grade 1" instead, because its name is already the grey card's title. A damaged grade replaces that
- * second line with "Can't be read. Choose again." and shows "!". At large font scales the badge
- * and chevron wrap under the texts, right-aligned, instead of squeezing them mid-word (spec §11).
+ * second line with "Can't be read. Choose again." and shows "!", one whose level is gone with "This level no longer
+ * exists. Choose again." and "?". At large font scales the badge and chevron wrap under the texts, right-aligned, instead of squeezing them mid-word (spec §11).
  */
 @Composable
 internal fun GradingLeafCard(
@@ -72,7 +73,7 @@ internal fun GradingLeafCard(
                 if (isGradedDirectly) DirectTexts(leaf) else SubTexts(leaf)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                LeafGradeBadge(choice = leaf.choice, isDamaged = leaf.isDamaged)
+                LeafGradeBadge(choice = leaf.choice, isDamaged = leaf.isDamaged, isLevelGone = leaf.isLevelGone)
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
@@ -87,7 +88,7 @@ internal fun GradingLeafCard(
 @Composable
 private fun SubTexts(leaf: GradingLeafItem) {
     PrimaryText(text = nameOrMissing(leaf.name), color = MaterialTheme.colorScheme.onSurface, isEmphasised = false)
-    if (leaf.isDamaged) UnreadableText() else SecondaryText(leafSummaryText(leaf))
+    ProblemText(leaf) { SecondaryText(leafSummaryText(leaf)) }
 }
 
 @Composable
@@ -102,7 +103,7 @@ private fun DirectTexts(leaf: GradingLeafItem) {
     } else {
         PrimaryText(text = choiceText(choice), color = MaterialTheme.colorScheme.onSurface, isEmphasised = false)
     }
-    if (leaf.isDamaged) UnreadableText() else SecondaryText(directGradeLine(choice))
+    ProblemText(leaf) { SecondaryText(directGradeLine(choice)) }
 }
 
 @Composable
@@ -115,9 +116,15 @@ private fun PrimaryText(text: String, color: Color, isEmphasised: Boolean) {
     )
 }
 
+/** Why the stored grade does not count, in place of [otherwise]. */
 @Composable
-private fun UnreadableText() {
-    SecondaryText(text = stringResource(Res.string.rubric_grading_unreadable), color = MaterialTheme.colorScheme.error)
+private fun ProblemText(leaf: GradingLeafItem, otherwise: @Composable () -> Unit) {
+    val problem = when {
+        leaf.isDamaged -> Res.string.rubric_grading_unreadable
+        leaf.isLevelGone -> Res.string.rubric_grading_level_gone
+        else -> null
+    }
+    if (problem == null) otherwise() else SecondaryText(text = stringResource(problem), color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
@@ -138,8 +145,8 @@ private fun GradingLeafCardsPreview(darkTheme: Boolean) = AppTheme(darkTheme = d
             }
             GradingLeafCard(leaf = GradingPreviewData.anna.criteria.last().leaves.first(), isGradedDirectly = true, onClick = {})
             GradingLeafCard(leaf = GradingPreviewData.customLevels.criteria.last().leaves.first(), isGradedDirectly = true, onClick = {})
-            GradingPreviewData.damaged.criteria.forEach { criterion ->
-                criterion.leaves.filter { it.isDamaged }.forEach {
+            (GradingPreviewData.damaged.criteria + GradingPreviewData.levelGone.criteria).forEach { criterion ->
+                criterion.leaves.filter { it.isDamaged || it.isLevelGone }.forEach {
                     GradingLeafCard(leaf = it, isGradedDirectly = criterion.isGradedDirectly, onClick = {})
                 }
             }

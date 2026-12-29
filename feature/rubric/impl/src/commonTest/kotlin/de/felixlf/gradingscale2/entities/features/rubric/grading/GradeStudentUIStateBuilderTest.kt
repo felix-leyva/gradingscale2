@@ -7,9 +7,13 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixtures.grade
 import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixtures
+import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
@@ -33,8 +37,18 @@ class GradeStudentUIStateBuilderTest {
         autoAdvance: Boolean = true,
         pending: List<PendingGrade> = emptyList(),
         axesSwapped: Boolean = false,
+        goneLevelScales: List<GradeScale>? = null,
     ) = GradeStudentUIStateBuilder.build(
-        GradingStateInput(stored, results, studentId, sheet, autoAdvance, pending.toImmutableList(), axesSwapped = axesSwapped),
+        GradingStateInput(
+            stored,
+            results,
+            studentId,
+            sheet,
+            autoAdvance,
+            pending.toImmutableList(),
+            axesSwapped = axesSwapped,
+            goneLevelScales = goneLevelScales?.toImmutableList(),
+        ),
     )
 
     private fun loaded(grades: List<CriterionGrade>, results: EvaluationResults = GradingTestFixtures.results(grades)) =
@@ -436,5 +450,110 @@ class GradeStudentUIStateBuilderTest {
         assertTrue(damaged.canClear)
         assertFalse(damaged.canApply)
         assertFalse(ungraded.canClear)
+    }
+
+    /** Another scale with the removed grade, after a scale that does not have it. */
+    private val scaleWithRemovedLevel = GradeScale(
+        id = "old",
+        gradeScaleName = "Old",
+        totalPoints = 100.0,
+        grades = persistentListOf(Grade("Good +", 0.85, "old", "Old", "old-good")),
+    )
+    private val storedScales = listOf(GradingTestFixtures.german, scaleWithRemovedLevel)
+
+    /** Lena with "Range" on a level that exists, before the gone ones. */
+    private fun lenaWithGone(vararg gone: Pair<String, String>): List<CriterionGrade> =
+        GradingTestFixtures.lenaGrades.filterNot { grade -> gone.any { it.first == grade.criterionId } } +
+            gone.map { (criterionId, levelKey) -> grade(LENA, criterionId, levelKey) }
+
+    private fun buildGone(
+        grades: List<CriterionGrade>,
+        scales: List<GradeScale>? = storedScales,
+        sheet: GradingSheet? = null,
+        rubric: Rubric = GradingTestFixtures.rubric,
+    ) = build(
+        results = loaded(grades, GradingTestFixtures.results(grades, rubric = rubric)),
+        goneLevelScales = scales,
+        sheet = sheet,
+    )
+
+    @Test
+    fun build_goneLevel_marksCardGridAndRows_andNamesTheLevel() {
+        val state = buildGone(lenaWithGone("wordchoice" to "old-good"))
+
+        val gone = state.leaf("wordchoice")
+        assertTrue(gone.isLevelGone)
+        assertNull(gone.choice)
+        assertTrue(gone.canClear)
+        assertFalse(state.leaf("range").isLevelGone)
+        assertFalse(state.leaf("conj").isLevelGone)
+        assertFalse(state.leaf("conj").canClear)
+        assertEquals(1, state.criteria[0].levelGoneCount)
+        assertEquals(0, state.criteria[1].levelGoneCount)
+        assertEquals(1, state.result?.rows?.first()?.levelGoneCount)
+        assertEquals(2, state.result?.gradedCount)
+        val headers = state.grid?.rows.orEmpty().filterIsInstance<GradingGridRow.Cells>().map { it.header as GradingGridHeader.Leaf }
+        assertEquals(listOf("wordchoice"), headers.filter { it.isLevelGone }.map { it.key })
+        assertTrue(headers.first { it.key == "wordchoice" }.canClear)
+        assertEquals(1, state.grid?.rows.orEmpty().filterIsInstance<GradingGridRow.Group>().first().levelGoneCount)
+        assertEquals(GradingLevelGoneNote("Good +", 1), state.levelGoneNote)
+    }
+
+    @Test
+    fun build_goneLevel_levelSheetCanClear() {
+        val state = buildGone(lenaWithGone("wordchoice" to "old-good"), sheet = GradingSheet.Level("wordchoice", ""))
+
+        assertEquals(true, state.levelSheet?.canClear)
+    }
+
+    @Test
+    fun build_goneLevelWithoutGoneGrades_hasNoNote() {
+        assertNull(buildGone(GradingTestFixtures.lenaGrades).levelGoneNote)
+    }
+
+    @Test
+    fun build_goneLevel_nameFromTheCopyOfADeletedScale() {
+        val rubric = GradingTestFixtures.rubric.copy(
+            deletedScaleLevels = persistentListOf(CustomLevel("other", "No", 0.9), CustomLevel("old-good", "Good +", 0.5)),
+        )
+
+        val state = buildGone(lenaWithGone("wordchoice" to "old-good"), scales = listOf(GradingTestFixtures.german), rubric = rubric)
+
+        assertEquals(GradingLevelGoneNote("Good +", 1), state.levelGoneNote)
+    }
+
+    @Test
+    fun build_goneLevel_unknownOrCustomKey_hasNoName() {
+        // Level ids of custom levels repeat in every rubric, so "L5" is not looked up anywhere.
+        val custom = buildGone(listOf(grade(LENA, "wordchoice", "L5")), rubric = GradingTestFixtures.customRubric)
+
+        assertEquals(GradingLevelGoneNote(levelName = null, gradeCount = 1), custom.levelGoneNote)
+        assertNull(buildGone(lenaWithGone("wordchoice" to "nowhere")).levelGoneNote?.levelName)
+    }
+
+    @Test
+    fun build_goneLevels_twoLevels_areNotNamed_oneLevelTwiceIs() {
+        val two = buildGone(lenaWithGone("wordchoice" to "old-good", "conj" to "nowhere"))
+        val twice = buildGone(lenaWithGone("wordchoice" to "old-good", "conj" to "old-good"))
+
+        assertEquals(GradingLevelGoneNote(levelName = null, gradeCount = 2), two.levelGoneNote)
+        assertEquals(GradingLevelGoneNote("Good +", gradeCount = 2), twice.levelGoneNote)
+    }
+
+    /** The release switch (#225): the grading state is the one of a student without that grade. */
+    @Test
+    fun build_releaseSwitchOff_goneLevelReadsAsNotGraded() {
+        val gone = lenaWithGone("wordchoice" to "old-good", "conj" to "nowhere")
+        val without = gone.filterNot { it.criterionId == "wordchoice" || it.criterionId == "conj" }
+        val sheet = GradingSheet.Level("conj", "")
+
+        val state = buildGone(gone, scales = null, sheet = sheet)
+        val today = buildGone(without, scales = null, sheet = sheet)
+
+        assertEquals(today.criteria, state.criteria)
+        assertEquals(today.grid, state.grid)
+        assertEquals(today.result, state.result)
+        assertEquals(today.levelSheet, state.levelSheet)
+        assertNull(state.levelGoneNote)
     }
 }

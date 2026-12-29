@@ -23,4 +23,5 @@ data class MainCriterionResult(
 ) {
     val isComplete: Boolean = totalCount > 0 && gradedCount == totalCount
     val damagedCount: Int = leaves.count { it.isDamaged }
+    val levelGoneCount: Int = leaves.count { it.isLevelGone }
 }
