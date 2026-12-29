@@ -33,6 +33,10 @@ internal class SqlParkedRows(
         applyQueries.deleteParkedRow(rowKey)
     }
 
+    override suspend fun removeAll() {
+        applyQueries.deleteParkedServerRows()
+    }
+
     override suspend fun heldKeys(): ImmutableSet<String> = queries.selectHeldKeys().awaitAsList().toImmutableSet()
 
     override suspend fun heldTombstoneKeys(): ImmutableSet<String> =

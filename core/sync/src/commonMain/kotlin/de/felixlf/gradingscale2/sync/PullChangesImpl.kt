@@ -27,7 +27,7 @@ internal class PullChangesImpl(
         // Nobody has pushed yet, so the account has no rows.
         if (epoch == null) return@either false
 
-        pull(PullBasis(uid, start.epoch, start.cursor), epoch).isNews
+        pull(PullBasis.of(uid, start), epoch).isNews
     }
 
     /**
@@ -42,6 +42,7 @@ internal class PullChangesImpl(
             val page = transport.pull(since, until = Long.MAX_VALUE, PAGE_SIZE).mapLeft { PullProblem.Server(it) }.bind()
             val isExpected = start.epoch != null && since == firstSince && !hasLostRows(start, page)
             if (page.nextSince == null && !isExpected) ensureSameEpoch(epoch)
+            if (page.nextSince == null && start.resync != null) ensureNotDeleted()
             val applied = pages.apply(pulled.basis, page, epoch).bind()
             pulled = PulledPages(pulled.basis.copy(cursor = applied.cursor), isNews = pulled.isNews || applied.isNews)
             since = page.nextSince
@@ -50,13 +51,20 @@ internal class PullChangesImpl(
     }
 
     /**
-     * The epoch says "this device has everything of it", so the server must still have it after a first download. A longer pull
-     * asks too: an account that was deleted between two pages answers with an empty last one. Asked before that page is applied,
-     * because what waits for it must not be decided from a mix of two epochs. One page alone comes right after the first question,
-     * so for that one [hasLostRows] decides.
+     * The epoch says "this device has everything of it", so the server must still have it after a first or a complete download.
+     * A longer pull asks too: an account that was deleted between two pages answers with an empty last one. Asked before that
+     * page is applied, because what waits for it must not be decided from a mix of two epochs. One page alone comes right after
+     * the first question, so for that one [hasLostRows] decides.
      */
     private suspend fun Raise<PullProblem>.ensureSameEpoch(epoch: Long) =
         ensure(meta().epoch == epoch) { PullProblem.EpochChanged }
+
+    /**
+     * The last page of a complete download removes what the account no longer has, so nothing may speak for a deletion of the
+     * account. The epoch went before. The caller asks for the marker again and finds the reason.
+     */
+    private suspend fun Raise<PullProblem>.ensureNotDeleted() =
+        ensure(!transport.isAccountDeleting().mapLeft { PullProblem.Server(it) }.bind()) { PullProblem.EpochChanged }
 
     /** The row that set the cursor always comes again, or a newer version of it: without any row the server's data is gone. */
     private fun hasLostRows(start: PullBasis, page: PullPage): Boolean =

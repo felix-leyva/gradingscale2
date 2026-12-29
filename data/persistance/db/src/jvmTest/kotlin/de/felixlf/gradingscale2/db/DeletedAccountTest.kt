@@ -218,6 +218,61 @@ class DeletedAccountTest {
         }
     }
 
+    /** The epoch is higher, so all would be downloaded again; but the marker is asked before anything is forgotten here. */
+    @Test
+    fun a_deleted_account_with_a_higher_epoch_is_not_a_restored_one() = syncedTest {
+        saveStudent("ana", "Anna")
+        server.write("accountState/$uid/deleting", JsonPrimitive(1))
+        server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+        val before = driver.dump()
+        val transport = StoppableTransport(transport)
+        transport.before = { if (it == PULL) error("nothing to fetch") }
+
+        assertEquals(roundDeleted, round(transport).run())
+
+        assertEquals(before, driver.dump())
+    }
+
+    @Test
+    fun a_marker_that_cannot_be_read_begins_no_complete_download() = syncedTest {
+        server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+        val before = driver.dump()
+        val transport = StoppableTransport(transport)
+        transport.beforeNext(ACCOUNT) { network.setOnline(false) }
+
+        assertEquals(RoundResult.Unreachable, round(transport).run())
+
+        assertEquals(before, driver.dump())
+    }
+
+    /** The complete download has begun, and what it has not brought yet would be missing at its end. */
+    @Test
+    fun a_deletion_during_a_complete_download_deletes_nothing_here() = listOf<suspend SyncWorld.() -> Unit>(
+        { deleteAccount() },
+        // The data is still there: only the marker says it
+        { server.write("accountState/$uid/deleting", JsonPrimitive(1)) },
+    ).forEachIndexed { case, delete ->
+        listOf(1, 2).forEach { page ->
+            syncedTest {
+                listOf("ben" to "Ben", "cem" to "Cem", "dea" to "Dea").forEach { (id, name) ->
+                    saveStudent(id, name)
+                    assertEquals(RoundResult.Done, round().run())
+                }
+                server.write("users/$uid/rows/students~ana", JsonNull)
+                server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+                val transport = PullTransport(transport, limit = 2)
+                transport.onPageAnswered = { if (it == page) delete() }
+
+                assertEquals(roundDeleted, round(transport).run(), "$case after page $page")
+
+                val stopped = driver.dump()
+                assertEquals(listOf<String?>("Ana", "Ben", "Cem", "Dea"), names(), "$case after page $page")
+                assertEquals(roundDeleted, round().run(), "$case after page $page")
+                assertEquals(stopped, driver.dump(), "$case after page $page")
+            }
+        }
+    }
+
     /** The deletion stopped halfway, so the account still exists (§13.3). Later the marker may be cleared by hand. */
     @Test
     fun signed_in_again_it_stays_deleted_until_the_marker_is_gone() = syncedTest {

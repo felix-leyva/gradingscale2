@@ -25,9 +25,9 @@ internal class PageApplier(
     private val rubricArrivals: RubricArrivalReport,
 ) {
     /**
-     * [epoch] is stored with the last page of a first download. Left: nothing of [page] was written. A page that has begun is
-     * written and reported also if the pull is cancelled meanwhile, and the cancellation is thrown afterwards: the next pull
-     * knows these rows and would report nothing.
+     * [epoch] is stored with the last page of a first or a complete download. Left: nothing of [page] was written. A page
+     * that has begun is written and reported also if the pull is cancelled meanwhile, and the cancellation is thrown
+     * afterwards: the next pull knows these rows and would report nothing.
      */
     suspend fun apply(basis: PullBasis, page: PullPage, epoch: Long): Either<PullProblem, AppliedPage> {
         currentCoroutineContext().ensureActive()
@@ -50,9 +50,11 @@ internal class PageApplier(
         val state = transaction.state
         val wasCapturing = state.read().isCapturing
         state.setCapture(false)
-        val watch = RubricArrivalWatch(transaction.localRows)
-        val rows = takeOver(transaction, page, watch)
         val cursor = maxOf(basis.cursor, page.newestUpdatedAt ?: basis.cursor)
+        // An empty tree proves no deletion: the cursor of a complete download is above 0 as soon as one row has come
+        val resyncEnd = ResyncEnd(transaction).takeIf { basis.resync != null && page.isLast }
+        val watch = RubricArrivalWatch(transaction.localRows)
+        val rows = takeOver(transaction, page, watch, resyncEnd, mayRowsBeMissing = cursor > 0)
         state.setCursor(cursor)
         if (basis.epoch == null && page.isLast) state.setEpoch(epoch)
         state.setCapture(wasCapturing)
@@ -67,15 +69,25 @@ internal class PageApplier(
             persistentListOf()
         }
 
-    private suspend fun takeOver(transaction: SyncTransaction, page: PullPage, watch: RubricArrivalWatch): List<RowResult> {
+    /** [resyncEnd]: only on the last page of a complete download. */
+    private suspend fun takeOver(
+        transaction: SyncTransaction,
+        page: PullPage,
+        watch: RubricArrivalWatch,
+        resyncEnd: ResyncEnd?,
+        mayRowsBeMissing: Boolean,
+    ): List<RowResult> {
         val parking = RowParking(transaction, appVersion, page.isLast)
-        val rows = parking.dueRows(page)
-        val deletedElsewhere = DeletedElsewhere(transaction, rows)
-        val tombstones = TombstoneApplier(transaction, deletedElsewhere, watch, page.isLast)
+        val due = parking.dueRows(page)
+        val rows = if (resyncEnd != null && mayRowsBeMissing) due + resyncEnd.missingRows(due) else due
+        val madeAgain = transaction.madeAgainKeys(rows)
+        val deletedElsewhere = DeletedElsewhere(transaction, rows.filterNot { it.row.key in madeAgain })
+        val tombstones = TombstoneApplier(transaction, deletedElsewhere, watch, page.isLast, madeAgain)
         val shelf = GradeShelf(transaction)
         val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), watch, page.isLast)
         val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
+        resyncEnd?.settle()
         if (page.isLast) reconcile(transaction, writer, shelf, deletedElsewhere.keys)
         return results
     }

@@ -13,7 +13,7 @@ sealed interface PullProblem {
     /** Never apply over a frozen batch: only its answer tells which local changes arrived. */
     data object BatchInFlight : PullProblem
 
-    /** The server's epoch is not the local one: nothing is applied, a full resync decides (#117). */
+    /** The server's epoch is not the local one: nothing is applied, and the next round decides (#117). */
     data object EpochChanged : PullProblem
 
     /** Account or cursor changed since the page was asked for, so the answer no longer fits. Ask again. */

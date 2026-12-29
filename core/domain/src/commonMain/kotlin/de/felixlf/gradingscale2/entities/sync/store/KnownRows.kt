@@ -21,4 +21,7 @@ interface KnownRows {
      * [ParkedRows] as well.
      */
     suspend fun withoutRevision(): ImmutableList<KnownRow>
+
+    /** The server does not have the row, not even as deleted: from now on it is a new one. */
+    suspend fun remove(key: RowKey)
 }

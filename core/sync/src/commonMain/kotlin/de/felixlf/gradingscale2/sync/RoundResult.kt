@@ -13,7 +13,10 @@ sealed interface RoundResult {
     /** The server can be reached, but something else went wrong, such as rows it refuses. */
     data object TryLater : RoundResult
 
-    /** #117 answers it. Until then the account is left alone. */
+    /**
+     * The data of the account is gone or was begun again, without a sign of a deletion: nothing is sent or changed here. A higher
+     * epoch does not end so, unless it changes again during the round (#117).
+     */
     data object FullResyncNeeded : RoundResult
 
     /** Trying again does not help before [reason] is gone. */

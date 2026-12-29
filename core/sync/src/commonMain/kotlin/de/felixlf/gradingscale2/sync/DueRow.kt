@@ -8,4 +8,10 @@ internal class DueRow(
     val row: RemoteRow,
     val entry: ParkedRow?,
     val known: KnownRow?,
-)
+    /** The server has no such row, so there is nothing to park. */
+    val isMissing: Boolean = false,
+) {
+    companion object {
+        fun missing(row: RemoteRow, known: KnownRow) = DueRow(row, entry = null, known = known, isMissing = true)
+    }
+}
