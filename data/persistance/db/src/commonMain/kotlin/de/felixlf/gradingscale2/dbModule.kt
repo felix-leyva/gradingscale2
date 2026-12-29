@@ -46,6 +46,7 @@ import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMap
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.DeletedScaleUse
 import de.felixlf.gradingscale2.entities.sync.store.GradesWithoutLevel
 import de.felixlf.gradingscale2.entities.sync.store.KnownDevices
 import de.felixlf.gradingscale2.entities.sync.store.KnownRows
@@ -216,6 +217,7 @@ internal val sqlDaoModule = module {
     single<SqlSetAsideGrades>() bind SetAsideGrades::class
     single { create(::provideSyncNoticeQueries) }
     single<GradesWithoutLevel>()
+    single<DeletedScaleUse>()
     single<SqlNoticeBook>() bind NoticeBook::class
     single<SqlKnownDevices>() bind KnownDevices::class
     single<SyncTraces>()

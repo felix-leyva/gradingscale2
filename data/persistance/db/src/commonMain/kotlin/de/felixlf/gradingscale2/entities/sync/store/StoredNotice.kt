@@ -21,6 +21,8 @@ internal data class StoredNotice(
     val otherLostChanges: Int,
     /** Of [NoticeBody.LevelsGone]. */
     val gradesWithoutLevel: Int,
+    /** Of [NoticeBody.ScaleGone]; null if it has nothing to tell now. */
+    val isScaleLocked: Boolean?,
 ) {
     fun toSyncNotice(): SyncNotice = when (body) {
         is NoticeBody.DeletedElsewhere -> SyncNotice.DeletedElsewhere(
@@ -62,6 +64,13 @@ internal data class StoredNotice(
             device = device,
             rubricName = body.rubricName,
             gradeCount = gradesWithoutLevel,
+        )
+        is NoticeBody.ScaleGone -> SyncNotice.ScaleGone(
+            id = id,
+            subject = subject,
+            device = device,
+            rubricName = body.rubricName,
+            isScaleLocked = isScaleLocked == true,
         )
     }
 }

@@ -20,8 +20,8 @@ CREATE TABLE sync_device (
     last_seen INTEGER NOT NULL -- server time in ms
 );
 
--- Runs again when the list can have changed, also with what decides whether a grade has a level. The names of refused rows
--- need no table of their own: their triggers write syncable with every change.
+-- Runs again when the list can have changed, also with what decides whether a grade has a level or a deleted scale still
+-- matters. The names of refused rows need no table of their own: their triggers write syncable with every change.
 observeNoticeTables:
 SELECT kind FROM sync_notice WHERE 1 = 0
 UNION ALL
@@ -107,6 +107,12 @@ SELECT id, subject FROM sync_notice;
 
 selectLevelsGone:
 SELECT id, subject, body FROM sync_notice WHERE kind = 'LEVELS_GONE';
+
+selectScaleGone:
+SELECT id, subject, body FROM sync_notice WHERE kind = 'SCALE_GONE';
+
+hasEvaluationOfRubric:
+SELECT EXISTS(SELECT 1 FROM evaluation WHERE rubric_id = ?);
 
 -- Keeps the id: nothing that the teacher sees changes
 updateNoticeBody:
