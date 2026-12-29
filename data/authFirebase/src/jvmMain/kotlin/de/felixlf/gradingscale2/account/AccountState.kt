@@ -7,6 +7,7 @@ import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
@@ -88,6 +89,19 @@ internal class AccountState(
                 confirmed.toAccount()
             }
         }
+
+    /** For a way to sign in that was added or removed. */
+    suspend fun relink(since: Snapshot, provider: AccountProvider): Either<AccountError, Unit> = changeUnlessSignedOut(since) {
+        either {
+            val account = snapshot.account ?: raise(missingTokenError)
+            if (account.provider == provider) return@either
+            val relinked = account.withProvider(provider)
+            update(relinked)
+            snapshot = Snapshot(since.generation, relinked, snapshot.idToken)
+            val previous = published.value as? AccountSession.SignedIn ?: raise(missingTokenError)
+            published.value = previous.copy(account = relinked.toAccount())
+        }
+    }
 
     suspend fun signOut(): Either<AccountError, Unit> = change {
         erase().map {

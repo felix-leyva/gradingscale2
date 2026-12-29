@@ -36,12 +36,15 @@ kotlin {
                 implementation(libs2.firebase.auth.android)
                 // For the Task of Google's sign-in page
                 implementation(libs2.kotlinx.coroutines.playServices)
+                // For the request which removes a password
+                implementation(libs2.kotlinx.serialization)
             }
         }
 
         commonMain.dependencies {
             implementation(projects.core.domain)
             implementation(libs2.napier)
+            implementation(libs2.kotlinx.collections.immutable)
         }
 
         val wasmJsMain by getting {

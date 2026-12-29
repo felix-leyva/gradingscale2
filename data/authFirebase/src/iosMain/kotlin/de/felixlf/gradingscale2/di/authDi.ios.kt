@@ -34,7 +34,7 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
 
 /** No Google yet: it needs the GoogleSignIn package in the Xcode project (#102). */
 private fun provideAccountService(marker: SignedInAccountDao): AccountService =
-    SdkAccountService(GitLiveAccountGateway(accountAuth(), google = null), marker, accountScope())
+    SdkAccountService(GitLiveAccountGateway(accountAuth(), google = null, passwordRemoval = null), marker, accountScope())
 
 internal actual fun authPlatformModule(): Module =
     module {

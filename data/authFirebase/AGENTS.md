@@ -4,7 +4,7 @@
 Signs the user in to Firebase anonymously and publishes the ID token that `:data:network` sends with its requests. It also holds the teacher's account, a separate identity: email/password everywhere, Google on Android and web (#102) and on desktop through a page of the web app (#105).
 
 ## Public surface
-- `authModule` — binds `AuthTokenProvider`, `AuthInitializer` and `AccountService` (interfaces in `:core:domain`); on desktop also `AnalyticsProvider`.
+- `authModule` — binds `AuthTokenProvider`, `AuthInitializer` and `AccountService` (which includes `AccountSignInMethods`; interfaces in `:core:domain`); on desktop also `AnalyticsProvider`.
 - `JSAuthTokenProviderImpl` (Wasm) and the `external` Firebase JS declarations in `src/wasmJsMain` are public too.
 
 ## How it works
@@ -28,7 +28,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - `AccountService.signInWithGoogle` opens Google's page and signs in to Firebase in one call; it takes the queue and the state steps of an email sign-in. `canSignInWithGoogle` is false on iOS (not wired up), on desktop without a web app address (below), on Android without a web OAuth client in google-services.json (no text `default_web_client_id`) and on web without `firebase-config.js`.
 - Android: `BrowserGoogleSignIn` opens Google's page in a browser tab (`startActivityForSignInWithProvider`), which is asked for the email only (#279; Android's own Google dialog always sends name and picture, do not go back to it). `ForegroundActivity` supplies the Activity; it is a Koin `single` created at start, because it must see the first one. That is also so in a build with the release switch off (accepted: it only remembers the Activity, no UI, no I/O). If the Activity which was asked is destroyed, the call ends as `cancelled`: it holds the call queue, so it must always end. The SDK may still finish the sign-in (not if the Activity has been garbage collected); the session follows its auth events. `androidApp`'s manifest lists browsers in `<queries>`, or the page would open in the browser app. Watch the asked Activity, not the latest: the SDK puts its own on top.
 - Web: `signInWithPopup`. Nothing of ours may suspend, delay or change dispatcher between the click and the SDK call.
-- `accountProviderOf`: Google wins over a password. Google with the address of a password account signs in to the same uid; a confirmed password is kept, one that was never confirmed is removed without a word (#104 has to tell the teacher). `account-exists-with-different-credential` becomes `EmailHasOtherSignIn`; the pending Google credential is not kept.
+- `accountProviderOf`: Google wins over a password. Google with the address of a password account signs in to the same uid; a confirmed password is kept, one that was never confirmed is removed without a word (#104 has to tell the teacher). `account-exists-with-different-credential` becomes `EmailHasOtherSignIn`; the pending Google credential is not kept (the way to connect it is `addGoogle`, below).
 - `SdkFailureCodes.providerErrorOf` never gives an error about a password. `SdkFailure.email` is never logged.
 - Traps:
   - Android: Firebase checks package name and SHA before and on the browser page. A wrong SHA can fail in the app before any browser opens (not checked, #100).
@@ -48,6 +48,20 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - `SdkAccountState.delete` clears the marker before the request and publishes nothing until the answer: a kill reads as signed out, and nobody sees `SignedOut` for an account that may exist or `SignInExpired` for one that is gone.
 - Desktop deletion does not use the token renewal of the service, which would show a deleted account as expired. A deletion counts as a sign-out (`AccountState.generation`): a browser sign-in or any other call which began before it is dropped. `confirmSignIn(SignInProof.Google)` on desktop goes through the sign-in page with `confirm=1`: only a token of the same uid confirms and renews the stored one; anything else is `OtherAccount`, after the own token was renewed to rule out that the own account is gone.
 - Web (10.7.1, checked against the Auth emulator): `reauthenticateWithPopup` does not send `autoCreate: false` (the credential form, Android and iOS do), so choosing a Google account without a user may leave an empty one on the server although the answer is a mismatch (it does in the emulator, which ignores the field; the real server is not checked). This SDK build does not sign a disabled or deleted user out by itself, newer ones do; both are handled.
+
+## Ways to sign in (#104, `AccountSignInMethods`)
+- `SdkSignInMethods` (Android, iOS, web) and `RestSignInMethods` (desktop) read, add and remove them. The uid never changes, and each change also updates `Account.provider` (Google wins) and what is stored about it.
+- Nothing is added while the address is unconfirmed (`EmailNotConfirmed`): the database rules refuse a password sign-in with an unconfirmed address, and "Google wins" would hide that from the app.
+- A password is only added for the account's own address (architecture §13.5). Never add a way to type another address here.
+- Adding and removing a password asks the server first: `updatePassword` would replace one that another device added, and a removal never takes the last way. Adding what is there, or removing what is not, is a success.
+- Add a password with `updatePassword`, not `linkWithCredential`: the SDKs link through sign-up, which the Auth emulator answers with `email-already-in-use` for the account's own address.
+- **Android must not call `unlink("password")`:** auth 24.2.0 sends `deleteAttribute` EMAIL and PASSWORD, so the account loses its email. `RemovePasswordRequest` sends `deleteProvider: ["password"]` with its own request instead. Web's and desktop's do the same; what iOS sends is not checked (#280).
+- A linked Google account may have another address than the account; `SignInMethod.email` carries it. One that belongs to another account is `UsedByAnotherAccount`.
+- `requires-recent-login` (REST: `CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) is `NeedsFreshSignIn`: the screen confirms with `confirmSignIn` and tries again.
+- Web `addGoogle` opens a pop-up: the rule of `signInWithPopup` applies, nothing may suspend before it.
+- Desktop adds no Google (`canAddGoogle` false): the sign-in page only signs in. It removes it like any other way.
+- The Auth emulator of older firebase-tools removes the account's email when the password is removed with `deleteProvider` (firebase-tools issue 10517); the real server keeps it.
+- Adding and removing a password are not checked against the real project (#100), also not whether a removal revokes the stored sign-in.
 
 ## Only the email is kept (#279)
 - An account stores the email and nothing else about the person (Felix, 2026-12-27). Never add name or picture to `Account`, `SdkUser`, `StoredAccount` or the database.

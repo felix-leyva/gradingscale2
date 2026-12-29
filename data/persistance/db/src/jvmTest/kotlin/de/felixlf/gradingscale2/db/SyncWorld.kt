@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.GradesWithoutLevel
 import de.felixlf.gradingscale2.entities.sync.store.RefusedChangeReader
 import de.felixlf.gradingscale2.entities.sync.store.RowDeletes
 import de.felixlf.gradingscale2.entities.sync.store.RowUpserts
@@ -137,7 +138,11 @@ internal class SyncWorld private constructor(
                     outbox = SqlOutbox(queries),
                     parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
                     setAsideGrades = setAsideGrades(database),
-                    notices = SqlNoticeBook(database.syncNoticeQueries),
+                    notices = SqlNoticeBook(
+                        database.syncNoticeQueries,
+                        localRows(database, rubricMapper),
+                        gradesWithoutLevel(database),
+                    ),
                     devices = SqlKnownDevices(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
@@ -159,12 +164,15 @@ internal class SyncWorld private constructor(
             val setAsideGrades = setAsideGrades(database)
             return SqlSyncNotices(
                 queries = queries,
-                reader = StoredNoticeReader(queries, setAsideGrades, refusedChanges),
+                reader = StoredNoticeReader(queries, setAsideGrades, refusedChanges, gradesWithoutLevel(database)),
                 setAsideGrades = setAsideGrades,
                 changes = SqlLocalChanges(database.syncStoreQueries),
                 dispatcherProvider = dispatcherProvider,
             )
         }
+
+        private fun gradesWithoutLevel(database: Database) =
+            GradesWithoutLevel(database.syncNoticeQueries, localRows(database, RubricDbMapper { _, _, _ -> }))
 
         private fun localData(database: Database, driver: SqlDriver) = SqlLocalData(
             database.syncLocalDataQueries,

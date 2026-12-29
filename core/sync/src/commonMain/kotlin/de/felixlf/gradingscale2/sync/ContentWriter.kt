@@ -18,14 +18,18 @@ internal class ContentWriter(
     private val lostGrades: LostGrades,
     private val isLastPage: Boolean,
 ) {
+    private val lostLevels = LostLevels(transaction)
+
     /** Left: nothing was written and the row waits. [deviceId] wrote the server's version, for the notice about lost grades. */
     suspend fun write(item: SyncItem, deviceId: String): Either<ParkReason, Unit> = either {
+        val levelKeys = (item as? SyncItem.Rubric)?.let { lostLevels.keysOf(it.key) }
         if (item is SyncItem.Rubric) {
             val lost = transaction.rowWriter.gradesLostBy(item)
             ensure(isLastPage || lost.isEmpty()) { ParkReason.IN_USE }
             lostGrades.settle(item.key, lost, deviceId)
         }
         ensure(transaction.rowWriter.write(item)) { reasonWithoutPlace() }
+        if (item is SyncItem.Rubric) lostLevels.tellRemoved(levelKeys, item, deviceId)
     }
 
     /** What [LocalRowWriter.write] finds no place for misses its criterion, which may come with a rubric that waits. */

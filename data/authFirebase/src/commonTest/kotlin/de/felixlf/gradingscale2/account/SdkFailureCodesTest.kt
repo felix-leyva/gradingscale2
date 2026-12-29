@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
@@ -153,5 +154,30 @@ class SdkFailureCodesTest {
         ).forEach { assertTrue(SdkFailureCodes.endsSession(SdkFailureCodes.failure(it)), it) }
         listOf("17010", "17020", "auth/internal-error", "auth/invalid-credential")
             .forEach { assertFalse(SdkFailureCodes.endsSession(SdkFailureCodes.failure(it)), it) }
+    }
+
+    @Test
+    fun changing_the_ways_to_sign_in_has_errors_of_its_own() {
+        val codes = mapOf(
+            "auth/popup-closed-by-user" to ChangeSignInError.Cancelled,
+            "auth/popup-blocked" to ChangeSignInError.PopupBlocked,
+            "17014" to ChangeSignInError.NeedsFreshSignIn,
+            "ERROR_CREDENTIAL_ALREADY_IN_USE" to ChangeSignInError.UsedByAnotherAccount,
+            "17025" to ChangeSignInError.UsedByAnotherAccount,
+            "auth/email-already-in-use" to ChangeSignInError.UsedByAnotherAccount,
+            "auth/weak-password" to ChangeSignInError.Failed(AccountError.WeakPassword),
+            "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" to ChangeSignInError.NeedsFreshSignIn,
+            "auth/account-exists-with-different-credential" to ChangeSignInError.UsedByAnotherAccount,
+        )
+
+        codes.forEach { (code, error) -> assertEquals(error, SdkFailureCodes.changeErrorOf(SdkFailureCodes.failure(code)), code) }
+    }
+
+    @Test
+    fun a_change_that_was_done_already_is_no_error() {
+        listOf("auth/provider-already-linked", "ERROR_NO_SUCH_PROVIDER", "17015", "17016").forEach {
+            assertTrue(SdkFailureCodes.isAlreadyChanged(SdkFailureCodes.failure(it)), it)
+        }
+        assertFalse(SdkFailureCodes.isAlreadyChanged(SdkFailureCodes.failure("ERROR_CREDENTIAL_ALREADY_IN_USE")))
     }
 }
