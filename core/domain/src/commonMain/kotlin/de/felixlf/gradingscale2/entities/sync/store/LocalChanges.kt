@@ -5,7 +5,10 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import kotlinx.collections.immutable.ImmutableList
 
-/** `syncable` without the frozen entries. Unsent is `PENDING` or `FAILED`; a row has at most one of them. */
+/**
+ * `syncable` without the frozen entries. Unsent is `PENDING` or `FAILED`; a row has at most one of them. An `OLD_COPY` entry is not
+ * unsent, and can stand beside one: that is an edit made after the copy was found.
+ */
 interface LocalChanges {
     /**
      * Records a change that no trigger saw: a tombstone for a child that only the server has, a class that comes back
@@ -34,4 +37,27 @@ interface LocalChanges {
      * compare the row in the same transaction first.
      */
     suspend fun settle(key: RowKey, status: SyncableStatus, error: String?)
+
+    /**
+     * Every waiting, frozen and refused change becomes `OLD_COPY`, because nobody knows which of them the original device has
+     * sent (#117). The batch in flight is dropped. One entry per row is left, with what was last sent of it and, for a stored
+     * rubric, its content of now.
+     */
+    suspend fun setAsOldCopy()
+
+    /** Oldest first. */
+    suspend fun ofOldCopy(): ImmutableList<OldCopyEntry>
+
+    /**
+     * After a newer server version was taken over or merged, in the savepoint of that row: with [OldCopyEntry.base] used once
+     * more, a value taken from the server would look like a change made here.
+     */
+    suspend fun dropOldCopy(key: RowKey)
+
+    /**
+     * The change counts from now on: back to `PENDING` without a trace of the old batch, or dropped if the row has an unsent
+     * entry already. Does nothing without an `OLD_COPY` entry. Whether the row still differs from the server, and is not
+     * parked, is for the caller to ask before.
+     */
+    suspend fun settleOldCopy(key: RowKey)
 }

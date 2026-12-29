@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.sync
 
 import arrow.core.None
+import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
@@ -77,26 +78,39 @@ class SyncBatchEncoderTest {
     }
 
     @Test
-    fun aBurnHasNoRowsNoBatchAndNoDoorbell() {
+    fun aBurnNamesItselfAndHasNoRowsAndNoDoorbell() {
+        val burn = SyncBatchEncoder.burn("phone", batchOf(seq = 9), epoch = 2)
+
         assertEquals(
-            json("""{"meta/acks/phone/seq": 9, "meta/acks/phone/at": $now, "meta/acks/phone/epoch": 2}"""),
-            json(SyncBatchEncoder.burn("phone", seq = 9, epoch = 2).body),
+            json(
+                """{"meta/acks/phone/seq": 9, "meta/acks/phone/at": $now, "meta/acks/phone/epoch": 2,
+                    "meta/acks/phone/batch": "burn-b9"}""",
+            ),
+            json(burn.body),
         )
+        assertEquals("burn-b9", burn.id)
+        assertEquals(9, burn.seq)
+    }
+
+    @Test
+    fun aBurnBeforeTheAccountHasAnEpochNamesNone() {
         assertEquals(
-            json("""{"meta/acks/phone/seq": 2, "meta/acks/phone/at": $now}"""),
-            json(SyncBatchEncoder.burn("phone", seq = 2, epoch = null).body),
+            json("""{"meta/acks/phone/seq": 2, "meta/acks/phone/at": $now, "meta/acks/phone/batch": "burn-b2"}"""),
+            json(SyncBatchEncoder.burn("phone", batchOf(seq = 2), epoch = null).body),
         )
     }
+
+    private fun batchOf(seq: Long) = FrozenBatch(id = "b$seq", seq = seq, body = "{}")
 
     @Test
     fun aDeviceIdWhichCannotBeAKeyIsRefused() {
         listOf("", "42", "a/b", "a.b", "a b", "ä").forEach { deviceId ->
-            assertFailsWith<IllegalArgumentException>(deviceId) { SyncBatchEncoder.burn(deviceId, 1, null) }
+            assertFailsWith<IllegalArgumentException>(deviceId) { SyncBatchEncoder.burn(deviceId, batchOf(seq = 1), null) }
             assertFailsWith<IllegalArgumentException>(deviceId) {
                 SyncBatchEncoder.batch(deviceId, "b", 1, 1, false, persistentListOf())
             }
         }
-        SyncBatchEncoder.burn("4a_-", 1, null)
+        SyncBatchEncoder.burn("4a_-", batchOf(seq = 1), null)
     }
 
     @Test
