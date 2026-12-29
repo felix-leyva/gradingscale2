@@ -5,6 +5,7 @@ import arrow.core.Some
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -24,4 +25,13 @@ internal class RemovalMarkFake : LocalDataDao {
     override suspend fun endRemoval(uid: String): Option<Boolean> = error("Only the use cases write")
 
     override suspend fun forgetRemoval(): Option<Unit> = error("Only the use cases write")
+
+    override fun observeUnsentChanges(): Flow<Int> = error("Only the use cases read")
+
+    override suspend fun hasUnimportedOldData(): Option<Boolean> = error("Only the use cases write")
+
+    override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval> =
+        error("Only the use cases write")
+
+    override suspend fun endSignOutRemoval(): Option<Unit> = error("Only the use cases write")
 }

@@ -68,9 +68,10 @@ internal class FirstSyncWatch(
 
     /**
      * Without an epoch, whether the engine has tried to send. A take-over leaves every row `PENDING`, and only a send makes one
-     * `FAILED`, which begins only while the server has no epoch either: the account is new. So nothing is left to come down,
-     * unless another device has made the epoch since and its first page is here. Without a failed row it cannot be told from
-     * "not sent yet". Asked before [canSendMore], which fails rows itself.
+     * `FAILED`, which begins only while the server has no epoch either: the account is new, and nothing is left to come down.
+     * Another device can make the epoch just after. Then only the display is early: the engine pulls those rows all the same.
+     * Once its first page is here this no longer holds. Without a failed row it cannot be told from "not sent yet". Asked before
+     * [canSendMore], which fails rows itself.
      */
     private suspend fun SyncTransaction.hasFailedToSend(stored: SyncState): Boolean = stored.cursor == 0L && changes.hasFailed()
 

@@ -16,6 +16,6 @@ internal class DeviceEntryKeeper(
     /** [devices] as this round has read them, so without the entry that is written here. */
     suspend fun keep(devices: List<AccountDevice>) {
         attempt("Keeping the names of the devices") { store.transaction { this.devices.replaceAll(devices) } }
-        attempt("The entry of this device") { ownEntry.nextFor(account)?.let { transport.writeOwnDevice(it) } }
+        attempt("The entry of this device") { ownEntry.writeIfDue(account) { transport.writeOwnDevice(it) } }
     }
 }

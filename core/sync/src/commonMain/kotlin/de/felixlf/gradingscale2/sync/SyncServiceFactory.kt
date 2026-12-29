@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
  */
 fun syncService(parts: SyncParts, scope: CoroutineScope): SyncService {
     val ownEntry = OwnDeviceEntry(parts.ownDevice, parts.clock)
-    return SyncServiceImpl(parts, scope) { permit -> accountLine(parts, permit, ownEntry) }
+    return SyncServiceImpl(parts, scope, ownEntry) { permit -> accountLine(parts, permit, ownEntry) }
 }
 
 private fun accountLine(parts: SyncParts, permit: SyncPermit.Run, ownEntry: OwnDeviceEntry): AccountLine {

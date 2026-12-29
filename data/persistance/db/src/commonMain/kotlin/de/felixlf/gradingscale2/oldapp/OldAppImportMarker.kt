@@ -16,7 +16,20 @@ internal class OldAppImportMarker(
     suspend fun setByImport() = create("CREATE TABLE $TABLE")
 
     /** Call it inside the transaction that removes all data, or an import that never succeeded could bring old data back. */
-    suspend fun setByRemoval() = create("CREATE TABLE IF NOT EXISTS $TABLE")
+    suspend fun setByRemoval() {
+        create("CREATE TABLE IF NOT EXISTS $TABLE")
+        driver.execute(null, "DROP TABLE IF EXISTS $SKIPPED_TABLE", 0).await()
+    }
+
+    /** As [setByRemoval], for an account that replaces the data here: the old database stays, and [isOldDataLeftOut] says so. */
+    suspend fun setByReplacement() {
+        if (isSet()) return
+        create("CREATE TABLE $TABLE")
+        create("CREATE TABLE $SKIPPED_TABLE")
+    }
+
+    /** An old database that is there now has never been imported, and no removal of all data has settled that. */
+    suspend fun isOldDataLeftOut(): Boolean = !isSet() || driver.hasTable(SKIPPED_TABLE)
 
     private suspend fun create(statement: String) {
         driver.execute(null, "$statement (id INTEGER PRIMARY KEY NOT NULL)", 0).await()
@@ -24,5 +37,6 @@ internal class OldAppImportMarker(
 
     private companion object {
         const val TABLE = "old_app_import"
+        const val SKIPPED_TABLE = "old_app_import_skipped"
     }
 }
