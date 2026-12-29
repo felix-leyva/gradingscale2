@@ -191,6 +191,36 @@ class StopSharingUIModelTest {
     }
 
     @Test
+    fun `4b-2 a settled choice gives way to the box and to a proof that carries none`() = runTest {
+        listOf(
+            DeleteAccountProblem.SharesToConfirm(shareIds(1)) to SharesChoice.Keep,
+            DeleteAccountProblem.NeedsProof(cause = null) to nothingShown,
+        ).forEach { (problem, expected) ->
+            deletion.unfinished = unfinishedAccount(shares = SharesChoice.Keep, isSharesOpen = false)
+            deletion.deleteResult = problem.left()
+            val sut = deletionModel(service, deletion)
+            sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+
+            sut.tick(stops = false)
+            sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+
+            assertEquals(expected, deletion.sentShares.last())
+        }
+    }
+
+    @Test
+    fun `4b-2 the box that follows a settled choice can be left ticked`() = runTest {
+        deletion.unfinished = unfinishedAccount(shares = SharesChoice.Keep, isSharesOpen = false)
+        deletion.deleteResult = DeleteAccountProblem.SharesToConfirm(shareIds(1)).left()
+        val sut = deletionModel(service, deletion)
+
+        sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+        sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+
+        assertEquals(SharesChoice.Stop(shareIds(1)), deletion.sentShares.last())
+    }
+
+    @Test
     fun `AC-4 what could not be removed is counted again, and unticking goes on`() = runTest {
         deletion.shared = sharedItems(2)
         deletion.deleteResult = DeleteAccountProblem.SharesNotStopped.left()
