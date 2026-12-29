@@ -265,6 +265,20 @@ class SignOutTest {
         assertTrue(assertIs<SignOutProblem.MayLose>(problem).loss.isServerUnchecked)
     }
 
+    /** Which rows the account no longer has is only known at its end. An emptied account is no new one meanwhile. */
+    @Test
+    fun a_full_download_that_has_not_ended_cannot_tell_either() = setupTest {
+        setUp()
+        before = { if (it == StoppableTransport.PULL) awaitCancellation() }
+        world.inStore { state.beginOtherEpoch(1) }
+
+        val problem = useSignOut(SignOutData.Remove()).leftOrNull()
+        assertTrue(assertIs<SignOutProblem.MayLose>(problem).loss.isServerUnchecked)
+
+        world.server.write("users/uid-1", JsonNull)
+        assertRefused(SignOutProblem.NotOnServer, yesToAll)
+    }
+
     /** The server refuses every row, so there is no epoch on either side, and nothing here has ever counted as sent. */
     @Test
     fun an_account_that_never_took_a_row_is_checked_and_all_rows_count_as_unsent() = setupTest {

@@ -22,6 +22,7 @@ Package `sync.setup`: `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao,
 - A marked row need not have changed: only `RowChange` tells. Dirty (§7.1) = `changes.unsent(key) != null` **and** `RowChange` is `Upsert` or `Delete`.
 - A damaged local row is neither sent nor a deletion; the server's copy may repair it.
 - While a batch is in flight nothing is applied: the transaction that applies checks `outbox.batch() == null` itself.
+- **"Is it still the same account?" is `SyncState.isOfEpoch`, never a comparison of `epoch`** (#117): `PullChangesImpl`, `BatchFreezer`, `OwnStore.reasonOfEpoch` and `ServerCopyCheck` ask it. During a full download `epoch` is null and `resync` set; taken for a new account, the device would create epoch 1 in an emptied one. `BatchFreezer` freezes nothing while `resync` is set, `ServerCopyCheck` says `Unknown` then, and `FirstSyncWatch` does not end by a refused row. Nothing sets `resync` yet: another epoch still only stops (`FullResyncNeeded`).
 - `minReadSchema` is checked by the caller, before it calls `PullChanges`: `SyncRound` does.
 
 ### A round (#115)
@@ -207,7 +208,7 @@ A tombstone, sent or applied, must never rest on a parent that is missing only b
 ## Refused batches
 The server never says why, so the engine finds out (§4.3).
 - `RefusalCheck` rules out everything but the batch: it landed, the token was old (the same batch goes again), sign-in, address or a deleted account (nothing can be written, the batch stays), a gate or another epoch.
-- `BatchGiveUp` takes a batch back: a burn spends its number, and only an ack that has passed the number unfreezes the rows. Never release a batch without that: a late copy could still land.
+- `BatchGiveUp` takes a batch back: a burn spends its number, and only an ack that has passed the number unfreezes the rows. The ack then names the burn (`burn-<batch id>`), no longer the last batch that arrived. Never release a batch without that: a late copy could still land.
 - The first refusal of a call blames nothing: pull, then the same size again. After that `Bisection` halves until one row is refused alone. That row is accused if a pull changed nothing about it, and then rows go one by one until one is accepted. Pull and check run only at the first refusal and for a single row.
 - An accused row need not be bad: wrong rules refuse good rows too. `Blame` judges per `RowGroup` (collection + upsert or deletion). `FAILED` needs an accepted row of the group in the same call, or that at most two rows of it were refused in all. Three without an accepted one close the group for the call; they stay `PENDING`, go to the end of the queue, and the result is `TryLater`. Ten accused rows end the call.
 - Codes in `last_error`, never rename one: `REFUSED_UPSERT` / `REFUSED_DELETE` are provisional and tried once more (five per call) when a row of the group is accepted; `REFUSED` is final, and only an edit sends the row again.
@@ -269,5 +270,5 @@ Known limits:
 - A take-over reads every stored row and writes them in one transaction: not measured on a large database.
 - A first sign-in whose stored rows contradict each other (`LocalContent` refuses them) fails every time as `TryLater` and changes nothing.
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: sign-out (#116), full resync (#117), the check on two real devices (#115).
+- Open: sign-out (#116), full resync (#117; its state and SQL are there, nothing uses them yet), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.
