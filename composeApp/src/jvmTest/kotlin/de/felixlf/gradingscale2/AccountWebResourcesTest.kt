@@ -13,16 +13,18 @@ class AccountWebResourcesTest {
     private val isSwitchOn = System.getProperty("gradingscale.accountFeatures").toBoolean()
     private val webFolders = System.getProperty("gradingscale.wasmResources").split(File.pathSeparator).map(::File)
 
-    private fun hasSignInPage(folder: File) = folder.resolve("desktop-signin.html").isFile
+    private val pages = listOf("desktop-signin.html", "delete-account.html")
+
+    private fun has(page: String, folder: File) = folder.resolve(page).isFile
 
     @Test
-    fun `the web build has the desktop sign-in page only with the switch on`() {
+    fun `the web build has the account pages only with the switch on`() {
         assertTrue(webFolders.any { it.resolve("index.html").isFile }, "not the folders of the web build: $webFolders")
-        assertEquals(isSwitchOn, webFolders.any(::hasSignInPage))
+        pages.forEach { page -> assertEquals(isSwitchOn, webFolders.any { has(page, it) }, page) }
     }
 
     @Test
-    fun `the page is where the switch can leave it out`() {
-        assertTrue(hasSignInPage(File("src/accountWebResources")))
+    fun `the pages are where the switch can leave them out`() {
+        pages.forEach { page -> assertTrue(has(page, File("src/accountWebResources")), page) }
     }
 }
