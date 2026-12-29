@@ -62,6 +62,31 @@ A banned uid cannot publish. There is no command: in the console, set `banned/<u
 - Any value bans, also `false`. Delete the node to lift it.
 - A new anonymous session or a new account has a new uid.
 
+## Copy or delete one account, on a request by email
+
+`account.mjs` answers a person who writes to ask for their data or for its deletion, and a school which asks for a
+teacher's account. **Check first that the request comes from the address of the account** (or, for a school, from the
+contact named in its agreement): the script cannot know that. It takes the same key as above.
+
+    export ACCOUNT_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
+    export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
+
+| Command | What it does |
+|---|---|
+| `node account.mjs copy <email\|uid> <new file>` | Writes what is stored for the account to a new file that only you can read. Writes nothing to the server |
+| `node account.mjs delete <email\|uid> --remove-shares` | Deletes the account, also what it shared |
+| `node account.mjs delete <email\|uid> --keep-shares` | Deletes the account; what it shared stays, without a sharer |
+
+- `delete` shows counts of what is there, then asks for the database name and the uid. Without both, nothing changes.
+- The order is the app's: the mark "being deleted" (the account can write nothing more), the shares and the sharer
+  code, the synchronised data, the sign-in. After a stop, run the same command again.
+- What stays is what the privacy policy lists: the mark, the time of the last publication, a ban, the retired sharer
+  code and the backups.
+- What was stored under the anonymous ID of an installation is not found by address. Take such a share down with
+  `review.mjs takedown`.
+- The copy holds names and grades of pupils. It may not lie inside the repository. Send it over a secure channel,
+  not by ordinary email, and delete it afterwards.
+
 ## Restore one teacher
 
 `restore.mjs` restores one account from a database backup: see `RESTORE.md`.
@@ -108,4 +133,4 @@ Unset `FIREBASE_DATABASE_EMULATOR_HOST` before you work on the real database aga
 
 The tests run like the rules tests, from `firebase/`:
 
-    npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale "bash test/run.sh review/test"
+    npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale "bash test/run.sh review/test"

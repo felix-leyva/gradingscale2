@@ -60,9 +60,10 @@ export function answered(operation, limit = TIME_LIMIT_MS, giveUp = abandon) {
 }
 
 /** `as` is the `auth` the rules see; without it the connection is the admin's, past the rules. */
-export function connect(target, key, { as, giveUp = abandon } = {}) {
+export function connect(target, key, { as, projectId, giveUp = abandon } = {}) {
   const options = {
     databaseURL: target.url,
+    ...(projectId === undefined ? {} : { projectId }),
     ...(key ? { credential: cert(key) } : {}),
     ...(as === undefined ? {} : { databaseAuthVariableOverride: as }),
   };
@@ -75,7 +76,7 @@ export function connect(target, key, { as, giveUp = abandon } = {}) {
     if (snapshot.val()) seen = true;
     else if (seen) giveUp('Connection lost');
   });
-  return { db, close: () => (connected.off(), deleteApp(app)) };
+  return { app, db, close: () => (connected.off(), deleteApp(app)) };
 }
 
 /** Why: copy and compare get this for the source and never its database handle, so they have nothing to write with. */
