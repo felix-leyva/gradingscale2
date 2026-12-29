@@ -24,8 +24,8 @@ class EvaluationTableTest {
         assertEquals(
             listOf(
                 listOf("Name", "Range", "Accents", "Prozent", "Note"),
-                listOf("Zoe", "1", "", "", ""),
-                listOf("Ana", "2", "3", "#87.7", "2"),
+                listOf("Zoe", "~1", "", "", ""),
+                listOf("Ana", "~2", "~3", "#87.7", "~2"),
                 listOf("Ben", "", "", "", ""),
             ),
             EvaluationTable.of(grades, showsCriteria = true, texts).lines(),
@@ -37,7 +37,7 @@ class EvaluationTableTest {
         val grades = evaluation("e", student("Ana", levels = listOf("2", "3"), percentage = 0.5, grade = "4"), criteria = twoCriteria)
 
         assertEquals(
-            listOf(listOf("Name", "Prozent", "Note"), listOf("Ana", "#50", "4")),
+            listOf(listOf("Name", "Prozent", "Note"), listOf("Ana", "#50", "~4")),
             EvaluationTable.of(grades, showsCriteria = false, texts).lines(),
         )
     }

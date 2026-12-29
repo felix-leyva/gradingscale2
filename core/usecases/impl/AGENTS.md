@@ -25,7 +25,14 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - It does not undo changes stored by others while the editor was open (#114): `EditedRubricMerge` writes the editor's copy as it is while storage still holds `base`, else merges three ways (`RubricThreeWayMerge`). Known losses: text the editor typed on a criterion or level removed elsewhere is dropped; if the editor changed the criteria tree, its tree wins and a criterion added elsewhere goes with its grades; a change stored between the read and the write is overwritten (two transactions).
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
 - `GetEvaluationGradesUseCaseImpl` reads through the normal repositories, so an export shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`. `EvaluationGradesBuilder` leaves the result of an unfinished or unreadable student empty; who left the class stays while they have grades.
-- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); a copied TSV only guards formulas, HTML is escaped. A new column with stored text is a `TableCell.Text`.
+- A copied TSV gets a `'` before a text or grade which starts like a formula, HTML is escaped. A workbook needs no guard: only `<f>` elements run, and none is written. A new column with stored text is a `TableCell.Text`, never a `Number`.
+
+### The workbook writer (`features/export/xlsx`, #319)
+- `XlsxWorkbookWriter` writes one flat sheet itself, as no `.xlsx` library covers all four targets: seven parts in a ZIP with stored entries (`StoredZip`, `Crc32`), shared strings, no author, date or theme, so the same table gives the same bytes. Only common Kotlin, so R8 needs no keep rule.
+- `CellNumber` decides what is a number. A grade only as `(0|[1-9][0-9]{0,8})([.,][0-9]{1,2})?`; a trailing zero gets a format which shows it. A threshold has its "≥ " in the number format, and a percent cell holds the fraction.
+- `XmlText` keeps texts as typed: what XML cannot say becomes U+FFFD, "_xHHHH_" is escaped (spreadsheets decode it), a cell is cut at 32,767 characters. `SheetName` follows Excel's rules, which otherwise refuses the whole file.
+- `CellStyle`s are collected from the cells into `cellXfs` (`StylesXml`); index 0 stays plain for cells the teacher fills later. Never number a style by hand.
+- Tests read the files with Java's ZIP and XML code (`src/jvmTest`). `XlsxWorkbookWriterTest` also writes sample workbooks to `build/xlsx-samples/`: after a change to the format open them in LibreOffice (and Excel, if at hand) and look for a repair prompt. The only schema finding to accept is `xml:space` in the shared strings.
 
 ### Handing over anonymous shares (`usecases/sharing`, #138)
 - Due while the stored owner of the data (`SyncFeed.owner()`, written with the answer about the data on this device, #116) is the signed-in account with a confirmed address. So nothing is given while that question is open or after "go back". No `SyncSetup` is asked.

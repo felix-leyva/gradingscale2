@@ -74,6 +74,18 @@ internal sealed interface NoticeBody {
         override fun toString() = kind.name
     }
 
+    @Serializable
+    @SerialName("scaleGone")
+    data class ScaleGone(
+        @SerialName("rubricName") val rubricName: String,
+        @SerialName("gradeScaleId") val gradeScaleId: String,
+    ) : NoticeBody {
+        @Transient
+        override val kind = NoticeKind.SCALE_GONE
+
+        override fun toString() = kind.name
+    }
+
     companion object {
         fun of(notice: NewNotice): NoticeBody = when (notice) {
             is NewNotice.DeletedElsewhere -> DeletedElsewhere(notice.name, notice.evaluationName)
@@ -81,6 +93,7 @@ internal sealed interface NoticeBody {
             is NewNotice.ClassIsBack -> ClassIsBack(notice.className, notice.evaluationName, notice.wasDeletedHere)
             is NewNotice.RubricCombined -> RubricCombined(notice.rubricName, notice.taken, notice.overruled)
             is NewNotice.LevelsGone -> LevelsGone(notice.rubricName, notice.levelKeys)
+            is NewNotice.ScaleGone -> ScaleGone(notice.rubricName, notice.gradeScaleId)
         }
     }
 }

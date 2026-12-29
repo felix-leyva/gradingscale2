@@ -22,8 +22,8 @@ class ClassTableTest {
         assertEquals(
             listOf(
                 listOf("Name", "Oral", "Oral Prozent", "Test", "Test Prozent"),
-                listOf("Ana", "2", "#87.7", "", ""),
-                listOf("Ben", "", "", "4", "#50"),
+                listOf("Ana", "~2", "#87.7", "", ""),
+                listOf("Ben", "", "", "~4", "#50"),
             ),
             table.lines(),
         )
@@ -46,10 +46,10 @@ class ClassTableTest {
 
         assertEquals(
             listOf(
-                listOf("Ana", "6", "#10", "2", "#80"),
-                listOf("Ana", "", "", "1", "#90"),
-                listOf("Ben", "", "", "4", "#60"),
-                listOf("Zoe", "5", "#20", "", ""),
+                listOf("Ana", "~6", "#10", "~2", "#80"),
+                listOf("Ana", "", "", "~1", "#90"),
+                listOf("Ben", "", "", "~4", "#60"),
+                listOf("Zoe", "~5", "#20", "", ""),
             ),
             table.lines().drop(1),
         )

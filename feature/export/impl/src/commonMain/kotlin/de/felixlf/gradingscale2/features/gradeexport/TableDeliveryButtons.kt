@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.export_copy
-import de.felixlf.gradingscale2.core.ui.resources.export_save_csv
+import de.felixlf.gradingscale2.core.ui.resources.export_save_excel
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import org.jetbrains.compose.resources.stringResource
@@ -55,7 +55,7 @@ internal fun TableDeliveryButtons(
 @Composable
 private fun SaveButton(enabled: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
     Button(onClick = onSave, enabled = enabled, modifier = modifier.heightIn(min = ButtonMinHeight)) {
-        Text(text = stringResource(Res.string.export_save_csv), textAlign = TextAlign.Center)
+        Text(text = stringResource(Res.string.export_save_excel), textAlign = TextAlign.Center)
     }
 }
 

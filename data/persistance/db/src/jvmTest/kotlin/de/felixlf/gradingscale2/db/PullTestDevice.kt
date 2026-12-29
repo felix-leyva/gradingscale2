@@ -55,6 +55,7 @@ internal class PullTestDevice(val world: SyncWorld, val account: ServerAccount) 
             is SyncNotice.ClassIsBack -> with(notice) { "back $subject ($className, $evaluationName), deleted here: $wasDeletedHere" }
             is SyncNotice.RubricCombined -> with(notice) { "combined $subject ($rubricName): took $taken, overruled $overruled" }
             is SyncNotice.LevelsGone -> "levels $subject (${notice.rubricName}): ${notice.gradeCount}"
+            is SyncNotice.ScaleGone -> "scale gone $subject (${notice.rubricName}), locked: ${notice.isScaleLocked}"
             is SyncNotice.NotAccepted -> "$notice"
         }
     }
