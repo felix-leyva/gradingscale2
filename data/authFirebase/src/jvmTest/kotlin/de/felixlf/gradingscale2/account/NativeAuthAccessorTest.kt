@@ -27,4 +27,12 @@ class NativeAuthAccessorTest {
 
     /** Also the wildcard and `import … as`, which bring the same accessor. */
     private val forbidden = Regex("""^import dev\.gitlive\.firebase\.auth\.(android|ios|\*)(\s|$)""")
+
+    /** A patch of a device test must not reach a committed build. */
+    @Test
+    fun `the account app is not committed with an emulator`() {
+        val source = File("src/androidMain/kotlin/de/felixlf/gradingscale2/account/AccountAuth.kt").readText()
+
+        assertTrue("internal val accountAuthEmulator: AuthEmulator? = null" in source)
+    }
 }

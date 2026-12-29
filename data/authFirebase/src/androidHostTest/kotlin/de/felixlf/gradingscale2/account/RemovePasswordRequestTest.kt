@@ -10,10 +10,11 @@ import kotlin.test.assertEquals
 class RemovePasswordRequestTest {
     private val sent = mutableListOf<String>()
 
-    private fun request(status: Int = 200, answer: String = "{}") = RemovePasswordRequest("the-key") { url, body ->
-        sent.add("$url $body")
-        HttpAnswer(status, answer)
-    }
+    private fun request(status: Int = 200, answer: String = "{}", emulator: AuthEmulator? = null) =
+        RemovePasswordRequest("the-key", emulator) { url, body ->
+            sent.add("$url $body")
+            HttpAnswer(status, answer)
+        }
 
     private fun rejection(message: String) = """{"error":{"code":400,"message":"$message"}}"""
 
@@ -28,6 +29,17 @@ class RemovePasswordRequestTest {
                     """{"idToken":"the-token","deleteProvider":["password"]}""",
             ),
             sent,
+        )
+    }
+
+    /** A test build must never send this request, with an emulator's token, to the real project. */
+    @Test
+    fun with_an_emulator_the_request_goes_to_it() = runTest {
+        request(emulator = AuthEmulator("10.0.2.2", 9099))("the-token")
+
+        assertEquals(
+            "http://10.0.2.2:9099/identitytoolkit.googleapis.com/v1/accounts:update?key=the-key",
+            sent.single().substringBefore(' '),
         )
     }
 
@@ -53,7 +65,7 @@ class RemovePasswordRequestTest {
 
     @Test
     fun without_a_network_it_says_so() = runTest {
-        val sut = RemovePasswordRequest("the-key") { _, _ -> throw IOException("unreachable") }
+        val sut = RemovePasswordRequest("the-key", emulator = null) { _, _ -> throw IOException("unreachable") }
 
         assertEquals(SdkFailure("network-request-failed").left(), sut("token"))
     }
