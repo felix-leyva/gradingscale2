@@ -26,7 +26,9 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 
 - **`account.mjs` deletes like the app** (marker, shares and sharer code, data, sign-in; `AccountDeletionSteps`). A new
   path which holds something of an account goes into `accountData.mjs`, into both the copy and the deletion, with a test.
-- Its database and sign-in are either both real or both emulators. Print counts and ids, never a value.
+- Its database and sign-in are either both real or both emulators, and a real database is the one in `europe-west1`:
+  the sign-in is the project's, the data is that database's. Print counts and ids, never a value.
+- Rows go in parts (`ROWS_PER_WRITE`), because the server refuses one write which removes a very large tree.
 
 - **A new path under `/shared/v1` that belongs to an item goes into `takeDown`** and into the places `takedown` names, with a test.
 - Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).

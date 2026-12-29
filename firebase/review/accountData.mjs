@@ -7,8 +7,13 @@ import { Stop } from './review.mjs';
 
 export const UID = /^[^.#$[\]/\x00-\x1f\x7f]{1,128}$/;
 
-const valueAt = async (db, path) => (await answered(db.ref(path).get())).val();
-const write = (db, values) => answered(db.ref().update(values));
+/** As in a restore: a teacher's rows are megabytes. */
+const TIME_LIMIT_MS = 120_000;
+/** So many rows go in one write: the server refuses a single write which removes a very large tree. */
+export const ROWS_PER_WRITE = 500;
+
+const valueAt = async (db, path) => (await answered(db.ref(path).get(), TIME_LIMIT_MS)).val();
+const write = (db, values) => answered(db.ref().update(values), TIME_LIMIT_MS);
 const isKey = (text) => typeof text === 'string' && UID.test(text);
 
 const userNotFound = (error) => {
@@ -34,15 +39,20 @@ async function ownedShares(db, uid) {
 }
 
 export async function readAccountData(db, uid) {
-  const [sync, state, shares, sharerCode, acceptedRules] = await Promise.all([
+  const [sync, state, shares, sharerCode, acceptedRules, lastPublication, ban, restored] = await Promise.all([
     valueAt(db, `users/${uid}`),
     valueAt(db, `accountState/${uid}`),
     ownedShares(db, uid),
     valueAt(db, `${ROOT}/publishers/${uid}`),
     valueAt(db, `${ROOT}/terms/${uid}`),
+    valueAt(db, `${ROOT}/rate/${uid}`),
+    valueAt(db, `banned/${uid}`),
+    valueAt(db, notePath(uid)),
   ]);
-  return { sync, state, shares, sharerCode, acceptedRules };
+  return { sync, state, shares, sharerCode, acceptedRules, lastPublication, ban, restored };
 }
+
+export const isEmpty = ({ shares, ...rest }) => shares.length === 0 && Object.values(rest).every((value) => value === null);
 
 /** Counts only: a row holds names and grades. */
 export function summary({ sync, state, shares, sharerCode, acceptedRules }) {
@@ -71,9 +81,12 @@ export async function copyOf(db, { uid, user }) {
     createdAt: user.metadata.creationTime,
     lastSignInAt: user.metadata.lastSignInTime,
     providers: user.providerData.map((provider) => provider.providerId),
+    // The app removes them (#279); what a provider still left there is the person's.
+    displayName: user.displayName ?? null,
+    photoURL: user.photoURL ?? null,
   };
-  const { sync, state, sharerCode, acceptedRules } = data;
-  return { uid, signIn, accountState: state, sync, sharing: { sharerCode, acceptedRules, items } };
+  const { sync, state, sharerCode, acceptedRules, lastPublication, ban, restored } = data;
+  return { uid, signIn, accountState: state, sync, restored, sharing: { sharerCode, acceptedRules, lastPublication, ban, items } };
 }
 
 /** With everything about it, as a takedown does: the reports of an item that is gone have nothing left to say. */
@@ -88,6 +101,14 @@ async function retireSharer(db, uid) {
   if (code === null) return;
   const own = isKey(code) && (await valueAt(db, `${ROOT}/publisherUids/${code}`)) === uid;
   await write(db, { [`${ROOT}/publishers/${uid}`]: null, ...(own ? { [`${ROOT}/publisherUids/${code}`]: 'retired' } : {}) });
+}
+
+/** After the marker nothing adds a row, so they can go in parts; a stopped run finds the rest. */
+async function removeRows(db, uid) {
+  const keys = Object.keys((await valueAt(db, `users/${uid}/rows`)) ?? {});
+  for (let from = 0; from < keys.length; from += ROWS_PER_WRITE) {
+    await write(db, Object.fromEntries(keys.slice(from, from + ROWS_PER_WRITE).map((key) => [`users/${uid}/rows/${key}`, null])));
+  }
 }
 
 /** A restore which writes rows of this account would bring names back. */
@@ -108,6 +129,7 @@ export async function deleteAccount({ db, auth, say }, { uid, user }, removeShar
     say(`Removed ${shares.length} shared items.`);
   }
   await retireSharer(db, uid);
+  await removeRows(db, uid);
   await write(db, { [`users/${uid}`]: null, [`${ROOT}/terms/${uid}`]: null, [notePath(uid)]: null });
   say('Deleted the synchronised data.');
   if (user) await answered(auth.deleteUser(uid)).catch(userNotFound);

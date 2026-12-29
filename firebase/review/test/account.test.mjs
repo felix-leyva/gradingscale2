@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -10,6 +10,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { emulatorClient, loadRules } from '../../test/support/emulator.mjs';
 import { codeOf, published, publication, report, reportPerson, share, SHARED } from '../../test/support/sharing.mjs';
 import { argumentsFrom, commands, targetsFrom } from '../account.mjs';
+import { ROWS_PER_WRITE } from '../accountData.mjs';
 import { connect, targetFrom } from '../database.mjs';
 import { confirmBoth } from '../restore.mjs';
 import { emulator } from './support.mjs';
@@ -62,7 +63,7 @@ describe('account copy and deletion', () => {
   beforeEach(async () => {
     const cleared = await fetch(`http://${authEmulator}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
     assert.equal(cleared.status, 200);
-    for (const path of ['/shared', '/users', '/accountState', '/maintenance']) await client.seed(path, null);
+    for (const path of ['/shared', '/users', '/accountState', '/maintenance', '/banned']) await client.seed(path, null);
     await client.seed('/config', { sharing: { enabled: true, anonymousEnabled: true } });
     await auth.createUser({ uid: other, email: 'colleague@example.com', password: 'password-1' });
     await auth.createUser({ uid, email, password: 'password-1' });
@@ -112,9 +113,22 @@ describe('account copy and deletion', () => {
     assert.throws(() => targetsFrom({ ...env, FIREBASE_AUTH_EMULATOR_HOST: 'example.com:9099' }), /not on this computer/);
   });
 
+  test('a real database has to be the one of the accounts', () => {
+    const real = (url) => targetsFrom({ ACCOUNT_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: outside });
+    const outside = join(files, 'key.json');
+    writeFileSync(outside, '{}');
+    assert.equal(real('https://demo-new.europe-west1.firebasedatabase.app').name, 'demo-new');
+    for (const url of ['https://demo-old.firebaseio.com', 'https://demo-new.asia-southeast1.firebasedatabase.app']) {
+      assert.throws(() => real(url), /has to end in \.europe-west1/, url);
+    }
+  });
+
   test('a copy holds the account and nothing of another', async () => {
     const { own, theirs } = await shares();
     const file = join(files, 'copy.json');
+    await client.seed(`/banned/${uid}`, true);
+    await client.seed(`/maintenance/restored/${uid}`, { fileHash: 'x', epoch: 2, at: 1 });
+    await auth.updateUser(uid, { displayName: 'A. Teacher', photoURL: 'https://example.com/a.png' });
 
     const said = await run('copy', { who: email, file });
 
@@ -123,6 +137,8 @@ describe('account copy and deletion', () => {
     assert.equal(copy.sync.rows['students~s1'].v.name, 'Ada Example');
     assert.deepEqual(Object.keys(copy.sharing.items).sort(), [...own].sort());
     assert.equal(copy.sharing.sharerCode, codeOf(client, 'A'));
+    assert.deepEqual([copy.sharing.ban, copy.restored.epoch, typeof copy.sharing.lastPublication.at], [true, 2, 'number']);
+    assert.deepEqual([copy.signIn.displayName, copy.signIn.photoURL], ['A. Teacher', 'https://example.com/a.png']);
     assert.doesNotMatch(readFileSync(file, 'utf8'), new RegExp(`Colleague|${theirs}`));
     assert.equal(statSync(file).mode & 0o777, 0o600);
     assert.match(said, /classes 1, students 2\. Devices: 1\. Shared items: 3/);
@@ -136,6 +152,9 @@ describe('account copy and deletion', () => {
     await assert.rejects(run('copy', { who: uid, file: join(repository, 'copy.json') }), /inside the repository/);
     await assert.rejects(run('copy', { who: 'nobody', file: join(files, 'none.json') }), /Nothing is stored/);
     await assert.rejects(run('copy', { who: 'nobody@example.com', file }), /No account signs in/);
+    const before = await everything();
+    await assert.rejects(remove({ who: 'nobody' }, [namespace, 'nobody']), /check the uid/);
+    assert.deepEqual(await everything(), before);
   });
 
   test('deletes nothing until the database name and the uid were typed', async () => {
@@ -175,6 +194,22 @@ describe('account copy and deletion', () => {
     // The marker keeps a device which still holds the sign-in from publishing again.
     const late = await share(client, 'A', await publication(client, 'A', { rulesVersion: null }));
     assert.equal(late.status, 401);
+  });
+
+  test('removes more rows than one write holds', async () => {
+    const many = Object.fromEntries(Array.from({ length: ROWS_PER_WRITE * 2 + 1 }, (_, index) => [`students~n${index}`, row('students', `n${index}`)]));
+    await client.seed(`/users/${uid}/rows`, many);
+    const writes = [];
+    const tapped = { ref: (path) => {
+      const ref = path === undefined ? connection.db.ref() : connection.db.ref(path);
+      return { get: () => ref.get(), update: (values) => (writes.push(Object.keys(values).length), ref.update(values)) };
+    } };
+
+    await commands.delete({ db: tapped, auth, say: () => {}, confirm: async () => {} }, { who: email, removeShares: true });
+
+    assert.equal(await peek(`/users/${uid}`), null);
+    // The mark, the own list of shares, the rows in three parts, the rest.
+    assert.deepEqual(writes, [1, 1, ROWS_PER_WRITE, ROWS_PER_WRITE, 1, 3]);
   });
 
   test('keeps the shares when the teacher wants that', async () => {

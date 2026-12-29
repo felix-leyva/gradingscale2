@@ -3,7 +3,7 @@ import { realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAuth } from 'firebase-admin/auth';
-import { copyOf, deleteAccount, findAccount, readAccountData, refuseRestore, summary } from './accountData.mjs';
+import { copyOf, deleteAccount, findAccount, isEmpty, readAccountData, refuseRestore, summary } from './accountData.mjs';
 import { connect, isInRepository, targetFrom } from './database.mjs';
 import { confirmBoth } from './restore.mjs';
 import { keyIn, Stop, terminal } from './review.mjs';
@@ -12,6 +12,8 @@ import { printable } from './show.mjs';
 const USAGE = `Usage: node account.mjs copy <email|uid> <new file>
        node account.mjs delete <email|uid> --remove-shares|--keep-shares`;
 const EMULATOR = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
+/** Accounts, their data and their shares live here; the project's older database holds the catalogue alone. */
+const ACCOUNT_HOST = '.europe-west1.firebasedatabase.app';
 
 export function argumentsFrom([command, who, last, ...rest]) {
   if (!who || !last || rest.length > 0) throw new Stop(USAGE);
@@ -38,13 +40,14 @@ async function copy({ db, auth, say }, { who, file }) {
   const path = fileOutsideRepository(file);
   const account = await findAccount(auth, who);
   const found = await copyOf(db, account);
-  if (!found.signIn && found.sync === null && Object.keys(found.sharing.items).length === 0) throw new Stop('Nothing is stored for this account. No file was written.');
+  const data = await readAccountData(db, account.uid);
+  if (!account.user && isEmpty(data)) throw new Stop('Nothing is stored for this account. No file was written.');
   try {
     writeFileSync(path, `${JSON.stringify(found, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   } catch (error) {
     throw new Stop(`The file was not written: ${error.code ?? error.name}. It must not exist yet.`);
   }
-  say(`Account ${printable(account.uid)}. ${summary(await readAccountData(db, account.uid)).join('. ')}.`);
+  say(`Account ${printable(account.uid)}. ${summary(data).join('. ')}.`);
   say(`Written to ${path}. It holds personal data: send it over a secure channel and then delete it.`);
   return true;
 }
@@ -54,13 +57,16 @@ async function remove(session, { who, removeShares }) {
   const account = await findAccount(auth, who);
   const { uid, user } = account;
   await refuseRestore(db, uid);
+  const found = await readAccountData(db, uid);
+  // Else a mistyped uid would be marked as deleted, and reported as done.
+  if (!user && isEmpty(found)) throw new Stop('Nothing is stored for this account: check the uid. Nothing was written.');
   say(`Account ${printable(uid)}. Sign-in: ${user ? user.providerData.map((provider) => printable(provider.providerId)).join(', ') || 'anonymous' : 'none'}.`);
-  for (const line of summary(await readAccountData(db, uid))) say(line);
+  for (const line of summary(found)) say(line);
   say(`This deletes the sign-in and the synchronised data for good. Shared items: ${removeShares ? 'REMOVED' : 'kept'}.`);
   await confirm(uid);
   await refuseRestore(db, uid);
   await deleteAccount(session, account, removeShares);
-  say('Done. Left: the note of the deletion, the time of the last publication, a ban if there was one, the retired sharer code and backups.');
+  say(`Done. Left: the note of the deletion, the time of the last publication, a ban if there was one, the retired sharer code${removeShares ? '' : ', the shared items with the uid'} and backups.`);
   return true;
 }
 
@@ -79,6 +85,10 @@ export function targetsFrom(env) {
     throw new Stop('Set both FIREBASE_DATABASE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST, or neither.');
   }
   if (authEmulator && !EMULATOR.test(authEmulator)) throw new Stop('The sign-in emulator is not on this computer');
+  // The sign-in belongs to the whole project: on another database it would go, and the data would stay.
+  if (!target.emulator && !new URL(target.url).hostname.endsWith(ACCOUNT_HOST)) {
+    throw new Stop(`ACCOUNT_DATABASE_URL has to end in ${ACCOUNT_HOST}: accounts are stored in no other database.`);
+  }
   return target;
 }
 
