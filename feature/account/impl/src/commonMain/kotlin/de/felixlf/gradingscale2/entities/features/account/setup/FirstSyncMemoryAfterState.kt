@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.account.setup
 
+import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 
@@ -11,7 +12,13 @@ internal fun FirstSyncMemory.after(previous: SyncSetupState, reached: SyncSetupS
     is SyncSetupState.Asks -> newQuestion((previous as? SyncSetupState.Asks)?.question, reached.question)
     // The engine can get through on its own: "nothing was changed" is not true any more.
     is SyncSetupState.SettingUp, SyncSetupState.Done -> copy(nothingChanged = null, isRetrying = false)
-    is SyncSetupState.NotNow -> if (isRetrying) copy(nothingChanged = reached.reason, isRetrying = false) else this
+    is SyncSetupState.NotNow -> notNow(reached.reason)
+}
+
+/** A pause replaces a message which is held: nobody listens to its "Try again" any more. */
+private fun FirstSyncMemory.notNow(obstacle: SetupObstacle): FirstSyncMemory {
+    val isHeldButPaused = nothingChanged != null && obstacle is SetupObstacle.Paused
+    return if (isRetrying || isHeldButPaused) copy(nothingChanged = obstacle, isRetrying = false) else this
 }
 
 /** A choice made for one account is never preselected for another. */

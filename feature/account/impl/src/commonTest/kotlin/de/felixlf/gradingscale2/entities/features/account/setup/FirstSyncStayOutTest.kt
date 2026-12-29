@@ -78,6 +78,20 @@ class FirstSyncStayOutTest {
     }
 
     @Test
+    fun `AC-3 swiping away while signing out brings the window back`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.signOutGate = CompletableDeferred()
+        run.reach(asksBoth)
+        run.send(FirstSyncCommand.Cancel)
+        val before = run.sut.uiState.value.presentation
+
+        run.send(FirstSyncCommand.Dismissed)
+
+        assertEquals(before + 1, run.sut.uiState.value.presentation)
+        assertEquals(1, run.signOuts)
+    }
+
+    @Test
     fun `AC-3 a failed sign-out brings the window back with the error`() = runTest {
         val run = FirstSyncTestRun(this)
         run.signOutResult = AccountError.Offline.left()
@@ -123,6 +137,16 @@ class FirstSyncStayOutTest {
         run.reach(SyncSetupState.Looking, asksBoth)
         assertIs<FirstSyncStep.BothHaveData>(run.step)
         assertFalse(run.sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `AC-5 a pause replaces the held message`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.answerOffline()
+
+        run.reach(SyncSetupState.NotNow(SetupObstacle.Paused(SyncPause.APP_TOO_OLD)))
+
+        assertEquals(FirstSyncStep.NothingChanged(SetupObstacle.Paused(SyncPause.APP_TOO_OLD)), run.step)
     }
 
     @Test

@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -49,9 +50,11 @@ internal class FirstSyncTestRun(test: TestScope) {
     val setup = FakeSyncSetup()
     var signOutResult: Either<AccountError, Unit> = Unit.right()
     var signOuts = 0
+    var signOutGate: CompletableDeferred<Unit>? = null
 
     private val signOut = SignOutUseCase {
         signOuts++
+        signOutGate?.await()
         signOutResult.onRight { setup.state.value = SyncSetupState.Off }
     }
 
