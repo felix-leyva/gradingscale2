@@ -227,4 +227,16 @@ class SaveEditedRubricUseCaseTest {
 
         assertFailsWith<IllegalArgumentException> { harness.sut(oralExam, oralExam.copy(id = " "), persistentListOf()) }
     }
+
+    @Test
+    fun save_keepsAGradeWhoseLevelIsGone() = runTest {
+        val harness = seededHarness()
+        val gone = grade("ev-2", "s2", "exec", levelKey = "gone")
+        assertTrue(harness.setGrade(gone).isSome())
+
+        val result = harness.sut(oralExam, oralExam.copy(name = "Renamed", gradeScaleId = "other"), persistentListOf())
+
+        assertEquals(Some(EditedRubricSave(persistentListOf(), persistentListOf())), result)
+        assertTrue(gone in harness.grades)
+    }
 }

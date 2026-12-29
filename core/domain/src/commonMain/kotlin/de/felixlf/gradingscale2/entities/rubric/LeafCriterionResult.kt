@@ -11,6 +11,8 @@ data class LeafCriterionResult(
     val isExact: Boolean,
     /** The stored grade cannot be read (CriterionGrade.isDamaged): the leaf counts as ungraded. */
     val isDamaged: Boolean = false,
+    /** A grade is stored, but the rubric has no such level and there is no exact value: kept, counts as ungraded. */
+    val isLevelGone: Boolean = false,
 ) {
     val isGraded: Boolean = value != null
 }

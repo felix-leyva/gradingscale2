@@ -44,6 +44,7 @@ internal class GradingLeafItemBuilder(
             choice = options.firstOrNull { it.isSelected }?.toChoice(exactPercentText),
             options = options,
             isDamaged = leaf.isDamaged,
+            isLevelGone = leaf.isLevelGone,
         )
     }
 

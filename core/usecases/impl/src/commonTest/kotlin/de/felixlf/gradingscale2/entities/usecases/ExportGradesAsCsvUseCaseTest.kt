@@ -241,4 +241,19 @@ class ExportGradesAsCsvUseCaseTest {
             assertEquals(5_000L, testScheduler.currentTime - started, "$source")
         }
     }
+
+    @Test
+    fun a_student_whose_only_grades_have_no_level_any_more_is_in_progress_and_not_open() = runTest {
+        val sut = createSUT(
+            evaluations = listOf(evaluation("e1", twoCriteria.id, member("ana", "Ana"), member("zoe", "Zoe"))),
+            grades = listOf(CriterionGrade("e1", "zoe", "c1", "gone"), CriterionGrade("e1", "zoe", "c2", "gone")),
+        )
+
+        val rows = sut(texts, CsvDialect.Comma).getOrNull()!!.lines(CsvDialect.Comma).drop(1)
+
+        assertEquals(
+            listOf(listOf("Ana", "", "offen", "0", "2", "", ""), listOf("Zoe", "", "teilweise", "0", "2", "", "")),
+            rows.map { it.drop(4) },
+        )
+    }
 }

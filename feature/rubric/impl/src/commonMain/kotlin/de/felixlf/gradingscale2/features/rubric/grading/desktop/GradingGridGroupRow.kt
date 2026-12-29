@@ -66,12 +66,13 @@ internal fun GradingGridGroupRow(group: GradingGridRow.Group, scroll: ScrollStat
                 gradedCount = group.gradedCount,
                 totalCount = group.totalCount,
                 damagedCount = group.damagedCount,
+                levelGoneCount = group.levelGoneCount,
                 gradeName = group.subtotalGradeName,
                 percentText = group.subtotalPercentText,
             ),
             style = desktopTextStyle(14, 20, FontWeight.Medium),
             color = when {
-                group.damagedCount > 0 -> MaterialTheme.colorScheme.error
+                group.damagedCount > 0 || group.levelGoneCount > 0 -> MaterialTheme.colorScheme.error
                 group.subtotalPercentText == null -> MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.primary
             },
@@ -113,6 +114,14 @@ private fun GradingGridGroupRowsPreview(darkTheme: Boolean) = AppTheme(darkTheme
             subtotalPercentText = null,
             subtotalGradeName = null,
             damagedCount = 1,
+        ),
+        complete.copy(
+            key = "gone",
+            name = "Vocabulary",
+            gradedCount = 1,
+            subtotalPercentText = null,
+            subtotalGradeName = null,
+            levelGoneCount = 1,
         ),
     )
     Column {
