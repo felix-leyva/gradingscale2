@@ -353,13 +353,13 @@ class SyncChangesContentTest {
         device: AccountDevice? = windows,
         rubricName: String = "Essay",
     ) = SyncNotice.RubricCombined(
-            id = 1,
-            subject = previewRowKey(SyncCollectionType.Rubrics, "r"),
-            device = device,
-            rubricName = rubricName,
-            taken = taken.toImmutableSet(),
-            overruled = overruled.toImmutableSet(),
-        )
+        id = 1,
+        subject = previewRowKey(SyncCollectionType.Rubrics, "r"),
+        device = device,
+        rubricName = rubricName,
+        taken = taken.toImmutableSet(),
+        overruled = overruled.toImmutableSet(),
+    )
 
     @Test
     fun aCombinedRubric_saysForEachPartWhichSideIsUsed() = runComposeUiTest {
