@@ -6,11 +6,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import de.felixlf.gradingscale2.uicomponents.screenreader.LocalScreenReaderTurn
+import de.felixlf.gradingscale2.uicomponents.screenreader.rememberScreenReaderTurn
 
 /**
  * A wide dialog keeps this margin to every window edge, so a tall one (Add students) stops short of the window like the
@@ -60,10 +63,12 @@ private fun DesktopDialog(onDismissRequest: () -> Unit, maxWidth: Dp, content: @
 
 @Composable
 private fun DialogSurface(modifier: Modifier, content: @Composable () -> Unit) {
+    val screenReaderTurn = rememberScreenReaderTurn()
     Surface(
-        modifier = modifier,
+        modifier = modifier.then(screenReaderTurn?.run { Modifier.watchFocus() } ?: Modifier),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalScreenReaderTurn provides screenReaderTurn, content = content)
+    }
 }
