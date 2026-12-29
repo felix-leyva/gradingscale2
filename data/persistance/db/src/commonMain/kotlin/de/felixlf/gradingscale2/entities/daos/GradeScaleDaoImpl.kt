@@ -5,6 +5,7 @@ import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Option
+import arrow.core.getOrElse
 import de.felixlf.gradingscale2.GradeScaleQueries
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -96,6 +97,25 @@ internal class GradeScaleDaoImpl(
                 }
             }
         }
+
+    override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult =
+        withContext(dispatcherProvider.io) {
+            Option.catch {
+                gradeScaleQueries.transactionWithResult { insertIfFree(gradeScale) }
+            }.getOrElse { RestoreGradeScaleResult.Failed }
+        }
+
+    private suspend fun insertIfFree(gradeScale: GradeScale): RestoreGradeScaleResult {
+        val gradeIds = gradeScale.grades.map { it.uuid }
+        val takenIds = gradeScaleQueries.countTakenScaleIds(gradeScale.id, gradeIds).awaitAsOne()
+        if (takenIds > 0L) return RestoreGradeScaleResult.IdTaken
+        gradeScaleQueries.insertGradeScale(gradeScale.id, gradeScale.gradeScaleName, gradeScale.totalPoints)
+        gradeScale.grades.forEach { grade ->
+            gradeScaleQueries.insertGrade(grade.uuid, grade.namedGrade, grade.percentage, gradeScale.id)
+        }
+        gradeScaleQueries.deleteLevelCopiesOfScale(gradeScale.id, gradeIds)
+        return RestoreGradeScaleResult.Restored
+    }
 
     override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> =
         withContext(dispatcherProvider.io) {

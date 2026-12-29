@@ -41,6 +41,13 @@ interface GradeScaleDao {
     suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit>
 
     /**
+     * Stores the deleted [gradeScale] again under its old ids, in one transaction. Insert only: an update would replace the
+     * grades of a stored scale or move a grade away from another one. The copies of these levels in the rubrics are deleted with it,
+     * as Rubric.deletedScaleLevels demands: an old copy would else survive later changes of the scale.
+     */
+    suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult
+
+    /**
      * Delete a [GradeScale].
      */
     suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit>

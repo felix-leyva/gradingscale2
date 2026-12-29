@@ -162,6 +162,8 @@ class EditorHiddenSaveTest {
             saveResults.removeFirstOrNull() ?: saved
         },
         duplicateRubric = { _, _ -> None },
+        canRestoreDeletedScale = { flowOf(false) },
+        restoreDeletedScale = { _, _ -> error("not used") },
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
     )
 

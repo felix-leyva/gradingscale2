@@ -6,10 +6,12 @@ import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -17,6 +19,7 @@ import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -276,7 +279,7 @@ class TwoDevicesTest {
         },
     )
 
-    private val scaleLevels = persistentListOf(CustomLevel("g1a", "1+", 0.81), CustomLevel("g1b", "2", 0.0))
+    private val scaleLevels = persistentListOf(CustomLevel("g1a", "1+", 0.8099999999999999), CustomLevel("g1b", "2", 0.4))
 
     private suspend fun PullTestDevice.levelsOf(rubricId: String) = world.inStore {
         assertIs<SyncItem.Rubric>(assertIs<LocalRow.Present>(localRows.read(key(SyncCollectionType.Rubrics, rubricId))).item)
@@ -300,6 +303,31 @@ class TwoDevicesTest {
             listOf("r9", "r2").forEach { assertEquals(scaleLevels, device.levelsOf(it), it) }
         },
     )
+
+    /** The laptop deletes the scale and later restores it (#328). The phone had the tombstones and has to take the rows back. */
+    @Test
+    fun a_restored_scale_comes_back_on_the_other_device() = listOf(false, true).forEach { isPhoneLate ->
+        twoDevices { phone, laptop ->
+            suspend fun scales(device: PullTestDevice) = device.world.scaleDao.getGradeScales().first().associateBy { it.id }
+            val deleted = scales(laptop).getValue("g1")
+            val copy = Levels.copyOf(deleted)
+            laptop.edit(SyncItem.Rubric(SyncRowSamples.rubric2.copy(deletedScaleLevels = copy), sortKey = 1))
+            assertTrue(laptop.world.scaleDao.deleteGradeScale("g1").isSome())
+            laptop.sync()
+            if (!isPhoneLate) phone.sync()
+            assertEquals(isPhoneLate, "g1" in scales(phone))
+
+            assertEquals(RestoreGradeScaleResult.Restored, laptop.world.scaleDao.restoreGradeScale(deleted))
+            laptop.sync()
+            phone.sync()
+
+            assertEquals(deleted.sortedGrades, scales(phone).getValue("g1").sortedGrades)
+            listOf(phone, laptop).forEach { device ->
+                assertEquals(emptyList(), device.levelsOf("r2"), "the scale is stored, so there is no copy")
+                assertTrue(PullTestDevice.row(key(SyncCollectionType.CriterionGrades, "e2", ADA, "d1")) in device.snapshot())
+            }
+        }
+    }
 
     /** A third device deletes. Phone and laptop both make the repair before one of them sees that of the other. */
     private fun bothRepair(

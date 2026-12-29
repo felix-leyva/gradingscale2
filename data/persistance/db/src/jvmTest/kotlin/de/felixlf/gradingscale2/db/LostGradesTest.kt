@@ -196,7 +196,11 @@ class LostGradesTest {
             assertSetAside(listOf(voice, "r2", "Talk", "Talk", "Ada", "Voice", "1+", 0.905))
         }
         syncedTest {
-            val copies = persistentListOf(CustomLevel("g0a", "Other", 0.9), CustomLevel("g1a", "Copied", 0.4))
+            val copies = persistentListOf(
+                CustomLevel("g0a", "Other", 0.9),
+                CustomLevel("g1a", "Copied", 0.4),
+                CustomLevel("g1b", "Low", 0.0),
+            )
             edit(talk.copy(rubric = talk.rubric.copy(deletedScaleLevels = copies)))
             delete(SyncRowSamples.scale.key)
             world.inStore { changes.drop(talk.key) }
