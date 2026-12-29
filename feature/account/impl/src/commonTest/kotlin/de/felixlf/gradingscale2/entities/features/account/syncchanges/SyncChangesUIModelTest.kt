@@ -4,10 +4,12 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
 import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
+import de.felixlf.gradingscale2.entities.features.account.common.setAsideGrade
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.CompletableDeferred
@@ -182,6 +184,71 @@ class SyncChangesUIModelTest {
             val twoRefused = awaitItem()
             assertFalse(twoRefused.isAllElseSynced)
             assertEquals(2, twoRefused.refusedCount)
+        }
+    }
+
+    private fun setAsideList(id: Long, vararg grades: SetAsideGrade, subject: RowKey = rubric, isSeen: Boolean = false) =
+        SyncNotice.GradesSetAside(id, subject, null, "Oral exam", persistentListOf(*grades), isSeen)
+
+    @Test
+    fun deletingSendsExactlyTheGradesThatWereShown() = runTest {
+        val shown = setAsideGrade(studentId = "ada")
+        val arrived = setAsideGrade(studentId = "ben")
+        val notices = FakeSyncNotices(setAsideList(3, shown, arrived))
+        val sut = createSUT(notices)
+        sut.uiState.test {
+            loaded()
+
+            sut.sendCommand(SyncChangesCommand.DeleteGrades(3, setOf(shown.grade.key)))
+
+            assertEquals(listOf(3L to setOf(shown.grade.key)), notices.deleted)
+            assertEquals(listOf(arrived), expectMostRecentItem().changes.single().setAside?.grades?.toList())
+        }
+    }
+
+    @Test
+    fun deletingAllLeavesNoLine_andAnOldIdDeletesNothing() = runTest {
+        val grade = setAsideGrade()
+        val notices = FakeSyncNotices(setAsideList(3, grade))
+        val sut = createSUT(notices)
+        sut.uiState.test {
+            loaded()
+
+            sut.sendCommand(SyncChangesCommand.DeleteGrades(2, setOf(grade.grade.key)))
+            expectNoEvents()
+            assertEquals(emptyList(), notices.deleted)
+
+            sut.sendCommand(SyncChangesCommand.DeleteGrades(3, setOf(grade.grade.key)))
+            assertTrue(expectMostRecentItem().isEmpty)
+        }
+    }
+
+    @Test
+    fun aDeletionGoesOnWhenTheWindowClosesRightAfterTheTap() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val grade = setAsideGrade()
+        val notices = FakeSyncNotices(setAsideList(3, grade)).apply { this.gate = gate }
+        val sut = createSUT(notices)
+
+        sut.sendCommand(SyncChangesCommand.DeleteGrades(3, setOf(grade.grade.key)))
+        sut.scope.cancel()
+        gate.complete(Unit)
+
+        assertEquals(listOf(3L to setOf(grade.grade.key)), notices.deleted)
+    }
+
+    @Test
+    fun theOpenListIsFoundByItsId_andAfterANewGradeByItsRubric() = runTest {
+        val other = setAsideList(4, setAsideGrade(), subject = key(SyncCollectionType.Rubrics, "other"))
+        val mine = setAsideList(3, setAsideGrade(), isSeen = true)
+        createSUT(FakeSyncNotices(other, merge, mine)).uiState.test {
+            val state = loaded()
+
+            assertEquals(3L, state.setAside(noticeId = 3, rubric = null)?.id)
+            assertEquals(3L, state.setAside(noticeId = 2, rubric = rubric)?.id)
+            assertEquals(4L, state.setAside(noticeId = 4, rubric = rubric)?.id, "the id goes before the rubric")
+            assertNull(state.setAside(noticeId = 2, rubric = null))
+            assertNull(state.setAside(noticeId = 2, rubric = key(SyncCollectionType.Rubrics, "gone")))
         }
     }
 
