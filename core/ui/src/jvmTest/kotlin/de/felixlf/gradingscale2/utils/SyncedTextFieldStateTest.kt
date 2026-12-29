@@ -64,4 +64,21 @@ class SyncedTextFieldStateTest {
         onNodeWithTag(FIELD).assertTextEquals("Leo")
         assertEquals(listOf("Mia", "Leo"), edits)
     }
+
+    /** The exact percentage in grading: the field gets the localized value, the parser takes both separators. */
+    @Test
+    fun `a point typed where the app writes a comma is not rewritten by late answers`() = runComposeUiTest {
+        setContent {
+            val state = rememberSyncedTextFieldState(value, { edits += it }) { it.replace(',', '.') }
+            BasicTextField(state = state, modifier = Modifier.testTag(FIELD))
+        }
+
+        listOf("7", "2", ".", "5").forEach { type(it) }
+        listOf("7", "72", "72,").forEach { answer(it) }
+
+        onNodeWithTag(FIELD).assertTextEquals("72.5")
+        answer("72,5")
+        onNodeWithTag(FIELD).assertTextEquals("72.5")
+        assertEquals(listOf("7", "72", "72.", "72.5"), edits)
+    }
 }

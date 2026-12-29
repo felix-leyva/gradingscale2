@@ -3,18 +3,13 @@ package de.felixlf.gradingscale2.entities.features.export
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
-import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 
 /**
  * Default implementation of [GradeScaleTableHtmlFormatter].
  */
 internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
 
-    override fun format(
-        rows: List<ExamTableRow>,
-        options: TableExportOptions,
-        headers: TableHeaders,
-    ): String {
+    override fun format(rows: List<ExamTableRow>, options: TableExportOptions, headers: TableHeaders, decimalSeparator: Char): String {
         if (rows.isEmpty()) return ""
 
         val sb = StringBuilder()
@@ -35,9 +30,9 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
         sb.append("  <tbody>\n")
         rows.forEach { row ->
             val pointsText = if (options.showAsRange) {
-                "${row.minPoints.stringWithDecimals()} – ${row.maxPoints.stringWithDecimals()}"
+                "${row.minPoints.tableText(decimalSeparator)} – ${row.maxPoints.tableText(decimalSeparator)}"
             } else {
-                "≥ ${row.minPoints.stringWithDecimals()}"
+                "≥ ${row.minPoints.tableText(decimalSeparator)}"
             }
 
             sb.append("    <tr>\n")
@@ -45,9 +40,9 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
             sb.append("      <td style=\"border: 1px solid #999999; padding: 6px 14px; text-align: center;\">$pointsText</td>\n")
             if (options.includePercentage) {
                 val percentageText = if (options.showAsRange) {
-                    "${(row.minPercentage * 100).stringWithDecimals()}% – ${(row.maxPercentage * 100).stringWithDecimals()}%"
+                    "${(row.minPercentage * 100).tableText(decimalSeparator)}% – ${(row.maxPercentage * 100).tableText(decimalSeparator)}%"
                 } else {
-                    "≥ ${(row.minPercentage * 100).stringWithDecimals()}%"
+                    "≥ ${(row.minPercentage * 100).tableText(decimalSeparator)}%"
                 }
                 sb.append("      <td style=\"border: 1px solid #999999; padding: 6px 14px; text-align: center;\">$percentageText</td>\n")
             }

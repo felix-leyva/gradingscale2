@@ -36,6 +36,7 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_add_new_g
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_delete_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_edit_grade_scale
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_menu_export_exam_table
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_options_cd
 import de.felixlf.gradingscale2.core.ui.resources.share_menu
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -54,7 +55,7 @@ internal fun DialogActionsDropdown(
 
     Box(modifier = modifier.wrapContentSize(Alignment.TopStart)) {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = "Grade scale options")
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.gradescale_list_options_cd))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownItem(

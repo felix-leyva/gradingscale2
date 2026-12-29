@@ -34,6 +34,11 @@ import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIState.Gra
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_edit_grade_cd
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_points
+import de.felixlf.gradingscale2.utils.localizedDecimals
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Compact grid item card for grade scale grid view (2 columns on mobile, 3-4 columns on desktop).
@@ -97,7 +102,7 @@ internal fun GradeScaleGridItemCard(
 
                 // Points needed
                 Text(
-                    text = "${item.pointsFormatted} pts",
+                    text = stringResource(Res.string.gradescale_list_points, item.pointsFormatted.localizedDecimals()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -112,7 +117,7 @@ internal fun GradeScaleGridItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit ${item.namedGrade}",
+                        contentDescription = stringResource(Res.string.gradescale_list_edit_grade_cd, item.namedGrade),
                         modifier = Modifier.size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -123,7 +128,7 @@ internal fun GradeScaleGridItemCard(
 
             // Tier 2: Percentage label + Coordinated progress bar
             Text(
-                text = item.percentageFormatted,
+                text = item.percentageFormatted.localizedDecimals(),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

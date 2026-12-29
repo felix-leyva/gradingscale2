@@ -45,6 +45,7 @@ class ExportExamTableUIModelTest {
     private var lastCopiedHtml: String? = null
     private var lastCopiedText: String? = null
     private var copyResult: Boolean = true
+    private var lastTsvSeparator: Char? = null
 
     private val mockClipboardExporter = object : TableClipboardExporter {
         override suspend fun copyTableToClipboard(html: String, plainText: String): Boolean {
@@ -85,22 +86,17 @@ class ExportExamTableUIModelTest {
     }
 
     private val fakeHtmlFormatter = object : GradeScaleTableHtmlFormatter {
-        override fun format(
-            rows: List<ExamTableRow>,
-            options: TableExportOptions,
-            headers: TableHeaders,
-        ): String = "<table><tr><th>${headers.gradeTitle}</th><th>${headers.pointsTitle}</th></tr></table>"
+        override fun format(rows: List<ExamTableRow>, options: TableExportOptions, headers: TableHeaders, decimalSeparator: Char): String =
+            "<table data-separator=\"$decimalSeparator\"><tr><th>${headers.gradeTitle}</th><th>${headers.pointsTitle}</th></tr></table>"
     }
 
     private val fakeTsvFormatter = object : GradeScaleTableTsvFormatter {
-        override fun format(
-            rows: List<ExamTableRow>,
-            options: TableExportOptions,
-            headers: TableHeaders,
-        ): String = buildString {
-            append(headers.gradeTitle).append('\t').append(headers.pointsTitle).append('\n')
-            rows.forEach { row -> append(row.gradeName).append('\t').append(row.minPoints).append('\n') }
-        }.trimEnd('\n')
+        override fun format(rows: List<ExamTableRow>, options: TableExportOptions, headers: TableHeaders, decimalSeparator: Char): String =
+            buildString {
+                lastTsvSeparator = decimalSeparator
+                append(headers.gradeTitle).append('\t').append(headers.pointsTitle).append('\n')
+                rows.forEach { row -> append(row.gradeName).append('\t').append(row.minPoints).append('\n') }
+            }.trimEnd('\n')
     }
 
     private val savedFiles = mutableListOf<ExportFile>()
@@ -164,7 +160,6 @@ class ExportExamTableUIModelTest {
             assertEquals("Physics Test", updated.scaleName)
             assertEquals(50.0, updated.totalPoints)
             assertEquals(3, updated.rows.size)
-            assertEquals("Physics Test • 50 pts", updated.subtitleText)
         }
     }
 
@@ -201,13 +196,15 @@ class ExportExamTableUIModelTest {
         model.uiState.test {
             awaitItem()
 
-            model.sendCommand(ExportExamTableUIEvent.CopyWordTable)
+            model.sendCommand(ExportExamTableUIEvent.CopyWordTable(','))
             testScheduler.advanceUntilIdle()
 
             val state = awaitItem()
             assertTrue(state.isDelivered)
             assertTrue(lastCopiedHtml?.contains("<table") == true)
             assertTrue(lastCopiedHtml?.contains("Nota") == true)
+            assertTrue(lastCopiedHtml?.contains("data-separator=\",\"") == true)
+            assertEquals(',', lastTsvSeparator)
             assertEquals(Res.string.gradescale_export_success_table_copied, lastSnackbarMessage)
         }
     }
@@ -218,7 +215,7 @@ class ExportExamTableUIModelTest {
         val model = createUIModel()
         model.sendCommand(ExportExamTableUIEvent.SetGradeScale(testScale))
 
-        model.sendCommand(ExportExamTableUIEvent.CopyWordTable)
+        model.sendCommand(ExportExamTableUIEvent.CopyWordTable(','))
         testScheduler.advanceUntilIdle()
         kotlinx.coroutines.yield()
         testScheduler.advanceUntilIdle()
@@ -235,13 +232,14 @@ class ExportExamTableUIModelTest {
         model.uiState.test {
             awaitItem()
 
-            model.sendCommand(ExportExamTableUIEvent.CopyTsvTable)
+            model.sendCommand(ExportExamTableUIEvent.CopyTsvTable(','))
             testScheduler.advanceUntilIdle()
 
             val state = awaitItem()
             assertTrue(state.isDelivered)
             assertEquals("", lastCopiedHtml)
             assertTrue(lastCopiedText?.contains("Grade\tPoints") == true)
+            assertEquals(',', lastTsvSeparator)
             assertEquals(Res.string.gradescale_export_success_text_copied, lastSnackbarMessage)
         }
     }
@@ -254,7 +252,7 @@ class ExportExamTableUIModelTest {
         model.uiState.test {
             awaitItem()
 
-            model.sendCommand(ExportExamTableUIEvent.CopyWordTable)
+            model.sendCommand(ExportExamTableUIEvent.CopyWordTable(','))
             testScheduler.advanceUntilIdle()
             val stateAfterCopy = awaitItem()
             assertTrue(stateAfterCopy.isDelivered)
@@ -304,7 +302,7 @@ class ExportExamTableUIModelTest {
 
             // Toggle to ascending AND immediately copy in the same frame before recomposition settles.
             model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
-            model.sendCommand(ExportExamTableUIEvent.CopyTsvTable)
+            model.sendCommand(ExportExamTableUIEvent.CopyTsvTable(','))
             testScheduler.runCurrent()
 
             val tsvState = expectMostRecentItem()
@@ -321,7 +319,7 @@ class ExportExamTableUIModelTest {
 
             snackbarDeferred = CompletableDeferred()
             model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
-            model.sendCommand(ExportExamTableUIEvent.CopyWordTable)
+            model.sendCommand(ExportExamTableUIEvent.CopyWordTable(','))
             testScheduler.runCurrent()
 
             val wordState = expectMostRecentItem()

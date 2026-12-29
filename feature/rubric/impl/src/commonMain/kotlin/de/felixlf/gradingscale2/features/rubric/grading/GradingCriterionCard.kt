@@ -31,6 +31,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCriterio
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 private val CARD_SHAPE = RoundedCornerShape(16.dp)
@@ -84,7 +85,7 @@ private fun CriterionHeader(item: GradingCriterionItem) {
                 modifier = Modifier.weight(1f, fill = false).alignByBaseline().semantics { heading() },
             )
             Text(
-                text = stringResource(Res.string.rubric_criteria_weight_percent, item.weightText),
+                text = stringResource(Res.string.rubric_criteria_weight_percent, item.weightText.localizedDecimals()),
                 style = smallTextStyle(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.alignByBaseline(),
