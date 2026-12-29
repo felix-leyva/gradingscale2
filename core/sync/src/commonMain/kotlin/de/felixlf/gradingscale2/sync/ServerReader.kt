@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.network.AccountService
@@ -22,7 +23,7 @@ internal class ServerReader(
 ) {
     private var mayWrite = false
 
-    /** At most once per call: a fresh token that is refused too is refused for another reason. */
+    /** At most once per call, for the request that is refused first: a fresh token that is refused too has another reason. */
     var hasRefreshedToken = false
         private set
 
@@ -38,10 +39,20 @@ internal class ServerReader(
         config().bind().pauseOfWriting().also { mayWrite = it == null }
     }
 
-    /** An account that is being deleted refuses every write, but can still be read (§13.3). */
-    suspend fun isAccountDeleting(): Either<PushResult, Boolean> = transport.isAccountDeleting().mapLeft {
-        if (it == TransportError.Refused) PushResult.Paused(SyncPause.SIGN_IN_EXPIRED) else it.toPushResult()
-    }
+    /**
+     * An account that is being deleted refuses every write, but can still be read (§13.3). The first request of a look at an
+     * account, so it renews a refused token like [meta]: the sign-in is over only if a new one is refused too.
+     */
+    suspend fun isAccountDeleting(): Either<PushResult, Boolean> = transport.isAccountDeleting().fold(
+        ifLeft = {
+            when {
+                it != TransportError.Refused -> it.toPushResult().left()
+                hasRefreshedToken -> PushResult.Paused(SyncPause.SIGN_IN_EXPIRED).left()
+                else -> refreshToken().flatMap { isAccountDeleting() }
+            }
+        },
+        ifRight = { Either.Right(it) },
+    )
 
     /**
      * [stop], unless it is a full resync of a deleted account. Its data is gone from the server while the marker stays, so it
@@ -55,9 +66,13 @@ internal class ServerReader(
     }
 
     private suspend fun metaWithFreshToken(): Either<PushResult, ServerMeta> = either {
-        hasRefreshedToken = true
-        accounts.syncToken(uid, forceRefresh = true).mapLeft { it.toPushResult() }.bind()
+        refreshToken().bind()
         readMeta { whyNothingCanBeRead().left() }.bind()
+    }
+
+    private suspend fun refreshToken(): Either<PushResult, Unit> {
+        hasRefreshedToken = true
+        return accounts.syncToken(uid, forceRefresh = true).map { }.mapLeft { it.toPushResult() }
     }
 
     private suspend fun readMeta(ifRefused: suspend () -> Either<PushResult, ServerMeta>): Either<PushResult, ServerMeta> =

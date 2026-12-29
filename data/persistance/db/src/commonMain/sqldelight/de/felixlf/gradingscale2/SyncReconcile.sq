@@ -8,6 +8,12 @@ WHERE rubric.grade_scale_id = ? AND rubric.level_mode_type = 'ONE_PER_GRADE'
   AND NOT EXISTS (SELECT 1 FROM custom_level WHERE custom_level.rubric_id = rubric.id)
 ORDER BY rubric.id ASC;
 
+selectRubricsOfScale:
+SELECT id FROM rubric WHERE grade_scale_id = ? ORDER BY id ASC;
+
+selectOnePerGradeRubricsOfScale:
+SELECT id FROM rubric WHERE grade_scale_id = ? AND level_mode_type = 'ONE_PER_GRADE' ORDER BY id ASC;
+
 selectStudentsMissingInClass:
 SELECT student.id
 FROM student

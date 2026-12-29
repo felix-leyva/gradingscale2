@@ -7,9 +7,13 @@ import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 internal val AccountSession.signedInUid: String?
     get() = (this as? AccountSession.SignedIn)?.account?.uid
 
+/** Also of an expired sign-in, if the stored account can still be read. */
+internal val AccountSession.knownUid: String?
+    get() = signedInUid ?: (this as? AccountSession.SignInExpired)?.account?.uid
+
 /** Another account was signed in since. The marker on the server is enough for this deletion's next sign-in. */
 internal fun AccountSession.hasReplaced(pending: PendingAccountDeletion): Boolean {
-    val uid = signedInUid ?: (this as? AccountSession.SignInExpired)?.account?.uid
+    val uid = knownUid
     return uid != null && uid != pending.uid
 }
 

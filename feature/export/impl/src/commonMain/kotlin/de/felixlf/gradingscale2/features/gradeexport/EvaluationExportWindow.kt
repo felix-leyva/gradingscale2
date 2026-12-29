@@ -39,7 +39,7 @@ internal fun EvaluationExportWindow(
             texts = texts,
             layout = layout,
             onToggleCriteria = { viewModel.sendCommand(EvaluationExportCommand.ToggleCriteria) },
-            onSave = { viewModel.sendCommand(EvaluationExportCommand.Save(texts, deviceDecimalSeparator())) },
+            onSave = { viewModel.sendCommand(EvaluationExportCommand.Save(texts)) },
             onCopy = { viewModel.sendCommand(EvaluationExportCommand.Copy(texts, deviceDecimalSeparator())) },
             onRetry = { viewModel.sendCommand(EvaluationExportCommand.Load(evaluationId)) },
             onCancel = onDismiss,

@@ -360,8 +360,37 @@ class CombineScaleTest {
 
         val pinned = local(mine, damaged = listOf(damaged("d", "s", "d-c")))
         assertTrue(PlanRun.of(pinned, theirs).removed.isEmpty())
-        val newerHeader = account(newer(mine[0]), scale("s", g("1", 0.7))[1])
-        assertTrue(PlanRun.of(pinned, newerHeader).steps.isEmpty())
+    }
+
+    /** The damaged rubric gets the account's version, as below a header that this app reads, and nothing of it is known. */
+    @Test
+    fun a_scale_of_a_damaged_rubric_is_copied_beside_the_accounts_with_a_newer_header() {
+        val mine = scale("s", g("1", 0.9), g("2", 0.0))
+        val theirs = scale("s", g("1", 0.7))
+        val here = local(mine, rubric("r", "s"), damaged = listOf(damaged("d", "s", "d-c")))
+        val run = PlanRun.of(here, account(newer(theirs[0]), theirs[1]))
+
+        assertEquals(theirs, run.all<SyncItem.GradeScale>().filter { it.id == "s" } + run.grades("s"))
+        val copy = run.all<SyncItem.GradeScale>().single { it.id != "s" }
+        assertEquals(listOf(0.9, 0.0), run.grades(copy.id).map { it.percentage })
+        assertEquals(copy.id, run.all<SyncItem.Rubric>().single().rubric.gradeScaleId)
+        assertEquals(listOf(gradeKey("s-2")), run.removed)
+        assertEquals(setOf(gradeKey("s-1")), run.knownAlive())
+        val same = PlanRun.of(here, account(newer(mine[0]), mine.drop(1)))
+        assertTrue(same.written.isEmpty() && same.removed.isEmpty())
+    }
+
+    /** A known limit: the scale cannot move, so what the account still has below it joins it. */
+    @Test
+    fun a_scale_of_a_damaged_rubric_stays_although_the_account_has_other_grades_below_a_header_that_is_gone() {
+        val mine = scale("s", g("1", 0.9))
+        val here = local(mine, damaged = listOf(damaged("d", "s", "d-c")))
+        val leftBehind = scale("s", g("1", 0.9), g("2", 0.0)).last()
+
+        listOf(account(tombstone(mine[0].key), leftBehind), account(leftBehind)).forEach {
+            val run = PlanRun.of(here, it)
+            assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        }
     }
 
     /** The scale "s" with three grades and an evaluation on it. */

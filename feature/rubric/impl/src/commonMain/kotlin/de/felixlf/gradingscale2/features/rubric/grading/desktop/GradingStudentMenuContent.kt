@@ -14,11 +14,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
-import de.felixlf.gradingscale2.features.rubric.evaluations.classText
 import de.felixlf.gradingscale2.features.rubric.evaluations.evaluationProgressText
 import de.felixlf.gradingscale2.features.rubric.evaluations.leftClassText
 import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.classText
 
 private const val SEPARATOR = " · "
 

@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTest
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.evaluation
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationTestFixtures.results
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
@@ -52,6 +53,17 @@ class StudentStatusItemsTest {
         assertEquals(RosterTestFixtures.listedIdsWithBen, withBen.map { it.studentId })
         assertEquals(StudentGradingStatus.NotStarted, withBen[5].status)
         assertEquals(RosterTestFixtures.listedIdsWithBen, StudentStatusItems.of(evaluation, results = null).map { it.studentId })
+    }
+
+    @Test
+    fun items_onlyGradesWithoutTheirLevel_areInProgressWithNothingGraded() {
+        val gone = listOf("speaking", "writing").map { CriterionGrade("e1", "s4", it, levelKey = "gone") }
+
+        val items = StudentStatusItems.of(evaluation, results(grades = EvaluationTestFixtures.classGrades + gone))
+
+        assertEquals(StudentGradingStatus.InProgress(gradedCount = 0, totalCount = 2), items[3].status)
+        assertNull(items[3].percentText)
+        assertFalse(items[3].isDone)
     }
 
     @Test

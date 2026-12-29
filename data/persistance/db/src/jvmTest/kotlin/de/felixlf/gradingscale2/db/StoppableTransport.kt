@@ -41,6 +41,8 @@ internal class StoppableTransport(
     override suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit> =
         around(DEVICE) { delegate.writeOwnDevice(device) }
 
+    override suspend fun removeOwnDevice(): Either<TransportError, Unit> = around(DEVICE_REMOVAL) { delegate.removeOwnDevice() }
+
     private suspend fun <T> around(name: String, request: suspend () -> T): T {
         before(name)
         return request().also { after(name) }
@@ -73,5 +75,6 @@ internal class StoppableTransport(
         const val PULL = "pull"
         const val ACCOUNT = "account"
         const val DEVICE = "device"
+        const val DEVICE_REMOVAL = "deviceRemoval"
     }
 }

@@ -54,6 +54,12 @@ class StrayCancellationTest {
             override fun owner(): Flow<SyncOwner> = feed.owner.leakingAs(Part.Owner)
 
             override fun queue(): Flow<SyncQueue> = feed.queue.leakingAs(Part.Queue)
+
+            override fun firstSync() = feed.firstSync()
+
+            override fun setupCounts() = feed.setupCounts()
+
+            override fun sendWrites() = feed.sendWrites()
         }
         private val parts = SyncParts(
             store = NoSyncStore,
@@ -72,7 +78,7 @@ class StrayCancellationTest {
             timeSource = scope.testScheduler.timeSource,
             clock = Clock.System,
         )
-        private val sut = SyncServiceImpl(parts, scope.backgroundScope) {
+        private val sut = SyncServiceImpl(parts, scope.backgroundScope, OwnDeviceEntry(parts.ownDevice, parts.clock)) {
             AccountLine(ScriptedRound { scope.currentTime }.also { rounds += it }, doorbell.leakingAs(Part.Doorbell))
         }
         val phase get() = sut.status.value.phase

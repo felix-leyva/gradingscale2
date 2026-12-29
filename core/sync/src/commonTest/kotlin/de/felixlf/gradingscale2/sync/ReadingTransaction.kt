@@ -79,6 +79,8 @@ internal class ReadingTransaction(
         }
 
         override suspend fun failed(error: String, collection: SyncCollectionType) = error("not read")
+
+        override suspend fun hasFailed() = error("not read")
     }
 
     override val knownRows = object : KnownRows {

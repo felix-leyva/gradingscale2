@@ -6,7 +6,11 @@ package de.felixlf.gradingscale2.entities.features.export
 
 private val FORMULA_PREFIXES = setOf('=', '+', '-', '@')
 
-internal fun TableCell.Formatted.textIn(dialect: CsvDialect): String = value.replace('.', dialect.decimalSeparator)
+/** Only a number of the app follows the device; every sign but a comma gives a point. */
+internal fun TableCell.textFor(decimalSeparator: Char): String = when (this) {
+    is TableCell.Text, is TableCell.Grade -> text
+    is TableCell.Number -> if (decimalSeparator == ',') text.replace('.', ',') else text
+}
 
 internal fun String.escapeHtml(): String =
     replace("&", "&amp;")

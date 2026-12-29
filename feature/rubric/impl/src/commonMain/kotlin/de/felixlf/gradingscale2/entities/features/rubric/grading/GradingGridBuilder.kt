@@ -47,6 +47,7 @@ internal object GradingGridBuilder {
         subtotalPercentText = main.subtotalPercentText,
         subtotalGradeName = main.subtotalGradeName,
         damagedCount = main.damagedCount,
+        levelGoneCount = main.levelGoneCount,
     )
 
     private fun leafRow(main: GradingCriterionItem, leaf: GradingLeafItem) = GradingGridRow.Cells(
@@ -56,8 +57,9 @@ internal object GradingGridBuilder {
             parentName = main.name.takeUnless { main.isGradedDirectly },
             weightInParentText = leaf.weightText.takeUnless { main.isGradedDirectly },
             shareText = leaf.shareText,
-            canClear = leaf.choice != null || leaf.isDamaged,
+            canClear = leaf.canClear,
             isDamaged = leaf.isDamaged,
+            isLevelGone = leaf.isLevelGone,
         ),
         cells = leaf.options.map { option -> cell(leaf.criterionId, option) }.toImmutableList(),
     )

@@ -6,7 +6,6 @@ import arrow.core.Option
 import arrow.core.Some
 import arrow.core.left
 import arrow.core.right
-import de.felixlf.gradingscale2.entities.features.export.CsvDialect
 import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
 import de.felixlf.gradingscale2.entities.features.export.ExportFile
 import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
@@ -16,8 +15,8 @@ import de.felixlf.gradingscale2.entities.features.export.SavedPlace
 import de.felixlf.gradingscale2.entities.features.export.SheetTable
 import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
 import de.felixlf.gradingscale2.entities.features.export.StudentGrades
-import de.felixlf.gradingscale2.entities.features.export.TableCell
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
+import de.felixlf.gradingscale2.entities.features.export.WorkbookWriter
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -273,18 +272,25 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     }.toImmutableList()
 
     private object PlainFormatter : SheetTableFormatter {
-        override fun csv(table: SheetTable, dialect: CsvDialect) = (listOf(table.header) + table.rows).joinToString("\n") { row ->
-            row.joinToString("|") { if (it is TableCell.Text) it.value else it.toString() }
+        fun textOf(table: SheetTable) = (listOf(table.header) + table.rows).joinToString("\n") { row ->
+            row.joinToString("|") { it.text }
         }
 
-        override fun html(table: SheetTable, dialect: CsvDialect) = csv(table, dialect)
+        override fun html(table: SheetTable, decimalSeparator: Char) = textOf(table)
 
-        override fun tsv(table: SheetTable, dialect: CsvDialect) = csv(table, dialect)
+        override fun tsv(table: SheetTable, decimalSeparator: Char) = textOf(table)
+    }
+
+    /** Writes the cells as text, so that a test reads what went into a file. */
+    private object PlainWorkbooks : WorkbookWriter {
+        override fun write(table: SheetTable, name: String) =
+            ExportFile("$name.xlsx", "application/x-test", PlainFormatter.textOf(table).encodeToByteArray())
     }
 
     private val export = module {
         single { GetEvaluationGradesUseCase { ids -> gradesOf(ids).right() } }
         single<SheetTableFormatter> { PlainFormatter }
+        single<WorkbookWriter> { PlainWorkbooks }
         single<ExportFileSaver> {
             object : ExportFileSaver {
                 override suspend fun save(file: ExportFile): ExportSaveResult {

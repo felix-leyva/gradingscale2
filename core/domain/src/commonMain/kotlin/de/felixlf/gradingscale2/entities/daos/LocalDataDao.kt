@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.daos
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
@@ -43,6 +44,35 @@ interface LocalDataDao {
 
     /** Before a new deletion: the mark of an earlier one would make [removeAll] skip its work. */
     suspend fun forgetRemoval(): Option<Unit>
+
+    /**
+     * What a sign-out would lose if it removed the data: changes the server has not confirmed, waiting, on their way or
+     * refused, each row once, and the grades set aside. 0 without an owner: nothing is recorded then, and grades set aside by
+     * an account that was left are data of this device alone. Emits the present number at once and again after changes.
+     */
+    fun observeUnsentChanges(): Flow<Int>
+
+    /**
+     * Whether the database of the app that this one replaced is on this device and was never taken over: the import failed, is
+     * still running, or was skipped because the data was replaced first. It is in no list, in no account and in no number of
+     * [observeUnsentChanges].
+     */
+    suspend fun hasUnimportedOldData(): Option<Boolean>
+
+    /**
+     * For a sign-out; cannot be undone. Deletes what [removeAll] deletes, only while [uid] owns the data, at most
+     * [confirmedUnsent] changes of [observeUnsentChanges] go with it, and there is no [hasUnimportedOldData] unless
+     * [losesOldData]; all are checked in the transaction that deletes. So a second call deletes nothing, and no mark is left
+     * that a later deletion of the account would take for its own. [endSignOutRemoval] follows.
+     */
+    suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval>
+
+    /**
+     * Removes the copies that earlier versions of the app left outside the database, if a committed [removeAfterSignOut] has
+     * not removed them yet: the next teacher on this device must not find them. Else nothing is touched. None: call it again
+     * later, at the latest at the next start.
+     */
+    suspend fun endSignOutRemoval(): Option<Unit>
 }
 
 /** [LocalDataDao.observeRemoval] as it is now. */

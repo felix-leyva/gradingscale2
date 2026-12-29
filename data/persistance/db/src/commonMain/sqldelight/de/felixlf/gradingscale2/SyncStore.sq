@@ -24,6 +24,9 @@ SELECT collection, k1, k2, k3 FROM syncable
 WHERE status = 'FAILED' AND last_error = :error AND collection = :collection
 ORDER BY id;
 
+selectHasFailed:
+SELECT EXISTS (SELECT 1 FROM syncable WHERE status = 'FAILED');
+
 -- sync_row
 selectKnownRow:
 SELECT * FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;

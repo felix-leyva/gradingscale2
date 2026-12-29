@@ -87,12 +87,16 @@ class DeletedNoticeTest {
         syncedTest {
             levels.forEach { edit(version(it, 1)) }
             deleteElsewhere(SyncRowSamples.scale.key, levels.first().key)
-            assertEquals(listOf("deleted gradeScales~g1 (Scale, null): 0 grades, 2 other"), notices())
+            // And the rubrics on the scale are told that it is gone (#321)
+            val rubrics = listOf("scale gone rubrics~r2 (Talk), locked: true", "scale gone rubrics~r1 (Essay), locked: false")
+            assertEquals(rubrics + "deleted gradeScales~g1 (Scale, null): 0 grades, 2 other", notices())
         }
         syncedTest {
             edit(version(levels.first(), 1))
             deleteElsewhere(levels.first().key)
-            assertEquals(listOf("deleted ${ServerAccount.encoded(levels.first().key)} (Scale, null): 0 grades, 1 other"), notices())
+            val deleted = "deleted ${ServerAccount.encoded(levels.first().key)} (Scale, null): 0 grades, 1 other"
+            // Ada's grade in Talk was on the deleted level
+            assertEquals(listOf("levels rubrics~r2 (Talk): 1", deleted), notices())
         }
     }
 

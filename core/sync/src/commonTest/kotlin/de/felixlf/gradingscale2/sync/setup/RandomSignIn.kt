@@ -16,8 +16,8 @@ import kotlin.random.Random
  * twice. References hold on each side, as in a database.
  *
  * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
- * unreadable scale of the account which a damaged rubric here uses. The latter stays under its key and meets the account's
- * grades: the known limit in `core/sync/AGENTS.md`.
+ * scale of the account which a damaged rubric here uses and which cannot even be decoded. The latter stays under its key and
+ * meets the account's grades: the known limit in `core/sync/AGENTS.md`.
  */
 internal class RandomSignIn(seed: Int) {
     private val random = Random(seed)
@@ -150,16 +150,23 @@ internal class RandomSignIn(seed: Int) {
         val everything = (scales.flatten() + rubrics + students + evaluations.flatten()).map { it.key }
         val twins = madeElsewhere.flatMap { renamedScale(it) } + importedElsewhere.map { twin(it) }
         val deleted = everything.filter { it !in present && it !in elsewhere && chance(60) }
-        val unreadable = unreadableKeys(rows + twins)
+        val pinned = pinnedScalesIn(rows)
+        val unreadable = unreadableKeys(rows + twins) - pinned
         val malformed = unreadable.filter { chance(40) }.toSet()
-        return RandomSide(rows + twins, deleted = deleted, newer = unreadable - malformed, malformed = malformed)
+        val newer = unreadable - malformed + pinned.filter { chance(40) }
+        return RandomSide(rows + twins, deleted = deleted, newer = newer, malformed = malformed)
     }
 
     /** Most accounts can be read as a whole. */
     private fun unreadableKeys(rows: List<SyncItem>): Set<RowKey> {
         if (!chance(30)) return emptySet()
+        return rows.map { it.key }.filter { chance(12) }.toSet()
+    }
+
+    /** The headers among [rows] of the scales which a damaged rubric here uses. */
+    private fun pinnedScalesIn(rows: List<SyncItem>): Set<RowKey> {
         val pinned = local.damaged.map { SetupFixtures.key(SyncCollectionType.GradeScales, it.gradeScaleId) }.toSet()
-        return rows.map { it.key }.filter { it !in pinned && chance(12) }.toSet()
+        return rows.map { it.key }.filter { it in pinned }.toSet()
     }
 
     /** A scale in use is not dropped: the app would copy its levels into the rubric first. */

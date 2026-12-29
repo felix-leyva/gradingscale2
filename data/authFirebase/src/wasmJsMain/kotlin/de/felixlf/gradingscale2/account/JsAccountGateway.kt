@@ -6,6 +6,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import kotlinx.coroutines.await
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -51,6 +52,14 @@ internal class JsAccountGateway(
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> = withUser(uid) { it.delete() }.map { }
 
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = withUser { it.updatePassword(password) }.map { }
+
+    /** As with [signInWithGoogle], nothing may suspend before the SDK call. */
+    override suspend fun addGoogle(): Either<SdkFailure, Unit> = withUser { it.linkWithPopup(googleJsProvider()) }.map { }
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> =
+        withUser { it.unlink(provider.providerId) }.map { }
+
     override suspend fun removeProfile(): Either<SdkFailure, Unit> {
         val app = auth ?: return SdkFailure(NO_FIREBASE).left()
         return withUser { removeJsProfile(app, it) }.map { }
@@ -74,6 +83,7 @@ internal class JsAccountGateway(
             isEmailConfirmed = emailVerified,
             provider = accountProviderOf(providerData.toList().map { it.providerId }),
             hasProfile = !displayName.isNullOrEmpty() || !photoURL.isNullOrEmpty(),
+            methods = providerData.toList().mapNotNull { signInMethodOf(it.providerId, it.email) },
         )
 
     private suspend fun withAuth(call: (AccountJsAuth) -> Promise<JsAny?>): Either<SdkFailure, JsAny?> =

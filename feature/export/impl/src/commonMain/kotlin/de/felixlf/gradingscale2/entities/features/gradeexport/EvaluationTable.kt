@@ -19,9 +19,9 @@ internal object EvaluationTable {
     }
 
     private fun row(student: StudentGrades, criterionCount: Int, showsCriteria: Boolean): ImmutableList<TableCell> {
-        val criteria = if (showsCriteria) List(criterionCount) { textCell(student.levelNames.getOrNull(it)) } else emptyList()
+        val criteria = if (showsCriteria) List(criterionCount) { gradeCell(student.levelNames.getOrNull(it)) } else emptyList()
         return (
-            listOf(textCell(student.rosterStudent.student.name)) + criteria + percentCell(student) + textCell(student.gradeName)
+            listOf(textCell(student.rosterStudent.student.name)) + criteria + percentCell(student) + gradeCell(student.gradeName)
             ).toImmutableList()
     }
 

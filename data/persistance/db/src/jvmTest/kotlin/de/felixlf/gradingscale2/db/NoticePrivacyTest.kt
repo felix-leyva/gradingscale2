@@ -2,10 +2,13 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
@@ -73,7 +76,12 @@ class NoticePrivacyTest {
                 ),
             ),
         )
+        // Talk gets levels of its own, so that the grade which the phone gives next has no level
+        val talk = SyncRowSamples.rubric2.copy(levelMode = LevelMode.Custom(persistentListOf(CustomLevel("x", "Good", 0.0))))
+        laptop.edit(SyncItem.Rubric(talk, sortKey = 1))
         laptop.inStore { listOf(SyncRowSamples.student.key, key(SyncCollectionType.Classes, "k0")).forEach { rowWriter.delete(it) } }
+        // The scale of the poem only
+        laptop.inStore { rowWriter.delete(key(SyncCollectionType.GradeScales, "g0")) }
         laptop.round()
 
         phone.edit(
@@ -83,6 +91,7 @@ class NoticePrivacyTest {
             SyncRowSamples.rubric.copy(rubric = SyncRowSamples.rubric1.copy(name = "Phone")),
             SyncItem.Evaluation("e9", "r2", "New", "k0", sortKey = 30),
             SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+            SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"),
             refused,
         )
         phone.server.refusesRow = { rowKey, _ -> rowKey == ServerAccount.encoded(refused.key) }
@@ -107,7 +116,7 @@ class NoticePrivacyTest {
         val server = FakeSyncServer()
         SyncWorld.open(server, deviceId = "phone").use { phone ->
             SyncWorld.open(server, deviceId = "laptop").use { laptop ->
-                phone.edit(*SyncRowSamples.all.toTypedArray())
+                phone.edit(*SyncRowSamples.all.toTypedArray(), poem, poemEvaluation, poemRosterRow)
                 listOf(phone, laptop).forEach { it.round() }
                 Napier.i { "The log is recorded" }
 
@@ -116,6 +125,18 @@ class NoticePrivacyTest {
                 assertEquals(SyncNotice::class.sealedSubclasses.toSet(), shown.map { it::class }.toSet())
                 assertEquals(listOf<String?>(CANARY), shown.filterIsInstance<SyncNotice.DeletedElsewhere>().map { it.name })
                 assertNowhereOutside(server, shown.map { "$it" })
+                val levels = shown.filterIsInstance<SyncNotice.LevelsGone>().single()
+                assertEquals("LevelsGone(Rubrics)", "$levels")
+                val body = phone.driver.value("SELECT body FROM sync_notice WHERE kind = 'LEVELS_GONE'")!!
+                assertTrue(levels.rubricName in body)
+                assertFalse(CANARY in body)
+                assertFalse(logs.lines.any { levels.rubricName in it }, "the name of the rubric in a log")
+                val scaleGone = shown.filterIsInstance<SyncNotice.ScaleGone>().single()
+                assertEquals("ScaleGone(Rubrics)", "$scaleGone")
+                val scaleBody = phone.driver.value("SELECT body FROM sync_notice WHERE kind = 'SCALE_GONE'")!!
+                assertTrue(scaleGone.rubricName in scaleBody)
+                assertFalse(CANARY in scaleBody)
+                assertFalse(logs.lines.any { scaleGone.rubricName in it }, "the name of the rubric in a log")
 
                 repeat(2) { listOf(phone, laptop).forEach { it.round() } }
                 phone.refuseNothing()
@@ -137,11 +158,27 @@ class NoticePrivacyTest {
         is SyncNotice.GradesSetAside -> notice.id
         is SyncNotice.ClassIsBack -> notice.id
         is SyncNotice.RubricCombined -> notice.id
+        is SyncNotice.LevelsGone -> notice.id
+        is SyncNotice.ScaleGone -> notice.id
         is SyncNotice.NotAccepted -> null
     }
 
     private companion object {
         const val CANARY = "Canary Quillfeather"
         val refused = SyncItem.GradeScale("g9", "Refused", 10.0, sortKey = 40)
+
+        /** On the scale that nothing else uses, with an evaluation of the class that only the pupil is in. */
+        val poem = SyncItem.Rubric(
+            SyncRowSamples.rubric2.copy(
+                id = "r7",
+                name = "Poem of the nightingale",
+                gradeScaleId = "g0",
+                criteria = persistentListOf(Criterion("p1", "All", 1.0)),
+                descriptors = persistentListOf(),
+            ),
+            sortKey = 1,
+        )
+        val poemEvaluation = SyncItem.Evaluation("e7", "r7", "Recital", "k2", sortKey = 31)
+        val poemRosterRow = SyncItem.RosterRow("e7", SyncRowSamples.ADA, position = 0, leftClass = false)
     }
 }

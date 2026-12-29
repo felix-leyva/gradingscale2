@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
@@ -31,6 +32,7 @@ internal class SignInUIModelImpl(
     deletionServer: AccountDeletionServer,
     private val findUnfinishedDeletion: UnfinishedDeletionCheck,
     private val signOutUseCase: SignOutUseCase,
+    syncNotices: SyncNotices,
 ) : SignInUIModel {
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
@@ -44,6 +46,7 @@ internal class SignInUIModelImpl(
     init {
         scope.launch { open(accountService.session.first { it != AccountSession.Restoring }) }
         scope.launch { accountService.browserSignIn.collect { waiting -> state.update { it.copy(browserCode = waiting?.code) } } }
+        scope.launch { syncNotices.observe().collect { notices -> state.update { it.copy(hasSyncChanges = notices.isNotEmpty()) } } }
     }
 
     override fun sendCommand(command: SignInCommand) {
@@ -65,6 +68,7 @@ internal class SignInUIModelImpl(
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
             SignInCommand.DeleteAccount -> if (current.canDeleteAccount) openDeletion(current.step)
             SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
+            SignInCommand.ShowSyncChanges -> openSyncChanges(current)
             is SignInCommand.Browser -> Unit
         }
     }
@@ -88,6 +92,10 @@ internal class SignInUIModelImpl(
 
     private fun openDeletion(step: SignInStep) {
         if (step == SignInStep.SignedIn || step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
+    }
+
+    private fun openSyncChanges(current: SignInUIState) {
+        if (current.step == SignInStep.SignedIn && current.hasSyncChanges) work { finish(SignInUIEvent.ShowSyncChanges) }
     }
 
     /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */

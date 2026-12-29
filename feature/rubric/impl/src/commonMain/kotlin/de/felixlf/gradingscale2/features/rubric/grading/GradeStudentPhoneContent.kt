@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.features.rubric.components.currentPhoneForm
 import de.felixlf.gradingscale2.theme.AppTheme
 
 private const val CONTEXT_KEY = "context"
+private const val LEVEL_GONE_KEY = "levelGone"
 
 /**
  * Stateless phone grading screen (boards 3 and 32): header, one grey card per main criterion, the result bar, and the
@@ -107,6 +108,11 @@ private fun CriteriaList(uiState: GradeStudentUIState, form: PhoneForm, onComman
         items(uiState.criteria, key = { it.criterionId }, contentType = { "criterion" }) { item ->
             GradingCriterionCard(item = item, onOpenLeaf = { onCommand(GradeStudentCommand.OpenLevelSheet(it)) })
         }
+        uiState.levelGoneNote?.let { note ->
+            item(key = LEVEL_GONE_KEY, contentType = LEVEL_GONE_KEY) {
+                GradingLevelGoneNoteText(note, Modifier.padding(horizontal = 4.dp))
+            }
+        }
     }
 }
 
@@ -149,6 +155,21 @@ private fun GradeStudentPhoneNoCriteriaPreview() =
 @Composable
 private fun GradeStudentPhoneStudentMissingPreview() =
     GradeStudentPhoneContentPreview(darkTheme = false, uiState = GradingPreviewData.studentMissing)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun GradeStudentPhoneLevelGonePreview() =
+    GradeStudentPhoneContentPreview(darkTheme = false, uiState = GradingPreviewData.levelGone)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+private fun GradeStudentPhoneLevelGoneDarkPreview() =
+    GradeStudentPhoneContentPreview(darkTheme = true, uiState = GradingPreviewData.levelGone)
+
+@Preview(widthDp = 320, heightDp = 640, fontScale = 2f)
+@Composable
+private fun GradeStudentPhoneLevelGoneHugeFontPreview() =
+    GradeStudentPhoneContentPreview(darkTheme = false, uiState = GradingPreviewData.levelGone)
 
 @Preview(widthDp = 390, heightDp = 844, fontScale = 1.3f)
 @Composable

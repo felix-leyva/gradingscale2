@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +41,15 @@ class DeletionPendingTest {
         override suspend fun endRemoval(uid: String): Option<Boolean> = error("never written")
 
         override suspend fun forgetRemoval(): Option<Unit> = error("never written")
+
+        override fun observeUnsentChanges(): Flow<Int> = error("not asked")
+
+        override suspend fun hasUnimportedOldData(): Option<Boolean> = error("never written")
+
+        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval> =
+            error("never written")
+
+        override suspend fun endSignOutRemoval(): Option<Unit> = error("never written")
     }
 
     private fun recordAt(stage: AccountDeletionStage) = PendingAccountDeletion("u", removesLocalData = true, stage = stage)

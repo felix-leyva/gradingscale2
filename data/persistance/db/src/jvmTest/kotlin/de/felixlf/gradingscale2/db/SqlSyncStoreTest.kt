@@ -39,6 +39,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SqlSyncStoreTest {
     private val ana = student("ana")
@@ -214,6 +215,19 @@ class SqlSyncStoreTest {
             assertEquals(listOf(cem, ben), changes.failed("REFUSED", SyncCollectionType.Students))
             assertEquals(listOf(member), changes.failed("REFUSED", SyncCollectionType.ClassMembers))
             assertEquals(emptyList(), changes.failed("REFUSED", SyncCollectionType.CriterionGrades))
+        }
+    }
+
+    @Test
+    fun a_failed_row_is_found_with_any_code_and_only_while_it_is_failed() = syncTest {
+        mark(ana, ben, member)
+        inStore {
+            changes.settle(ana, SyncableStatus.DISCARDED, "REFUSED")
+            assertFalse(changes.hasFailed())
+            changes.settle(member, SyncableStatus.FAILED, "INVALID_VALUE")
+            assertTrue(changes.hasFailed())
+            changes.drop(member)
+            assertFalse(changes.hasFailed())
         }
     }
 

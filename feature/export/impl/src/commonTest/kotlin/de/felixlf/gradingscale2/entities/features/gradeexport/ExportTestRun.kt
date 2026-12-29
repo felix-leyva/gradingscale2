@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.entities.features.gradeexport
 
 import arrow.core.Either
 import arrow.core.right
-import de.felixlf.gradingscale2.entities.features.export.CsvDialect
 import de.felixlf.gradingscale2.entities.features.export.DataExportError
 import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
 import de.felixlf.gradingscale2.entities.features.export.ExportFile
@@ -12,6 +11,7 @@ import de.felixlf.gradingscale2.entities.features.export.SavedPlace
 import de.felixlf.gradingscale2.entities.features.export.SheetTable
 import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
 import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
+import de.felixlf.gradingscale2.entities.features.export.WorkbookWriter
 import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.lines
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
@@ -42,11 +42,15 @@ internal class ExportTestRun {
     val messages = mutableListOf<String>()
 
     private val formatter = object : SheetTableFormatter {
-        override fun csv(table: SheetTable, dialect: CsvDialect) = "csv $dialect ${table.lines()}"
+        override fun html(table: SheetTable, decimalSeparator: Char) = "html $decimalSeparator ${table.lines()}"
 
-        override fun html(table: SheetTable, dialect: CsvDialect) = "html $dialect ${table.lines()}"
+        override fun tsv(table: SheetTable, decimalSeparator: Char) = "tsv $decimalSeparator ${table.lines()}"
+    }
 
-        override fun tsv(table: SheetTable, dialect: CsvDialect) = "tsv $dialect ${table.lines()}"
+    /** Writes the cells as text, so that a test reads what went into a file. */
+    private val workbooks = object : WorkbookWriter {
+        override fun write(table: SheetTable, name: String) =
+            ExportFile("$name.xlsx", "application/x-test", "book ${table.lines()}".encodeToByteArray())
     }
 
     private val saver = object : ExportFileSaver {
@@ -77,6 +81,7 @@ internal class ExportTestRun {
     }
 
     val delivery = TableDelivery(
+        workbooks = workbooks,
         formatter = formatter,
         saver = saver,
         clipboard = clipboard,

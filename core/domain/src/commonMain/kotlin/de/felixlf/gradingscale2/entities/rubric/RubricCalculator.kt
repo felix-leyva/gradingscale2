@@ -38,9 +38,8 @@ object RubricCalculator {
     }
 
     /**
-     * Value of a graded leaf criterion as a `0.0..1.0` fraction: uses [CriterionGrade.exactPercent]
-     * when present so exact overrides take precedence over the chosen level's midpoint.
-     * Null for a damaged grade: falling back to the midpoint would invent a grade the teacher never gave.
+     * Value of a graded leaf criterion as a `0.0..1.0` fraction, null if the grade does not count. Null for a damaged
+     * grade: falling back to the midpoint would invent a grade the teacher never gave.
      */
     fun leafValue(
         grade: CriterionGrade,
@@ -48,8 +47,15 @@ object RubricCalculator {
     ): Double? = if (grade.isDamaged) {
         null
     } else {
-        grade.exactPercent ?: levels.firstOrNull { it.key == grade.levelKey }?.midpoint
+        countedValue(grade, levels.firstOrNull { it.key == grade.levelKey })
     }
+
+    /**
+     * What a readable grade counts when [level] is what the rubric still has for its key, null if it has none. An exact
+     * percentage is what the teacher typed, so it counts also then: only the label it was filed under is gone (#122, Q1).
+     * This is the one place of that rule.
+     */
+    private fun countedValue(grade: CriterionGrade, level: RubricLevel?): Double? = grade.exactPercent ?: level?.midpoint
 
     /**
      * Computes leaf values, main-criterion subtotals, and the provisional/final result for a single
@@ -155,12 +161,14 @@ object RubricCalculator {
         levelsByKey: Map<String, RubricLevel>,
     ): LeafCriterionResult {
         val readable = grade?.takeUnless { it.isDamaged }
+        val value = readable?.let { countedValue(it, levelsByKey[it.levelKey]) }
         return LeafCriterionResult(
             criterionId = criterionId,
             effectiveWeight = effectiveWeight,
-            value = readable?.let { it.exactPercent ?: levelsByKey[it.levelKey]?.midpoint },
+            value = value,
             isExact = readable?.exactPercent != null,
             isDamaged = grade?.isDamaged == true,
+            isLevelGone = readable != null && value == null,
         )
     }
 

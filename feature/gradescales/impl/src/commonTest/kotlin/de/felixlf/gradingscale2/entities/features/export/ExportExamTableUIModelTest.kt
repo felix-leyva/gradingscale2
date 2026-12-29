@@ -117,12 +117,13 @@ class ExportExamTableUIModelTest {
         }
     }
 
-    private val sheetFormatter = object : SheetTableFormatter {
-        override fun csv(table: SheetTable, dialect: CsvDialect) = "$dialect ${table.header.size} columns, ${table.rows.map { it.first() }}"
+    private val savedTables = mutableListOf<SheetTable>()
 
-        override fun html(table: SheetTable, dialect: CsvDialect) = error("not used")
-
-        override fun tsv(table: SheetTable, dialect: CsvDialect) = error("not used")
+    private val workbooks = object : WorkbookWriter {
+        override fun write(table: SheetTable, name: String): ExportFile {
+            savedTables += table
+            return ExportFile("$name.xlsx", "application/x-test", ByteArray(0))
+        }
     }
 
     private fun TestScope.createUIModel(
@@ -136,7 +137,7 @@ class ExportExamTableUIModelTest {
             tsvFormatter = fakeTsvFormatter,
             tableClipboardExporter = clipboardExporter,
             showSnackbarUseCase = showSnackbar,
-            examTableSaver = ExamTableSaver(sheetFormatter, fileSaver, showSnackbar),
+            examTableSaver = ExamTableSaver(workbooks, fileSaver, showSnackbar),
         )
     }
 
@@ -335,7 +336,7 @@ class ExportExamTableUIModelTest {
         }
     }
 
-    private val save = ExportExamTableUIEvent.SaveFile("scale.csv", decimalSeparator = ',')
+    private val save = ExportExamTableUIEvent.SaveFile("scale", decimalSeparator = ',')
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun TestScope.savingModel(showSnackbar: ShowSnackbarUseCase = mockShowSnackbarUseCase): ExportExamTableUIModel {
@@ -359,12 +360,28 @@ class ExportExamTableUIModelTest {
             },
         )
 
-        assertEquals(
-            listOf(ExportFile("scale.csv", "text/csv", "Semicolon 2 columns, [Text(value=6), Text(value=2), Text(value=1)]")),
-            savedFiles,
-        )
+        assertEquals(listOf("scale.xlsx"), savedFiles.map { it.name })
+        val table = savedTables.single()
+        assertEquals(2, table.header.size)
+        assertEquals(listOf("6", "2", "1").map(TableCell::Grade), table.rows.map { it.first() })
         assertTrue(model.uiState.value.isDelivered)
         assertEquals(Res.string.export_saved, lastSnackbarMessage)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFile_writesARangeWithTheSeparatorOfTheDevice() = runTest {
+        val model = savingModel()
+
+        model.sendCommand(ExportExamTableUIEvent.ToggleShowAsRange)
+        model.sendCommand(save)
+        runCurrent()
+        model.sendCommand(ExportExamTableUIEvent.SetTotalPoints(25.0))
+        model.sendCommand(save)
+        runCurrent()
+
+        assertEquals(TableCell.Number("0", isMinimum = true), savedTables.first().rows.first()[1])
+        assertEquals(TableCell.Text("18,75 – 25"), savedTables.last().rows[1][1])
     }
 
     @Test

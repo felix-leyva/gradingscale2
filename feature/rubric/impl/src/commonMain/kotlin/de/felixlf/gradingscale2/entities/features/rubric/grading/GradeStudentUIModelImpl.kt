@@ -4,6 +4,9 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_save_failed
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationSnackbars
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItems
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
@@ -14,6 +17,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +55,8 @@ internal class GradeStudentUIModelImpl(
     getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
     setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
     showSnackbar: ShowSnackbarUseCase,
+    accountFeatures: AccountFeatures,
+    getAllGradeScales: GetAllGradeScalesUseCase,
     /** The student on screen when Android ended the app; null = start with the route's student. */
     private val restoredStudentId: String?,
     /** Called for every student that is shown, while the screen is still visible. */
@@ -79,6 +86,10 @@ internal class GradeStudentUIModelImpl(
         .onEach { (it as? GradingResults.Loaded)?.let { loaded -> writer.prune(loaded.results) } }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GradingResults.Loading)
 
+    /** Only sync takes a level away from a used rubric, so without the release switch no scale is even read. */
+    private val goneLevelScales: Flow<ImmutableList<GradeScale>?> =
+        if (accountFeatures.isEnabled) getAllGradeScales() else flowOf(null)
+
     private val inputs: Flow<GradingStateInput> = combine(
         stored,
         results,
@@ -87,7 +98,7 @@ internal class GradeStudentUIModelImpl(
         writer.pending,
     ) { stored, results, selection, toggles, pending ->
         GradingStateInput(stored, results, selection.studentId, selection.sheet, toggles.autoAdvance, pending.values, toggles.axesSwapped)
-    }
+    }.combine(goneLevelScales) { input, scales -> input.copy(goneLevelScales = scales) }
 
     override val uiState: StateFlow<GradeStudentUIState> = inputs
         .map(GradeStudentUIStateBuilder::build)

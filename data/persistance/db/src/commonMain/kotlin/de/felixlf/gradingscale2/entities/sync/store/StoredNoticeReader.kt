@@ -17,20 +17,24 @@ internal class StoredNoticeReader(
     private val queries: SyncNoticeQueries,
     private val setAsideGrades: SetAsideGrades,
     private val refusedChanges: RefusedChangeReader,
+    private val gradesWithoutLevel: GradesWithoutLevel,
+    private val deletedScaleUse: DeletedScaleUse,
 ) {
     suspend fun read() = StoredNotices(notices = notices(), refused = refusedChanges.read())
 
-    /** Without the damaged ones, and without those whose grades have all gone. */
+    /** Without the damaged ones, and without those that have nothing to tell about any more. */
     private suspend fun notices(): ImmutableList<StoredNotice> {
         val gradesByRubric = setAsideGrades.all().map(SetAsideGradeBody::of).groupBy { it.rubricId }
         val lostByCause = queries.countLostChanges(::LostChangeCount).awaitAsList().groupBy { it.cause }
         return queries.selectNotices().awaitAsList()
             .mapNotNull { row -> toNotice(row, gradesByRubric, lostByCause[row.subject].orEmpty()) }
             .filterNot { it.body is NoticeBody.GradesSetAside && it.grades.isEmpty() }
+            .filterNot { it.body is NoticeBody.LevelsGone && it.gradesWithoutLevel == 0 }
+            .filterNot { it.body is NoticeBody.ScaleGone && it.isScaleLocked == null }
             .toImmutableList()
     }
 
-    private fun toNotice(
+    private suspend fun toNotice(
         row: SelectNotices,
         gradesByRubric: Map<String, List<SetAsideGradeBody>>,
         lostChanges: List<LostChangeCount>,
@@ -47,6 +51,8 @@ internal class StoredNoticeReader(
             grades = if (body is NoticeBody.GradesSetAside) gradesOf(subject, gradesByRubric) else persistentListOf(),
             lostGrades = lostGrades.sumOf { it.rowCount }.toInt(),
             otherLostChanges = otherChanges.sumOf { it.rowCount }.toInt(),
+            gradesWithoutLevel = if (body is NoticeBody.LevelsGone) gradesWithoutLevel.count(subject, body.levelKeys) else 0,
+            isScaleLocked = (body as? NoticeBody.ScaleGone)?.let { deletedScaleUse.isLocked(subject, it.gradeScaleId) },
         )
     }
 

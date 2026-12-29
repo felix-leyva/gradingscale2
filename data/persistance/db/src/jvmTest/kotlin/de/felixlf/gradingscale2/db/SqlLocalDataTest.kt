@@ -18,10 +18,12 @@ import de.felixlf.gradingscale2.entities.sync.store.NewOwner
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -195,6 +197,48 @@ class SqlLocalDataTest {
             val left = driver.dump().filterValues { it.isNotEmpty() }.keys
             assertEquals(if (keepsCalculator) setOf("sync_state", "weighted_grade") else setOf("sync_state"), left)
         }
+    }
+
+    /** Or the old app's data, which was never imported, would be imported into the next account. */
+    @Test
+    fun a_removal_ends_the_import_of_the_old_app_and_a_removal_that_is_undone_does_not() = filledTest {
+        val marker = OldAppImportMarker(driver)
+        assertRefused {
+            localData.forgetAccount()
+            localData.removeAll(keepsCalculator = true)
+            error("late")
+        }
+        assertFalse(marker.isSet())
+
+        inStore {
+            localData.forgetAccount()
+            localData.removeAll(keepsCalculator = true)
+        }
+        assertTrue(marker.isSet())
+    }
+
+    @Test
+    fun a_stored_rubric_names_its_scale_and_the_criteria_that_grades_are_on() = filledTest {
+        val stored = inStore { localData.storedRubrics() }
+        assertEquals(
+            listOf(CaptureWorld.rubric1, CaptureWorld.rubric2).map { rubric ->
+                Triple(rubric.id, rubric.gradeScaleId, rubric.leafCriterionIds.toSet())
+            },
+            stored.map { Triple(it.id, it.gradeScaleId, it.leafCriterionIds.toSet()) },
+        )
+    }
+
+    /** A rubric that cannot be read has no model, but its scale and criteria still decide what a combination keeps. */
+    @Test
+    fun a_damaged_rubric_is_stored_too() = syncTest {
+        driver.sql("INSERT INTO rubric (id, name, grade_scale_id, level_mode_type) VALUES ('r', 'Half', 's', 'NO_SUCH_MODE')")
+        driver.sql("INSERT INTO criterion (id, rubric_id, position, name, weight) VALUES ('group', 'r', 0, 'G', 1.0)")
+        driver.sql(
+            "INSERT INTO criterion (id, rubric_id, parent_id, position, name, weight) " +
+                "VALUES ('leaf', 'r', 'group', 0, 'L', 1.0)",
+        )
+        val stored = inStore { localData.storedRubrics() }.single()
+        assertEquals(Triple("r", "s", setOf("leaf")), Triple(stored.id, stored.gradeScaleId, stored.leafCriterionIds.toSet()))
     }
 
     /** Each deleted row would be a tombstone for the account. */

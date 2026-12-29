@@ -6,4 +6,7 @@ internal sealed interface SignInUIEvent {
 
     /** Instead of [Finished]: the teacher asked for it, or the account signed in to is half deleted. */
     data object DeleteAccount : SignInUIEvent
+
+    /** Instead of [Finished]: the teacher asked for "What sync changed". */
+    data object ShowSyncChanges : SignInUIEvent
 }
