@@ -66,11 +66,11 @@ class StopSharingUIModelTest {
     }
 
     @Test
-    fun `AC-1 a list without an answer is waited for 3 seconds`() = runTest {
+    fun `AC-1 a list without an answer is waited for 5 seconds`() = runTest {
         deletion.sharesGate = CompletableDeferred()
         val sut = deletionModel(service, deletion)
 
-        advanceTimeBy(2_999)
+        advanceTimeBy(4_999)
         assertEquals(DeleteAccountStep.Loading, sut.uiState.value.step)
         advanceTimeBy(2)
 

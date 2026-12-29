@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlin.time.Duration
 
 /** The use cases of a deletion with scripted answers. They write to the calls of the account too, so the order shows. */
@@ -74,6 +75,9 @@ internal class DeletionFakes(
     /** Holds the check until it completes, as a server without an answer. */
     var checkGate: CompletableDeferred<Unit>? = null
 
+    /** A server without an answer: the check is given only after its patience, from what the device has stored. */
+    var isServerSilent = false
+
     /** Holds the deletion of the account. */
     var deleteGate: CompletableDeferred<Unit>? = null
 
@@ -82,6 +86,7 @@ internal class DeletionFakes(
         calls += "unfinished?"
         patiences += patience
         checkGate?.await()
+        if (isServerSilent) delay(patience)
         unfinished
     }
     val getOverview = GetDeletionOverviewUseCase { uid ->
