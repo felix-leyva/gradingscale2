@@ -38,7 +38,7 @@ class ExportInAppTest {
         tapNamed("Export results")
         tapText(SAVE)
 
-        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.csv")
+        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.xlsx")
     }
 
     @Test
@@ -56,8 +56,8 @@ class ExportInAppTest {
         test.onNodeWithText("$EVALUATION_NAME · 9b · this evaluation only").assertExists()
         tapText(SAVE)
 
-        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.csv")
-        assertEquals(true, "Ben" in world.savedFiles.single().content)
+        assertSavedOnceAndClosed("$EVALUATION_NAME 9b.xlsx")
+        assertEquals(true, "Ben" in world.savedFiles.single().content.decodeToString())
     }
 
     @Test
@@ -70,7 +70,7 @@ class ExportInAppTest {
         tapText("Continue")
         tapText(SAVE)
 
-        assertSavedOnceAndClosed("9b grades.csv")
+        assertSavedOnceAndClosed("9b grades.xlsx")
     }
 
     @Test
@@ -82,10 +82,10 @@ class ExportInAppTest {
         tapText("Continue")
         tapText(SAVE)
 
-        assertSavedOnceAndClosed("9b grades.csv")
+        assertSavedOnceAndClosed("9b grades.xlsx")
     }
 
     private companion object {
-        const val SAVE = "Save file for Excel (CSV)"
+        const val SAVE = "Save Excel file (.xlsx)"
     }
 }

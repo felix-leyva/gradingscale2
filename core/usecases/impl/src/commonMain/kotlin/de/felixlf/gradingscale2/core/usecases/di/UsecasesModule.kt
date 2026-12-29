@@ -10,6 +10,8 @@ import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvForma
 import de.felixlf.gradingscale2.entities.features.export.GradeScaleTableTsvFormatterImpl
 import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
 import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatterImpl
+import de.felixlf.gradingscale2.entities.features.export.WorkbookWriter
+import de.felixlf.gradingscale2.entities.features.export.xlsx.XlsxWorkbookWriter
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepository
 import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.DefaultRepositoryScopeFactory
@@ -282,5 +284,6 @@ val usecasesModule = module {
     single<GradeScaleTableTsvFormatterImpl>() bind GradeScaleTableTsvFormatter::class
     single<GradeScaleTableMarkdownFormatterImpl>() bind GradeScaleTableMarkdownFormatter::class
     single<SheetTableFormatterImpl>() bind SheetTableFormatter::class
+    single<XlsxWorkbookWriter>() bind WorkbookWriter::class
     single<GetEvaluationGradesUseCaseImpl>() bind GetEvaluationGradesUseCase::class
 }

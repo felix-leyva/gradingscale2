@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClassExportUIModelTest {
     private val run = ExportTestRun()
-    private val save = ClassExportCommand.Save(texts, decimalSeparator = '.')
+    private val save = ClassExportCommand.Save(texts)
 
     private fun details(vararg ids: String) = ClassDetails(
         schoolClass = SchoolClass(id = "c", name = "9b"),
@@ -102,10 +102,10 @@ class ClassExportUIModelTest {
         sut.send(this, ClassExportCommand.Toggle("e1"), ClassExportCommand.Continue, save)
 
         assertEquals(listOf(listOf("e2", "e3")), run.reads)
-        assertEquals("9b Noten.csv", run.savedFiles.single().name)
+        assertEquals("9b Noten.xlsx", run.savedFiles.single().name)
         assertEquals(
-            "csv Comma [[Name, Name of e2, Name of e2 Prozent, Name of e3, Name of e3 Prozent], [Ana, , , , ]]",
-            run.savedFiles.single().content,
+            "book [[Name, Name of e2, Name of e2 Prozent, Name of e3, Name of e3 Prozent], [Ana, , , , ]]",
+            run.savedFiles.single().content.decodeToString(),
         )
         assertTrue(sut.isAskedToClose())
         assertFalse(sut.isAskedToClose())

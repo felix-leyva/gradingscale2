@@ -40,7 +40,7 @@ internal fun ClassExportWindow(
             ClassExportStep.Deliver -> DeliverClassStep(
                 uiState = uiState,
                 layout = layout,
-                onSave = { viewModel.sendCommand(ClassExportCommand.Save(texts, deviceDecimalSeparator())) },
+                onSave = { viewModel.sendCommand(ClassExportCommand.Save(texts)) },
                 onCopy = { viewModel.sendCommand(ClassExportCommand.Copy(texts, deviceDecimalSeparator())) },
                 onRetry = { viewModel.sendCommand(ClassExportCommand.Continue) },
                 onBack = { viewModel.sendCommand(ClassExportCommand.Back) },

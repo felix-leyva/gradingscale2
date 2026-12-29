@@ -12,7 +12,7 @@ import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_grade
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_min_percentage
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_points_needed
 import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIEvent
-import de.felixlf.gradingscale2.entities.features.export.csvFileName
+import de.felixlf.gradingscale2.entities.features.export.exportFileName
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableHeaders
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
@@ -55,7 +55,7 @@ internal fun ExportExamTableDialog(
         }
     }
 
-    val fileName = csvFileName(
+    val fileName = exportFileName(
         uiState.scaleName,
         stringResource(Res.string.export_file_points, uiState.totalPoints.stringWithDecimals()),
         fallback = stringResource(Res.string.export_file_grades),

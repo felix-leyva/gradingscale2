@@ -17,7 +17,7 @@ internal class JvmExportFileSaver(
     override suspend fun save(file: ExportFile): ExportSaveResult = pickThenWrite(
         pick = { askForFile(file.name)?.right() ?: ExportSaveStop.Cancelled.left() },
         write = { target ->
-            withContext(dispatcherProvider.io) { writeReplacing(target, file.content.encodeToByteArray()) }.mapLeft { SaveFailure(it) }
+            withContext(dispatcherProvider.io) { writeReplacing(target, file.content) }.mapLeft { SaveFailure(it) }
         },
     )
 }

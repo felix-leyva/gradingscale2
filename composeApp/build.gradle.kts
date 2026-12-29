@@ -231,8 +231,8 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = libs2.versions.desktopPackageName.get()
             packageVersion = libs2.versions.appVersion.get()
-            // jdk.localedata: without it the runtime knows only US number formats, so the CSV export (#134) is wrong
-            // for every comma country. Conveyor picks its modules on its own: conveyor.conf adds it there too.
+            // jdk.localedata: without it the runtime knows only US number formats, so copied tables and
+            // ranges in saved ones (#134) are wrong for every comma country. Conveyor picks its modules on its own: conveyor.conf adds it there too.
             modules("java.instrument", "java.management", "java.sql", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
 
             macOS {
