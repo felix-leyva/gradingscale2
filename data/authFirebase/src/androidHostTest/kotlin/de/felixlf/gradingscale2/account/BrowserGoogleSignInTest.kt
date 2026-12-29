@@ -7,8 +7,8 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWebException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -26,26 +26,41 @@ class BrowserGoogleSignInTest {
             foreground = foreground,
             open = { asked.add("open" to it).let { Unit.right() } },
             reopen = { asked.add("reopen" to it).let { Unit.right() } },
+            openToLink = { asked.add("link" to it).let { Unit.right() } },
             isOffline = { false },
         )
 
         assertEquals(Unit.right(), sut.signIn())
         assertEquals(Unit.right(), sut.reauthenticate())
+        assertEquals(Unit.right(), sut.link())
 
-        assertEquals(listOf("open" to activity, "reopen" to activity), asked)
+        assertEquals(listOf("open" to activity, "reopen" to activity, "link" to activity), asked)
     }
 
     @Test
     fun without_a_network_no_page_opens_and_it_says_so() = runTest {
-        val sut = BrowserGoogleSignIn(foreground, open = { error("opened") }, reopen = { error("opened") }, isOffline = { true })
+        val sut = BrowserGoogleSignIn(
+            foreground = foreground,
+            open = { error("opened") },
+            reopen = { error("opened") },
+            openToLink = { error("opened") },
+            isOffline = { true },
+        )
 
         assertEquals(SdkFailure("network-request-failed").left(), sut.signIn())
         assertEquals(SdkFailure("network-request-failed").left(), sut.reauthenticate())
+        assertEquals(SdkFailure("network-request-failed").left(), sut.link())
     }
 
     @Test
     fun a_destroyed_activity_ends_the_wait_as_cancelled() = runTest {
-        val sut = BrowserGoogleSignIn(foreground, open = { awaitCancellation() }, reopen = { awaitCancellation() }, isOffline = { false })
+        val sut = BrowserGoogleSignIn(
+            foreground = foreground,
+            open = { awaitCancellation() },
+            reopen = { awaitCancellation() },
+            openToLink = { awaitCancellation() },
+            isOffline = { false },
+        )
         val answer = async { sut.signIn() }
         runCurrent()
 

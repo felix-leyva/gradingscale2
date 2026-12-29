@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import dev.gitlive.firebase.auth.EmailAuthProvider
 import dev.gitlive.firebase.auth.FirebaseAuth
 import dev.gitlive.firebase.auth.FirebaseUser
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.map
 internal class GitLiveAccountGateway(
     private val auth: FirebaseAuth,
     private val google: GoogleSignIn?,
+    /** Null where the SDK's `unlink` removes a password as it should. */
+    private val passwordRemoval: PasswordRemoval?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
         get() = auth.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
@@ -38,6 +41,15 @@ internal class GitLiveAccountGateway(
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
+
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = withUser { it.updatePassword(password) }
+
+    override suspend fun addGoogle(): Either<SdkFailure, Unit> = google?.link() ?: googleUnavailable()
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> {
+        val removal = passwordRemoval?.takeIf { provider == AccountProvider.Password }
+        return removal?.invoke() ?: withUser { it.unlink(provider.providerId) }.map { }
+    }
 
     /**
      * On Android a null removes the field, on the server too. The iOS SDK does not send it, so there only the local
@@ -66,6 +78,7 @@ internal class GitLiveAccountGateway(
             isEmailConfirmed = isEmailVerified,
             provider = accountProviderOf(providerData.map { it.providerId }),
             hasProfile = !displayName.isNullOrEmpty() || !photoURL.isNullOrEmpty(),
+            methods = providerData.mapNotNull { signInMethodOf(it.providerId, it.email) },
         )
 
     private suspend fun <T> withUser(uid: String? = null, call: suspend (FirebaseUser) -> T): Either<SdkFailure, T> {

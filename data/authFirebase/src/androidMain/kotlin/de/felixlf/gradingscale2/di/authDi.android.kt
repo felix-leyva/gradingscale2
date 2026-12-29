@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
 import de.felixlf.gradingscale2.account.googleSignInOrNull
+import de.felixlf.gradingscale2.account.passwordRemoval
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
@@ -47,7 +48,7 @@ private fun provideAccountService(
 ): AccountService {
     val auth = accountAuth(context)
     return SdkAccountService(
-        gateway = GitLiveAccountGateway(auth, googleSignInOrNull(context, foreground, auth.android)),
+        gateway = GitLiveAccountGateway(auth, googleSignInOrNull(context, foreground, auth.android), passwordRemoval(auth.android)),
         marker = marker,
         scope = accountScope(),
     )

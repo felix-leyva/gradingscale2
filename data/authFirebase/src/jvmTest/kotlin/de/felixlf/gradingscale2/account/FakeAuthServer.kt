@@ -17,7 +17,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** The Firebase Auth endpoints the desktop clients call. "Method" is the part after `accounts:`, or `token`. */
 internal class FakeAuthServer {
-    class User(val uid: String, val email: String, val password: String, var isVerified: Boolean = false) {
+    class User(val uid: String, val email: String, var password: String?, var isVerified: Boolean = false) {
+        var googleEmail: String? = null
         var displayName: String? = null
         var photoUrl: String? = null
     }
@@ -85,7 +86,7 @@ internal class FakeAuthServer {
             "signUp" -> signUp(fields["email"], fields["password"])
             "signInWithPassword" -> signIn(fields.getValue("email"), fields.getValue("password"))
             "lookup" -> withUser(fields.getValue("idToken")) { lookup(it) }
-            "update" -> withUser(fields.getValue("idToken")) { removeAttributes(it, fields.getValue("deleteAttribute")) }
+            "update" -> withUser(fields.getValue("idToken")) { update(it, fields) }
             "delete" -> withUser(fields.getValue("idToken")) { delete(it) }
             "sendOobCode" -> sendOobCode(fields)
             "token" -> refresh(fields.getValue("refresh_token"))
@@ -118,7 +119,34 @@ internal class FakeAuthServer {
     private fun MockRequestHandleScope.lookup(user: User): HttpResponseData {
         val profile = user.displayName?.let { ""","displayName":"$it"""" }.orEmpty() +
             user.photoUrl?.let { ""","photoUrl":"$it"""" }.orEmpty()
-        return ok("""{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}$profile}]}""")
+        return ok(
+            """{"users":[{"localId":"${user.uid}","email":"${user.email}","emailVerified":${user.isVerified}$profile,""" +
+                """"providerUserInfo":[${providersOf(user)}]}]}""",
+        )
+    }
+
+    private fun providersOf(user: User): String = listOfNotNull(
+        user.password?.takeIf { user.email.isNotEmpty() }?.let { """{"providerId":"password","email":"${user.email}"}""" },
+        user.googleEmail?.let { """{"providerId":"google.com","email":"$it"}""" },
+    ).joinToString(",")
+
+    /** A new password revokes the older refresh tokens, so the answer brings new ones. */
+    private fun MockRequestHandleScope.update(user: User, fields: Map<String, String>): HttpResponseData {
+        val password = fields["password"]
+        val removed = fields["deleteProvider"]
+        return when {
+            password != null -> {
+                user.password = password
+                refreshTokens.values.removeAll { it == user.uid }
+                signedIn(user)
+            }
+            removed != null -> {
+                if ("password" in removed) user.password = null
+                if ("google.com" in removed) user.googleEmail = null
+                ok("""{"localId":"${user.uid}"}""")
+            }
+            else -> removeAttributes(user, fields.getValue("deleteAttribute"))
+        }
     }
 
     private fun MockRequestHandleScope.removeAttributes(user: User, attributes: String): HttpResponseData {

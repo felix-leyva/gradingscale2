@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import kotlinx.coroutines.flow.Flow
 
 /** The account's own Auth instance, behind a seam so the state machine is tested without any SDK. */
@@ -31,6 +32,17 @@ internal interface AccountGateway {
      * switch the user at any time; for another user nothing is sent.
      */
     suspend fun delete(uid: String): Either<SdkFailure, Unit>
+
+    /**
+     * Sets the password of the current user, for its own address. It replaces a password that is there, so ask first.
+     * Not `linkWithCredential`: that goes through sign-up, which the Auth emulator refuses for the own address.
+     */
+    suspend fun addPassword(password: String): Either<SdkFailure, Unit>
+
+    /** Connects a Google account, chosen in its dialog, to the current user. */
+    suspend fun addGoogle(): Either<SdkFailure, Unit>
+
+    suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit>
 
     /** Removes name and picture of the current user, on the server and here. */
     suspend fun removeProfile(): Either<SdkFailure, Unit>
