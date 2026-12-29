@@ -38,9 +38,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Body of the level sheet (board lines 105–144): leaf name and share, one row per level, the exact percentage, the
- * remembered "Go to the next criterion after choosing" checkbox and, for a graded or damaged leaf, "Clear grade".
- * Scrolls, so
- * Clear grade and the field stay reachable with six levels, a large font or the keyboard open.
+ * remembered "Go to the next criterion after choosing" checkbox and, for a leaf with a stored grade (also a damaged
+ * one or one whose level is gone), "Clear grade". Scrolls, so Clear grade and the field stay reachable with six levels, a large font or the keyboard open.
  */
 @Composable
 internal fun GradingLevelSheetContent(
@@ -159,6 +158,11 @@ private fun GradingLevelSheetCustomLevelsPreview() = GradingLevelSheetPreview(da
 @Composable
 private fun GradingLevelSheetLargeFontPreview() =
     GradingLevelSheetPreview(darkTheme = false, uiState = GradingPreviewData.levelSheet("accents", "88"))
+
+@Preview(widthDp = 390, heightDp = 760)
+@Composable
+private fun GradingLevelSheetLevelGonePreview() =
+    GradingLevelSheetPreview(darkTheme = false, uiState = GradingPreviewData.levelGoneSheet())
 
 @Preview(widthDp = 390, heightDp = 760)
 @Composable

@@ -23,6 +23,8 @@ class ClassReturnNoticeTest {
                 override suspend fun put(notice: NewNotice, deviceId: String?) {
                     told += with(notice as NewNotice.ClassIsBack) { "$className for $evaluationName by $deviceId" }
                 }
+
+                override suspend fun settle() = error("not settled")
             }
         }
         ClassReturn(transaction).tell(schoolClass.key, wasDeletedHere = false) { "laptop of ${it.components.first()}" }

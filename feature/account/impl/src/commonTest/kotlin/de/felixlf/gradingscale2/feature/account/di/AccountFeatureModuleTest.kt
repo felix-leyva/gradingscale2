@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountServ
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModel
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -36,18 +38,22 @@ class AccountFeatureModuleTest {
             }
             single<AccountService> { FakeAccountService() }
         }
-        val koin = koinApplication { modules(accountFeatureModule, fakes, deletionFakesModule(DeletionFakes(FakeAccountService()))) }.koin
+        val koin = koinApplication {
+            modules(accountFeatureModule, fakes, deletionFakesModule(DeletionFakes(FakeAccountService())), syncFakesModule())
+        }.koin
 
         koin.get<SignInWindowEntry>()
         koin.get<DeleteAccountWindowEntry>()
         koin.get<AccountButtonEntry>()
         koin.get<AccountRailItemEntry>()
         koin.get<SignInExpiredNoticeEntry>()
+        koin.get<SyncChangesWindowEntry>()
+        val syncChanges = koin.get<SyncChangesUIModel>()
         val first = koin.get<SignInUIModel>()
         val second = koin.get<SignInUIModel>()
         assertNotSame(first, second)
         val status = koin.get<AccountStatusUIModel>()
         val deletion = koin.get<DeleteAccountUIModel>()
-        listOf(first.scope, second.scope, status.scope, deletion.scope).forEach { it.cancel() }
+        listOf(first.scope, second.scope, status.scope, deletion.scope, syncChanges.scope).forEach { it.cancel() }
     }
 }

@@ -11,4 +11,7 @@ internal sealed interface SignInUIEvent {
 
     /** Instead of [Finished]: the window goes on with the ways to sign in. */
     data class ShowSignInMethods(val entry: SignInMethodsEntry) : SignInUIEvent
+
+    /** Instead of [Finished]: the teacher asked for "What sync changed". */
+    data object ShowSyncChanges : SignInUIEvent
 }

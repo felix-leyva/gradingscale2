@@ -25,6 +25,9 @@ interface LocalChanges {
     /** The rows of [collection] that are `FAILED` with this code, oldest first; the engine may try them again (#110). */
     suspend fun failed(error: String, collection: SyncCollectionType): ImmutableList<RowKey>
 
+    /** Whether any row is `FAILED`, whatever the code. */
+    suspend fun hasFailed(): Boolean
+
     /**
      * Ends an unsent change, if there is one, as `FAILED` or `DISCARDED`; another [status] fails the transaction. [error]
      * is a code or a row key, never text of the row. It cannot tell whether the row was edited since the caller looked:

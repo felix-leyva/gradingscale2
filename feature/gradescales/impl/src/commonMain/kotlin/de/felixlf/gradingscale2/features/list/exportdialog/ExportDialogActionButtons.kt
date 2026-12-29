@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.export_save_csv
+import de.felixlf.gradingscale2.core.ui.resources.export_save_excel
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_btn_close
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_btn_copy_tsv
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_btn_copy_word
@@ -50,7 +50,7 @@ internal fun ExportDialogActionButtons(
     when (layout) {
         AdaptiveLayout.Phone -> Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledAction(Res.string.gradescale_export_btn_copy_word, enabled, onCopyWord, Modifier.fillMaxWidth())
-            OutlinedAction(Res.string.export_save_csv, enabled, onSaveFile, Modifier.fillMaxWidth())
+            OutlinedAction(Res.string.export_save_excel, enabled, onSaveFile, Modifier.fillMaxWidth())
             FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextAction(Res.string.gradescale_export_btn_copy_tsv, onCopyTsv, enabled = enabled)
                 TextAction(Res.string.gradescale_export_btn_close, onClose)
@@ -64,7 +64,7 @@ internal fun ExportDialogActionButtons(
             CloseAtStart(onClose)
             TextAction(Res.string.gradescale_export_btn_copy_tsv, onCopyTsv, enabled = enabled)
             OutlinedAction(Res.string.gradescale_export_btn_copy_word, enabled, onCopyWord)
-            FilledAction(Res.string.export_save_csv, enabled, onSaveFile)
+            FilledAction(Res.string.export_save_excel, enabled, onSaveFile)
         }
     }
 }

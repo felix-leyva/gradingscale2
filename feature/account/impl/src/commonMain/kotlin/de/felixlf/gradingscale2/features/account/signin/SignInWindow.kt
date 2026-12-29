@@ -21,19 +21,21 @@ import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
 /**
- * The sign-in sheet or dialog, which goes on to the ways to sign in (#104). It ends with exactly one of [onDismiss] and
- * [onDeleteAccount].
+ * The sign-in sheet or dialog, which goes on to the ways to sign in (#104). It ends with exactly one of [onDismiss],
+ * [onDeleteAccount] and [onShowSyncChanges].
  */
 @Composable
 internal fun SignInWindow(
     onDismiss: () -> Unit,
     onDeleteAccount: () -> Unit,
+    onShowSyncChanges: () -> Unit,
     viewModel: SignInViewModel = dialogScopedViewModel(),
     // Created only when the window goes on to it, so a sign-in alone never makes one.
     methodsViewModel: @Composable () -> SignInMethodsViewModel = { dialogScopedViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnDeleteAccount by rememberUpdatedState(onDeleteAccount)
+    val currentOnShowSyncChanges by rememberUpdatedState(onShowSyncChanges)
     var methodsEntry by rememberSaveable { mutableStateOf<SignInMethodsEntry?>(null) }
     val methods = methodsEntry?.let { methodsViewModel() }
     val dismissal = rememberWindowDismissal(
@@ -43,11 +45,13 @@ internal fun SignInWindow(
     )
     val events = remember(viewModel) { viewModel.eventFlow() }
     ObserveAsEvents(events) { event ->
-        when {
-            // No window opens for a teacher who closed this one.
-            event == SignInUIEvent.Finished || dismissal.isRequested -> dismissal.answer()
-            event is SignInUIEvent.ShowSignInMethods -> methodsEntry = event.entry
-            else -> dismissal.answer { currentOnDeleteAccount() }
+        // No window opens for a teacher who closed this one.
+        if (dismissal.isRequested) return@ObserveAsEvents dismissal.answer()
+        when (event) {
+            SignInUIEvent.Finished -> dismissal.answer()
+            is SignInUIEvent.ShowSignInMethods -> methodsEntry = event.entry
+            SignInUIEvent.DeleteAccount -> dismissal.answer { currentOnDeleteAccount() }
+            SignInUIEvent.ShowSyncChanges -> dismissal.answer { currentOnShowSyncChanges() }
         }
     }
     // Not saveable, and new for every step: the password must neither reach saved state nor wait in another form.

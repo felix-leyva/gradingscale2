@@ -24,7 +24,10 @@ import kotlin.test.assertTrue
 
 class JvmExportFileSaverTest {
     private val folder: File = Files.createTempDirectory("export").toFile()
-    private val csv = ExportFile("a.csv", "text/csv", "\uFEFFSchüler;Grade\r\nZoë;1,3\r\n")
+
+    /** Bytes which are no UTF-8 text, as a workbook has them: a saver must not read them as one. */
+    private val bytes = byteArrayOf(0x50, 0x4B, 0x00, 0xFF.toByte(), 0x80.toByte(), 0x0D, 0x0A, 0xC3.toByte())
+    private val workbook = ExportFile("a.xlsx", "application/x-test", bytes)
 
     /** The teacher's answers, one per dialog. */
     private val answers = ArrayDeque<File?>()
@@ -56,14 +59,13 @@ class JvmExportFileSaverTest {
 
     @Test
     fun theFile_isWrittenByteForByte_whereTheTeacherChose() = runTest {
-        answers += File(folder, "mine.csv")
+        answers += File(folder, "mine.xlsx")
 
-        val result = sut().save(csv)
+        val result = sut().save(workbook)
 
-        val bom = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
-        assertContentEquals(bom + "Schüler;Grade\r\nZoë;1,3\r\n".toByteArray(Charsets.UTF_8), File(folder, "mine.csv").readBytes())
-        assertEquals(listOf("a.csv"), suggestions)
-        assertEquals(setOf("mine.csv"), fileNames())
+        assertContentEquals(bytes, File(folder, "mine.xlsx").readBytes())
+        assertEquals(listOf("a.xlsx"), suggestions)
+        assertEquals(setOf("mine.xlsx"), fileNames())
         assertEquals(ExportSaveResult.Saved(SavedPlace.Chosen), result)
     }
 
@@ -71,18 +73,18 @@ class JvmExportFileSaverTest {
     fun aCancelledDialog_writesNothing() = runTest {
         answers += null
 
-        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Cancelled), sut().save(csv))
+        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Cancelled), sut().save(workbook))
         assertEquals(emptySet(), fileNames())
     }
 
     @Test
     fun anOlderFile_isReplacedAsAWhole() = runTest {
-        File(folder, "a.csv").writeText("much longer than what comes now".repeat(10))
-        answers += File(folder, "a.csv")
+        File(folder, "a.xlsx").writeText("much longer than what comes now".repeat(10))
+        answers += File(folder, "a.xlsx")
 
-        sut().save(csv)
+        sut().save(workbook)
 
-        assertEquals(csv.content, File(folder, "a.csv").readText())
+        assertContentEquals(bytes, File(folder, "a.xlsx").readBytes())
     }
 
     private fun permissionsOf(file: File) = Files.getPosixFilePermissions(file.toPath())
@@ -93,7 +95,7 @@ class JvmExportFileSaverTest {
     fun aReplacedFile_keepsWhoMayReadIt() = runTest {
         assumePosix()
         listOf("rw-------", "rw-rw-r--", "r--r-----").forEachIndexed { index, mode ->
-            val target = File(folder, "$index.csv").apply { writeText("old") }
+            val target = File(folder, "$index.xlsx").apply { writeText("old") }
             Files.setPosixFilePermissions(target.toPath(), PosixFilePermissions.fromString(mode))
 
             assertEquals(Unit.right(), writeReplacing(target, "new".encodeToByteArray()))
@@ -108,45 +110,45 @@ class JvmExportFileSaverTest {
         assumePosix()
         val usual = Files.createFile(File(folder, "usual").toPath()).toFile()
 
-        writeReplacing(File(folder, "a.csv"), "new".encodeToByteArray())
+        writeReplacing(File(folder, "a.xlsx"), "new".encodeToByteArray())
 
-        assertEquals(permissionsOf(usual), permissionsOf(File(folder, "a.csv")))
+        assertEquals(permissionsOf(usual), permissionsOf(File(folder, "a.xlsx")))
     }
 
     @Test
     fun aLinkStaysALink_andTheFileItNamesIsReplaced() = runTest {
-        val named = File(folder, "elsewhere/real.csv").apply {
+        val named = File(folder, "elsewhere/real.xlsx").apply {
             parentFile.mkdir()
             writeText("old")
         }
-        val link = File(folder, "a.csv")
+        val link = File(folder, "a.xlsx")
         Files.createSymbolicLink(link.toPath(), named.toPath())
 
         assertEquals(Unit.right(), writeReplacing(link, "new".encodeToByteArray()))
 
         assertTrue(Files.isSymbolicLink(link.toPath()))
         assertEquals("new", named.readText())
-        assertEquals(setOf("real.csv"), named.parentFile.list().orEmpty().toSet())
-        assertEquals(setOf("a.csv", "elsewhere"), fileNames())
+        assertEquals(setOf("real.xlsx"), named.parentFile.list().orEmpty().toSet())
+        assertEquals(setOf("a.xlsx", "elsewhere"), fileNames())
     }
 
     /** A folder with something in it cannot be replaced by a file, so the last step of the write fails. */
     @Test
     fun aWriteWhichFailsAtItsEnd_leavesTheOldContentAndNoOtherFile() = runTest {
-        val target = File(folder, "a.csv").apply { mkdir() }
+        val target = File(folder, "a.xlsx").apply { mkdir() }
         File(target, "old").writeText("old")
         answers += target
 
-        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Failed, isOlderFileIncomplete = false), sut().save(csv))
+        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Failed, isOlderFileIncomplete = false), sut().save(workbook))
         assertEquals("old", File(target, "old").readText())
-        assertEquals(setOf("a.csv"), fileNames())
+        assertEquals(setOf("a.xlsx"), fileNames())
     }
 
     @Test
     fun aFolderWhichIsGone_isAFailure() = runTest {
-        answers += File(folder, "gone/a.csv")
+        answers += File(folder, "gone/a.xlsx")
 
-        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Failed), sut().save(csv))
+        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.Failed), sut().save(workbook))
     }
 
     /** Root may write everywhere, so there the test says nothing. */
@@ -154,9 +156,9 @@ class JvmExportFileSaverTest {
     fun aReadOnlyFolder_isAMissingPermission() = runTest {
         folder.setWritable(false)
         Assume.assumeFalse(Files.isWritable(folder.toPath()))
-        answers += File(folder, "a.csv")
+        answers += File(folder, "a.xlsx")
 
-        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.NoPermission), sut().save(csv))
+        assertEquals(ExportSaveResult.Stopped(ExportSaveStop.NoPermission), sut().save(workbook))
     }
 
     @Test

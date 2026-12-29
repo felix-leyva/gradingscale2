@@ -20,8 +20,8 @@ CREATE TABLE sync_device (
     last_seen INTEGER NOT NULL -- server time in ms
 );
 
--- Runs again when the list can have changed. The names of refused rows need no table of their own: their triggers write
--- syncable with every change.
+-- Runs again when the list can have changed, also with what decides whether a grade has a level or a deleted scale still
+-- matters. The names of refused rows need no table of their own: their triggers write syncable with every change.
 observeNoticeTables:
 SELECT kind FROM sync_notice WHERE 1 = 0
 UNION ALL
@@ -31,7 +31,21 @@ SELECT row_key FROM sync_parked WHERE 1 = 0
 UNION ALL
 SELECT status FROM syncable WHERE 1 = 0
 UNION ALL
-SELECT mode FROM sync_state WHERE 1 = 0;
+SELECT mode FROM sync_state WHERE 1 = 0
+UNION ALL
+SELECT id FROM rubric WHERE 1 = 0
+UNION ALL
+SELECT id FROM criterion WHERE 1 = 0
+UNION ALL
+SELECT id FROM custom_level WHERE 1 = 0
+UNION ALL
+SELECT id FROM grade_scale WHERE 1 = 0
+UNION ALL
+SELECT uuid FROM grade WHERE 1 = 0
+UNION ALL
+SELECT id FROM evaluation WHERE 1 = 0
+UNION ALL
+SELECT level_key FROM criterion_grade WHERE 1 = 0;
 
 -- Newest first. The device only if it has a name and is not this one.
 selectNotices:
@@ -90,6 +104,25 @@ SELECT body, device_id FROM sync_notice WHERE kind = ? AND subject = ?;
 
 selectNoticeSubjects:
 SELECT id, subject FROM sync_notice;
+
+selectLevelsGone:
+SELECT id, subject, body FROM sync_notice WHERE kind = 'LEVELS_GONE';
+
+selectScaleGone:
+SELECT id, subject, body FROM sync_notice WHERE kind = 'SCALE_GONE';
+
+hasEvaluationOfRubric:
+SELECT EXISTS(SELECT 1 FROM evaluation WHERE rubric_id = ?);
+
+-- Keeps the id: nothing that the teacher sees changes
+updateNoticeBody:
+UPDATE sync_notice SET body = ? WHERE id = ?;
+
+selectGradesOfRubric:
+SELECT criterion_grade.*
+FROM evaluation
+JOIN criterion_grade ON criterion_grade.evaluation_id = evaluation.id
+WHERE evaluation.rubric_id = ?;
 
 -- REPLACE is meant here: the row has no children, and the new one gets a new id
 replaceNotice:

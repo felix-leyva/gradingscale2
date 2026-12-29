@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.first
@@ -108,6 +109,8 @@ class SqlSyncNoticesTest {
             with(notice) { listOf("aside", id, rubricName, grades.map { it.grade to it.studentName }, isSeen) }
         is SyncNotice.ClassIsBack -> with(notice) { listOf("back", id, className, evaluationName, wasDeletedHere) }
         is SyncNotice.RubricCombined -> with(notice) { listOf("combined", id, rubricName, taken, overruled) }
+        is SyncNotice.LevelsGone -> with(notice) { listOf("levels", id, rubricName, gradeCount) }
+        is SyncNotice.ScaleGone -> with(notice) { listOf("scale", id, rubricName, isScaleLocked) }
         is SyncNotice.NotAccepted -> with(notice) { listOf("refused", name, evaluationName, isDeletion, code) }
     }
 
@@ -475,6 +478,94 @@ class SqlSyncNoticesTest {
             assertEquals(emptyList(), listsAfter { notices.markSeen(setOf(3L)).assertWritten() }, "seen twice")
             assertEquals(1, listsAfter { notices.tryAgain(ben).assertWritten() }.size, "tried again")
         }
+    }
+
+    /** Talk has one grade per scale grade: Ada's is on g1a, which the notice says a pull took away. */
+    @Test
+    fun a_lost_level_leaves_the_list_as_soon_as_no_grade_is_without_it() = runTest {
+        val dispatcher = OneDispatcher(StandardTestDispatcher(testScheduler))
+        SyncWorld.open(dispatcherProvider = dispatcher).use { world ->
+            val talk = key(SyncCollectionType.Rubrics, "r2")
+            val lists = mutableListOf<List<SyncNotice>>()
+            suspend fun countsAfter(write: suspend SyncWorld.() -> Unit): List<List<Int>> {
+                lists.clear()
+                world.write()
+                runCurrent()
+                return lists.map { list -> list.map { (it as SyncNotice.LevelsGone).gradeCount } }
+            }
+            val chosen = SyncItem.CriterionGrade("e2", ADA, "d1", "old")
+            world.takeOver()
+            world.inStore { check(rowWriter.write(chosen)) }
+            world.put(NewNotice.LevelsGone(talk, "Talk", persistentSetOf("old")))
+            world.driver.sql("UPDATE sync_state SET capture = 0")
+            backgroundScope.launch { world.notices.observe().collect { lists += it } }
+            runCurrent()
+            assertEquals(1, lists.size)
+
+            val again = CriterionGrade("e2", ADA, "d1", "g1b")
+            assertEquals(listOf(emptyList()), countsAfter { daos.gradeDao.upsertCriterionGrade(again).assertWritten() }, "here")
+            assertEquals(listOf(listOf(1)), countsAfter { inStore { check(rowWriter.write(chosen)) } }, "pulled")
+            assertEquals(listOf(emptyList()), countsAfter { inStore { check(rowWriter.write(chosen.copy(levelKey = "g1a"))) } })
+        }
+    }
+
+    /** Talk has one grade per scale grade, and its scale is not stored. */
+    @Test
+    fun a_deleted_scale_is_listed_again_when_it_is_locked_and_goes_with_another_scale() = runTest {
+        val dispatcher = OneDispatcher(StandardTestDispatcher(testScheduler))
+        SyncWorld.open(dispatcherProvider = dispatcher).use { world ->
+            val talk = SyncItem.Rubric(SyncRowSamples.rubric2.copy(gradeScaleId = "gone", descriptors = persistentListOf()), sortKey = 1)
+            val lists = mutableListOf<List<SyncNotice>>()
+            suspend fun locksAfter(write: suspend SyncWorld.() -> Unit): List<List<Boolean>> {
+                lists.clear()
+                world.write()
+                runCurrent()
+                return lists.map { list -> list.map { (it as SyncNotice.ScaleGone).isScaleLocked } }
+            }
+            world.takeOver()
+            world.takeOver(listOf(talk))
+            world.driver.sql("DELETE FROM criterion_grade WHERE evaluation_id = 'e2'")
+            world.put(NewNotice.ScaleGone(talk.key, "Talk", "gone"))
+            backgroundScope.launch { world.notices.observe().collect { lists += it } }
+            runCurrent()
+            assertEquals(listOf(listOf(false)), lists.map { list -> list.map { (it as SyncNotice.ScaleGone).isScaleLocked } })
+
+            val grade = CriterionGrade("e2", ADA, "d1", "g1a")
+            assertEquals(listOf(listOf(true)), locksAfter { daos.gradeDao.upsertCriterionGrade(grade).assertWritten() }, "first grade")
+            assertEquals(listOf(emptyList()), locksAfter { takeOver(listOf(talk.copy(rubric = talk.rubric.copy(gradeScaleId = "g0")))) })
+        }
+    }
+
+    @Test
+    fun ok_removes_a_lost_level_and_leaves_the_grades() = syncTest {
+        takeOver()
+        inStore { check(rowWriter.write(SyncItem.CriterionGrade("e2", ADA, "d1", "old"))) }
+        put(NewNotice.LevelsGone(key(SyncCollectionType.Rubrics, "r2"), "Talk", persistentSetOf("old")))
+        val data = driver.dump() - "sync_notice"
+
+        notices.markSeen(setOf(only<SyncNotice.LevelsGone>().id)).assertWritten()
+
+        assertEquals(emptyList(), shown())
+        assertEquals(emptyList(), noticeIds())
+        assertEquals(data, driver.dump() - "sync_notice")
+    }
+
+    @Test
+    fun a_lost_level_is_listed_only_while_its_evaluation_and_scale_are_there() = syncTest {
+        val talk = key(SyncCollectionType.Rubrics, "r2")
+        takeOver()
+        inStore { check(rowWriter.write(SyncItem.CriterionGrade("e2", ADA, "d1", "old"))) }
+        put(NewNotice.LevelsGone(talk, "Talk", persistentSetOf("old")))
+        assertEquals(1, only<SyncNotice.LevelsGone>().gradeCount)
+
+        inStore { rowWriter.delete(key(SyncCollectionType.GradeScales, "g1")) }
+        assertEquals(emptyList(), shown(), "the scale is missing")
+        takeOver()
+        inStore { check(rowWriter.write(SyncItem.CriterionGrade("e2", ADA, "d1", "old"))) }
+        assertEquals(1, shown().size)
+
+        daos.evaluationDao.deleteEvaluation("e2").assertWritten()
+        assertEquals(emptyList(), shown(), "the evaluation is gone")
     }
 
     /** The other pupil's stay, and so does what names no pupil. */

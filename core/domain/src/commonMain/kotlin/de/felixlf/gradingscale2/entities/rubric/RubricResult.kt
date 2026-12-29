@@ -16,4 +16,5 @@ data class RubricResult(
     val isFinal: Boolean = totalLeafCount > 0 && gradedLeafCount == totalLeafCount
     val isProvisional: Boolean = gradedLeafCount > 0 && !isFinal
     val damagedCount: Int = mainCriteria.sumOf { it.damagedCount }
+    val levelGoneCount: Int = mainCriteria.sumOf { it.levelGoneCount }
 }

@@ -86,11 +86,16 @@ internal fun CalculationRow(row: GradingCalculationRow, modifier: Modifier = Mod
                     gradedCount = row.gradedCount,
                     totalCount = row.totalCount,
                     damagedCount = row.damagedCount,
+                    levelGoneCount = row.levelGoneCount,
                     gradeName = row.subtotalGradeName,
                     percentText = row.subtotalPercentText,
                 ),
                 style = calculationSmallStyle(),
-                color = if (row.damagedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (row.damagedCount > 0 || row.levelGoneCount > 0) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
             )
         }
         CalculationValues(row)
@@ -121,6 +126,7 @@ private fun CalculationRowsPreview(darkTheme: Boolean) = AppTheme(darkTheme = da
             CalculationColumnLabels()
             GradingPreviewData.lena.result?.rows?.forEach { CalculationRow(it) }
             GradingPreviewData.damaged.result?.rows?.filter { it.damagedCount > 0 }?.forEach { CalculationRow(it) }
+            GradingPreviewData.levelGone.result?.rows?.filter { it.levelGoneCount > 0 }?.forEach { CalculationRow(it) }
         }
     }
 }

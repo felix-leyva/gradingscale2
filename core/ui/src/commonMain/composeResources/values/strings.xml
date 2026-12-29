@@ -518,6 +518,10 @@
         <item quantity="one">%1$d grade can't be read</item>
         <item quantity="other">%1$d grades can't be read</item>
     </plurals>
+    <plurals name="rubric_level_gone_grades">
+        <item quantity="one">%1$d grade needs a new level</item>
+        <item quantity="other">%1$d grades need a new level</item>
+    </plurals>
     <string name="rubric_grading_back_cd">Back to evaluations</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
@@ -538,6 +542,17 @@
     <string name="rubric_grading_leaf_cd_unreadable">can't be read, choose again</string>
     <string name="rubric_grading_unreadable">Can't be read. Choose again.</string>
     <string name="rubric_grading_unreadable_badge">!</string>
+    <string name="rubric_grading_level_gone">This level no longer exists. Choose again.</string>
+    <string name="rubric_grading_level_gone_badge">?</string>
+    <string name="rubric_grading_leaf_cd_level_gone">level no longer exists, choose again</string>
+    <plurals name="rubric_grading_level_gone_note">
+        <item quantity="one">A level was removed on another device. This grade does not count until you choose a level.</item>
+        <item quantity="other">Some levels were removed on another device. These grades do not count until you choose a level.</item>
+    </plurals>
+    <plurals name="rubric_grading_level_gone_note_named">
+        <item quantity="one">“%1$s” was removed from the levels on another device. This grade does not count until you choose a level.</item>
+        <item quantity="other">“%1$s” was removed from the levels on another device. These grades do not count until you choose a level.</item>
+    </plurals>
     <string name="rubric_grading_option_grade">Grade %1$s · %2$d–%3$d%</string>
     <string name="rubric_grading_option_fallback">From the grade scale · %1$d–%2$d%</string>
     <string name="rubric_grading_option_level">%1$s · %2$d–%3$d%</string>
@@ -1204,10 +1219,10 @@
     <string name="export_class_back">Back</string>
     <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
     <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
-    <!-- Part of a file name: "9b grades.csv" -->
+    <!-- Part of a file name: "9b grades.xlsx" -->
     <string name="export_file_grades">grades</string>
     <string name="export_file_points">%1$s points</string>
-    <string name="export_save_csv">Save file for Excel (CSV)</string>
+    <string name="export_save_excel">Save Excel file (.xlsx)</string>
     <string name="export_copy">Copy for Word / Docs</string>
     <string name="export_cancel">Cancel</string>
     <string name="export_saved">File saved</string>
@@ -1221,4 +1236,102 @@
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>
     <string name="export_error_retry">Try again</string>
+    <!-- "What sync changed" (#122). The phrases for things start small: a title starts them with a capital letter. -->
+    <string name="sync_changes_title">What sync changed</string>
+    <string name="sync_changes_intro">For your information. OK removes an entry. Grades set aside stay until you delete them.</string>
+    <string name="sync_changes_empty">There is nothing to look at.</string>
+    <string name="sync_changes_ok">OK</string>
+    <string name="sync_changes_ok_all">OK to all</string>
+    <string name="sync_changes_open_class">Open class</string>
+    <string name="sync_changes_try_again">Try again</string>
+    <string name="sync_changes_send_report">Send report</string>
+    <string name="sync_changes_no_mail">No mail app could be opened. You can write to %1$s.</string>
+    <string name="sync_changes_another_device">another device</string>
+    <string name="sync_changes_icon_deleted">Deleted</string>
+    <string name="sync_changes_icon_rubric">Rubric</string>
+    <string name="sync_changes_icon_class">Class</string>
+    <string name="sync_changes_icon_problem">Problem</string>
+    <string name="sync_changes_thing_named">“%1$s”</string>
+    <string name="sync_changes_thing_scale">a grade scale</string>
+    <string name="sync_changes_thing_rubric">a rubric</string>
+    <string name="sync_changes_thing_class">a class</string>
+    <string name="sync_changes_thing_student">a student</string>
+    <string name="sync_changes_thing_student_named">the student %1$s</string>
+    <string name="sync_changes_thing_evaluation">an evaluation</string>
+    <string name="sync_changes_thing_level">a grade of a grade scale</string>
+    <string name="sync_changes_thing_level_named">a grade of the scale “%1$s”</string>
+    <string name="sync_changes_thing_member">a class list entry</string>
+    <string name="sync_changes_thing_member_named">the class list entry of %1$s</string>
+    <string name="sync_changes_thing_roster">an evaluation entry</string>
+    <string name="sync_changes_thing_roster_named">the evaluation entry of %1$s</string>
+    <string name="sync_changes_thing_roster_in">a student entry in “%1$s”</string>
+    <string name="sync_changes_thing_roster_named_in">the entry of %1$s in “%2$s”</string>
+    <string name="sync_changes_thing_grade">a grade</string>
+    <string name="sync_changes_thing_grade_named">a grade of %1$s</string>
+    <string name="sync_changes_thing_grade_in">a grade in “%1$s”</string>
+    <string name="sync_changes_thing_grade_named_in">a grade of %1$s in “%2$s”</string>
+    <string name="sync_changes_deleted_title">%1$s was deleted</string>
+    <string name="sync_changes_deleted_on">Deleted on %1$s.</string>
+    <plurals name="sync_changes_lost_grades">
+        <item quantity="one">%1$d grade you gave here was not used.</item>
+        <item quantity="other">%1$d grades you gave here were not used.</item>
+    </plurals>
+    <plurals name="sync_changes_lost_changes">
+        <item quantity="one">%1$d change you made here was not used.</item>
+        <item quantity="other">%1$d changes you made here were not used.</item>
+    </plurals>
+    <plurals name="sync_changes_grade_count">
+        <item quantity="one">%1$d grade</item>
+        <item quantity="other">%1$d grades</item>
+    </plurals>
+    <plurals name="sync_changes_other_change_count">
+        <item quantity="one">%1$d other change</item>
+        <item quantity="other">%1$d other changes</item>
+    </plurals>
+    <string name="sync_changes_lost_both">%1$s and %2$s you made here were not used.</string>
+    <string name="sync_changes_combined_title">%1$s was changed on two devices</string>
+    <string name="sync_changes_criteria_taken">The criteria from %1$s are used.</string>
+    <string name="sync_changes_criteria_kept">The criteria of this device are used.</string>
+    <string name="sync_changes_criteria_both">Check the criteria: they were combined more than once.</string>
+    <string name="sync_changes_levels_taken">The levels from %1$s are used.</string>
+    <string name="sync_changes_levels_kept">The levels of this device are used.</string>
+    <string name="sync_changes_levels_both">Check the levels: they were combined more than once.</string>
+    <string name="sync_changes_name_taken">The name from %1$s is used.</string>
+    <string name="sync_changes_name_kept">The name of this device is used.</string>
+    <string name="sync_changes_name_both">Check the name: it was combined more than once.</string>
+    <string name="sync_changes_subject_taken">The subject from %1$s is used.</string>
+    <string name="sync_changes_subject_kept">The subject of this device is used.</string>
+    <string name="sync_changes_subject_both">Check the subject: it was combined more than once.</string>
+    <string name="sync_changes_descriptors_taken">The descriptors from %1$s are used.</string>
+    <string name="sync_changes_descriptors_kept">The descriptors of this device are used.</string>
+    <string name="sync_changes_descriptors_both">Some descriptors come from %1$s, some from this device.</string>
+    <plurals name="sync_changes_set_aside_sentence">
+        <item quantity="one">%1$d grade has no criterion any more and was set aside.</item>
+        <item quantity="other">%1$d grades have no criterion any more and were set aside.</item>
+    </plurals>
+    <plurals name="sync_changes_set_aside_title">
+        <item quantity="one">%1$d grade was set aside</item>
+        <item quantity="other">%1$d grades were set aside</item>
+    </plurals>
+    <plurals name="sync_changes_set_aside_text">
+        <item quantity="one">It belongs to %1$s, and its criterion is gone after the sync with %2$s.</item>
+        <item quantity="other">They belong to %1$s, and their criterion is gone after the sync with %2$s.</item>
+    </plurals>
+    <string name="sync_changes_levels_gone_title">The levels of %1$s were changed on %2$s</string>
+    <plurals name="sync_changes_levels_gone_text">
+        <item quantity="one">%1$d grade has no level any more. Choose it again in grading.</item>
+        <item quantity="other">%1$d grades have no level any more. Choose them again in grading.</item>
+    </plurals>
+    <string name="sync_changes_scale_gone_title">The grade scale of %1$s was deleted on %2$s</string>
+    <string name="sync_changes_scale_gone_text">Its evaluations show no results until you choose another grade scale for the rubric.</string>
+    <string name="sync_changes_scale_gone_locked_text">Its evaluations show no results any more. Their grades are kept, but this rubric cannot get another scale. To grade again, duplicate it, choose a grade scale for the copy and make a new evaluation.</string>
+    <string name="sync_changes_class_back_title">%1$s is back</string>
+    <string name="sync_changes_class_back_unnamed">A class is back</string>
+    <string name="sync_changes_class_deleted_here">It was deleted on this device, but %1$s on %2$s uses it.</string>
+    <string name="sync_changes_class_deleted_there">It was deleted on %1$s, but %2$s on this device uses it.</string>
+    <string name="sync_changes_not_uploaded_title">%1$s could not be uploaded</string>
+    <string name="sync_changes_not_uploaded_safe">It is safe on this device.</string>
+    <string name="sync_changes_others_synced">The other changes were synced.</string>
+    <string name="sync_changes_deletion_title">The deletion of %1$s could not be sent</string>
+    <string name="sync_changes_deletion_text">It is deleted here, but still in your account.</string>
 </resources>

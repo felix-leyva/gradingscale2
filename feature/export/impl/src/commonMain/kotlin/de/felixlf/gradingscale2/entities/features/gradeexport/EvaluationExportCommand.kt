@@ -6,7 +6,7 @@ internal sealed interface EvaluationExportCommand {
 
     data object ToggleCriteria : EvaluationExportCommand
 
-    data class Save(val texts: TableTexts, val decimalSeparator: Char) : EvaluationExportCommand
+    data class Save(val texts: TableTexts) : EvaluationExportCommand
 
     data class Copy(val texts: TableTexts, val decimalSeparator: Char) : EvaluationExportCommand
 }

@@ -712,4 +712,75 @@ class RubricCalculatorTest {
         assertEquals(1.0, RubricCalculator.leafValue(damagedCaseGrade("range", levelKey = "de-2", exact = 1.0), levels))
         assertEquals(0.0, RubricCalculator.leafValue(damagedCaseGrade("range", levelKey = "de-2", exact = 0.0), levels))
     }
+
+    @Test
+    fun aGradeWhoseLevelIsGoneCountsAsUngradedNextToGoodOnes() {
+        val grades = persistentListOf(
+            damagedCaseGrade("range", levelKey = "de-2"),
+            damagedCaseGrade("word_choice", levelKey = "gone"),
+            damagedCaseGrade("accents", levelKey = "gone"),
+            damagedCaseGrade("conj", levelKey = "de-2"),
+        )
+
+        val result = RubricCalculator.calculate(nestedRubric(), germanScale(), grades)
+
+        val vocab = result.mainCriteria[0]
+        assertEquals(1, vocab.levelGoneCount)
+        assertEquals(1, vocab.gradedCount)
+        assertNull(vocab.subtotalPercentage)
+        assertFalse(vocab.leaves[0].isLevelGone)
+        assertTrue(vocab.leaves[1].isLevelGone)
+        assertNull(vocab.leaves[1].value)
+        assertFalse(vocab.leaves[1].isDamaged)
+        // A criterion without a stored grade is not one whose level is gone.
+        assertFalse(result.mainCriteria[2].leaves[0].isLevelGone)
+        assertEquals(2, result.levelGoneCount)
+        assertEquals(0, result.damagedCount)
+        assertEquals(2, result.gradedLeafCount)
+        // Only range (0.18) and conjugation (0.2), both on de-2.
+        assertClose(0.86, assertNotNull(result.finalPercentage))
+    }
+
+    /** #122, Q1: the number the teacher typed is still right, only its label changed. */
+    @Test
+    fun anExactPercentageCountsAlsoWhenItsLevelIsGone() {
+        val grades = persistentListOf(damagedCaseGrade("range", levelKey = "gone", exact = 0.0))
+
+        val result = RubricCalculator.calculate(nestedRubric(), germanScale(), grades)
+
+        assertEquals(0.0, result.mainCriteria[0].leaves[0].value)
+        assertFalse(result.mainCriteria[0].leaves[0].isLevelGone)
+        assertEquals(0, result.levelGoneCount)
+        assertEquals(1, result.gradedLeafCount)
+    }
+
+    @Test
+    fun aDamagedGradeWithAGoneLevelCountsOnlyAsDamaged() {
+        val grades = persistentListOf(damagedCaseGrade("range", levelKey = "gone", exact = 1.5))
+
+        val result = RubricCalculator.calculate(nestedRubric(), germanScale(), grades)
+
+        assertEquals(1, result.damagedCount)
+        assertEquals(0, result.levelGoneCount)
+        assertFalse(result.mainCriteria[0].leaves[0].isLevelGone)
+    }
+
+    @Test
+    fun onlyGoneLevelsGiveNoResult_andChoosingAgainCounts() {
+        val gone = persistentListOf(damagedCaseGrade("range", levelKey = "gone"), damagedCaseGrade("exec", levelKey = "gone"))
+
+        val before = RubricCalculator.calculate(nestedRubric(), germanScale(), gone)
+        val after = RubricCalculator.calculate(
+            nestedRubric(),
+            germanScale(),
+            persistentListOf(gone[0], damagedCaseGrade("exec", levelKey = "de-2")),
+        )
+
+        assertNull(before.finalPercentage)
+        assertNull(before.finalGrade)
+        assertFalse(before.isProvisional)
+        assertEquals(2, before.levelGoneCount)
+        assertEquals(1, after.levelGoneCount)
+        assertClose(0.86, assertNotNull(after.finalPercentage))
+    }
 }

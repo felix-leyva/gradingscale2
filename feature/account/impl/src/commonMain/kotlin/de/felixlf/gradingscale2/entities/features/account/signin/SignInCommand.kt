@@ -41,6 +41,9 @@ internal sealed interface SignInCommand {
     /** Only from [SignInStep.SignedIn]. */
     data object ShowSignInMethods : SignInCommand
 
+    /** Only from [SignInStep.SignedIn], while there is something to show. Leads to the window for it. */
+    data object ShowSyncChanges : SignInCommand
+
     /** Only from [SignInStep.SignedIn]. Local data is never touched. */
     data object SignOut : SignInCommand
 }

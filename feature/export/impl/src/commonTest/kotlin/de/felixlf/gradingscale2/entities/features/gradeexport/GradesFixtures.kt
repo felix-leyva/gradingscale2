@@ -28,12 +28,13 @@ internal object GradesFixtures {
         criteria: List<GradedCriterion> = listOf(GradedCriterion("All", null)),
     ) = EvaluationGrades(id, name, "9b", criteria.toImmutableList(), students.toList().toImmutableList())
 
-    /** Header first; a formatted value is marked with "#". */
+    /** Header first; a grade is marked with "~" and a number of the app with "#", a text has no mark. */
     fun SheetTable.lines(): List<List<String>> = (listOf(header) + rows).map { row ->
         row.map { cell ->
             when (cell) {
-                is TableCell.Text -> cell.value
-                is TableCell.Formatted -> "#${cell.value}"
+                is TableCell.Text -> cell.text
+                is TableCell.Grade -> "~${cell.text}"
+                is TableCell.Number -> "#${cell.text}"
             }
         }
     }

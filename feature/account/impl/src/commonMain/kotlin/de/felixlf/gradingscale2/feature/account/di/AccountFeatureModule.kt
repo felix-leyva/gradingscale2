@@ -12,7 +12,11 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModel
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModelImpl
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
@@ -25,6 +29,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
@@ -34,6 +39,8 @@ import de.felixlf.gradingscale2.features.account.status.AccountButton
 import de.felixlf.gradingscale2.features.account.status.AccountRailButton
 import de.felixlf.gradingscale2.features.account.status.AccountStatusViewModel
 import de.felixlf.gradingscale2.features.account.status.StatusNotice
+import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesViewModel
+import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesWindow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.dsl.bind
@@ -44,8 +51,8 @@ import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
 
 /**
- * Account screens (#103). Needs an [AccountService] from the platform. Part of every build, also of those with the release
- * switch off, so nothing here may be created at start.
+ * Account screens (#103) and "What sync changed" (#122). Needs an [AccountService] from the platform. Part of every build,
+ * also of those with the release switch off, so nothing here may be created at start.
  */
 val accountFeatureModule = module {
     factory { create(::provideSignInUIModel) } bind SignInUIModel::class
@@ -58,8 +65,17 @@ val accountFeatureModule = module {
     viewModel<SignInMethodsViewModel>()
     viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
+    factory { create(::provideSyncChangesUIModel) } bind SyncChangesUIModel::class
+    viewModel<SyncChangesViewModel>()
+    single<SyncChangesWindowEntry> {
+        SyncChangesWindowEntry { railWidth, onDismiss, _, onOpenClass ->
+            SyncChangesWindow(railWidth = railWidth, onDismiss = onDismiss, onOpenClass = onOpenClass)
+        }
+    }
     single<SignInWindowEntry> {
-        SignInWindowEntry { onDismiss, onDeleteAccount -> SignInWindow(onDismiss = onDismiss, onDeleteAccount = onDeleteAccount) }
+        SignInWindowEntry { onDismiss, onDeleteAccount, onShowSyncChanges ->
+            SignInWindow(onDismiss = onDismiss, onDeleteAccount = onDeleteAccount, onShowSyncChanges = onShowSyncChanges)
+        }
     }
     single<DeleteAccountWindowEntry> {
         DeleteAccountWindowEntry { onDismiss, onSignIn, leaveScreens ->
@@ -92,8 +108,22 @@ private fun provideSignInUIModel(
     deletionServer: AccountDeletionServer,
     unfinishedDeletionCheck: UnfinishedDeletionCheck,
     signOut: SignOutUseCase,
-): SignInUIModelImpl =
-    SignInUIModelImpl(uiModelScope(dispatcherProvider), accountService, deletionServer, unfinishedDeletionCheck, signOut)
+    syncNotices: SyncNotices,
+): SignInUIModelImpl = SignInUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    accountService = accountService,
+    deletionServer = deletionServer,
+    findUnfinishedDeletion = unfinishedDeletionCheck,
+    signOutUseCase = signOut,
+    syncNotices = syncNotices,
+)
+
+private fun provideSyncChangesUIModel(
+    dispatcherProvider: DispatcherProvider,
+    syncNotices: SyncNotices,
+    syncService: SyncService,
+): SyncChangesUIModelImpl =
+    SyncChangesUIModelImpl(scope = uiModelScope(dispatcherProvider), syncNotices = syncNotices, syncService = syncService)
 
 private fun provideSignInMethodsUIModel(
     dispatcherProvider: DispatcherProvider,

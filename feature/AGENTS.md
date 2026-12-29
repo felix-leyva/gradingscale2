@@ -9,7 +9,7 @@
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
 - `account/` — signing in with email or Google (#103, #102), the ways to sign in to one account (#104), signing out, deleting the account (#123); shown only in a build with the release switch on (#225).
 - `sharing/` — "Share a copy" of a grade scale or rubric (#130), "My shared items" with stop sharing, and "Report" (#131); shown only in a build with the release switch on (#225) and a server for shared items.
-- `export/` — windows that hand over grades as a CSV file or a copied table (#134); in every build, not behind the release switch.
+- `export/` — windows that hand over grades as an Excel file (`.xlsx`) or a copied table (#134, #319); in every build, not behind the release switch.
 
 ## Shared pattern
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.

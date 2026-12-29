@@ -105,6 +105,12 @@ class AccountPreviewRenderTest {
         "05-forgot" to SignInUIState(step = SignInStep.ForgotPassword, email = address),
         "06-reset-sent" to SignInUIState(step = SignInStep.ResetSent, email = address),
         "07-signed-in" to SignInUIState(step = SignInStep.SignedIn, email = address, canDeleteAccount = true),
+        "07-signed-in-sync-changes" to SignInUIState(
+            step = SignInStep.SignedIn,
+            email = address,
+            canDeleteAccount = true,
+            hasSyncChanges = true,
+        ),
         "07-inbox-delete" to SignInUIState(
             step = SignInStep.CheckInbox(ConfirmationMail.Earlier),
             email = address,
@@ -135,6 +141,7 @@ class AccountPreviewRenderTest {
             "01-google-popup-blocked",
             "02-email-google",
             "02-email-wrong-password",
+            "07-signed-in-sync-changes",
             "03-create",
             "03-create-in-use-google",
             "04-inbox-not-confirmed",

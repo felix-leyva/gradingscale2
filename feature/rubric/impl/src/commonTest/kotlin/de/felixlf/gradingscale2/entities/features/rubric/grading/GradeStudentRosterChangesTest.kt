@@ -12,7 +12,9 @@ import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixt
 import de.felixlf.gradingscale2.entities.features.rubric.students.RosterTestFixtures.listedIdsWithBen
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,8 @@ class GradeStudentRosterChangesTest {
             scope = backgroundScope,
             getEvaluation = { stored },
             getEvaluationResults = { store.results },
+            accountFeatures = AccountFeatures(isEnabled = false),
+            getAllGradeScales = { flowOf(persistentListOf()) },
             setCriterionGrade = store.set,
             clearCriterionGrade = store.clear,
             getGradingAutoAdvance = { flowOf(false) },

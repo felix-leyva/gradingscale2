@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync.setup
 
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
+import de.felixlf.gradingscale2.entities.sync.store.SyncState
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.sync.BatchBuilder
@@ -52,7 +53,7 @@ internal class FirstSyncWatch(
     private suspend fun endWhenComplete(uid: String) = feed.firstSync().withoutStrayCancellation()
         .distinctUntilChanged()
         .flatMapLatest { marks ->
-            if (marks.hasEpoch && !marks.isDone) feed.sendWrites().withoutStrayCancellation() else emptyFlow()
+            if (!marks.isDone) feed.sendWrites().withoutStrayCancellation() else emptyFlow()
         }
         .collect { end(uid) }
 
@@ -60,10 +61,19 @@ internal class FirstSyncWatch(
     private suspend fun end(uid: String) {
         store.transaction {
             val stored = state.read()
-            val isSettled = stored.uid == uid && stored.epoch != null && outbox.batch() == null
+            val isSettled = stored.uid == uid && outbox.batch() == null && (stored.epoch != null || hasFailedToSend(stored))
             if (isSettled && !canSendMore(checkNotNull(stored.deviceId))) state.setFirstSyncDone()
         }
     }
+
+    /**
+     * Without an epoch, whether the engine has tried to send. A take-over leaves every row `PENDING`, and only a send makes one
+     * `FAILED`, which begins only while the server has no epoch either: the account is new, and nothing is left to come down.
+     * Another device can make the epoch just after. Then only the display is early: the engine pulls those rows all the same.
+     * Once its first page is here this no longer holds. Without a failed row it cannot be told from "not sent yet". Asked before
+     * [canSendMore], which fails rows itself.
+     */
+    private suspend fun SyncTransaction.hasFailedToSend(stored: SyncState): Boolean = stored.cursor == 0L && changes.hasFailed()
 
     /**
      * The same question as the engine's next send, for one row. Like it, this drops entries with nothing to send and fails

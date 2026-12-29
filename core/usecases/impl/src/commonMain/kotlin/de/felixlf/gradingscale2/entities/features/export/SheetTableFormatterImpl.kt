@@ -4,32 +4,27 @@ private const val CELL_STYLE = "border: 1px solid #999999; padding: 6px 14px; te
 
 /** The look of the grade scale's table (GradeScaleTableHtmlFormatterImpl), so both paste alike. */
 internal class SheetTableFormatterImpl : SheetTableFormatter {
-    override fun csv(table: SheetTable, dialect: CsvDialect): String = CsvWriter.write(listOf(table.header) + table.rows, dialect)
-
-    override fun html(table: SheetTable, dialect: CsvDialect): String {
-        val header = htmlRow(table.header, dialect, tag = "th", rowStyle = "background-color: #f2f2f2;")
-        val rows = table.rows.joinToString("") { htmlRow(it, dialect, tag = "td") }
+    override fun html(table: SheetTable, decimalSeparator: Char): String {
+        val header = htmlRow(table.header, decimalSeparator, tag = "th", rowStyle = "background-color: #f2f2f2;")
+        val rows = table.rows.joinToString("") { htmlRow(it, decimalSeparator, tag = "td") }
         return "<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\" style=\"border-collapse: collapse; " +
             "font-family: Calibri, Arial, sans-serif; font-size: 11pt; border: 1px solid #999999;\">\n" +
             "<thead>\n$header</thead>\n<tbody>\n$rows</tbody>\n</table>"
     }
 
-    override fun tsv(table: SheetTable, dialect: CsvDialect): String = (listOf(table.header) + table.rows).joinToString("\n") { row ->
-        row.joinToString("\t") { cell ->
-            when (cell) {
-                is TableCell.Text -> cell.value.sanitizeTsv()
-                is TableCell.Formatted -> cell.textIn(dialect)
-            }
+    override fun tsv(table: SheetTable, decimalSeparator: Char): String =
+        (listOf(table.header) + table.rows).joinToString("\n") { row ->
+            row.joinToString("\t") { tsvText(it, decimalSeparator) }
         }
+
+    /** What the teacher typed is guarded, also a grade: the clipboard has no cell types. */
+    private fun tsvText(cell: TableCell, decimalSeparator: Char): String = when (cell) {
+        is TableCell.Text, is TableCell.Grade -> cell.text.sanitizeTsv()
+        is TableCell.Number -> cell.textFor(decimalSeparator)
     }
 
-    private fun htmlRow(cells: List<TableCell>, dialect: CsvDialect, tag: String, rowStyle: String = ""): String =
+    private fun htmlRow(cells: List<TableCell>, decimalSeparator: Char, tag: String, rowStyle: String = ""): String =
         cells.joinToString(separator = "", prefix = "<tr style=\"$rowStyle\">", postfix = "</tr>\n") { cell ->
-            "<$tag style=\"$CELL_STYLE\">${textOf(cell, dialect).escapeHtml()}</$tag>"
+            "<$tag style=\"$CELL_STYLE\">${cell.textFor(decimalSeparator).escapeHtml()}</$tag>"
         }
-
-    private fun textOf(cell: TableCell, dialect: CsvDialect): String = when (cell) {
-        is TableCell.Text -> cell.value
-        is TableCell.Formatted -> cell.textIn(dialect)
-    }
 }

@@ -1,10 +1,10 @@
-# :feature:account:impl — signing in, deleting the account
+# :feature:account:impl — signing in, deleting the account, "What sync changed"
 
 ## Purpose
-The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item and "sign-in expired" notice.
+The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item and "sign-in expired" notice; and the list "What sync changed" (#122).
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the five entries of `:feature:account:api`. Needs an `AccountService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the six entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
@@ -35,6 +35,14 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - "Forgot password?" from `AlreadyHasAccount` leads to the plain sign-in, which no longer offers to add Google; "Ways to sign in" still does.
 - A removal that answers with the old list (Android, when its reload fails) is read again.
 
+### "What sync changed" (`syncchanges/`, #122)
+- One line per `SyncChange`. "OK" and "OK to all" send the ids that are drawn, never those of the moment of the tap. "OK to all" is narrower (`rememberIdsToConfirm`): the list as first read counts as a whole, an entry which arrives later only once its line was on screen, so none is confirmed unseen above a teacher at the bottom (composition is no proof: a lazy list composes lines it never draws). Grades set aside stay, quieter and without "OK"; grades left without a level (`LevelsGone`, #310) have only "OK", and with a merge of the same rubric they are its line; a deleted grade scale (`ScaleGone`, #321) has only "OK" and is always a line of its own, with one text for a rubric that can get another scale and one for a locked rubric (`isScaleLocked`); a refused change has no "OK", only "Try again" and "Send report". Writes are not cancelled by closing the window.
+- **Names of pupils** are on screen only: never in state `toString`, item keys (lazy lists save them), logs or the report. `SyncReportMail` takes the collection, the code and the app version, nothing else; if no mail app opens, the address is shown.
+- A pupil is never "could not be uploaded" by name alone: refused changes say what the thing is (`thingPhrase`).
+- "The other changes were synced" only when sync is `Synced` and no second change is refused.
+- The other device is its stored name, else "another device"; this one is always "this device".
+- The way in is a row of the signed-in step, only when the list is not empty; interim until the account panel (#121). The set-aside grades themselves and "See the grades" are the second part of #122.
+
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
 - Shared items (#138): the box (`SharesOffer`) is there only with sharing configured and something shared; it is read before any tap. No answer within 5 s is its own wording, never "nothing shared". Ticked unless the stored choice says keep. No box sends `Stop` with nothing, never `Keep`, so an item found later is asked about. After the online part there is no box and the settled choice is sent. `SharesToConfirm` shows the new number and waits for a tap.
@@ -55,7 +63,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 ```bash
 ./gradlew :feature:account:impl:jvmTest :feature:account:impl:testAndroidHostTest
 ./gradlew :feature:account:impl:ktlintCheck :feature:account:impl:compileKotlinWasmJs  # ktlintCheck exits 0 with violations: read the output
-# Renders are opt-in (AccountPreviewRenderTest, DeleteAccountPreviewRenderTest)
+# Renders are opt-in (the *PreviewRenderTest classes); run them one class at a time, or the test process runs out of memory
 PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests '*PreviewRenderTest' --rerun
 ```
 

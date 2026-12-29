@@ -62,7 +62,9 @@ internal object GradeStudentUIStateBuilder {
         val studentResult = results.resultForStudent(studentId)
         // A student added a moment ago is missing from results that lag behind; with no grades the calculator agrees.
         val grades = studentResult?.grades ?: persistentListOf()
-        val result = studentResult?.result ?: RubricCalculator.calculate(results.rubric, results.gradeScale, grades)
+        val calculated = studentResult?.result ?: RubricCalculator.calculate(results.rubric, results.gradeScale, grades)
+        // The release switch, at one point: everything below shows what it is handed.
+        val result = if (input.goneLevelScales != null) calculated else calculated.withoutGoneLevels()
         val leafBuilder = GradingLeafItemBuilder(results.rubric, results.gradeScale, grades)
         val criteria = results.rubric.criteria
             .zip(result.mainCriteria) { main, mainResult -> criterionItem(main, mainResult, leafBuilder) }
@@ -73,6 +75,7 @@ internal object GradeStudentUIStateBuilder {
             result = GradingResultSummaryBuilder.build(results.rubric, result),
             levelSheet = levelSheet(input.sheet, criteria, leafBuilder, results),
             saveStatus = PendingGrades.statusFor(studentId, results, input.pending),
+            levelGoneNote = input.goneLevelScales?.let { GradingLevelGoneNoteBuilder.build(results.rubric, result, grades, it) },
         )
     }
 
@@ -90,6 +93,7 @@ internal object GradeStudentUIStateBuilder {
             subtotalGradeName = mainResult.subtotalGrade?.takeIf { showsSubtotal }?.namedGrade,
             leaves = main.leaves().zip(mainResult.leaves, leafBuilder::build).toImmutableList(),
             damagedCount = mainResult.damagedCount,
+            levelGoneCount = mainResult.levelGoneCount,
         )
     }
 

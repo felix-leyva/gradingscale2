@@ -61,7 +61,7 @@ class SyncServiceTest {
             clock = Clock.System,
         )
         var onNewLine: () -> Unit = {}
-        val sut = SyncServiceImpl(parts, scope.backgroundScope) { permit ->
+        val sut = SyncServiceImpl(parts, scope.backgroundScope, OwnDeviceEntry(parts.ownDevice, parts.clock)) { permit ->
             onNewLine()
             permits += permit
             AccountLine(ScriptedRound { scope.currentTime }.also { rounds += it }, doorbell)
@@ -251,6 +251,23 @@ class SyncServiceTest {
         deletions.begin("a")
         pass(Duration.ZERO)
         assertEquals(OFF, status, "The next deletion stops it again")
+    }
+
+    /** Unreadable counts as a deletion, but one failed read must not keep sync off until the next start. */
+    @Test
+    fun a_record_that_can_be_read_again_starts_sync_again() = runSignedIn {
+        begin()
+        deletions.failsOnNextRecord = true
+        deletions.store(null)
+        pass(29.seconds)
+        assertEquals(OFF, status)
+        assertEquals(1, rounds.size)
+
+        deletions.failsOnNextRecord = false
+        pass(1.seconds)
+
+        assertEquals(2, rounds.size)
+        assertEquals(SyncPhase.Synced, status.phase)
     }
 
     /** Reloading the account could disturb the deletion, and the teacher has other questions to answer. */

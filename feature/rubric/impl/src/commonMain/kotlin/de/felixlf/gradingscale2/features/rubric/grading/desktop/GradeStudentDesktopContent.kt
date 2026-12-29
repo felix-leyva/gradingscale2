@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGrid
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelGoneNote
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
+import de.felixlf.gradingscale2.features.rubric.grading.GradingLevelGoneNoteText
 import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import de.felixlf.gradingscale2.features.rubric.grading.GradingStateMessage
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -56,7 +58,8 @@ internal fun GradeStudentDesktopContent(
             val result = uiState.result
             when {
                 uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                uiState.showsGrading && grid != null && result != null -> GradingBody(grid, result, onCommand)
+                uiState.showsGrading && grid != null && result != null ->
+                    GradingBody(grid, result, uiState.levelGoneNote, onCommand)
                 else -> GradingStateMessage(uiState, Modifier.align(Alignment.Center))
             }
         }
@@ -64,7 +67,12 @@ internal fun GradeStudentDesktopContent(
 }
 
 @Composable
-private fun GradingBody(grid: GradingGrid, result: GradingResultSummary, onCommand: (GradeStudentCommand) -> Unit) {
+private fun GradingBody(
+    grid: GradingGrid,
+    result: GradingResultSummary,
+    levelGoneNote: GradingLevelGoneNote?,
+    onCommand: (GradeStudentCommand) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,6 +83,7 @@ private fun GradingBody(grid: GradingGrid, result: GradingResultSummary, onComma
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (grid.isManyColumns) ManyColumnsHint(grid)
             GradingGridTable(grid = grid, onCommand = onCommand, modifier = Modifier.fillMaxWidth())
+            levelGoneNote?.let { GradingLevelGoneNoteText(it) }
         }
         GradingCalculationTable(result)
         GradingResultBlock(result)
@@ -123,6 +132,16 @@ private fun GradeStudentDesktopLenaPreview() = GradeStudentDesktopPreview(darkTh
 @Preview(widthDp = 1440, heightDp = 1040)
 @Composable
 private fun GradeStudentDesktopPaulPreview() = GradeStudentDesktopPreview(darkTheme = false, uiState = GradingDesktopPreviewData.paul)
+
+@Preview(widthDp = 1440, heightDp = 1040)
+@Composable
+private fun GradeStudentDesktopLevelGonePreview() =
+    GradeStudentDesktopPreview(darkTheme = false, uiState = GradingPreviewData.levelGone)
+
+@Preview(widthDp = 1440, heightDp = 1040)
+@Composable
+private fun GradeStudentDesktopLevelGoneDarkPreview() =
+    GradeStudentDesktopPreview(darkTheme = true, uiState = GradingPreviewData.levelGone)
 
 @Preview(widthDp = 1000, heightDp = 900)
 @Composable

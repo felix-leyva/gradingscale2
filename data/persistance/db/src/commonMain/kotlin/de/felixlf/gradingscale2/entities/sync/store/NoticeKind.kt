@@ -6,4 +6,6 @@ internal enum class NoticeKind {
     GRADES_SET_ASIDE,
     CLASS_IS_BACK,
     RUBRIC_COMBINED,
+    LEVELS_GONE,
+    SCALE_GONE,
 }

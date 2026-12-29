@@ -36,10 +36,7 @@ internal fun GradeTableCell(
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val background = if (isHeader) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.rubricColors.raisedCard
     Text(
-        text = when (cell) {
-            is TableCell.Text -> cell.value
-            is TableCell.Formatted -> cell.value
-        },
+        text = cell.text,
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (isHeader) FontWeight.SemiBold else FontWeight.Normal),
         color = MaterialTheme.colorScheme.onSurface,
         maxLines = if (wraps) Int.MAX_VALUE else 1,
@@ -57,5 +54,5 @@ internal fun GradeTableCell(
 @Preview
 @Composable
 private fun GradeTableCellPreview() = AppTheme(darkTheme = false) {
-    Surface { GradeTableCell(cell = TableCell.Formatted("87.7"), isHeader = false, hasLineBelow = true) }
+    Surface { GradeTableCell(cell = TableCell.Number("87.7"), isHeader = false, hasLineBelow = true) }
 }

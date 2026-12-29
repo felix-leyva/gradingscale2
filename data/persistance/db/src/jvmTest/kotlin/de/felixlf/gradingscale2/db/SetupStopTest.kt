@@ -4,12 +4,10 @@ import de.felixlf.gradingscale2.db.SetupData.names
 import de.felixlf.gradingscale2.db.SetupData.serverData
 import de.felixlf.gradingscale2.db.SetupDevice.Companion.setupTest
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
-import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import kotlinx.serialization.json.JsonElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.fail
 
 /**
  * A take-over is whole or not at all, and a killed app goes on where it was: stopped at every write of the database and
@@ -104,33 +102,12 @@ class SetupStopTest {
             }
         }
         if (isAfter) after = stop else before = stop
-        finish(flow, "$flow stopped ${if (isAfter) "after" else "before"} request $stopAt")
+        flow.finish(this, "$flow stopped ${if (isAfter) "after" else "before"} request $stopAt")
 
         assertEquals(stopAt >= 0, isStopped, "$flow never came to request $stopAt")
         assertEquals(flow.students, names("student"), "$flow $stopAt")
         assertInSync(flow.owner, "$flow $stopAt $isAfter")
         oldAccount?.let { assertEquals(it, serverData("uid-1"), "$flow $stopAt: the old account was written to") }
         return requests.size
-    }
-
-    private suspend fun SetupDevice.finish(flow: SetupFlow, what: String) {
-        var isAnswered = false
-        openApp()
-        repeat(100) {
-            if (!isRunning) {
-                openApp()
-                isAnswered = false
-            }
-            val current = state
-            if (current is SyncSetupState.Asks && !isAnswered) {
-                flow.answer(current.question)?.let {
-                    answer(it)
-                    isAnswered = true
-                }
-            }
-            if (current == SyncSetupState.Done && ownerUid() == flow.owner) return settle()
-            pass()
-        }
-        fail("$what did not finish: $state, owner ${ownerUid()}")
     }
 }

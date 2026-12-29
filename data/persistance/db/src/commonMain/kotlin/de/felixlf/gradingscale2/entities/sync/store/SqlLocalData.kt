@@ -45,7 +45,7 @@ internal class SqlLocalData(
         failTransactionUnless(stored.uid == null && !stored.isCapturing) { "The data still has an owner" }
         if (keepsCalculator) localDataSql.deleteAllButCalculator() else localDataSql.deleteTeacherData()
         // As LocalDataDao.removeAll: an import that has never succeeded could bring the old data into the next account
-        importMarker.setByRemoval()
+        importMarker.setByReplacement()
     }
 
     override suspend fun setBuiltInScalesCreated() {

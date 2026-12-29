@@ -30,6 +30,9 @@ internal fun SignedInStep(uiState: SignInUIState, onCommand: (SignInCommand) -> 
         Text(text = stringResource(Res.string.account_data_stays), color = MaterialTheme.colorScheme.onSurfaceVariant)
         uiState.notice?.let { FormMessage(it.text(), isError = false) }
         uiState.error.formText()?.let { FormMessage(it, isError = true) }
+        if (uiState.hasSyncChanges) {
+            SyncChangesRow(enabled = !uiState.isBusy, onClick = { onCommand(SignInCommand.ShowSyncChanges) })
+        }
         SecondaryButton(
             text = stringResource(Res.string.account_methods_title),
             enabled = !uiState.isBusy,
@@ -59,6 +62,7 @@ private fun SignedInStepErrorDarkPreview() = AppTheme(darkTheme = true) {
             SignInUIState(
                 step = SignInStep.SignedIn,
                 email = "felix@example.com",
+                hasSyncChanges = true,
                 error = SignInError.Account(AccountError.Unexpected("sign_out")),
             ),
         )
