@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.sync.setup
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.StoredRubric
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -30,6 +31,7 @@ class CombinePlannerPropertyTest {
         var newer = 0
         var malformed = 0
         var copiedBuiltIns = 0
+        var pinnedNewer = 0
         forEachSignIn { run, signIn, _ ->
             copies += run.written.count { it is SyncItem.Evaluation && it.id.startsWith("new-") }
             rubricTwins += run.written.count { it is SyncItem.Rubric && it.rubric.id.endsWith("-twin") }
@@ -40,8 +42,9 @@ class CombinePlannerPropertyTest {
             newer += signIn.account.newer.size
             malformed += signIn.account.malformed.size
             copiedBuiltIns += run.written.count { it is SyncItem.GradeScale && it.id.startsWith("new-") && it.name.startsWith("Shipped") }
+            pinnedNewer += signIn.local.damaged.map { scaleKey(it.gradeScaleId) }.toSet().count { it in signIn.account.newer }
         }
-        val counts = listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns)
+        val counts = listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns, pinnedNewer)
         assertTrue(counts.all { it > 20 }, "$counts")
     }
 

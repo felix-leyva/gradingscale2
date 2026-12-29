@@ -8,6 +8,8 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.store.FirstSyncMarks
+import de.felixlf.gradingscale2.entities.sync.store.SetupCount
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
 import de.felixlf.gradingscale2.entities.sync.store.SyncQueue
@@ -19,6 +21,7 @@ import de.felixlf.gradingscale2.sync.fake.FakeAccountDeletionServer
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import de.felixlf.gradingscale2.sync.fake.FakeNetwork
 import de.felixlf.gradingscale2.sync.fake.unsignedIdToken
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +57,12 @@ internal class HandOverDevice(isAvailable: Boolean = true) {
         }
 
         override fun queue(): Flow<SyncQueue> = emptyFlow()
+
+        override fun sendWrites(): Flow<Unit> = emptyFlow()
+
+        override fun firstSync(): Flow<FirstSyncMarks> = emptyFlow()
+
+        override fun setupCounts(): Flow<ImmutableList<SetupCount>> = emptyFlow()
     }
     private val visibility = object : AppVisibility {
         override val isVisible = this@HandOverDevice.isVisible
