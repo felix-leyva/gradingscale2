@@ -63,7 +63,8 @@ internal fun withChildren(key: RowKey): Set<RowKey> =
         if (item.parents.any { it in found }) found + item.key else found
     }
 
-internal suspend fun PullTestDevice.round(transport: SyncTransport = world.transport): RoundResult = world.roundWith(transport)
+internal suspend fun PullTestDevice.round(transport: SyncTransport = world.transport): RoundResult =
+    world.roundWith(transport, rubricArrivals = { arrivals += it })
 
 internal suspend fun PullTestDevice.assertRound(message: String = "") = assertEquals(RoundResult.Done, round(), message)
 

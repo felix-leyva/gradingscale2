@@ -150,6 +150,7 @@ For a screen that has a rubric open: which rubrics a page has changed, and by wh
 - **Who writes a rubric during a pull calls `beforeWrite` first**: `ContentWriter` (lines 1 and 3, waiting rows too) and `ScaleLevelsKeeper`.
 - Reported after the commit of the page, never from inside the transaction. The next pull knows the rows and would report nothing, so `PageApplier` runs the transaction and the report under `NonCancellable` and throws a cancellation of the pull afterwards. It starts no page in a pull that is cancelled already.
 - The report does not suspend. An exception it throws is logged by class name and ignored, so that no listener fails a pull; a `CancellationException` or a fatal error is not caught (`Either.catch`).
+- A complete download (#117) brings every rubric again and reports only those it changes. A rubric that is removed as missing or sent again is not one of them. One that keeps the levels of a missing scale is, with `restore` as its device: no name belongs to it.
 - The first sign-in writes rows itself (`CombineStepWriter`), not through a pull, and reports none.
 
 ### Notices (#119)

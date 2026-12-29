@@ -377,9 +377,17 @@ class SyncRoundTest {
     }
 
     private fun SyncWorld.otherRound(): SyncRound =
-        syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }, ownDeviceEntry()) {
-            "other-${++batchCount}"
-        }
+        syncRound(
+            uid = uid,
+            deviceId = deviceId,
+            store = store,
+            transport = transport,
+            accounts = accounts,
+            appVersion = "7",
+            onParked = { _, _ -> },
+            rubricArrivals = {},
+            ownEntry = ownDeviceEntry(),
+        ) { "other-${++batchCount}" }
 
     @Test
     fun a_rubric_saved_unchanged_is_not_counted_while_offline() = syncTest {
