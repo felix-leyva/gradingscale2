@@ -3,12 +3,11 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { connect as openSocket, createServer } from 'node:net';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { answered, targetFrom } from '../database.mjs';
 import { keyIn } from '../review.mjs';
-import { emulator, reviewGroup } from './support.mjs';
+import { emulator, relay, reviewGroup } from './support.mjs';
 
 const script = fileURLToPath(new URL('../review.mjs', import.meta.url));
 
@@ -32,23 +31,6 @@ function cli(args, env, answers = []) {
     child.stderr.on('data', (chunk) => (err += chunk));
     child.on('close', (code) => resolve({ code, out, err }));
   });
-}
-
-/** The emulator behind a port of our own, so that one run can lose its connection. */
-async function relay() {
-  const [host, port] = emulator.split(':');
-  const sockets = [];
-  const server = createServer((client) => {
-    const upstream = openSocket(Number(port), host);
-    for (const socket of [client, upstream]) sockets.push(socket.on('error', () => {}));
-    client.pipe(upstream).pipe(client);
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const drop = () => {
-    server.close();
-    for (const socket of sockets) socket.destroy();
-  };
-  return { host: `127.0.0.1:${server.address().port}`, drop };
 }
 
 describe('command line', () => {
@@ -172,6 +154,6 @@ describe('command line', () => {
     drop();
 
     assert.equal(code, 1);
-    assert.match(err, /Connection lost/);
+    assert.match(err, /Connection lost.* then run again/);
   });
 });
