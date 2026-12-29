@@ -101,7 +101,6 @@ kotlin {
 
     sourceSets {
         androidMain.dependencies {
-            implementation(libs2.compose.preview.tooling)
             implementation(libs2.androidx.activity.compose)
         }
 

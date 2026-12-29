@@ -2,9 +2,11 @@ package de.felixlf.gradingscale2.network.sharing
 
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthTokenProvider
+import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.network.sync.SYNC_CONNECT_TIMEOUT_MS
 import de.felixlf.gradingscale2.network.sync.syncEngineClient
+import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 
 /** No auth plugin, no logging (the URL carries the token) and no silent resend of a `PATCH`. */
@@ -19,3 +21,14 @@ private val sharedHttpClient by lazy {
  */
 fun rtdbSharedCatalog(databaseUrl: String, accounts: AccountService, anonymous: AuthTokenProvider): SharedCatalog =
     RtdbSharedCatalog(sharedHttpClient, databaseUrl, accounts, anonymous)
+
+/** The shares of an account that is deleted, over the same interface. It gets no anonymous session at all. */
+internal fun rtdbAccountShares(databaseUrl: String, accounts: AccountService): AccountShares =
+    rtdbAccountShares(sharedHttpClient, databaseUrl, accounts)
+
+/** For tests, which bring their own [client]. */
+internal fun rtdbAccountShares(client: HttpClient, databaseUrl: String, accounts: AccountService): AccountShares {
+    val urls = RtdbSharedUrls(databaseUrl)
+    val connection = SharedConnection(SharedRest(client), urls, SharingIdentities(accounts, NoAnonymousSession))
+    return RtdbAccountShares(connection, urls, SharedRemoval(connection, urls))
+}

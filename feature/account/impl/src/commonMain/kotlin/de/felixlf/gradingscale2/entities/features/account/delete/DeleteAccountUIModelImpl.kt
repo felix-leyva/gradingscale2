@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.account.delete
 
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionResult
@@ -75,6 +76,7 @@ internal class DeleteAccountUIModelImpl(
         when (command) {
             is DeleteAccountCommand.ChooseLocalData ->
                 state.update { it.copy(removesLocalData = command.removes && it.canRemove) }
+            is DeleteAccountCommand.ChooseShares -> state.update { it.copy(shares = it.shares?.copy(stops = command.stops)) }
             is DeleteAccountCommand.DeleteWithPassword ->
                 if (command.password.isEmpty()) say(DeletionMessage.MissingPassword) else delete(SignInProof.Password(command.password))
             DeleteAccountCommand.DeleteWithGoogle -> delete(SignInProof.Google)
@@ -106,7 +108,7 @@ internal class DeleteAccountUIModelImpl(
     /** Nothing may suspend before the use case, or a browser blocks the pop-up. */
     private fun delete(proof: SignInProof?) = work {
         val removes = state.value.removesLocalData
-        deleteAccount(removes, proof).fold(
+        deleteAccount(removes, state.value.sharesChoice, proof).fold(
             ifLeft = { onProblem(it) },
             ifRight = { finishOnDevice(removes, isAccountDeletedNow = true) },
         )
@@ -116,9 +118,12 @@ internal class DeleteAccountUIModelImpl(
         when (problem) {
             is DeleteAccountProblem.NotStarted -> say(problem.cause.refused(isNothingChanged = true))
             DeleteAccountProblem.NotStored -> say(DeletionMessage.NotStored)
-            is DeleteAccountProblem.NeedsProof -> askForProof(problem.cause)
+            is DeleteAccountProblem.NeedsProof -> askForProof(problem)
             is DeleteAccountProblem.Unfinished -> showUnfinished(problem.cause)
             DeleteAccountProblem.EarlierDataFirst -> open()
+            is DeleteAccountProblem.SharesToConfirm -> state.update { it.askingAboutShares(problem.items) }
+            DeleteAccountProblem.SharesNotStopped -> showSharesNotStopped()
+            is DeleteAccountProblem.SharesSettled -> showSharesSettled(problem.shares)
         }
     }
 
@@ -126,7 +131,8 @@ internal class DeleteAccountUIModelImpl(
      * A refused proof of a new deletion comes here also when the record cannot be read. That does not show that deleting has
      * begun, so the step changes only if the offer, read again, says so.
      */
-    private suspend fun askForProof(cause: ConfirmSignInError?) {
+    private suspend fun askForProof(problem: DeleteAccountProblem.NeedsProof) {
+        val cause = problem.cause
         val step = state.value.step
         val begun = when {
             step is DeleteAccountStep.Finish -> step
@@ -134,14 +140,33 @@ internal class DeleteAccountUIModelImpl(
             else -> offers.current()?.step as? DeleteAccountStep.Finish
         }
         val message = cause?.refused(isNothingChanged = false)
-        state.update { it.copy(step = begun?.copy(asksForProof = true) ?: step, message = message) }
+        state.update {
+            val asked = it.copy(step = begun?.copy(asksForProof = true) ?: step, message = message)
+            problem.settledShares?.let(asked::withSettledShares) ?: asked
+        }
     }
 
     /** The offer is read again, because the sign-in may be over or the server may have begun. */
     private suspend fun showUnfinished(cause: AccountError) {
         val offer = offers.current()?.takeUnless { it.step == DeleteAccountStep.Confirm }
-            ?: state.value.copy(step = DeleteAccountStep.Finish(canCancel = false))
+            ?: state.value.copy(step = DeleteAccountStep.Finish(canCancel = false), shares = null)
         show(if (offer.step is DeleteAccountStep.Finish) offer.copy(message = DeletionMessage.Failed(cause)) else offer)
+    }
+
+    /** Read again, so the box says how many are left. */
+    private suspend fun showSharesNotStopped() {
+        val offer = offers.current()?.takeIf { it.step is DeleteAccountStep.Finish } ?: state.value.copy(shares = null)
+        // "Untick the box" only where there is one.
+        val message = if (offer.shares != null) {
+            DeletionMessage.SharesNotStopped
+        } else {
+            DeletionMessage.Failed(AccountError.Unexpected("shares-not-stopped"))
+        }
+        show(offer.copy(step = state.value.step.pastTheMarker(), message = message))
+    }
+
+    private fun showSharesSettled(settled: SharesChoice) = state.update {
+        it.withSettledShares(settled).copy(step = it.step.pastTheMarker(), message = DeletionMessage.SharesSettled)
     }
 
     private suspend fun finishOnDevice(removes: Boolean, isAccountDeletedNow: Boolean) {

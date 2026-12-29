@@ -19,11 +19,11 @@ import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccount
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
-import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -128,7 +128,7 @@ class SignedInWindowTest {
     fun aHalfDeletedAccountFoundBehindAClosedWindow_onlyDismisses() = runComposeUiTest {
         val accountService = FakeAccountService()
         val gate = CompletableDeferred<Unit>().also { accountService.gate = it }
-        val halfDeleted = UnfinishedDeletion.Account(removesLocalData = false, canCancel = false)
+        val halfDeleted = unfinishedAccount(removesLocalData = false, canCancel = false)
         val viewModel = signInViewModel(accountService, DeletionFakes(accountService).apply { unfinished = halfDeleted })
         setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = { deletions++ }, viewModel = viewModel) } }
         viewModel.sendCommand(SignInCommand.ContinueWithEmail)

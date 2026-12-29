@@ -17,7 +17,7 @@ internal fun TestScope.deletionModel(service: FakeAccountService, deletion: Dele
 internal fun deletionModel(scope: CoroutineScope, service: FakeAccountService, deletion: DeletionFakes) = DeleteAccountUIModelImpl(
     scope = scope,
     accountService = service,
-    offers = DeletionOffers(service, deletion.check, deletion.getOverview, deletion.signOut),
+    offers = DeletionOffers(service, deletion.check, deletion.getOverview, deletion.signOut, deletion.accountShares),
     deleteAccount = deletion.delete,
     finishLocalDeletion = deletion.finishLocal,
     cancelDeletion = deletion.cancel,
