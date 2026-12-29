@@ -67,19 +67,26 @@ internal val evaluationFeatureModule = module {
         }
     }
     single<EvaluationScreenEntry> {
-        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading, editClassWindow ->
+        EvaluationScreenEntry { evaluationId, modifier, onBack, onStartGrading, editClassWindow, exportWindow ->
             EvaluationScreen(
                 evaluationId = evaluationId,
                 onBack = onBack,
                 onStartGrading = onStartGrading,
                 editClassWindow = editClassWindow,
+                exportWindow = exportWindow,
                 modifier = modifier,
             )
         }
     }
     single<GradeStudentScreenEntry> {
-        GradeStudentScreenEntry { evaluationId, studentId, modifier, onBack ->
-            GradeStudentScreen(evaluationId = evaluationId, studentId = studentId, onBack = onBack, modifier = modifier)
+        GradeStudentScreenEntry { evaluationId, studentId, modifier, onBack, exportWindow ->
+            GradeStudentScreen(
+                evaluationId = evaluationId,
+                studentId = studentId,
+                onBack = onBack,
+                exportWindow = exportWindow,
+                modifier = modifier,
+            )
         }
     }
 }

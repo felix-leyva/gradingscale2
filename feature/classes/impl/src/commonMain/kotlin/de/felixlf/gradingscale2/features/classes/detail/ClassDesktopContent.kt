@@ -36,6 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ClassDesktopContent(
     uiState: ClassUIState,
     onCommand: (ClassCommand) -> Unit,
+    onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -59,7 +60,12 @@ internal fun ClassDesktopContent(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 else -> {
-                    ClassDesktopHeader(uiState = uiState, onCommand = onCommand, onCopyToNewClass = onCopyToNewClass)
+                    ClassDesktopHeader(
+                        uiState = uiState,
+                        onCommand = onCommand,
+                        onExportGrades = onExportGrades,
+                        onCopyToNewClass = onCopyToNewClass,
+                    )
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -81,7 +87,7 @@ internal fun ClassDesktopContent(
 @Composable
 private fun ClassDesktopContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        ClassDesktopContent(uiState = uiState, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+        ClassDesktopContent(uiState = uiState, onCommand = {}, onExportGrades = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
     }
 }
 

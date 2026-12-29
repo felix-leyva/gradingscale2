@@ -18,7 +18,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Stateful modal host (EditRubricOverlays pattern): renders the open [overlay] in an AdaptiveModal and turns each
- * answer into a command; "Edit class" is the window [editClassWindow] brings along. The typed name is kept here, above
+ * answer into a command; "Edit class" and "Export results" are the windows [editClassWindow] and [exportWindow] bring along. The typed name is kept here, above
  * the AdaptiveModal: its sheet and dialog are two windows, so a state inside them would start again when the layout
  * changes.
  */
@@ -30,6 +30,7 @@ internal fun EvaluationOverlays(
     onCommand: (EvaluationCommand) -> Unit,
     onOverlayChange: (EvaluationOverlay?) -> Unit,
     editClassWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
+    exportWindow: @Composable (evaluationId: String, onDismiss: () -> Unit) -> Unit,
 ) {
     val dismiss = { onOverlayChange(null) }
     when (overlay) {
@@ -63,6 +64,7 @@ internal fun EvaluationOverlays(
             )
         }
         EvaluationOverlay.EditClass -> editClassWindow(uiState.classId, dismiss)
+        EvaluationOverlay.Export -> exportWindow(uiState.evaluationId, dismiss)
         null -> Unit
     }
 }

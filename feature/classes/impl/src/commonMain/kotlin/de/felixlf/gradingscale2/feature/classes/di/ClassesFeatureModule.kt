@@ -55,22 +55,24 @@ val classesFeatureModule = module {
     viewModel<ClassViewModel>()
     viewModel<AllStudentsViewModel>()
     single<ClassesScreenEntry> {
-        ClassesScreenEntry { modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation ->
+        ClassesScreenEntry { modifier, onOpenClass, onOpenAllStudents, onOpenEvaluation, exportWindow ->
             ClassesScreen(
                 onOpenClass = onOpenClass,
                 onOpenAllStudents = onOpenAllStudents,
                 onOpenEvaluation = onOpenEvaluation,
+                exportWindow = exportWindow,
                 modifier = modifier,
             )
         }
     }
     single<ClassScreenEntry> {
-        ClassScreenEntry { classId, modifier, onBack, onOpenClass, onOpenEvaluation ->
+        ClassScreenEntry { classId, modifier, onBack, onOpenClass, onOpenEvaluation, exportWindow ->
             ClassScreen(
                 classId = classId,
                 onBack = onBack,
                 onOpenClass = onOpenClass,
                 onOpenEvaluation = onOpenEvaluation,
+                exportWindow = exportWindow,
                 modifier = modifier,
             )
         }

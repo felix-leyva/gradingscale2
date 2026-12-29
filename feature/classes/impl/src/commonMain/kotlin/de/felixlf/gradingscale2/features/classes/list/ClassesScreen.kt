@@ -34,6 +34,7 @@ internal fun ClassesScreen(
     onOpenClass: (classId: String) -> Unit,
     onOpenAllStudents: () -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
+    exportWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClassesViewModel = koinViewModel(),
 ) {
@@ -80,6 +81,7 @@ internal fun ClassesScreen(
                 is ClassesSelection.Class -> ClassPane(
                     classId = selection.classId,
                     onClosed = { viewModel.sendCommand(ClassesCommand.SelectNextActive(it)) },
+                    onExportGrades = { overlay = ClassesOverlay.ExportGrades(it) },
                     onCopyToNewClass = { overlay = ClassesOverlay.NewClass(copyFromClassId = it) },
                     onOpenEvaluation = { if (isResumed()) onOpenEvaluation(it) },
                 )
@@ -87,14 +89,16 @@ internal fun ClassesScreen(
             }
         }
     }
-    (overlay as? ClassesOverlay.NewClass)?.let { newClass ->
-        NewClassOverlayHost(
+    when (val open = overlay) {
+        null -> Unit
+        is ClassesOverlay.NewClass -> NewClassOverlayHost(
             layout = layout,
             sources = uiState.copySources,
-            copyFromClassId = newClass.copyFromClassId,
+            copyFromClassId = open.copyFromClassId,
             isCreating = uiState.isCreating,
             onCreate = { name, copyFromClassId -> viewModel.sendCommand(ClassesCommand.CreateClass(name, copyFromClassId)) },
             onDismiss = { overlay = null },
         )
+        is ClassesOverlay.ExportGrades -> exportWindow(open.classId) { overlay = null }
     }
 }

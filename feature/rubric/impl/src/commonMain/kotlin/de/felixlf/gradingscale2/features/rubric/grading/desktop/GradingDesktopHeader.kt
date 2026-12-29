@@ -55,13 +55,14 @@ private val CONTROLS_START = 64.dp
 /**
  * Sticky desktop header (board F6 of issue #68): back, evaluation name over its context line, the save status; below, the
  * student field with its dropdown and Previous / Next student (disabled with one student), then — pushed to the end —
- * the result chip, "Swap axes" and Export, shown disabled until export is designed (OQ-1). The controls wrap.
+ * the result chip, "Swap axes" and Export. The controls wrap.
  */
 @Composable
 internal fun GradingDesktopHeader(
     uiState: GradeStudentUIState,
     onCommand: (GradeStudentCommand) -> Unit,
     onBack: () -> Unit,
+    onExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
@@ -70,7 +71,7 @@ internal fun GradingDesktopHeader(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             TitleRow(uiState, onBack)
-            ControlsRow(uiState, onCommand)
+            ControlsRow(uiState, onCommand, onExport)
         }
         HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -99,7 +100,7 @@ private fun TitleRow(uiState: GradeStudentUIState, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ControlsRow(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+private fun ControlsRow(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit, onExport: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(start = CONTROLS_START),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -118,7 +119,7 @@ private fun ControlsRow(uiState: GradeStudentUIState, onCommand: (GradeStudentCo
         uiState.shownResult?.let { result ->
             GradingResultChip(result)
             GradingSwapAxesButton(onClick = { onCommand(GradeStudentCommand.SetAxesSwapped(!uiState.axesSwapped)) })
-            GradingExportButton()
+            GradingExportButton(onClick = onExport)
         }
     }
 }
@@ -161,7 +162,7 @@ private fun StepButton(text: String, icon: ImageVector, iconFirst: Boolean, enab
 
 @Composable
 private fun GradingDesktopHeaderPreview(darkTheme: Boolean, uiState: GradeStudentUIState) = AppTheme(darkTheme = darkTheme) {
-    GradingDesktopHeader(uiState = uiState, onCommand = {}, onBack = {})
+    GradingDesktopHeader(uiState = uiState, onCommand = {}, onBack = {}, onExport = {})
 }
 
 @Preview(widthDp = 1440)

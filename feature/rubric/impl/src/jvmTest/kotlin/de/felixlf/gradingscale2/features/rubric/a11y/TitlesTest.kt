@@ -108,7 +108,12 @@ class TitlesTest {
 
     @Test
     fun `The desktop says Grading and the path, and has one heading`() = runWith({
-        GradingDesktopHeader(uiState = GradingDesktopPreviewData.anna.copy(evaluationName = "Term 1 oral"), onCommand = {}, onBack = {})
+        GradingDesktopHeader(
+            uiState = GradingDesktopPreviewData.anna.copy(evaluationName = "Term 1 oral"),
+            onCommand = {},
+            onBack = {},
+            onExport = {},
+        )
     }, width = 1280) {
         onAllNodes(isHeading()).assertCountEquals(1)
         onNodeWithText("Term 1 oral").assert(isHeading())

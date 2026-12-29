@@ -20,6 +20,7 @@ internal fun ClassRouteDesktopContent(
     uiState: ClassUIState,
     onBack: () -> Unit,
     onCommand: (ClassCommand) -> Unit,
+    onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -27,6 +28,7 @@ internal fun ClassRouteDesktopContent(
     ClassDesktopContent(
         uiState = uiState,
         onCommand = onCommand,
+        onExportGrades = onExportGrades,
         onCopyToNewClass = onCopyToNewClass,
         onOpenEvaluation = onOpenEvaluation,
         modifier = modifier,
@@ -37,7 +39,14 @@ internal fun ClassRouteDesktopContent(
 @Composable
 private fun ClassRouteDesktopContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        ClassRouteDesktopContent(uiState = uiState, onBack = {}, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+        ClassRouteDesktopContent(
+            uiState = uiState,
+            onBack = {},
+            onCommand = {},
+            onExportGrades = {},
+            onCopyToNewClass = {},
+            onOpenEvaluation = {},
+        )
     }
 }
 

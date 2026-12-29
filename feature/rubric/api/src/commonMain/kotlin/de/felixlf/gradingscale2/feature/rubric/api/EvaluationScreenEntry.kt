@@ -19,5 +19,7 @@ fun interface EvaluationScreenEntry {
          * page from here made a circle of screens. It shows the app's snackbars while it is open.
          */
         editClassWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
+        /** "Export results": a window of the export feature. It closes itself; its message then shows on this screen. */
+        exportWindow: @Composable (evaluationId: String, onDismiss: () -> Unit) -> Unit,
     )
 }

@@ -181,7 +181,9 @@ class EditClassWindowTest {
     @Composable
     private fun Content() = KoinIsolatedContext(koin) {
         AppTheme {
-            if (showsClassPage) ClassScreen(classId = classId, onBack = {}, onOpenClass = {}, onOpenEvaluation = {})
+            if (showsClassPage) {
+                ClassScreen(classId = classId, onBack = {}, onOpenClass = {}, onOpenEvaluation = {}, exportWindow = { _, _ -> })
+            }
             CompositionLocalProvider(LocalViewModelStoreOwner provides evaluationScreen) {
                 if (isWindowOpen) koinInject<EditClassWindowEntry>()(classId) { isWindowOpen = false }
             }
