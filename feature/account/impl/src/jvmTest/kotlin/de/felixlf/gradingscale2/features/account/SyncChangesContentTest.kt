@@ -106,7 +106,7 @@ class SyncChangesContentTest {
             "Lena Hoffmann was deleted",
             "Deleted on Windows. 3 grades you gave here were not used.",
             "“Oral exam” was changed on two devices",
-            "The criteria of this device are used. 2 grades were set aside, each for a criterion that can no longer be graded.",
+            "The criteria of this device are used. 2 grades were set aside, each for a criterion that could no longer be graded.",
             "Class 7b is back",
             "It was deleted on Windows, but “Reading test” on this device uses it.",
             "“Presentation” could not be uploaded",
@@ -230,7 +230,7 @@ class SyncChangesContentTest {
             "A rubric was changed on two devices",
             "It was deleted on this device, but an evaluation on Windows uses it.",
             "It was deleted on Windows, but an evaluation on this device uses it.",
-            "They belong to a rubric, and each is for a criterion that can no longer be graded.",
+            "They belong to a rubric, and each is for a criterion that could no longer be graded.",
         )
         onAllNodesWithText("“", substring = true).assertCountEquals(0)
     }
@@ -258,7 +258,7 @@ class SyncChangesContentTest {
 
         assertTexts(
             "2 grades were set aside",
-            "They belong to “Oral exam”, and each is for a criterion that can no longer be graded.",
+            "They belong to “Oral exam”, and each is for a criterion that could no longer be graded.",
         )
         assertNoOk()
         // The only way to the grades, so it stays.
@@ -269,7 +269,7 @@ class SyncChangesContentTest {
     fun unseenSetAsideGrades_haveOk_andOneGradeIsSingular() = runComposeUiTest {
         show(stateOf(previewSetAside(id = 2, isSeen = false, count = 1)))
 
-        assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion can no longer be graded.")
+        assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion could no longer be graded.")
         assertButton("OK")
         assertButton("See the grade")
     }
@@ -472,7 +472,7 @@ class SyncChangesContentTest {
         )
 
         onNodeWithText(
-            "The criteria of this device are used. 2 grades were set aside, each for a criterion that can no longer be graded. " +
+            "The criteria of this device are used. 2 grades were set aside, each for a criterion that could no longer be graded. " +
                 "1 grade has no level any more. Choose it again in grading.",
         ).assertExists()
     }

@@ -1267,18 +1267,19 @@
     <string name="sync_changes_descriptors_both">Some descriptors come from %1$s, some from this device.</string>
     <!-- Texts about grades set aside, here and below: the sync engine also sets a grade aside when its criterion was removed on
          this device or split into subcriteria. So none may say that the criterion is gone, or that only another device changed
-         it. -->
+         it. They say "could no longer be graded", in the past: a criterion can become gradable again, but the set-aside grades
+         do not come back. -->
     <plurals name="sync_changes_set_aside_sentence">
-        <item quantity="one">%1$d grade was set aside, because its criterion can no longer be graded.</item>
-        <item quantity="other">%1$d grades were set aside, each for a criterion that can no longer be graded.</item>
+        <item quantity="one">%1$d grade was set aside, because its criterion could no longer be graded.</item>
+        <item quantity="other">%1$d grades were set aside, each for a criterion that could no longer be graded.</item>
     </plurals>
     <plurals name="sync_changes_set_aside_title">
         <item quantity="one">%1$d grade was set aside</item>
         <item quantity="other">%1$d grades were set aside</item>
     </plurals>
     <plurals name="sync_changes_set_aside_text">
-        <item quantity="one">It belongs to %1$s, and its criterion can no longer be graded.</item>
-        <item quantity="other">They belong to %1$s, and each is for a criterion that can no longer be graded.</item>
+        <item quantity="one">It belongs to %1$s, and its criterion could no longer be graded.</item>
+        <item quantity="other">They belong to %1$s, and each is for a criterion that could no longer be graded.</item>
     </plurals>
     <string name="sync_changes_levels_gone_title">The levels of %1$s were changed on %2$s</string>
     <plurals name="sync_changes_levels_gone_text">
@@ -1306,18 +1307,18 @@
         <item quantity="one">%1$d grade set aside</item>
         <item quantity="other">%1$d grades set aside</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s can no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
-    <string name="sync_set_aside_several_criteria">Some criteria of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s could no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_several_criteria">Some criteria of %1$s could no longer be graded, because the criteria were changed on this or another device.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">This grade does not count in any result.</item>
         <item quantity="other">These grades do not count in any result.</item>
     </plurals>
     <plurals name="sync_set_aside_again">
-        <item quantity="one">To use it again, add a criterion for it in the rubric and enter the grade there.</item>
-        <item quantity="other">To use them again, add a criterion for them in the rubric and enter the grades there.</item>
+        <item quantity="one">To use it again, enter it again. If the rubric has no criterion for it, add one first.</item>
+        <item quantity="other">To use them again, enter them again. If the rubric has no criterion for them, add one first.</item>
     </plurals>
-    <string name="sync_set_aside_again_criteria">To use them again, add criteria for them in the rubric and enter the grades there.</string>
+    <string name="sync_set_aside_again_criteria">To use them again, enter them again. If the rubric has no criteria for them, add them first.</string>
     <string name="sync_set_aside_unknown_criterion">Unknown criterion</string>
     <string name="sync_set_aside_percent">%1$s%</string>
     <string name="sync_set_aside_unreadable">?</string>
