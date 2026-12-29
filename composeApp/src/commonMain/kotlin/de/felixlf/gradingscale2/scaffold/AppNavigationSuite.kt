@@ -34,6 +34,7 @@ import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.navigation.isEditing
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
+import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListTopBarExtras
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
@@ -85,6 +86,7 @@ internal fun AppNavigationSuite(
                     CompositionLocalProvider(
                         LocalContentWidth provides contentWidth,
                         LocalListTopBarExtras provides rememberListTopBarExtras(account, layout),
+                        LocalListNotice provides account?.listNotice,
                         content = content,
                     )
                 }

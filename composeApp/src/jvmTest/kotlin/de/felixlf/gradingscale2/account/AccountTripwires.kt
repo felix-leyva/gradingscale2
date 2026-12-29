@@ -9,6 +9,8 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import org.koin.dsl.module
@@ -26,4 +28,6 @@ internal val accountTripwires = module {
     single<AccountButtonEntry> { error("AccountButtonEntry was asked for") }
     single<AccountRailItemEntry> { error("AccountRailItemEntry was asked for") }
     single<SignInExpiredNoticeEntry> { error("SignInExpiredNoticeEntry was asked for") }
+    single<FirstSyncWindowEntry> { error("FirstSyncWindowEntry was asked for") }
+    single<FirstSyncNoticeEntry> { error("FirstSyncNoticeEntry was asked for") }
 }

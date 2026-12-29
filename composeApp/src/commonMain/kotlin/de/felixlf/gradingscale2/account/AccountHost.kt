@@ -14,8 +14,11 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 import org.koin.compose.koinInject
 
 /**
@@ -32,6 +35,7 @@ internal fun AccountHost(leaveScreens: suspend () -> Unit, content: @Composable 
 private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Composable (AccountSlots?) -> Unit) {
     val signInWindow = koinInject<SignInWindowEntry>()
     val deleteAccountWindow = koinInject<DeleteAccountWindowEntry>()
+    val firstSyncWindow = koinInject<FirstSyncWindowEntry>()
     val resumeDeletion = koinInject<ResumeDeletionUseCase>()
     val handOverShares = koinInject<HandOverSharesUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
@@ -54,6 +58,8 @@ private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Co
             )
         null -> Unit
     }
+    // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
+    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = leaveScreens)
 }
 
 /** Kept, with the first callbacks: new slots would draw every title bar again. */
@@ -62,12 +68,16 @@ private fun rememberAccountSlots(onOpen: () -> Unit, onFinishDeletion: () -> Uni
     val button = koinInject<AccountButtonEntry>()
     val railItem = koinInject<AccountRailItemEntry>()
     val expiredNotice = koinInject<SignInExpiredNoticeEntry>()
-    return remember(button, railItem, expiredNotice) {
+    val firstSyncNotice = koinInject<FirstSyncNoticeEntry>()
+    return remember(button, railItem, expiredNotice, firstSyncNotice) {
         AccountSlots(
             button = { button(modifier = Modifier, onClick = onOpen) },
             railItem = { showLabel -> railItem(modifier = Modifier, showLabel = showLabel, onClick = onOpen) },
             expiredNotice = { modifier ->
                 expiredNotice(modifier = modifier, onSignInAgain = onOpen, onFinishDeletion = onFinishDeletion)
+            },
+            listNotice = ListNotice { hasNoRubric, isListEmpty, body ->
+                firstSyncNotice(Modifier, hasNoRubric, isListEmpty, onOpen, body)
             },
         )
     }

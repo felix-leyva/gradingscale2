@@ -184,6 +184,22 @@ class AccountHostTest {
     }
 
     @Test
+    fun theWindowOfTheFirstSyncWaitsWhileAnotherAccountWindowIsOpen() = runComposeUiTest {
+        start(switchedOn())
+        assertEquals(true, account.isFirstSyncAllowed)
+
+        tap(AccountProbes.BUTTON)
+        assertEquals(false, account.isFirstSyncAllowed)
+        runOnIdle { account.askForDeletion() }
+        waitForIdle()
+        assertEquals(false, account.isFirstSyncAllowed)
+
+        runOnIdle { account.dismissWindow() }
+        waitForIdle()
+        assertEquals(true, account.isFirstSyncAllowed)
+    }
+
+    @Test
     fun theDeletionNoticeOpensTheDeleteWindow_whichComesBackAfterTheProcessEnded() = runComposeUiTest {
         account.isExpired = false
         account.isDeletionOpen = true

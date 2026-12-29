@@ -6,12 +6,18 @@ import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDelet
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionOffers
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModel
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModel
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModelImpl
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
@@ -21,10 +27,16 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncCard
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncNoticeViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.features.account.status.AccountButton
@@ -39,6 +51,7 @@ import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.factory
 import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
+import kotlin.time.Clock
 
 /**
  * Account screens (#103). Needs an [AccountService] from the platform. Part of every build, also of those with the release
@@ -53,6 +66,18 @@ val accountFeatureModule = module {
     viewModel<SignInViewModel>()
     viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
+    factory { create(::provideFirstSyncUIModel) } bind FirstSyncUIModel::class
+    factory { create(::provideFirstSyncNoticeUIModel) } bind FirstSyncNoticeUIModel::class
+    viewModel<FirstSyncViewModel>()
+    viewModel<FirstSyncNoticeViewModel>()
+    single<FirstSyncWindowEntry> {
+        FirstSyncWindowEntry { isAllowed, leaveScreens -> FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens) }
+    }
+    single<FirstSyncNoticeEntry> {
+        FirstSyncNoticeEntry { modifier, hasNoRubric, isListEmpty, onSignIn, content ->
+            FirstSyncCard(modifier, hasNoRubric, isListEmpty, onSignIn, content)
+        }
+    }
     single<SignInWindowEntry> {
         SignInWindowEntry { onDismiss, onDeleteAccount -> SignInWindow(onDismiss = onDismiss, onDeleteAccount = onDeleteAccount) }
     }
@@ -121,3 +146,18 @@ private fun provideAccountStatusUIModel(
     deletionDao = deletionDao,
     localData = localData,
 )
+
+private fun provideFirstSyncUIModel(
+    dispatcherProvider: DispatcherProvider,
+    setup: SyncSetup,
+    signOut: SignOutUseCase,
+): FirstSyncUIModelImpl = FirstSyncUIModelImpl(uiModelScope(dispatcherProvider), setup, signOut, Clock.System)
+
+private fun provideFirstSyncNoticeUIModel(
+    dispatcherProvider: DispatcherProvider,
+    accountService: AccountService,
+    setup: SyncSetup,
+    server: SyncServer,
+    localData: LocalDataDao,
+): FirstSyncNoticeUIModelImpl =
+    FirstSyncNoticeUIModelImpl(uiModelScope(dispatcherProvider), accountService, setup, server, localData)

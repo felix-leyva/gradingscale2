@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.account
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
+import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 
 /** What the app shows of accounts. Exists only while the release switch is on, so forgetting to ask it shows nothing. */
 @Immutable
@@ -11,4 +12,6 @@ internal class AccountSlots(
     val railItem: @Composable (showLabel: Boolean) -> Unit,
     /** Draws nothing, not even the space of its modifier, unless the sign-in is expired or a deletion is not finished. */
     val expiredNotice: @Composable (modifier: Modifier) -> Unit,
+    /** The cards of a new device, around the body of a list. */
+    val listNotice: ListNotice,
 )
