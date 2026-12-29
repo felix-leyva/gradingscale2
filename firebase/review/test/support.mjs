@@ -1,5 +1,6 @@
 // Shares are made the way the app makes them; the script's functions work on them through the Admin SDK.
 import { randomBytes } from 'node:crypto';
+import { connect as openSocket, createServer } from 'node:net';
 import { after, before, beforeEach } from 'node:test';
 import { emulatorClient, loadRules } from '../../test/support/emulator.mjs';
 import { published, removal, SHARED } from '../../test/support/sharing.mjs';
@@ -57,4 +58,21 @@ export async function run(context, command, answers = [], id = undefined) {
   const say = (text) => said.push(text);
   await commands[command]({ db: context.db, ask, say, confirm: confirmation(context.namespace, ask) }, id);
   return { asked, said: said.join('\n'), unused: answers };
+}
+
+/** The emulator behind a port of our own, so that one run can lose its connection. */
+export async function relay() {
+  const [host, port] = emulator.split(':');
+  const sockets = [];
+  const server = createServer((client) => {
+    const upstream = openSocket(Number(port), host);
+    for (const socket of [client, upstream]) sockets.push(socket.on('error', () => {}));
+    client.pipe(upstream).pipe(client);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const drop = () => {
+    server.close();
+    for (const socket of sockets) socket.destroy();
+  };
+  return { host: `127.0.0.1:${server.address().port}`, drop };
 }
