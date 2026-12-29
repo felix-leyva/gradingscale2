@@ -17,6 +17,19 @@ export async function offerBans({ db, ask, say, confirm }, code, ids) {
   }
 }
 
+/**
+ * A takedown of one share removes the reports about its sharer which were sent from it. They are printed first: a code
+ * without another report leaves the queue, while its other shares stay online.
+ */
+export async function noteRemovedReports({ db, say }, id, code) {
+  const person = (await readPeople(db)).find((one) => one.code === code);
+  const sent = person?.reports.filter((report) => report.id === id) ?? [];
+  if (sent.length === 0) return;
+  const others = (await sharesOf(db, code)).filter((other) => other !== id).length;
+  const rest = `Other shares with code ${shownId(code)}: ${others}. "ban ${shownId(code)}" lists them.`;
+  say(`${personReportsText(sent)}\nThe takedown of ${shownId(id)} removes these. ${rest}`);
+}
+
 /** Prints and returns the shares of `code`: those named in `full` with their content, the others in one line. */
 async function showShares({ db, say }, code, ids, full = new Set()) {
   const shares = [];
@@ -43,7 +56,7 @@ async function takeAllDown(session, code, shares, reported) {
   for (const { id, item } of reportedLast) {
     session.say(summary(id, item));
     if (!complete && reported.has(id)) session.say('Kept: its report keeps the code listed. Run "reports" again.');
-    else complete = (await decide(session, takeDown, id, createdAtOf(item))) && complete;
+    else complete = (await decide(session, takeDown, id, createdAtOf(item), 'Run "reports" again.')) && complete;
   }
 }
 

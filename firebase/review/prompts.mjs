@@ -25,15 +25,17 @@ export async function answersBan(ask, question) {
   return answer === 'y';
 }
 
-/** Returns whether the action was done. */
-export async function decide({ db, say, confirm }, action, id, createdAt) {
+/** Returns whether the action was done. `then` says what to run after a failure. */
+export async function decide({ db, say, confirm, inputEnded }, action, id, createdAt, then = '"list" shows what is there now.') {
   await confirm();
+  // Ctrl-C while no question is open only closes the input, so the run has to look before it writes.
+  if (inputEnded?.()) throw new Stop('The input was closed: the run stops here and writes nothing more.');
   try {
     const result = await action(db, id, createdAt);
     say(result === 'done' ? 'Done.' : 'Changed meanwhile: nothing was written. Run again to see it.');
     return result === 'done';
   } catch (error) {
-    say(`Failed: ${printable(error.message)}. "list" shows what is there now.`);
+    say(`Failed: ${printable(error.message)}. ${then}`);
     return false;
   }
 }

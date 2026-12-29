@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { handOver, report } from '../../test/support/sharing.mjs';
+import { codeOf, handOver, report, reportPerson } from '../../test/support/sharing.mjs';
 import { answered, targetFrom } from '../database.mjs';
 import { keyIn } from '../review.mjs';
 import { emulator, relay, reviewGroup } from './support.mjs';
 
 const script = fileURLToPath(new URL('../review.mjs', import.meta.url));
 
-/** The real program; each answer is typed when its prompt is there, then the input ends. A function runs instead. */
+/** The real program; each answer is typed when its prompt is there, then the input ends. A function gets the process. */
 function cli(args, env, answers = []) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [script, ...args], { env: { PATH: process.env.PATH, ...env }, timeout: 20_000 });
@@ -25,7 +25,7 @@ function cli(args, env, answers = []) {
       if (prompts <= seen || !out.endsWith('> ')) return;
       seen = prompts;
       const answer = answers.shift();
-      if (typeof answer === 'function') answer();
+      if (typeof answer === 'function') answer(child);
       else if (answer !== undefined) child.stdin.write(`${answer}\n`);
       else child.stdin.end();
     });
@@ -144,6 +144,20 @@ describe('command line', () => {
     assert.equal(code, 1, err);
     assert.match(err, /^The input ended at a ban question/);
     assert.deepEqual(await context.everything(), before);
+  });
+
+  test('input which closes between two takedowns stops before the next', async () => {
+    const [reported, other] = ['A'.repeat(22), 'B'.repeat(22)];
+    for (const id of [reported, other]) await context.listed('Anna', { id });
+    assert.equal((await reportPerson(context.client, 'Reader', reported, { by: codeOf(context.client, 'Anna') })).status, 200);
+
+    // The input ends with the last answer, while no other question is open.
+    const last = (child) => child.stdin.end(`${context.namespace}\n`);
+    const { code, err } = await cli(['reports'], context.env, ['t', 'y', 'n', last]);
+
+    assert.equal(code, 1, err);
+    assert.match(err, /^The input was closed/);
+    assert.ok(await context.peek(`items/${reported}`));
   });
 
   test('a database operation without an answer ends the run', async () => {

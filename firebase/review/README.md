@@ -40,6 +40,7 @@ Set the two variables (the database URL is shown in the console under Realtime D
 - The app sends one of three reasons: `person` (it names a student or another person; the app says these are
   looked at first), `offensive`, `other`. A hand-made request can send any text.
 - "Changed meanwhile" means the owner changed or removed the share after it was shown. Run again.
+- Ctrl-C while a takedown runs stops the run before the next one.
 - Run **one at a time**.
 
 ## Kinds in `list`
@@ -64,12 +65,16 @@ For a code, `reports` prints the reports, then the shares which carry the code n
 report about the person came from, in one line otherwise (`takedown <shareId>` shows the content, answer `n`).
 A report whose item is gone, or was replaced under the same id, says so.
 
+When a reported share's sharer has reports about them too, `reports` walks the person first: "take all down" covers
+the share, which is then not walked again.
+
 - **Take all down** asks once, then offers the bans (below), then takes each share down, those a report came from
   last. If one is not done, those stay, so the code is still listed: run `reports` again. The same after a run
   which was interrupted.
 - **Dismiss** removes the printed reports about this person.
-- A takedown of a single share (`takedown`, or in the walk of a reported item) removes the reports sent from it.
-  If they were the only ones, the code is no longer listed, although it may have other shares.
+- A takedown of a single share (`takedown`, or a reject in `review` or `reports`) removes the reports about its
+  sharer which were sent from it. It prints them before its question, with the number of other shares which carry
+  the code. If they were the only ones, `list` no longer names the code afterwards, although those shares stay.
 
 `ban <code>` prints the shares a code still has, also when `list` no longer names it. `takedown` prints the codes
 which reports about people under the id name.

@@ -127,8 +127,8 @@ describe('people', () => {
     assert.deepEqual(skipped.unused, []);
     assert.deepEqual(await context.everything(), before);
 
-    // The item report of Anna's share is skipped, her person reports dismissed, Other's skipped.
-    await run(context, 'reports', ['s', 'd', context.namespace, 's']);
+    // Anna's person reports come before the report of her share: dismissed. The share and Other are skipped.
+    await run(context, 'reports', ['d', context.namespace, 's', 's']);
 
     assert.equal(await context.peek(`personReports/${id}`), null);
     assert.deepEqual(await context.peek(`personReports/${other}`), before.personReports[other]);
@@ -142,7 +142,7 @@ describe('people', () => {
     await accuse('Reader', 'Anna', id);
     const about = await context.peek(`personReports/${id}`);
 
-    await run(context, 'reports', ['d', context.namespace, 's']);
+    await run(context, 'reports', ['s', 'd', context.namespace]);
 
     assert.equal(await context.peek(`reports/${id}`), null);
     assert.deepEqual(await context.peek(`personReports/${id}`), about);
@@ -504,5 +504,136 @@ describe('people', () => {
     assert.match(said, /No sharer code/);
     assert.deepEqual(asked.filter((prompt) => prompt.startsWith('Ban ')).length, 1);
     assert.match(asked[2], banQuestion(uid('Anna')));
+  });
+
+  /** Share A is reported and its sharer is reported from it, as the app's menu offers both; B is by the same sharer. */
+  async function shareAndSharerReported() {
+    const [a, b] = ['A'.repeat(22), 'B'.repeat(22)];
+    await context.listed('Anna', { id: a });
+    await context.listed('Anna', { id: b });
+    await report(context.client, 'Reader', a);
+    await accuse('Reader', 'Anna', a, 'offensive');
+    return [a, b];
+  }
+
+  /** What the owner saw, in order: the lines and the questions. */
+  async function transcript(command, answers, id) {
+    const seen = [];
+    const ask = async (prompt) => {
+      seen.push(prompt);
+      return answers.shift() ?? null;
+    };
+    const say = (text) => seen.push(text);
+    await commands[command]({ db: context.db, ask, say, confirm: confirmation(context.namespace, ask) }, id);
+    return seen.join('\n');
+  }
+
+  const before = (text, first, second) => {
+    assert.ok(text.includes(first), first);
+    assert.ok(text.includes(second), second);
+    assert.ok(text.indexOf(first) < text.indexOf(second), `${first} before ${second}`);
+  };
+
+  const removes = () => `Other shares with code ${code('Anna')}: 1. "ban ${code('Anna')}" lists them.`;
+
+  test('a reported share of a reported sharer: the person comes first, with the other share', async () => {
+    const [a, b] = await shareAndSharerReported();
+    const unchanged = await context.everything();
+
+    const { asked } = await run(context, 'reports', ['s', 's']);
+    const seen = await transcript('reports', ['s', 's']);
+
+    assert.equal(asked.length, 2);
+    assert.ok(asked[0].startsWith(`sharer code ${code('Anna')}, shares: 2\n[t]ake all down`), asked[0]);
+    assert.ok(asked[1].includes(a) && asked[1].includes('[t]ake down'), asked[1]);
+    before(seen, 'reports about the person: 1', '[t]ake all down');
+    before(seen, `"Essay" (country "DE") ${b}`, '[t]ake all down');
+    assert.deepEqual(await context.everything(), unchanged);
+  });
+
+  test('take all down at the person covers the reported share, which is not walked again', async () => {
+    const [a, b] = await shareAndSharerReported();
+
+    const { asked, unused } = await run(context, 'reports', ['t', 'y', 'n', context.namespace]);
+
+    assert.deepEqual(unused, []);
+    assert.equal(asked.length, 4);
+    await assertDown(a);
+    await assertDown(b);
+  });
+
+  test('after a skipped person, the takedown of the share first prints what it removes', async () => {
+    const [a, b] = await shareAndSharerReported();
+
+    const seen = await transcript('reports', ['s', 't', 'y', 'n', context.namespace]);
+
+    before(seen, `"offensive"  share ${a}\nThe takedown of ${a} removes these.`, 'Take down "Essay"');
+    before(seen, removes(), 'Take down "Essay"');
+    await assertDown(a);
+    assert.ok(await context.peek(`items/${b}`));
+  });
+
+  test('after a dismissed person there is nothing to print', async () => {
+    const [a] = await shareAndSharerReported();
+
+    const seen = await transcript('reports', ['d', context.namespace, 't', 'y', 'n']);
+
+    assert.doesNotMatch(seen, /removes these/);
+    await assertDown(a);
+  });
+
+  test('q at a person who was walked early ends the walk', async () => {
+    await shareAndSharerReported();
+    const unchanged = await context.everything();
+
+    const { asked } = await run(context, 'reports', ['q']);
+
+    assert.equal(asked.length, 1);
+    assert.deepEqual(await context.everything(), unchanged);
+  });
+
+  test('review prints a person report before its reject removes it', async () => {
+    const id = await context.waiting('Anna');
+    await accuse('Reader', 'Anna', id);
+
+    const seen = await transcript('review', ['r', 'n']);
+
+    before(seen, `The takedown of ${id} removes these.`, 'Take down "Essay"');
+  });
+
+  test('takedown says how to find the other shares of the code, and prints the person report it removes', async () => {
+    const [a] = await shareAndSharerReported();
+
+    const seen = await transcript('takedown', ['n'], a);
+
+    before(seen, `"ban ${code('Anna')}" lists the code's other shares.`, 'Take down "Essay"');
+    before(seen, removes(), 'Take down "Essay"');
+  });
+
+  test('closed input stops a take all down before the next takedown', async () => {
+    const [reported, other] = await reportedAndNot('Anna');
+    const answers = ['t', 'y', 'n', context.namespace];
+    const ask = async () => answers.shift() ?? null;
+    let closed = false;
+    // Ctrl-C while the first takedown runs: no question is open.
+    const say = (text) => (closed ||= text === 'Done.');
+    const session = { db: context.db, ask, say, confirm: confirmation(context.namespace, ask), inputEnded: () => closed };
+
+    await assert.rejects(commands.reports(session), /input was closed/);
+
+    assert.equal(await context.peek(`items/${other}`), null);
+    assert.ok(await context.peek(`items/${reported}`));
+  });
+
+  test('a takedown which fails in a take all down sends to reports, not to list', async () => {
+    await reportedAndNot('Anna');
+    const failing = {
+      ref: (path) => (path === 'shared/v1' ? { update: async () => Promise.reject(new Error('boom')) } : context.db.ref(path)),
+    };
+
+    const { said } = await run({ ...context, db: failing }, 'reports', ['t', 'y', 'n', context.namespace]);
+
+    assert.match(said, /^Failed: "boom"\. Run "reports" again\.$/m);
+    assert.doesNotMatch(said, /"list"/);
   });
 });

@@ -39,6 +39,10 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - **Take all down does the shares with a report about the person last**, and keeps them after one which was not
   done: the code is listed only while a report names it.
 - The ids of a code are collected before they are shown: check `meta.by` again on the item which is shown.
+- **A reported share and a reported sharer**: the walk takes the person first. Every takedown of a single share
+  prints the reports about its sharer which it removes (`noteRemovedReports`), before its question.
+- **A takedown looks first whether the input was closed** (`decide`, `inputEnded` of `terminal()`): Ctrl-C while no
+  question is open does not end the process.
 - **`/banned/retired` is never written**, from no source. `/banned` is the one node written outside `/shared/v1`.
 - **A report about a person outlives its item**: it is grouped by its own `by`, and is shown when the item is gone
   or replaced. The shares of a code are those whose item carries it now.

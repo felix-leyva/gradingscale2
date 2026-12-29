@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
 import { readPeople } from './people.mjs';
-import { banCode, offerBans, reportedPerson } from './peopleWalk.mjs';
+import { banCode, noteRemovedReports, offerBans, reportedPerson } from './peopleWalk.mjs';
 import { choose, decide, dismissShown, isYes, Stop } from './prompts.mjs';
 import { date, described, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
 
@@ -47,6 +47,7 @@ async function releaseHeld({ db, say, confirm }) {
 }
 
 async function reject(session, id, item) {
+  await noteRemovedReports(session, id, item?.meta?.by);
   if (await isYes(session.ask, `Take down ${summary(id, item)}?`)) await decide(session, takeDown, id, createdAtOf(item));
 }
 
@@ -70,6 +71,7 @@ async function review(session) {
 
 /** As `reject`, with the bans offered first: a takedown removes owners/{id}, which names whom to ban. */
 async function rejectReported(session, id, item) {
+  await noteRemovedReports(session, id, item?.meta?.by);
   if (!(await isYes(session.ask, `Take down ${summary(id, item)}?`))) return;
   await offerBans(session, item?.meta?.by, [id]);
   await decide(session, takeDown, id, createdAtOf(item));
@@ -92,9 +94,21 @@ async function reports(session) {
   await releaseHeld(session);
   const { reported } = await readQueue(session.db);
   const people = await readPeople(session.db);
+  const walked = new Set();
+  const walkPerson = async (code) => {
+    if (walked.has(code)) return 's';
+    walked.add(code);
+    return reportedPerson(session, code);
+  };
+  // A takedown of a share removes the reports about its sharer sent from it, so the person is walked before the share.
+  const walkItem = async (entry) => {
+    const code = await read(session.db, `items/${entry.id}/meta/by`);
+    if (people.some((person) => person.code === code) && (await walkPerson(code)) === 'q') return 'q';
+    return reportedItem(session, entry);
+  };
   const steps = [
-    ...reported.map((entry) => ({ entry, step: () => reportedItem(session, entry) })),
-    ...people.map((entry) => ({ entry, step: () => reportedPerson(session, entry.code) })),
+    ...reported.map((entry) => ({ entry, step: () => walkItem(entry) })),
+    ...people.map((entry) => ({ entry, step: () => walkPerson(entry.code) })),
   ].sort((a, b) => Number(namesSomeone(b.entry)) - Number(namesSomeone(a.entry)));
   for (const { step } of steps) {
     if ((await step()) === 'q') return;
@@ -118,7 +132,8 @@ async function takedown(session, id) {
   const aboutPeople = Object.values((await read(session.db, `personReports/${id}`)) ?? {});
   const named = [...new Set(aboutPeople.map((report) => String(report?.by)))].sort().map(shownId);
   const reportedCodes = named.length > 0 ? `\nreports about people name: ${named.join(' ')}` : '';
-  const about = `sharer code: ${code}\nowner: ${owner === null ? 'none' : printable(owner)}${reportedCodes}`;
+  const others = item?.meta?.by === undefined ? '' : `\n"ban ${code}" lists the code's other shares.`;
+  const about = `sharer code: ${code}\nowner: ${owner === null ? 'none' : printable(owner)}${reportedCodes}${others}`;
   session.say(`${described(id, item).text}\n${about}\nalso under: ${left.join(', ') || 'nothing'}`);
   await reject(session, id, item);
 }
@@ -139,7 +154,8 @@ export function terminal() {
       resolve(answer);
     });
   });
-  return { ask, say: (text) => process.stdout.write(`${text}\n`), close: () => lines?.close() };
+  const say = (text) => process.stdout.write(`${text}\n`);
+  return { ask, say, inputEnded: () => closed, close: () => lines?.close() };
 }
 
 export function keyIn(path) {
