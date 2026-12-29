@@ -332,6 +332,7 @@ internal class SetupDevice(
         ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
         appVersion = "7",
         onParked = { _, _ -> },
+        rubricArrivals = {},
         newId = { "${world.deviceId}-row-${++ids}" },
         timeSource = scope.testScheduler.timeSource,
         clock = wallClock,
