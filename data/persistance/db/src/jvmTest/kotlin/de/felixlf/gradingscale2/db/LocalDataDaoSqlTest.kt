@@ -80,7 +80,8 @@ class LocalDataDaoSqlTest {
                 "CREATE TABLE old_app_import (id INTEGER PRIMARY KEY NOT NULL)",
                 "INSERT INTO old_app_import VALUES (1)",
                 "UPDATE sync_state SET capture = 1, mode = 'ACTIVE', device_id = 'd', next_seq = 5, " +
-                    "epoch = 2, cursor = 9, last_synced_at = 8",
+                    "epoch = 2, cursor = 9, last_synced_at = 8, installation_id = 'i', resync = 'OLD_COPY', resync_epoch = 2",
+                "INSERT INTO syncable (collection, k1, status, created_at, old_base) VALUES ('rubrics', 'r1', 'OLD_COPY', 0, '{}')",
             ).forEach { driver.sql(it) }
             owns(owner)
             daos.studentDao.upsertStudents(listOf(Student("gus", "Gus"))).assertWritten()

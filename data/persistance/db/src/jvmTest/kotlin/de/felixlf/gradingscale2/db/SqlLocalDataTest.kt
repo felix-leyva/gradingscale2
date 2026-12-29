@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 
 /** The parts of a take-over (#116) on real tables and triggers; their order as a whole is the engine's. */
 class SqlLocalDataTest {
-    private val newOwner = NewOwner("uid-b", "b@school.test", "device-b")
+    private val newOwner = NewOwner("uid-b", "b@school.test", "device-b", "installation-b")
     private val builtIn = persistentListOf(CaptureWorld.scaleB, CaptureWorld.scaleA)
 
     /** A signed-in device where every table holds something, with nothing to send. */
@@ -51,7 +51,8 @@ class SqlLocalDataTest {
             "INSERT INTO sync_parked VALUES ('students~x', 3, 'Ana', 'REFUSED', '1')",
             "INSERT INTO sync_notice VALUES (3, 'DELETED_ELSEWHERE', 'students~x', 'Ana', 'd2', 0, 1)",
             "INSERT INTO sync_device VALUES ('d2', 'Pixel 8', 'phone', 5)",
-            "UPDATE sync_state SET next_seq = 5, epoch = 2, cursor = 9, account_email = 'a@school.test', first_sync_done = 1",
+            "UPDATE sync_state SET next_seq = 5, epoch = 2, cursor = 9, account_email = 'a@school.test', first_sync_done = 1, " +
+                "installation_id = 'i', resync = 'OTHER_EPOCH', resync_epoch = 2",
             "DELETE FROM syncable",
         ).forEach { driver.sql(it) }
         assertEquals(setOf("syncable"), driver.dump().filterValues { it.isEmpty() }.keys, "a table is not seeded")
@@ -144,6 +145,14 @@ class SqlLocalDataTest {
     }
 
     @Test
+    fun a_row_that_was_edited_after_the_copy_was_found_counts_once() = syncTest {
+        insertEntry("ana", SyncableStatus.OLD_COPY)
+        insertEntry("ana", SyncableStatus.PENDING)
+        insertEntry("ben", SyncableStatus.OLD_COPY)
+        assertEquals(2, inStore { localData.unsentChanges() })
+    }
+
+    @Test
     fun a_row_that_was_edited_while_it_is_sent_counts_once() = syncTest {
         insertEntry("ana", SyncableStatus.UNKNOWN)
         insertEntry("ana", SyncableStatus.PENDING)
@@ -170,6 +179,7 @@ class SqlLocalDataTest {
     fun a_forgotten_account_leaves_the_data_and_the_grades_that_were_set_aside() = filledTest {
         setAside("e1~ana~x")
         insertEntry("ana", SyncableStatus.PENDING)
+        insertEntry("ben", SyncableStatus.OLD_COPY)
         val before = driver.dump()
 
         inStore { localData.forgetAccount() }

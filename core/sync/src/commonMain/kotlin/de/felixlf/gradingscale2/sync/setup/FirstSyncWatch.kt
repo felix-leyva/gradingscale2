@@ -71,9 +71,10 @@ internal class FirstSyncWatch(
      * `FAILED`, which begins only while the server has no epoch either: the account is new, and nothing is left to come down.
      * Another device can make the epoch just after. Then only the display is early: the engine pulls those rows all the same.
      * Once its first page is here this no longer holds. Without a failed row it cannot be told from "not sent yet". Asked before
-     * [canSendMore], which fails rows itself.
+     * [canSendMore], which fails rows itself. Not in a full download either: it has no epoch, but the account may not be new.
      */
-    private suspend fun SyncTransaction.hasFailedToSend(stored: SyncState): Boolean = stored.cursor == 0L && changes.hasFailed()
+    private suspend fun SyncTransaction.hasFailedToSend(stored: SyncState): Boolean =
+        stored.resync == null && stored.cursor == 0L && changes.hasFailed()
 
     /**
      * The same question as the engine's next send, for one row. Like it, this drops entries with nothing to send and fails

@@ -23,9 +23,9 @@ internal class PullChangesImpl(
         val start = inStore { state.read() }
         ensure(start.uid == uid) { PullProblem.Server(TransportError.OtherAccount) }
         val epoch = meta().epoch
+        ensure(start.knowsNoEpoch || start.isOfEpoch(epoch)) { PullProblem.EpochChanged }
         // Nobody has pushed yet, so the account has no rows.
-        if (start.epoch == null && epoch == null) return@either false
-        ensure(epoch != null && (start.epoch == null || start.epoch == epoch)) { PullProblem.EpochChanged }
+        if (epoch == null) return@either false
 
         pull(PullBasis(uid, start.epoch, start.cursor), epoch).isNews
     }

@@ -37,7 +37,9 @@ internal fun FinishDeletionStep(
     onClose: () -> Unit = {},
     onSignIn: () -> Unit = {},
 ) = StepColumn(title = stringResource(Res.string.account_delete_finish_title)) {
-    val explanation = if (step.canCancel) Res.string.account_delete_finish_body_cancel else Res.string.account_delete_finish_body
+    // The other sentence says nothing about undoing, so it also fits when that is not known.
+    val explanation =
+        if (step.canCancel == false) Res.string.account_delete_finish_body else Res.string.account_delete_finish_body_cancel
     Text(text = stringResource(explanation), color = MaterialTheme.colorScheme.onSurfaceVariant)
     LocalDataChoice(uiState, saysCounts = true, onCommand)
     StopSharingChoice(uiState.shares, enabled = !uiState.isBusy, onCommand)
@@ -54,7 +56,7 @@ internal fun FinishDeletionStep(
             contentColor = MaterialTheme.colorScheme.error,
         )
     }
-    if (step.canCancel) {
+    if (step.canCancel == true) {
         CenteredLink(
             text = stringResource(Res.string.account_delete_stop),
             enabled = !uiState.isBusy,

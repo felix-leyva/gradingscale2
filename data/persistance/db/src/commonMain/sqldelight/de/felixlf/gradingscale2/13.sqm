@@ -1,0 +1,6 @@
+-- Schema 13 -> 14: the full download after a restored phone or a restored account (#117), described in Sync.sq. Columns without a
+-- value only, so no stored row changes and no trigger runs. Only SQLite 3.18 syntax, as in 4.sqm.
+ALTER TABLE syncable ADD COLUMN old_base TEXT;
+ALTER TABLE sync_state ADD COLUMN installation_id TEXT;
+ALTER TABLE sync_state ADD COLUMN resync TEXT;
+ALTER TABLE sync_state ADD COLUMN resync_epoch INTEGER;
