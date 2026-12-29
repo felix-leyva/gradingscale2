@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignInUIModelDeletionTest {
@@ -64,6 +65,8 @@ class SignInUIModelDeletionTest {
         val sut = signInModel(service, deletion)
 
         assertEquals(listOf("resume", "unfinished?"), service.calls)
+        // Longer than the delete window: missing a deletion of another device would let the teacher into the account.
+        assertEquals(listOf(15.seconds), deletion.patiences)
         assertEquals(listOf<SignInUIEvent>(SignInUIEvent.DeleteAccount), sut.sentEvents())
     }
 
