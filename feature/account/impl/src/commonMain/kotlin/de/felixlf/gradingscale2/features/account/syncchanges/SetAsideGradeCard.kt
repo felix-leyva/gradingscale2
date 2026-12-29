@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -24,9 +23,6 @@ import de.felixlf.gradingscale2.entities.features.account.syncchanges.SetAsideVa
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
-
-/** More of a long descriptor would push the next pupil off the screen. */
-private const val DETAIL_LINES = 4
 
 /** The words keep this much, times the text size, beside the level; else the level goes below them. */
 private val WORDS_MIN_WIDTH = 140.dp
@@ -58,7 +54,7 @@ private fun SetAsideGradeWords(grade: SetAsideGrade, namesEvaluation: Boolean, m
         Text(text = grade.studentName, style = MaterialTheme.typography.titleMedium)
         if (namesEvaluation) Detail(grade.evaluationName)
         Detail(criterion)
-        // Its own lines: behind a long criterion name it would be cut off.
+        // In full, however long it is: the list scrolls, and no other screen shows the text any more.
         grade.levelText?.takeUnless(String::isBlank)?.let { Detail(it) }
     }
 }
@@ -69,8 +65,6 @@ private fun Detail(text: String) {
         text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = DETAIL_LINES,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 

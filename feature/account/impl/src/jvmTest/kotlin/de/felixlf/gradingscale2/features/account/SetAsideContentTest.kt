@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -18,7 +19,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.features.account.common.setAsideGrade
@@ -32,6 +35,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** What the screen of the set-aside grades says, and what its actions do. */
 @OptIn(ExperimentalTestApi::class)
@@ -134,6 +139,20 @@ class SetAsideContentTest {
                 "This grade does not count in any result.",
         )
         onNode(hasText("Ada") and hasText("Unknown criterion")).assertExists()
+    }
+
+    /** No other screen shows the text any more, so nothing of it may be cut off. */
+    @Test
+    fun aLongDescriptorIsShownInFull_alsoWithLargeText() = runComposeUiTest {
+        val descriptor = "Speaks clearly and stresses the words with confidence, also in longer sentences. ".repeat(8).trim()
+        show(listOfGrades(setAsideGrade(levelText = descriptor)), widthDp = 320, fontScale = 2f)
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        onNodeWithText(descriptor, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+        assertTrue(layouts.single().lineCount > 4)
+        assertFalse(layouts.single().hasVisualOverflow)
+        assertFalse(layouts.single().isLineEllipsized(layouts.single().lineCount - 1))
     }
 
     @Test
