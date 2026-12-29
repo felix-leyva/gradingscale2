@@ -1,7 +1,7 @@
 # feature/account — the teacher's account
 
 ## Map
-- `api/` — the six entries `composeApp` places: sign-in window, delete window, "What sync changed" (#122), title bar button, rail item, notice (sign-in expired, deletion not finished).
+- `api/` — the seven entries `composeApp` places: sign-in window, delete window, "What sync changed" (#122), title bar button, rail item, notice (deletion not finished, sign-in expired, app too old), sign-in announcement (#121).
 - `impl/` — UI models, screens and Koin module.
 
 ## Together

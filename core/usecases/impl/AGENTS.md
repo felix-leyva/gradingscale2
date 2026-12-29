@@ -7,7 +7,7 @@ Implements `:core:usecases:api` on top of the DAO and API ports of `:core:domain
 - `usecasesModule` in `src/commonMain/kotlin/de/felixlf/gradingscale2/core/usecases/di/UsecasesModule.kt` is the entry point; it binds every repository, use case and formatter as `single`. Everything else is `internal`.
 
 ## How it works
-Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `account`, `classes`, `rubric`, `sharing`), `features.export`.
+Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpackages `repositories`, `usecases` (with `account`, `classes`, `rubric`, `sharing`, `sync`), `features.export`.
 - Flow: use case → repository → DAO / `GradeScaleApi`. Most DB flows retry with `retryTransientErrors` (logs, backs off up to 5 s, forever); `GradesRepository`, `WeightedGradesRepository` and `PreferencesRepository` pass DAO flows through.
 - Because reads can retry forever, every write that depends on a read uses `ReadCap.firstOf` (5 s, null on timeout) and then writes nothing. Use it in new writes. A timeout is never read as "empty"; where `null` means "not stored", map to `Option` first.
 - `GradeScaleRepository.gradeScales` and `RubricRepository.rubrics` are shared (`WhileSubscribed`, replay expires at once).
@@ -38,6 +38,10 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - Due while the stored owner of the data (`SyncFeed.owner()`, written with the answer about the data on this device, #116) is the signed-in account with a confirmed address. So nothing is given while that question is open or after "go back". No `SyncSetup` is asked.
 - `HandOverStep` works inside `DeletionRecord.exclusively` and looks at deletion record, session, owner and marker again there: the server would accept items into a marked account, where nobody could remove them. 30 s at most, because sign-out waits for the same lock.
 - Once per sign-in and process. After a failure or `Partly` again when a network is back or the app becomes visible, without a timer. It runs beside sign-in and sync and never holds them up.
+
+### The sync word (`usecases/sync`, #121)
+- `Synced` only while `SyncPhase.Synced` and no `SyncNotice.NotAccepted` is stored; if the notices cannot be read, nothing is said. Offline and every pause are `OnlyHere`; `Off` and `Syncing` are `Unsaid`.
+- `SyncNotices` comes as `Lazy` and is touched only when sync is not `Off`: the rubric screens ask for the word in every build, and a build without accounts must not read the sync tables (`ReleaseSwitchTest`).
 
 ### Sign-out with a choice (`usecases/account`, #116)
 - `SignOutOfDeviceUseCaseImpl` order: send (`syncNow`, at most 10 s and only while something is on its way); if the data is not that account's or a deletion is open, just sign out (`DataKept`, no question); ask the server (`SyncService.checkServerCopy`), then what would be lost here (`SignOutRemoval.localLoss`); sign out (`SignOutUseCase` inside `SyncService.withoutDeviceEntry`), then remove (`SignOutRemoval`). Signing out first, because it can fail and then nothing may be missing.
