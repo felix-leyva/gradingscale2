@@ -82,12 +82,15 @@ export async function suspects(db, code, ids) {
 export const ban = (db, uid) => answered(db.ref(`banned/${uid}`).set(true));
 
 /**
- * Removes the reports `shown` (each with its `id` and `reporter`) from `node`. A reporter may write over a report
- * once the id holds a newer item, and that one stays.
+ * Removes the reports `shown` (each with its `id` and `reporter`) from `node` and returns how many are gone. A
+ * reporter may write over a report once the id holds a newer item, and that one stays.
  */
 export async function dismiss(db, node, shown) {
+  let removed = 0;
   for (const { id, reporter, at } of shown) {
     const removeShown = (current) => (current === null || current.at === at ? null : undefined);
-    await answered(db.ref(`${ROOT}/${node}/${id}/${reporter}`).transaction(removeShown, undefined, false));
+    const { committed } = await answered(db.ref(`${ROOT}/${node}/${id}/${reporter}`).transaction(removeShown, undefined, false));
+    if (committed) removed += 1;
   }
+  return removed;
 }

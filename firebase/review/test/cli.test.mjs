@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { handOver, report } from '../../test/support/sharing.mjs';
 import { answered, targetFrom } from '../database.mjs';
 import { keyIn } from '../review.mjs';
 import { emulator, relay, reviewGroup } from './support.mjs';
@@ -128,6 +129,20 @@ describe('command line', () => {
       const { code } = await cli(['review'], context.env, answers);
       assert.equal(code, 0);
     }
+    assert.deepEqual(await context.everything(), before);
+  });
+
+  test('the end of the input at a ban question takes nothing down', async () => {
+    const id = await context.listed('Anna');
+    assert.equal((await context.patch('Anna', await handOver(context.client, 'Anna', 'Ben', [id]))).status, 200);
+    await report(context.client, 'Reader', id);
+    const before = await context.everything();
+
+    // Ctrl-D at the second ban question.
+    const { code, err } = await cli(['reports'], context.env, ['t', 'y', 'y', context.namespace]);
+
+    assert.equal(code, 1, err);
+    assert.match(err, /^The input ended at a ban question/);
     assert.deepEqual(await context.everything(), before);
   });
 

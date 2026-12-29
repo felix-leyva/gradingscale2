@@ -149,15 +149,15 @@ export async function release(db, id) {
  * and RTDB has no conditional multi-path update. Under the hold the rules refuse every client change of the item
  * and its entries, so the check and the write see the same version.
  *
- * `write(item, pending, owner)` returns the update below /shared/v1, which has to set or remove owners/{id}, or
- * null to refuse. Returns 'done', or 'changed' when nothing was written.
+ * `write(item, pending, owner)` returns or resolves to the update below /shared/v1, which has to set or remove
+ * owners/{id}, or null to refuse. Returns 'done', or 'changed' when nothing was written.
  */
 export async function underHold(db, id, shownCreatedAt, write) {
   const owner = await hold(db, id);
   let written = false;
   try {
     const [item, pending] = await Promise.all([read(db, `items/${id}`), read(db, `pending/${id}`)]);
-    const update = createdAtOf(item) === shownCreatedAt ? write(item, pending, owner) : null;
+    const update = createdAtOf(item) === shownCreatedAt ? await write(item, pending, owner) : null;
     if (update === null) return 'changed';
     await answered(db.ref(ROOT).update(update));
     written = true;
@@ -187,15 +187,26 @@ export function approve(db, id, shownCreatedAt) {
 /** Why: the current owner can write any text into owners/{id}, and such a text in a path would refuse the update. */
 export const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
 
+/**
+ * The reports about people which go with the item under `id`. One which names another code is about an earlier share
+ * under the id, by somebody else, and stays. Without an item or its code, everything under the id goes.
+ */
+async function personReportsGoing(db, id, code) {
+  if (code === undefined) return { [`personReports/${id}`]: null };
+  const reports = Object.entries((await read(db, `personReports/${id}`)) ?? {});
+  const naming = reports.filter(([, report]) => report?.by === code);
+  return Object.fromEntries(naming.map(([reporter]) => [`personReports/${id}/${reporter}`, null]));
+}
+
 export function takeDown(db, id, shownCreatedAt) {
-  return underHold(db, id, shownCreatedAt, (_item, _pending, owner) => ({
+  return underHold(db, id, shownCreatedAt, async (item, _pending, owner) => ({
     [`items/${id}`]: null,
     [`index/gradeScales/${id}`]: null,
     [`index/rubrics/${id}`]: null,
     [`pending/${id}`]: null,
     [`owners/${id}`]: null,
     [`reports/${id}`]: null,
-    [`personReports/${id}`]: null,
+    ...(await personReportsGoing(db, id, item?.meta?.by)),
     ...(isKey(owner) ? { [`byOwner/${owner}/${id}`]: null } : {}),
   }));
 }

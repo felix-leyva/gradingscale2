@@ -12,7 +12,7 @@ invariants themselves. `README.md` and
 |---|---|
 | `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
 | `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
-| `prompts.mjs` | Questions and writes which both walks need |
+| `prompts.mjs` | Questions and writes which both walks need, and `Stop` |
 | `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
@@ -32,6 +32,13 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   (`person`, `ReportReason`).
 - **A takedown removes `owners/{id}`**, the only path to the account of a handed-over share, so the walks offer the
   bans before it. Ask for each uid alone, with the places which name it: an owner can plant another teacher's uid.
+- **The end of the input at a ban question ends the run** (`answersBan`). `isYes` counts it as no, and a takedown
+  follows a declined ban.
+- **A takedown removes only the reports about a person which name the item's code.** Others are about an earlier
+  share under the id.
+- **Take all down does the shares with a report about the person last**, and keeps them after one which was not
+  done: the code is listed only while a report names it.
+- The ids of a code are collected before they are shown: check `meta.by` again on the item which is shown.
 - **`/banned/retired` is never written**, from no source. `/banned` is the one node written outside `/shared/v1`.
 - **A report about a person outlives its item**: it is grouped by its own `by`, and is shown when the item is gone
   or replaced. The shares of a code are those whose item carries it now.

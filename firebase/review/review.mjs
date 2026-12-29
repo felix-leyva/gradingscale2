@@ -5,13 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
 import { readPeople } from './people.mjs';
 import { banCode, offerBans, reportedPerson } from './peopleWalk.mjs';
-import { choose, decide, dismissShown, isYes } from './prompts.mjs';
+import { choose, decide, dismissShown, isYes, Stop } from './prompts.mjs';
 import { date, described, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
 
 const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>';
 
-/** A reason to end the run which is the script's own text, so it is printed as it is. */
-export class Stop extends Error {}
+export { Stop };
 
 /** `ask` resolves to the typed line, or null at the end of the input. */
 export function confirmation(name, ask) {
@@ -116,7 +115,10 @@ async function takedown(session, id) {
   // Both go with the takedown, and a ban needs one of them: `ban` has to run before it.
   const code = item?.meta?.by === undefined ? 'none' : shownId(item.meta.by);
   const owner = await read(session.db, `owners/${id}`);
-  const about = `sharer code: ${code}\nowner: ${owner === null ? 'none' : printable(owner)}`;
+  const aboutPeople = Object.values((await read(session.db, `personReports/${id}`)) ?? {});
+  const named = [...new Set(aboutPeople.map((report) => String(report?.by)))].sort().map(shownId);
+  const reportedCodes = named.length > 0 ? `\nreports about people name: ${named.join(' ')}` : '';
+  const about = `sharer code: ${code}\nowner: ${owner === null ? 'none' : printable(owner)}${reportedCodes}`;
   session.say(`${described(id, item).text}\n${about}\nalso under: ${left.join(', ') || 'nothing'}`);
   await reject(session, id, item);
 }

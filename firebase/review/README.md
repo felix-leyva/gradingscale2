@@ -33,7 +33,8 @@ Set the two variables (the database URL is shown in the console under Realtime D
 | `node review.mjs ban <code>` | Bans who is behind a sharer code. Asks for each uid |
 
 - Each run prints its target first. Before the first write it asks you to type the database name.
-- **Reject and take down are the same**: the share, its entries and its reports are removed for good.
+- **Reject and take down are the same**: the share, its entries and its reports are removed for good. A report
+  about a person which names another code stays: it is about an earlier share under the same id, by somebody else.
 - **Dismiss** removes the reports which were printed and keeps the share. Of more than 20, the rest stay.
 - A skipped report stays, so the share or person is listed again next time.
 - The app sends one of three reasons: `person` (it names a student or another person; the app says these are
@@ -56,15 +57,22 @@ happened: `list` shows what is there.
 ## Reports about a person
 
 Every share carries a **sharer code**: random, one per account or installation, so it links what the same
-identity shared. A report about a person stays when its owner stops sharing the item; only a takedown or
-"dismiss" removes it.
+identity shared. A report about a person stays when its owner stops sharing the item; only a takedown of that
+share (or of what is left under its id) or "dismiss" removes it.
 
 For a code, `reports` prints the reports, then the shares which carry the code now: with their content where a
 report about the person came from, in one line otherwise (`takedown <shareId>` shows the content, answer `n`).
 A report whose item is gone, or was replaced under the same id, says so.
 
-- **Take all down** asks once, then offers the bans (below), then takes each share down.
+- **Take all down** asks once, then offers the bans (below), then takes each share down, those a report came from
+  last. If one is not done, those stay, so the code is still listed: run `reports` again. The same after a run
+  which was interrupted.
 - **Dismiss** removes the printed reports about this person.
+- A takedown of a single share (`takedown`, or in the walk of a reported item) removes the reports sent from it.
+  If they were the only ones, the code is no longer listed, although it may have other shares.
+
+`ban <code>` prints the shares a code still has, also when `list` no longer names it. `takedown` prints the codes
+which reports about people under the id name.
 
 ## Limits
 
@@ -72,6 +80,9 @@ A report whose item is gone, or was replaced under the same id, says so.
   what is there at that moment.
 - After a hand-over made by a hand-made request, the former owner's list can keep a line for a share that
   was taken down. It leads nowhere.
+- A hand-made request can make a listed share without a search entry. While no report about its sharer was sent
+  from it, neither `reports` nor `ban <code>` finds it, so **the printed shares of a code can be incomplete**.
+  `takedown <shareId>` still removes it.
 
 ## Ban a user
 
@@ -81,6 +92,9 @@ from an anonymous session to an account:
 - `publisherUids/<code>`: the uid behind the code.
 - `owners/<shareId>` of each share with the code: its current owner. A hand-made request can put any text there,
   also another teacher's uid, so **read where a uid comes from before you answer `y`**.
+
+To decline a ban answer `n` or press Enter. Ctrl-C and Ctrl-D at a ban question end the run: the takedown which
+was to follow does not happen.
 
 **Ban before you take down.** A takedown removes `owners/<shareId>`; afterwards `ban <code>` finds only the uid
 behind the code. In `reports`, take down offers the bans first; declining them still takes down. `takedown` and
