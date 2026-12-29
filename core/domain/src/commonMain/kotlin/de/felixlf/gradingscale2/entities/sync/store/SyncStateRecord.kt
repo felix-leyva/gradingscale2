@@ -17,4 +17,13 @@ interface SyncStateRecord {
     suspend fun setEpoch(epoch: Long)
 
     suspend fun setCursor(updatedAt: Long)
+
+    /**
+     * From now on the data belongs to [owner]: sequence, cursor and epoch from the start, capture on. Fails the transaction if
+     * there is an owner: [LocalData.forgetAccount] goes first, or revs of one account would describe the rows of another.
+     */
+    suspend fun adopt(owner: NewOwner)
+
+    /** The first complete sync of this owner has ended. Fails the transaction without an owner. */
+    suspend fun setFirstSyncDone()
 }

@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.entities.daos
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import arrow.core.Option
@@ -43,22 +42,15 @@ internal class GradeScaleDaoImpl(
 
     override suspend fun areBuiltInGradeScalesCreated(): Option<Boolean> =
         withContext(dispatcherProvider.io) {
-            Option.catch { isFlagSet() }
+            Option.catch { gradeScaleQueries.areBuiltInScalesCreated() }
         }
 
     override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> =
         withContext(dispatcherProvider.io) {
             Option.catch {
-                gradeScaleQueries.transaction {
-                    if (!isFlagSet()) {
-                        gradeScaleQueries.insertBuiltInGradeScales(scales)
-                        gradeScaleQueries.markBuiltInScalesCreated()
-                    }
-                }
+                gradeScaleQueries.transaction { gradeScaleQueries.createBuiltInGradeScalesOnce(scales) }
             }
         }
-
-    private suspend fun isFlagSet(): Boolean = gradeScaleQueries.countBuiltInScalesCreated().awaitAsOne() > 0L
 
     override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> =
         withContext(dispatcherProvider.io) {
