@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.uicomponents.classText
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)

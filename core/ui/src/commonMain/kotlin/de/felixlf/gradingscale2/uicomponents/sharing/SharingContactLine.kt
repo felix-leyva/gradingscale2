@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.share_contact
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.AppContact
 import org.jetbrains.compose.resources.stringResource
 
 private val MIN_EMAIL_SIZE = 8.sp
@@ -27,7 +28,7 @@ fun SharingContactLine(modifier: Modifier = Modifier) {
             Text(text = stringResource(Res.string.share_contact), style = style, color = color)
             // On its own line and shrunk to fit with large text: an address broken inside a word reads as two.
             Text(
-                text = SharingContact.EMAIL,
+                text = AppContact.EMAIL,
                 style = style,
                 color = color,
                 maxLines = 1,

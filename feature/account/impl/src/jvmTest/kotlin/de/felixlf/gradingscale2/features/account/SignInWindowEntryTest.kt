@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.account.di.deletionFakesModule
+import de.felixlf.gradingscale2.feature.account.di.syncFakesModule
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,15 @@ class SignInWindowEntryTest {
 
     @Test
     fun entry_opensDismissesAndOpensAgain() = runComposeUiTest {
-        val app = koinApplication { modules(accountFeatureModule, fakes, deletionFakesModule(DeletionFakes(FakeAccountService()))) }
+        val app =
+            koinApplication {
+                modules(
+                    accountFeatureModule,
+                    fakes,
+                    deletionFakesModule(DeletionFakes(FakeAccountService())),
+                    syncFakesModule(),
+                )
+            }
         val entry = app.koin.get<SignInWindowEntry>()
         var dismissals = 0
         var isOpen by mutableStateOf(true)
@@ -65,6 +74,7 @@ class SignInWindowEntryTest {
                                 isOpen = false
                             },
                             onDeleteAccount = {},
+                            onShowSyncChanges = {},
                         )
                     }
                 }

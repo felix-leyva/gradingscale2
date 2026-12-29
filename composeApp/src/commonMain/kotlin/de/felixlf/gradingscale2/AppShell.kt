@@ -24,7 +24,11 @@ internal fun AppShell(appNavController: AppNavController, modifier: Modifier = M
         val appState = remember(this) { AppState(sharedTransitionScope = this) }
         CompositionLocalProvider(LocalAppState provides appState) {
             val snackbarHostState = koinInject<SnackbarHostState>()
-            AccountHost(leaveScreens = { appNavController.leaveScreens(snackbarHostState) }) { account ->
+            AccountHost(
+                leaveScreens = { appNavController.leaveScreens(snackbarHostState) },
+                onOpenRubric = appNavController::openCopy,
+                onOpenClass = appNavController::openClass,
+            ) { account ->
                 AppNavigationSuite(appNavController = appNavController, account = account) {
                     MainNavHost(appNavController = appNavController)
                 }

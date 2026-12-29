@@ -1,0 +1,312 @@
+package de.felixlf.gradingscale2.features.account
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesCommand
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIState
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
+import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
+import de.felixlf.gradingscale2.features.account.syncchanges.previewSetAside
+import de.felixlf.gradingscale2.features.account.syncchanges.previewSyncChanges
+import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** What the list says for every kind of entry, and what its actions send. */
+@OptIn(ExperimentalTestApi::class)
+class SyncChangesContentTest {
+    private val windows = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
+    private val commands = mutableListOf<SyncChangesCommand>()
+    private val openedClasses = mutableListOf<String>()
+    private val reports = mutableListOf<SyncNotice.NotAccepted>()
+
+    private fun stateOf(vararg notices: SyncNotice, isAllElseSynced: Boolean = true) = SyncChangesUIState(
+        isLoaded = true,
+        changes = notices.toList().toImmutableList().toSyncChanges(),
+        isAllElseSynced = isAllElseSynced,
+    )
+
+    private fun ComposeUiTest.show(state: SyncChangesUIState, widthDp: Int = 390, fontScale: Float = 1f) = setContent {
+        CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
+            AppTheme {
+                SyncChangesContent(
+                    uiState = state,
+                    modifier = Modifier.width(widthDp.dp),
+                    onCommand = { commands += it },
+                    onOpenClass = { openedClasses += it },
+                    onSendReport = { reports += it },
+                )
+            }
+        }
+    }
+
+    private fun ComposeUiTest.assertTexts(vararg texts: String) = texts.forEach { onNodeWithText(it).assertExists() }
+
+    /** Neither "OK" nor "OK to all"; the introduction, which has the word too, does not count. */
+    private fun ComposeUiTest.assertNoOk() = listOf("OK", "OK to all").forEach { onAllNodesWithText(it).assertCountEquals(0) }
+
+    private fun ComposeUiTest.assertButton(text: String) = onNodeWithText(text)
+        .assertHasClickAction()
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+
+    private fun deleted(
+        collection: SyncCollectionType,
+        name: String?,
+        lostGrades: Int = 0,
+        otherChanges: Int = 0,
+        evaluationName: String? = null,
+        device: AccountDevice? = windows,
+        id: Long = 1,
+    ) = SyncNotice.DeletedElsewhere(id, previewRowKey(collection, "x$id"), device, name, evaluationName, lostGrades, otherChanges)
+
+    @Test
+    fun theFourLinesOfTheDesign() = runComposeUiTest {
+        show(previewSyncChanges())
+
+        assertTexts(
+            "What sync changed",
+            "For your information. OK removes an entry. Grades set aside stay until you delete them.",
+            "Lena Hoffmann was deleted",
+            "Deleted on Windows. 3 grades you gave here were not used.",
+            "“Oral exam” was changed on two devices",
+            "The criteria of this device are used. 2 grades have no criterion any more and were set aside.",
+            "Class 7b is back",
+            "It was deleted on Windows, but “Reading test” on this device uses it.",
+            "“Presentation” could not be uploaded",
+            "It is safe on this device. The other changes were synced.",
+        )
+        listOf("Open class", "Try again", "Send report", "OK to all").forEach { assertButton(it) }
+        // Not the refused change.
+        onAllNodesWithText("OK").assertCountEquals(3)
+        listOf("Deleted", "Rubric", "Class", "Problem").forEach { onNodeWithContentDescription(it).assertExists() }
+    }
+
+    @Test
+    fun theActionsSendWhatTheirLineStandsFor() = runComposeUiTest {
+        val state = previewSyncChanges()
+        show(state)
+
+        onAllNodesWithText("OK")[1].performClick()
+        onNodeWithText("Open class").performClick()
+        onNodeWithText("Try again").performClick()
+        onNodeWithText("Send report").performClick()
+        onNodeWithText("OK to all").performClick()
+
+        val refused = state.changes.last().notice.subject
+        assertEquals(
+            listOf(
+                SyncChangesCommand.Confirm(setOf(3L, 2L)),
+                SyncChangesCommand.TryAgain(refused),
+                SyncChangesCommand.Confirm(setOf(4L, 3L, 2L, 1L)),
+            ),
+            commands,
+        )
+        assertEquals(listOf("k"), openedClasses)
+        assertEquals(listOf(state.changes.last().notice), reports.toList<SyncNotice>())
+    }
+
+    @Test
+    fun anEmptyList_hasOneSentenceAndNoButton() = runComposeUiTest {
+        show(SyncChangesUIState(isLoaded = true))
+
+        assertTexts("What sync changed", "There is nothing to look at.")
+        onAllNodesWithText("For your information", substring = true).assertCountEquals(0)
+        assertNoOk()
+    }
+
+    @Test
+    fun beforeTheListIsRead_nothingIsSaidAboutIt() = runComposeUiTest {
+        show(SyncChangesUIState())
+
+        onNodeWithText("What sync changed").assertExists()
+        onAllNodesWithText("There is nothing to look at.").assertCountEquals(0)
+    }
+
+    @Test
+    fun seenSetAsideGrades_stayWithoutOk() = runComposeUiTest {
+        show(stateOf(previewSetAside(id = 2, isSeen = true)))
+
+        assertTexts("2 grades were set aside", "They belong to “Oral exam”, and their criterion is gone after the sync with Windows.")
+        assertNoOk()
+    }
+
+    @Test
+    fun unseenSetAsideGrades_haveOk_andOneGradeIsSingular() = runComposeUiTest {
+        show(stateOf(previewSetAside(id = 2, isSeen = false, count = 1)))
+
+        assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion is gone after the sync with Windows.")
+        assertButton("OK")
+    }
+
+    @Test
+    fun deletedElsewhere_saysWhatWasLost_andNeverZeroGrades() = runComposeUiTest {
+        show(
+            stateOf(
+                deleted(SyncCollectionType.Rubrics, "Essay", otherChanges = 2, id = 1),
+                deleted(SyncCollectionType.Classes, "7b", lostGrades = 1, otherChanges = 1, device = null, id = 2),
+                deleted(SyncCollectionType.GradeScales, null, otherChanges = 1, id = 3),
+            ),
+        )
+
+        assertTexts(
+            "“Essay” was deleted",
+            "Deleted on Windows. 2 changes you made here were not used.",
+            "“7b” was deleted",
+            "Deleted on another device. 1 grade and 1 other change you made here were not used.",
+            "A grade scale was deleted",
+            "Deleted on Windows. 1 change you made here was not used.",
+        )
+        onAllNodesWithText("0 grade", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun deletedElsewhere_namesWhatBelongsToAPupilByWhatItIs() = runComposeUiTest {
+        show(
+            stateOf(
+                deleted(SyncCollectionType.CriterionGrades, "Lena", lostGrades = 1, evaluationName = "Term 1 oral", id = 1),
+                deleted(SyncCollectionType.RosterRows, "Ben", evaluationName = "Term 1 oral", id = 2),
+                deleted(SyncCollectionType.ClassMembers, "Mia", id = 3),
+                deleted(SyncCollectionType.Students, null, id = 4),
+                deleted(SyncCollectionType.Grades, "IHK", id = 5),
+            ),
+        )
+
+        assertTexts(
+            "A grade of Lena in “Term 1 oral” was deleted",
+            "The entry of Ben in “Term 1 oral” was deleted",
+            "The class list entry of Mia was deleted",
+            "A student was deleted",
+            "A grade of the scale “IHK” was deleted",
+        )
+        onAllNodesWithText("Lena was deleted").assertCountEquals(0)
+    }
+
+    private fun refused(
+        collection: SyncCollectionType,
+        name: String?,
+        isDeletion: Boolean = false,
+        evaluationName: String? = null,
+        id: String = "x",
+    ) = SyncNotice.NotAccepted(previewRowKey(collection, id), name, evaluationName, isDeletion, code = "X")
+
+    @Test
+    fun aRefusedGradeOrEntry_isSaidByWhatWasRefused_neverByThePupilsNameAlone() = runComposeUiTest {
+        show(
+            stateOf(
+                refused(SyncCollectionType.CriterionGrades, "Lena", evaluationName = "Term 1 oral", id = "a"),
+                refused(SyncCollectionType.ClassMembers, "Ben", id = "b"),
+                refused(SyncCollectionType.RosterRows, "Mia", id = "c"),
+                refused(SyncCollectionType.GradeScales, null, id = "d"),
+                isAllElseSynced = false,
+            ),
+        )
+
+        assertTexts(
+            "A grade of Lena in “Term 1 oral” could not be uploaded",
+            "The class list entry of Ben could not be uploaded",
+            "The evaluation entry of Mia could not be uploaded",
+            "A grade scale could not be uploaded",
+        )
+        onAllNodesWithText("“Lena” could not be uploaded").assertCountEquals(0)
+        onAllNodesWithText("It is safe on this device.").assertCountEquals(4)
+        onAllNodesWithText("The other changes were synced.", substring = true).assertCountEquals(0)
+        assertNoOk()
+    }
+
+    @Test
+    fun aRefusedDeletion_isNotCalledSafeOnThisDevice() = runComposeUiTest {
+        show(stateOf(refused(SyncCollectionType.Rubrics, "Essay", isDeletion = true)))
+
+        assertTexts("The deletion of “Essay” could not be sent", "It is deleted here, but still in your account.")
+        onAllNodesWithText("safe on this device", substring = true).assertCountEquals(0)
+    }
+
+    private fun combined(taken: Set<RubricPart>, overruled: Set<RubricPart>, device: AccountDevice? = windows) =
+        SyncNotice.RubricCombined(
+            id = 1,
+            subject = previewRowKey(SyncCollectionType.Rubrics, "r"),
+            device = device,
+            rubricName = "Essay",
+            taken = taken.toImmutableSet(),
+            overruled = overruled.toImmutableSet(),
+        )
+
+    @Test
+    fun aCombinedRubric_saysForEachPartWhichSideIsUsed() = runComposeUiTest {
+        show(
+            stateOf(
+                combined(
+                    taken = persistentSetOf(RubricPart.Descriptors, RubricPart.Criteria, RubricPart.Name),
+                    overruled = persistentSetOf(RubricPart.Descriptors, RubricPart.Levels),
+                ),
+            ),
+        )
+
+        onNodeWithText(
+            "The criteria from Windows are used. The levels of this device are used. The name from Windows is used. " +
+                "Some descriptors come from Windows, some from this device.",
+        ).assertExists()
+    }
+
+    @Test
+    fun aClassDeletedHere_isSaidSo() = runComposeUiTest {
+        val notice = SyncNotice.ClassIsBack(
+            id = 1,
+            subject = previewRowKey(SyncCollectionType.Classes, "k"),
+            device = null,
+            className = "Chemistry class",
+            evaluationName = "Reading test",
+            wasDeletedHere = true,
+        )
+        show(stateOf(notice))
+
+        assertTexts("Chemistry class is back", "It was deleted on this device, but “Reading test” on another device uses it.")
+    }
+
+    @Test
+    fun aReportWithoutAMailApp_showsTheAddress() = runComposeUiTest {
+        val notice = refused(SyncCollectionType.Rubrics, "Essay")
+        show(SyncChangesUIState(isLoaded = true, changes = stateOf(notice).changes, reportNotOpened = notice.subject))
+
+        onNodeWithText("No mail app could be opened. You can write to gradingscaleapp@gmail.com.").assertExists()
+    }
+
+    @Test
+    fun inANarrowWindowWithLargeText_everyActionStaysInReach() = runComposeUiTest {
+        show(previewSyncChanges(), widthDp = 320, fontScale = 2f)
+
+        listOf("Open class", "Try again", "Send report", "OK to all").forEach { action ->
+            onNode(hasScrollToNodeAction()).performScrollToNode(hasText(action))
+            val bounds = onNodeWithText(action).fetchSemanticsNode().boundsInRoot
+            assertEquals(true, bounds.left >= 0f && bounds.right <= 320f && bounds.width > 0f, "$action: $bounds")
+        }
+    }
+}

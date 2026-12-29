@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.account
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -25,6 +26,7 @@ import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountServ
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -50,10 +52,19 @@ class SignInWindowTest {
     private var accountService = FakeAccountService()
     private var dismissals = 0
     private var deletions = 0
+    private var syncChanges = 0
+
+    @Composable
+    private fun Window(viewModel: SignInViewModel) = SignInWindow(
+        onDismiss = { dismissals++ },
+        onDeleteAccount = { deletions++ },
+        onShowSyncChanges = { syncChanges++ },
+        viewModel = viewModel,
+    )
 
     private fun ComposeUiTest.showWindow() {
         val viewModel = signInViewModel(accountService)
-        setContent { AppTheme { SignInWindow(onDismiss = { dismissals++ }, onDeleteAccount = { deletions++ }, viewModel = viewModel) } }
+        setContent { AppTheme { Window(viewModel) } }
         waitForIdle()
     }
 

@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentRoute
 import de.felixlf.gradingscale2.navigation.Destinations.RubricsAndClasses
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -199,6 +200,13 @@ class AppNavControllerTest {
         assertChange(rubrics(CreateRubricRoute).copy(tab = Destinations.GradeScaleList), rubrics(CreateRubricRoute, editor)) {
             openCopy("r1")
         }
+    }
+
+    @Test
+    fun openClass_takesThePlaceOfWhatWasOpenInClasses_fromAnyTab() = Destinations.entries.forEach { tab ->
+        val before = deep.copy(tab = tab)
+        val after = before.copy(tab = RubricsAndClasses, part = RubricPart.Classes, classes = persistentListOf(ClassRoute("c2")))
+        assertChange(before, after) { openClass("c2") }
     }
 
     /** A second tap or a late answer in the frame in which the first tap already chose the calculator. */
