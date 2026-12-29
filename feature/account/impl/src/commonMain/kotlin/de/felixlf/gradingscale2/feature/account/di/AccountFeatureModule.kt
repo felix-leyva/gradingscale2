@@ -17,9 +17,9 @@ import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUI
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModel
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModelImpl
 import de.felixlf.gradingscale2.entities.network.AccountService
-import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
