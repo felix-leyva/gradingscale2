@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 class EvaluationExportUIModelTest {
     private val run = ExportTestRun()
     private val grades = evaluation("e", student("Ana", percentage = 0.5, grade = "4"), name = "Oral: 1")
-    private val save = EvaluationExportCommand.Save(texts, decimalSeparator = '.')
+    private val save = EvaluationExportCommand.Save(texts)
     private val copy = EvaluationExportCommand.Copy(texts, decimalSeparator = '.')
 
     private fun TestScope.loaded(): EvaluationExportUIModel {
@@ -95,10 +95,10 @@ class EvaluationExportUIModelTest {
         sut.send(this, EvaluationExportCommand.ToggleCriteria)
         sut.send(this, save)
 
-        assertEquals(listOf("Oral- 1 9b.csv", "Oral- 1 9b.csv"), run.savedFiles.map { it.name })
+        assertEquals(listOf("Oral- 1 9b.xlsx", "Oral- 1 9b.xlsx"), run.savedFiles.map { it.name })
         assertEquals(
-            listOf("csv Comma [[Name, All, Prozent, Note], [Ana, , #50, 4]]", "csv Comma [[Name, Prozent, Note], [Ana, #50, 4]]"),
-            run.savedFiles.map { it.content },
+            listOf("book [[Name, All, Prozent, Note], [Ana, , #50, ~4]]", "book [[Name, Prozent, Note], [Ana, #50, ~4]]"),
+            run.savedFiles.map { it.content.decodeToString() },
         )
     }
 

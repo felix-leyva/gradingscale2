@@ -108,7 +108,7 @@ class GradeExportWindowsTest {
             onNodeWithText("All").assertDoesNotExist()
             tap(SAVE)
 
-            assertEquals("Oral 9b.csv", run.savedFiles.single().name)
+            assertEquals("Oral 9b.xlsx", run.savedFiles.single().name)
             assertEquals(1, dismissals)
         }
     }
@@ -172,7 +172,7 @@ class GradeExportWindowsTest {
             tap("Continue")
             tap(SAVE)
 
-            assertEquals("9b grades.csv", run.savedFiles.single().name)
+            assertEquals("9b grades.xlsx", run.savedFiles.single().name)
             assertEquals(1, dismissals)
         }
     }
@@ -192,7 +192,7 @@ class GradeExportWindowsTest {
     private companion object {
         const val PHONE = 400
         const val DESKTOP = 1000
-        const val SAVE = "Save file for Excel (CSV)"
+        const val SAVE = "Save Excel file (.xlsx)"
         const val COPY = "Copy for Word / Docs"
     }
 }

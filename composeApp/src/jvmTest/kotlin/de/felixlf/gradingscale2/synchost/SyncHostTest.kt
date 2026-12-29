@@ -7,6 +7,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.felixlf.gradingscale2.device.AppVisibilityState
 import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.navigation.NavTestApp
 import de.felixlf.gradingscale2.navigation.ProbeScreens
 import org.koin.compose.KoinIsolatedContext
@@ -19,9 +20,11 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class SyncHostTest {
     private val sync = RecordingSync()
+    private val setup = RecordingSetup()
     private val visibility = AppVisibilityState(runsWhileHidden = false)
     private val switchedOn = module {
         single<SyncService> { sync }
+        single<SyncSetup> { setup }
         single { visibility }
     }
     private val first = TestWindow()
@@ -54,6 +57,17 @@ class SyncHostTest {
         }
     }
 
+    @Test
+    fun a_shown_window_starts_sync_and_the_first_sign_in() = runComposeUiTest {
+        open(first)
+        assertEquals(0, sync.starts)
+        assertEquals(0, setup.starts)
+        runOnIdle { first.show() }
+        waitForIdle()
+        assertEquals(1, sync.starts)
+        assertEquals(1, setup.starts)
+    }
+
     /** Hidden and then destroyed is one hide, not two: with two, the next window could not make the app visible again. */
     @Test
     fun a_window_that_was_hidden_and_destroyed_does_not_hide_the_next_one() = runComposeUiTest {
@@ -84,7 +98,7 @@ class SyncHostTest {
         assertVisibleAfter(false, "none") { second.hide() }
     }
 
-    /** Without a binding for the visibility: a build without sync must not even ask for it. */
+    /** Without a binding for the first sign-in and the visibility: a build without sync must not even ask for them. */
     @Test
     fun without_sync_nothing_else_is_asked_for() = runComposeUiTest {
         first.show()
@@ -96,6 +110,7 @@ class SyncHostTest {
     fun the_app_has_the_host() {
         NavTestApp(listOf(ProbeScreens().module, switchedOn)).run {
             assertEquals(1, sync.starts)
+            assertEquals(1, setup.starts)
             assertEquals(true, visibility.isVisible.value)
         }
     }

@@ -25,7 +25,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Token as `auth` query parameter from `syncToken(uid)`, before every request.
 - `push` is `Refused` only for 400, 401, 403, 413 (this request wrote nothing; an earlier copy of the batch may have, so the ack is read first); any other failure is `Unclear`, and the ack has to tell. Redirects of a `PATCH` are not followed.
 - `syncEngineClient` turns OkHttp's silent retry off (`SyncHttpClientRetryTest`): it repeats a `PATCH` on a dropped connection. Darwin and the browser cannot be told, which is why `Refused` promises no more than above.
-- `writeOwnDevice` is a `PATCH` too, but no `PushOutcome`: no ack proves it, and a lost answer is `Unreachable` although it may have arrived.
+- `writeOwnDevice` and `removeOwnDevice` are a `PATCH` too, but no `PushOutcome`: no ack proves them, and a lost answer is `Unreachable` although it may have arrived.
 - Limits: meta, config, account state, device entry 15 s; push and pull 120 s (a shorter one would resend a 1 MB batch for ever).
 - Doorbell: SSE on `meta/lastWrite`. From spike S0: the catch-all `Accept` header must be removed (else plain JSON comes back), OkHttp needs a socket timeout above the 30 s keep-alive, the web engine ignores it, so `doorbellSignals` also ends a silent stream after 70 s. Every end reconnects with 2 s doubling to 5 min.
 

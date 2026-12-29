@@ -46,6 +46,9 @@ kotlin {
             // The sync engine is tested here, against real SQL and triggers. Never a dependency of the module itself.
             implementation(projects.core.sync)
             implementation(projects.tools.fakeSync)
+            // The sign-out as the app runs it, for SignOutTest.
+            implementation(projects.core.usecases.api)
+            implementation(projects.core.usecases.impl)
             // The real transport, for ConvergenceEmulatorTest only.
             implementation(projects.data.network)
         }

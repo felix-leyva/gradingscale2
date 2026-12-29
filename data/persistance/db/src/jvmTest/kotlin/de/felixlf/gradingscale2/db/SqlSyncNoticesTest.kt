@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.first
@@ -109,6 +110,7 @@ class SqlSyncNoticesTest {
         is SyncNotice.ClassIsBack -> with(notice) { listOf("back", id, className, evaluationName, wasDeletedHere) }
         is SyncNotice.RubricCombined -> with(notice) { listOf("combined", id, rubricName, taken, overruled) }
         is SyncNotice.LevelsGone -> with(notice) { listOf("levels", id, rubricName, gradeCount) }
+        is SyncNotice.ScaleGone -> with(notice) { listOf("scale", id, rubricName, isScaleLocked) }
         is SyncNotice.NotAccepted -> with(notice) { listOf("refused", name, evaluationName, isDeletion, code) }
     }
 
@@ -504,6 +506,33 @@ class SqlSyncNoticesTest {
             assertEquals(listOf(emptyList()), countsAfter { daos.gradeDao.upsertCriterionGrade(again).assertWritten() }, "here")
             assertEquals(listOf(listOf(1)), countsAfter { inStore { check(rowWriter.write(chosen)) } }, "pulled")
             assertEquals(listOf(emptyList()), countsAfter { inStore { check(rowWriter.write(chosen.copy(levelKey = "g1a"))) } })
+        }
+    }
+
+    /** Talk has one grade per scale grade, and its scale is not stored. */
+    @Test
+    fun a_deleted_scale_is_listed_again_when_it_is_locked_and_goes_with_another_scale() = runTest {
+        val dispatcher = OneDispatcher(StandardTestDispatcher(testScheduler))
+        SyncWorld.open(dispatcherProvider = dispatcher).use { world ->
+            val talk = SyncItem.Rubric(SyncRowSamples.rubric2.copy(gradeScaleId = "gone", descriptors = persistentListOf()), sortKey = 1)
+            val lists = mutableListOf<List<SyncNotice>>()
+            suspend fun locksAfter(write: suspend SyncWorld.() -> Unit): List<List<Boolean>> {
+                lists.clear()
+                world.write()
+                runCurrent()
+                return lists.map { list -> list.map { (it as SyncNotice.ScaleGone).isScaleLocked } }
+            }
+            world.takeOver()
+            world.takeOver(listOf(talk))
+            world.driver.sql("DELETE FROM criterion_grade WHERE evaluation_id = 'e2'")
+            world.put(NewNotice.ScaleGone(talk.key, "Talk", "gone"))
+            backgroundScope.launch { world.notices.observe().collect { lists += it } }
+            runCurrent()
+            assertEquals(listOf(listOf(false)), lists.map { list -> list.map { (it as SyncNotice.ScaleGone).isScaleLocked } })
+
+            val grade = CriterionGrade("e2", ADA, "d1", "g1a")
+            assertEquals(listOf(listOf(true)), locksAfter { daos.gradeDao.upsertCriterionGrade(grade).assertWritten() }, "first grade")
+            assertEquals(listOf(emptyList()), locksAfter { takeOver(listOf(talk.copy(rubric = talk.rubric.copy(gradeScaleId = "g0")))) })
         }
     }
 

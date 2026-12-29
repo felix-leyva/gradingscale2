@@ -139,6 +139,81 @@ abstract class SyncDeviceContract {
     }
 
     @Test
+    fun aDeviceRemovesItsOwnEntryAndNothingElse() = contract {
+        phone.write(pixel)
+        laptop.write(mac)
+        phone.commit(upsert(SyncContractItems.student), createsEpoch = true)
+        val before = server.read(path(""))
+
+        assertEquals(Unit.right(), phone.transport.removeOwnDevice())
+
+        assertEquals(setOf("laptop"), laptop.seen().keys)
+        assertNotNull(phone.ack())
+        val kept = before.jsonObject.getValue("meta").jsonObject
+        val after = server.read(path("")).jsonObject.getValue("meta").jsonObject
+        assertEquals(kept - "devices", after - "devices")
+        assertEquals(kept.getValue("devices").jsonObject - "phone", after.getValue("devices").jsonObject)
+    }
+
+    @Test
+    fun anEntryThatIsNotThereIsRemovedToo() = contract {
+        laptop.write(mac)
+
+        assertEquals(Unit.right(), phone.transport.removeOwnDevice())
+        phone.write(pixel)
+        assertEquals(Unit.right(), phone.transport.removeOwnDevice())
+        assertEquals(Unit.right(), phone.transport.removeOwnDevice())
+
+        assertEquals(setOf("laptop"), laptop.seen().keys)
+    }
+
+    @Test
+    fun aRemovalWakesNobody() = contract {
+        laptop.commit(upsert(SyncContractItems.student), createsEpoch = true)
+        phone.write(pixel)
+        val signals = Channel<DoorbellSignal>(Channel.UNLIMITED)
+        coroutineScope {
+            val listening = launch { laptop.transport.doorbell().collect { signals.send(it) } }
+            assertEquals(DoorbellSignal.Rang, signals.receive())
+
+            assertEquals(Unit.right(), phone.transport.removeOwnDevice())
+
+            assertNull(withTimeoutOrNull(500.milliseconds) { signals.receive() })
+            listening.cancel()
+        }
+    }
+
+    @Test
+    fun aSessionWhichMayNotSyncRemovesNoEntry() = contract {
+        phone.write(pixel)
+        val sessions = listOf(
+            FakeAccountService.signedIn(UID, emailVerified = false),
+            FakeAccountService.signedIn(UID, provider = "anonymous"),
+        )
+
+        sessions.forEach { assertEquals(refused, device("phone", it).transport.removeOwnDevice()) }
+        val requests = server.requestCount
+        val wrong = device("phone", FakeAccountService.signedIn("somebody-else"))
+        assertEquals(TransportError.OtherAccount.left(), wrong.transport.removeOwnDevice())
+        assertEquals(requests, server.requestCount)
+
+        assertEquals(setOf("phone"), phone.seen().keys)
+    }
+
+    @Test
+    fun aRemovalWithoutAnAnswerIsUnreachable() = contract {
+        phone.write(pixel)
+
+        server.dropNextRequest()
+        assertEquals(TransportError.Unreachable.left(), phone.transport.removeOwnDevice())
+        assertEquals(setOf("phone"), phone.seen().keys)
+
+        server.loseNextAnswer()
+        assertEquals(TransportError.Unreachable.left(), phone.transport.removeOwnDevice())
+        assertEquals(emptySet(), phone.seen().keys)
+    }
+
+    @Test
     fun theEntryIsTakenWhilePushingIsSwitchedOff() = contract {
         server.write("config/sync/pushEnabled", JsonPrimitive(false))
 

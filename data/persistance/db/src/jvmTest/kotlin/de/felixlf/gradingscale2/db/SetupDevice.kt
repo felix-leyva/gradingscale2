@@ -1,22 +1,30 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.Either
+import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.some
 import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.core.usecases.di.usecasesModule
 import de.felixlf.gradingscale2.db.OldDatabase.dump
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
+import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -28,6 +36,10 @@ import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
@@ -60,6 +72,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.koin.core.Koin
+import org.koin.dsl.module
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.fail
@@ -102,12 +116,30 @@ internal class SetupDevice(
     var noticesConnection = true
     val selectedScale = MutableStateFlow<String?>(null)
 
+    /** What earlier versions left outside the database cannot be deleted now. */
+    var areOldCopiesStuck = false
+    var oldCopyRemovals = 0
+
+    /** The database of the replaced Android app is here; whether it was imported says its marker. */
+    var hasOldApp = false
+
     /** Every state the first sign-in of the open app has shown, in order. */
     val shown = mutableListOf<SyncSetupState>()
 
     private val database = Database(world.driver)
+    private val oldCopies = object : OldDataCopies {
+        override suspend fun remove(): Option<Unit> {
+            if (areOldCopiesStuck) return None
+            oldCopyRemovals++
+            hasOldApp = false
+            return Some(Unit)
+        }
+
+        override fun hasOldAppDatabase() = hasOldApp
+    }
     private var process: CoroutineScope? = null
     private var currentSetup: SyncSetup? = null
+    private var service: SyncService? = null
     private var ids = 0
     private var deviceIds = 0
 
@@ -128,7 +160,9 @@ internal class SetupDevice(
         LocalDataSql(database.localDataQueries),
         LocalDataRemovalMark(world.driver),
         OldAppImportMarker(world.driver),
-        OldDataCopies { Some(Unit) },
+        oldCopies,
+        database.syncLocalDataQueries,
+        OldCopiesLeftMark(world.driver),
         dispatchers,
     )
 
@@ -146,6 +180,10 @@ internal class SetupDevice(
         override suspend fun setGradingAxesSwapped(swapped: Boolean) = Unit.some()
     }
 
+    private val shippedScales = object : GradeScaleGenerator {
+        override suspend fun getGradeScales() = shipped
+    }
+
     private val visibility = object : AppVisibility {
         override val isVisible = this@SetupDevice.isVisible
         override val runsWhileHidden = true
@@ -160,12 +198,10 @@ internal class SetupDevice(
         val newProcess = CoroutineScope(scope.backgroundScope.coroutineContext + SupervisorJob(scope.backgroundScope.coroutineContext.job))
         process = newProcess
         val parts = parts()
-        if (withSync) syncService(parts, newProcess).start()
+        service = if (withSync) syncService(parts, newProcess).also { it.start() } else null
         currentSetup = syncSetup(
             parts = parts,
-            builtInScales = object : GradeScaleGenerator {
-                override suspend fun getGradeScales() = shipped
-            },
+            builtInScales = shippedScales,
             preferences = preferences,
             newDeviceId = { "${world.deviceId}-${++deviceIds}" },
             scope = newProcess,
@@ -194,6 +230,44 @@ internal class SetupDevice(
     fun answer(block: suspend SyncSetup.() -> Unit) {
         val current = setup
         scope.backgroundScope.launch { current.block() }
+    }
+
+    /** The sign-out of a teacher who keeps the data, in the order of `SignOutOfDeviceUseCase` but without its wait for sending. */
+    suspend fun signOutOfDevice() = checkNotNull(service) { "No sync" }.withoutDeviceEntry { accounts.signOut() }
+
+    /** [signOutOfDevice] of a teacher who removes the data of [uid] and agreed to lose [confirmedUnsent] changes. */
+    suspend fun signOutAndRemove(uid: String = "uid-1", confirmedUnsent: Int = 0): Option<SignedOutRemoval> {
+        signOutOfDevice()
+        return localData.removeAfterSignOut(uid, confirmedUnsent, losesOldData = false)
+    }
+
+    /**
+     * The sign-out of the app, with its use cases as they are wired there, over the open app of this device.
+     * No `koinApplication`: with one the Koin compiler plugin asks for the parts of all other use cases too.
+     */
+    suspend fun useSignOut(data: SignOutData): Either<SignOutProblem, SignOutResult> {
+        val koin = Koin().apply { loadModules(listOf(usecasesModule, partsOfSignOut())) }
+        return try {
+            koin.get<SignOutOfDeviceUseCase>()(data)
+        } finally {
+            // The module keeps its singletons, so the next device would get the use cases of this one
+            koin.close()
+        }
+    }
+
+    private fun partsOfSignOut() = module {
+        single<SyncService> { checkNotNull(service) { "No sync" } }
+        single<AccountService> { accounts }
+        single<AccountDeletionDao> { deletions }
+        single<LocalDataDao> { localData }
+        single<GradeScaleDao> { world.scaleDao }
+        single<PreferencesDao> { preferences }
+        single<GradeScaleGenerator> { shippedScales }
+    }
+
+    /** [block] beside the test, which goes on. */
+    fun launch(block: suspend SetupDevice.() -> Unit) {
+        scope.backgroundScope.launch { block() }
     }
 
     /** Kills the app where this is called, which never returns. */

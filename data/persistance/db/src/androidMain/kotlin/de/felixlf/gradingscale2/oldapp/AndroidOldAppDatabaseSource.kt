@@ -16,6 +16,8 @@ internal class AndroidOldAppDatabaseSource(
 
     override fun exists(): Boolean = context.getDatabasePath(OLD_NAME).exists()
 
+    override fun hasOldAppDatabase(): Boolean = exists()
+
     /**
      * A copy, because opening a database can change it, and Android deletes a file it finds corrupt. The copy lies in the
      * databases folder, so it is in no backup either.

@@ -78,6 +78,11 @@ internal class RtdbSyncTransport(
             written { patchUser(token.value, DeviceEntryEncoder.body(deviceId, device), RequestLimits.Small) }
         }
 
+    override suspend fun removeOwnDevice(): Either<TransportError, Unit> =
+        accounts.syncToken(uid).flatMap { token ->
+            written { patchUser(token.value, DeviceEntryEncoder.removal(deviceId), RequestLimits.Small) }
+        }
+
     override fun doorbell(): Flow<DoorbellSignal> = doorbellSignals(RtdbDoorbellStream(client, urls.lastWrite, uid, accounts))
 
     private suspend fun patchUser(idToken: String, body: String, limits: RequestLimits): HttpResponse = client.patch(urls.user) {

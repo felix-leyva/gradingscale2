@@ -5,6 +5,6 @@ internal data class TableTexts(
     val student: String,
     val percent: String,
     val grade: String,
-    /** In file names: "9b grades.csv". */
+    /** In file names: "9b grades.xlsx". */
     val grades: String,
 )
