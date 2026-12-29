@@ -1,11 +1,17 @@
 // Builds the request bodies of sharing (sharing.md 3).
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { NOW } from './sync.mjs';
 
 export const SHARED = '/shared/v1';
 
 /** A share id is the code of its link: 16 random bytes as 22 characters of base64url. */
 export const newShareId = () => randomBytes(16).toString('base64url');
+
+/** The sharer code this user claims: the same in every request, so that a body can be built before the claim is stored. */
+export const codeOf = (client, role) => createHash('sha256').update(client.uid(role)).digest('base64url').slice(0, 22);
+
+/** The two halves of a claim, as one request. */
+export const claim = (uid, code) => ({ [`publishers/${uid}`]: code, [`publisherUids/${code}`]: uid });
 
 /** Every optional field of `meta`; both counts, so that an entry with the wrong one of them shows. */
 export const FULL_META = { city: 'Berlin', subject: 'History', sharedBy: 'A. Teacher', gradeCount: 6, criteriaCount: 4, levelCount: 5 };
@@ -14,17 +20,21 @@ export const FULL_META = { city: 'Berlin', subject: 'History', sharedBy: 'A. Tea
  * A publish as the app sends it: an account's into the search index, an anonymous session's into `pending`.
  * `anonymous` alone chooses between the two whatever the session is, for requests the rules refuse.
  * The entries copy what they show from `meta`; a field that is undefined is not sent.
+ * The code is claimed in the same request as long as the user has none: the rules take a claim once.
+ * `rulesVersion` null leaves out the acceptance of the sharing rules.
  */
-export function publication(client, role, options = {}) {
+export async function publication(client, role, options = {}) {
   const {
     id = newShareId(), type = 'rubrics', session = 'signed', anonymous = session === 'anonymous', listed = !anonymous, country = 'DE', name = 'Essay', city, payload = '{}',
     meta: extra = {}, searchable = true, mine = true,
+    by = codeOf(client, role), rulesVersion = 1,
   } = options;
   const uid = client.uid(role);
-  const meta = { country, name, language: 'de', city, ...extra };
+  const meta = { country, name, by, language: 'de', city, ...extra };
   const listEntry = { country: meta.country, name: meta.name, city: meta.city, createdAt: NOW };
   const entry = {
     ...listEntry,
+    by: meta.by,
     subject: meta.subject,
     count: type === 'rubrics' ? meta.criteriaCount : meta.gradeCount,
     levelCount: meta.levelCount,
@@ -35,6 +45,8 @@ export function publication(client, role, options = {}) {
     [`owners/${id}`]: uid,
     ...(mine ? { [`byOwner/${uid}/${id}`]: { type, ...listEntry } } : {}),
     [`rate/${uid}`]: { at: NOW, id },
+    ...((await client.peek(`${SHARED}/publishers/${uid}`)) === null ? claim(uid, codeOf(client, role)) : {}),
+    ...(rulesVersion === null ? {} : { [`terms/${uid}`]: { v: rulesVersion, at: NOW } }),
   };
 }
 
@@ -72,7 +84,7 @@ export async function published(client, role, options = {}) {
   const id = options.id ?? newShareId();
   await allowPublish(client, role);
   const session = options.session ?? (options.anonymous ? 'anonymous' : 'signed');
-  const response = await share(client, role, publication(client, role, { ...options, id }), session);
+  const response = await share(client, role, await publication(client, role, { ...options, id }), session);
   if (response.status !== 200) throw new Error(`Arranging a publish failed: ${response.status} ${JSON.stringify(response.body)}`);
   return id;
 }
@@ -90,3 +102,14 @@ export async function handOver(client, from, to, ids) {
 
 export const report = (client, role, id, body = { reason: 'person', at: NOW }) =>
   client.send('PUT', `${SHARED}/reports/${id}/${client.uid(role)}`, { token: client.token(role), body });
+
+export const reportPerson = (client, role, id, body, session) =>
+  client.send('PUT', `${SHARED}/personReports/${id}/${client.uid(role)}`, { token: client.token(role, session), body: { reason: 'person', at: NOW, ...body } });
+
+/** What an account deletion sends after its marker: the code can never be claimed again. */
+export const retirement = (uid, code) => ({ [`publishers/${uid}`]: null, [`publisherUids/${code}`]: 'retired', [`terms/${uid}`]: null });
+
+export const markDeleted = async (client, role) => {
+  const response = await client.send('PUT', `/accountState/${client.uid(role)}`, { token: client.token(role), body: { deleting: NOW } });
+  if (response.status !== 200) throw new Error(`Arranging the marker failed: ${response.status}`);
+};

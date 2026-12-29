@@ -12,6 +12,7 @@ Package `de.felixlf.gradingscale2.sync`.
 - `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
+- `pullChanges` and `syncRound` also take the `RubricArrivalReport` of `:core:domain`, see "Rubric arrivals".
 
 Package `sync.setup`: `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao, newDeviceId, scope)` — the `SyncSetup` of `:core:domain`, see "First sign-in". All else there is `internal`.
 
@@ -125,8 +126,16 @@ Package `sync.setup`: `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao,
 - Mark repaired rows only through `recordChanged`, after content and `sync_row` are written: it compares first, so a pull without a repair writes no entry.
 - Known limits: a parked evaluation keeps the members of its class also if this app cannot read it, but only by its `p2`; one without that keeps nobody. The grades of a scale that were deleted by an earlier pull than the scale leave no levels to copy. A class whose members were deleted by an earlier pull comes back without them: its rosters have followed (graded pupils as left, the others gone). A member who went here with a class in an earlier pull and has no tombstone is not brought back either, if an evaluation then brings the class back here and names that pupil on no roster. The server rules prevent that state: they take no evaluation of a deleted class, so the device that has it brings the class back itself and sends all members again. When a rubric merge keeps a criterion that the other side removed, that side's tombstones still delete the grades on it. An evaluation uploaded in several batches while its class is deleted elsewhere can lose ungraded pupils from its roster. A repair tombstone that is not sent yet still goes out if another device brings the parent back meanwhile; the next pull of that device can then miss a member. Grades can go the same way: if the deletion of a pupil or an evaluation is undone on the other device, the grades below it that the deleting device never knew were marked here in the same pull as the deletion, and their tombstones still go out. A pupil whom a teacher took out of a class on purpose is a member again if the device that keeps the class gets this removal together with the deletion of the class, or before the return of the class is confirmed: it cannot tell the two reasons for the tombstone apart.
 
+### Rubric arrivals (#122)
+For a screen that has a rubric open: which rubrics a page has changed, and by which device (`RubricArrival`). A plain update makes no notice, so this is all that tells it.
+- `RubricArrivalWatch`, one per page, keeps what was stored before each write of a rubric and compares it with what is stored at the end of the page. So a write that was undone, one of the same content (the own echo) and a merge that keeps all of this device report nothing. Place in the list and source do not count. A rubric that was not stored before, or is gone at the end, is left out.
+- **Who writes a rubric during a pull calls `beforeWrite` first**: `ContentWriter` (lines 1 and 3, waiting rows too) and `ScaleLevelsKeeper`.
+- Reported after the commit of the page, never from inside the transaction. The next pull knows the rows and would report nothing, so `PageApplier` runs the transaction and the report under `NonCancellable` and throws a cancellation of the pull afterwards. It starts no page in a pull that is cancelled already.
+- The report does not suspend. An exception it throws is logged by class name and ignored, so that no listener fails a pull; a `CancellationException` or a fatal error is not caught (`Either.catch`).
+- The first sign-in writes rows itself (`CombineStepWriter`), not through a pull, and reports none.
+
 ### Notices (#119)
-What sync did by itself and the teacher has to know goes into `transaction.notices`, in the savepoint of the row that caused it: a refused row leaves none. A notice wakes nobody, because it touches neither `syncable` nor the wire. `device_id` is the `by` of a server row (`RemoteContent.by`).
+What sync did by itself and the teacher has to know goes into `transaction.notices`, in the savepoint of the row that caused it: a refused row leaves none. A notice wakes nobody, because it touches neither `syncable` nor the wire. `device_id` is the `by` of a server row (`RemoteContent.by`). A rubric without an unsent change is told too: "levels gone" when another device puts it on another scale and graded levels go by it, "scale gone" when another device deletes its scale.
 
 | Notice | Written by | Device |
 |---|---|---|

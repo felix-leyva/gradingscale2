@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.StatusBarIcons
+import de.felixlf.gradingscale2.uicomponents.screenreader.LocalScreenReaderTurn
+import de.felixlf.gradingscale2.uicomponents.screenreader.rememberScreenReaderTurn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -95,12 +97,14 @@ fun AppModalBottomSheet(
         dragHandle = dragHandle.takeIf { isFull },
     ) {
         StatusBarIcons()
-        CompositionLocalProvider(LocalKeyboardOfWindow provides keyboardOfWindow) {
+        val screenReaderTurn = rememberScreenReaderTurn()
+        CompositionLocalProvider(LocalKeyboardOfWindow provides keyboardOfWindow, LocalScreenReaderTurn provides screenReaderTurn) {
             val roomInSheet = currentKeyboardRoom()
             SideEffect { room = roomInSheet }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(screenReaderTurn?.run { Modifier.watchFocus() } ?: Modifier)
                     .closeKeyboardOnTap(roomInSheet)
                     .padding(top = if (dragHandle == null || isFull) 0.dp else SPACE_WITHOUT_HANDLE),
                 content = content,

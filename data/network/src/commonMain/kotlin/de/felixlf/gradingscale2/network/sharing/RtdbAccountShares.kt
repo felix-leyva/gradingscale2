@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedAnswers
 import de.felixlf.gradingscale2.entities.sharing.SharedByAccount
+import de.felixlf.gradingscale2.entities.sharing.SharedRequests
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.async
@@ -23,6 +24,7 @@ internal class RtdbAccountShares(
     private val connection: SharedConnection,
     private val urls: RtdbSharedUrls,
     private val removal: SharedRemoval,
+    private val codes: SharerCodes,
 ) : AccountShares {
     override val isConfigured: Boolean = true
 
@@ -42,6 +44,17 @@ internal class RtdbAccountShares(
 
     override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = either {
         removal.remove(connection.account(uid).bind(), id).bind()
+    }
+
+    /** Read back after any failure: the answer can be lost, and another device of the account may have done it meanwhile. */
+    override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = either {
+        val identity = connection.account(uid).bind()
+        val code = codes.of(identity).bind()
+        val answer = connection.patch(identity, SharedRequests.retire(uid, code))
+        if (answer == null || !answer.isSuccess) {
+            val isRetired = code != null && codes.of(identity).bind() == null
+            ensure(isRetired) { answer?.error() ?: SharingError.Unreachable }
+        }
     }
 
     private suspend fun existenceOf(identity: SharingIdentity, ids: List<ShareId>) = coroutineScope {

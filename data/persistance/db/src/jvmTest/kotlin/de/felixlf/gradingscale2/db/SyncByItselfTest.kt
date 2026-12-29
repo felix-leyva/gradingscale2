@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.sync.RubricArrival
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -186,6 +187,18 @@ class SyncByItselfTest {
             assertAllArrived()
         }
         assertRests()
+    }
+
+    /** Neither the first copy of a rubric nor the own echo of a change is news for a screen. */
+    @Test
+    fun a_rubric_changed_on_one_device_is_reported_on_the_other() = twoDevices {
+        assertEquals(emptyList(), laptop.arrivals, "the first copy")
+        phone.world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Renamed")).assertWritten()
+        pass(1.minutes)
+
+        assertEquals(listOf(RubricArrival(CaptureWorld.rubric1.id, phone.world.deviceId)), laptop.arrivals)
+        assertEquals(emptyList(), phone.arrivals)
+        assertAllArrived()
     }
 
     /** The own write rings the own doorbell too: one round more, which finds nothing. */

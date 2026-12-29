@@ -43,6 +43,7 @@ class DeleteAccountUseCaseTest {
                 "store Online",
                 "mark",
                 "list",
+                "retire",
                 "deleteData",
                 "store Account",
                 "store AccountRequested",
@@ -133,8 +134,8 @@ class DeleteAccountUseCaseTest {
 
     @Test
     fun `data that could not be deleted keeps the account`() = runTest {
-        // Confirming is step 0, forgetting an old mark 1, the record 2, the marker 3, the list of shares 4, the data 5.
-        val app = device.start(Interruption(at = 5, Interruption.Kind.FailBefore))
+        // Confirming is step 0, forgetting an old mark 1, the record 2, the marker 3, the list of shares 4, the sharer 5, the data 6.
+        val app = device.start(Interruption(at = 6, Interruption.Kind.FailBefore))
 
         assertEquals(DeleteAccountProblem.Unfinished(AccountError.Offline).left(), app.delete(false, stopping(), proof))
 
@@ -322,7 +323,7 @@ class DeleteAccountUseCaseTest {
         assertEquals(Unit.right(), device.start().delete(false, stopping(1, 2), proof))
 
         val between = device.calls.dropWhile { it != "mark" }.takeWhile { it != "deleteData" }
-        assertEquals(listOf("mark", "list", "stop 1", "stop 2", "stop 3"), between)
+        assertEquals(listOf("mark", "list", "stop 1", "stop 2", "stop 3", "retire"), between)
         assertEquals(emptySet(), device.online.linesOf(TEACHER))
     }
 
@@ -333,7 +334,9 @@ class DeleteAccountUseCaseTest {
 
         assertEquals(Unit.right(), device.start().delete(false, SharesChoice.Keep, proof))
 
-        assertFalse("list" in device.calls)
+        val between = device.calls.dropWhile { it != "mark" }.takeWhile { it != "deleteData" }
+        assertEquals(listOf("mark", "retire"), between)
+        assertEquals(setOf(TEACHER), device.online.retiredSharers)
         assertEquals(setOf(shareId(1), shareId(3)), device.online.linesOf(TEACHER))
         assertEquals(SharesChoice.Keep, device.record?.shares)
     }
@@ -344,7 +347,21 @@ class DeleteAccountUseCaseTest {
 
         assertEquals(Unit.right(), device.start(offersSharing = false).delete(false, stopping(), proof))
 
-        assertFalse("list" in device.calls)
+        assertFalse("list" in device.calls || "retire" in device.calls)
+    }
+
+    /** Without the login nobody could retire it any more. */
+    @Test
+    fun `a sharer that was not retired leaves the data and the account`() = runTest {
+        val app = device.start(Interruption(at = 5, Interruption.Kind.FailBefore))
+
+        assertEquals(DeleteAccountProblem.Unfinished(AccountError.Offline).left(), app.delete(false, stopping(), proof))
+
+        assertEquals("retire", device.calls.last())
+        assertNothingDeleted()
+
+        assertEquals(Unit.right(), device.start().delete(false, stopping(), null))
+        assertEquals(setOf(TEACHER), device.online.retiredSharers)
     }
 
     @Test
@@ -354,7 +371,7 @@ class DeleteAccountUseCaseTest {
 
         assertEquals(DeleteAccountProblem.Unfinished(AccountError.Offline).left(), device.start().delete(false, stopping(1), proof))
 
-        assertFalse("list" in device.calls)
+        assertFalse("list" in device.calls || "retire" in device.calls)
         assertEquals(setOf(shareId(1)), device.online.linesOf(TEACHER))
     }
 

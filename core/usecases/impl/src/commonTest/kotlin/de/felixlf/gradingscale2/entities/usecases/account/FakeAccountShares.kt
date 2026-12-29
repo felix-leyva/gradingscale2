@@ -27,6 +27,10 @@ internal class FakeAccountShares(
         if (id in online.held) SharingError.Rejected.left() else Unit.right().also { online.unshare(uid, id) }
     }
 
+    override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = asAccount(uid) {
+        if (online.isMarked(uid)) Unit.right().also { online.retiredSharers += uid } else SharingError.Rejected.left()
+    }
+
     private fun <T : Any> asAccount(uid: String, request: () -> Either<SharingError, T>): Either<SharingError, T> {
         if (accounts.session.value.signedInUid != uid) return SharingError.SignInNeeded.left()
         return if (network.isOnline.value) request() else SharingError.Unreachable.left()

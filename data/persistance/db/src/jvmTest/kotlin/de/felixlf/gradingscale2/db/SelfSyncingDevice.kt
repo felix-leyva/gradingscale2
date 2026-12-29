@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.sync.RubricArrival
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
@@ -63,6 +64,9 @@ internal class SelfSyncingDevice(
         },
     )
     val isVisible = MutableStateFlow(true)
+
+    /** What an open screen would have heard from the engine. */
+    val arrivals = mutableListOf<RubricArrival>()
     private val visibility = object : AppVisibility {
         override val isVisible = this@SelfSyncingDevice.isVisible
         override val runsWhileHidden = runsWhileHidden
@@ -142,6 +146,7 @@ internal class SelfSyncingDevice(
         ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
         appVersion = "7",
         onParked = { _, _ -> },
+        rubricArrivals = { arrivals += it },
         newId = { "${world.deviceId}-${++batchCount}" },
         timeSource = scope.testScheduler.timeSource,
         clock = wallClock,

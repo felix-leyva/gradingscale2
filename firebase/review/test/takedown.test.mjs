@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { newShareId, report } from '../../test/support/sharing.mjs';
+import { codeOf, newShareId, report, reportPerson } from '../../test/support/sharing.mjs';
 import { takeDown } from '../database.mjs';
 import { reviewGroup, run } from './support.mjs';
 
 describe('takedown', () => {
   const context = reviewGroup('takedown');
   const places = (id, uid) => [
-    `items/${id}`, `index/gradeScales/${id}`, `index/rubrics/${id}`, `pending/${id}`, `owners/${id}`, `reports/${id}`, `byOwner/${uid}/${id}`,
+    `items/${id}`, `index/gradeScales/${id}`, `index/rubrics/${id}`, `pending/${id}`, `owners/${id}`, `reports/${id}`, `personReports/${id}`, `byOwner/${uid}/${id}`,
   ];
   const assertGone = async (id, uid) => {
     for (const place of places(id, uid)) assert.equal(await context.peek(place), null, place);
@@ -17,13 +17,20 @@ describe('takedown', () => {
     const neighbour = await context.waiting('Other');
     const id = await context.waiting('Anna');
     await report(context.client, 'Reader', id);
+    for (const [owner, share] of [['Other', neighbour], ['Anna', id]]) {
+      const response = await reportPerson(context.client, 'Reader', share, { by: codeOf(context.client, owner) });
+      assert.equal(response.status, 200);
+    }
     const kept = await context.peek(`items/${neighbour}`);
+    const keptReports = await context.peek(`personReports/${neighbour}`);
 
     assert.equal(await takeDown(context.db, id, await context.createdAt(id)), 'done');
 
     await assertGone(id, context.client.uid('Anna'));
     assert.deepEqual(await context.peek(`items/${neighbour}`), kept);
     assert.ok(await context.peek(`pending/${neighbour}`));
+    assert.ok(keptReports);
+    assert.deepEqual(await context.peek(`personReports/${neighbour}`), keptReports);
     assert.equal(await context.waiting('Anna', { id }), id);
   });
 
@@ -39,11 +46,12 @@ describe('takedown', () => {
     const id = newShareId();
     await context.seed(`index/rubrics/${id}`, { country: 'DE', name: 'Left over', createdAt: 1 });
     await context.seed(`reports/${id}/someone`, { reason: 'person', at: 1 });
+    await context.seed(`personReports/${id}/someone`, { by: codeOf(context.client, 'Anna'), reason: 'person', at: 1 });
 
     const { said } = await run(context, 'takedown', ['y', context.namespace], id);
 
     assert.match(said, /there is no item/);
-    assert.match(said, /also under: index\/rubrics, reports/);
+    assert.match(said, /also under: index\/rubrics, reports, personReports/);
     await assertGone(id, 'someone');
   });
 

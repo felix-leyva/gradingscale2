@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import kotlinx.collections.immutable.persistentListOf
 
 /** What the previews and the renders show, after the approved screens. */
@@ -18,19 +19,21 @@ internal object SharedPreviewData {
 
     private fun id(number: Int) = checkNotNull(ShareId.parseOrNull("previewpreviewpreview$number"))
 
+    private val sharer = checkNotNull(SharerCode.parseOrNull("previewpreviewpreview0"))
+
     val officialScales = persistentListOf(
         OfficialScale("Germany", "German grades 1–6"),
         OfficialScale("Germany", "Oberstufe 0–15 points"),
     )
 
     val scaleEntries = persistentListOf(
-        SharedEntry(id(1), SharedType.GradeScales, "DE", "Vocational school 100 points", "Hamburg", null, 6, null, DEC_2026),
-        SharedEntry(id(2), SharedType.GradeScales, "DE", "Grades 1–6, strict", "München", null, 6, null, NOV_2026),
+        SharedEntry(id(1), SharedType.GradeScales, "DE", "Vocational school 100 points", "Hamburg", null, 6, null, DEC_2026, sharer),
+        SharedEntry(id(2), SharedType.GradeScales, "DE", "Grades 1–6, strict", "München", null, 6, null, NOV_2026, sharer),
     )
 
     val rubricEntries = persistentListOf(
-        SharedEntry(id(3), SharedType.Rubrics, "DE", "Oral exam, year 9", "Berlin", "Spanish", 4, 6, DEC_2026),
-        SharedEntry(id(4), SharedType.Rubrics, "DE", "Oral exam A2/B1", null, "Spanish", 5, 4, NOV_2026),
+        SharedEntry(id(3), SharedType.Rubrics, "DE", "Oral exam, year 9", "Berlin", "Spanish", 4, 6, DEC_2026, sharer),
+        SharedEntry(id(4), SharedType.Rubrics, "DE", "Oral exam A2/B1", null, "Spanish", 5, 4, NOV_2026, sharer),
     )
 
     private val grades = persistentListOf(

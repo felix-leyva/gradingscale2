@@ -1,6 +1,6 @@
 // The field rules of a shared item and its entries, one fault at a time.
 import { acceptance, refusal } from '../runner.mjs';
-import { FULL_META, allowPublish, newShareId, publication, published, removal, report, share } from '../sharing.mjs';
+import { FULL_META, SHARED, allowPublish, codeOf, newShareId, publication, published, removal, report, reportPerson, share } from '../sharing.mjs';
 import { NOW } from '../sync.mjs';
 
 const without = (body, path) => Object.fromEntries(Object.entries(body).filter(([name]) => name !== path));
@@ -12,7 +12,7 @@ const damaged = (name, faults, options = {}, controls = [['undamaged', (body) =>
     for (const [what, change] of changes) {
       await allowPublish(client, 'A');
       const id = newShareId();
-      const body = change(publication(client, 'A', { id, ...options }), id, client.uid('A'));
+      const body = change(await publication(client, 'A', { id, ...options }), id, client.uid('A'));
       results.push(result(what, await share(client, 'A', body, options.anonymous ? 'anonymous' : 'signed')));
     }
     return results;
@@ -41,12 +41,15 @@ const omit = (key) => (value) => without(value, key);
 const set = (change) => (value) => ({ ...value, ...change });
 const meta = (change) => item((value) => ({ ...value, meta: { ...value.meta, ...change } }));
 
+const withoutMeta = (key) => item((value) => ({ ...value, meta: omit(key)(value.meta) }));
+
 const searchKeys = ['nameKey', 'cityKey', 'subjectKey'];
 
 const entryFaults = (where) => [
   ['no country', where(omit('country'))],
   ['no name', where(omit('name'))],
   ['no createdAt', where(omit('createdAt'))],
+  ['no sharer code', where(omit('by'))],
   ['a name that is a number', where(set({ name: 1 }))],
   ['a name of 121 characters', where(set({ name: 'n'.repeat(121) }))],
   ['a city of 121 characters', where(set({ city: 'c'.repeat(121) }))],
@@ -74,9 +77,9 @@ const priorities = (value, path) => [
 ];
 
 /** A publish with every field the rules name. */
-const everyField = (client, options = {}) => {
+const everyField = async (client, role, options = {}) => {
   const id = newShareId();
-  const body = publication(client, 'A', { id, meta: FULL_META, ...options });
+  const body = await publication(client, role, { id, meta: FULL_META, ...options });
   const keys = { nameKey: 'essay', cityKey: 'berlin', subjectKey: 'history' };
   const search = Object.keys(body).find((path) => /^(index|pending)\//.test(path));
   return { ...body, [search]: { ...body[search], ...keys } };
@@ -89,9 +92,11 @@ export const shape = [
     ['a createdAt of the client', item(set({ createdAt: 1 }))],
     ['an unknown type', item(set({ type: 'other' }))],
     ['a payload that is not text', item(set({ payload: 1 }))],
-    ['a name that is not text', item(set({ meta: { country: 'DE', name: 1 } }))],
-    ['no country', item(set({ meta: { name: 'Essay' } }))],
-    ['no name', item(set({ meta: { country: 'DE' } }))],
+    ['a name that is not text', meta({ name: 1 })],
+    ['no country', withoutMeta('country')],
+    ['no name', withoutMeta('name')],
+    ['no sharer code', withoutMeta('by')],
+    ['a sharer code that is a number', meta({ by: 1 })],
   ], alone),
   damaged('an item holds named fields only', [
     ['an unknown field', item(set({ extra: 'x' }))],
@@ -118,14 +123,14 @@ export const shape = [
         ['a character outside base64url', `${newShareId().slice(1)}!`],
       ]) {
         await allowPublish(client, 'A');
-        results.push(refusal(fault, await share(client, 'A', publication(client, 'A', { id, ...alone }))));
+        results.push(refusal(fault, await share(client, 'A', await publication(client, 'A', { id, ...alone }))));
       }
       return results;
     },
     control: async (client) => {
       await allowPublish(client, 'A');
       const id = `${newShareId().slice(2)}-_`;
-      return [acceptance('22 with - and _', await share(client, 'A', publication(client, 'A', { id, ...alone })))];
+      return [acceptance('22 with - and _', await share(client, 'A', await publication(client, 'A', { id, ...alone })))];
     },
   },
   damaged('an item needs its rate and owner entries', [
@@ -152,6 +157,7 @@ export const shape = [
     ['no createdAt', myEntry(omit('createdAt'))],
     ['a name of 121 characters', myEntry(set({ name: 'n'.repeat(121) }))],
     ['an unknown field', myEntry(set({ extra: 'x' }))],
+    ['a sharer code', (body, id, uid) => myEntry(set({ by: body[`items/${id}`].meta.by }))(body, id, uid)],
   ]),
   {
     group: 'shape',
@@ -201,7 +207,7 @@ export const shape = [
     refused: async (client, { removed }) => {
       await allowPublish(client, 'A');
       const id = newShareId();
-      const together = { ...publication(client, 'A', { id }), [`reports/${id}/${client.uid('A')}`]: { reason: 'person', at: NOW } };
+      const together = { ...(await publication(client, 'A', { id })), [`reports/${id}/${client.uid('A')}`]: { reason: 'person', at: NOW } };
       return [
         refusal('an unknown id', await report(client, 'B', newShareId())),
         refusal('created together with its item', await share(client, 'A', together)),
@@ -217,30 +223,41 @@ export const shape = [
     real: null,
     arrange: async (client) => {
       const id = await published(client, 'B');
-      await allowPublish(client, 'A');
-      return { id, bodies: { signed: everyField(client), anonymous: everyField(client, { anonymous: true }) } };
+      // A user of its own for each, so that both bodies claim a code.
+      const bodies = {
+        signed: { role: 'A', body: await everyField(client, 'A') },
+        anonymous: { role: 'D', body: await everyField(client, 'D', { anonymous: true }) },
+      };
+      return { id, bodies };
     },
     refused: async (client, { id, bodies }) => {
       const results = [];
-      for (const [provider, body] of Object.entries(bodies)) {
+      for (const [provider, { role, body }] of Object.entries(bodies)) {
         for (const [path, value] of Object.entries(body)) {
           for (const [node, changed] of priorities(value, path.split('/')[0])) {
-            results.push(refusal(`${provider}: on ${node}`, await share(client, 'A', { ...body, [path]: changed }, provider)));
+            results.push(refusal(`${provider}: on ${node}`, await share(client, role, { ...body, [path]: changed }, provider)));
           }
         }
       }
       for (const [node, changed] of priorities({ reason: 'person', at: NOW }, 'reports')) {
         results.push(refusal(`on ${node}`, await report(client, 'C', id, changed)));
       }
+      const { by } = await client.peek(`${SHARED}/items/${id}/meta`);
+      for (const [node, changed] of priorities({ by, reason: 'person', at: NOW }, 'personReports')) {
+        results.push(refusal(`on ${node}`, await reportPerson(client, 'C', id, changed)));
+      }
       return results;
     },
     control: async (client, { id, bodies }) => {
       const results = [];
-      for (const [provider, body] of Object.entries(bodies)) {
-        await allowPublish(client, 'A');
-        results.push(acceptance(`${provider}: the same publish without it`, await share(client, 'A', body, provider)));
+      for (const [provider, { role, body }] of Object.entries(bodies)) {
+        results.push(acceptance(`${provider}: the same publish without it`, await share(client, role, body, provider)));
       }
-      return [...results, acceptance('the same report without it', await report(client, 'C', id))];
+      return [
+        ...results,
+        acceptance('the same report without it', await report(client, 'C', id)),
+        acceptance('the same report of the person without it', await reportPerson(client, 'C', id, { by: codeOf(client, 'B') })),
+      ];
     },
   },
 ];

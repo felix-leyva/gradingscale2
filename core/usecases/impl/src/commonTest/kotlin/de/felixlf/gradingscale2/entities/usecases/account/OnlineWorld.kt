@@ -21,6 +21,9 @@ internal class OnlineWorld {
     /** Items which the review script holds: they cannot be removed for the moment. */
     val held = mutableSetOf<ShareId>()
 
+    /** Whose code can never be claimed again. */
+    val retiredSharers = mutableSetOf<String>()
+
     init {
         logins.forEach { server.write("users/$it/rows/classes~k1/name", JsonPrimitive("9b")) }
     }

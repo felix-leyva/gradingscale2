@@ -18,6 +18,11 @@ internal class RtdbSharedUrls(private val databaseUrl: String) {
 
     fun listed(id: ShareId): String = shared("items", id.value, "listed.json")
 
+    fun sharerOf(id: ShareId): String = shared("items", id.value, "meta", "by.json")
+
+    /** The code of [uid], which only that identity may read. */
+    fun publisher(uid: String): String = shared("publishers", "$uid.json")
+
     fun owner(id: ShareId): String = shared("owners", "${id.value}.json")
 
     fun ownList(uid: String): String = shared("byOwner", "$uid.json")

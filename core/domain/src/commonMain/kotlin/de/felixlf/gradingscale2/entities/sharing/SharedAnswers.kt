@@ -22,7 +22,8 @@ object SharedAnswers {
         val type = ensureNotNull(SharedType.entries.firstOrNull { it.wireName == typeName }) { SharingError.NewerApp }
         val version = ensureNotNull(item.number("v")) { SharingError.Unreadable }
         ensure(version <= type.payloadVersion) { SharingError.NewerApp }
-        val meta = ensureNotNull((item["meta"] as? JsonObject)?.let(::meta)) { SharingError.Unreadable }
+        val metaFields = ensureNotNull(item["meta"] as? JsonObject) { SharingError.Unreadable }
+        val meta = ensureNotNull(meta(metaFields)) { SharingError.Unreadable }
         val content = item.text("payload")?.let { SharedPayloadCodec.decode(type, it) }
         SharedItem(
             id = id,
@@ -30,6 +31,7 @@ object SharedAnswers {
             content = ensureNotNull(content) { SharingError.Unreadable },
             createdAt = ensureNotNull(item.number("createdAt")) { SharingError.Unreadable },
             listed = (item["listed"] as? JsonPrimitive)?.booleanOrNull == true,
+            by = ensureNotNull(metaFields.sharerCode()) { SharingError.Unreadable },
         )
     }
 
@@ -71,6 +73,7 @@ object SharedAnswers {
             count = fields.number("count")?.toInt(),
             levelCount = fields.number("levelCount")?.toInt(),
             createdAt = fields.number("createdAt") ?: return null,
+            by = fields.sharerCode() ?: return null,
         )
     }
 
@@ -98,6 +101,8 @@ object SharedAnswers {
         subject = fields.text("subject"),
         sharedBy = fields.text("sharedBy"),
     )
+
+    private fun JsonObject.sharerCode(): SharerCode? = text("by")?.let(SharerCode::parseOrNull)
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 

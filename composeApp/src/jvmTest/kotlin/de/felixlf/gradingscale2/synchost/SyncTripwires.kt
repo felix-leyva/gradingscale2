@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -39,6 +40,7 @@ internal class SyncTripwires(private val isServerConfigured: Boolean = true) {
         tripwire<AppVisibility> { unusable() }
         tripwire<BackgroundTime> { unusable() }
         tripwire<OwnDevice> { unusable() }
+        tripwire<RubricArrivalReport> { unusable() }
         tripwire<GradeScaleGenerator> { unusable() }
         tripwire<PreferencesDao> { unusable() }
         // A window asks for the class itself.

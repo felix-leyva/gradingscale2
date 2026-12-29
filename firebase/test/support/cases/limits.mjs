@@ -5,7 +5,7 @@ import { NOW } from '../sync.mjs';
 
 const tryPublish = async (client, options) => {
   await allowPublish(client, 'A');
-  return share(client, 'A', publication(client, 'A', { searchable: false, mine: false, ...options }));
+  return share(client, 'A', await publication(client, 'A', { searchable: false, mine: false, ...options }));
 };
 
 const boundary = (name, accepted, refused) => ({
@@ -34,7 +34,7 @@ const metaText = (field, limit) => boundary(`${field} of at most ${limit} charac
 
 const rateAged = async (client, seconds) => {
   await client.seed(`${SHARED}/rate/${client.uid('A')}`, { at: Date.now() - seconds * 1000, id: 'earlier' });
-  return share(client, 'A', publication(client, 'A'));
+  return share(client, 'A', await publication(client, 'A'));
 };
 
 export const limits = [

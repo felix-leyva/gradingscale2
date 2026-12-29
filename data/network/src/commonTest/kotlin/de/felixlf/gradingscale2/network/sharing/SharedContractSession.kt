@@ -14,11 +14,13 @@ import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.ShareMeta
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedContent
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration.Companion.seconds
@@ -41,6 +43,12 @@ class SharedContractSession(val server: SharedTestServer) {
     suspend fun exists(path: String): Boolean = server.read("shared/v1/$path") != JsonNull
 
     suspend fun switch(name: String, on: Boolean) = server.write("config/sharing/$name", JsonPrimitive(on))
+
+    suspend fun demandRules(version: JsonElement) = server.write("config/sharing/termsVersion", version)
+
+    /** The code [uid] shares under, as an admin sees it. */
+    suspend fun codeOf(uid: String): SharerCode? =
+        (server.read("shared/v1/publishers/$uid") as? JsonPrimitive)?.content?.let(SharerCode::parseOrNull)
 
     /** So that the 30 s limit of an earlier publish is not what refuses the next one. */
     suspend fun allowPublish(uid: String) = server.write("shared/v1/rate/$uid", JsonNull)

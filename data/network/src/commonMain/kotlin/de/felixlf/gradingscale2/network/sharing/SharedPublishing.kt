@@ -10,6 +10,8 @@ import de.felixlf.gradingscale2.entities.sharing.PublishedShare
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedAnswers
 import de.felixlf.gradingscale2.entities.sharing.SharedRequests
+import de.felixlf.gradingscale2.entities.sharing.Sharer
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonObject
@@ -24,19 +26,30 @@ internal class SharedPublishing(
     private val connection: SharedConnection,
     private val urls: RtdbSharedUrls,
     private val recent: RecentPublish,
+    private val codes: SharerCodes,
 ) {
     suspend fun publish(share: NewShare): Either<SharingError, PublishedShare> = either {
         val prepared = SharedRequests.prepare(share).bind()
         val writer = connection.writer().bind()
         val identity = writer.identity
         ensure(isOpenTo(writer.switches, identity)) { SharingError.Disabled }
-        val body = SharedRequests.publish(prepared, identity.uid, identity.waitsForReview)
+        val rulesVersion = DemandedRules.versionIn(writer.switches).bind()
+        val body = SharedRequests.publish(prepared, identity.uid, identity.waitsForReview, sharer(identity), rulesVersion)
         val answer = connection.patch(identity, body)
         if (answer != null && answer.isSuccess) {
             committed(identity, prepared.id, identity.waitsForReview)
         } else {
             readBack(identity, prepared.id, refusal(identity, answer))
         }
+    }
+
+    /**
+     * The stored code, or a new one to claim with this publish. Of two first publishes at once the server takes one claim;
+     * the other publish is refused as a whole and finds the code when it is tried again.
+     */
+    private suspend fun Raise<SharingError>.sharer(identity: SharingIdentity): Sharer {
+        val stored = codes.of(identity).bind()
+        return Sharer(stored ?: SharerCode.random(), isNew = stored == null)
     }
 
     /** Taken when the answer arrives: reading back takes time, in which the limit may run out. Null if not refused. */

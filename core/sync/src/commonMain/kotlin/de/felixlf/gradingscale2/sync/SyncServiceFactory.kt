@@ -22,6 +22,7 @@ private fun accountLine(parts: SyncParts, permit: SyncPermit.Run, ownEntry: OwnD
         accounts = parts.accounts,
         appVersion = parts.appVersion,
         onParked = parts.onParked,
+        rubricArrivals = parts.rubricArrivals,
         ownEntry = ownEntry,
         newId = parts.newId,
     )

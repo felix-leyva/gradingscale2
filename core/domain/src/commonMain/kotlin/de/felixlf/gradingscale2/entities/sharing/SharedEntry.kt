@@ -15,6 +15,7 @@ data class SharedEntry(
     val count: Int?,
     val levelCount: Int?,
     val createdAt: Long,
+    val by: SharerCode,
 ) {
     val nameKey: String = SearchKey.of(name)
     val cityKey: String? = city?.let(SearchKey::of)

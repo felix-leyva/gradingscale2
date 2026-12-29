@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.sharing.ShareMeta
 import de.felixlf.gradingscale2.entities.sharing.SharedContent
 import de.felixlf.gradingscale2.entities.sharing.SharedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import kotlinx.collections.immutable.persistentListOf
@@ -49,6 +50,7 @@ class ImportSharedItemUseCaseTest {
         content = SharedContent.RubricWithScale(rubric, scale),
         createdAt = 1,
         listed = true,
+        by = SharerCode.random(),
     )
 
     private val catalog = FakeSharedCatalog().apply { items = mapOf(shareId to item) }
