@@ -38,6 +38,8 @@ class FakeSharedServer : SharedTestServer {
     /** Browsers do not show the `Date` header. */
     var sendsDate = true
 
+    private val unreadable = listOf("publisherUids", "terms", "personReports", "reports", "pending")
+
     override val faults = SharedFaults()
     override val databaseUrl = "https://example.test/"
     override val client = HttpClient(MockEngine { request -> lock.withLock { answer(request) } }) {
@@ -58,6 +60,8 @@ class FakeSharedServer : SharedTestServer {
             request.method == HttpMethod.Patch -> reply(patch(request, claims))
             path.startsWith("shared/v1/owners/") -> reply(tree[path].takeIf { it == JsonPrimitive(claims.uid) })
             path.startsWith("shared/v1/byOwner/") -> reply(tree[path].takeIf { path.split('/')[3] == claims.uid })
+            path.startsWith("shared/v1/publishers/") -> reply(tree[path].takeIf { path.split('/')[3] == claims.uid })
+            unreadable.any { path.startsWith("shared/v1/$it") } -> reply(null)
             path.startsWith("shared/v1/index/") -> reply(query(path, request.url.parameters["equalTo"].orEmpty().trim('"')))
             else -> reply(tree[path])
         }

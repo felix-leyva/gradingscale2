@@ -3,8 +3,8 @@ package de.felixlf.gradingscale2.entities.features.account.announcement
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_signed_in_snackbar
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
-import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase

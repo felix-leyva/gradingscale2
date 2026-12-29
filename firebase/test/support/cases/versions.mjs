@@ -84,19 +84,24 @@ export const versions = [
   },
   {
     group: 'versions',
-    name: 'after a burn the late batch is refused and ack.batch keeps its value',
+    name: 'after a burn the late batch is refused and ack.batch names the burn',
     real: 'adapted',
     arrange: async (client) => {
-      const landed = await pushed(client, 'A', fresh());
+      await pushed(client, 'A', fresh());
       const late = await batch(client, 'A', fresh());
-      const burn = await push(client, 'A', { 'meta/acks/d1/seq': late['meta/acks/d1/seq'], 'meta/acks/d1/at': NOW });
-      return { landed, late, burn };
+      const name = `burn-${late['meta/acks/d1/batch']}`;
+      const burn = await push(client, 'A', {
+        'meta/acks/d1/seq': late['meta/acks/d1/seq'],
+        'meta/acks/d1/batch': name,
+        'meta/acks/d1/at': NOW,
+      });
+      return { late, name, burn };
     },
     refused: async (client, { late }) => [await attempt(client, 'the late copy', late)],
-    control: async (client, { landed, burn }) => {
+    control: async (client, { name, burn }) => {
       const ack = await client.peek(`${userPath(client, 'A')}/meta/acks/d1`);
       return [
-        acceptance('the burn keeps ack.batch', burn, { holds: ack.batch === landed['meta/acks/d1/batch'] }),
+        acceptance('the ack names the burn', burn, { holds: ack.batch === name }),
         acceptance('the rebuilt batch', await push(client, 'A', await batch(client, 'A', fresh()))),
       ];
     },

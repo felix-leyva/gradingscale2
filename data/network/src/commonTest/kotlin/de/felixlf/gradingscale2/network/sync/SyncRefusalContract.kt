@@ -315,7 +315,8 @@ abstract class SyncRefusalContract {
             FrozenBatch(
                 "forged",
                 seq,
-                SyncBatchEncoder.burn("phone", seq, epoch = 1).body.replace("meta/acks/phone", "meta/acks/$deviceId"),
+                SyncBatchEncoder.burn("phone", FrozenBatch("b", seq, "{}"), epoch = 1).body
+                    .replace("meta/acks/phone", "meta/acks/$deviceId"),
             )
 
         assertRefused(ackOf("12"))

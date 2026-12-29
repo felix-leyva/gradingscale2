@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.sharing.SharedEntry
 import de.felixlf.gradingscale2.entities.sharing.SharedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedRequests
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import io.ktor.client.HttpClient
 import io.ktor.client.request.parameter
@@ -36,7 +37,7 @@ internal class RtdbSharedCatalog(
 ) : SharedCatalog {
     private val urls = RtdbSharedUrls(databaseUrl)
     private val connection = SharedConnection(SharedRest(client), urls, SharingIdentities(accounts, anonymous))
-    private val publishing = SharedPublishing(connection, urls, RecentPublish(timeSource, now))
+    private val publishing = SharedPublishing(connection, urls, RecentPublish(timeSource, now), SharerCodes(connection, urls))
     private val removal = SharedRemoval(connection, urls)
     private val ownList = SharedOwnList(connection, urls)
     private val reporting = SharedReporting(connection, urls)
@@ -63,4 +64,7 @@ internal class RtdbSharedCatalog(
     override suspend fun mine(): Either<SharingError, ImmutableList<OwnShare>> = ownList.mine()
 
     override suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt> = reporting.report(id, reason)
+
+    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason): Either<SharingError, ReportReceipt> =
+        reporting.reportPerson(id, by, reason)
 }

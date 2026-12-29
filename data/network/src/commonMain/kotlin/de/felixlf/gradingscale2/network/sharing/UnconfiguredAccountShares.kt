@@ -14,4 +14,6 @@ internal object UnconfiguredAccountShares : AccountShares {
     override suspend fun list(uid: String): Either<SharingError, SharedByAccount> = SharingError.Disabled.left()
 
     override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = SharingError.Disabled.left()
+
+    override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = SharingError.Disabled.left()
 }

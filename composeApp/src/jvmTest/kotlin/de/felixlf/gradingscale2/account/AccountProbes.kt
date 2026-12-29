@@ -20,6 +20,8 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
@@ -58,6 +60,10 @@ internal class AccountProbes {
     lateinit var askForSignIn: () -> Unit
         private set
     lateinit var leaveScreens: suspend () -> Unit
+        private set
+
+    /** Whether the window of the first sync may show itself. */
+    var isFirstSyncAllowed: Boolean? = null
         private set
 
     /** Of the sign-in window that is open. */
@@ -127,6 +133,8 @@ internal class AccountProbes {
                 Box(Modifier.testTag(DELETE_WINDOW))
             }
         }
+        single { FirstSyncWindowEntry { isAllowed, _ -> isFirstSyncAllowed = isAllowed } }
+        single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
         single {
             SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
                 dismissWindow = onDismiss

@@ -30,6 +30,8 @@ import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
 
 /** The use cases of a deletion with scripted answers. They write to the calls of the account too, so the order shows. */
 internal class DeletionFakes(
@@ -65,18 +67,28 @@ internal class DeletionFakes(
         }
 
         override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = error("Only the use cases stop sharing")
+
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = error("Only the use cases retire a sharer")
     }
+
+    /** How long each check may wait for the server. */
+    val patiences = mutableListOf<Duration>()
 
     /** Holds the check until it completes, as a server without an answer. */
     var checkGate: CompletableDeferred<Unit>? = null
+
+    /** A server without an answer: the check is given only after its patience, from what the device has stored. */
+    var isServerSilent = false
 
     /** Holds the deletion of the account. */
     var deleteGate: CompletableDeferred<Unit>? = null
 
     val resume = ResumeDeletionUseCase { calls += "resume" }
-    val getUnfinished = GetUnfinishedDeletionUseCase {
+    val getUnfinished = GetUnfinishedDeletionUseCase { patience ->
         calls += "unfinished?"
+        patiences += patience
         checkGate?.await()
+        if (isServerSilent) delay(patience)
         unfinished
     }
     val getOverview = GetDeletionOverviewUseCase { uid ->
@@ -130,7 +142,7 @@ internal class DeletionFakes(
 /** An unfinished deletion of the signed-in account; without the last two, one known only from the marker. */
 internal fun unfinishedAccount(
     removesLocalData: Boolean = false,
-    canCancel: Boolean = false,
+    canCancel: Boolean? = false,
     shares: SharesChoice? = null,
     isSharesOpen: Boolean = true,
 ) = UnfinishedDeletion.Account(removesLocalData, canCancel, shares, isSharesOpen)

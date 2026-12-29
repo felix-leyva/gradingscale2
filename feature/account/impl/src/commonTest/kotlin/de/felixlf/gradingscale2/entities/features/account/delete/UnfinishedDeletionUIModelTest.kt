@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** A window that opens on a deletion which stopped somewhere. */
 class UnfinishedDeletionUIModelTest {
@@ -40,6 +41,26 @@ class UnfinishedDeletionUIModelTest {
         sut.sendCommand(DeleteAccountCommand.FinishDeleting)
 
         assertTrue("delete removes=true proof=none" in service.calls)
+    }
+
+    @Test
+    fun `without an answer about the marker nothing is cancelled, and finishing goes on as before`() = runTest {
+        deletion.unfinished = unfinishedAccount(removesLocalData = true, canCancel = null)
+        val sut = deletionModel(service, deletion)
+        assertEquals(DeleteAccountStep.Finish(canCancel = null), sut.uiState.value.step)
+
+        sut.sendCommand(DeleteAccountCommand.CancelDeletion)
+        sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+
+        assertEquals(0, service.calls.count { it == "cancel" })
+        assertTrue("delete removes=true proof=none" in service.calls)
+    }
+
+    @Test
+    fun `the window gives the server 3 seconds to say whether deleting has begun`() = runTest {
+        deletionModel(service, deletion)
+
+        assertEquals(listOf(3.seconds), deletion.patiences)
     }
 
     @Test

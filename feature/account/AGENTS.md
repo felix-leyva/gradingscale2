@@ -1,11 +1,11 @@
 # feature/account — the teacher's account
 
 ## Map
-- `api/` — the seven entries `composeApp` places: sign-in window, delete window, "What sync changed" (#122), title bar button, rail item, notice (deletion not finished, sign-in expired, app too old), sign-in announcement (#121).
+- `api/` — the nine entries `composeApp` places: sign-in window, delete window, "What sync changed" (#122), title bar button, rail item, notice (deletion not finished, sign-in expired, app too old), sign-in announcement (#121), and for the first sync (#120) its window and the cards of a new device.
 - `impl/` — UI models, screens and Koin module.
 
 ## Together
-Sign-in screens (#103), with Google on Android and web (#102) and several ways to sign in to one account (#104), on top of the `AccountService` port in `core:domain`. Linked into `composeApp` behind the release switch (#225): only its `AccountHost` may place the entries, and with the switch off, as in every release, nothing of this is drawn or created. The window promises "Sync your devices", so the switch must stay off until sync works (#116, #120) and what follows is true. Sign-in must also be set up for the real project (#100). Google on iPhone is not built.
+Sign-in screens (#103), with Google on Android and web (#102) and several ways to sign in to one account (#104), on top of the `AccountService` port in `core:domain`. Linked into `composeApp` behind the release switch (#225): only its `AccountHost` may place the entries, and with the switch off, as in every release, nothing of this is drawn or created. The window promises "Sync your devices", so the switch must stay off until all of sync is there (#117, #121) and what follows is true. Sign-in must also be set up for the real project (#100). Google on iPhone is not built.
 
 ## Before the switch is turned on (#123)
 - #138: shares published before signing in (anonymous session) are handed over to the account once the owner of the data is written, which needs #116. Until the hand-over has run, deleting the account does not see them.

@@ -112,29 +112,30 @@ abstract class SyncWriteContract {
     }
 
     @Test
-    fun aBurnSpendsTheNumberAndKeepsTheAckedBatch() = contract {
+    fun aBurnSpendsTheNumberAndNamesItself() = contract {
         phone.commit(upsert(SyncContractItems.schoolClass), createsEpoch = true)
         val late = phone.batch(upsert(SyncContractItems.student))
 
-        assertEquals(PushOutcome.Committed, phone.transport.push(phone.burn(epoch = 1)))
+        assertEquals(PushOutcome.Committed, phone.transport.push(phone.burn(epoch = 1, late)))
 
         assertEquals(PushOutcome.Refused, phone.transport.push(late))
-        assertEquals(3, phone.ack()?.seq)
-        assertEquals("phone-1", phone.ack()?.batch)
+        assertEquals(2, phone.ack()?.seq)
+        assertEquals("burn-phone-2", phone.ack()?.batch)
         assertEquals(1, everything().rows.size)
     }
 
     @Test
     fun theFirstBatchCanBeBurntWhileTheAccountHasNoEpoch() = contract {
         server.holdNextRequest()
-        assertEquals(PushOutcome.Unclear, phone.transport.push(phone.batch(upsert(SyncContractItems.student), createsEpoch = true)))
+        val late = phone.batch(upsert(SyncContractItems.student), createsEpoch = true)
+        assertEquals(PushOutcome.Unclear, phone.transport.push(late))
 
-        assertEquals(PushOutcome.Committed, phone.transport.push(phone.burn(epoch = null)))
+        assertEquals(PushOutcome.Committed, phone.transport.push(phone.burn(epoch = null, late)))
         server.deliverHeld()
 
         val ack = assertNotNull(phone.ack())
-        assertEquals(2, ack.seq)
-        assertNull(ack.batch)
+        assertEquals(1, ack.seq)
+        assertEquals("burn-phone-1", ack.batch)
         assertNull(ack.epoch)
         assertEquals(0, everything().rows.size)
         phone.commit(upsert(SyncContractItems.student), createsEpoch = true)

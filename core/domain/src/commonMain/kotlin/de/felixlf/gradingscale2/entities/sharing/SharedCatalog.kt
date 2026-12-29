@@ -27,4 +27,10 @@ interface SharedCatalog {
 
     /** Needs no account and no ownership. An item which is gone is [SharingError.NotFound]. */
     suspend fun report(id: ShareId, reason: ReportReason): Either<SharingError, ReportReceipt>
+
+    /**
+     * Reports whoever shared the item. Like [report]: anonymous session, no account. [by] is the code the reader saw. An
+     * item which is gone, or whose id now holds someone else's item, is [SharingError.NotFound].
+     */
+    suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason): Either<SharingError, ReportReceipt>
 }

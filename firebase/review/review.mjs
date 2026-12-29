@@ -110,7 +110,7 @@ async function reports(session) {
 async function takedown(session, id) {
   await releaseHeld(session);
   const item = await read(session.db, `items/${id}`);
-  const places = ['index/gradeScales', 'index/rubrics', 'pending', 'owners', 'reports'];
+  const places = ['index/gradeScales', 'index/rubrics', 'pending', 'owners', 'reports', 'personReports'];
   const left = [];
   for (const place of places) {
     if ((await read(session.db, `${place}/${id}`)) !== null) left.push(place);

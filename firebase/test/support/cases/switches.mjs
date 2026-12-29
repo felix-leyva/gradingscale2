@@ -3,7 +3,7 @@ import { allowPublish, publication, published, removal, share } from '../sharing
 
 const tryPublish = async (client, session) => {
   await allowPublish(client, 'A');
-  return share(client, 'A', publication(client, 'A', { session }), session);
+  return share(client, 'A', await publication(client, 'A', { session }), session);
 };
 
 export const switches = [

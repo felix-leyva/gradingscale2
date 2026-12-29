@@ -164,9 +164,9 @@ export async function underHold(db, id, shownCreatedAt, write) {
 /** The search entry from the item (never from `pending`). No text keys: the app computes them itself. */
 export function indexEntry({ type, meta, createdAt }) {
   if (type !== 'gradeScales' && type !== 'rubrics') throw new Error(`Unknown type: ${type}`);
-  const { country, name, city, subject, levelCount } = meta;
+  const { country, name, by, city, subject, levelCount } = meta;
   const count = type === 'rubrics' ? meta.criteriaCount : meta.gradeCount;
-  const fields = Object.entries({ country, name, city, subject, count, levelCount, createdAt });
+  const fields = Object.entries({ country, name, by, city, subject, count, levelCount, createdAt });
   return { type, entry: Object.fromEntries(fields.filter(([, value]) => value !== undefined)) };
 }
 
@@ -189,6 +189,7 @@ export function takeDown(db, id, shownCreatedAt) {
     [`pending/${id}`]: null,
     [`owners/${id}`]: null,
     [`reports/${id}`]: null,
+    [`personReports/${id}`]: null,
     ...(isKey(owner) ? { [`byOwner/${owner}/${id}`]: null } : {}),
   }));
 }

@@ -31,6 +31,7 @@ internal object SharingFixtures {
     val onePerGradeContent = SharedContent.RubricWithScale(onePerGradeRubric, scale)
 
     val id = checkNotNull(ShareId.parseOrNull("3q2-7wAAQJmZ8Q2qVb1aWg"))
+    val code = checkNotNull(SharerCode.parseOrNull("Sharer-code_of-22chars"))
     val meta = ShareMeta(country = "DE", name = "Oral exam", language = "de", city = "München", subject = "English", sharedBy = "Ms K")
 
     fun share(content: SharedContent = rubricContent, meta: ShareMeta = this.meta) = NewShare(id, meta, content)

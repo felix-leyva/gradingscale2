@@ -86,7 +86,8 @@ internal class AccountTakeOver(
             combine(moment, shipped)
         }
         if (account.hasRows) localData.setBuiltInScalesCreated() else localData.createBuiltInScales(shipped)
-        state.adopt(NewOwner(moment.snapshot.uid, moment.account.email, newDeviceId()))
+        // No installation id: nothing in the app makes one yet (#117)
+        state.adopt(NewOwner(moment.snapshot.uid, moment.account.email, newDeviceId(), installationId = null))
         localData.markAll()
         // With nothing on either side no sync would ever store an epoch, and setting up would not end
         if (!account.hasRows && changes.pending().isEmpty()) state.setFirstSyncDone()

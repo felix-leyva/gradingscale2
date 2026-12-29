@@ -104,4 +104,68 @@ abstract class SharedReportContract {
         assertEquals(false, exists("reports/${id.value}/$VISITOR"))
         assertEquals(ReportReceipt.Sent.right(), visitor.report(id, ReportReason.Other))
     }
+
+    private suspend fun SharedContractSession.personReport(id: ShareId, field: String) =
+        server.read("shared/v1/personReports/${id.value}/$VISITOR/$field")
+
+    @Test
+    fun aPersonIsReportedByTheCodeOfTheItem_besideAReportOfTheItem() = contract {
+        val id = publishedByTeacher()
+        val by = checkNotNull(codeOf(TEACHER))
+
+        assertEquals(ReportReceipt.Sent.right(), visitor.report(id, ReportReason.Other))
+        assertEquals(ReportReceipt.Sent.right(), visitor.reportPerson(id, by, ReportReason.Offensive))
+        assertEquals(ReportReceipt.AlreadyReported.right(), visitor.reportPerson(id, by, ReportReason.Person))
+
+        assertEquals(JsonPrimitive(by.value), personReport(id, "by"))
+        assertEquals(JsonPrimitive("offensive"), personReport(id, "reason"))
+        assertNotNull((personReport(id, "at") as? JsonPrimitive)?.longOrNull)
+        assertEquals(JsonPrimitive("other"), reason(id))
+    }
+
+    @Test
+    fun aPersonIsReportedAsTheAnonymousSession() = contract {
+        val id = publishedByTeacher()
+        val by = checkNotNull(codeOf(TEACHER))
+
+        assertEquals(ReportReceipt.Sent.right(), device(SharingTestAccounts.expired()).reportPerson(id, by, ReportReason.Other))
+
+        assertEquals(true, exists("personReports/${id.value}/$VISITOR"))
+    }
+
+    @Test
+    fun thePersonBehindAnItemWhichIsGoneIsNotFound() = contract {
+        val id = publishedByTeacher()
+        teacher.remove(id)
+
+        assertEquals(SharingError.NotFound.left(), visitor.reportPerson(id, checkNotNull(codeOf(TEACHER)), ReportReason.Other))
+        assertEquals(false, exists("personReports/${id.value}"))
+    }
+
+    @Test
+    fun theItemOfSomeoneElseUnderTheSameIdIsNotReported() = contract {
+        val share = share()
+        teacher.published(share)
+        val seen = checkNotNull(codeOf(TEACHER))
+        teacher.remove(share.id)
+        colleague.published(share)
+
+        assertEquals(SharingError.NotFound.left(), visitor.reportPerson(share.id, seen, ReportReason.Other))
+        assertEquals(false, exists("personReports/${share.id.value}"))
+        val present = checkNotNull(codeOf(COLLEAGUE))
+        assertEquals(ReportReceipt.Sent.right(), visitor.reportPerson(share.id, present, ReportReason.Other))
+    }
+
+    @Test
+    fun aReportOfAPersonWhoseAnswerIsLostCanBeSentAgain() = contract {
+        val id = publishedByTeacher()
+        val by = checkNotNull(codeOf(TEACHER))
+        server.faults.losesNextPatchAnswer = true
+
+        assertEquals(SharingError.Unreachable.left(), visitor.reportPerson(id, by, ReportReason.Other))
+        server.faults.failsReadsOf = "meta/by"
+        assertEquals(SharingError.Unreachable.left(), visitor.reportPerson(id, by, ReportReason.Other))
+        server.faults.failsReadsOf = null
+        assertEquals(ReportReceipt.AlreadyReported.right(), visitor.reportPerson(id, by, ReportReason.Other))
+    }
 }

@@ -2,8 +2,10 @@ package de.felixlf.gradingscale2.network.di
 
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.network.sharing.RtdbSharedCatalog
 import de.felixlf.gradingscale2.network.sharing.SharingTestAccounts
@@ -50,6 +52,19 @@ class SharingProvidersTest {
     }
 
     @Test
+    fun withoutSharing_aReportOfAPersonIsNotSent_andAsksForNoToken() = runTest {
+        listOf(off to "https://shared.invalid/", on to "  ").forEach { (features, url) ->
+            val anonymous = SharingTestTokens("visitor", hasToken = false)
+            val catalog = sharedCatalogOf(features, url, SharingTestAccounts.signedOut(), anonymous)
+
+            val result = catalog.reportPerson(ShareId.random(), SharerCode.random(), ReportReason.Person)
+
+            assertEquals(SharingError.Disabled.left(), result)
+            assertEquals(0, anonymous.refreshes)
+        }
+    }
+
+    @Test
     fun withAUrl_theCatalogIsTheServerOne() {
         val catalog = sharedCatalogOf(on, " https://shared.invalid/ ", SharingTestAccounts.signedOut(), SharingTestTokens("visitor"))
 
@@ -65,6 +80,7 @@ class SharingProvidersTest {
             assertFalse(shares.isConfigured)
             assertEquals(SharingError.Disabled.left(), shares.list("teacher"))
             assertEquals(SharingError.Disabled.left(), shares.stop("teacher", ShareId.random()))
+            assertEquals(SharingError.Disabled.left(), shares.retireSharer("teacher"))
         }
     }
 

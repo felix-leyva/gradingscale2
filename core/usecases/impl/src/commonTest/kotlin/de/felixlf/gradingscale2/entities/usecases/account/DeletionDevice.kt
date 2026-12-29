@@ -22,6 +22,8 @@ import de.felixlf.gradingscale2.entities.usecases.FakePreferencesRepository
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import de.felixlf.gradingscale2.sync.fake.FakeAccountDeletionServer
 import de.felixlf.gradingscale2.sync.fake.FakeNetwork
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** What a device keeps when the app stops; [start] is a new process on it. */
 internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
@@ -36,6 +38,9 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
     val calls = mutableListOf<String>()
 
     val sync = FakeSyncService(calls)
+
+    /** What the server does before it answers about the marker. */
+    var beforeMarkerAnswer: suspend () -> Unit = {}
 
     /** What happens to the session while the marker is written. */
     var whileMarking: () -> Unit = {}
@@ -91,11 +96,13 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
         )
         val finish = FinishLocalDeletionUseCaseImpl(deletions, local)
         val resume = ResumeDeletionUseCaseImpl(accounts, deletions, local, localDao)
-        val unfinished = GetUnfinishedDeletionUseCaseImpl(server, accounts, deletions, localDao)
+        private val getUnfinished = GetUnfinishedDeletionUseCaseImpl(server, accounts, deletions, localDao)
         val cancel = CancelDeletionUseCaseImpl(server, deletions)
         val confirmGone = ConfirmAccountGoneUseCaseImpl(accounts, deletions)
         val signOut = SignOutUseCaseImpl(accounts, deletions)
         val signOutOfDevice = SignOutOfDeviceUseCaseImpl(sync, signOut, accounts, SignOutRemoval(localDao, deletions, clearUp))
+
+        suspend fun unfinished(markerPatience: Duration = 3.seconds) = getUnfinished(markerPatience)
     }
 
     private inner class InterruptedRecord(private val interruption: Interruption) : AccountDeletionDao by recordDao {
@@ -125,6 +132,7 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
     ) : AccountDeletionServer by delegate {
         override suspend fun isMarked(uid: String): Either<TransportError, Boolean> {
             calls += "isMarked"
+            beforeMarkerAnswer()
             return delegate.isMarked(uid)
         }
 
@@ -151,6 +159,11 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
         override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> {
             calls += "stop ${id.value.last()}"
             return interruption.step(SharingError.Unreachable.left()) { delegate.stop(uid, id) }
+        }
+
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> {
+            calls += "retire"
+            return interruption.step(SharingError.Unreachable.left()) { delegate.retireSharer(uid) }
         }
     }
 

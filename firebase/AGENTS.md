@@ -7,9 +7,10 @@ The rules are the only server-side code of the app: what they allow, any client 
 |---|---|
 | `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
 | `review/` | The owner's scripts (waiting shares, reports and takedown; copy of the catalogue; restore of one teacher), with their own `AGENTS.md`, npm package and tests |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
+| `test/support/sharing.mjs` | Bodies of sharing. `publication()` claims the user's code (`codeOf`) while the server has none for them, so it is asynchronous: build a body right before it is sent |
 | `test/support/golden.mjs` | Reads the golden rows of `core/domain` (`src/jvmTest/resources/sync/v1/`); `content` sends them through the rules |
 
 ## Run
@@ -75,13 +76,23 @@ namespaces are created at once.
 - **`p1`-`p3` are bounded by their own rule**, to 768 characters of the key alphabet. On a living row the parent has to
   exist; on a tombstone nothing else looks at them.
 - **`now` is checked on the node, not on the field.** A write to one other field does not run the rule of `at`
-  and would keep the old time (`rate`, `reports`, `acks`, `devices`).
+  and would keep the old time (`rate`, `reports`, `personReports`, `terms`, `acks`, `devices`).
 - **`owners/{id}` stays while the item exists**, and `items/{id}` goes only with its entries: stop sharing is one
   request (`removal` in `test/support/sharing.mjs`).
 - **Anonymous users** are refused by the clause `auth.token.firebase.sign_in_provider !== 'anonymous'`.
 - **Under `/shared` an email account with an unconfirmed address shares like every account** (owner decision,
   2026-12-27): its share is in search at once. The anonymous clause stands alone in the three places that decide
   review (the switch and `listed` of an item, and a new search entry), and no rule there reads `email_verified`.
+- **Every item carries the sharer code of who published it** (`meta/by`, sharing-moderation in the design, #298). `publishers/{uid}`
+  holds the code and `publisherUids/{code}` the uid; each is accepted only with the other in the merged data, is written
+  once, and only the own `publishers` entry can be read. `index` and `pending` repeat the code, `byOwner` does not. A
+  hand-over keeps the code of the item.
+- **A code is never free again.** After the deletion marker the account removes `publishers/{uid}` and sets
+  `publisherUids/{code}` to `retired` in one request, so nobody can publish under the code of a share that stayed online.
+- **An item needs `terms/{uid}/v` equal to `/config/sharing/termsVersion`**, 1 while that is missing. The field must be a
+  whole **number** of at least 1: with anything else (`"2"`, 1.5) the app counts sharing as switched off. Raise it only
+  when an app with that version of the text is out: older ones then say "Update the app to share".
+- **`personReports/{id}/{uid}` names the code the item carries now**, else like `reports`. Nobody reads it, and stop sharing leaves it.
 - **`/banned/{uid}` stops publishing only** (#139): the create clause of an item refuses the uid, so it has no new
   entry either. Stop sharing, hand-over and reports stay. No client can read or write the list.
 - **Under `/users` every `.read` and `.write` but one has that clause and a second one**,

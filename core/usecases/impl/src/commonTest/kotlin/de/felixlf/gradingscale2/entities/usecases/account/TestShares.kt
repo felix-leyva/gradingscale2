@@ -12,7 +12,7 @@ internal fun stopping(vararg numbers: Int): SharesChoice = SharesChoice.Stop(num
 /** What is offered for an account; without arguments: known only from the marker. */
 internal fun unfinished(
     removes: Boolean = false,
-    canCancel: Boolean = false,
+    canCancel: Boolean? = false,
     shares: SharesChoice? = null,
     isSharesOpen: Boolean = true,
 ) = UnfinishedDeletion.Account(removes, canCancel, shares, isSharesOpen)

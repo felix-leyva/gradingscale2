@@ -13,10 +13,14 @@ import kotlinx.serialization.json.longOrNull
  * the same contract runs against the real rules on the emulator.
  */
 internal class FakeSharedRules(private val tree: FakeSharedTree) {
+    private val sharers = FakeSharerRules(tree)
+
     fun allows(body: JsonObject, claims: TokenClaims, now: Long): Boolean {
         val published = body.entries.firstOrNull { it.key.startsWith("items/") && it.value != JsonNull }
-        return if (published == null && body.keys.all { it.startsWith("reports/") }) {
-            body.keys.all { allowsReport(it, claims.uid) }
+        return if (published == null && body.keys.all { it.startsWith("reports/") || it.startsWith("personReports/") }) {
+            body.all { (path, value) -> allowsReport(path, value.jsonObject, claims.uid) }
+        } else if (published == null && "terms/${claims.uid}" in body) {
+            sharers.allowsRetire(body, claims.uid)
         } else if (published == null && body.any { (path, value) -> path.startsWith("owners/") && value != JsonNull }) {
             body.all { (path, value) -> allowsHandOver(path, value, body, claims.uid) }
         } else if (published == null) {
@@ -39,7 +43,8 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
             !(needsReview && isOff("anonymousEnabled")) &&
             !(needsReview && (listed != false || body.keys.any { it.startsWith("index/") })) &&
             (lastPublish == null || lastPublish < now - RATE_LIMIT_MILLIS) &&
-            (owner == JsonNull || owner == JsonPrimitive(uid))
+            (owner == JsonNull || owner == JsonPrimitive(uid)) &&
+            sharers.allowsPublish(body.getValue("items/$id").jsonObject, body, uid)
     }
 
     /** The present owner gives an item away: `owners` and both lists, and the new line has to equal the item. */
@@ -62,12 +67,13 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
         "createdAt" to "createdAt",
     ).all { (field, place) -> (line[field] ?: JsonNull) == tree["shared/v1/items/$id/$place"] }
 
-    /** One report per user and version of an item. */
-    private fun allowsReport(path: String, uid: String): Boolean {
+    /** One report per user and version of an item; one about the person has to name the code of the item. */
+    private fun allowsReport(path: String, report: JsonObject, uid: String): Boolean {
         val (_, id, reporter) = path.split('/')
         val createdAt = (tree["shared/v1/items/$id/createdAt"] as? JsonPrimitive)?.longOrNull ?: return false
         val reportedAt = (tree["shared/v1/$path/at"] as? JsonPrimitive)?.longOrNull
-        return reporter == uid && (reportedAt == null || reportedAt < createdAt)
+        val isAboutItsSharer = path.startsWith("reports/") || report["by"] == tree["shared/v1/items/$id/meta/by"]
+        return reporter == uid && isAboutItsSharer && (reportedAt == null || reportedAt < createdAt)
     }
 
     private fun allowsDelete(path: String, body: JsonObject, uid: String): Boolean {
