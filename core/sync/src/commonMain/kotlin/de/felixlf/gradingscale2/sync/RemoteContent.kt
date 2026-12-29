@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
@@ -9,7 +10,9 @@ import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 /** What a server row says. No data classes: items hold names. */
 internal sealed interface RemoteContent {
     /** [by]: the device that wrote this version. */
-    class Upsert(val item: SyncItem, val rev: Long, val by: String) : RemoteContent
+    class Upsert(val item: SyncItem, val rev: Long, val by: String) : RemoteContent {
+        fun asKnown(): KnownRow = KnownRow(item.key, rev, isDeleted = false, hash = ContentHash.of(item), base = SyncBase.of(item))
+    }
 
     /** [keptItem]: a class keeps its content, so that it can come back. Null if it has none or nobody can read it. */
     class Tombstone(val key: RowKey, val rev: Long, val by: String, val keptItem: SyncItem?) : RemoteContent {

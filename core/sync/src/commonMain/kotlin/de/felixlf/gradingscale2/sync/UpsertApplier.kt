@@ -6,9 +6,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
-import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -37,7 +35,7 @@ internal class UpsertApplier(
             RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, upsert, hash).bind()
             else -> if (item is SyncItem.CriterionGrade) keepLost(item, upsert.by)
         }
-        transaction.knownRows.put(KnownRow(item.key, upsert.rev, isDeleted = false, hash = hash, base = SyncBase.of(item)))
+        transaction.knownRows.put(upsert.asKnown())
     }
 
     private suspend fun Raise<ParkReason>.write(upsert: RemoteContent.Upsert, local: LocalVersion) {

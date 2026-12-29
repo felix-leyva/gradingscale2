@@ -156,6 +156,8 @@ kotlin {
             implementation(projects.feature.account.impl)
             implementation(projects.feature.sharing.api)
             implementation(projects.feature.sharing.impl)
+            implementation(projects.feature.export.api)
+            implementation(projects.feature.export.impl)
             implementation(projects.data.authFirebase)
             implementation(projects.data.network)
             implementation(projects.data.persistance.db)
@@ -229,7 +231,9 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = libs2.versions.desktopPackageName.get()
             packageVersion = libs2.versions.appVersion.get()
-            modules("java.instrument", "java.management", "java.sql", "jdk.httpserver", "jdk.unsupported")
+            // jdk.localedata: without it the runtime knows only US number formats, so the CSV export (#134) is wrong
+            // for every comma country. Conveyor picks its modules on its own: conveyor.conf adds it there too.
+            modules("java.instrument", "java.management", "java.sql", "jdk.httpserver", "jdk.localedata", "jdk.unsupported")
 
             macOS {
                 iconFile.set(project.file("src/commonMain/composeResources/drawable/app_icon.icns"))

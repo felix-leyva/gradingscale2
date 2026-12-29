@@ -35,7 +35,8 @@ namespaces are created at once.
   rules has to contain the two nodes, or import stops working.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
   `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
-  a change to those goes into the fake and the contract in the same PR.
+  a change to those goes into the fake and the contract in the same PR. The convergence tests of the sync engine
+  (`data/persistance/db`, `convergenceEmulatorTest`, by hand and not in CI) upload it too.
 - The contract of the shared catalogue (`data/network`, `Shared*Contract`) runs against the `/shared` rules too;
   `FakeSharedRules` in that module's tests repeats the part of them which decides its outcomes.
 - `review/` relies on the `owners` clauses of `/shared/v1`: its hold on `owners/{id}` freezes a share while the

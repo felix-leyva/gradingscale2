@@ -1,7 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.models.account.Account
-import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
@@ -39,7 +38,7 @@ internal sealed interface SyncPermit {
 
         private fun ifSignedIn(run: Run, account: Account): SyncPermit = when {
             account.uid != run.uid -> Off
-            account.provider == AccountProvider.Password && !account.isEmailConfirmed -> Blocked(SyncPause.EMAIL_NOT_CONFIRMED)
+            account.mayNotSyncYet -> Blocked(SyncPause.EMAIL_NOT_CONFIRMED)
             else -> run
         }
     }

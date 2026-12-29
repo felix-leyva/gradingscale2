@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.feature.classes.api.AllStudentsScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
+import de.felixlf.gradingscale2.feature.export.api.ClassExportWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
 import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
@@ -24,12 +25,14 @@ import org.koin.compose.koinInject
 @Composable
 internal fun ClassesNavEntry(appNavController: AppNavController) {
     val entry = koinInject<ClassesScreenEntry>()
+    val exportWindow = koinInject<ClassExportWindowEntry>()
     PersistentScaffold(snackbarHost = {}) {
         entry(
             Modifier.padding(it),
             { classId -> appNavController.whileOnTop(RubricPart.Classes) { open(ClassRoute(classId)) } },
             { appNavController.whileOnTop(RubricPart.Classes) { open(AllStudentsRoute) } },
             { evaluationId -> appNavController.whileOnTop(RubricPart.Classes) { open(EvaluationRoute(evaluationId)) } },
+            { classId, onDismiss -> exportWindow(classId, onDismiss) },
         )
     }
 }
@@ -37,6 +40,7 @@ internal fun ClassesNavEntry(appNavController: AppNavController) {
 @Composable
 internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController) {
     val entry = koinInject<ClassScreenEntry>()
+    val exportWindow = koinInject<ClassExportWindowEntry>()
     EditingScaffold {
         entry(
             route.classId,
@@ -45,6 +49,7 @@ internal fun ClassNavEntry(route: ClassRoute, appNavController: AppNavController
             // OQ-13 A: a copy replaces the class route, so Back returns to the list, not to the source class.
             { classId -> appNavController.replace(route, ClassRoute(classId)) },
             { evaluationId -> appNavController.whileOnTop(route) { open(EvaluationRoute(evaluationId)) } },
+            { classId, onDismiss -> exportWindow(classId, onDismiss) },
         )
     }
 }

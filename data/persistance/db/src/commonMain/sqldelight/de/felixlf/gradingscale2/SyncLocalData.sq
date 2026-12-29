@@ -25,6 +25,14 @@ SELECT collection, k1, k2, k3 FROM (
 WHERE collection = ?
 ORDER BY k1, k2, k3;
 
+selectStoredRubrics:
+SELECT id, grade_scale_id FROM rubric ORDER BY id;
+
+-- Criteria without a child: only they take grades
+selectLeafCriteria:
+SELECT rubric_id, id FROM criterion
+WHERE NOT EXISTS (SELECT 1 FROM criterion AS child WHERE child.parent_id = criterion.id);
+
 -- Parents first. One statement, because a teacher can have tens of thousands of grades.
 markAllRows:
 INSERT INTO sync_mark (collection, k1, k2, k3)

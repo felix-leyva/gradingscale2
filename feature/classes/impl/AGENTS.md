@@ -16,6 +16,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Matching and parsing of names are domain code (`StudentNameMatcher`, `StudentNameParser` in `/core/domain`), so preview, hint and write agree.
 - A student's evaluation row shows "1 grade can't be read" in the error colour for `StudentGradingStatus.Unreadable`.
 - A failed removal from a class (`RemoveClassMemberError.Failed`) shows `saveFailed`; `NotMember` stays silent.
+- "Export grades" (sheet row, desktop button) is disabled with a reason while no evaluation uses the class.
 - Classes are archived, never deleted (#269): no screen offers it, only the Undo of "New class" takes one back. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.

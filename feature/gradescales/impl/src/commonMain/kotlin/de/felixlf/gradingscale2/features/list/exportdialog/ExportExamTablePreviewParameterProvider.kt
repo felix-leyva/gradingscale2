@@ -2,12 +2,13 @@ package de.felixlf.gradingscale2.features.list.exportdialog
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIState
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveStop
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 /**
@@ -25,22 +26,23 @@ internal class ExportExamTablePreviewParameterProvider : PreviewParameterProvide
             options: TableExportOptions,
             headers: TableHeaders,
         ): ExportExamTableUIState {
-            val rows = gradeScale?.grades?.map { grade ->
-                val minPts = grade.percentage * totalPoints
+            val grades = gradeScale?.sortedGrades.orEmpty()
+            val rows = grades.mapIndexed { index, grade ->
+                val maxPercentage = if (index == 0) 1.0 else grades[index - 1].percentage
                 ExamTableRow(
                     gradeName = grade.namedGrade,
-                    minPoints = minPts,
-                    maxPoints = totalPoints,
-                    minPercentage = grade.percentage * 100.0,
-                    maxPercentage = 100.0,
+                    minPoints = grade.percentage * totalPoints,
+                    maxPoints = maxPercentage * totalPoints,
+                    minPercentage = grade.percentage,
+                    maxPercentage = maxPercentage,
                 )
-            }?.toImmutableList() ?: persistentListOf()
+            }
             return ExportExamTableUIState(
                 gradeScale = gradeScale,
                 totalPoints = totalPoints,
                 options = options,
                 headers = headers,
-                rows = rows,
+                rows = (if (options.sortDescending) rows else rows.reversed()).toImmutableList(),
             )
         }
     }
@@ -70,6 +72,12 @@ internal class ExportExamTablePreviewParameterProvider : PreviewParameterProvide
             options = TableExportOptions(includePercentage = false, showAsRange = false, sortDescending = true),
             headers = TableHeaders("Grade", "Points", "Percentage"),
         ),
+        createPreviewState(
+            gradeScale = sampleScale,
+            totalPoints = 40.0,
+            options = TableExportOptions(),
+            headers = TableHeaders("Grade", "Points", "%"),
+        ).copy(saveFailure = ExportSaveResult.Stopped(ExportSaveStop.NoSpace)),
         createPreviewState(
             gradeScale = null,
             totalPoints = 10.0,

@@ -10,7 +10,9 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncRowSamples.takeOver
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.entities.sync.store.FirstSyncMarks
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
+import de.felixlf.gradingscale2.entities.sync.store.SetupCount
 import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncOwner
@@ -43,7 +45,7 @@ class SqlSyncFeedTest {
             scope.runCurrent()
         }
 
-        private fun <T> collectInto(seen: MutableList<T>, flow: Flow<T>): Job =
+        fun <T> collectInto(seen: MutableList<T>, flow: Flow<T>): Job =
             scope.backgroundScope.launch { flow.collect { seen += it } }
 
         /** What [write] makes the queue say, all of it. */
@@ -170,6 +172,61 @@ class SqlSyncFeedTest {
         world.driver.notifyListeners("sync_state")
         queuesAfter { }
         assertEquals(listOf(SyncOwner("uid-1", "device-1"), SyncOwner("uid-2", null), SyncOwner(null, null)), owners)
+    }
+
+    /** What ends the first sync, also after a restart. */
+    @Test
+    fun the_marks_of_the_first_sync_are_reported_with_the_present_state_first() = feedTest {
+        world.driver.sql("UPDATE sync_state SET epoch = NULL, first_sync_done = 0")
+        val marks = mutableListOf<FirstSyncMarks>()
+        val collector = collectInto(marks, feed.firstSync())
+        queuesAfter { }
+        queuesAfter { inStore { state.setEpoch(1) } }
+        queuesAfter { inStore { state.setFirstSyncDone() } }
+
+        assertEquals(
+            listOf(
+                FirstSyncMarks(hasEpoch = false, isDone = false),
+                FirstSyncMarks(hasEpoch = true, isDone = false),
+                FirstSyncMarks(hasEpoch = true, isDone = true),
+            ),
+            marks,
+        )
+        assertTrue(collector.isActive)
+    }
+
+    @Test
+    fun the_counts_of_a_first_sync_tell_rows_the_server_has_from_rows_which_wait() = feedTest {
+        world.driver.sql("DELETE FROM syncable")
+        world.driver.sql("DELETE FROM sync_row")
+        val counts = mutableListOf<List<SetupCount>>()
+        collectInto(counts, feed.setupCounts())
+        world.saveStudent("ana", "Ana")
+        world.saveStudent("ben", "Ben")
+        // Ana: the server has her and nothing waits. Ben: it has him, and an edit waits. Cy: deleted there.
+        world.driver.sql("DELETE FROM syncable WHERE k1 = 'ana'")
+        listOf("'ana', 1, 0", "'ben', 1, 0", "'cy', 2, 1").forEach {
+            world.driver.sql("INSERT INTO sync_row (collection, k1, rev, deleted) VALUES ('students', $it)")
+        }
+        queuesAfter { inStore { state.setCursor(1) } }
+        world.saveStudent("dee", "Dee")
+        queuesAfter { }
+
+        assertEquals(listOf(SetupCount(SyncCollectionType.Students, done = 1, waiting = 2)), counts.last())
+    }
+
+    /** A refused change is not on its way, so it does not count as waiting. */
+    @Test
+    fun a_refused_change_waits_for_nothing() = feedTest {
+        world.driver.sql("DELETE FROM syncable")
+        world.driver.sql("DELETE FROM sync_row")
+        world.saveStudent("ana", "Ana")
+        world.driver.sql("UPDATE syncable SET status = 'FAILED'")
+        val counts = mutableListOf<List<SetupCount>>()
+        collectInto(counts, feed.setupCounts())
+        queuesAfter { }
+
+        assertEquals(listOf(emptyList()), counts.toList())
     }
 
     @Test

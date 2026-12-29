@@ -9,12 +9,13 @@
 - `classes/` — classes and students, shown inside the "Rubrics & Classes" tab.
 - `account/` — signing in with email or Google (#103, #102), signing out, deleting the account (#123); shown only in a build with the release switch on (#225).
 - `sharing/` — "Share a copy" of a grade scale or rubric (#130), "My shared items" with stop sharing, and "Report" (#131); shown only in a build with the release switch on (#225) and a server for shared items.
+- `export/` — windows that hand over grades as a CSV file or a copied table (#134); in every build, not behind the release switch.
 
 ## Shared pattern
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.
 - `impl` holds UIModels, UIState, commands, ViewModels, composables and one public Koin module; the rest is `internal`.
 - Features never depend on each other. `composeApp` connects them, for example by handing the classes windows to rubric screens.
-- `rubric`, `classes`, `account` and `sharing` build state with plain flows; the other four still use Molecule (`importer` uses plain flows for its shared part). New code uses plain flows.
+- `rubric`, `classes`, `account`, `sharing` and `export` build state with plain flows; the other four still use Molecule (`importer` uses plain flows for its shared part). New code uses plain flows.
 
 ## Adding a feature
 Create `api` and `impl`, include them in `/settings.gradle.kts`, add them as dependencies and Koin modules in `composeApp`, add the Kover entries in `/build.gradle.kts`, and write their `AGENTS.md` files.

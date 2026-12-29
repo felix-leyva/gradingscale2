@@ -18,6 +18,11 @@ class FakeAccountService(var token: Either<AccountError, AccountIdToken>, accoun
     /** What a forced refresh brings; null: [token] again. */
     var refreshedToken: Either<AccountError, AccountIdToken>? = null
 
+    /** The link in the mail was opened: the next [reload] shows the address as confirmed. */
+    var isLinkOpened = false
+    var reloads = 0
+        private set
+
     /** How often a fresh token was asked for. */
     var forcedRefreshes = 0
         private set
@@ -40,7 +45,21 @@ class FakeAccountService(var token: Either<AccountError, AccountIdToken>, accoun
 
     override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> = unsupported()
 
-    override suspend fun reload(): Either<AccountError, Account> = unsupported()
+    /** Only after [isLinkOpened]; otherwise it fails, as for every test that does not expect the question. */
+    override suspend fun reload(): Either<AccountError, Account> {
+        reloads++
+        val signedIn = mutableSession.value as? AccountSession.SignedIn
+        if (!isLinkOpened || signedIn == null) return unsupported()
+        signInAs(signedIn.account.uid, emailVerified = true)
+        return (mutableSession.value as AccountSession.SignedIn).account.right()
+    }
+
+    /** As after a sign-in on this device: the session and the token of [uid]. */
+    fun signInAs(uid: String, provider: String = "password", emailVerified: Boolean? = true) {
+        val signedIn = signedIn(uid, provider, emailVerified)
+        token = signedIn.token
+        mutableSession.value = signedIn.session.value
+    }
 
     override suspend fun sendPasswordReset(email: String): Either<AccountError, Unit> = unsupported()
 

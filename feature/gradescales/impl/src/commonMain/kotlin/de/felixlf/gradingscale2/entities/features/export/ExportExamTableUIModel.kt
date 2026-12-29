@@ -30,13 +30,16 @@ internal class ExportExamTableUIModel(
     private val tsvFormatter: GradeScaleTableTsvFormatter,
     private val tableClipboardExporter: TableClipboardExporter,
     private val showSnackbarUseCase: ShowSnackbarUseCase,
+    private val examTableSaver: ExamTableSaver,
 ) : MoleculeUIModel<ExportExamTableUIState, ExportExamTableUIEvent> {
 
     private var gradeScale by mutableStateOf<GradeScale?>(null)
     private var totalPoints by mutableStateOf(10.0)
     private var options by mutableStateOf(TableExportOptions())
     private var headers by mutableStateOf(TableHeaders())
-    private var isCopiedDismiss by mutableStateOf(false)
+    private var isDelivered by mutableStateOf(false)
+    private var isSaving by mutableStateOf(false)
+    private var saveFailure by mutableStateOf<ExportSaveResult.Stopped?>(null)
 
     override val uiState: StateFlow<ExportExamTableUIState> by stateProducer {
         val rows = gradeScale?.let { scale ->
@@ -49,7 +52,9 @@ internal class ExportExamTableUIModel(
             options = options,
             headers = headers,
             rows = rows,
-            isCopiedDismiss = isCopiedDismiss,
+            isDelivered = isDelivered,
+            isSaving = isSaving,
+            saveFailure = saveFailure,
         )
     }
 
@@ -80,7 +85,28 @@ internal class ExportExamTableUIModel(
                 successMessage = Res.string.gradescale_export_success_text_copied,
                 buildHtml = { _, _, _ -> "" },
             )
-            ExportExamTableUIEvent.DismissHandled -> isCopiedDismiss = false
+            is ExportExamTableUIEvent.SaveFile -> saveFile(command)
+            ExportExamTableUIEvent.DismissHandled -> isDelivered = false
+        }
+    }
+
+    private fun saveFile(command: ExportExamTableUIEvent.SaveFile) {
+        if (isSaving) return
+        val rows = gradeScale?.let { examTableDataBuilder.buildRows(it, options, totalPoints) }.orEmpty()
+        if (rows.isEmpty()) return
+        val table = ExamTableSheet.of(rows, options, headers)
+        isSaving = true
+        saveFailure = null
+        scope.launch {
+            val result = examTableSaver.save(table, command.fileName, command.decimalSeparator)
+            isSaving = false
+            when (result) {
+                is ExportSaveResult.Saved -> {
+                    isDelivered = true
+                    examTableSaver.tellAbout(result.place)
+                }
+                is ExportSaveResult.Stopped -> saveFailure = result.takeIf { it.stop != ExportSaveStop.Cancelled }
+            }
         }
     }
 
@@ -99,7 +125,7 @@ internal class ExportExamTableUIModel(
             val tsv = tsvFormatter.format(currentRows, snapshotOptions, snapshotHeaders)
             val success = tableClipboardExporter.copyTableToClipboard(html, tsv)
             if (success) {
-                isCopiedDismiss = true
+                isDelivered = true
                 showSnackbarUseCase(
                     message = successMessage,
                     actionLabel = null,

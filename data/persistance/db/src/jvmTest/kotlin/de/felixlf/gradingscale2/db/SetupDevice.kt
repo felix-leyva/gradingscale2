@@ -1,0 +1,306 @@
+package de.felixlf.gradingscale2.db
+
+import arrow.core.Option
+import arrow.core.Some
+import arrow.core.some
+import de.felixlf.gradingscale2.Database
+import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
+import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.models.Grade
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
+import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
+import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
+import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.sync.store.SqlSyncFeed
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
+import de.felixlf.gradingscale2.sync.SyncParts
+import de.felixlf.gradingscale2.sync.fake.FakeAccountService
+import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
+import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
+import de.felixlf.gradingscale2.sync.setup.syncSetup
+import de.felixlf.gradingscale2.sync.syncService
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.fail
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/**
+ * A device on which nobody has signed in yet: a [SyncWorld] without an owner, with the real first sign-in and the real sync
+ * service over the real feed, in virtual time. `world.accounts` says who is signed in; at first the account of the world.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class SetupDevice(
+    val world: SyncWorld,
+    val dispatchers: DispatcherProvider,
+    private val scope: TestScope,
+) {
+    private val others = mutableListOf<SyncWorld>()
+
+    val accounts = world.accounts
+
+    /** `uid request` of each request of the setup and the engine, without the doorbell. */
+    val requests = mutableListOf<String>()
+
+    /** Run around each request, with its name. What throws or never returns stops whoever asked. */
+    var before: suspend (request: String) -> Unit = {}
+    var after: suspend (request: String) -> Unit = {}
+
+    /** Rows per page at most. */
+    var pageLimit = Int.MAX_VALUE
+    var shipped: ImmutableList<GradeScale> = SHIPPED
+    val isVisible = MutableStateFlow(true)
+    val connection = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val pendingDeletion = MutableStateFlow<PendingAccountDeletion?>(null)
+    var isRecordUnreadable = false
+
+    /** Whether the platform says that the network is back; nothing may rely on it. */
+    var noticesConnection = true
+    val selectedScale = MutableStateFlow<String?>(null)
+
+    /** Every state the first sign-in of the open app has shown, in order. */
+    val shown = mutableListOf<SyncSetupState>()
+
+    private val database = Database(world.driver)
+    private var process: CoroutineScope? = null
+    private var currentSetup: SyncSetup? = null
+    private var ids = 0
+    private var deviceIds = 0
+
+    val setup: SyncSetup get() = checkNotNull(currentSetup)
+    val state: SyncSetupState get() = setup.state.value
+
+    private val deletions = object : AccountDeletionDao {
+        override fun getPendingDeletion() = pendingDeletion.onEach { check(!isRecordUnreadable) { "unreadable" } }
+
+        override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> {
+            pendingDeletion.value = pending
+            return Unit.some()
+        }
+    }
+
+    val localData: LocalDataDao = LocalDataDaoImpl(
+        database.localDataQueries,
+        LocalDataSql(database.localDataQueries),
+        LocalDataRemovalMark(world.driver),
+        OldAppImportMarker(world.driver),
+        OldDataCopies { Some(Unit) },
+        dispatchers,
+    )
+
+    private val preferences = object : PreferencesDao {
+        override fun getLastSelectedGradeScaleId() = selectedScale
+
+        override suspend fun setLastSelectedGradeScaleId(gradeScaleId: String?): Option<Unit> {
+            selectedScale.value = gradeScaleId
+            return Unit.some()
+        }
+
+        override fun getGradingAutoAdvance() = MutableStateFlow(true)
+        override suspend fun setGradingAutoAdvance(enabled: Boolean) = Unit.some()
+        override fun getGradingAxesSwapped() = MutableStateFlow(false)
+        override suspend fun setGradingAxesSwapped(swapped: Boolean) = Unit.some()
+    }
+
+    private val visibility = object : AppVisibility {
+        override val isVisible = this@SetupDevice.isVisible
+        override val runsWhileHidden = true
+    }
+
+    private val wallClock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(1_800_000_000_000 + scope.testScheduler.currentTime)
+    }
+
+    /** A new process on the same database. [withSync]: whether the sync service runs beside the first sign-in. */
+    fun openApp(withSync: Boolean = true) {
+        val newProcess = CoroutineScope(scope.backgroundScope.coroutineContext + SupervisorJob(scope.backgroundScope.coroutineContext.job))
+        process = newProcess
+        val parts = parts()
+        if (withSync) syncService(parts, newProcess).start()
+        currentSetup = syncSetup(
+            parts = parts,
+            builtInScales = object : GradeScaleGenerator {
+                override suspend fun getGradeScales() = shipped
+            },
+            preferences = preferences,
+            newDeviceId = { "${world.deviceId}-${++deviceIds}" },
+            scope = newProcess,
+        ).also { setup ->
+            shown.clear()
+            newProcess.launch { setup.state.collect { shown += it } }
+            setup.start()
+        }
+        pass()
+    }
+
+    /** Another device of the teacher, which already belongs to the account [uid]. */
+    suspend fun otherDevice(uid: String = "uid-1", name: String = "laptop-${others.size}"): SyncWorld =
+        SyncWorld.open(world.server, uid, name, dispatcherProvider = dispatchers).also { others += it }
+
+    fun closeOthers() = others.forEach { it.close() }
+
+    /** As if the system had killed it. */
+    fun killApp() {
+        process?.cancel()
+    }
+
+    val isRunning: Boolean get() = process?.coroutineContext?.job?.isActive == true
+
+    /** An answer of the teacher while the test goes on, which may be killed with the app. */
+    fun answer(block: suspend SyncSetup.() -> Unit) {
+        val current = setup
+        scope.backgroundScope.launch { current.block() }
+    }
+
+    /** Kills the app where this is called, which never returns. */
+    suspend fun dieHere(): Nothing {
+        killApp()
+        awaitCancellation()
+    }
+
+    fun pass(duration: Duration = 1.seconds) {
+        scope.advanceTimeBy(duration)
+        scope.runCurrent()
+    }
+
+    /** The question which is open now. */
+    inline fun <reified Question : SyncSetupQuestion> question(): Question =
+        assertIs<Question>(assertIs<SyncSetupState.Asks>(state, "No question is open").question)
+
+    suspend fun ownerUid(): String? = world.inStore { state.read().uid }
+
+    suspend fun deviceId(): String? = world.inStore { state.read().deviceId }
+
+    /** Data and sync tables as they are, for "nothing was written". */
+    suspend fun dump() = world.driver.dump()
+
+    /** A line to [uid] for the look of a test at the server. */
+    fun lineTo(uid: String): SyncTransport =
+        FakeSyncTransport(world.server, uid, "test-reader", FakeAccountService.signedIn(uid), world.network)
+
+    suspend fun assertInSync(uid: String, message: String = "") = with(PushSupport) {
+        world.assertInSync(message, lineTo(uid))
+        assertEquals(emptyList(), world.driver.rows("SELECT row_key FROM sync_parked"), message)
+        assertEquals(0, world.daos.foreignKeyViolations(), message)
+    }
+
+    /** Waits until setting up is over, then for one round without news. */
+    suspend fun settle(limit: Int = 60) {
+        repeat(limit) {
+            if (state == SyncSetupState.Done) return pass(30.seconds)
+            pass()
+        }
+        fail(
+            "Not done, but $state; owner ${ownerUid()}; sync ${world.driver.rows(
+                "SELECT collection, k1, status, last_error FROM syncable LIMIT 5",
+            )}",
+        )
+    }
+
+    private fun parts() = SyncParts(
+        store = world.store,
+        feed = SqlSyncFeed(database.syncFeedQueries, dispatchers),
+        server = object : SyncServer {
+            override val isConfigured = true
+
+            override fun transport(uid: String, deviceId: String): SyncTransport = line(uid, deviceId)
+        },
+        accounts = accounts,
+        deletions = deletions,
+        localData = localData,
+        connection = ConnectionReturns { networkReturns() },
+        visibility = visibility,
+        backgroundTime = BackgroundTime { it() },
+        ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
+        appVersion = "7",
+        onParked = { _, _ -> },
+        newId = { "${world.deviceId}-row-${++ids}" },
+        timeSource = scope.testScheduler.timeSource,
+        clock = wallClock,
+    )
+
+    private fun networkReturns() = merge(connection, world.network.isOnline.drop(1).filter { it && noticesConnection }.map { })
+
+    private fun line(uid: String, deviceId: String): SyncTransport {
+        val real = FakeSyncTransport(world.server, uid, deviceId, accounts, world.network)
+        val paged = object : SyncTransport by real {
+            override suspend fun pull(since: Long, until: Long, limit: Int) = real.pull(since, until, minOf(limit, pageLimit))
+        }
+        return StoppableTransport(
+            delegate = paged,
+            before = { name ->
+                delay(10.milliseconds)
+                requests += "$uid $name"
+                before(name)
+            },
+            after = { name -> after(name) },
+        )
+    }
+
+    companion object {
+        private fun shippedScale(number: Int): GradeScale {
+            val id = "builtin-$number"
+            val grades = listOf("1" to 0.9, "2" to 0.5, "6" to 0.0)
+                .mapIndexed { place, (name, percentage) -> Grade(name, percentage, id, "Shipped $number", "$id-${place + 1}") }
+            return GradeScale(id, "Shipped $number", 10.0, grades.toPersistentList())
+        }
+
+        val SHIPPED: ImmutableList<GradeScale> = persistentListOf(shippedScale(1), shippedScale(2))
+
+        /** A device without data, whose teacher is signed in as `uid-1` and whose app is not open yet. */
+        fun setupTest(server: FakeSyncServer = FakeSyncServer(), block: suspend SetupDevice.() -> Unit) = runTest {
+            val dispatchers = OneDispatcher(StandardTestDispatcher(testScheduler))
+            SyncWorld.open(server, deviceId = "phone", dispatcherProvider = dispatchers).use { world ->
+                world.driver.sql("UPDATE sync_state SET uid = NULL, device_id = NULL, capture = 0")
+                val device = SetupDevice(world, dispatchers, this)
+                device.block()
+                device.killApp()
+                device.closeOthers()
+            }
+        }
+    }
+}

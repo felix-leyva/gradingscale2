@@ -27,6 +27,7 @@ internal fun EvaluationScreen(
     onBack: () -> Unit,
     onStartGrading: (evaluationId: String, studentId: String) -> Unit,
     editClassWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
+    exportWindow: @Composable (evaluationId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EvaluationViewModel = koinViewModel(key = evaluationId),
 ) {
@@ -43,6 +44,7 @@ internal fun EvaluationScreen(
     val callbacks = EvaluationCallbacks(
         onBack = dropUnlessResumed(block = onBack),
         onEditDetails = { overlay = EvaluationOverlay.Details },
+        onExport = { overlay = EvaluationOverlay.Export },
         onStartGrading = { uiState.nextStudent?.let { openGrading(it.studentId) } },
         onOpenStudent = openGrading,
         onEditClass = { overlay = EvaluationOverlay.EditClass },
@@ -63,5 +65,6 @@ internal fun EvaluationScreen(
         onCommand = viewModel::sendCommand,
         onOverlayChange = { overlay = it },
         editClassWindow = editClassWindow,
+        exportWindow = exportWindow,
     )
 }

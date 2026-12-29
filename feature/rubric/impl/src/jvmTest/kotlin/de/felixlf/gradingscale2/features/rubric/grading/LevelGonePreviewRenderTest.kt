@@ -59,7 +59,13 @@ class LevelGonePreviewRenderTest {
 
     @Composable
     private fun Desktop(uiState: GradeStudentUIState) =
-        GradeStudentDesktopContent(uiState = uiState, onCommand = {}, onBack = {}, snackbarHostState = remember { SnackbarHostState() })
+        GradeStudentDesktopContent(
+            uiState = uiState,
+            onCommand = {},
+            onBack = {},
+            onExport = {},
+            snackbarHostState = remember { SnackbarHostState() },
+        )
 
     @Composable
     private fun LevelSheet() = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {

@@ -42,12 +42,13 @@ internal fun GradeStudentDesktopContent(
     uiState: GradeStudentUIState,
     onCommand: (GradeStudentCommand) -> Unit,
     onBack: () -> Unit,
+    onExport: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { GradingDesktopHeader(uiState = uiState, onCommand = onCommand, onBack = onBack) },
+        topBar = { GradingDesktopHeader(uiState = uiState, onCommand = onCommand, onBack = onBack, onExport = onExport) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
@@ -91,7 +92,13 @@ private fun GradingBody(
 
 @Composable
 private fun GradeStudentDesktopPreview(darkTheme: Boolean, uiState: GradeStudentUIState) = AppTheme(darkTheme = darkTheme) {
-    GradeStudentDesktopContent(uiState = uiState, onCommand = {}, onBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    GradeStudentDesktopContent(
+        uiState = uiState,
+        onCommand = {},
+        onBack = {},
+        onExport = {},
+        snackbarHostState = remember { SnackbarHostState() },
+    )
 }
 
 @Preview(widthDp = 1440, heightDp = 1040)

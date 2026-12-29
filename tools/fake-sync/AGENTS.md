@@ -4,11 +4,11 @@
 Test-only: stands in for the Realtime Database and for the network to it, so that sync code is tested without an emulator. Nothing here ships.
 
 ## Public surface
-- `FakeSyncServer` — status codes and JSON like the REST interface; `write`/`read` are the admin's view past the rules; `refusesRow` refuses more than the rules do, `expire` refuses a token.
+- `FakeSyncServer` — status codes and JSON like the REST interface; `write`/`read` are the admin's view past the rules; `refusesRow` refuses more than the rules do, `expire` refuses a token. `advanceTime` moves the clock of the server, which else goes 1 ms per write: then every row stays in the overlap of a pull, and a row that a device skipped heals by itself.
 - `FakeSyncTransport` — a `SyncTransport` against it, with the same token checks and outcomes as the real one.
 - `FakeAccountDeletionServer` — an `AccountDeletionServer` against it, likewise.
 - `FakeNetwork` — `loseNextAnswer`, `dropNextRequest`, `holdNextRequest`/`deliverHeld` (late duplicate), `setOnline`, `requestCount`.
-- `FakeAccountService.signedIn(uid)` (`refreshedToken`: what a forced refresh brings) and `unsignedIdToken` — tokens the fake and the database emulator accept; its session is signed in as the same account until `signOut`. `emailVerified` (default true) is the claim that an email account needs to sync; null leaves it out.
+- `FakeAccountService.signedIn(uid)` (`refreshedToken`: what a forced refresh brings) and `unsignedIdToken` — tokens the fake and the database emulator accept; its session is signed in as the same account until `signOut` or `signInAs` (another account); `reload` confirms the address once `isLinkOpened`. `emailVerified` (default true) is the claim that an email account needs to sync; null leaves it out.
 
 ## How it works
 - A batch is applied whole or not at all, under the rules of `firebase/database.rules.json` for `/users`, `/accountState` and `/config` (`FakeRules`, `FakeAckRule`, `FakeDeviceRule`, `FakeRowRule` with `FakeParentRule` and `FakeContentRule`; who may sync: `FakeIdentity`). `/shared` is not modelled. A refusal is a bare 401.

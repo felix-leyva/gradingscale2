@@ -1,0 +1,90 @@
+package de.felixlf.gradingscale2.entities.features.gradeexport
+
+import arrow.core.Either
+import arrow.core.right
+import de.felixlf.gradingscale2.entities.features.export.CsvDialect
+import de.felixlf.gradingscale2.entities.features.export.DataExportError
+import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
+import de.felixlf.gradingscale2.entities.features.export.ExportFile
+import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
+import de.felixlf.gradingscale2.entities.features.export.SavedPlace
+import de.felixlf.gradingscale2.entities.features.export.SheetTable
+import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
+import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
+import de.felixlf.gradingscale2.entities.features.gradeexport.GradesFixtures.lines
+import de.felixlf.gradingscale2.entities.uimodel.UiText
+import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
+import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+/** The stored data, the dialogs and the clipboard of one window. */
+internal class ExportTestRun {
+    var stored: Either<DataExportError, List<EvaluationGrades>> = emptyList<EvaluationGrades>().right()
+
+    /** The ids of each read. */
+    val reads = mutableListOf<List<String>>()
+    var readGate: CompletableDeferred<Unit>? = null
+    val classDetails = MutableSharedFlow<ClassDetails?>(replay = 1)
+
+    val savedFiles = mutableListOf<ExportFile>()
+    var saveResult: ExportSaveResult = ExportSaveResult.Saved(SavedPlace.Chosen)
+
+    /** Holds the dialog open until it completes. */
+    var saveGate: CompletableDeferred<Unit>? = null
+
+    /** HTML and plain text of each copy. */
+    val copies = mutableListOf<List<String>>()
+    var canCopy = true
+    val messages = mutableListOf<String>()
+
+    private val formatter = object : SheetTableFormatter {
+        override fun csv(table: SheetTable, dialect: CsvDialect) = "csv $dialect ${table.lines()}"
+
+        override fun html(table: SheetTable, dialect: CsvDialect) = "html $dialect ${table.lines()}"
+
+        override fun tsv(table: SheetTable, dialect: CsvDialect) = "tsv $dialect ${table.lines()}"
+    }
+
+    private val saver = object : ExportFileSaver {
+        override suspend fun save(file: ExportFile): ExportSaveResult {
+            savedFiles += file
+            saveGate?.await()
+            return saveResult
+        }
+    }
+
+    private val clipboard = object : TableClipboardExporter {
+        override suspend fun copyTableToClipboard(html: String, plainText: String): Boolean {
+            copies += listOf(html, plainText)
+            return canCopy
+        }
+    }
+
+    private val exportTexts = object : TableExportTexts {
+        override val fileSaved = UiText.Dynamic("saved")
+        override val downloadStarted = UiText.Dynamic("downloading")
+        override val tableCopied = UiText.Dynamic("copied")
+    }
+
+    private val getEvaluationGrades = GetEvaluationGradesUseCase { ids ->
+        reads += ids
+        readGate?.await()
+        stored.map { evaluations -> evaluations.filter { it.evaluationId in ids }.toImmutableList() }
+    }
+
+    val delivery = TableDelivery(
+        formatter = formatter,
+        saver = saver,
+        clipboard = clipboard,
+        showSnackbar = { message, _ -> messages += (message as UiText.Dynamic).value },
+        texts = exportTexts,
+    )
+
+    fun evaluationUIModel(scope: CoroutineScope) = EvaluationExportUIModelImpl(scope, getEvaluationGrades, delivery)
+
+    fun classUIModel(scope: CoroutineScope) = ClassExportUIModelImpl(scope, { classDetails }, getEvaluationGrades, delivery)
+}

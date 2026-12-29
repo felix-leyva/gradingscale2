@@ -8,8 +8,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppModalBottomSheet
 
 /**
- * The class screen's windows: the ⋮ actions sheet and New class in copy mode. Choosing an action closes the sheet
- * first; Archive then pops the route through the Closed event, a copy replaces it through ClassCreated.
+ * The class screen's windows: the ⋮ actions sheet, New class in copy mode and [exportWindow]. Choosing an action closes the
+ * sheet first; Archive then pops the route through the Closed event, a copy replaces it through ClassCreated.
  */
 @Composable
 internal fun ClassOverlayWindows(
@@ -18,12 +18,14 @@ internal fun ClassOverlayWindows(
     layout: AdaptiveLayout,
     onOverlayChange: (ClassOverlay?) -> Unit,
     onCommand: (ClassCommand) -> Unit,
+    exportWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
 ) {
     when (overlay) {
         null -> Unit
         ClassOverlay.Actions -> AppModalBottomSheet(onDismissRequest = { onOverlayChange(null) }) {
             ClassActionsSheetContent(
                 uiState = uiState,
+                onExportGrades = { onOverlayChange(ClassOverlay.ExportGrades) },
                 onCopyToNewClass = { onOverlayChange(ClassOverlay.CopyToNewClass) },
                 onSetArchived = { archived ->
                     onOverlayChange(null)
@@ -39,5 +41,6 @@ internal fun ClassOverlayWindows(
             onCreate = { name, copyFromClassId -> onCommand(ClassCommand.CreateClass(name, copyFromClassId)) },
             onDismiss = { onOverlayChange(null) },
         )
+        ClassOverlay.ExportGrades -> exportWindow(uiState.classId) { onOverlayChange(null) }
     }
 }

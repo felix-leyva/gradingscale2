@@ -66,7 +66,15 @@ private fun ClassesDesktopContentPreview(darkTheme: Boolean) = AppTheme(darkThem
             onSelect = {},
             onToggleArchived = {},
             onNewClass = {},
-        ) { ClassDesktopContent(uiState = ClassesPreviewData.classNineB, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {}) }
+        ) {
+            ClassDesktopContent(
+                uiState = ClassesPreviewData.classNineB,
+                onCommand = {},
+                onExportGrades = {},
+                onCopyToNewClass = {},
+                onOpenEvaluation = {},
+            )
+        }
     }
 }
 

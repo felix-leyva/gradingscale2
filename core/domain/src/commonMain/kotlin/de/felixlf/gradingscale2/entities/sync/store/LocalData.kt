@@ -13,6 +13,9 @@ interface LocalData {
     /** Every stored row of [collection], damaged ones too, in the order of the ids. */
     suspend fun keys(collection: SyncCollectionType): ImmutableList<RowKey>
 
+    /** Every stored rubric as the tables have it, damaged ones too, in the order of the ids. */
+    suspend fun storedRubrics(): ImmutableList<StoredRubric>
+
     /**
      * What would be lost with this database: rows with a change that the server is not known to have, on their way and refused
      * ones too, and grades that sync has set aside. A row counts once.
@@ -31,6 +34,7 @@ interface LocalData {
     /**
      * Everything of the teacher and the built-in scales. [keepsCalculator]: the weighted grades, which no account has a copy
      * of. Fails the transaction while there is an owner ([forgetAccount] goes first), or every row would leave a tombstone.
+     * The data of the replaced app is never imported afterwards, or it would get into the account of the next owner.
      */
     suspend fun removeAll(keepsCalculator: Boolean)
 

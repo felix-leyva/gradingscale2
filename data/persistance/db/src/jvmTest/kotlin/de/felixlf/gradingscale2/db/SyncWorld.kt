@@ -46,6 +46,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.store.UnsentBelow
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import de.felixlf.gradingscale2.sync.fake.FakeNetwork
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
@@ -140,7 +141,7 @@ internal class SyncWorld private constructor(
                     devices = SqlKnownDevices(database.syncNoticeQueries),
                     relations = SqlStoredRelations(database.syncReconcileQueries),
                     state = SqlSyncStateRecord(queries, database.syncQueries),
-                    localData = localData(database),
+                    localData = localData(database, driver),
                     savepoint = SqlSavepoint(driver),
                 ),
                 dispatcherProvider = dispatcherProvider,
@@ -165,11 +166,12 @@ internal class SyncWorld private constructor(
             )
         }
 
-        private fun localData(database: Database) = SqlLocalData(
+        private fun localData(database: Database, driver: SqlDriver) = SqlLocalData(
             database.syncLocalDataQueries,
             database.gradeScaleQueries,
             LocalDataSql(database.localDataQueries),
             SqlSyncStateRecord(database.syncStoreQueries, database.syncQueries),
+            OldAppImportMarker(driver),
         )
 
         private fun setAsideGrades(database: Database) =

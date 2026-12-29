@@ -24,8 +24,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
 - It does not undo changes stored by others while the editor was open (#114): `EditedRubricMerge` writes the editor's copy as it is while storage still holds `base`, else merges three ways (`RubricThreeWayMerge`). Known losses: text the editor typed on a criterion or level removed elsewhere is dropped; if the editor changed the criteria tree, its tree wins and a criterion added elsewhere goes with its grades; a change stored between the read and the write is overwritten (two transactions).
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
-- Data export: the JSON comes from `DataExportRepository` (raw tables, damaged rows included); the grades CSV comes from the normal repositories, so it shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`.
-- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); `CsvWriter` formats the numbers itself. A new column with stored text is a `CsvCell.Text`.
+- `GetEvaluationGradesUseCaseImpl` reads through the normal repositories, so an export shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`. `EvaluationGradesBuilder` leaves the result of an unfinished or unreadable student empty; who left the class stays while they have grades.
+- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); a copied TSV only guards formulas, HTML is escaped. A new column with stored text is a `TableCell.Text`.
 
 ### Handing over anonymous shares (`usecases/sharing`, #138)
 - Due while the stored owner of the data (`SyncFeed.owner()`, written with the answer about the data on this device, #116) is the signed-in account with a confirmed address. So nothing is given while that question is open or after "go back". No `SyncSetup` is asked.
