@@ -1,36 +1,32 @@
 package de.felixlf.gradingscale2.account.browser
 
-import arrow.core.Either
-import java.awt.Desktop
 import java.net.URI
-import java.util.concurrent.TimeUnit
 
-/** AWT first, then the system's own command: AWT cannot browse on some Linux desktops. No shell is involved. */
-internal class DesktopBrowserOpener : BrowserOpener {
-    override fun open(address: URI): Boolean = openWithAwt(address) || openWithCommand(address)
+/**
+ * On Linux the launch is announced first and the system's command gets the id: AWT passes an id of its own which the desktop
+ * does not know, so GNOME leaves an open Chrome behind the app (#248). Otherwise AWT first, then the command: AWT cannot
+ * browse on some Linux desktops.
+ */
+internal class DesktopBrowserOpener(
+    private val system: String = System.getProperty("os.name").orEmpty(),
+    private val announcer: LaunchAnnouncer = X11LaunchAnnouncer(),
+    private val commands: CommandRunner = ProcessCommandRunner(),
+    private val awt: BrowserOpener = AwtBrowserOpener(),
+) : BrowserOpener {
+    private val isMac = system.startsWith("Mac")
+    private val isWindows = system.startsWith("Windows")
 
-    private fun openWithAwt(address: URI): Boolean = Either.catch {
-        val isSupported = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)
-        if (isSupported) Desktop.getDesktop().browse(address)
-        isSupported
-    }.getOrNull() == true
+    override fun open(address: URI): Boolean = openAnnounced(address) || awt.open(address) || commands.run(commandFor(address), emptyMap())
 
-    private fun openWithCommand(address: URI): Boolean = Either.catch {
-        val process = ProcessBuilder(commandFor(System.getProperty("os.name").orEmpty()) + address.toString())
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .start()
-        // A command which is still running is waiting for the browser it started.
-        !process.waitFor(COMMAND_SECONDS, TimeUnit.SECONDS) || process.exitValue() == 0
-    }.getOrNull() == true
+    private fun openAnnounced(address: URI): Boolean {
+        if (isMac || isWindows) return false
+        val id = announcer.announce() ?: return false
+        return commands.run(commandFor(address), mapOf("DESKTOP_STARTUP_ID" to id, "XDG_ACTIVATION_TOKEN" to id))
+    }
 
-    private fun commandFor(system: String): List<String> = when {
-        system.startsWith("Mac") -> listOf("open")
-        system.startsWith("Windows") -> listOf("rundll32", "url.dll,FileProtocolHandler")
+    private fun commandFor(address: URI): List<String> = when {
+        isMac -> listOf("open")
+        isWindows -> listOf("rundll32", "url.dll,FileProtocolHandler")
         else -> listOf("xdg-open")
-    }
-
-    private companion object {
-        const val COMMAND_SECONDS = 3L
-    }
+    } + address.toString()
 }
