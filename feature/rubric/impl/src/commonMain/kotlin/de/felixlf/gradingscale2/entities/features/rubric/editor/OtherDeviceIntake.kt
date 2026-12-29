@@ -1,0 +1,125 @@
+package de.felixlf.gradingscale2.entities.features.rubric.editor
+
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.RubricDraft
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombinedRubric
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * Takes what another device changed in the rubric into the open editor (#122). What is typed and not saved yet wins over the
+ * same part from elsewhere, as in a save.
+ *
+ * The working copy, the waiting copy of [saver] and the base of [writer] change together, between two writes and without a
+ * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Without unsaved
+ * changes nothing is submitted, or two open editors would send the rubric back and forth.
+ * Confined to the UIModel's single-threaded dispatcher.
+ */
+internal class OtherDeviceIntake(
+    private val scope: CoroutineScope,
+    private val sync: EditorSync,
+    private val combineWithStored: CombineWithStoredRubricUseCase,
+    private val saver: RubricAutoSaver,
+    private val writer: EditedRubricWriter,
+    private val loadState: MutableStateFlow<EditorLoad>,
+    private val currentScales: () -> ImmutableList<GradeScale>?,
+    private val onTakenIn: () -> Unit,
+    private val onNote: (OtherDeviceNote) -> Unit,
+) {
+    /** Conflated: one look at storage covers every change before it. */
+    private val checks = Channel<Unit>(Channel.CONFLATED)
+    private var senders: PersistentSet<String> = persistentSetOf()
+
+    /** Combined before the editor was opened, so not by a change that arrives in it. */
+    private var knownNotices: ImmutableSet<Long> = persistentSetOf()
+
+    /** Listens when it returns, so call it before the first read of the rubric. */
+    fun start(rubricId: String) {
+        if (!sync.isOn) return
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            sync.changesOf(rubricId).collect { deviceId ->
+                senders = senders.adding(deviceId)
+                check()
+            }
+        }
+        scope.launch {
+            knownNotices = sync.combinedNotices(rubricId)
+            for (check in checks) takeIn(rubricId)
+        }
+    }
+
+    /** Looks at storage without having been told: old reports are dropped, and the first sign-in makes none. */
+    fun check() {
+        if (sync.isOn) checks.trySend(Unit)
+    }
+
+    suspend fun confirm(note: OtherDeviceNote) = sync.confirmNotices(note.noticeIds)
+
+    /** An editor that is being closed stays busy, so a change waits here until the scope ends. */
+    private suspend fun takeIn(rubricId: String) {
+        loadState.first { it is EditorLoad.Loaded && !it.session.isBusy }
+        val intake = saver.betweenWrites { combined(rubricId)?.also(::apply) } ?: return
+        val from = senders
+        senders = persistentSetOf()
+        val parts = IntakeRule.partsToTell(intake.edited, intake.combined)
+        if (parts.isNotEmpty()) onNote(noteOf(rubricId, parts, from, intake.hadUnsaved))
+    }
+
+    /** Again if the teacher typed during the read: what is applied always contains the latest edit. */
+    private tailrec suspend fun combined(rubricId: String): Intake? {
+        val draft = currentDraft() ?: return null
+        val edited = EditorSaveMapping.rubricForSave(draft, currentScales())
+        val combined = combineWithStored(base = writer.baseOf(rubricId), edited = edited).getOrNull() ?: return null
+        return if (currentDraft() == draft) Intake(draft, edited, combined, saver.hasUnsaved()) else combined(rubricId)
+    }
+
+    private fun apply(intake: Intake) {
+        val (stored, merged, report) = intake.combined
+        writer.tookIn(stored, hasOtherCriteria = RubricPart.Criteria in report.taken)
+        saver.replaceUnsaved(merged)
+        if (merged == intake.edited) return
+        val draft = IntakeRule.draftOf(intake.draft, intake.edited, merged)
+        loadState.update { load -> (load as? EditorLoad.Loaded)?.let { it.copy(session = it.session.copy(draft = draft)) } ?: load }
+        onTakenIn()
+    }
+
+    private suspend fun noteOf(
+        rubricId: String,
+        parts: ImmutableSet<RubricPart>,
+        from: Set<String>,
+        hadUnsaved: Boolean,
+    ): OtherDeviceNote {
+        val notices = sync.combinedNotices(rubricId)
+        val newNotices = notices.filterNot { it in knownNotices }.toImmutableSet()
+        knownNotices = notices
+        return OtherDeviceNote(
+            deviceName = from.singleOrNull()?.let { sync.deviceName(it) },
+            parts = parts,
+            isCombined = hadUnsaved || newNotices.isNotEmpty(),
+            noticeIds = newNotices,
+        )
+    }
+
+    private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
+
+    /** [edited] and [combined] belong to [draft], the working copy at the end of the read. */
+    private class Intake(
+        val draft: RubricDraft,
+        val edited: Rubric,
+        val combined: CombinedRubric,
+        val hadUnsaved: Boolean,
+    )
+}

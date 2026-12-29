@@ -36,14 +36,7 @@ internal class WeightsEditorUIModelImpl(
 
     override fun sendCommand(command: WeightsEditorCommand) {
         when (command) {
-            is WeightsEditorCommand.Open -> {
-                cancelAllDebounceJobs()
-                draftFlow.value = WeightsEditorReducer.createInitialDraft(
-                    criteria = command.criteria,
-                    request = command.request,
-                    inUseWarning = command.inUseWarning,
-                )
-            }
+            is WeightsEditorCommand.Open -> handleOpen(command)
 
             is WeightsEditorCommand.FocusCriterion -> {
                 draftFlow.update { current ->
@@ -98,6 +91,16 @@ internal class WeightsEditorUIModelImpl(
                 events.trySend(WeightsEditorUIEvent.Dismiss)
             }
         }
+    }
+
+    private fun handleOpen(command: WeightsEditorCommand.Open) {
+        val moved = WeightsEditorReducer.moveTo(draftFlow.value, command.criteria, command.request, command.inUseWarning)
+        if (moved != null) {
+            draftFlow.value = moved
+            return
+        }
+        cancelAllDebounceJobs()
+        draftFlow.value = WeightsEditorReducer.createInitialDraft(command.criteria, command.request, command.inUseWarning)
     }
 
     private fun handleChangeFieldText(

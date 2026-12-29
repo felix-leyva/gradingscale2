@@ -6,8 +6,8 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## Public surface
 - `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `SharedCopyDao`, `LocalDataDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`, and `SyncFeed`, which wakes its worker. Only `SyncModule` of `:composeApp` asks for either, with the release switch on.
-- `SyncNotices` (`:core:domain`, `entities.sync.notice`): what the teacher has to know about sync, for the screens of #121 and #122. Nobody asks for it yet, and the engine in `:core:sync` writes the notices.
-- `AccountDevices` (`:core:domain`, `entities.sync.device`): the devices of the account, for the list of #121. Nobody asks for it yet.
+- `SyncNotices` (`:core:domain`, `entities.sync.notice`): what the teacher has to know about sync, for the list "What sync changed", the open rubric editor (#122) and the screen of #121. The engine in `:core:sync` writes the notices.
+- `AccountDevices` (`:core:domain`, `entities.sync.device`): the devices of the account, for the list of #121 and the name in the rubric editor's note (#122).
 - `DatabaseSchemaInitializer.initSchema()` (desktop startup), `DriverFactory`.
 - Web: `WebDatabaseOpener.open()` → `WebDatabaseState`; no DAO may be used before it returns `Ready`.
 - Android: `OldAppImport.run()` → `OldAppImportResult` (bound in `dbModule.android.kt`, started by `:composeApp`).

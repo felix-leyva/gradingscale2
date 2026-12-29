@@ -10,8 +10,9 @@ import kotlinx.collections.immutable.persistentMapOf
  * reported once per failure streak; an action that flushes and reports its own outcome (Back, Duplicate, Use for
  * evaluation) wraps the flush in [reportingFailureItself], so one tap never shows two snackbars.
  * Each write names what it is based on, so that changes stored by others meanwhile survive: the rubric as [opened], then
- * the editor's own copy of the last successful write, never what storage made of it (SaveEditedRubricUseCase).
- * [opened] comes before any write and writes are serialised by the saver, so the state needs no lock.
+ * the editor's own copy of the last successful write, never what storage made of it (SaveEditedRubricUseCase), or what it
+ * [tookIn] from another device. [opened] comes before any write; writes and [tookIn] are serialised by the saver, so the
+ * state needs no lock.
  */
 internal class EditedRubricWriter(
     private val saveEditedRubric: SaveEditedRubricUseCase,
@@ -26,6 +27,17 @@ internal class EditedRubricWriter(
 
     fun opened(stored: Rubric) {
         bases = bases.put(stored.id, stored)
+    }
+
+    fun baseOf(rubricId: String): Rubric = bases.getValue(rubricId)
+
+    /**
+     * The working copy now contains [stored]. With other criteria the Undo of a deletion has ended, and what was stashed for it
+     * could replace newer grades of the other device.
+     */
+    fun tookIn(stored: Rubric, hasOtherCriteria: Boolean) {
+        opened(stored)
+        if (hasOtherCriteria) stash = RemovedGradesStash()
     }
 
     suspend fun write(rubric: Rubric): Boolean {

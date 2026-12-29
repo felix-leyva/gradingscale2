@@ -42,8 +42,14 @@ internal sealed interface EditRubricCommand {
      */
     data object Share : EditRubricCommand
 
-    /** The screen was hidden or shown again: writes what is not saved yet without waiting for the pause in typing. */
+    /** The screen was hidden: writes what is not saved yet without waiting for the pause in typing. */
     data object SaveNow : EditRubricCommand
+
+    /** The screen is shown, for the first time or again: [SaveNow], and a look at what others stored meanwhile. */
+    data object Shown : EditRubricCommand
+
+    /** "OK" on the note about another device's changes. */
+    data class ConfirmNote(val note: OtherDeviceNote) : EditRubricCommand
 
     /** Header arrow, Esc and system back once EditorBackResolver says so. */
     data object Back : EditRubricCommand
