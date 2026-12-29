@@ -17,6 +17,12 @@ internal external interface AccountJsUser : JsAny {
 
     fun reauthenticateWithPopup(provider: JsAny): Promise<JsAny?>
 
+    fun linkWithCredential(credential: JsAny): Promise<JsAny?>
+
+    fun linkWithPopup(provider: JsAny): Promise<JsAny?>
+
+    fun unlink(providerId: String): Promise<JsAny?>
+
     fun delete(): Promise<JsAny?>
 
     fun sendEmailVerification(): Promise<JsAny?>

@@ -2,17 +2,22 @@ package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
 import arrow.core.flatMap
+import arrow.core.left
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInMethod
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -27,6 +32,7 @@ internal class SdkAccountService(
     private val state = SdkAccountState(gateway, marker, scope)
     private val calls = SdkCalls(state)
     private val deletion = SdkAccountDeletion(gateway, state, calls)
+    private val methods = SdkSignInMethods(gateway, state, calls)
 
     init {
         // For an account from before, and for a sign-in which ends after its call did, as one in a browser tab can.
@@ -41,6 +47,7 @@ internal class SdkAccountService(
 
     override val session = state.session
     override val canSignInWithGoogle = gateway.canSignInWithGoogle
+    override val canAddGoogle = gateway.canSignInWithGoogle
 
     override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> =
         authenticate(email, password, emptyPassword = AccountError.WeakPassword, gateway::createUser)
@@ -88,6 +95,17 @@ internal class SdkAccountService(
     override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> = deletion.confirm(proof)
 
     override suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> = deletion.delete(uid)
+
+    override suspend fun signInMethods(): Either<AccountError, ImmutableList<SignInMethod>> = methods.read()
+
+    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        if (password.isEmpty()) ChangeSignInError.Failed(AccountError.WeakPassword).left() else methods.addPassword(password)
+
+    override suspend fun addGoogle(): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        if (canAddGoogle) methods.addGoogle().onRight { removeProfile() } else super.addGoogle()
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        methods.remove(provider)
 
     private suspend fun authenticate(
         email: String,

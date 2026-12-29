@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.account
 
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
@@ -32,10 +33,13 @@ internal object SdkFailureCodes {
         "17011" to USER_NOT_FOUND,
         "17012" to OTHER_SIGN_IN,
         "17014" to "requires-recent-login",
+        "17015" to "provider-already-linked",
+        "17016" to "no-such-provider",
         "17017" to "invalid-user-token",
         "17020" to "network-request-failed",
         "17021" to "user-token-expired",
         "17024" to USER_MISMATCH,
+        "17025" to "credential-already-in-use",
         "17026" to "weak-password",
     )
 
@@ -48,6 +52,13 @@ internal object SdkFailureCodes {
         "invalid-user-token",
         "token-expired",
     )
+
+    /** The last one is Android's for a browser tab which the teacher closed, and also for a device without a browser. */
+    private val cancelled =
+        setOf(CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled", "web-context-canceled")
+
+    /** Adding or removing a way to sign in found it done already. */
+    private val alreadyChanged = setOf("provider-already-linked", "no-such-provider")
 
     /** What a server that hides which addresses have an account says for a wrong password and for a missing user alike. */
     private val ambiguousCredential = setOf("invalid-credential", "invalid-login-credentials")
@@ -72,12 +83,20 @@ internal object SdkFailureCodes {
     }
 
     fun providerErrorOf(failure: SdkFailure): ProviderSignInError = when (failure.code) {
-        // The last one is Android's for a browser tab which the teacher closed, and also for a device without a browser
-        CANCELLED, "popup-closed-by-user", "cancelled-popup-request", "user-cancelled", "web-context-canceled" ->
-            ProviderSignInError.Cancelled
+        in cancelled -> ProviderSignInError.Cancelled
         "popup-blocked" -> ProviderSignInError.PopupBlocked
         OTHER_SIGN_IN -> ProviderSignInError.EmailHasOtherSignIn(failure.email)
         else -> ProviderSignInError.Failed(withoutPasswordError(failure))
+    }
+
+    fun isAlreadyChanged(failure: SdkFailure): Boolean = failure.code in alreadyChanged
+
+    fun changeErrorOf(failure: SdkFailure): ChangeSignInError = when (failure.code) {
+        in cancelled -> ChangeSignInError.Cancelled
+        "popup-blocked" -> ChangeSignInError.PopupBlocked
+        "requires-recent-login" -> ChangeSignInError.NeedsFreshSignIn
+        "credential-already-in-use", "email-already-in-use" -> ChangeSignInError.UsedByAnotherAccount
+        else -> ChangeSignInError.Failed(errorOf(failure))
     }
 
     fun confirmErrorOf(failure: SdkFailure): ConfirmSignInError = ConfirmSignInError.Failed(errorOf(failure))

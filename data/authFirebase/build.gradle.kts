@@ -42,6 +42,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core.domain)
             implementation(libs2.napier)
+            implementation(libs2.kotlinx.collections.immutable)
         }
 
         val wasmJsMain by getting {

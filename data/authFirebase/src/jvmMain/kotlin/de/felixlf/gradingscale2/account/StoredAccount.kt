@@ -20,6 +20,9 @@ internal class StoredAccount(
 
     fun withRefreshToken(token: String?): StoredAccount = StoredAccount(uid, email, provider, isEmailConfirmed, token)
 
+    fun withProvider(provider: AccountProvider): StoredAccount =
+        StoredAccount(uid, email, provider, isEmailConfirmed, refreshToken)
+
     fun withConfirmation(email: String?, isEmailConfirmed: Boolean): StoredAccount =
         StoredAccount(uid, email, provider, isEmailConfirmed, refreshToken)
 }

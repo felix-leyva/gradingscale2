@@ -24,6 +24,10 @@ internal fun googleSignInOrNull(context: Context, foreground: ForegroundActivity
             auth.currentUser?.let { user -> browserCall { user.startActivityForReauthenticateWithProvider(activity, provider).await() } }
                 ?: SdkFailure(SdkFailureCodes.NO_USER).left()
         },
+        openToLink = { activity ->
+            auth.currentUser?.let { user -> browserCall { user.startActivityForLinkWithProvider(activity, provider).await() } }
+                ?: SdkFailure(SdkFailureCodes.NO_USER).left()
+        },
         isOffline = { !hasNetwork(context) },
     )
 }

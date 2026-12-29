@@ -51,6 +51,25 @@ internal class AuthRestApi(
         accounts("lookup", LookupResponse.serializer(), buildJsonObject { put("idToken", idToken) })
             .flatMap { it.users.firstOrNull()?.right() ?: AuthRestErrors.unexpected("EMPTY_LOOKUP").left() }
 
+    suspend fun addPassword(idToken: String, email: String, password: String): Either<AuthRestFailure, UpdateResponse> {
+        val body = buildJsonObject {
+            put("idToken", idToken)
+            put("email", email)
+            put("password", password)
+            put("returnSecureToken", true)
+        }
+        return accounts("update", UpdateResponse.serializer(), body)
+    }
+
+    suspend fun removeProvider(idToken: String, providerId: String): Either<AuthRestFailure, UpdateResponse> {
+        val body = buildJsonObject {
+            put("idToken", idToken)
+            putJsonArray("deleteProvider") { add(providerId) }
+            put("returnSecureToken", true)
+        }
+        return accounts("update", UpdateResponse.serializer(), body)
+    }
+
     /** Removes name and picture: an account keeps only its email (#279). */
     suspend fun removeProfile(idToken: String): Either<AuthRestFailure, Unit> {
         val body = buildJsonObject {
