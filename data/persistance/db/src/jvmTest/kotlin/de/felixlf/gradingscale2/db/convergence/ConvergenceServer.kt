@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.db.convergence
 
 import de.felixlf.gradingscale2.db.SyncWorld
+import de.felixlf.gradingscale2.db.restore.AccountAdmin
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 
@@ -12,6 +13,12 @@ internal interface ConvergenceServer {
     /** An honest line of this device. */
     fun transport(world: SyncWorld): SyncTransport
 
+    /** For the script that restores an account. */
+    val admin: AccountAdmin
+
     /** Does nothing where the time is real. */
     fun advanceTime(milliseconds: Long)
+
+    /** For a world whose own line is not used where there is no [fake]. */
+    fun fakeOrOwn(): FakeSyncServer = fake ?: FakeSyncServer()
 }

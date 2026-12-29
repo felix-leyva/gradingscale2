@@ -46,6 +46,18 @@ class SyncStateTest {
         assertEquals(true, neverSynced.knowsNoEpoch, reason.name)
     }
 
+    @Test
+    fun onlyAHigherEpochThanTheLastKnownOneIsARestore() {
+        fun SyncState.higherEpochs() = listOf(null, 1L, 2L, 3L).filter { isBehind(it) }
+
+        assertEquals(listOf<Long?>(3), state(epoch = 2).higherEpochs())
+        assertEquals(emptyList(), state(epoch = null).higherEpochs(), "the first one it sees")
+        ResyncReason.entries.forEach { reason ->
+            assertEquals(listOf<Long?>(3), state(epoch = null, Resync(reason, epoch = 2)).higherEpochs(), reason.name)
+            assertEquals(emptyList(), state(epoch = null, Resync(reason, epoch = null)).higherEpochs(), reason.name)
+        }
+    }
+
     /** Spelled out, because databases on devices hold these texts. */
     @Test
     fun storedReasonsDoNotChange() {

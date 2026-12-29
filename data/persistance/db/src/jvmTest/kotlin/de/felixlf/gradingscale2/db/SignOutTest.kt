@@ -226,7 +226,8 @@ class SignOutTest {
     @Test
     fun an_account_that_is_empty_or_another_one_without_a_mark_removes_nothing_here() = setupTest {
         setUp()
-        world.server.write("users/uid-1/meta/epoch", JsonPrimitive(7))
+        // Lower than the known one. A higher one is a restored account, which has the data
+        world.server.write("users/uid-1/meta/epoch", JsonPrimitive(0))
         assertRefused(SignOutProblem.NotOnServer, yesToAll)
 
         world.server.write("users/uid-1", JsonNull)

@@ -8,6 +8,7 @@ internal object SeedSettings {
 
     private const val DEFAULT_RUNS = 150
     private const val DEFAULT_WORKER_RUNS = 20
+    private const val DEFAULT_RESTORE_RUNS = 60
     private const val EMULATOR_RUNS = 10
 
     private val seeds: List<Int>? = property(SEEDS)?.split(",")?.map { it.trim().toInt() }
@@ -21,7 +22,8 @@ internal object SeedSettings {
     fun seedsOf(style: RunStyle): List<Int> = seeds ?: when (style) {
         RunStyle.ROUNDS -> firstSeeds(property(RUNS)?.toInt() ?: DEFAULT_RUNS)
         RunStyle.WORKER -> firstSeeds(property(WORKER_RUNS)?.toInt() ?: DEFAULT_WORKER_RUNS)
-        RunStyle.EMULATOR -> firstSeeds(EMULATOR_RUNS)
+        RunStyle.RESTORE -> firstSeeds(property(RUNS)?.toInt() ?: DEFAULT_RESTORE_RUNS)
+        RunStyle.EMULATOR, RunStyle.RESTORE_EMULATOR -> firstSeeds(EMULATOR_RUNS)
     }
 
     private fun firstSeeds(count: Int) = (0 until count).toList()

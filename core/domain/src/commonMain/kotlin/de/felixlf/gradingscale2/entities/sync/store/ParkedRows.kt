@@ -13,6 +13,9 @@ interface ParkedRows {
 
     suspend fun remove(rowKey: String)
 
+    /** All of [all]: a complete download brings them again. Grades that were set aside stay. */
+    suspend fun removeAll()
+
     /**
      * Row keys of **every** parked server row (all reasons but [ParkReason.LOST_CRITERION], a local grade). None of them
      * is pushed: the server has a version that this device could not take over, or not completely.

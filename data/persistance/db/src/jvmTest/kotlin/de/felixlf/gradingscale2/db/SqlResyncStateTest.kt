@@ -166,4 +166,13 @@ class SqlResyncStateTest {
             assertEquals(listOf(member), knownRows.withoutRevision().map { it.key })
         }
     }
+
+    @Test
+    fun a_removed_row_is_known_no_more_and_the_others_are() = syncTest {
+        inStore {
+            listOf(ana, member, rubric).forEach { knownRows.put(KnownRow(it, rev = 7, isDeleted = false, hash = "h", base = null)) }
+            knownRows.remove(member)
+            assertEquals(listOf(true, false, true), listOf(ana, member, rubric).map { knownRows.find(it) != null })
+        }
+    }
 }

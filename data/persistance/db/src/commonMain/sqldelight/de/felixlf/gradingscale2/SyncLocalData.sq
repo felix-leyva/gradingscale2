@@ -54,7 +54,8 @@ SELECT 'rosterRows', evaluation_id, student_id, '' FROM evaluation_student
 UNION ALL
 SELECT 'criterionGrades', evaluation_id, student_id, criterion_id FROM criterion_grade;
 
--- A row that was edited again while it is being sent, or after the data was found to be an old copy, counts once. A LOST_CRITERION entry is a grade which only this device has.
+-- A row that was edited again while it is being sent, or after the data was found to be an old copy, counts once. A
+-- LOST_CRITERION entry is a grade which only this device has.
 -- GROUP BY, not DISTINCT: see selectQueue in SyncFeed.sq.
 countUnsentChanges:
 SELECT

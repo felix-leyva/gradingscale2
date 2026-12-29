@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
+import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.sync.PullProblem
@@ -51,6 +52,28 @@ class PageGuardTest {
         assertNotApplied(PullProblem.StateChanged, "cursor moved") { inStore { state.setCursor(state.read().cursor + 1) } }
         assertNotApplied(PullProblem.StateChanged, "epoch raised") { inStore { state.setEpoch(2) } }
         assertNotApplied(PullProblem.StateChanged, "epoch cleared") { driver.sql("UPDATE sync_state SET epoch = NULL") }
+    }
+
+    /** During a complete download the epoch is null and the cursor can be 0, so neither shows that another one has begun. */
+    @Test
+    fun a_page_of_an_earlier_complete_download_is_not_applied() = mapOf<String, suspend SyncTransaction.() -> Unit>(
+        "epoch raised again" to { state.beginOtherEpoch(3) },
+        "an old copy" to { state.beginOldCopy("device-1", "installation") },
+        "another device id" to { state.beginOldCopy("device-2", "installation").also { state.beginOtherEpoch(2) } },
+        "ended by another worker" to { state.setEpoch(2) },
+    ).forEach { (name, meanwhile) ->
+        syncedTest {
+            account.setEpoch(2)
+            world.inStore { state.beginOtherEpoch(2) }
+            val transport = PullTransport(world.transport)
+            var before = emptyMap<String, List<Map<String, String?>>>()
+            transport.onPageAnswered = {
+                world.inStore(meanwhile)
+                before = world.driver.dump()
+            }
+            assertEquals(PullProblem.StateChanged.left(), pull(transport = transport), name)
+            assertEquals(before, world.driver.dump(), name)
+        }
     }
 
     @Test
