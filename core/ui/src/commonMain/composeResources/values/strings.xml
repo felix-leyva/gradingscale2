@@ -434,7 +434,7 @@
     <string name="rubric_editor_restored_scale_name">Restored scale (%1$s)</string>
     <string name="rubric_editor_restored_scale_name_blank">Restored scale</string>
     <string name="rubric_editor_scale_restored_snackbar">The grading scale was restored.</string>
-    <string name="rubric_editor_scale_restored_check_snackbar">The grading scale was restored. Its limits may differ from before: check them under Grade scales.</string>
+    <string name="rubric_editor_scale_restored_check_snackbar">The grading scale was restored. Its limits may differ, so some grades may have changed: check the limits in Grades List.</string>
     <string name="rubric_editor_restore_scale_exists_snackbar">Couldn't restore the grading scale, because parts of it are still stored.</string>
     <string name="rubric_editor_restore_scale_failed_snackbar">Couldn't restore the grading scale. Try again.</string>
     <string name="rubric_editor_scale_changed">Scale is now %1$s.</string>
