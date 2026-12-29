@@ -1303,18 +1303,20 @@
         <item quantity="one">%1$d grade set aside</item>
         <item quantity="other">%1$d grades set aside</item>
     </plurals>
-    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s is gone, because its criteria were also changed on another device.</string>
-    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s is gone, because its criteria were also changed on another device.</string>
-    <string name="sync_set_aside_several_criteria">Some criteria of %1$s are gone, because its criteria were also changed on another device.</string>
+    <!-- The sync engine also sets a grade aside when its criterion was removed on this device or split into subcriteria:
+         so no sentence here may say that the criterion is gone, or that only another device changed it. -->
+    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s can no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
+    <string name="sync_set_aside_several_criteria">Some criteria of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
     <plurals name="sync_set_aside_no_result">
         <item quantity="one">This grade does not count in any result.</item>
         <item quantity="other">These grades do not count in any result.</item>
     </plurals>
     <plurals name="sync_set_aside_again">
-        <item quantity="one">To use it again, add the criterion in the rubric and enter the grade there.</item>
-        <item quantity="other">To use them again, add the criterion in the rubric and enter the grades there.</item>
+        <item quantity="one">To use it again, add a criterion for it in the rubric and enter the grade there.</item>
+        <item quantity="other">To use them again, add a criterion for them in the rubric and enter the grades there.</item>
     </plurals>
-    <string name="sync_set_aside_again_criteria">To use them again, add the criteria in the rubric and enter the grades there.</string>
+    <string name="sync_set_aside_again_criteria">To use them again, add criteria for them in the rubric and enter the grades there.</string>
     <string name="sync_set_aside_unknown_criterion">Unknown criterion</string>
     <string name="sync_set_aside_percent">%1$s%</string>
     <string name="sync_set_aside_unreadable">?</string>

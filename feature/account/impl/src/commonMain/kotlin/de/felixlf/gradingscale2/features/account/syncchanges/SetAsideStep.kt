@@ -24,6 +24,7 @@ internal fun SetAsideStep(
         SetAsideDeleteContent(
             gradeCount = setAside.grades.size,
             layout = layout,
+            isConfirmEnabled = rememberIsConfirmArmed(),
             onConfirm = {
                 selection.cancelDeletion()
                 onCommand(SyncChangesCommand.DeleteGrades(setAside.id, setAside.grades.map { it.grade.key }.toSet()))

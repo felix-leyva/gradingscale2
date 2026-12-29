@@ -75,13 +75,14 @@ class SetAsideContentTest {
 
         assertTexts(
             "2 grades set aside",
-            "The criterion “Pronunciation” of “Oral exam” is gone, because its criteria were also changed on another device. " +
+            "The criterion “Pronunciation” of “Oral exam” can no longer be graded, " +
+                "because the criteria were changed on this or another device. " +
                 "These grades do not count in any result.",
-            "To use them again, add the criterion in the rubric and enter the grades there.",
+            "To use them again, add a criterion for them in the rubric and enter the grades there.",
         )
         // One card is one thing for a screen reader.
-        onNode(hasText("Jonas Weber") and hasText("Pronunciation · Clear, small slips") and hasText("2")).assertExists()
-        onNode(hasText("Mia Schulz") and hasText("Pronunciation · Very clear") and hasText("1")).assertExists()
+        onNode(hasText("Jonas Weber") and hasText("Pronunciation") and hasText("Clear, small slips") and hasText("2")).assertExists()
+        onNode(hasText("Mia Schulz") and hasText("Pronunciation") and hasText("Very clear") and hasText("1")).assertExists()
         onNodeWithText("Term 1 oral").assertDoesNotExist()
         listOf("Open rubric", "Keep for later", "Delete these 2 grades…").forEach { assertButton(it) }
     }
@@ -92,9 +93,9 @@ class SetAsideContentTest {
 
         assertTexts(
             "1 grade set aside",
-            "The criterion “Style” of “Oral exam” is gone, because its criteria were also changed on another device. " +
+            "The criterion “Style” of “Oral exam” can no longer be graded, because the criteria were changed on this or another device. " +
                 "This grade does not count in any result.",
-            "To use it again, add the criterion in the rubric and enter the grade there.",
+            "To use it again, add a criterion for it in the rubric and enter the grade there.",
             "Delete this grade…",
         )
     }
@@ -104,9 +105,9 @@ class SetAsideContentTest {
         show(listOfGrades(setAsideGrade(criterionId = "c1"), setAsideGrade(criterionId = "c2", criterionName = "Content")))
 
         assertTexts(
-            "Some criteria of “Oral exam” are gone, because its criteria were also changed on another device. " +
+            "Some criteria of “Oral exam” can no longer be graded, because the criteria were changed on this or another device. " +
                 "These grades do not count in any result.",
-            "To use them again, add the criteria in the rubric and enter the grades there.",
+            "To use them again, add criteria for them in the rubric and enter the grades there.",
         )
         onNode(hasText("Style")).assertExists()
         onNode(hasText("Content")).assertExists()
@@ -117,10 +118,21 @@ class SetAsideContentTest {
         show(listOfGrades(setAsideGrade(criterionName = null, levelName = null, percent = null), rubricName = null))
 
         assertTexts(
-            "A criterion of a rubric is gone, because its criteria were also changed on another device. " +
+            "A criterion of a rubric can no longer be graded, because the criteria were changed on this or another device. " +
                 "This grade does not count in any result.",
         )
         onNode(hasText("Ada") and hasText("Unknown criterion") and hasContentDescription("This grade cannot be shown")).assertExists()
+    }
+
+    @Test
+    fun aBlankCriterionNameIsAnUnknownOne() = runComposeUiTest {
+        show(listOfGrades(setAsideGrade(criterionName = " ")))
+
+        assertTexts(
+            "A criterion of “Oral exam” can no longer be graded, because the criteria were changed on this or another device. " +
+                "This grade does not count in any result.",
+        )
+        onNode(hasText("Ada") and hasText("Unknown criterion")).assertExists()
     }
 
     @Test

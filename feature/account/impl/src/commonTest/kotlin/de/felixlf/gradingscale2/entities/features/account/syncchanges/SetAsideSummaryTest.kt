@@ -33,6 +33,14 @@ class SetAsideSummaryTest {
     }
 
     @Test
+    fun aBlankNameCountsAsUnknown() {
+        val blankFirst = persistentListOf(setAsideGrade(studentId = "ada", criterionName = " "), setAsideGrade(studentId = "ben"))
+
+        assertEquals(listOf(true, "Style", false), summaryOf(SetAsideSummary(blankFirst)))
+        assertEquals(listOf(true, null, false), summaryOf(SetAsideSummary(persistentListOf(setAsideGrade(criterionName = "")))))
+    }
+
+    @Test
     fun gradesOfTwoEvaluationsNameThem_alsoIfTheyAreCalledTheSame() {
         val grades = persistentListOf(setAsideGrade(evaluationId = "e1"), setAsideGrade(evaluationId = "e2"))
 

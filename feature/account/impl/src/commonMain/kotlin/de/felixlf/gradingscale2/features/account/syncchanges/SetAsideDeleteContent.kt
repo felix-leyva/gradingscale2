@@ -18,6 +18,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SetAsideDeleteContent(
     gradeCount: Int,
     layout: AdaptiveLayout,
+    isConfirmEnabled: Boolean = true,
     onConfirm: () -> Unit = {},
     onCancel: () -> Unit = {},
 ) {
@@ -28,6 +29,7 @@ internal fun SetAsideDeleteContent(
         layout = layout,
         onConfirm = onConfirm,
         onCancel = onCancel,
+        isConfirmEnabled = isConfirmEnabled,
     )
 }
 

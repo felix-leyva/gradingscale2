@@ -37,7 +37,9 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - "See the grades" (also on a confirmed line: it is the only way to them) shows the grades in the place of the list, in the same sheet or panel; no second window. "Keep for later", Back and a click outside close the window; "Open rubric" goes through `onOpenRubric`.
 - A deletion is asked for in the same place (`ConfirmContent`), names the grades that were drawn and is not cancelled by closing the window. It goes back to the grades at once. A new grade gives the list a new notice id: the list is then found by its rubric, redraws, and the question is taken back (`SetAsideSelection`).
 - Saved over a rotation or restart: notice ids only, never names, grades or rubric names.
-- A card shows the pupil, the criterion with the written descriptor, and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
+- "Delete" of that question is disabled for 500 ms each time it appears, also after a restore (`rememberIsConfirmArmed`): it lies under the finger, and a double tap would delete.
+- The texts say "can no longer be graded", "on this or another device": the engine also sets grades aside when the criterion was removed here or split into subcriteria, so none may say that it is gone or that only another device changed it.
+- A card shows the pupil, the criterion with the written descriptor (each in its own text; a blank criterion name counts as unknown), and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.

@@ -53,11 +53,13 @@ internal fun SetAsideGradeCard(
 
 @Composable
 private fun SetAsideGradeWords(grade: SetAsideGrade, namesEvaluation: Boolean, modifier: Modifier) {
-    val criterion = grade.criterionName ?: stringResource(Res.string.sync_set_aside_unknown_criterion)
+    val criterion = grade.criterionName?.takeUnless(String::isBlank) ?: stringResource(Res.string.sync_set_aside_unknown_criterion)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = grade.studentName, style = MaterialTheme.typography.titleMedium)
         if (namesEvaluation) Detail(grade.evaluationName)
-        Detail(listOfNotNull(criterion, grade.levelText).joinToString(" · "))
+        Detail(criterion)
+        // Its own lines: behind a long criterion name it would be cut off.
+        grade.levelText?.takeUnless(String::isBlank)?.let { Detail(it) }
     }
 }
 

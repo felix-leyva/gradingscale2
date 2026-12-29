@@ -9,16 +9,21 @@ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,6 +56,12 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+/** Between the two taps of a double tap. */
+private const val DOUBLE_TAP_PAUSE_MILLIS = 150L
+
+/** Longer than "Delete" stays disabled. */
+private const val PAST_ARM_DELAY_MILLIS = 600L
 
 /** From "See the grades" in the list to the grades, their deletion and back. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -116,6 +127,43 @@ class SetAsideWindowTest {
     private fun ComposeUiTest.tap(text: String) {
         onNodeWithText(text).performClick()
         waitForIdle()
+    }
+
+    /** "Delete" of the question waits a moment before it can be tapped. */
+    private fun ComposeUiTest.confirm() {
+        mainClock.advanceTimeBy(PAST_ARM_DELAY_MILLIS)
+        onNodeWithText("Delete").assertIsEnabled()
+        tap("Delete")
+    }
+
+    /** Two clicks on one point, as far apart as those of a double tap: the second lands on "Delete". */
+    private fun ComposeUiTest.assertDoubleTapDeletesNothing(xInButton: (width: Float) -> Float) {
+        tap("See the 2 grades")
+        val asks = onNodeWithText("Delete these 2 grades…").fetchSemanticsNode().boundsInWindow
+        val point = Offset(asks.left + xInButton(asks.width), asks.center.y)
+        mainClock.autoAdvance = false
+
+        clickAt("Delete these 2 grades…", point)
+        mainClock.advanceTimeBy(DOUBLE_TAP_PAUSE_MILLIS)
+        val confirms = onNodeWithText("Delete").fetchSemanticsNode().boundsInWindow
+        assertTrue(point in confirms, "The second click at $point misses \"Delete\" at $confirms")
+        clickAt("Delete", point)
+        mainClock.advanceTimeBy(DOUBLE_TAP_PAUSE_MILLIS)
+
+        assertTrue(notices.deleted.isEmpty())
+        mainClock.autoAdvance = true
+        assertShown("Delete these 2 grades?")
+
+        mainClock.advanceTimeBy(PAST_ARM_DELAY_MILLIS)
+        clickAt("Delete", point)
+        waitForIdle()
+
+        assertEquals(listOf(1L to setOf(ada.grade.key, ben.grade.key)), notices.deleted)
+    }
+
+    private fun ComposeUiTest.clickAt(button: String, pointInWindow: Offset) {
+        val topLeft = onNodeWithText(button).fetchSemanticsNode().boundsInWindow.topLeft
+        onNodeWithText(button).performMouseInput { click(pointInWindow - topLeft) }
     }
 
     private fun ComposeUiTest.arrives(vararg list: SyncNotice) {
@@ -193,10 +241,25 @@ class SetAsideWindowTest {
         tap("Delete these 2 grades…")
         assertShown("Delete these 2 grades?", "Deleted grades cannot be brought back.")
         assertTrue(notices.deleted.isEmpty())
-        tap("Delete")
+        confirm()
 
         assertEquals(listOf(1L to setOf(ada.grade.key, ben.grade.key)), notices.deleted)
         assertShown("What sync changed", "There is nothing to look at.")
+    }
+
+    @Test
+    fun aDoubleTapOnDeleteInTheSheet_deletesNothing() = runComposeUiTest {
+        show()
+
+        assertDoubleTapDeletesNothing { width -> width / 2 }
+    }
+
+    /** In the panel "Delete" stands at the start: it overlaps only that end of the button which asked. */
+    @Test
+    fun aDoubleTapOnDeleteInThePanel_deletesNothing() = runComposeUiTest {
+        show(railWidth = 80.dp)
+
+        assertDoubleTapDeletesNothing { 24f }
     }
 
     @Test
@@ -224,7 +287,7 @@ class SetAsideWindowTest {
         assertShown("3 grades set aside", "Cem Secret")
         assertGone("Delete these 2 grades?")
         tap("Delete these 3 grades…")
-        tap("Delete")
+        confirm()
         assertEquals(listOf(2L to setOf(ada.grade.key, ben.grade.key, cem.grade.key)), notices.deleted)
     }
 
@@ -235,7 +298,7 @@ class SetAsideWindowTest {
         tap("See the 2 grades")
         tap("Delete these 2 grades…")
 
-        tap("Delete")
+        confirm()
 
         assertShown("2 grades set aside", "Delete these 2 grades…")
     }
@@ -258,16 +321,42 @@ class SetAsideWindowTest {
         show()
         tap("See the 2 grades")
         tap("Delete these 2 grades…")
+        mainClock.advanceTimeBy(PAST_ARM_DELAY_MILLIS)
+        onNodeWithText("Delete").assertIsEnabled()
+        mainClock.autoAdvance = false
+
+        val saved = runOnIdle { registry.performSave() }
+        isShown = false
+        mainClock.advanceTimeByFrame()
+        registry = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
+        isShown = true
+        mainClock.advanceTimeBy(DOUBLE_TAP_PAUSE_MILLIS)
+
+        assertShown("Delete these 2 grades?")
+        onNodeWithText("Delete").assertIsNotEnabled()
+        mainClock.advanceTimeBy(PAST_ARM_DELAY_MILLIS)
+        onNodeWithText("Delete").assertIsEnabled()
+        val written = saved.values.flatten().joinToString()
+        listOf("Secret", "Ada", "Oral exam", "Style").forEach { assertTrue(it !in written, "$it in $written") }
+    }
+
+    /** The saved ids are those of a list which is gone: the rubric is not saved, so nothing opens. */
+    @Test
+    fun aRestoreAfterTheNoticeGotANewId_fallsBackToTheList() = runComposeUiTest {
+        show()
+        tap("See the 2 grades")
+        tap("Delete these 2 grades…")
 
         val saved = runOnIdle { registry.performSave() }
         isShown = false
         waitForIdle()
+        arrives(listOfGrades(2, ada, ben))
         registry = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
         isShown = true
         waitForIdle()
 
-        assertShown("Delete these 2 grades?")
-        val written = saved.values.flatten().joinToString()
-        listOf("Secret", "Ada", "Oral exam", "Style").forEach { assertTrue(it !in written, "$it in $written") }
+        assertShown("What sync changed", "See the 2 grades")
+        assertGone("2 grades set aside", "Delete these 2 grades?")
+        assertTrue(notices.deleted.isEmpty())
     }
 }
