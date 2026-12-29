@@ -7,9 +7,12 @@ import kotlinx.collections.immutable.toImmutableMap
 
 /** The changes of a scale that write rows: the account's version (rule 1), a copy under new ids (rule 6), or both. */
 internal class ScaleCopies(private val account: AccountContent, private val newId: () -> String) {
-    /** The account's version is written over the one here. Grades it does not have go. */
+    /**
+     * The account's version is written over the one here, and every other grade goes, also one whose row on the account
+     * cannot be read: left here, it would be written over that row later. Only for a scale that nothing here uses.
+     */
     fun takeAccount(unit: ScaleUnit, theirs: ScaleUnit): SettledScale =
-        SettledScale(UnitChange(removed = goingKeys(unit), put = theirs.items))
+        SettledScale(UnitChange(removed = unit.keys, put = theirs.items))
 
     /** Both were changed: the account keeps the key, and the scale here lives on under new ids. */
     fun copy(unit: ScaleUnit): SettledScale = copied(unit) { copy -> UnitChange(removed = unit.keys, put = copy.items) }
@@ -19,7 +22,7 @@ internal class ScaleCopies(private val account: AccountContent, private val newI
         UnitChange(removed = goingKeys(unit), put = (copy.items + theirs.items).toImmutableList())
     }
 
-    /** A grade which this app cannot read on the account is not replaced by anything: it stays. */
+    /** A grade which this app cannot read on the account stays: the rubric under the old key may need it, and nothing takes its place. */
     private fun goingKeys(unit: ScaleUnit) =
         unit.keys.filterNot { account.isUnreadable(it) }.toImmutableList<RowKey>()
 

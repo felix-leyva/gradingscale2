@@ -106,6 +106,18 @@ class CombineEvaluationTest {
         assertTrue(PlanRun.of(here, agreeing).let { it.written.isEmpty() && it.removed.isEmpty() })
     }
 
+    /** Kept under its key, the evaluation would later be written over the account's with another rubric. */
+    @Test
+    fun an_evaluation_that_moved_to_a_copied_rubric_is_copied_too_if_the_accounts_cannot_be_read() {
+        val changed = rubric.copy(rubric = rubric.rubric.copy(name = "Changed here"))
+        val run = PlanRun.of(local(changed, people, rows), account(rubric, unreadable(evaluationKey("e"))))
+
+        val copy = run.all<SyncItem.Evaluation>().single()
+        assertTrue(copy.id != "e" && copy.rubricId != "r")
+        assertTrue(rows.map { it.key }.toSet().all { it in run.removed })
+        assertTrue(run.known.isEmpty())
+    }
+
     @Test
     fun a_cell_that_nobody_can_read_is_no_conflict() {
         val theirs = account(rubric, evaluation("e", "r"), unreadable(cellKey("r-content")))

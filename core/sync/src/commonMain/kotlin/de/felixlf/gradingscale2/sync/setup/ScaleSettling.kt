@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync.setup
 
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -14,20 +15,25 @@ internal class ScaleSettling(
 ) {
     private val localScales = ScaleUnit.of(local.rows)
     private val accountScales = ScaleUnit.of(account.items).associateBy { it.id }
-    private val usedScaleIds = local.storedRubrics.map { it.gradeScaleId }.toSet()
+    private val usedHere = local.storedRubrics.map { it.gradeScaleId }.toSet()
+    private val usedOnAccount = account.items.filterIsInstance<SyncItem.Rubric>().map { it.rubric.gradeScaleId }.toSet()
     private val twins = ScaleTwins(account, accountScales.values - localScales.mapNotNull { accountScales[it.id] }.toSet())
 
     fun settle(): ImmutableList<SettledScale> = localScales
         .map { if (builtIns.isUntouched(it)) settleUntouched(it) else settleOwn(it) }
         .toImmutableList()
 
+    /**
+     * Rules 1 to 3. A rubric makes the scale the teacher's own: another version would change its results without a word.
+     * Without one the account decides, also with a scale that cannot be read: what stayed here would be written over it.
+     */
     private fun settleUntouched(unit: ScaleUnit): SettledScale {
         val theirs = accountScales[unit.id]
         return when {
+            unit.id in usedHere -> settleOwn(unit)
             theirs != null -> copies.takeAccount(unit, theirs)
-            account.isUnreadable(unit.scale.key) || !account.hasRows -> keep()
-            unit.id !in usedScaleIds -> remove(unit)
-            else -> settleOwn(unit)
+            !account.hasRows -> keep()
+            else -> remove(unit)
         }
     }
 
@@ -46,11 +52,14 @@ internal class ScaleSettling(
         val unreadable = unit.keys.filter { account.isUnreadable(it) }.toSet()
         return when {
             unit.content(unreadable) == theirs.content(unreadable) -> keep()
-            builtIns.isUntouched(theirs) -> keep(known = theirs.keys)
+            builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
             unit.id in local.pinnedScaleIds -> copies.copyBesideAccount(unit, theirs)
             else -> copies.copy(unit)
         }
     }
+
+    /** Rule 5 changes and deletes grades on the server, which must not reach the evaluations of a rubric there. */
+    private fun isSurelyUnusedOnAccount(scaleId: String): Boolean = scaleId !in usedOnAccount && !account.mayHideRubrics
 
     /**
      * The account's scale cannot be read, but its grades may be. A grade which differs would be overwritten under this key,

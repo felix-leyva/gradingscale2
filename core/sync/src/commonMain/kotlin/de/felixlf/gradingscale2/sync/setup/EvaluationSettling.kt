@@ -28,7 +28,7 @@ internal class EvaluationSettling(
         val kept = withoutStale(stored.rubricId, storedGrades).map { move?.apply(it) ?: it }
         val moved = stored.copy(rubricId = move?.toId ?: stored.rubricId)
         val mine = EvaluationUnit(moved, roster.toImmutableList(), kept.toImmutableList())
-        val after = if (conflicts(mine)) mine.withId(newId()) else mine
+        val after = if (conflicts(mine, stored.rubricId)) mine.withId(newId()) else mine
         return UnitChange(
             removed = (listOf(stored.key) + roster.map { it.key } + storedGrades.map { it.key }).toImmutableList(),
             put = after.items,
@@ -46,14 +46,15 @@ internal class EvaluationSettling(
 
     /**
      * Whether the account has something else in the place of this evaluation or of one of its grades. Cells that only one
-     * side has graded are no conflict: the engine combines them.
+     * side has graded are no conflict: the engine combines them. An evaluation there that cannot be read is taken to be
+     * on the rubric that this one had, so it is a conflict if this one has moved to another.
      */
-    private fun conflicts(mine: EvaluationUnit): Boolean {
+    private fun conflicts(mine: EvaluationUnit, storedRubricId: String): Boolean {
         val key = mine.evaluation.key
         val theirs = account.item(key) as SyncItem.Evaluation?
         if (theirs == null && !account.isUnreadable(key)) return false
-        val isElsewhere = theirs != null &&
-            (theirs.rubricId != mine.evaluation.rubricId || theirs.classId != mine.evaluation.classId)
+        val rubricIdThere = theirs?.rubricId ?: storedRubricId
+        val isElsewhere = rubricIdThere != mine.evaluation.rubricId || (theirs != null && theirs.classId != mine.evaluation.classId)
         return isElsewhere || mine.grades.any { differs(it) }
     }
 

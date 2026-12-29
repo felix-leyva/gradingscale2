@@ -7,7 +7,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What becomes of one unit: the rows of [removed] go and those of [put] are there afterwards. A key in both stays.
- * [known] are account rows to record although they may not be stored here; only rule 5 uses it.
+ * [known] are account rows to record although they may not be stored here; only rule 5 uses it, for a scale no rubric there uses.
  */
 internal class UnitChange(
     val removed: ImmutableList<RowKey> = persistentListOf(),

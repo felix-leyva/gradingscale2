@@ -32,8 +32,14 @@ internal class AccountContent private constructor(
 
     val hasUnreadableRows: Boolean = unreadableKeys.isNotEmpty() || unnamedRows > 0
 
-    /** Nobody can tell whose scale such a grade is, so no scale is known to be complete. */
+    /**
+     * Nobody can tell whose scale such a grade is, so no scale is known to be complete. Rows whose key cannot be named are
+     * not looked at: rule 10 may then pair with a scale that has one more grade, and only what is equal here moves to it.
+     */
     val hasUnreadableGrades: Boolean = unreadableKeys.any { it.collection == SyncCollectionType.Grades }
+
+    /** Any such row may be a rubric which uses a scale. A row whose key cannot be named counts, because rule 5 deletes. */
+    val mayHideRubrics: Boolean = unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Rubrics }
 
     fun item(key: RowKey): SyncItem? = rows[key]?.let { readable(it)?.item }
 

@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.alive
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.broken
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.BUILT_IN
@@ -47,14 +48,60 @@ class CombineScaleTest {
         assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
     }
 
+    /** Kept, it would be marked as changed and written over the account's grade once an app can read that. */
     @Test
-    fun rule_1_a_grade_which_the_account_has_but_nobody_here_can_read_stays() {
+    fun rule_1_a_grade_which_the_account_has_but_nobody_here_can_read_goes_too() {
         val theirs = scale(BUILT_IN, g("A", 0.9), name = "Changed")
         val run = PlanRun.of(local(builtIn()), account(theirs, unreadable(gradeKey("$BUILT_IN-2"))))
 
-        assertEquals(listOf("$BUILT_IN-1", "$BUILT_IN-2"), run.grades(BUILT_IN).map { it.id }.sorted())
-        assertEquals(listOf(gradeKey("$BUILT_IN-3")), run.removed)
+        assertEquals(theirs, run.all<SyncItem.GradeScale>() + run.grades(BUILT_IN))
+        assertEquals(setOf(gradeKey("$BUILT_IN-2"), gradeKey("$BUILT_IN-3")), run.removed.toSet())
+        assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
     }
+
+    /** The account changed one grade and removed another: both would change the results of the evaluation here. */
+    @Test
+    fun rule_1_a_built_in_scale_that_a_rubric_here_uses_is_kept_as_a_copy_if_the_accounts_differs() {
+        val theirs = scale(BUILT_IN, g("1", 0.95), g("2", 0.5), name = "Shipped $BUILT_IN")
+        val run = PlanRun.of(local(builtIn(), graded("$BUILT_IN-3")), account(theirs))
+
+        val copy = run.all<SyncItem.GradeScale>().single()
+        assertTrue(copy.id != BUILT_IN)
+        assertEquals(listOf("1" to 0.9, "2" to 0.5, "6" to 0.0), run.grades(copy.id).map { it.name to it.percentage })
+        assertEquals(copy.id, run.all<SyncItem.Rubric>().single().rubric.gradeScaleId)
+        assertEquals(run.grades(copy.id).last().id, run.all<SyncItem.CriterionGrade>().single().levelKey)
+        assertEquals(builtIn().map { it.key }.toSet(), run.removed.toSet())
+        assertTrue(run.known.isEmpty())
+    }
+
+    @Test
+    fun rule_1_a_built_in_scale_that_a_damaged_rubric_uses_is_copied_beside_the_accounts() {
+        val theirs = scale(BUILT_IN, g("A", 0.9), name = "Changed")
+        val run = PlanRun.of(local(builtIn(), damaged = listOf(damaged("d", BUILT_IN, "d-c"))), account(theirs))
+
+        assertEquals(theirs, run.all<SyncItem.GradeScale>().filter { it.id == BUILT_IN } + run.grades(BUILT_IN))
+        val copy = run.all<SyncItem.GradeScale>().single { it.id != BUILT_IN }
+        assertEquals(listOf("1", "2", "6"), run.grades(copy.id).map { it.name })
+        assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
+    }
+
+    @Test
+    fun rule_4_a_used_built_in_scale_that_is_the_same_on_the_account_is_only_known() {
+        val run = PlanRun.of(local(builtIn(), graded("$BUILT_IN-3")), account(builtIn()))
+
+        assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
+    }
+
+    /** An evaluation on the built-in scale with one graded cell. */
+    private fun graded(levelKey: String) = listOf(
+        rubric("r", BUILT_IN),
+        evaluation("e", "r"),
+        roster("e", "p"),
+        cell("e", "p", "r-content", levelKey),
+        student("p"),
+        schoolClass("k"),
+    )
 
     @Test
     fun rule_2_an_unused_built_in_scale_goes_if_the_account_deleted_it_or_has_rows_without_it() {
@@ -124,6 +171,54 @@ class CombineScaleTest {
         assertNull(run.row(gradeKey("$BUILT_IN-3")))
     }
 
+    /** Changed here, with the third grade removed. */
+    private val changedHere = scale(BUILT_IN, g("A", 0.9), g("2", 0.5), name = "Shipped $BUILT_IN")
+
+    @Test
+    fun rule_5_does_not_count_for_a_scale_that_a_rubric_of_the_account_uses() {
+        val run = PlanRun.of(local(changedHere), account(rubric("x", OTHER_BUILT_IN), builtIn(), graded("$BUILT_IN-3")))
+
+        val copy = run.all<SyncItem.GradeScale>().single()
+        assertTrue(copy.id != BUILT_IN)
+        assertEquals(listOf("A", "2"), run.grades(copy.id).map { it.name })
+        assertEquals(changedHere.map { it.key }.toSet(), run.removed.toSet())
+        assertTrue(run.known.isEmpty())
+    }
+
+    @Test
+    fun rule_5_does_not_count_while_a_rubric_of_the_account_may_be_hidden() {
+        val hidden = listOf(
+            account(builtIn(), unreadable(key(SyncCollectionType.Rubrics, "x"))),
+            account(builtIn(), alive(rubric("x", OTHER_BUILT_IN), schema = 2)),
+            account(builtIn(), broken = listOf(broken("rubrics~!!"))),
+        )
+
+        hidden.forEach { theirs ->
+            val run = PlanRun.of(local(changedHere), theirs)
+            assertTrue(run.all<SyncItem.GradeScale>().single().id != BUILT_IN)
+            assertTrue(run.known.isEmpty())
+        }
+    }
+
+    @Test
+    fun rule_5_a_damaged_rubric_here_gets_the_accounts_version_if_a_rubric_there_uses_it() {
+        val here = local(changedHere, damaged = listOf(damaged("d", BUILT_IN, "d-c")))
+        val run = PlanRun.of(here, account(builtIn(), rubric("x", BUILT_IN)))
+
+        assertEquals(builtIn(), run.all<SyncItem.GradeScale>().filter { it.id == BUILT_IN } + run.grades(BUILT_IN))
+        assertEquals(2, run.all<SyncItem.GradeScale>().size)
+        assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
+    }
+
+    @Test
+    fun rule_5_still_counts_beside_rubrics_of_other_scales_and_other_rows_that_nobody_can_read() {
+        val others = listOf(rubric("x", OTHER_BUILT_IN), tombstone(rubric("y", BUILT_IN).key), unreadable(student("p").key))
+        val run = PlanRun.of(local(changedHere), account(builtIn(), others))
+
+        assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        assertEquals(builtIn().map { it.key }.toSet(), run.knownAlive())
+    }
+
     @Test
     fun rule_6_a_scale_changed_on_both_sides_is_kept_twice_and_everything_that_refers_to_it_follows() {
         val mine = scale("s", g("Mine", 0.8), g("Low", 0.0), name = "Changed here", sortKey = 4, share = "share")
@@ -186,6 +281,30 @@ class CombineScaleTest {
         assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
     }
 
+    /** The damaged rubric may need that grade, and nothing else takes its place. */
+    @Test
+    fun rule_6_keeps_a_grade_that_nobody_can_read_on_the_account_for_a_damaged_rubric() {
+        val mine = scale("s", g("Mine", 0.8), g("Extra", 0.4), g("Low", 0.0))
+        val theirs = scale("s", g("Theirs", 0.7))
+        val run = PlanRun.of(local(mine, damaged = listOf(damaged("d", "s", "d-c"))), account(theirs, unreadable(gradeKey("s-2"))))
+
+        assertEquals(listOf("Theirs", "Extra"), run.grades("s").sortedBy { it.id }.map { it.name })
+        assertEquals(listOf(gradeKey("s-3")), run.removed)
+        assertEquals(theirs.map { it.key }.toSet(), run.knownAlive())
+    }
+
+    @Test
+    fun a_grade_that_nobody_can_read_on_the_account_is_no_difference_of_a_scale_in_use() {
+        val hidden = unreadable(gradeKey("s-2"))
+        val here = local(scale("s", g("1", 0.9), g("2", 0.0)), rubric("r", "s"))
+        val same = PlanRun.of(here, account(scale("s", g("1", 0.9)), hidden))
+        val differs = PlanRun.of(here, account(scale("s", g("1", 0.8)), hidden))
+
+        assertTrue(same.written.isEmpty() && same.removed.isEmpty())
+        assertEquals(setOf(scaleKey("s"), gradeKey("s-1")), same.knownAlive())
+        assertTrue(differs.all<SyncItem.GradeScale>().single().id != "s")
+    }
+
     @Test
     fun rule_9_a_scale_which_the_account_deleted_comes_back() {
         val mine = scale("s", g("1", 0.9))
@@ -200,10 +319,29 @@ class CombineScaleTest {
     fun a_scale_which_the_account_has_but_nobody_can_read_leads_to_no_step() {
         val mine = scale("s", g("1", 0.9))
         val theirs = account(unreadable(scaleKey("s")), mine[1])
-        val builtInTheirs = account(unreadable(scaleKey(BUILT_IN)))
 
         assertTrue(PlanRun.of(local(mine), theirs).let { it.written.isEmpty() && it.removed.isEmpty() })
-        assertTrue(PlanRun.of(local(builtIn()), builtInTheirs).steps.isEmpty())
+    }
+
+    /** Nobody here uses it, and its grades would be written over those that the account has changed. */
+    @Test
+    fun an_unused_built_in_scale_goes_if_the_accounts_cannot_be_read() {
+        val changed = scale(BUILT_IN, g("1", 0.7))[1]
+        val run = PlanRun.of(local(builtIn()), account(unreadable(scaleKey(BUILT_IN)), changed))
+
+        assertEquals(builtIn().map { it.key }.toSet(), run.removed.toSet())
+        assertTrue(run.written.isEmpty() && run.known.isEmpty())
+    }
+
+    @Test
+    fun a_used_built_in_scale_moves_away_if_the_accounts_cannot_be_read_and_a_grade_of_it_differs() {
+        val here = local(builtIn(), graded("$BUILT_IN-3"))
+        val same = PlanRun.of(here, account(unreadable(scaleKey(BUILT_IN)), builtIn()[1]))
+        val differs = PlanRun.of(here, account(unreadable(scaleKey(BUILT_IN)), scale(BUILT_IN, g("1", 0.7))[1]))
+
+        assertTrue(same.written.isEmpty() && same.removed.isEmpty())
+        assertTrue(differs.all<SyncItem.GradeScale>().single().id != BUILT_IN)
+        assertTrue(differs.known.isEmpty())
     }
 
     /** Under the same key the grade here would replace the one of the account's scale, which nobody here can read. */

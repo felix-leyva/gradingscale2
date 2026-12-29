@@ -8,7 +8,7 @@ import kotlinx.collections.immutable.ImmutableList
  * twice. Only says what to do to the rows here; the engine does the rest with its merge table. Pure.
  *
  * No row that is alive here gets lost. The exceptions: stale grades ([EvaluationSettling]), and built-in scales nobody
- * touched, whose version the account decides.
+ * touched and no rubric here uses, whose version the account decides.
  */
 internal object CombinePlanner {
     /** [newId] must give ids which neither side has. */

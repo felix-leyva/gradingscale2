@@ -3,6 +3,8 @@ package de.felixlf.gradingscale2.sync.setup
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -10,8 +12,12 @@ import kotlin.random.Random
 
 /**
  * Two sides which grew out of one stock, each changed on its own: the same keys with equal and with other content, rows
- * only on one side, rows the account deleted, damaged rubrics, stale grades and imports made twice. References hold on
- * each side, as in a database.
+ * only on one side, rows the account deleted or this app cannot read, damaged rubrics, stale grades and imports made
+ * twice. References hold on each side, as in a database.
+ *
+ * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
+ * unreadable scale of the account which a damaged rubric here uses. The latter stays under its key, so its grades are
+ * written over the account's: the known limit of `ScaleSettling.settleUnderUnreadable`.
  */
 internal class RandomSignIn(seed: Int) {
     private val random = Random(seed)
@@ -143,7 +149,15 @@ internal class RandomSignIn(seed: Int) {
         val elsewhere = (importedElsewhere + madeElsewhere.flatten()).map { it.key }.toSet()
         val everything = (scales.flatten() + rubrics + students + evaluations.flatten()).map { it.key }
         val twins = madeElsewhere.flatMap { renamedScale(it) } + importedElsewhere.map { twin(it) }
-        return RandomSide(rows + twins, deleted = everything.filter { it !in present && it !in elsewhere && chance(60) })
+        val deleted = everything.filter { it !in present && it !in elsewhere && chance(60) }
+        return RandomSide(rows + twins, deleted = deleted, unreadable = unreadableKeys(rows + twins))
+    }
+
+    /** Most accounts can be read as a whole. */
+    private fun unreadableKeys(rows: List<SyncItem>): Set<RowKey> {
+        if (!chance(30)) return emptySet()
+        val pinned = local.damaged.map { SetupFixtures.key(SyncCollectionType.GradeScales, it.gradeScaleId) }.toSet()
+        return rows.map { it.key }.filter { it !in pinned && chance(12) }.toSet()
     }
 
     /** A scale in use is not dropped: the app would copy its levels into the rubric first. */

@@ -161,12 +161,14 @@ class CombineScaleTwinTest {
 
     @Test
     fun a_scale_with_a_total_or_percentage_no_model_takes_is_not_paired() {
-        fun with(total: Double, percentage: Double) = scale("m", g("Good", percentage), name = "Same", total = total)
-        val unusable = listOf(with(0.0, 0.5), with(-1.0, 0.5), with(Double.POSITIVE_INFINITY, 0.5), with(10.0, 1.5), with(10.0, -0.1))
+        val unusable = listOf(0.0 to 0.5, -1.0 to 0.5, Double.POSITIVE_INFINITY to 0.5, 10.0 to 1.5, 10.0 to -0.1)
+        val usable = scale("u", g("Good", 0.5), name = "Same")
 
-        unusable.forEach { mine ->
-            val theirs = account(scale("t", g("Good", 0.5), name = "Same"))
-            assertTrue(PlanRun.of(local(mine), theirs).removed.isEmpty(), "$mine")
+        unusable.forEach { (total, percentage) ->
+            fun broken(id: String) = scale(id, g("Good", percentage), name = "Same", total = total)
+            assertTrue(PlanRun.of(local(broken("m")), account(broken("t"), usable)).removed.isEmpty(), "$total $percentage")
+            // One of the account is passed over, and the next is taken.
+            assertEquals(listOf("u"), PlanRun.of(local(scale("m", g("Good", 0.5), name = "Same")), account(broken("t"), usable)).scales())
         }
     }
 

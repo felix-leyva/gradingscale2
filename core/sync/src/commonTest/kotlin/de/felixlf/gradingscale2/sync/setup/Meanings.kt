@@ -8,10 +8,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
  * grades, the texts of the rubrics and the grades of the scales.
  */
 internal class Meanings(private val rows: Collection<SyncItem>) {
-    /**
-     * What these grades mean is the business of the other side (rules 1 and 5): an account may name a built-in grade
-     * otherwise. Their keys never change.
-     */
+    /** Scales with nothing of a teacher in them: the other side may replace or remove them, but only while no rubric uses them. */
     private val untouched = BuiltInScales(SetupFixtures.shipped).let { builtIns ->
         ScaleUnit.of(rows.toList()).filter { builtIns.isUntouched(it) }.map { it.id }.toSet()
     }
@@ -38,12 +35,16 @@ internal class Meanings(private val rows: Collection<SyncItem>) {
 
     fun rubricNames(): Set<String> = rubrics.values.map { "${it.rubric.name}/${it.rubric.subject}" }.toSet()
 
-    fun scaleGrades(): Set<String> = grades.values.filter { it.scaleId !in untouched }
-        .mapNotNull { grade -> scales[grade.scaleId]?.let { "${it.name}: ${grade.name} ${grade.percentage}" } }
-        .toSet()
+    fun scaleGrades(): Set<String> = saidBy(grades.values)
+
+    /** Those that must not disappear. */
+    fun ownScaleGrades(): Set<String> = saidBy(grades.values.filter { it.scaleId !in untouched })
+
+    private fun saidBy(grades: Collection<SyncItem.Grade>): Set<String> =
+        grades.mapNotNull { grade -> scales[grade.scaleId]?.let { "${it.name}: ${grade.name} ${grade.percentage}" } }.toSet()
 
     private fun level(rubric: SyncItem.Rubric, key: String): String? = when (val mode = rubric.rubric.levelMode) {
         is LevelMode.Custom -> mode.levels.firstOrNull { it.id == key }?.let { "${it.name} ${it.startPercent}" }
-        LevelMode.OnePerGrade -> grades[key]?.takeIf { it.scaleId !in untouched }?.let { "${it.name} ${it.percentage}" }
+        LevelMode.OnePerGrade -> grades[key]?.let { "${it.name} ${it.percentage}" }
     }
 }
