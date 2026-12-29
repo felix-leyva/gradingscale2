@@ -16,8 +16,8 @@ import kotlin.random.Random
  * twice. References hold on each side, as in a database.
  *
  * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
- * unreadable scale of the account which a damaged rubric here uses. The latter stays under its key, so its grades are
- * written over the account's: the known limit of `ScaleSettling.settleUnderUnreadable`.
+ * unreadable scale of the account which a damaged rubric here uses. The latter stays under its key and meets the account's
+ * grades: the known limit in `core/sync/AGENTS.md`.
  */
 internal class RandomSignIn(seed: Int) {
     private val random = Random(seed)
@@ -150,7 +150,9 @@ internal class RandomSignIn(seed: Int) {
         val everything = (scales.flatten() + rubrics + students + evaluations.flatten()).map { it.key }
         val twins = madeElsewhere.flatMap { renamedScale(it) } + importedElsewhere.map { twin(it) }
         val deleted = everything.filter { it !in present && it !in elsewhere && chance(60) }
-        return RandomSide(rows + twins, deleted = deleted, unreadable = unreadableKeys(rows + twins))
+        val unreadable = unreadableKeys(rows + twins)
+        val malformed = unreadable.filter { chance(40) }.toSet()
+        return RandomSide(rows + twins, deleted = deleted, newer = unreadable - malformed, malformed = malformed)
     }
 
     /** Most accounts can be read as a whole. */

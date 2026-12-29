@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.sync.setup
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.newer
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
@@ -110,8 +111,10 @@ class CombineScaleTwinTest {
     @Test
     fun with_a_grade_that_nobody_can_read_no_scale_of_the_account_is_known_to_be_whole() {
         val theirs = account(sameScale("t"), unreadable(key(SyncCollectionType.Grades, "t-3")))
+        val newerHeader = account(newer(sameScale("t").first()), sameScale("t").drop(1))
 
         assertTrue(PlanRun.of(local(sameScale("m")), theirs).removed.isEmpty())
+        assertTrue(PlanRun.of(local(sameScale("m")), newerHeader).removed.isEmpty())
     }
 
     /** Which one is merged must not depend on the order in which the rows were read. */

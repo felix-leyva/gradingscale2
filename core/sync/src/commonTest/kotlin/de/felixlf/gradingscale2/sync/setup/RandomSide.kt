@@ -5,30 +5,28 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 
 /**
  * One side of a generated sign-in: rows, the rubrics that are damaged here and the rows the account has deleted.
- * [unreadable] of the account's [rows] are there, but this app cannot read them.
+ * [newer] and [malformed] of the account's [rows] are there, but written by a newer app or impossible to decode.
  */
 internal class RandomSide(
     val rows: List<SyncItem>,
     val damaged: List<StoredRubric> = emptyList(),
     val deleted: List<RowKey> = emptyList(),
-    val unreadable: Set<RowKey> = emptySet(),
+    val newer: Set<RowKey> = emptySet(),
+    val malformed: Set<RowKey> = emptySet(),
 ) {
-    val readableRows: List<SyncItem> = rows.filterNot { it.key in unreadable }
+    /** What the engine can write on this device. */
+    val appliedRows: List<SyncItem> = rows.filterNot { it.key in malformed }
 
     fun asLocal(): LocalContent = SetupFixtures.local(rows, damaged = damaged)
 
     fun asAccount(): AccountContent = AccountFixtures.account(
-        rows.map { if (it.key in unreadable) unreadableRow(it) else it },
+        rows.map { rowOf(it) },
         deleted.map { AccountFixtures.tombstone(it) },
     )
 
-    /** Of a newer app, or broken. */
-    private fun unreadableRow(item: SyncItem) =
-        if (item is SyncItem.Grade) {
-            AccountFixtures.unreadable(
-                item.key,
-            )
-        } else {
-            AccountFixtures.alive(item, schema = item.key.collection.schema + 1)
-        }
+    private fun rowOf(item: SyncItem): Any = when (item.key) {
+        in malformed -> AccountFixtures.unreadable(item.key)
+        in newer -> AccountFixtures.newer(item)
+        else -> item
+    }
 }

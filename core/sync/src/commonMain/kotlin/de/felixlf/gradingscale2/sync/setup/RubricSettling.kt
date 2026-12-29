@@ -10,7 +10,8 @@ import kotlinx.collections.immutable.toImmutableMap
 
 /**
  * Rules 4, 6, 9 and 11 for the rubrics, after the scales. A damaged rubric, or one with ids that cannot be rewritten, is
- * not touched: the engine compares it by its key.
+ * not touched: the engine compares it by its key. One of the account in a newer schema is compared like any other, because
+ * the rubric here would be written over it one day.
  */
 internal class RubricSettling(
     private val local: LocalContent,
@@ -28,9 +29,11 @@ internal class RubricSettling(
         val scaleMove = scaleMoves[stored.rubric.gradeScaleId]
         val gradeIds = scaleMove?.gradeIds?.takeIf { stored.rubric.levelMode == LevelMode.OnePerGrade }.orEmpty()
         val mine = stored.on(scaleMove, gradeIds)
-        val theirs = account.item(stored.key) as SyncItem.Rubric?
+        val theirs = account.appliedItem(stored.key) as SyncItem.Rubric?
         return when {
             theirs != null -> if (isSameContent(mine, theirs)) keep(stored, mine, gradeIds) else copy(stored, mine, gradeIds)
+            // Taken to be on the scale that this one had
+            account.isUnreadable(stored.key) && scaleMove != null -> copy(stored, mine, gradeIds)
             account.isDeleted(stored.key) || account.isUnreadable(stored.key) -> keep(stored, mine, gradeIds)
             else -> twins.take(mine)?.let { mergeInto(stored, mine, it, gradeIds) } ?: keep(stored, mine, gradeIds)
         }

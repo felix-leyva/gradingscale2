@@ -3,7 +3,7 @@ package de.felixlf.gradingscale2.sync.setup
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
-import de.felixlf.gradingscale2.sync.setup.AccountFixtures.alive
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.newer
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
@@ -121,13 +121,22 @@ class CombineEvaluationTest {
     @Test
     fun a_cell_that_nobody_can_read_is_no_conflict() {
         val theirs = account(rubric, evaluation("e", "r"), unreadable(cellKey("r-content")))
-        val newer = account(rubric, evaluation("e", "r"), alive(cell("e", "p", "r-content", "s-2"), schema = 2))
+        val sameOfNewerApp = account(rubric, evaluation("e", "r"), newer(cell("e", "p", "r-content", "s-1")))
 
-        listOf(theirs, newer).forEach { account ->
+        listOf(theirs, sameOfNewerApp).forEach { account ->
             val run = PlanRun.of(here, account)
             assertTrue(run.written.isEmpty() && run.removed.isEmpty())
             assertTrue(cellKey("r-content") !in run.knownAlive())
         }
+    }
+
+    /** Kept, the rows here would be written over those of the newer app one day. */
+    @Test
+    fun a_difference_in_a_row_of_a_newer_app_keeps_the_evaluation_twice() {
+        assertCopied(PlanRun.of(here, account(rubric, evaluation("e", "r"), newer(cell("e", "p", "r-content", "s-2")))))
+        assertCopied(PlanRun.of(here, account(rubric, rubric("x", "s"), newer(evaluation("e", "x")))))
+        assertCopied(PlanRun.of(here, account(rubric, newer(evaluation("e", "r", classId = "l")))))
+        assertTrue(PlanRun.of(here, account(rubric, newer(evaluation("e", "r")))).removed.isEmpty())
     }
 
     /** An evaluation that got another rubric keeps the grades of the old one in the database. */

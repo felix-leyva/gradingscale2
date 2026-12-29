@@ -17,12 +17,12 @@ internal class ScaleUnit(val scale: SyncItem.GradeScale, val grades: ImmutableLi
 
     val keys: ImmutableList<RowKey> = items.map { it.key }.toImmutableList()
 
-    /** [ignoring]: grades which the other side has but this app cannot read. They say nothing about a difference. */
+    /** [ignoring]: grades which the other side has but this app cannot decode. They say nothing about a difference. */
     fun content(ignoring: Set<RowKey> = emptySet()): ScaleContent = ScaleContent(
         name = scale.name,
         totalPoints = scale.totalPoints,
         sourceShareId = scale.sourceShareId,
-        grades = grades.filterNot { it.key in ignoring }.map { GradeContent(it.id, it.name, it.percentage) }.toImmutableSet(),
+        grades = grades.filterNot { it.key in ignoring }.map { GradeContent.of(it) }.toImmutableSet(),
     )
 
     /** Null for stored values that no model takes. */

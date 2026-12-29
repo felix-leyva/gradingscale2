@@ -17,6 +17,9 @@ import kotlinx.collections.immutable.toImmutableSet
 /**
  * All rows of the account, as one look has read them. A row this app cannot read, also one of a newer schema, has no
  * [item]. A tombstone counts whatever its schema: without it the first pull would delete the row here.
+ *
+ * But the engine applies what it can decode of a newer schema, and what stays here is written over such a row one day. So
+ * whether the account differs is asked of [appliedItem], and what is recorded as known or deleted there only of [item].
  */
 internal class AccountContent private constructor(
     private val rows: ImmutableMap<RowKey, RemoteRow>,
@@ -24,6 +27,9 @@ internal class AccountContent private constructor(
     private val unnamedRows: Int,
 ) {
     val items: ImmutableList<SyncItem> = rows.values.mapNotNull { readable(it)?.item }.toImmutableList()
+
+    /** What the first pull can write here: also the rows of a newer schema, without the fields that this app does not know. */
+    val appliedItems: ImmutableList<SyncItem> = rows.values.mapNotNull { decoded(it)?.item }.toImmutableList()
 
     val unreadableKeys: ImmutableSet<RowKey> =
         rows.filterValues { it.content !is RemoteContent.Tombstone && readable(it) == null }.keys.toImmutableSet()
@@ -43,9 +49,14 @@ internal class AccountContent private constructor(
 
     fun item(key: RowKey): SyncItem? = rows[key]?.let { readable(it)?.item }
 
+    fun appliedItem(key: RowKey): SyncItem? = rows[key]?.let { decoded(it)?.item }
+
     fun isDeleted(key: RowKey): Boolean = rows[key]?.content is RemoteContent.Tombstone
 
     fun isUnreadable(key: RowKey): Boolean = key in unreadableKeys
+
+    /** Unreadable, and not even [appliedItem] tells what the account has: such a row cannot be compared with one here. */
+    fun isMalformed(key: RowKey): Boolean = isUnreadable(key) && appliedItem(key) == null
 
     /** What the take-over records as known of this row; null if it has nothing that could be compared later. */
     fun knownRow(key: RowKey): KnownRow? {
@@ -54,8 +65,9 @@ internal class AccountContent private constructor(
         return if (content is RemoteContent.Tombstone) content.asKnown(before = null) else readable(row)?.asKnown()
     }
 
-    private fun readable(row: RemoteRow): RemoteContent.Upsert? =
-        (row.content as? RemoteContent.Upsert)?.takeUnless { row.isNewerSchema }
+    private fun readable(row: RemoteRow): RemoteContent.Upsert? = decoded(row)?.takeUnless { row.isNewerSchema }
+
+    private fun decoded(row: RemoteRow): RemoteContent.Upsert? = row.content as? RemoteContent.Upsert
 
     companion object {
         fun of(pages: List<PullPage>): AccountContent =

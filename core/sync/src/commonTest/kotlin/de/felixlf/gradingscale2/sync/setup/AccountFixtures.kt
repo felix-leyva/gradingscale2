@@ -24,7 +24,10 @@ internal object AccountFixtures {
     fun tombstone(key: RowKey, rev: Long = 1, schema: Int = key.collection.schema, kept: SyncItem? = null) =
         row(key, rev, schema, deletedAt = 1, content = kept.right())
 
-    /** A row whose content this app cannot read. */
+    /** A row of a newer app: this one decodes it, but does not know all of its fields. */
+    fun newer(item: SyncItem, rev: Long = 1) = alive(item, rev, schema = item.key.collection.schema + 1)
+
+    /** A row whose content this app cannot even decode. */
     fun unreadable(key: RowKey, rev: Long = 1) =
         row(key, rev, key.collection.schema, deletedAt = null, content = DecodeProblem.MALFORMED.left())
 

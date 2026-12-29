@@ -1,12 +1,15 @@
 package de.felixlf.gradingscale2.sync.setup
 
-import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-/** Rules 1 to 6, 9 and 10 for the scales, which are settled first. */
+/**
+ * Rules 1 to 6, 9 and 10 for the scales, which are settled first. A scale here never gets a grade, or loses or changes one,
+ * by what the account has: the results of its rubrics would change without a word. So any difference makes a copy, also one
+ * in a row of a newer schema ([AccountContent.appliedItem]).
+ */
 internal class ScaleSettling(
     private val local: LocalContent,
     private val account: AccountContent,
@@ -14,10 +17,14 @@ internal class ScaleSettling(
     private val copies: ScaleCopies,
 ) {
     private val localScales = ScaleUnit.of(local.rows)
-    private val accountScales = ScaleUnit.of(account.items).associateBy { it.id }
+    private val accountScales = ScaleUnit.of(account.appliedItems).associateBy { it.id }
+    private val accountGrades = account.appliedItems.filterIsInstance<SyncItem.Grade>().groupBy { it.scaleId }
     private val usedHere = local.storedRubrics.map { it.gradeScaleId }.toSet()
     private val usedOnAccount = account.items.filterIsInstance<SyncItem.Rubric>().map { it.rubric.gradeScaleId }.toSet()
-    private val twins = ScaleTwins(account, accountScales.values - localScales.mapNotNull { accountScales[it.id] }.toSet())
+    private val twins = ScaleTwins(
+        account,
+        candidates = (accountScales - localScales.map { it.id }.toSet()).values.filter { isReadable(it) },
+    )
 
     fun settle(): ImmutableList<SettledScale> = localScales
         .map { if (builtIns.isUntouched(it)) settleUntouched(it) else settleOwn(it) }
@@ -42,35 +49,46 @@ internal class ScaleSettling(
         return when {
             theirs != null -> settleBoth(unit, theirs)
             account.isUnreadable(unit.scale.key) -> settleUnderUnreadable(unit)
-            account.isDeleted(unit.scale.key) -> keep()
             unit.id in local.pinnedScaleIds -> keep()
+            hasOtherGradesOnAccount(unit) -> copies.copy(unit)
+            account.isDeleted(unit.scale.key) -> keep()
             else -> twins.of(unit) ?: keep()
         }
     }
 
     private fun settleBoth(unit: ScaleUnit, theirs: ScaleUnit): SettledScale {
-        val unreadable = unit.keys.filter { account.isUnreadable(it) }.toSet()
+        val isPinned = unit.id in local.pinnedScaleIds
         return when {
-            unit.content(unreadable) == theirs.content(unreadable) -> keep()
-            builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
-            unit.id in local.pinnedScaleIds -> copies.copyBesideAccount(unit, theirs)
+            unit.content(ignoring = malformedKeys(unit)) == theirs.content() -> keep()
+            isReadable(theirs) && builtIns.isUntouched(theirs) && isSurelyUnusedOnAccount(unit.id) -> keep(known = theirs.keys)
+            isPinned && account.isUnreadable(unit.scale.key) -> keep()
+            isPinned -> copies.copyBesideAccount(unit, theirs)
             else -> copies.copy(unit)
         }
     }
+
+    private fun isReadable(theirs: ScaleUnit): Boolean = theirs.keys.none { account.isUnreadable(it) }
+
+    /** Nobody can tell whether these differ. */
+    private fun malformedKeys(unit: ScaleUnit): Set<RowKey> = unit.keys.filter { account.isMalformed(it) }.toSet()
 
     /** Rule 5 changes and deletes grades on the server, which must not reach the evaluations of a rubric there. */
     private fun isSurelyUnusedOnAccount(scaleId: String): Boolean = scaleId !in usedOnAccount && !account.mayHideRubrics
 
     /**
-     * The account's scale cannot be read, but its grades may be. A grade which differs would be overwritten under this key,
-     * so the scale here moves away; a pinned one cannot, as nothing could take its place.
+     * The account's scale cannot be decoded, but its grades may be. They meet the grades here under this key: one that only
+     * one side has would join the other's scale, and one that differs would be overwritten. So the scale here moves away; a
+     * pinned one cannot, as nothing could take its place.
      */
     private fun settleUnderUnreadable(unit: ScaleUnit): SettledScale {
-        val differs = unit.grades.any { grade ->
-            account.item(grade.key)?.let { ContentHash.of(it) != ContentHash.of(grade) } == true
-        }
-        return if (differs && unit.id !in local.pinnedScaleIds) copies.copy(unit) else keep()
+        val theirs = accountGrades[unit.id].orEmpty().map { GradeContent.of(it) }.toSet()
+        val isSame = unit.content(ignoring = malformedKeys(unit)).grades == theirs
+        return if (isSame || unit.id in local.pinnedScaleIds) keep() else copies.copy(unit)
     }
+
+    /** Grades left behind below a scale that is gone there: the first pull would put them into the one that stays here. */
+    private fun hasOtherGradesOnAccount(unit: ScaleUnit): Boolean =
+        accountGrades[unit.id].orEmpty().any { it.key !in unit.keys }
 
     private fun keep(known: List<RowKey> = emptyList()): SettledScale =
         SettledScale(UnitChange(known = known.toImmutableList()))

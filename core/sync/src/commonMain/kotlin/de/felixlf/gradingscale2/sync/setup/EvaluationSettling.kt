@@ -46,12 +46,13 @@ internal class EvaluationSettling(
 
     /**
      * Whether the account has something else in the place of this evaluation or of one of its grades. Cells that only one
-     * side has graded are no conflict: the engine combines them. An evaluation there that cannot be read is taken to be
-     * on the rubric that this one had, so it is a conflict if this one has moved to another.
+     * side has graded are no conflict: the engine combines them. Rows of a newer schema are compared too, or those here would
+     * be written over them one day. An evaluation there that cannot be decoded is taken to be on the rubric that this one
+     * had, so it is a conflict if this one has moved to another.
      */
     private fun conflicts(mine: EvaluationUnit, storedRubricId: String): Boolean {
         val key = mine.evaluation.key
-        val theirs = account.item(key) as SyncItem.Evaluation?
+        val theirs = account.appliedItem(key) as SyncItem.Evaluation?
         if (theirs == null && !account.isUnreadable(key)) return false
         val rubricIdThere = theirs?.rubricId ?: storedRubricId
         val isElsewhere = rubricIdThere != mine.evaluation.rubricId || (theirs != null && theirs.classId != mine.evaluation.classId)
@@ -59,5 +60,5 @@ internal class EvaluationSettling(
     }
 
     private fun differs(grade: SyncItem.CriterionGrade): Boolean =
-        account.item(grade.key)?.let { ContentHash.of(it) != ContentHash.of(grade) } == true
+        account.appliedItem(grade.key)?.let { ContentHash.of(it) != ContentHash.of(grade) } == true
 }

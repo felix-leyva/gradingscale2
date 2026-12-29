@@ -5,17 +5,19 @@ import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
-import de.felixlf.gradingscale2.sync.setup.AccountFixtures.alive
+import de.felixlf.gradingscale2.sync.setup.AccountFixtures.newer
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.tombstone
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.cell
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.criterion
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.damaged
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.evaluation
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.g
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.key
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.local
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.roster
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.rubric
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.scale
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.schoolClass
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.student
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.text
@@ -192,10 +194,33 @@ class CombineRubricTest {
     @Test
     fun a_rubric_which_the_account_has_but_nobody_can_read_stays_as_it_is() {
         val run = PlanRun.of(local(mine, graded), account(unreadable(rubricKey("m")), theirs))
-        val newer = PlanRun.of(local(mine, graded), account(alive(mine.copy(rubric = mine.rubric.copy(name = "New")), schema = 2)))
+        val sameOfNewerApp = PlanRun.of(local(mine, graded), account(newer(mine.copy(sortKey = 9))))
 
-        assertTrue(run.written.isEmpty() && run.removed.isEmpty() && run.known.isEmpty())
-        assertTrue(newer.written.isEmpty() && newer.removed.isEmpty() && newer.known.isEmpty())
+        assertTrue(run.steps.isEmpty())
+        assertTrue(sameOfNewerApp.steps.isEmpty())
+    }
+
+    /** Kept, it would be written over the one of the newer app, and the evaluations there would follow another rubric. */
+    @Test
+    fun a_rubric_which_a_newer_app_changed_is_kept_twice() {
+        val changed = mine.copy(rubric = mine.rubric.copy(name = "New"))
+        val run = PlanRun.of(local(mine, graded), account(newer(changed)))
+
+        val copy = run.all<SyncItem.Rubric>().single()
+        assertTrue(copy.rubric.id != "m")
+        assertEquals(mine.rubric.name, copy.rubric.name)
+        assertTrue(rubricKey("m") in run.removed && run.known.isEmpty())
+    }
+
+    /** The account's rubric is taken to be on the old scale, whose key the scale here has left. */
+    @Test
+    fun a_rubric_that_follows_a_copied_scale_leaves_the_key_of_one_that_nobody_can_read() {
+        val here = local(scale("s", g("1", 0.9)), rubric("r", "s"))
+        val run = PlanRun.of(here, account(scale("s", g("1", 0.8)), unreadable(rubricKey("r"))))
+
+        val copy = run.all<SyncItem.Rubric>().single().rubric
+        assertTrue(copy.id != "r" && copy.gradeScaleId != "s")
+        assertTrue(run.known.isEmpty())
     }
 
     /** A damaged rubric may be the teacher's work: without this it goes with the first pull. */

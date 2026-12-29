@@ -27,7 +27,8 @@ class CombinePlannerPropertyTest {
         var deletions = 0
         var revived = 0
         var stale = 0
-        var unreadable = 0
+        var newer = 0
+        var malformed = 0
         var copiedBuiltIns = 0
         forEachSignIn { run, signIn, _ ->
             copies += run.written.count { it is SyncItem.Evaluation && it.id.startsWith("new-") }
@@ -36,10 +37,11 @@ class CombinePlannerPropertyTest {
             deletions += run.knownAlive().count { it.collection == SyncCollectionType.Grades && run.row(it) == null }
             revived += run.knownDeleted().size
             stale += staleKeys(signIn).size
-            unreadable += signIn.account.unreadable.size
+            newer += signIn.account.newer.size
+            malformed += signIn.account.malformed.size
             copiedBuiltIns += run.written.count { it is SyncItem.GradeScale && it.id.startsWith("new-") && it.name.startsWith("Shipped") }
         }
-        val counts = listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, unreadable, copiedBuiltIns)
+        val counts = listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns)
         assertTrue(counts.all { it > 20 }, "$counts")
     }
 
@@ -69,9 +71,9 @@ class CombinePlannerPropertyTest {
     }
 
     /**
-     * Both at the end of the first sync. On this device: the account's rows that can be read, and over them what is stored
-     * here. On the server: all of the account's rows, and over them what is sent, which is nothing under a key that this
-     * app cannot read.
+     * Both at the end of the first sync. On this device: the account's rows that can be decoded, and over them what is stored
+     * here. On the server: all of the account's rows, and over them what is sent, also what waits until this app knows the
+     * schema of the row there. Not what is under a malformed one: the known limit.
      */
     @Test
     fun no_value_of_either_side_disappears() = forEachSignIn { run, signIn, seed ->
@@ -80,8 +82,30 @@ class CombinePlannerPropertyTest {
         val stale = staleKeys(signIn)
         val mine = Meanings(signIn.local.rows.filterNot { it.key in stale })
         assertAllIn(end, mine, "$seed, here")
-        assertAllIn(end, Meanings(placeable(signIn.account.readableRows)), "$seed, account on this device")
+        assertAllIn(end, Meanings(placeable(signIn.account.appliedRows)), "$seed, account on this device")
         assertAllIn(server, Meanings(signIn.account.rows), "$seed, account on the server")
+    }
+
+    /** One more, one less or another percentage would change the results of its evaluations. A damaged rubric has none. */
+    @Test
+    fun the_scale_of_a_rubric_here_has_the_same_grades_after_the_first_sync() = forEachSignIn { run, signIn, seed ->
+        val end = endOfFirstSync(run, signIn)
+        assertEquals(scalesInUse(signIn.local.rows, signIn.local.rows), scalesInUse(run.after.rows, end), seed)
+    }
+
+    @Test
+    fun the_scale_of_a_rubric_of_the_account_has_the_same_grades_on_the_server() = forEachSignIn { run, signIn, seed ->
+        val rows = signIn.account.rows
+        assertEquals(scalesInUse(rows, rows), scalesInUse(rows, serverAfterFirstSync(run, signIn)), seed)
+    }
+
+    /** The grades of the scale of each of the [rubrics]. Under which ids they are does not matter; a list, as two may agree. */
+    private fun scalesInUse(rubrics: List<SyncItem>, rows: List<SyncItem>): List<String> {
+        val grades = rows.filterIsInstance<SyncItem.Grade>().groupBy { it.scaleId }
+        return rubrics.filterIsInstance<SyncItem.Rubric>().map { it.rubric }.map { rubric ->
+            val scale = grades[rubric.gradeScaleId].orEmpty().map { it.name to it.percentage }
+            "${rubric.name}: ${scale.sortedWith(compareBy({ it.second }, { it.first }))}"
+        }.sorted()
     }
 
     private fun assertAllIn(end: Meanings, side: Meanings, case: String) {
@@ -126,8 +150,7 @@ class CombinePlannerPropertyTest {
 
     /**
      * Once the account's rows are here too, the same account leads to no further step: no difference under a key was left
-     * to the engine which should have been kept twice. One exception: under a scale that cannot be read, a changed
-     * built-in scale can get its missing grade back from the account. Untouched again and unused, it goes.
+     * to the engine which should have been kept twice.
      */
     @Test
     fun a_second_look_at_the_same_account_after_the_first_sync_changes_nothing() = forEachSignIn { run, signIn, seed ->
@@ -138,21 +161,18 @@ class CombinePlannerPropertyTest {
             signIn.account.asAccount(),
             newId = { error("$seed: copies again") },
         )
-        val untouchedAgain = ScaleUnit.of(end)
-            .filter { it.scale.key in signIn.account.unreadable && BuiltInScales(SetupFixtures.shipped).isUntouched(it) }
-            .flatMap { it.keys }
-        assertTrue(second.written.isEmpty() && untouchedAgain.containsAll(second.removed), "$seed: ${second.written} ${second.removed}")
+        assertTrue(second.written.isEmpty() && second.removed.isEmpty(), "$seed: ${second.written} ${second.removed}")
     }
 
     /** The account's rows but for those that rule 5 deletes, under what is stored here. */
     private fun endOfFirstSync(run: PlanRun, signIn: RandomSignIn): List<SyncItem> {
         val stored = run.after.rowsByKey
-        val rows = (signIn.account.readableRows.associateBy { it.key } - goneEverywhere(run) + stored).values.toList()
+        val rows = (signIn.account.appliedRows.associateBy { it.key } - goneEverywhere(run) + stored).values.toList()
         return placeable(rows, run.after.storedRubrics)
     }
 
     private fun serverAfterFirstSync(run: PlanRun, signIn: RandomSignIn): List<SyncItem> =
-        (signIn.account.rows.associateBy { it.key } - goneEverywhere(run) + (run.after.rowsByKey - signIn.account.unreadable))
+        (signIn.account.rows.associateBy { it.key } - goneEverywhere(run) + (run.after.rowsByKey - signIn.account.malformed))
             .values.toList()
 
     private fun goneEverywhere(run: PlanRun): Set<RowKey> = run.knownAlive().filter { it !in run.after.rowsByKey }.toSet()
