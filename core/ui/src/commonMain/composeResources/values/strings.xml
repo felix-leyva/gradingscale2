@@ -1265,17 +1265,20 @@
     <string name="sync_changes_descriptors_taken">The descriptors from %1$s are used.</string>
     <string name="sync_changes_descriptors_kept">The descriptors of this device are used.</string>
     <string name="sync_changes_descriptors_both">Some descriptors come from %1$s, some from this device.</string>
+    <!-- Texts about grades set aside, here and below: the sync engine also sets a grade aside when its criterion was removed on
+         this device or split into subcriteria. So none may say that the criterion is gone, or that only another device changed
+         it. -->
     <plurals name="sync_changes_set_aside_sentence">
-        <item quantity="one">%1$d grade has no criterion any more and was set aside.</item>
-        <item quantity="other">%1$d grades have no criterion any more and were set aside.</item>
+        <item quantity="one">%1$d grade was set aside, because its criterion can no longer be graded.</item>
+        <item quantity="other">%1$d grades were set aside, each for a criterion that can no longer be graded.</item>
     </plurals>
     <plurals name="sync_changes_set_aside_title">
         <item quantity="one">%1$d grade was set aside</item>
         <item quantity="other">%1$d grades were set aside</item>
     </plurals>
     <plurals name="sync_changes_set_aside_text">
-        <item quantity="one">It belongs to %1$s, and its criterion is gone after the sync with %2$s.</item>
-        <item quantity="other">They belong to %1$s, and their criterion is gone after the sync with %2$s.</item>
+        <item quantity="one">It belongs to %1$s, and its criterion can no longer be graded.</item>
+        <item quantity="other">They belong to %1$s, and each is for a criterion that can no longer be graded.</item>
     </plurals>
     <string name="sync_changes_levels_gone_title">The levels of %1$s were changed on %2$s</string>
     <plurals name="sync_changes_levels_gone_text">
@@ -1303,8 +1306,6 @@
         <item quantity="one">%1$d grade set aside</item>
         <item quantity="other">%1$d grades set aside</item>
     </plurals>
-    <!-- The sync engine also sets a grade aside when its criterion was removed on this device or split into subcriteria:
-         so no sentence here may say that the criterion is gone, or that only another device changed it. -->
     <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s can no longer be graded, because the criteria were changed on this or another device.</string>
     <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
     <string name="sync_set_aside_several_criteria">Some criteria of %1$s can no longer be graded, because the criteria were changed on this or another device.</string>
