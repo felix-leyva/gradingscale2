@@ -50,6 +50,7 @@ class SyncChangesContentTest {
     private val windows = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
     private val commands = mutableListOf<SyncChangesCommand>()
     private val openedClasses = mutableListOf<String>()
+    private val seenGrades = mutableListOf<Long>()
     private val reports = mutableListOf<SyncNotice.NotAccepted>()
 
     private fun stateOf(vararg notices: SyncNotice, isAllElseSynced: Boolean = true) = SyncChangesUIState(
@@ -68,6 +69,7 @@ class SyncChangesContentTest {
                     uiState = state(),
                     modifier = modifier,
                     onCommand = { commands += it },
+                    onSeeGrades = { seenGrades += it.id },
                     onOpenClass = { openedClasses += it },
                     onSendReport = { reports += it },
                 )
@@ -104,13 +106,13 @@ class SyncChangesContentTest {
             "Lena Hoffmann was deleted",
             "Deleted on Windows. 3 grades you gave here were not used.",
             "“Oral exam” was changed on two devices",
-            "The criteria of this device are used. 2 grades have no criterion any more and were set aside.",
+            "The criteria of this device are used. 2 grades were set aside, each for a criterion that could no longer be graded.",
             "Class 7b is back",
             "It was deleted on Windows, but “Reading test” on this device uses it.",
             "“Presentation” could not be uploaded",
             "It is safe on this device. The other changes were synced.",
         )
-        listOf("Open class", "Try again", "Send report", "OK to all").forEach { assertButton(it) }
+        listOf("See the 2 grades", "Open class", "Try again", "Send report", "OK to all").forEach { assertButton(it) }
         // Not the refused change.
         onAllNodesWithText("OK").assertCountEquals(3)
         listOf("Deleted", "Rubric", "Class", "Problem").forEach { onNodeWithContentDescription(it).assertExists() }
@@ -122,6 +124,7 @@ class SyncChangesContentTest {
         show(state)
 
         onAllNodesWithText("OK")[1].performClick()
+        onNodeWithText("See the 2 grades").performClick()
         onNodeWithText("Open class").performClick()
         onNodeWithText("Try again").performClick()
         onNodeWithText("Send report").performClick()
@@ -136,6 +139,7 @@ class SyncChangesContentTest {
             ),
             commands,
         )
+        assertEquals(listOf(2L), seenGrades)
         assertEquals(listOf("k"), openedClasses)
         assertEquals(listOf(state.changes.last().notice), reports.toList<SyncNotice>())
     }
@@ -226,7 +230,7 @@ class SyncChangesContentTest {
             "A rubric was changed on two devices",
             "It was deleted on this device, but an evaluation on Windows uses it.",
             "It was deleted on Windows, but an evaluation on this device uses it.",
-            "They belong to a rubric, and their criterion is gone after the sync with Windows.",
+            "They belong to a rubric, and each is for a criterion that could no longer be graded.",
         )
         onAllNodesWithText("“", substring = true).assertCountEquals(0)
     }
@@ -252,16 +256,22 @@ class SyncChangesContentTest {
     fun seenSetAsideGrades_stayWithoutOk() = runComposeUiTest {
         show(stateOf(previewSetAside(id = 2, isSeen = true)))
 
-        assertTexts("2 grades were set aside", "They belong to “Oral exam”, and their criterion is gone after the sync with Windows.")
+        assertTexts(
+            "2 grades were set aside",
+            "They belong to “Oral exam”, and each is for a criterion that could no longer be graded.",
+        )
         assertNoOk()
+        // The only way to the grades, so it stays.
+        assertButton("See the 2 grades")
     }
 
     @Test
     fun unseenSetAsideGrades_haveOk_andOneGradeIsSingular() = runComposeUiTest {
         show(stateOf(previewSetAside(id = 2, isSeen = false, count = 1)))
 
-        assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion is gone after the sync with Windows.")
+        assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion could no longer be graded.")
         assertButton("OK")
+        assertButton("See the grade")
     }
 
     @Test
@@ -462,7 +472,7 @@ class SyncChangesContentTest {
         )
 
         onNodeWithText(
-            "The criteria of this device are used. 2 grades have no criterion any more and were set aside. " +
+            "The criteria of this device are used. 2 grades were set aside, each for a criterion that could no longer be graded. " +
                 "1 grade has no level any more. Choose it again in grading.",
         ).assertExists()
     }
@@ -544,7 +554,7 @@ class SyncChangesContentTest {
     fun inANarrowWindowWithLargeText_everyActionStaysInReach() = runComposeUiTest {
         show(previewSyncChanges(), widthDp = 320, fontScale = 2f)
 
-        listOf("Open class", "Try again", "Send report", "OK to all").forEach { action ->
+        listOf("See the 2 grades", "Open class", "Try again", "Send report", "OK to all").forEach { action ->
             onNode(hasScrollToNodeAction()).performScrollToNode(hasText(action))
             val bounds = onNodeWithText(action).fetchSemanticsNode().boundsInRoot
             assertEquals(true, bounds.left >= 0f && bounds.right <= 320f && bounds.width > 0f, "$action: $bounds")

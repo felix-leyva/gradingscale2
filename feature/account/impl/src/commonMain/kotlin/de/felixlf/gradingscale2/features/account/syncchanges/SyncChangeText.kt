@@ -19,7 +19,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What happened, naming the other device. */
+/** What happened, naming the other device where it is surely the cause. */
 @Composable
 internal fun SyncChange.text(isAllElseSynced: Boolean): String = when (val notice = notice) {
     is SyncNotice.DeletedElsewhere -> notice.text()
@@ -56,7 +56,7 @@ private fun SyncNotice.ScaleGone.text(): String = stringResource(
 @Composable
 private fun SyncNotice.GradesSetAside.text(): String {
     val rubric = thingPhrase(SyncCollectionType.Rubrics, rubricName, evaluationName = null)
-    return pluralStringResource(Res.plurals.sync_changes_set_aside_text, grades.size, rubric, deviceName())
+    return pluralStringResource(Res.plurals.sync_changes_set_aside_text, grades.size, rubric)
 }
 
 @Composable

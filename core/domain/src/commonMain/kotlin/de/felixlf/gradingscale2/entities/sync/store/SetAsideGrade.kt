@@ -18,4 +18,9 @@ class SetAsideGrade(
     val levelName: String?,
     /** The exact percentage, else that of the level. Null for a damaged one (`CriterionGrade.isDamaged`), which stays in [grade]. */
     val percent: Double?,
+    /**
+     * The descriptor which the teacher wrote for the level, as it was then: the screen of the grades shows it, and the
+     * criterion can no longer be looked up. Null if none was written, never the level name in its place.
+     */
+    val levelText: String?,
 )
