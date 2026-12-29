@@ -13,7 +13,9 @@ internal object WaitingCheck {
         val waiting = entries(world, "WHERE status <> '${SyncableStatus.DISCARDED}'")
         val ids = world.driver.rows("SELECT id FROM sync_notice").map { it.getValue("id")!!.toLong() }
         val isSeen = world.notices.markSeen(ids.toSet()).isSome()
+        val notDismissed = listOf(ConvergenceProblem(Check.NOTHING_WAITS, "${world.deviceId} could not dismiss its notices"))
         return found(world, Check.NOTHING_WAITS, waiting) +
+            notDismissed.takeUnless { isSeen }.orEmpty() +
             found(world, Check.NOTHING_WAITS, entries(world, "").takeIf { isSeen && waiting.isEmpty() }.orEmpty()) +
             found(world, Check.NO_OPEN_BATCH, world.driver.rows("SELECT id, seq FROM sync_batch")) +
             found(world, Check.NOTHING_PARKED, parked(world)) +

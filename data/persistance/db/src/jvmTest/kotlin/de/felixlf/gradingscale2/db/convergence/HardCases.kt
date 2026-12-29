@@ -46,11 +46,11 @@ internal object HardCases {
                 rubric.copy(criteria = rubric.criteria.map { if (it.id == "c2") it.copy(subCriteria = halves) else it }.toPersistentList())
             }
             second.grade("e1", "cem", "c2", "l1")
+            // A grade that both already had. The random runs accept any loss of a cell that a split took, so only this
+            // script sees the newer value of the other device being dropped without a word.
+            second.grade("e1", "ana", "c2", "l2")
         },
-        wrongAt = { end ->
-            val cell = graded("e1", "cem", "c2")
-            "still graded".takeIf { cell in end.tables().keys } ?: "not set aside".takeIf { cell !in end.ledger.setAside }
-        },
+        wrongAt = { end -> listOf("cem", "ana").firstNotNullOfOrNull { pupil -> end.notSetAside(graded("e1", pupil, "c2")) } },
     )
 
     val scaleDeletedWhileGraded = HardCase(
@@ -94,6 +94,9 @@ internal object HardCases {
 
     private suspend fun TeacherAtDevice.grade(evaluation: String, pupil: String, criterion: String, level: String) =
         save { daos.gradeDao.upsertCriterionGrade(CriterionGrade(evaluation, pupil, criterion, level, choices.newPercent())) }
+
+    private suspend fun HardCaseEnd.notSetAside(cell: RowKey): String? =
+        "$cell still graded".takeIf { cell in tables().keys } ?: "$cell not set aside".takeIf { cell !in ledger.setAside }
 
     private suspend fun HardCaseEnd.missing(vararg keys: RowKey): String? =
         (keys.toSet() - tables().keys).takeIf { it.isNotEmpty() }?.let { "missing $it" }
