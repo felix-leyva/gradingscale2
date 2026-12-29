@@ -20,6 +20,8 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHead
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.uicomponents.classText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
@@ -47,23 +49,25 @@ internal fun levelRangeText(level: GradingGridHeader.Level): String =
 internal fun shareOfParentText(leaf: GradingGridHeader.Leaf): String? {
     val parent = leaf.parentName ?: return null
     val weight = leaf.weightInParentText ?: return null
-    return stringResource(Res.string.rubric_grading_desktop_share_of_parent, weight, parent)
+    return stringResource(Res.string.rubric_grading_desktop_share_of_parent, weight.localizedDecimals(), parent)
 }
 
 /** "18% of final grade". */
 @Composable
-internal fun shareOfFinalText(leaf: GradingGridHeader.Leaf): String = stringResource(Res.string.rubric_grading_share, leaf.shareText)
+internal fun shareOfFinalText(leaf: GradingGridHeader.Leaf): String =
+    stringResource(Res.string.rubric_grading_share, leaf.shareText.localizedDecimals())
 
 /** "87.7%" or "–". */
 @Composable
 internal fun percentOrDash(percentText: String?): String =
-    percentText?.let { stringResource(Res.string.rubric_criteria_weight_percent, it) } ?: stringResource(Res.string.rubric_grading_no_value)
+    percentText?.let { stringResource(Res.string.rubric_criteria_weight_percent, it.localizedDecimals()) }
+        ?: stringResource(Res.string.rubric_grading_no_value)
 
 /** Board aria of the result chip: "Final result 87.7%, grade 2" / "Provisional: 3 of 6 criteria graded, currently grade 2". */
 @Composable
 internal fun resultChipDescription(result: GradingResultSummary): String {
     val grade = result.gradeBadgeText
-    val percent = result.percentText
+    val percent = result.percentText?.localizedDecimals()
     return when {
         result.isFinal && percent != null && grade != null -> stringResource(
             Res.string.rubric_grading_desktop_chip_final_cd,
@@ -71,7 +75,18 @@ internal fun resultChipDescription(result: GradingResultSummary): String {
             grade,
         )
         grade != null ->
-            stringResource(Res.string.rubric_grading_desktop_chip_provisional_grade_cd, result.gradedCount, result.totalCount, grade)
-        else -> stringResource(Res.string.rubric_grading_desktop_chip_provisional_cd, result.gradedCount, result.totalCount)
+            pluralStringResource(
+                Res.plurals.rubric_grading_desktop_chip_provisional_grade_cd,
+                result.totalCount,
+                result.gradedCount,
+                result.totalCount,
+                grade,
+            )
+        else -> pluralStringResource(
+            Res.plurals.rubric_grading_desktop_chip_provisional_cd,
+            result.totalCount,
+            result.gradedCount,
+            result.totalCount,
+        )
     }
 }

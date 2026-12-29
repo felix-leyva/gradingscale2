@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.gradeexport.ClassExportUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Second step: the table is made, only the way out is missing. */
@@ -43,8 +44,9 @@ internal fun DeliverClassStep(
     ) {
         ExportWindowTitle(
             title = stringResource(Res.string.export_grades_title),
-            subtitle = stringResource(
-                Res.string.export_class_chosen,
+            subtitle = pluralStringResource(
+                Res.plurals.export_class_chosen,
+                uiState.evaluations.size,
                 nameOrMissing(uiState.className),
                 uiState.selectedCount,
                 uiState.evaluations.size,

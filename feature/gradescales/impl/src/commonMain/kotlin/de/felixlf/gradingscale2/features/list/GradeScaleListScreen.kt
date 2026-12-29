@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.add_grade
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIState
 import de.felixlf.gradingscale2.entities.features.list.upsertgradescaledialog.UpsertGradeScaleUIState
@@ -44,10 +46,12 @@ import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.AdaptiveGradeScaleSelector
 import de.felixlf.gradingscale2.uicomponents.importedFromText
 import de.felixlf.gradingscale2.utils.applyTotalPointsInput
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import de.felixlf.gradingscale2.utils.textFieldManager
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -165,13 +169,15 @@ internal fun GradeScaleListScreen(
 
         val totalPointsInteractionSource = remember { MutableInteractionSource() }
         val isTotalPointsFocused by totalPointsInteractionSource.collectIsFocusedAsState()
+        // Also what a left field gets written back, which the field manager cannot localize.
+        val totalPointsText = uiState.totalPointsString.localizedDecimals()
         val totalPointsState = textFieldManager(
-            externalFieldValue = uiState.totalPointsString,
+            externalFieldValue = totalPointsText,
             isNumeric = true,
             selectAllOnSettle = true,
             isFocused = isTotalPointsFocused,
         ) {
-            applyTotalPointsInput(this, it, uiState.totalPointsString, onSetTotalPoints, isEditing = isTotalPointsFocused)
+            applyTotalPointsInput(this, it, totalPointsText, onSetTotalPoints, isEditing = isTotalPointsFocused)
         }
 
         Box(
@@ -241,7 +247,7 @@ internal fun GradeScaleListScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Add grade",
+                        contentDescription = stringResource(Res.string.add_grade),
                     )
                 }
             }

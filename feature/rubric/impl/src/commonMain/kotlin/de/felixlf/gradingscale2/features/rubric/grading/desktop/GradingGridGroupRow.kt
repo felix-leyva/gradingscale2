@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridRow
 import de.felixlf.gradingscale2.features.rubric.grading.gradingMainResultText
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,7 +50,7 @@ internal fun GradingGridGroupRow(group: GradingGridRow.Group, scroll: ScrollStat
             modifier = Modifier.alignByBaseline(),
         )
         Text(
-            text = stringResource(Res.string.rubric_grading_share, group.weightText),
+            text = stringResource(Res.string.rubric_grading_share, group.weightText.localizedDecimals()),
             style = desktopTextStyle(12, 16),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.alignByBaseline(),

@@ -41,6 +41,7 @@ import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.oralExa
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -174,7 +175,8 @@ private fun TableRow(
 private fun columnWidth(width: TextUnit): Dp = with(LocalDensity.current) { width.toDp() }
 
 @Composable
-private fun percentText(fraction: Double): String = stringResource(Res.string.rubric_criteria_weight_percent, formatSharePercent(fraction))
+private fun percentText(fraction: Double): String =
+    stringResource(Res.string.rubric_criteria_weight_percent, formatSharePercent(fraction).localizedDecimals())
 
 @Composable
 private fun ReviewCriteriaTablePreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {

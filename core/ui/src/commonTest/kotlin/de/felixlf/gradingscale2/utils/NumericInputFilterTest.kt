@@ -26,6 +26,30 @@ class NumericInputFilterTest {
     }
 
     @Test
+    fun keepsACommaAndTurnsAPointIntoOne_whenTheSeparatorIsAComma() {
+        assertEquals("85,5", typed("85", ",5", NumericInputFilter(decimalSeparator = ',')))
+        assertEquals("85,5", typed("85", ".5", NumericInputFilter(decimalSeparator = ',')))
+        assertEquals("85,5", typed("85,5", ".", NumericInputFilter(decimalSeparator = ',')))
+        assertEquals("85,5", typed("85,5", ",", NumericInputFilter(decimalSeparator = ',')))
+    }
+
+    @Test
+    fun anOtherSeparatorOfTheDeviceCountsAsAPoint() {
+        assertEquals("85.5", typed("85", ",5", NumericInputFilter(decimalSeparator = '\u066B')))
+        assertEquals('.', normalizedDecimalSeparator('\u066B'))
+        assertEquals(',', normalizedDecimalSeparator(','))
+    }
+
+    private fun typed(before: String, appended: String, filter: NumericInputFilter): String {
+        val state = TextFieldState(before)
+        state.edit {
+            append(appended)
+            with(filter) { transformInput() }
+        }
+        return state.text.toString()
+    }
+
+    @Test
     fun rejectsSecondDecimalSeparator() {
         val filter = NumericInputFilter()
         val state = TextFieldState("85.5")

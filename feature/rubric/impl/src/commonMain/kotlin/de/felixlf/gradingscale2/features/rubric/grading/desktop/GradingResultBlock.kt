@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.features.rubric.grading.resultLabel
 import de.felixlf.gradingscale2.theme.AppTheme
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val BLOCK_SHAPE = RoundedCornerShape(16.dp)
@@ -51,7 +52,12 @@ internal fun GradingResultBlock(result: GradingResultSummary, modifier: Modifier
         Column(modifier = Modifier.weight(1f).widthIn(min = 220.dp)) {
             Text(resultLabel(result.isFinal), style = desktopLabelStyle(), color = color)
             Text(
-                text = stringResource(Res.string.rubric_grading_desktop_criteria_graded, result.gradedCount, result.totalCount),
+                text = pluralStringResource(
+                    Res.plurals.rubric_grading_desktop_criteria_graded,
+                    result.totalCount,
+                    result.gradedCount,
+                    result.totalCount,
+                ),
                 style = desktopTextStyle(14, 20),
                 color = color,
             )

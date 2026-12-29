@@ -13,8 +13,10 @@ internal sealed interface ExportExamTableUIEvent {
     data object ToggleIncludePercentage : ExportExamTableUIEvent
     data object ToggleShowAsRange : ExportExamTableUIEvent
     data object ToggleSortDescending : ExportExamTableUIEvent
-    data object CopyWordTable : ExportExamTableUIEvent
-    data object CopyTsvTable : ExportExamTableUIEvent
+
+    /** Copied ranges are texts too, so they need the separator the saved file already gets. */
+    data class CopyWordTable(val decimalSeparator: Char) : ExportExamTableUIEvent
+    data class CopyTsvTable(val decimalSeparator: Char) : ExportExamTableUIEvent
 
     /** [fileName] without extension; [decimalSeparator] for the ranges, which are texts in the file. */
     data class SaveFile(val fileName: String, val decimalSeparator: Char) : ExportExamTableUIEvent

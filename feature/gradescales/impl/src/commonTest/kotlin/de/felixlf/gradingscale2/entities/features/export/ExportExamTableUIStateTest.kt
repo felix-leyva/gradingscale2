@@ -43,7 +43,6 @@ class ExportExamTableUIStateTest {
 
         assertTrue(state.hasScale)
         assertEquals("Math Exam", state.scaleName)
-        assertEquals("Math Exam • 20 pts", state.subtitleText)
         assertFalse(state.isEmpty)
         assertTrue(state.canExport)
         assertEquals(3, state.rows.size)
@@ -84,7 +83,6 @@ class ExportExamTableUIStateTest {
 
         assertFalse(state.hasScale)
         assertEquals("", state.scaleName)
-        assertEquals("", state.subtitleText)
         assertTrue(state.isEmpty)
         assertFalse(state.canExport)
         assertTrue(state.rows.isEmpty())

@@ -29,7 +29,7 @@ import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewD
 import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData.state
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 
 private val PHONE_EDITOR_MIN_HEIGHT = 320.dp
 
@@ -73,7 +73,12 @@ internal fun DescriptorsStep(
             DescriptorsIntro(isTable = true, isDesktop = true, isGradeMode = isGradeMode)
             editor(Modifier.fillMaxWidth().weight(1f, fill = false))
             Text(
-                text = stringResource(Res.string.rubric_descriptors_list_total, uiState.descriptorsWritten, uiState.descriptorTotal),
+                text = pluralStringResource(
+                    Res.plurals.rubric_descriptors_list_total,
+                    uiState.descriptorTotal,
+                    uiState.descriptorsWritten,
+                    uiState.descriptorTotal,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

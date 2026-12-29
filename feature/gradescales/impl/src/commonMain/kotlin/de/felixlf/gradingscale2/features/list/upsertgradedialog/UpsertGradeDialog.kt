@@ -51,6 +51,8 @@ import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.keepAboveKeyboard
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
+import de.felixlf.gradingscale2.utils.NumericInputFilter
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 import de.felixlf.gradingscale2.utils.textFieldManager
 import kotlinx.collections.immutable.persistentListOf
@@ -147,6 +149,7 @@ internal fun UpsertGradeDialogContent(
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = keyboardActions,
+            isNumeric = true,
         )
         val validationSentences = uiState.error.map { stringResource(it.message()) }
         val saveFailedSentence = if (uiState.saveFailed) stringResource(Res.string.edit_grade_error_save_failed) else null
@@ -195,12 +198,18 @@ private fun EditGradeTextField(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    isNumeric: Boolean = false,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val textFieldValue = textFieldManager(externalFieldValue = value, delay = 0L) { onValueChange(it) }
+    val textFieldValue = textFieldManager(externalFieldValue = value, delay = 0L, isNumeric = isNumeric) { onValueChange(it) }
+    val decimalSeparator = LocalDecimalSeparator.current
+    val inputTransformation = remember(isNumeric, decimalSeparator) {
+        if (isNumeric) NumericInputFilter(decimalSeparator = decimalSeparator) else null
+    }
     BasicTextField(
         modifier = modifier.keepAboveKeyboard(),
         state = textFieldValue,
+        inputTransformation = inputTransformation,
         textStyle = TextStyle.Default.copy(color = MaterialTheme.colorScheme.primary),
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = keyboardOptions,

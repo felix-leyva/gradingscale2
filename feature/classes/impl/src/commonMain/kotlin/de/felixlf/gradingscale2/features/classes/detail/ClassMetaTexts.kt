@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_used_by
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassEvaluationItem
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.entities.features.classes.detail.QuickAddHint
+import de.felixlf.gradingscale2.features.classes.components.evaluationCountAfterPrepositionText
 import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
 import de.felixlf.gradingscale2.features.classes.components.metaPairText
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
@@ -33,7 +34,7 @@ internal fun classMetaText(uiState: ClassUIState, isDesktop: Boolean): String {
     val second = when {
         uiState.isArchived -> stringResource(Res.string.classes_archived_lower)
         !uiState.isUsed -> stringResource(Res.string.classes_no_evaluations)
-        isDesktop -> stringResource(Res.string.classes_used_by, evaluations)
+        isDesktop -> stringResource(Res.string.classes_used_by, evaluationCountAfterPrepositionText(uiState.evaluationCount))
         else -> evaluations
     }
     return metaPairText(studentCountText(uiState.studentCount), second)

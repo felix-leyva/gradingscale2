@@ -21,7 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.import_dialog_country_scale
 import de.felixlf.gradingscale2.core.ui.resources.import_dialog_no_button
+import de.felixlf.gradingscale2.core.ui.resources.import_dialog_percent
 import de.felixlf.gradingscale2.core.ui.resources.import_dialog_title
 import de.felixlf.gradingscale2.core.ui.resources.import_dialog_yes_button
 import de.felixlf.gradingscale2.core.ui.resources.import_grade_save_error_message
@@ -30,6 +32,7 @@ import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -78,7 +81,7 @@ internal fun ImportDialogContent(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "${gradeScale.country}: ${gradeScale.gradeScaleName}",
+                text = stringResource(Res.string.import_dialog_country_scale, gradeScale.country, gradeScale.gradeScaleName),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -102,7 +105,7 @@ private fun GradeRow(grade: GradeDTO) {
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "${grade.percentage.fractionToPercentText()}%",
+            text = stringResource(Res.string.import_dialog_percent, grade.percentage.fractionToPercentText().localizedDecimals()),
             modifier = Modifier.weight(1f),
         )
     }
