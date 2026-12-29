@@ -1,6 +1,7 @@
 # firebase/review/: the owner's scripts
 
-Three Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4),
+Three Node command lines: `review.mjs` for shares that wait for review, reports about items and people, takedown
+and bans (sharing 4, sharing-moderation 6),
 `catalogue.mjs`, which copies the public catalogue to another instance and compares the two, and `restore.mjs`, which
 restores one teacher's account from a database backup (sync architecture 15, #117). They use the Admin
 SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
@@ -9,7 +10,10 @@ invariants themselves. `README.md` and
 
 | Path | Content |
 |---|---|
-| `review.mjs` | Arguments, prompts, confirmation and the four commands; `catalogue.mjs` uses its terminal and confirmation |
+| `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
+| `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
+| `prompts.mjs` | Questions and writes which both walks need |
+| `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
@@ -24,7 +28,14 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 ## Rules for changing it
 
 - **A new path under `/shared/v1` that belongs to an item goes into `takeDown`** and into the places `takedown` names, with a test.
-- Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).
+- Reports that name a person come first, about items and about people in one walk: the app's report sheet promises it
+  (`person`, `ReportReason`).
+- **A takedown removes `owners/{id}`**, the only path to the account of a handed-over share, so the walks offer the
+  bans before it. Ask for each uid alone, with the places which name it: an owner can plant another teacher's uid.
+- **`/banned/retired` is never written**, from no source. `/banned` is the one node written outside `/shared/v1`.
+- **A report about a person outlives its item**: it is grouped by its own `by`, and is shown when the item is gone
+  or replaced. The shares of a code are those whose item carries it now.
+- **Dismiss removes only what was printed**, each report on its own and only while it is unchanged.
 - **The hold depends on the rules.** It moves `owners/{id}` to `!review!<uid>`, which freezes a share only while
   every client write to an item or its entries checks `owners/{id}` or `!data.exists()`. A rule that allows a
   write on another ground breaks approve.

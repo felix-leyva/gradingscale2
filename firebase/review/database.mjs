@@ -92,22 +92,28 @@ export const heldIds = async (db) => held((await read(db, 'owners')) ?? {});
 /** An older report is about an earlier item under the same id. */
 export const reportsSince = (reports, createdAt) => (createdAt === null ? [] : reports.filter((report) => report?.at >= createdAt));
 
-const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
+export const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
+
+/** Ids with an owner and a `listed: false` item which are neither waiting nor in search. */
+export async function readUnlisted(db, pending, index, owners) {
+  const indexed = new Set(Object.values(index).flatMap(Object.keys));
+  const unlisted = [];
+  for (const id of Object.keys(owners).filter((key) => !Object.hasOwn(pending, key) && !indexed.has(key))) {
+    if ((await read(db, `items/${id}/listed`)) === false) unlisted.push(id);
+  }
+  return unlisted;
+}
 
 /** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
 export async function readQueue(db) {
   const [pending, index, owners, reports] = await Promise.all(
     ['pending', 'index', 'owners', 'reports'].map(async (node) => (await read(db, node)) ?? {}),
   );
-  const indexed = new Set(Object.values(index).flatMap(Object.keys));
-  const unlisted = [];
-  for (const id of Object.keys(owners).filter((key) => !Object.hasOwn(pending, key) && !indexed.has(key))) {
-    if ((await read(db, `items/${id}/listed`)) === false) unlisted.push(id);
-  }
+  const unlisted = await readUnlisted(db, pending, index, owners);
   const reported = [];
   for (const [id, byUser] of Object.entries(reports)) {
     const createdAt = await read(db, `items/${id}/createdAt`);
-    const current = reportsSince(Object.values(byUser), createdAt);
+    const current = reportsSince(Object.entries(byUser).map(([reporter, report]) => ({ ...report, id, reporter })), createdAt);
     if (current.length > 0) reported.push({ id, reports: current.sort((a, b) => b.at - a.at) });
   }
   // The app promises that reports which name a person are looked at first.
@@ -179,7 +185,7 @@ export function approve(db, id, shownCreatedAt) {
 }
 
 /** Why: the current owner can write any text into owners/{id}, and such a text in a path would refuse the update. */
-const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
+export const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
 
 export function takeDown(db, id, shownCreatedAt) {
   return underHold(db, id, shownCreatedAt, (_item, _pending, owner) => ({

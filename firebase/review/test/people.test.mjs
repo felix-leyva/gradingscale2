@@ -1,0 +1,359 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { codeOf, handOver, newShareId, report, reportPerson, retirement } from '../../test/support/sharing.mjs';
+import { readPeople, sharesOf } from '../people.mjs';
+import { MAX_REPORTS } from '../show.mjs';
+import { reviewGroup, run } from './support.mjs';
+
+describe('people', () => {
+  const context = reviewGroup('people');
+
+  const uid = (role) => context.client.uid(role);
+  const code = (role) => codeOf(context.client, role);
+  const esc = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const banQuestion = (user) => new RegExp(`^Ban "${esc(user)}", named by `);
+
+  async function accuse(reader, owner, id, reason = 'person') {
+    const response = await reportPerson(context.client, reader, id, { by: code(owner), reason });
+    assert.equal(response.status, 200);
+  }
+
+  const seedReport = (id, reporter, by, at, reason = 'other') => context.seed(`personReports/${id}/${reporter}`, { by, reason, at });
+
+  /** One share in each place a code can be found in, after one of another code in each. */
+  async function everywhere(role) {
+    const indexed = await context.listed(role);
+    const waiting = await context.waiting(role, { type: 'gradeScales' });
+    const unlisted = await context.waiting(role);
+    await context.seed(`pending/${unlisted}`, null);
+    const handMade = await context.listed(role);
+    await context.seed(`index/rubrics/${handMade}`, null);
+    await accuse('Reader', role, handMade);
+    return [indexed, waiting, unlisted, handMade].sort();
+  }
+
+  /** Anna shares, then hands over to Ben: the code stays Anna's, the owner is Ben. */
+  async function handedOver() {
+    const id = await context.listed('Anna');
+    assert.equal((await context.patch('Anna', await handOver(context.client, 'Anna', 'Ben', [id]))).status, 200);
+    await accuse('Reader', 'Anna', id);
+    return id;
+  }
+
+  const assertDown = async (id) => {
+    for (const place of [`items/${id}`, `owners/${id}`, `personReports/${id}`]) assert.equal(await context.peek(place), null, place);
+  };
+
+  test('the shares of a code are those of the index, pending, unlisted and person reports, and no others', async () => {
+    const others = await everywhere('Other');
+    const own = await everywhere('Anna');
+    // A report under an id whose item is by another code now does not make it a share of this one.
+    await seedReport(others[0], 'late', code('Anna'), 1);
+
+    assert.deepEqual(await sharesOf(context.db, code('Anna')), own);
+    assert.deepEqual(await sharesOf(context.db, code('Other')), others);
+    assert.deepEqual(await sharesOf(context.db, code('Nobody')), []);
+  });
+
+  test('list shows the codes with person reports, those naming a person first', async () => {
+    const [spam, named] = [await context.listed('Other'), await context.listed('Anna')];
+    await accuse('Reader', 'Other', spam, 'offensive');
+    await accuse('Reader', 'Anna', named, 'other');
+    await accuse('Reader2', 'Anna', named, 'person');
+    const before = await context.everything();
+
+    const { asked, said } = await run(context, 'list');
+
+    assert.deepEqual(asked, []);
+    assert.deepEqual(said.split('\n'), [`person-reported  ${code('Anna')}  reports: 2`, `person-reported  ${code('Other')}  reports: 1`]);
+    assert.deepEqual(await context.everything(), before);
+  });
+
+  test('a report stays listed when its item is gone or replaced, and says so', async () => {
+    const [gone, replaced, same] = [await context.listed('Anna'), await context.listed('Anna'), await context.listed('Anna')];
+    for (const id of [gone, replaced, same]) await accuse('Reader', 'Anna', id);
+    assert.equal((await context.stopSharing('Anna', gone)).status, 200);
+    assert.equal((await context.stopSharing('Anna', replaced)).status, 200);
+    await context.listed('Ben', { id: replaced });
+
+    const { said, asked } = await run(context, 'reports', ['s']);
+
+    assert.match(said, new RegExp(`share ${gone} \\(the item is gone\\)`));
+    assert.match(said, new RegExp(`share ${replaced} \\(the item was replaced\\)`));
+    assert.match(said, new RegExp(`share ${same}$`, 'm'));
+    assert.match(asked[0], /shares: 1\n\[t\]ake all down \[d\]ismiss/);
+    assert.equal((await readPeople(context.db))[0].reports.length, 3);
+  });
+
+  test('reports about items and people are walked together, those naming a person first', async () => {
+    const [spamItem, namedItem, spamPerson, namedPerson] = [
+      await context.listed('A'), await context.listed('B'), await context.listed('C'), await context.listed('D'),
+    ];
+    await report(context.client, 'Reader', spamItem, { reason: 'offensive', at: { '.sv': 'timestamp' } });
+    await report(context.client, 'Reader', namedItem);
+    await accuse('Reader', 'C', spamPerson, 'offensive');
+    await accuse('Reader', 'D', namedPerson);
+
+    const { asked } = await run(context, 'reports', ['s', 's', 's', 's']);
+
+    assert.deepEqual(
+      asked.map((prompt) => prompt.split('\n')[0].match(new RegExp([namedItem, code('D'), spamItem, code('C')].join('|')))?.[0]),
+      [namedItem, code('D'), spamItem, code('C')],
+    );
+  });
+
+  test('a person report prints database text escaped and a capped number of reports, those naming a person first', async () => {
+    const id = await context.listed('Anna', { name: 'Essay\u001b[2J' });
+    for (let user = 0; user < MAX_REPORTS + 2; user += 1) await seedReport(id, `u${user}`, code('Anna'), 1000 + user, `reason ${user}\u001b\u202e`);
+    await seedReport(id, 'old', code('Anna'), 1, 'person');
+
+    const { said } = await run(context, 'reports', ['q']);
+
+    assert.doesNotMatch(said, /[\u001b\u202e]/);
+    assert.equal(said.match(/reason \d+/g).length, MAX_REPORTS - 1);
+    assert.match(said, /reports about the person: 23\n  \S+ "person"/);
+    assert.match(said, /and 3 more/);
+  });
+
+  test('dismiss removes the shown person reports only, skip keeps them', async () => {
+    const [id, other] = [await context.listed('Anna'), await context.listed('Other')];
+    await accuse('Reader', 'Anna', id);
+    await accuse('Reader', 'Other', other, 'other');
+    await report(context.client, 'Reader', id);
+    const before = await context.everything();
+
+    const skipped = await run(context, 'reports', ['s', 's', 's']);
+    assert.deepEqual(skipped.unused, []);
+    assert.deepEqual(await context.everything(), before);
+
+    // The item report of Anna's share is skipped, her person reports dismissed, Other's skipped.
+    await run(context, 'reports', ['s', 'd', context.namespace, 's']);
+
+    assert.equal(await context.peek(`personReports/${id}`), null);
+    assert.deepEqual(await context.peek(`personReports/${other}`), before.personReports[other]);
+    assert.deepEqual(await context.peek(`reports/${id}`), before.reports[id]);
+    assert.ok(await context.peek(`items/${id}`));
+  });
+
+  test('dismiss removes the shown item reports only, and leaves person reports', async () => {
+    const id = await context.listed('Anna');
+    await report(context.client, 'Reader', id);
+    await accuse('Reader', 'Anna', id);
+    const about = await context.peek(`personReports/${id}`);
+
+    await run(context, 'reports', ['d', context.namespace, 's']);
+
+    assert.equal(await context.peek(`reports/${id}`), null);
+    assert.deepEqual(await context.peek(`personReports/${id}`), about);
+  });
+
+  test('dismiss keeps a report written over a shown one meanwhile, and one which arrived later', async () => {
+    const id = await context.listed('Anna');
+    for (let user = 0; user < 2; user += 1) await seedReport(id, `u${user}`, code('Anna'), 1000 + user);
+    const rewrite = async () => {
+      await seedReport(id, 'u1', code('Anna'), 9000, 'person');
+      await seedReport(id, 'u2', code('Anna'), 9001);
+      return 'd';
+    };
+
+    await run(context, 'reports', [rewrite, context.namespace]);
+
+    assert.deepEqual(Object.keys(await context.peek(`personReports/${id}`)), ['u1', 'u2']);
+  });
+
+  test('a report past the cap stays after dismiss', async () => {
+    const id = await context.listed('Anna');
+    for (let user = 0; user < MAX_REPORTS + 1; user += 1) await seedReport(id, `u${user}`, code('Anna'), 1000 + user);
+
+    await run(context, 'reports', ['d', context.namespace]);
+
+    // The oldest is the one which was not printed.
+    assert.deepEqual(Object.keys(await context.peek(`personReports/${id}`)), ['u0']);
+  });
+
+  test('after a hand-over ban asks for both uids, each with its source, and removes nothing', async () => {
+    const id = await handedOver();
+    await context.listed('Other');
+    const before = await context.everything();
+
+    const { asked, said } = await run(context, 'ban', ['y', context.namespace, 'y'], code('Anna'));
+
+    assert.match(asked[0], banQuestion(uid('Anna')));
+    assert.ok(asked[0].includes(`publisherUids/${code('Anna')} (behind the code)`));
+    assert.match(asked[2], banQuestion(uid('Ben')));
+    assert.ok(asked[2].includes(`owners/${id} (current owner)`));
+    assert.match(said, /A ban removes nothing/);
+    assert.deepEqual(await context.banned(), { [uid('Anna')]: true, [uid('Ben')]: true });
+    assert.deepEqual(await context.everything(), before);
+  });
+
+  test('a uid named twice is asked for once, with every place', async () => {
+    const [a, b] = [await context.listed('Anna'), await context.listed('Anna')].sort();
+
+    const { asked } = await run(context, 'ban', ['y', context.namespace], code('Anna'));
+
+    assert.equal(asked.length, 2);
+    assert.ok(asked[0].includes(`behind the code) and owners/${a} (current owner) and owners/${b} (current owner)`));
+  });
+
+  test('each confirmation can be refused alone', async () => {
+    await handedOver();
+
+    await run(context, 'ban', ['n', 'y', context.namespace], code('Anna'));
+    assert.deepEqual(await context.banned(), { [uid('Ben')]: true });
+
+    await context.client.seed('/banned', null);
+    await run(context, 'ban', ['y', context.namespace, ''], code('Anna'));
+    assert.deepEqual(await context.banned(), { [uid('Anna')]: true });
+
+    await context.client.seed('/banned', null);
+    const none = await run(context, 'ban', ['n', 'yes'], code('Anna'));
+    assert.equal(none.asked.length, 2);
+    assert.equal(await context.banned(), null);
+    await assert.rejects(run(context, 'ban', ['y', 'demo-gradingscale'], code('Anna')), /Nothing was written/);
+    assert.equal(await context.banned(), null);
+  });
+
+  test('a handed-over share: one walk takes all down and bans both uids', async () => {
+    const id = await handedOver();
+    const second = await context.listed('Anna');
+    const neighbour = await context.listed('Other');
+
+    const { asked, unused } = await run(context, 'reports', ['t', 'y', 'y', context.namespace, 'y'], undefined);
+
+    assert.deepEqual(unused, []);
+    assert.match(asked[1], /^Take down all 2 shares/);
+    assert.match(asked[2], banQuestion(uid('Anna')));
+    assert.match(asked[4], banQuestion(uid('Ben')));
+    assert.deepEqual(await context.banned(), { [uid('Anna')]: true, [uid('Ben')]: true });
+    await assertDown(id);
+    await assertDown(second);
+    assert.ok(await context.peek(`items/${neighbour}`));
+  });
+
+  test('declined bans still take everything down', async () => {
+    const id = await handedOver();
+
+    const { asked } = await run(context, 'reports', ['t', 'y', 'n', 'n', context.namespace]);
+
+    assert.equal(asked.length, 5);
+    await assertDown(id);
+    assert.equal(await context.banned(), null);
+  });
+
+  test('without the y nothing is taken down and no ban is asked', async () => {
+    await handedOver();
+    const before = await context.everything();
+
+    const { asked } = await run(context, 'reports', ['t', 'n']);
+
+    assert.equal(asked.length, 2);
+    assert.deepEqual(await context.everything(), before);
+  });
+
+  test('take down of one reported item offers its bans first', async () => {
+    const id = await context.listed('Anna');
+    assert.equal((await context.patch('Anna', await handOver(context.client, 'Anna', 'Ben', [id]))).status, 200);
+    await report(context.client, 'Reader', id);
+    const ownerAtBan = async () => {
+      assert.equal(await context.peek(`owners/${id}`), uid('Ben'));
+      return 'n';
+    };
+
+    const { asked, unused } = await run(context, 'reports', ['t', 'y', ownerAtBan, 'y', context.namespace]);
+
+    assert.deepEqual(unused, []);
+    assert.match(asked[3], banQuestion(uid('Ben')));
+    assert.deepEqual(await context.banned(), { [uid('Ben')]: true });
+    await assertDown(id);
+  });
+
+  test('a share published again while the person is looked at is not taken down', async () => {
+    const id = await context.listed('Anna');
+    await accuse('Reader', 'Anna', id);
+    let replaced;
+    const publishAgain = async () => {
+      assert.equal((await context.stopSharing('Anna', id)).status, 200);
+      await context.listed('Anna', { id, name: 'Something else' });
+      replaced = await context.everything();
+      return 'y';
+    };
+
+    const { said } = await run(context, 'reports', ['t', publishAgain, 'n', context.namespace]);
+
+    assert.match(said, /Changed meanwhile/);
+    assert.deepEqual(await context.everything(), replaced);
+  });
+
+  test('a code whose items are gone offers no take down, and ban still reaches the uid behind it', async () => {
+    const id = await context.listed('Anna');
+    await accuse('Reader', 'Anna', id);
+    await context.stopSharing('Anna', id);
+
+    const walk = await run(context, 'reports', ['t', 's']);
+    assert.doesNotMatch(walk.asked[0], /ake all down/);
+    assert.equal(walk.asked.length, 2);
+    assert.match(walk.said, new RegExp(`"ban ${code('Anna')}"`));
+
+    await run(context, 'ban', ['y', context.namespace], code('Anna'));
+    assert.deepEqual(await context.banned(), { [uid('Anna')]: true });
+  });
+
+  test('a retired code has nobody to ban, and banned/retired is never written', async () => {
+    const id = await context.listed('Deleted');
+    await accuse('Reader', 'Deleted', id);
+    await context.stopSharing('Deleted', id);
+    await context.client.send('PUT', `/accountState/${uid('Deleted')}`, { token: context.client.token('Deleted'), body: { deleting: { '.sv': 'timestamp' } } });
+    assert.equal((await context.patch('Deleted', retirement(uid('Deleted'), code('Deleted')))).status, 200);
+
+    const { asked, said } = await run(context, 'ban', ['y', context.namespace], code('Deleted'));
+
+    assert.deepEqual(asked, []);
+    assert.match(said, /says "retired": nobody to ban there\.\nNobody to ban\./);
+    assert.equal(await context.banned(), null);
+  });
+
+  test('a code nobody claimed has nobody to ban', async () => {
+    const { asked, said } = await run(context, 'ban', [], code('Nobody'));
+
+    assert.deepEqual(asked, []);
+    assert.match(said, /No share carries this code now\.\n.*is empty: nobody to ban there\.\nNobody to ban\./);
+  });
+
+  test('owners with "retired", a slash or the hold prefix', async () => {
+    const [retired, slash, held, heldRetired] = [
+      await context.listed('Anna'), await context.listed('Anna'), await context.listed('Anna'), await context.listed('Anna'),
+    ];
+    await context.setOwner('Anna', retired, 'retired');
+    await context.setOwner('Anna', slash, 'a/b\u001b');
+    await context.setOwner('Anna', held, `!review!${uid('Ben')}`);
+    await context.setOwner('Anna', heldRetired, '!review!retired');
+    await context.seed(`publisherUids/${code('Anna')}`, 'retired');
+
+    const { asked, said } = await run(context, 'ban', ['y', context.namespace], code('Anna'));
+
+    assert.equal(asked.length, 2);
+    assert.match(asked[0], banQuestion(uid('Ben')));
+    assert.ok(said.includes(`owners/${retired} says "retired"`));
+    assert.ok(said.includes(`owners/${heldRetired} says "retired"`));
+    assert.ok(said.includes(`owners/${slash} holds "a/b\\u001b", which is no database key: skipped.`));
+    assert.deepEqual(await context.banned(), { [uid('Ben')]: true });
+    // `ban` releases no hold.
+    assert.equal(await context.peek(`owners/${held}`), `!review!${uid('Ben')}`);
+  });
+
+  test('takedown prints the sharer code and the owner before its question', async () => {
+    const id = await handedOver();
+    const before = await context.everything();
+
+    const { said, asked } = await run(context, 'takedown', ['n'], id);
+
+    assert.ok(said.includes(`sharer code: ${code('Anna')}\nowner: "${uid('Ben')}"`));
+    assert.equal(asked.length, 1);
+    assert.deepEqual(await context.everything(), before);
+
+    const gone = newShareId();
+    await context.seed(`personReports/${gone}/x`, { by: code('Anna'), reason: 'other', at: 1 });
+    assert.match((await run(context, 'takedown', ['n'], gone)).said, /sharer code: none\nowner: none/);
+  });
+});

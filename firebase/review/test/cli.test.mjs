@@ -73,6 +73,8 @@ describe('command line', () => {
       [['list', 'extra'], context.env],
       [['takedown'], context.env],
       [['takedown', '../items'], context.env],
+      [['ban'], context.env],
+      [['ban', '../items'], context.env],
     ]) {
       const { code, err } = await cli(args, env);
       assert.equal(code, 1, args.join(' '));

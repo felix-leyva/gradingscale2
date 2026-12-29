@@ -1,8 +1,13 @@
-# Review what is shared without an account
+# Review shares, reports and bans
 
 Shares made without an account are not in search until somebody
-approves them. This script is how the owner does that, and how a reported or unwanted share is taken down.
-It uses the Admin SDK, so it runs on your own computer with a key only you have.
+approves them. This script is how the owner does that, how a reported or unwanted share is taken down, and how a
+person is banned. It uses the Admin SDK, so it runs on your own computer with a key only you have.
+
+## Twice a week
+
+Reports reach nobody by themselves. Run `node review.mjs list` **twice a week** (set a calendar reminder), then
+`review` for what waits and `reports` for what was reported.
 
 ## Set up, once
 
@@ -21,14 +26,16 @@ Set the two variables (the database URL is shown in the console under Realtime D
 
 | Command | What it does |
 |---|---|
-| `node review.mjs list` | One line per id that needs a look. Writes nothing |
+| `node review.mjs list` | One line per id that needs a look, then one per reported person. Writes nothing |
 | `node review.mjs review` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
-| `node review.mjs reports` | Walks the reported shares, those naming a person first: take down, skip, quit |
+| `node review.mjs reports` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit |
 | `node review.mjs takedown <shareId>` | Removes one share, or whatever is left under its id. Asks first |
+| `node review.mjs ban <code>` | Bans who is behind a sharer code. Asks for each uid |
 
 - Each run prints its target first. Before the first write it asks you to type the database name.
 - **Reject and take down are the same**: the share, its entries and its reports are removed for good.
-- A skipped report stays, so the share is listed again next time.
+- **Dismiss** removes the reports which were printed and keeps the share. Of more than 20, the rest stay.
+- A skipped report stays, so the share or person is listed again next time.
 - The app sends one of three reasons: `person` (it names a student or another person; the app says these are
   looked at first), `offensive`, `other`. A hand-made request can send any text.
 - "Changed meanwhile" means the owner changed or removed the share after it was shown. Run again.
@@ -39,11 +46,25 @@ Set the two variables (the database URL is shown in the console under Realtime D
 - `pending`: waits for your review.
 - `unlisted`: not in search and never asked to be. Only a hand-made request creates one.
 - `reported`: has a report since the share was made.
+- `person-reported`: a sharer code with reports about the person behind it.
 - `held`: a run was interrupted while deciding. Until the next `review`, `reports` or `takedown` releases it,
   the owner cannot stop sharing that item. So after a crash or a lost connection, run again soon.
 
 A run stops when the database does not answer or the connection drops. The last write may or may not have
 happened: `list` shows what is there.
+
+## Reports about a person
+
+Every share carries a **sharer code**: random, one per account or installation, so it links what the same
+identity shared. A report about a person stays when its owner stops sharing the item; only a takedown or
+"dismiss" removes it.
+
+For a code, `reports` prints the reports, then the shares which carry the code now: with their content where a
+report about the person came from, in one line otherwise (`takedown <shareId>` shows the content, answer `n`).
+A report whose item is gone, or was replaced under the same id, says so.
+
+- **Take all down** asks once, then offers the bans (below), then takes each share down.
+- **Dismiss** removes the printed reports about this person.
 
 ## Limits
 
@@ -54,13 +75,22 @@ happened: `list` shows what is there.
 
 ## Ban a user
 
-A banned uid cannot publish. There is no command: in the console, set `banned/<uid>` to `true`.
+A banned uid cannot publish. `ban <code>` can name two uids for one person, which differ after a share was handed
+from an anonymous session to an account:
 
-- Find the uid **before** you take the share down, while no run is active: `shared/v1/owners/<shareId>`. It is the
-  current owner, and a hand-made request can put any text there: `shared/v1/rate/<uid>/id` holds the uid's last share.
+- `publisherUids/<code>`: the uid behind the code.
+- `owners/<shareId>` of each share with the code: its current owner. A hand-made request can put any text there,
+  also another teacher's uid, so **read where a uid comes from before you answer `y`**.
+
+**Ban before you take down.** A takedown removes `owners/<shareId>`; afterwards `ban <code>` finds only the uid
+behind the code. In `reports`, take down offers the bans first; declining them still takes down. `takedown` and
+the reject of `review` do not ask: `takedown` prints the code and the owner before its question, so answer `n`,
+run `ban <code>`, then `takedown` again.
+
+- Nobody to ban: the owner removed every share and the account was deleted (the code says `"retired"`).
 - A ban removes nothing. Take each share down.
-- Any value bans, also `false`. Delete the node to lift it.
-- A new anonymous session or a new account has a new uid.
+- To lift a ban, delete `banned/<uid>` in the console. Any value there bans, also `false`.
+- A new anonymous session or a new account has a new uid and a new code.
 
 ## Restore one teacher
 
