@@ -42,6 +42,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - Compose publishes a secure field's real text as `editableText` (by design, #196). `PasswordField` overrides it with a mask; a new password field must use `PasswordField`, not `OutlinedSecureTextField` directly.
 - Compose resources cannot load in `commonTest`; hence the `UiTextResolver` seam and tests in `jvmTest`.
 - A new `UiText` type must be handled in both `asString()` and `resolveString()`, else they throw.
-- `actual`s differ: `onPreviewTab` has its own `src/wasmJsMain` version; iOS icons need `/iosApp/iosApp/Info.plist` setting.
+- `actual`s differ: iOS icons need `/iosApp/iosApp/Info.plist` setting.
+- `onPreviewTab` takes Tab over from Compose, so it does itself what Compose does for its own Tab (#277): it switches to `InputMode.Keyboard`, else the next button or row shows no focus highlight after a click. The web has its own version (`src/wasmJsMain`), as Compose passes on no key up of a text field there: it moves the focus once, on key down, and gives the browser's focus to the canvas, else the next button or row hears no keys. JVM tests cannot reach the web part: check a change in a browser. Do not add a DOM key listener for Tab: Compose has queued the same key already, and the focus moves twice.
 - `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
 - `GradeScaleSelectionList` hardcodes "Grade Scales" (the app only has English strings).

@@ -1,111 +1,60 @@
 package de.felixlf.gradingscale2.utils
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
-import kotlinx.browser.window
-import org.w3c.dom.events.Event
-import org.w3c.dom.events.KeyboardEvent
+import androidx.compose.ui.platform.LocalInputModeManager
+import kotlinx.browser.document
+import org.w3c.dom.ShadowRoot
 import kotlin.js.ExperimentalWasmJsInterop
 
-private object TabNavigationRegistry {
-    private val handlers = mutableMapOf<Int, TabHandler>()
-    private var nextId = 0
-    private var listenerAttached = false
-
-    data class TabHandler(
-        val onTab: (() -> Boolean)?,
-        val onShiftTab: (() -> Boolean)?,
-        var isFocused: Boolean = false,
-    )
-
-    fun register(onTab: (() -> Boolean)?, onShiftTab: (() -> Boolean)?): Int {
-        val id = nextId++
-        handlers[id] = TabHandler(onTab, onShiftTab)
-        ensureListenerAttached()
-        return id
-    }
-
-    fun unregister(id: Int) {
-        handlers.remove(id)
-    }
-
-    fun updateFocus(id: Int, focused: Boolean) {
-        // When a field gains focus, ensure all others lose focus
-        if (focused) {
-            handlers.values.forEach { it.isFocused = false }
-        }
-        handlers[id]?.isFocused = focused
-    }
-
-    private fun ensureListenerAttached() {
-        if (!listenerAttached) {
-            window.addEventListener("keydown", ::handleKeyDown)
-            listenerAttached = true
-        }
-    }
-
-    @OptIn(ExperimentalWasmJsInterop::class)
-    private fun handleKeyDown(event: Event) {
-        val keyboardEvent = event as KeyboardEvent
-        if (keyboardEvent.key == "Tab") {
-            // Find the currently focused handler
-            val focusedHandler = handlers.values.find { it.isFocused }
-
-            if (focusedHandler != null) {
-                // Check which handler to invoke based on Shift key
-                val handlerExists = if (keyboardEvent.shiftKey) {
-                    focusedHandler.onShiftTab != null
-                } else {
-                    focusedHandler.onTab != null
-                }
-
-                // If a handler exists for this direction, prevent default and invoke it
-                if (handlerExists) {
-                    keyboardEvent.preventDefault()
-                    keyboardEvent.stopPropagation()
-
-                    // Defer the focus change to the next event loop tick
-                    // This is necessary in wasmJs to ensure the focus change happens
-                    // after the current event is fully processed
-                    window.setTimeout(
-                        handler = {
-                            if (keyboardEvent.shiftKey) {
-                                focusedHandler.onShiftTab?.invoke()
-                            } else {
-                                focusedHandler.onTab?.invoke()
-                            }
-                            null
-                        },
-                        timeout = 0,
-                    )
-                }
-            }
-        }
-    }
-}
-
+/**
+ * Moves on key down, unlike the other platforms: Compose does not pass on the key up of a text field on the web. The
+ * event must be consumed here, because Compose would otherwise move the focus a second time.
+ */
 @Composable
 actual fun Modifier.onPreviewTab(): Modifier {
     val focusManager = LocalFocusManager.current
-    val handlerId = remember {
-        TabNavigationRegistry.register(
-            onTab = { focusManager.moveFocus(FocusDirection.Next) },
-            onShiftTab = { focusManager.moveFocus(FocusDirection.Previous) },
-        )
-    }
+    val inputModeManager = LocalInputModeManager.current
 
-    DisposableEffect(Unit) {
-        onDispose {
-            TabNavigationRegistry.unregister(handlerId)
+    return onPreviewKeyEvent { keyEvent ->
+        if (keyEvent.key != Key.Tab || keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+
+        inputModeManager.requestInputMode(InputMode.Keyboard)
+        keepingBrowserFocusInCompose {
+            focusManager.moveFocus(if (keyEvent.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
         }
-    }
-
-    return this.onFocusChanged { focusState ->
-        TabNavigationRegistry.updateFocus(handlerId, focusState.isFocused)
+        true
     }
 }
+
+/**
+ * A text field has the browser's focus through a hidden `<input>`, which Compose removes when the field loses the focus.
+ * The focus would then fall to the page, where Compose hears no keys, so the canvas takes it.
+ *
+ * The shadow root is looked up first, because it is found through the browser's focus, which is lost with the `<input>`.
+ * The canvas gets the focus at once and not in a timer: when the next target is a text field, its own `<input>` appears
+ * after this call and has to take the focus from the canvas, not the other way round.
+ */
+private inline fun keepingBrowserFocusInCompose(moveFocus: () -> Unit) {
+    val composeRoot = document.activeElement?.shadowRoot
+    moveFocus()
+    composeRoot?.let(::focusCanvasIfFocusWasLost)
+}
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun focusCanvasIfFocusWasLost(composeRoot: ShadowRoot): Unit = js(
+    """{
+        if (composeRoot.activeElement) return;
+        const canvas = composeRoot.querySelector('canvas');
+        if (canvas) canvas.focus({ preventScroll: true });
+    }""",
+)
