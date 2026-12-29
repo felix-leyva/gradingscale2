@@ -30,6 +30,12 @@ interface SyncTransport {
      */
     suspend fun writeOwnDevice(device: DeviceDescription): Either<TransportError, Unit>
 
+    /**
+     * For a sign-out: the entry goes from [ServerMeta.devices], the ack stays. Best effort: without it the device stays in the
+     * list of the others. An entry that is not there is Right too.
+     */
+    suspend fun removeOwnDevice(): Either<TransportError, Unit>
+
     /** Cold. Reconnects with backoff until the collector is cancelled. */
     fun doorbell(): Flow<DoorbellSignal>
 }

@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.db.PushSupport.serverRow
 import de.felixlf.gradingscale2.db.PushSupport.storeTeacherData
 import de.felixlf.gradingscale2.db.PushSupport.worker
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.DEVICE
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.DEVICE_REMOVAL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PULL
 import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
@@ -156,6 +157,22 @@ class SyncByItselfTest {
     private suspend fun SyncWorld.dismissNotices() {
         val ids = driver.rows("SELECT id FROM sync_notice").map { it.getValue("id")!!.toLong() }
         notices.markSeen(ids.toSet()).assertWritten()
+    }
+
+    /** A sign-out: the device takes itself out of the list, and its worker, which still runs, must not put it back. */
+    @Test
+    fun a_device_that_is_about_to_sign_out_leaves_the_list_of_devices() = twoDevices {
+        val entry = "users/${phone.world.uid}/meta/devices/${phone.world.deviceId}"
+        assertTrue(server.read(entry) != JsonNull)
+
+        phone.withoutDeviceEntry {
+            phone.world.saveStudent("new", "Gus")
+            pass(2.hours)
+            assertEquals(JsonNull, server.read(entry))
+        }
+
+        assertEquals(listOf(DEVICE_REMOVAL), phone.requests.map { it.name }.filter { it == DEVICE || it == DEVICE_REMOVAL })
+        assertTrue("Gus" in laptop.world.names(), "the rows go on")
     }
 
     @Test
