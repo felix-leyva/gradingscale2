@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
@@ -32,10 +33,13 @@ private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Co
     val signInWindow = koinInject<SignInWindowEntry>()
     val deleteAccountWindow = koinInject<DeleteAccountWindowEntry>()
     val resumeDeletion = koinInject<ResumeDeletionUseCase>()
+    val handOverShares = koinInject<HandOverSharesUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
     // A window that was closed during a call is still the open one: replacing it would cut the call off.
     val open = { window: AccountWindow -> openWindow = openWindow ?: window }
     LaunchedEffect(resumeDeletion) { resumeDeletion() }
+    // Never ends: it waits for the sign-in and for the answer about the data on this device.
+    LaunchedEffect(handOverShares) { handOverShares() }
 
     content(rememberAccountSlots(onOpen = { open(AccountWindow.SignIn) }, onFinishDeletion = { open(AccountWindow.DeleteAccount) }))
 

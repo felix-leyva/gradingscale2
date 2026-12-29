@@ -84,4 +84,26 @@ class SharedRequestsTest {
         assertEquals(all - "items/$id", SharedRequests.leftovers("u1", SharingFixtures.id).keys)
         assertEquals(setOf("byOwner/u1/$id"), SharedRequests.ownListEntry("u1", SharingFixtures.id).keys)
     }
+
+    /** Every line as it was read, and for each item all three paths in the same body. */
+    @Test
+    fun a_hand_over_moves_each_item_and_copies_its_line() {
+        val other = checkNotNull(ShareId.parseOrNull("B".repeat(22)))
+        val line = JsonObject(mapOf("name" to JsonPrimitive("Oral exam"), "createdAt" to JsonPrimitive(1735300000000)))
+        val second = JsonObject(mapOf("name" to JsonPrimitive("Essay")))
+
+        val body = SharedRequests.handOver("anonymous", "u1", mapOf(SharingFixtures.id to line, other to second))
+
+        assertEquals(
+            mapOf(
+                "owners/$id" to JsonPrimitive("u1"),
+                "byOwner/anonymous/$id" to JsonNull,
+                "byOwner/u1/$id" to line,
+                "owners/${other.value}" to JsonPrimitive("u1"),
+                "byOwner/anonymous/${other.value}" to JsonNull,
+                "byOwner/u1/${other.value}" to second,
+            ),
+            body.toMap(),
+        )
+    }
 }

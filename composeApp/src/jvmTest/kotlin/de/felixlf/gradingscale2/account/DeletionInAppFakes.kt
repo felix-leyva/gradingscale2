@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionResult
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
+import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.koin.dsl.module
 
@@ -74,6 +75,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         single<AccountDeletionDao> { dao }
         single<LocalDataDao> { RemovalMarkFake() }
         single { ResumeDeletionUseCase {} }
+        single { HandOverSharesUseCase {} }
         single {
             GetUnfinishedDeletionUseCase {
                 record.value?.takeIf { it.stage == AccountDeletionStage.Local }?.let { UnfinishedDeletion.LocalData(it.uid) }

@@ -17,6 +17,7 @@ val networkModule = module {
     single { create(::provideSharingAvailability) }
     single { create(::provideSharedCatalog) }
     single { create(::provideAccountShares) }
+    single { create(::provideAnonymousShares) }
     single { create(::provideSyncServer) }
     single { create(::provideAccountDeletionServer) }
 }
