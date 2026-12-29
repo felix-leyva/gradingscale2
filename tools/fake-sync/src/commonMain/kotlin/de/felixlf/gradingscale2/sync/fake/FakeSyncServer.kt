@@ -27,6 +27,14 @@ class FakeSyncServer {
     /** Refuses more than the rules do, as rules with a mistake would. The row is as it would be after the write. */
     var refusesRow: (rowKey: String, row: JsonElement) -> Boolean = { _, _ -> false }
 
+    /**
+     * Each write is only 1 ms after the one before it, so every row stays in the 10 s that a pull asks for again. A row which a
+     * device has skipped would heal by itself, and no test would see it.
+     */
+    fun advanceTime(milliseconds: Long) {
+        clock.update { it + milliseconds }
+    }
+
     /** From now on [idToken] is refused everywhere, as a token is after an hour. */
     fun expire(idToken: String) {
         expiredTokens.update { it + idToken }

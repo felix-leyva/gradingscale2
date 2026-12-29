@@ -10,6 +10,9 @@ class SharedFaults {
     var losesNextPatchAnswer = false
     var dropsNextPatch = false
 
+    /** Runs before the next `PATCH` leaves: what somebody else does between a look and a change. */
+    var beforeNextPatch: (suspend () -> Unit)? = null
+
     /** Reads of an address which holds this get no answer. */
     var failsReadsOf: String? = null
 
@@ -19,6 +22,7 @@ class SharedFaults {
             val lost = failsReadsOf
             check(lost == null || request.method != HttpMethod.Get || lost !in request.url.buildString()) { "No answer" }
             val isPatch = request.method == HttpMethod.Patch
+            if (isPatch) beforeNextPatch?.also { beforeNextPatch = null }?.invoke()
             if (isPatch && dropsNextPatch) {
                 dropsNextPatch = false
                 error("Never sent")

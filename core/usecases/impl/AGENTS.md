@@ -24,8 +24,13 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - `SaveEditedRubricUseCaseImpl` returns the grades the save pruned and re-inserts `restoreGrades` one by one.
 - It does not undo changes stored by others while the editor was open (#114): `EditedRubricMerge` writes the editor's copy as it is while storage still holds `base`, else merges three ways (`RubricThreeWayMerge`). Known losses: text the editor typed on a criterion or level removed elsewhere is dropped; if the editor changed the criteria tree, its tree wins and a criterion added elsewhere goes with its grades; a change stored between the read and the write is overwritten (two transactions).
 - Name sorting for class screens is in `StudentClassIndex` (domain `NameOrder`).
-- Data export: the JSON comes from `DataExportRepository` (raw tables, damaged rows included); the grades CSV comes from the normal repositories, so it shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`.
-- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); `CsvWriter` formats the numbers itself. A new column with stored text is a `CsvCell.Text`.
+- `GetEvaluationGradesUseCaseImpl` reads through the normal repositories, so an export shows what the app shows. It is not one snapshot, and each read is capped by `ReadCap`. `EvaluationGradesBuilder` leaves the result of an unfinished or unreadable student empty; who left the class stays while they have grades.
+- CSV text cells go through `SpreadsheetTextGuard` (formulas, date-like conversion, and triggers behind the other dialect's delimiter); a copied TSV only guards formulas, HTML is escaped. A new column with stored text is a `TableCell.Text`.
+
+### Handing over anonymous shares (`usecases/sharing`, #138)
+- Due while the stored owner of the data (`SyncFeed.owner()`, written with the answer about the data on this device, #116) is the signed-in account with a confirmed address. So nothing is given while that question is open or after "go back". No `SyncSetup` is asked.
+- `HandOverStep` works inside `DeletionRecord.exclusively` and looks at deletion record, session, owner and marker again there: the server would accept items into a marked account, where nobody could remove them. 30 s at most, because sign-out waits for the same lock.
+- Once per sign-in and process. After a failure or `Partly` again when a network is back or the app becomes visible, without a timer. It runs beside sign-in and sync and never holds them up.
 
 ### Deleting the account (`usecases/account`, #123)
 - Order, never to change: marker, shared items, online data, account, this device. `AccountDeletionSteps` stores each stage only after the step before it was confirmed; a stage that is not stored ends the run before the next request. `Account` and later never go back to the server's data.
@@ -39,7 +44,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier; its tests also on `:tools:fake-sync`. Used only by `:composeApp`.
-- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService`, `AccountDeletionServer` and `AccountShares` (`:data:*`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService`, `AccountDeletionServer`, `AccountShares`, `AnonymousShares`, `SyncFeed`, `ConnectionReturns` (`:data:*`), `AppVisibility` (`:composeApp`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
 
 ## Verify
 - `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).

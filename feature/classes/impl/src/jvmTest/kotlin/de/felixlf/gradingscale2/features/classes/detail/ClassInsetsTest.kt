@@ -57,6 +57,7 @@ class ClassInsetsTest {
             uiState = ClassesPreviewData.classNineB,
             onBack = {},
             onCommand = {},
+            onExportGrades = {},
             onCopyToNewClass = {},
             onOpenEvaluation = {},
         )

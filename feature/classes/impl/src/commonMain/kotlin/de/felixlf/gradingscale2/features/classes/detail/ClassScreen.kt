@@ -35,6 +35,7 @@ internal fun ClassScreen(
     onBack: () -> Unit,
     onOpenClass: (classId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
+    exportWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClassViewModel = koinViewModel(key = classId),
 ) {
@@ -70,6 +71,7 @@ internal fun ClassScreen(
                     uiState = uiState,
                     onBack = dropUnlessResumed(block = onBack),
                     onCommand = viewModel::sendCommand,
+                    onExportGrades = { overlay = ClassOverlay.ExportGrades },
                     onCopyToNewClass = { overlay = ClassOverlay.CopyToNewClass },
                     onOpenEvaluation = openEvaluation,
                 )
@@ -87,6 +89,7 @@ internal fun ClassScreen(
         layout = layout,
         onOverlayChange = { overlay = it },
         onCommand = viewModel::sendCommand,
+        exportWindow = exportWindow,
     )
     uiState.addStudents?.let { addStudents ->
         AddStudentsWindow(addStudents, layout) { viewModel.sendCommand(ClassCommand.AddStudents(it)) }

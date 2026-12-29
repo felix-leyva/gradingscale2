@@ -7,4 +7,10 @@ enum class CsvDialect(
 ) {
     Semicolon(';', ','),
     Comma(',', '.'),
+    ;
+
+    companion object {
+        /** A spreadsheet with decimal commas splits columns at semicolons. */
+        fun forDecimalSeparator(separator: Char): CsvDialect = if (separator == Semicolon.decimalSeparator) Semicolon else Comma
+    }
 }

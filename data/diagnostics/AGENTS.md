@@ -8,7 +8,8 @@ Initialises Sentry crash reporting on Android, iOS and desktop; does nothing on 
 
 ## How it works
 - `App()` in `:composeApp` calls `initDiagnostics()` from a `LaunchedEffect`.
-- Android, iOS, JVM bind `CommonDiagnosticsProviderImpl`: `Sentry.init` with the DSN from the generated `BuildConfig.SENTRY_DSN`, `sendDefaultPii = false`, `attachViewHierarchy = true`.
+- Android, iOS, JVM bind `CommonDiagnosticsProviderImpl`: `Sentry.init` with the DSN from the generated `BuildConfig.SENTRY_DSN`, the release from `sentryRelease()`, `sendDefaultPii = false`, `attachViewHierarchy = true`.
+- The release must be set: the KMP SDK writes its options over the platform defaults, and without a release no session starts (#305). `sentryRelease()` is per platform: Android `<applicationId>@<versionName>+<versionCode>` and desktop `<desktopPackageName>@<appVersion>` from the version catalog, iOS from the app bundle, web none.
 - Web binds `WebMainDiagnosticsProviderImpl`, an empty implementation.
 - The platform choice is the `expect fun nativeDiagnosticsModule()`.
 - The Sentry SDK dependency is not declared in `build.gradle.kts`; the Sentry Kotlin Multiplatform Gradle plugin adds it.
@@ -18,7 +19,7 @@ Initialises Sentry crash reporting on Android, iOS and desktop; does nothing on 
 - Used by `:composeApp`.
 
 ## Verify
-- No test sources. `./gradlew :data:diagnostics:compileKotlinJvm :data:diagnostics:compileKotlinWasmJs` (CI covers JVM and Android through dependent builds, not Wasm).
+- `./gradlew :data:diagnostics:jvmTest :data:diagnostics:compileKotlinWasmJs` (CI runs the test, not Wasm; iOS with `:data:diagnostics:compileKotlinIosSimulatorArm64`).
 
 ## Gotchas and open work
 - `build.gradle.kts` throws at configuration time if env `SENTRY_DSN` is unset, which breaks every Gradle command in the repo, not only this module. A dummy value is enough locally.

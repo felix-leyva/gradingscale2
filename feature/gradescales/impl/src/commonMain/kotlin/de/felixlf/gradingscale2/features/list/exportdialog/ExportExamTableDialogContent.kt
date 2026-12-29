@@ -1,99 +1,90 @@
 package de.felixlf.gradingscale2.features.list.exportdialog
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_dialog_title
 import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_dialog_title
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_preview_title
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.export.ExportSaveErrorText
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Stateless dialog UI layout for exam table export.
- */
+/** The grade table, its options and the ways to take it along. Everything scrolls where text is large or the window is low. */
 @Composable
 internal fun ExportExamTableDialogContent(
     uiState: ExportExamTableUIState,
-    onTogglePercentage: () -> Unit,
-    onToggleRange: () -> Unit,
-    onToggleSortDescending: () -> Unit,
-    onCopyWord: () -> Unit,
-    onCopyTsv: () -> Unit,
-    onDismiss: () -> Unit,
+    layout: AdaptiveLayout,
     modifier: Modifier = Modifier,
+    onTogglePercentage: () -> Unit = {},
+    onToggleRange: () -> Unit = {},
+    onToggleSortDescending: () -> Unit = {},
+    onCopyWord: () -> Unit = {},
+    onCopyTsv: () -> Unit = {},
+    onSaveFile: () -> Unit = {},
+    onDismiss: () -> Unit = {},
 ) {
-    AlertDialog(
-        modifier = modifier.fillMaxWidth(),
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(Icons.Default.TableChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        },
-        title = {
-            Text(stringResource(Res.string.gradescale_export_dialog_title), style = MaterialTheme.typography.headlineSmall)
-        },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-                if (uiState.subtitleText.isNotEmpty()) {
-                    Text(
-                        text = uiState.subtitleText,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            // A sheet has its handle above.
+            .padding(start = 24.dp, top = if (layout == AdaptiveLayout.Phone) 0.dp else 24.dp, end = 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DialogTitle(subtitle = uiState.subtitleText)
+        ExportOptionsChips(
+            includePercentage = uiState.includePercentage,
+            showAsRange = uiState.showAsRange,
+            sortDescending = uiState.sortDescending,
+            onTogglePercentage = onTogglePercentage,
+            onToggleRange = onToggleRange,
+            onToggleSortDescending = onToggleSortDescending,
+        )
+        ExportPreviewTable(
+            rows = uiState.rows,
+            headers = uiState.headers,
+            includePercentage = uiState.includePercentage,
+            showAsRange = uiState.showAsRange,
+        )
+        uiState.saveFailure?.let { ExportSaveErrorText(it) }
+        ExportDialogActionButtons(
+            layout = layout,
+            enabled = uiState.canExport,
+            onCopyWord = onCopyWord,
+            onCopyTsv = onCopyTsv,
+            onSaveFile = onSaveFile,
+            onClose = onDismiss,
+        )
+    }
+}
 
-                ExportOptionsChips(
-                    includePercentage = uiState.includePercentage,
-                    showAsRange = uiState.showAsRange,
-                    sortDescending = uiState.sortDescending,
-                    onTogglePercentage = onTogglePercentage,
-                    onToggleRange = onToggleRange,
-                    onToggleSortDescending = onToggleSortDescending,
-                )
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = stringResource(Res.string.gradescale_export_preview_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-
-                ExportPreviewTable(
-                    rows = uiState.rows,
-                    headers = uiState.headers,
-                    includePercentage = uiState.includePercentage,
-                    showAsRange = uiState.showAsRange,
-                )
-            }
-        },
-        confirmButton = {
-            ExportConfirmButton(enabled = uiState.canExport, onCopyWord = onCopyWord)
-        },
-        dismissButton = {
-            ExportDismissButtons(enabled = uiState.canExport, onCopyTsv = onCopyTsv, onDismiss = onDismiss)
-        },
+@Composable
+private fun DialogTitle(subtitle: String) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(
+        text = stringResource(Res.string.gradescale_export_dialog_title),
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.semantics { heading() },
     )
+    if (subtitle.isNotEmpty()) {
+        Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @FormFactorPreviews
@@ -102,13 +93,5 @@ internal fun ExportExamTableDialogContent(
 private fun ExportExamTableDialogContentPreview(
     @PreviewParameter(ExportExamTablePreviewParameterProvider::class) state: ExportExamTableUIState,
 ) = AppTheme {
-    ExportExamTableDialogContent(
-        uiState = state,
-        onTogglePercentage = {},
-        onToggleRange = {},
-        onToggleSortDescending = {},
-        onCopyWord = {},
-        onCopyTsv = {},
-        onDismiss = {},
-    )
+    Surface { ExportExamTableDialogContent(uiState = state, layout = currentAdaptiveLayout()) }
 }

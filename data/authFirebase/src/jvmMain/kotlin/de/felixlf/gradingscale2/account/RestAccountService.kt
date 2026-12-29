@@ -12,28 +12,28 @@ import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInMethod
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The teacher's account over the Firebase Auth REST API, for desktop where the SDK cannot keep one safely. Google goes
- * through [browser], which is null without a web app address. The clock is the wall clock because a monotonic one may
- * stop while the computer sleeps.
+ * through [browser], which is null without a web app address.
  */
 internal class RestAccountService(
     private val api: AuthRestApi,
     vault: AccountVault,
-    private val clock: Clock,
+    clock: Clock,
     io: CoroutineDispatcher,
     private val browser: BrowserHandOff?,
 ) : AccountService {
@@ -42,7 +42,11 @@ internal class RestAccountService(
     /** One server conversation at a time. Sign-out does not wait for it. */
     private val calls = Mutex()
 
-    private val deletion = RestAccountDeletion(api, state, ::cached, renewToken = { currentToken(forceRefresh = true) })
+    private val idTokens = RestTokens(api, state, clock)
+
+    private val deletion = RestAccountDeletion(api, state, idTokens::cached, renewToken = { idTokens.current(forceRefresh = true) })
+
+    private val methods = RestSignInMethods(api, state, idTokens)
 
     override val session = state.session
 
@@ -91,21 +95,22 @@ internal class RestAccountService(
                 val response = api.signInWithPassword(address, password).mapLeft { it.error }.bind()
                 val user = api.lookup(response.idToken).mapLeft { it.error }.bind()
                 removeProfile(user, response.idToken)
-                start(before, response, user.email ?: address, user.emailVerified).bind()
+                start(before, response, user.email ?: address, user.emailVerified, user.provider).bind()
             }
         }
     }
 
     override suspend fun sendConfirmationEmail(): Either<AccountError, Unit> =
-        calls.withLock { withIdToken(api::sendVerificationEmail) }
+        calls.withLock { idTokens.withIdToken(api::sendVerificationEmail) }
 
     override suspend fun reload(): Either<AccountError, Account> = calls.withLock {
         val before = state.snapshot
         either {
-            val user = withIdToken(api::lookup).bind()
-            removeProfile(user, currentToken(forceRefresh = false).bind().value)
+            val user = idTokens.withIdToken(api::lookup).bind()
+            removeProfile(user, idTokens.current(forceRefresh = false).bind().value)
             // Renewed after the removal, so the token in memory no longer carries the name
-            currentToken(forceRefresh = true).bind()
+            idTokens.current(forceRefresh = true).bind()
+            state.relink(before, user.provider).bind()
             state.confirm(before, user.email, user.emailVerified).bind()
         }
     }
@@ -118,8 +123,20 @@ internal class RestAccountService(
 
     override suspend fun signOut(): Either<AccountError, Unit> = state.signOut()
 
+    override suspend fun signInMethods(): Either<AccountError, ImmutableList<SignInMethod>> = calls.withLock { methods.read() }
+
+    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        if (password.isEmpty()) {
+            ChangeSignInError.Failed(AccountError.WeakPassword).left()
+        } else {
+            calls.withLock { methods.addPassword(password) }
+        }
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        calls.withLock { methods.remove(provider) }
+
     override suspend fun idToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> =
-        calls.withLock { currentToken(forceRefresh) }
+        calls.withLock { idTokens.current(forceRefresh) }
 
     override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> = when (proof) {
         is SignInProof.Password -> calls.withLock { deletion.confirm(proof.value) }
@@ -153,10 +170,11 @@ internal class RestAccountService(
         response: PasswordAuthResponse,
         email: String,
         isEmailConfirmed: Boolean,
+        provider: AccountProvider = AccountProvider.Password,
     ): Either<AccountError, Account> = state.start(
         since = before,
-        account = StoredAccount(response.localId, email, AccountProvider.Password, isEmailConfirmed, response.refreshToken),
-        token = cached(response.localId, response.idToken, response.expiresIn),
+        account = StoredAccount(response.localId, email, provider, isEmailConfirmed, response.refreshToken),
+        token = idTokens.cached(response.localId, response.idToken, response.expiresIn),
     )
 
     /** A token which the server refuses here says nothing about a stored session, so it is not expired. */
@@ -168,47 +186,12 @@ internal class RestAccountService(
         state.start(
             since = before,
             account = StoredAccount(uid, user.email, AccountProvider.Google, user.emailVerified, tokens.refreshToken),
-            token = cached(uid, tokens.idToken, tokens.expiresIn),
+            token = idTokens.cached(uid, tokens.idToken, tokens.expiresIn),
         ).bind()
     }
 
     /** Best effort: a failure does not stop the sign-in, the next sign-in or reload tries again. */
     private suspend fun removeProfile(user: LookupResponse.User, idToken: String) {
         if (user.hasProfile) api.removeProfile(idToken)
-    }
-
-    private suspend fun currentToken(forceRefresh: Boolean): Either<AccountError, AccountIdToken> {
-        val before = state.snapshot
-        val account = before.account
-        val refreshToken = account?.refreshToken ?: return state.missingTokenError.left()
-        val usable = before.idToken?.takeUnless { forceRefresh || it.expiresAt - clock.now() <= REFRESH_MARGIN }
-        return usable?.idToken?.right() ?: refresh(before, account.uid, refreshToken)
-    }
-
-    private suspend fun refresh(
-        before: AccountState.Snapshot,
-        uid: String,
-        refreshToken: String,
-    ): Either<AccountError, AccountIdToken> = api.refresh(refreshToken).fold(
-        ifLeft = { if (it.code in AuthRestErrors.REJECTED_REFRESH_CODES) state.expire(before) else it.error.left() },
-        ifRight = { state.renew(before, it.refreshToken, cached(uid, it.idToken, it.expiresIn)) },
-    )
-
-    /** An ID token the server no longer takes is renewed once; only the renewal can end the session. */
-    private suspend fun <T> withIdToken(call: suspend (String) -> Either<AuthRestFailure, T>): Either<AccountError, T> = either {
-        val first = call(currentToken(forceRefresh = false).bind().value)
-        val isStale = first.leftOrNull()?.code in STALE_ID_TOKEN_CODES
-        val answer = if (isStale) call(currentToken(forceRefresh = true).bind().value) else first
-        answer.mapLeft { it.error }.bind()
-    }
-
-    private fun cached(uid: String, idToken: String, expiresIn: String) = AccountState.CachedToken(
-        idToken = AccountIdToken(uid, idToken),
-        expiresAt = clock.now() + (expiresIn.toLongOrNull() ?: 0).seconds,
-    )
-
-    private companion object {
-        val REFRESH_MARGIN = 5.minutes
-        val STALE_ID_TOKEN_CODES = setOf("INVALID_ID_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND")
     }
 }

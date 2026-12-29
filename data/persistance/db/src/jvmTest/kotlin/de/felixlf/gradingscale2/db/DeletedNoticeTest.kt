@@ -92,7 +92,9 @@ class DeletedNoticeTest {
         syncedTest {
             edit(version(levels.first(), 1))
             deleteElsewhere(levels.first().key)
-            assertEquals(listOf("deleted ${ServerAccount.encoded(levels.first().key)} (Scale, null): 0 grades, 1 other"), notices())
+            val deleted = "deleted ${ServerAccount.encoded(levels.first().key)} (Scale, null): 0 grades, 1 other"
+            // Ada's grade in Talk was on the deleted level
+            assertEquals(listOf("levels rubrics~r2 (Talk): 1", deleted), notices())
         }
     }
 

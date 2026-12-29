@@ -72,4 +72,16 @@ class SharingProvidersTest {
     fun withAUrlAndTheSwitchOn_theSharesOfAnAccountAreOnTheServer() {
         assertTrue(accountSharesOf(on, " https://shared.invalid/ ", SharingTestAccounts.signedOut()).isConfigured)
     }
+
+    @Test
+    fun withoutSharing_theHandOverSendsNothing_andAsksForNoToken() = runTest {
+        listOf(off to "https://shared.invalid/", on to "").forEach { (features, url) ->
+            val anonymous = SharingTestTokens("visitor", hasToken = false)
+
+            val result = anonymousSharesOf(features, url, SharingTestAccounts.signedOut(), anonymous).handOver("teacher")
+
+            assertEquals(SharingError.Disabled.left(), result)
+            assertEquals(0, anonymous.refreshes)
+        }
+    }
 }

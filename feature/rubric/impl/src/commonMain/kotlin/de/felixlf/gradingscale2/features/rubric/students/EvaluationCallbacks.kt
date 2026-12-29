@@ -7,6 +7,8 @@ import androidx.compose.runtime.Immutable
 internal data class EvaluationCallbacks(
     val onBack: () -> Unit = {},
     val onEditDetails: () -> Unit = {},
+    /** "Export results" of this evaluation. */
+    val onExport: () -> Unit = {},
     /** "Start grading" / "Continue with …": the next student who is not finished. */
     val onStartGrading: () -> Unit = {},
     /** A tapped student row opens grading for that student. */

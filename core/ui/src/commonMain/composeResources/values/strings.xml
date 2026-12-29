@@ -95,7 +95,6 @@
     <string name="gradescale_export_success_table_copied">Table copied to clipboard! Ready to paste into Word or Docs.</string>
     <string name="gradescale_export_success_text_copied">Text copied to clipboard.</string>
     <string name="gradescale_export_error_copying">Failed to copy to clipboard.</string>
-    <string name="gradescale_export_preview_title">Preview</string>
 
     <!-- Rubric Colour Roles & Preview -->
     <string name="rubric_color_hue_blue">Blue</string>
@@ -605,7 +604,6 @@
     <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
     <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
     <string name="rubric_grading_desktop_export">Export</string>
-    <string name="rubric_grading_desktop_export_unavailable">Export isn't available yet</string>
     <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
     <string name="rubric_grading_desktop_corner_levels_rows">LEVEL / CRITERION</string>
     <string name="rubric_grading_desktop_many_levels">%1$d levels · scroll sideways to see them all. The criterion column stays in place.</string>
@@ -1160,4 +1158,42 @@
         <item>December</item>
     </string-array>
     <string name="old_app_import_failed">Your data from the previous version could not be loaded. It is still on this device, and the app tries again at the next start.</string>
+    <!-- Grade tables as a file or for the clipboard (#134) -->
+    <string name="export_save_dialog_title">Save file</string>
+    <string name="export_results_title">Export results</string>
+    <string name="export_grades_title">Export grades</string>
+    <string name="export_grades_subtitle">Choose evaluations, get one table</string>
+    <string name="export_grades_none">No evaluations yet</string>
+    <string name="export_evaluation_scope">%1$s · %2$s · this evaluation only</string>
+    <string name="export_criteria">Criteria</string>
+    <string name="export_column_student">Student</string>
+    <string name="export_column_percent">%</string>
+    <string name="export_column_grade">Grade</string>
+    <string name="export_unfinished_note">Unfinished students stay empty.</string>
+    <string name="export_criteria_note">One column per criterion. Unfinished students stay empty.</string>
+    <string name="export_class_choose">%1$s · choose evaluations</string>
+    <string name="export_class_selected">%1$d of %2$d selected</string>
+    <string name="export_class_select_all">Select all</string>
+    <string name="export_class_deselect_all">Deselect all</string>
+    <string name="export_class_continue">Continue</string>
+    <string name="export_class_back">Back</string>
+    <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
+    <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
+    <!-- Part of a file name: "9b grades.csv" -->
+    <string name="export_file_grades">grades</string>
+    <string name="export_file_points">%1$s points</string>
+    <string name="export_save_csv">Save file for Excel (CSV)</string>
+    <string name="export_copy">Copy for Word / Docs</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_saved">File saved</string>
+    <!-- Web only: a page cannot see that the browser blocked the download -->
+    <string name="export_download_started">Download started. If nothing arrives, allow downloads for this site.</string>
+    <string name="export_copied">Table copied</string>
+    <string name="export_error_no_space">Not enough free space. Free some space or choose another place.</string>
+    <string name="export_error_no_permission">No permission to save there. Choose another place.</string>
+    <string name="export_error_not_saved">The file could not be saved.</string>
+    <string name="export_error_older_incomplete">If you replaced an older file, it may now be incomplete.</string>
+    <string name="export_error_not_copied">The table could not be copied.</string>
+    <string name="export_error_not_read">Your data could not be read.</string>
+    <string name="export_error_retry">Try again</string>
 </resources>

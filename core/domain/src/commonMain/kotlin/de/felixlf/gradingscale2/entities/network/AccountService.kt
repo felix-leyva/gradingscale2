@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** The teacher's account. Never yields an anonymous identity; that one stays behind [AuthTokenProvider]. */
-interface AccountService {
+interface AccountService : AccountSignInMethods {
     val session: StateFlow<AccountSession>
 
     /** False where Google is not set up or not built, so that no button leads nowhere. Fixed for the life of the app. */

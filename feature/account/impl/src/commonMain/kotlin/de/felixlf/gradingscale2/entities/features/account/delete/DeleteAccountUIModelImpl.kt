@@ -142,7 +142,7 @@ internal class DeleteAccountUIModelImpl(
         val message = cause?.refused(isNothingChanged = false)
         state.update {
             val asked = it.copy(step = begun?.copy(asksForProof = true) ?: step, message = message)
-            problem.settledShares?.let(asked::withSettledShares) ?: asked
+            problem.settledShares?.let(asked::withSettledShares) ?: asked.copy(settledShares = null)
         }
     }
 

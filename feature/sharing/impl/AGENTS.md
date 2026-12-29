@@ -15,7 +15,7 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 - Form and done screen end with `SharingContactLine` (stores ask for a contact).
 - Offline is only known from a failed call (`Unreachable`); the button stays enabled to try again.
 - `SharingCalls` (`single`, app-lived scope) runs stop and report, which therefore end even when their window is gone (a snackbar then tells). It joins a second stop of the same item and remembers the stopped versions (id and `createdAt`: an id can be published again), which `MySharedUIModelImpl` hides in open windows too. An account change hands a running stop to a snackbar.
-- `MySharedUIModelImpl` reloads when the signed-in account changes: the list belongs to whoever shares now. Anonymous shares are not in an account's list before the hand-over (#138).
+- `MySharedUIModelImpl` reloads when the signed-in account changes: the list belongs to whoever shares now. Anonymous shares are in an account's list only after the hand-over (#138, `HandOverSharesUseCase`), and an open list is not reloaded for it: they show at its next opening.
 - Closing "My shared items" while a stop runs closes the share window under it too (`onDismissWhileStopping`): a modal would hide the snackbar.
 - "My shared items" opens from the share form, done and blocked screens. The design puts it in the sign-in sheet, which has no such link yet.
 

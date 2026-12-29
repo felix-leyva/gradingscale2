@@ -4,6 +4,7 @@ import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.SignInMethod
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,7 @@ internal class FakeAccountGateway(
         val uid: String,
         var password: String?,
         var isConfirmed: Boolean = false,
-        var provider: AccountProvider = AccountProvider.Password,
+        var googleEmail: String? = null,
         var hasProfile: Boolean = false,
     )
 
@@ -120,7 +121,7 @@ internal class FakeAccountGateway(
         val account = server.getOrPut(email) { ServerAccount("uid-$email", password = null) }
         if (!account.isConfirmed) account.password = null
         account.isConfirmed = true
-        account.provider = AccountProvider.Google
+        account.googleEmail = email
         if (googleSendsProfile) account.hasProfile = true
     }
 
@@ -155,6 +156,52 @@ internal class FakeAccountGateway(
             if (dropsUserOnDelete && currentUser?.email == email) dropUser()
             Unit.right()
         }
+    }
+
+    /** Like the SDKs' `updatePassword`: it replaces a password that is there. */
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = serverCall("add password") {
+        val account = currentAccount() ?: return@serverCall SdkFailure(SdkFailureCodes.NO_USER).left()
+        account.password = password
+        refreshUser()
+    }
+
+    override suspend fun addGoogle(): Either<SdkFailure, Unit> = serverCall("add google") {
+        val account = currentAccount() ?: return@serverCall SdkFailure(SdkFailureCodes.NO_USER).left()
+        if (account.googleEmail != null) return@serverCall SdkFailure("provider-already-linked").left()
+        if (server.values.any { it !== account && it.googleEmail == googleAddress }) {
+            return@serverCall SdkFailure("credential-already-in-use").left()
+        }
+        account.googleEmail = googleAddress
+        if (googleSendsProfile) account.hasProfile = true
+        refreshUser()
+    }
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> = serverCall("remove $provider") {
+        val account = currentAccount() ?: return@serverCall SdkFailure(SdkFailureCodes.NO_USER).left()
+        when {
+            provider == AccountProvider.Google && account.googleEmail != null -> account.googleEmail = null
+            provider == AccountProvider.Password && account.password != null -> account.password = null
+            else -> return@serverCall SdkFailure("no-such-provider").left()
+        }
+        refreshUser()
+    }
+
+    /** On another device. */
+    fun addPasswordElsewhere(email: String, password: String) {
+        server.getValue(email).password = password
+    }
+
+    /** On another device. */
+    fun removeElsewhere(email: String, provider: AccountProvider) {
+        val account = server.getValue(email)
+        if (provider == AccountProvider.Google) account.googleEmail = null else account.password = null
+    }
+
+    private fun currentAccount(): ServerAccount? = currentUser?.email?.let(server::get)
+
+    private fun refreshUser(): Either<SdkFailure, Unit> {
+        currentUser = currentUser?.email?.let(::userOf)
+        return Unit.right()
     }
 
     override suspend fun removeProfile(): Either<SdkFailure, Unit> = serverCall("remove profile") {
@@ -211,6 +258,12 @@ internal class FakeAccountGateway(
         return SdkFailureCodes.failure(code, failureEmail).left()
     }
 
-    private fun userOf(email: String): SdkUser =
-        server.getValue(email).let { SdkUser(it.uid, email, it.isConfirmed, it.provider, it.hasProfile) }
+    private fun userOf(email: String): SdkUser = server.getValue(email).let { account ->
+        val methods = listOfNotNull(
+            account.password?.let { SignInMethod(AccountProvider.Password, email) },
+            account.googleEmail?.let { SignInMethod(AccountProvider.Google, it) },
+        )
+        val provider = accountProviderOf(methods.map { it.provider.providerId })
+        SdkUser(account.uid, email, account.isConfirmed, provider, account.hasProfile, methods)
+    }
 }

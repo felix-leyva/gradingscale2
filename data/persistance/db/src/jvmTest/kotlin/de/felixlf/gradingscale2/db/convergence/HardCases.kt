@@ -1,0 +1,110 @@
+package de.felixlf.gradingscale2.db.convergence
+
+import de.felixlf.gradingscale2.db.CaptureWorld
+import de.felixlf.gradingscale2.db.SyncRowSamples.key
+import de.felixlf.gradingscale2.db.SyncedTable
+import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
+import de.felixlf.gradingscale2.db.convergence.ScaleActions.deleteScale
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+
+/** The conflicts named in #118, on the data of [StartData]. */
+internal object HardCases {
+    private val weightsOfDevice = mapOf("d1" to listOf(0.7, 0.3), "d2" to listOf(0.2, 0.8))
+
+    val weightsEditedTwice = HardCase(
+        name = "the weights of one rubric are edited on two devices",
+        edits = { first, second -> listOf(first, second).forEach { it.setWeights(weightsOfDevice.getValue(it.world.deviceId)) } },
+        wrongAt = { end ->
+            val weights = end.tables().of(SyncedTable.CRITERION).filter { it["id"] in setOf("c1", "c2") }
+                .sortedBy { it["id"] }.map { it["weight"]!!.toDouble() }
+            "weights $weights".takeIf { weights != weightsOfDevice[end.later] }
+        },
+    )
+
+    val classDeletedWhileUsed = HardCase(
+        name = "a class is deleted while an evaluation is made for it",
+        edits = { first, second ->
+            first.save { daos.classDao.deleteClass("k0") }
+            second.save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", "k0")) }
+        },
+        wrongAt = { end -> end.missing(member("k0", "cem"), member("k0", "dana"), onRoster("e9", "cem"), onRoster("e9", "dana")) },
+    )
+
+    val criterionSplitWhileGraded = HardCase(
+        name = "a criterion is split while it is graded",
+        edits = { first, second ->
+            first.editRubric("r1") { rubric ->
+                val halves = persistentListOf(Criterion("c2a", "Words", 0.5), Criterion("c2b", "Grammar", 0.5))
+                rubric.copy(criteria = rubric.criteria.map { if (it.id == "c2") it.copy(subCriteria = halves) else it }.toPersistentList())
+            }
+            second.grade("e1", "cem", "c2", "l1")
+            // A grade that both already had. The random runs accept any loss of a cell that a split took, so only this
+            // script sees the newer value of the other device being dropped without a word.
+            second.grade("e1", "ana", "c2", "l2")
+        },
+        wrongAt = { end -> listOf("cem", "ana").firstNotNullOfOrNull { pupil -> end.notSetAside(graded("e1", pupil, "c2")) } },
+    )
+
+    val scaleDeletedWhileGraded = HardCase(
+        name = "a scale is deleted while a rubric on it is graded",
+        prepare = {
+            save { daos.rubricDao.upsertRubric(rubricOnScale) }
+            save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", rubricOnScale.id, "New", "k1")) }
+        },
+        edits = { first, second ->
+            first.deleteScale("scale-a")
+            second.grade("e9", "cem", "n1", "a2")
+        },
+        wrongAt = { end ->
+            val levels = end.tables().of(SyncedTable.CUSTOM_LEVEL).filter { it["rubric_id"] == rubricOnScale.id }.map { it["id"] }.toSet()
+            end.missing(graded("e9", "cem", "n1")) ?: "levels $levels".takeIf { levels != setOf("a1", "a2", "a3") }
+        },
+    )
+
+    val pupilAddedWhileUsed = HardCase(
+        name = "a pupil is added while an evaluation is made for the class",
+        edits = { first, second ->
+            first.save { daos.classDao.addMembers("k1", listOf("gil"), listOf(Student("gil", "Gil"))) }
+            second.save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", "k1")) }
+        },
+        wrongAt = { end -> end.missing(member("k1", "gil"), onRoster("e9", "gil"), onRoster("e1", "gil"), onRoster("e9", "ana")) },
+    )
+
+    val all = listOf(weightsEditedTwice, classDeletedWhileUsed, criterionSplitWhileGraded, scaleDeletedWhileGraded, pupilAddedWhileUsed)
+
+    private val rubricOnScale = CaptureWorld.rubric2.copy(
+        id = "r9",
+        gradeScaleId = "scale-a",
+        levelMode = LevelMode.OnePerGrade,
+        criteria = persistentListOf(Criterion("n1", "New", 1.0)),
+        descriptors = persistentListOf(),
+    )
+
+    private suspend fun TeacherAtDevice.setWeights(weights: List<Double>) = editRubric("r1") { rubric ->
+        rubric.copy(criteria = rubric.criteria.zip(weights) { criterion, weight -> criterion.copy(weight = weight) }.toPersistentList())
+    }
+
+    private suspend fun TeacherAtDevice.grade(evaluation: String, pupil: String, criterion: String, level: String) =
+        save { daos.gradeDao.upsertCriterionGrade(CriterionGrade(evaluation, pupil, criterion, level, choices.newPercent())) }
+
+    private suspend fun HardCaseEnd.notSetAside(cell: RowKey): String? =
+        "$cell still graded".takeIf { cell in tables().keys } ?: "$cell not set aside".takeIf { cell !in ledger.setAside }
+
+    private suspend fun HardCaseEnd.missing(vararg keys: RowKey): String? =
+        (keys.toSet() - tables().keys).takeIf { it.isNotEmpty() }?.let { "missing $it" }
+
+    private fun member(schoolClass: String, pupil: String) = key(SyncCollectionType.ClassMembers, schoolClass, pupil)
+
+    private fun onRoster(evaluation: String, pupil: String) = key(SyncCollectionType.RosterRows, evaluation, pupil)
+
+    private fun graded(evaluation: String, pupil: String, criterion: String) =
+        key(SyncCollectionType.CriterionGrades, evaluation, pupil, criterion)
+}

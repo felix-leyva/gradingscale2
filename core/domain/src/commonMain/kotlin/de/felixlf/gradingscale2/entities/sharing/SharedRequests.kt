@@ -58,6 +58,20 @@ object SharedRequests {
     /** Only the line in the owner's list, which its owner can always delete. */
     fun ownListEntry(uid: String, id: ShareId): JsonObject = JsonObject(mapOf("byOwner/$uid/${id.value}" to JsonNull))
 
+    /**
+     * Gives the items of [lines] from the owner [fromUid] to [toUid]. [lines] are the entries of the owner's list exactly as
+     * read, because the server compares them with the items. Whether an item is listed or waits for review does not change.
+     */
+    fun handOver(fromUid: String, toUid: String, lines: Map<ShareId, JsonObject>): JsonObject = JsonObject(
+        lines.flatMap { (id, line) ->
+            listOf(
+                "owners/${id.value}" to JsonPrimitive(toUid),
+                "byOwner/$fromUid/${id.value}" to JsonNull,
+                "byOwner/$toUid/${id.value}" to line,
+            )
+        }.toMap(),
+    )
+
     private fun item(share: PreparedShare, listed: Boolean): JsonObject = buildJsonObject {
         put("type", share.type.wireName)
         putJsonObject("meta") {

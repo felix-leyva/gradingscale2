@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.network.sharing
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -16,6 +17,8 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
         val published = body.entries.firstOrNull { it.key.startsWith("items/") && it.value != JsonNull }
         return if (published == null && body.keys.all { it.startsWith("reports/") }) {
             body.keys.all { allowsReport(it, claims.uid) }
+        } else if (published == null && body.any { (path, value) -> path.startsWith("owners/") && value != JsonNull }) {
+            body.all { (path, value) -> allowsHandOver(path, value, body, claims.uid) }
         } else if (published == null) {
             body.keys.all { allowsDelete(it, body, claims.uid) }
         } else {
@@ -38,6 +41,26 @@ internal class FakeSharedRules(private val tree: FakeSharedTree) {
             (lastPublish == null || lastPublish < now - RATE_LIMIT_MILLIS) &&
             (owner == JsonNull || owner == JsonPrimitive(uid))
     }
+
+    /** The present owner gives an item away: `owners` and both lists, and the new line has to equal the item. */
+    private fun allowsHandOver(path: String, value: JsonElement, body: JsonObject, uid: String): Boolean {
+        val id = path.substringAfterLast('/')
+        val isOwner = tree["shared/v1/owners/$id"] == JsonPrimitive(uid)
+        val to = path.split('/')[1]
+        return when {
+            path.startsWith("owners/") -> isOwner
+            value == JsonNull -> to == uid
+            else -> isOwner && body["owners/$id"] == JsonPrimitive(to) && equalsItem(value.jsonObject, id)
+        }
+    }
+
+    private fun equalsItem(line: JsonObject, id: String): Boolean = mapOf(
+        "type" to "type",
+        "country" to "meta/country",
+        "name" to "meta/name",
+        "city" to "meta/city",
+        "createdAt" to "createdAt",
+    ).all { (field, place) -> (line[field] ?: JsonNull) == tree["shared/v1/items/$id/$place"] }
 
     /** One report per user and version of an item. */
     private fun allowsReport(path: String, uid: String): Boolean {

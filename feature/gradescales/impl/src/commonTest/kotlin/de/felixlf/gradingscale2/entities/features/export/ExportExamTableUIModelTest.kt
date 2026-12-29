@@ -1,6 +1,12 @@
 package de.felixlf.gradingscale2.entities.features.export
 
 import app.cash.turbine.test
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.export_download_started
+import de.felixlf.gradingscale2.core.ui.resources.export_saved
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_error_copying
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_table_copied
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_text_copied
 import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -8,13 +14,11 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_error_copying
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_table_copied
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_success_text_copied
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -99,6 +103,28 @@ class ExportExamTableUIModelTest {
         }.trimEnd('\n')
     }
 
+    private val savedFiles = mutableListOf<ExportFile>()
+    private var saveResult: ExportSaveResult = ExportSaveResult.Saved(SavedPlace.Chosen)
+
+    /** Holds the dialog of the system open until it completes. */
+    private var saveGate: CompletableDeferred<Unit>? = null
+
+    private val fileSaver = object : ExportFileSaver {
+        override suspend fun save(file: ExportFile): ExportSaveResult {
+            savedFiles += file
+            saveGate?.await()
+            return saveResult
+        }
+    }
+
+    private val sheetFormatter = object : SheetTableFormatter {
+        override fun csv(table: SheetTable, dialect: CsvDialect) = "$dialect ${table.header.size} columns, ${table.rows.map { it.first() }}"
+
+        override fun html(table: SheetTable, dialect: CsvDialect) = error("not used")
+
+        override fun tsv(table: SheetTable, dialect: CsvDialect) = error("not used")
+    }
+
     private fun TestScope.createUIModel(
         clipboardExporter: TableClipboardExporter = mockClipboardExporter,
         showSnackbar: ShowSnackbarUseCase = mockShowSnackbarUseCase,
@@ -110,6 +136,7 @@ class ExportExamTableUIModelTest {
             tsvFormatter = fakeTsvFormatter,
             tableClipboardExporter = clipboardExporter,
             showSnackbarUseCase = showSnackbar,
+            examTableSaver = ExamTableSaver(sheetFormatter, fileSaver, showSnackbar),
         )
     }
 
@@ -177,7 +204,7 @@ class ExportExamTableUIModelTest {
             testScheduler.advanceUntilIdle()
 
             val state = awaitItem()
-            assertTrue(state.isCopiedDismiss)
+            assertTrue(state.isDelivered)
             assertTrue(lastCopiedHtml?.contains("<table") == true)
             assertTrue(lastCopiedHtml?.contains("Nota") == true)
             assertEquals(Res.string.gradescale_export_success_table_copied, lastSnackbarMessage)
@@ -211,7 +238,7 @@ class ExportExamTableUIModelTest {
             testScheduler.advanceUntilIdle()
 
             val state = awaitItem()
-            assertTrue(state.isCopiedDismiss)
+            assertTrue(state.isDelivered)
             assertEquals("", lastCopiedHtml)
             assertTrue(lastCopiedText?.contains("Grade\tPoints") == true)
             assertEquals(Res.string.gradescale_export_success_text_copied, lastSnackbarMessage)
@@ -229,11 +256,11 @@ class ExportExamTableUIModelTest {
             model.sendCommand(ExportExamTableUIEvent.CopyWordTable)
             testScheduler.advanceUntilIdle()
             val stateAfterCopy = awaitItem()
-            assertTrue(stateAfterCopy.isCopiedDismiss)
+            assertTrue(stateAfterCopy.isDelivered)
 
             model.sendCommand(ExportExamTableUIEvent.DismissHandled)
             val stateAfterReset = awaitItem()
-            assertFalse(stateAfterReset.isCopiedDismiss)
+            assertFalse(stateAfterReset.isDelivered)
         }
     }
 
@@ -280,7 +307,7 @@ class ExportExamTableUIModelTest {
             testScheduler.runCurrent()
 
             val tsvState = expectMostRecentItem()
-            assertTrue(tsvState.isCopiedDismiss)
+            assertTrue(tsvState.isDelivered)
             assertEquals(Res.string.gradescale_export_success_text_copied, lastSnackbarMessage)
             val dataLines = lastCopiedText?.lines()?.drop(1).orEmpty()
             assertEquals("6", dataLines.first().substringBefore('\t'))
@@ -297,7 +324,7 @@ class ExportExamTableUIModelTest {
             testScheduler.runCurrent()
 
             val wordState = expectMostRecentItem()
-            assertTrue(wordState.isCopiedDismiss)
+            assertTrue(wordState.isDelivered)
             assertEquals(Res.string.gradescale_export_success_table_copied, lastSnackbarMessage)
             val wordLines = lastCopiedText?.lines()?.drop(1).orEmpty()
             assertEquals("1", wordLines.first().substringBefore('\t'))
@@ -306,5 +333,101 @@ class ExportExamTableUIModelTest {
             testScheduler.runCurrent()
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    private val save = ExportExamTableUIEvent.SaveFile("scale.csv", decimalSeparator = ',')
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun TestScope.savingModel(showSnackbar: ShowSnackbarUseCase = mockShowSnackbarUseCase): ExportExamTableUIModel {
+        val model = createUIModel(showSnackbar = showSnackbar)
+        model.uiState.launchIn(backgroundScope)
+        model.sendCommand(ExportExamTableUIEvent.SetGradeScale(testScale))
+        model.sendCommand(ExportExamTableUIEvent.ToggleIncludePercentage)
+        model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
+        model.sendCommand(save)
+        runCurrent()
+        return model
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFile_savesWhatThePreviewShows_andClosesBeforeTheMessageIsGone() = runTest {
+        val model = savingModel(
+            showSnackbar = { message, _, _ ->
+                lastSnackbarMessage = message
+                awaitCancellation()
+            },
+        )
+
+        assertEquals(
+            listOf(ExportFile("scale.csv", "text/csv", "Semicolon 2 columns, [Text(value=6), Text(value=2), Text(value=1)]")),
+            savedFiles,
+        )
+        assertTrue(model.uiState.value.isDelivered)
+        assertEquals(Res.string.export_saved, lastSnackbarMessage)
+    }
+
+    @Test
+    fun saveFile_claimsNoMoreThanThePlatformKnows() = runTest {
+        saveResult = ExportSaveResult.Saved(SavedPlace.Downloads)
+        savingModel()
+        assertEquals(Res.string.export_download_started, lastSnackbarMessage)
+
+        lastSnackbarMessage = null
+        saveResult = ExportSaveResult.Saved(SavedPlace.Shared)
+        assertTrue(savingModel().uiState.value.isDelivered)
+        assertEquals(null, lastSnackbarMessage)
+    }
+
+    @Test
+    fun saveFile_cancelled_staysOpenAndSaysNothing() = runTest {
+        saveResult = ExportSaveResult.Stopped(ExportSaveStop.Cancelled)
+        val state = savingModel().uiState.value
+
+        assertFalse(state.isDelivered)
+        assertEquals(null, state.saveFailure)
+        assertTrue(state.canExport)
+        assertEquals(null, lastSnackbarMessage)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFile_failed_isToldInTheDialogUntilTheNextTry() = runTest {
+        val stopped = ExportSaveResult.Stopped(ExportSaveStop.NoSpace)
+        saveResult = stopped
+        val model = savingModel()
+        assertEquals(stopped, model.uiState.value.saveFailure)
+        assertFalse(model.uiState.value.isDelivered)
+
+        saveResult = ExportSaveResult.Saved(SavedPlace.Chosen)
+        model.sendCommand(save)
+        runCurrent()
+
+        assertEquals(null, model.uiState.value.saveFailure)
+        assertTrue(model.uiState.value.isDelivered)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun saveFile_twice_savesOnce() = runTest {
+        val gate = CompletableDeferred<Unit>().also { saveGate = it }
+        val model = savingModel()
+        assertFalse(model.uiState.value.canExport)
+
+        model.sendCommand(save)
+        gate.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, savedFiles.size)
+        assertTrue(model.uiState.value.canExport)
+    }
+
+    @Test
+    fun saveFile_withoutAScale_doesNothing() = runTest {
+        val model = createUIModel()
+        model.sendCommand(save)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(emptyList(), savedFiles)
     }
 }

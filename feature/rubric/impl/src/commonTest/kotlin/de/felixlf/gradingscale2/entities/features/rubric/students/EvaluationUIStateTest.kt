@@ -72,4 +72,14 @@ class EvaluationUIStateTest {
         assertFalse(allDone.showsGradingButton)
         assertFalse(allDone.canStartGrading)
     }
+
+    @Test
+    fun uiState_resultsAreExported_whenThereAreStudentsAndTheirResultsAreKnown() {
+        val items = StudentStatusItems.of(evaluation, results())
+        assertTrue(state(items).canExport)
+        assertTrue(state(StudentStatusItems.of(evaluation, results(grades = emptyList()))).canExport, "an empty table is a class list")
+        assertFalse(state(persistentListOf()).canExport)
+        assertFalse(state(items.dropLast(1) + items.last().copy(status = null)).canExport)
+        assertFalse(EvaluationUIState(isLoading = true).canExport)
+    }
 }

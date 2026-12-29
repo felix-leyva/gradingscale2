@@ -7,12 +7,12 @@ The interfaces and result models through which features read and change app data
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages.
 - `usecases`: grade scales and grades (`GetAllGradeScales`, `InsertGradeScale`, `UpdateGradeScale`, `DeleteGradeScale`, `InsertGrade`, `UpsertGrade`), remote import (`GetRemoteGradeScale(s)`, `ImportRemoteGradeScaleIntoDb`), weighted grades, preferences, error tracking (type names add the `UseCase` suffix).
 - `usecases.rubric`: rubric CRUD and `DuplicateRubric`, `SaveEditedRubric`, `UpsertEvaluation`, `SetCriterionGrade`, `ClearCriterionGrade`, `GetEvaluationResults`, `GetEvaluationProgress`, usage and grade counts.
-- `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown).
+- `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown). `HandOverShares` (#138, started by `AccountHost`) runs until cancelled and gives the anonymous shares to the account.
 - `usecases.classes`: class list/detail, create/rename/archive (delete only takes back a creation, #269), add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.
 - `usecases.account` (#123, called by `:feature:account:impl` and `AccountHost`): `DeleteAccount` (`DeleteAccountProblem`), `FinishLocalDeletion`, `ResumeDeletion`, `GetUnfinishedDeletion` (`UnfinishedDeletion`: what to offer), `ConfirmAccountGone`, `CancelDeletion`, `GetDeletionOverview`, and `SignOut`, which replaces `AccountService.signOut` for screens.
 - Read models and errors next to them: `ClassSummary`, `ClassDetails`, `StudentDetails`, `EvaluationResults`, `EvaluationProgress`, `RubricUsage`, `DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`.
 - `features.export`: `ExamTableDataBuilder` and the HTML, TSV and Markdown `GradeScaleTable*Formatter`s.
-- Data export (#134): `ExportDataAsJson` and `ExportGradesAsCsv` (in `usecases`), with `DataExportError`, `CsvDialect`, `GradesCsvTexts` and `GradesCsvExport` (in `features.export`). They build files; no screen calls them or saves them yet.
+- Export of grades (#134): `GetEvaluationGrades` (in `usecases`) reads `EvaluationGrades`; a feature makes a `SheetTable` of `TableCell`s from them and `SheetTableFormatter` writes it as CSV, HTML or TSV in a `CsvDialect` (all in `features.export`). `ExportFileSaver` of `:core:domain` saves the file. `TableCell.Text` is what people typed, `TableCell.Formatted` a number written by the app with a decimal point.
 
 ## How it works
 - Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).
@@ -30,7 +30,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 
 ## Depends on / used by
 - Depends on `:core:domain` only (pure Kotlin, no Koin, no Compose).
-- Used by `:core:usecases:impl` (implements all of it), the six `:feature:*:impl` modules and `:composeApp`.
+- Used by `:core:usecases:impl` (implements all of it), most `:feature:*:impl` modules and `:composeApp`.
 
 ## Verify
 - No test source set here; behaviour is tested in `:core:usecases:impl`.

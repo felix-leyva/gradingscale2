@@ -15,13 +15,14 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The class as the desktop pane of the list of classes. Unkeyed ViewModel: one instance reused across class switches,
  * reset by Load. key(classId) recreates the name and quick-add fields per class. Never hosts a snackbar (the list's
- * screen does). Copy goes to the list's New class window ([onCopyToNewClass]); Archive → [onClosed] with the id of
+ * screen does). Export and Copy open windows of the list ([onExportGrades], [onCopyToNewClass]); Archive → [onClosed] with the id of
  * the closed class, which is not always [classId] (the event waits while the pane is off screen).
  */
 @Composable
 internal fun ClassPane(
     classId: String,
     onClosed: (classId: String) -> Unit,
+    onExportGrades: (classId: String) -> Unit,
     onCopyToNewClass: (classId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -36,6 +37,7 @@ internal fun ClassPane(
         ClassDesktopContent(
             uiState = shown,
             onCommand = viewModel::sendCommand,
+            onExportGrades = { onExportGrades(classId) },
             onCopyToNewClass = { onCopyToNewClass(classId) },
             onOpenEvaluation = onOpenEvaluation,
             modifier = modifier,

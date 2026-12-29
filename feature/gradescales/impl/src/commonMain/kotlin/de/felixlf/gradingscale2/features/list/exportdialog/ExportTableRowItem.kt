@@ -16,8 +16,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.export.ExamTableTexts
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
-import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 
@@ -32,17 +32,6 @@ internal fun ExportTableRowItem(
     modifier: Modifier = Modifier,
 ) {
     val gradeColor = MaterialTheme.gradeColors.forPercentage(row.minPercentage)
-    val pointsText = if (showAsRange) {
-        "${row.minPoints.stringWithDecimals()} – ${row.maxPoints.stringWithDecimals()}"
-    } else {
-        "≥ ${row.minPoints.stringWithDecimals()}"
-    }
-    val percentageText = if (showAsRange) {
-        "${(row.minPercentage * 100).stringWithDecimals()}% – ${(row.maxPercentage * 100).stringWithDecimals()}%"
-    } else {
-        "≥ ${(row.minPercentage * 100).stringWithDecimals()}%"
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -71,7 +60,7 @@ internal fun ExportTableRowItem(
         }
 
         Text(
-            text = pointsText,
+            text = ExamTableTexts.points(row, showAsRange),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1.5f),
             textAlign = TextAlign.Center,
@@ -79,7 +68,7 @@ internal fun ExportTableRowItem(
 
         if (includePercentage) {
             Text(
-                text = percentageText,
+                text = ExamTableTexts.percentage(row, showAsRange),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1.2f),
                 textAlign = TextAlign.Center,

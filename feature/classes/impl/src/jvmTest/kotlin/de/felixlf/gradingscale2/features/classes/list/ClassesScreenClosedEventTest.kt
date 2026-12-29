@@ -79,7 +79,13 @@ class ClassesScreenClosedEventTest {
         setContent {
             KoinIsolatedContext(koin) {
                 AppTheme {
-                    ClassesScreen(onOpenClass = {}, onOpenAllStudents = {}, onOpenEvaluation = {}, viewModel = viewModel)
+                    ClassesScreen(
+                        onOpenClass = {},
+                        onOpenAllStudents = {},
+                        onOpenEvaluation = {},
+                        exportWindow = { _, _ -> },
+                        viewModel = viewModel,
+                    )
                 }
             }
         }

@@ -4,7 +4,7 @@
 Downloads the catalogue of country grade scales from a Firebase Realtime Database REST API, authenticated with a Firebase ID token. Also holds the sync transport, which talks to the teacher's data with the teacher's account, and the client of the public shares, and tells the sync worker when a network is back.
 
 ## Public surface
-- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer`, `AccountShares` and `ConnectionReturns`.
+- `networkModule` — binds `GradeScaleApi` and `BaseUrlProvider` (interfaces in `:core:domain`), an `HttpClient`, `SharedCatalog`, `AccountFeatures`, `SharingAvailability`, `SyncServer`, `AccountDeletionServer`, `AccountShares`, `AnonymousShares` and `ConnectionReturns`.
 - `rtdbSyncTransport(databaseUrl, uid, deviceId, accounts)` (`network/sync`) — a `SyncTransport`. The app gets one for each account and device from `SyncServer`, so it is never bound itself. `SyncServer` knows the address, not the release switch, which `SyncModule` of `:composeApp` asks before it.
 - `rtdbSharedCatalog(databaseUrl, accounts, anonymous)` (`network/sharing`) — a `SharedCatalog`; the app's one is bound in `networkModule` (its screens are in `:feature:sharing` and `:feature:importer`).
 
@@ -35,7 +35,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 
 ## Back online (`network/connection`)
 - `NetworkReturns` implements `ConnectionReturns` for all platforms over a cold `Flow<Boolean>` "has a network": one signal for each change from no network to a network, none for the state at the beginning. It never throws; after a failure it logs the class name and ends.
-- Only the sync worker asks for it. Binding or creating it registers nothing at the system, only collecting does, and each collector on its own.
+- The sync worker asks for it, and the hand-over of shares (`:core:usecases:impl`). Binding or creating it registers nothing at the system, only collecting does, and each collector on its own.
 - Android: `defaultNetwork`, default network callback, needs `ACCESS_NETWORK_STATE` (declared in `:androidApp`). iOS: `networkPath`, `nw_path_monitor`. Web: `browserNetwork`, `online`/`offline` of the window.
 - Desktop: `watchedNetwork` looks every 5 s for an interface with an address that is neither loopback nor link-local (a Mac keeps interfaces with link-local ones up all the time). A VPN or docker address hides a loss; the worker then only waits longer.
 - It is a hint and must never block a request: a platform can be wrong about being offline.
@@ -47,6 +47,7 @@ Downloads the catalogue of country grade scales from a Firebase Realtime Databas
 - Removal also cleans up entries whose item an admin removed.
 - "My shared items" (`SharedOwnList`) reads `byOwner/{uid}` and then `items/{id}/listed` per line: `null` = gone (hidden, nothing is deleted), `false` = waits for review. One failed read fails the list.
 - `RtdbAccountShares` (#138) lists and stops for one named account while deleting it: the session and the token must carry that uid, else `SignInNeeded`, and there is no anonymous session in it (`NoAnonymousSession`). Without the release switch or a server it is `UnconfiguredAccountShares`, which sends nothing. Contract: `AccountSharesContract`, against the fake and the rules.
+- `RtdbAnonymousShares` (#138) hands the anonymous session's shares to an account, with the anonymous token alone. One `PATCH` moves `owners` and both list lines of every item whose line `AnonymousLines` finds movable: lines without an item stay, and an owner entry that is not readable (held by the review script) is `Partly`. A refusal does not name its line, so after one it looks again and sends each item in a request of its own. No read-back after a lost answer: the next call finds what is left. Contract: `SharedHandOverContract`, against the fake and the rules.
 - A report (`SharedReporting`) always uses the anonymous session, so it works signed out and with an expired account. After a 401 with the item still there, the answer is `AlreadyReported`: the rules refuse nothing else in a well-formed report.
 
 ## Depends on / used by

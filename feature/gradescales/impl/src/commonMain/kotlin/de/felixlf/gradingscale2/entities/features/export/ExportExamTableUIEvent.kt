@@ -15,5 +15,6 @@ internal sealed interface ExportExamTableUIEvent {
     data object ToggleSortDescending : ExportExamTableUIEvent
     data object CopyWordTable : ExportExamTableUIEvent
     data object CopyTsvTable : ExportExamTableUIEvent
+    data class SaveFile(val fileName: String, val decimalSeparator: Char) : ExportExamTableUIEvent
     data object DismissHandled : ExportExamTableUIEvent
 }

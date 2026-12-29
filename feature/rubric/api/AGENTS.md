@@ -10,14 +10,14 @@ All in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/rubric/api/`.
 - `CreateRubricScreenEntry`: `onClose`, `onRubricSaved`.
 - `EditRubricScreenEntry`: `onBack`, `onOpenRubric` (Duplicate), `onStartGrading(evaluationId, studentId?)`, `newClassWindow`, `shareWindow` (null: no share button).
 - `EvaluationListScreenEntry`: `onOpenEvaluation`, `onStartGrading`, `isRubricOpen`, `onNewRubric`, `newClassWindow`.
-- `EvaluationScreenEntry`: `onBack`, `onStartGrading`, `editClassWindow`.
-- `GradeStudentScreenEntry`: `onBack`.
+- `EvaluationScreenEntry`: `onBack`, `onStartGrading`, `editClassWindow`, `exportWindow`.
+- `GradeStudentScreenEntry`: `onBack`, `exportWindow` (desktop only).
 
 ## How it works
 - Each `*ScreenEntry` is a `fun interface` with a `@Composable` `invoke`; `:feature:rubric:impl` binds it in Koin and the app resolves it with `koinInject`.
 - Navigation is router-owned: screens only report outcomes, `:composeApp` changes the back stack.
 - The two lists (rubrics, evaluations) have entries but no route here: the app shows them as parts of its own destination.
-- `newClassWindow` / `editClassWindow` are composables of the classes feature, passed in by the app, so rubric never depends on that feature.
+- `newClassWindow` / `editClassWindow` are composables of the classes feature, passed in by the app, so rubric never depends on that feature; `exportWindow(evaluationId, onDismiss)` is the same for the export feature.
 - `GradeStudentRoute.studentId` is only the start student: the screen switches students itself and leaves the key unchanged.
 - `EvaluationScreenEntry.onBack` also answers a successful "Delete evaluation". An `onStartGrading` with a null student (editor only) means the class is empty: open the evaluation instead.
 

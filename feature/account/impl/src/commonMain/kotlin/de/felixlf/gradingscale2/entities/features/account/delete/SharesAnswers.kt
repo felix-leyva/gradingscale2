@@ -10,6 +10,8 @@ import kotlinx.collections.immutable.ImmutableSet
 internal fun DeleteAccountUIState.askingAboutShares(items: ImmutableSet<ShareId>): DeleteAccountUIState = copy(
     step = step.pastTheMarker(),
     shares = SharesOffer(shown = items),
+    // A settled choice would win over the box. It can be another account's, which came under the open window.
+    settledShares = null,
     message = DeletionMessage.SharesChanged,
 )
 
