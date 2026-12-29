@@ -19,11 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_title
+import de.felixlf.gradingscale2.entities.features.account.common.setAsideGrade
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIState
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
+import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideContent
+import de.felixlf.gradingscale2.features.account.syncchanges.SetAsideDeleteContent
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
 import de.felixlf.gradingscale2.features.account.syncchanges.previewLevelsGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
@@ -32,13 +35,14 @@ import de.felixlf.gradingscale2.features.account.syncchanges.previewSyncChanges
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.SidePanelSurface
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 
-/** PNGs of "What sync changed"; renders only when PREVIEW_OUTPUT_DIR is set. */
+/** PNGs of "What sync changed" and of the grades it set aside; renders only when PREVIEW_OUTPUT_DIR is set. */
 class SyncChangesPreviewRenderTest {
     private val rubric = previewRowKey(SyncCollectionType.Rubrics, "r")
 
@@ -67,6 +71,34 @@ class SyncChangesPreviewRenderTest {
         reportNotOpened = rubric,
     )
 
+    /** What screen 15 does not show: two criteria and evaluations, long names, a typed percentage and a damaged grade. */
+    private val mixed = SyncNotice.GradesSetAside(
+        id = 6,
+        subject = rubric,
+        device = null,
+        rubricName = "Mündliche Abschlussprüfung Französisch",
+        grades = persistentListOf(
+            setAsideGrade(
+                studentName = "Maximiliane-Charlotte Hohenzollern-Schwarzenberg",
+                criterionName = "Aussprache und Betonung im zusammenhängenden Vortrag",
+                evaluationName = "Zweite Klassenarbeit",
+                levelName = "Sehr gut mit Auszeichnung",
+                levelText = "Spricht durchgehend verständlich und betont sicher, auch in längeren Sätzen.",
+            ),
+            setAsideGrade(studentId = "b", studentName = "Mia Schulz", criterionId = "c2", percent = 0.875, exactPercent = 0.875),
+            setAsideGrade(
+                studentId = "c",
+                studentName = "Jonas Weber",
+                evaluationId = "e2",
+                criterionName = null,
+                levelName = null,
+                percent = null,
+                exactPercent = 7.0,
+            ),
+        ),
+        isSeen = false,
+    )
+
     private val states = mapOf(
         "14-list" to previewSyncChanges(),
         "14-after-ok" to seen,
@@ -80,38 +112,73 @@ class SyncChangesPreviewRenderTest {
             states.forEach { (name, state) ->
                 listOf(false, true).forEach { dark ->
                     val theme = if (dark) "dark" else "light"
-                    render(PreviewRenderConfig("phone-$name-$theme.png", 390, 844, density = 1.5f)) { Phone(dark, state) }
-                    render(PreviewRenderConfig("desktop-$name-$theme.png", 1280, 800, density = 1f)) { Desktop(dark, state) }
+                    render(PreviewRenderConfig("phone-$name-$theme.png", 390, 844, density = 1.5f)) { Phone(dark) { List(state, 24) } }
+                    render(PreviewRenderConfig("desktop-$name-$theme.png", 1280, 800, density = 1f)) { Desktop(dark) { List(state, 20) } }
                 }
                 render(PreviewRenderConfig("small-320-font200-$name.png", 320, 1600, density = 1.5f, fontScale = 2f)) {
-                    Phone(false, state)
+                    Phone(false) { List(state, 24) }
                 }
             }
             render(PreviewRenderConfig("small-320x640-font200-14-list.png", 320, 640, density = 1.5f, fontScale = 2f)) {
-                Phone(false, previewSyncChanges())
+                Phone(false) { List(previewSyncChanges(), 24) }
             }
         }
     }
 
+    /** Screen 15 and the question before the grades are deleted. */
+    @Test
+    fun renderSetAsideGrades() {
+        ComposePreviewRenderer.renderIfEnabled(subdir = "set-aside") {
+            val screens = mapOf<String, @Composable (padding: Int, layout: AdaptiveLayout) -> Unit>(
+                "15-grades" to { padding, _ -> Grades(previewSetAside(2, false), padding) },
+                "15-mixed" to { padding, _ -> Grades(mixed, padding) },
+                "15-delete" to { _, layout -> SetAsideDeleteContent(gradeCount = 2, layout = layout) },
+            )
+            screens.forEach { (name, screen) ->
+                listOf(false, true).forEach { dark ->
+                    val theme = if (dark) "dark" else "light"
+                    render(PreviewRenderConfig("phone-$name-$theme.png", 390, 844, density = 1.5f)) {
+                        Phone(dark) { screen(24, AdaptiveLayout.Phone) }
+                    }
+                    render(PreviewRenderConfig("desktop-$name-$theme.png", 1280, 800, density = 1f)) {
+                        Desktop(dark) { screen(20, AdaptiveLayout.Desktop) }
+                    }
+                }
+                render(PreviewRenderConfig("small-320-font200-$name.png", 320, 1600, density = 1.5f, fontScale = 2f)) {
+                    Phone(false) { screen(24, AdaptiveLayout.Phone) }
+                }
+                render(PreviewRenderConfig("small-320x640-font200-$name.png", 320, 640, density = 1.5f, fontScale = 2f)) {
+                    Phone(false) { screen(24, AdaptiveLayout.Phone) }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun List(state: SyncChangesUIState, padding: Int) = SyncChangesContent(state, contentPadding = PaddingValues(padding.dp))
+
+    @Composable
+    private fun Grades(setAside: SyncNotice.GradesSetAside, padding: Int) =
+        SetAsideContent(setAside, contentPadding = PaddingValues(padding.dp))
+
     /** The sheet by hand: windows do not render headlessly. */
     @Composable
-    private fun Phone(dark: Boolean, state: SyncChangesUIState) = AppTheme(dark) {
+    private fun Phone(dark: Boolean, content: @Composable () -> Unit) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))) {
                 Surface(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(top = 24.dp),
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {
-                    SyncChangesContent(state, contentPadding = PaddingValues(24.dp))
-                }
+                    content = content,
+                )
             }
         }
     }
 
     /** The panel by hand, beside a stand-in for the rail. */
     @Composable
-    private fun Desktop(dark: Boolean, state: SyncChangesUIState) = AppTheme(dark) {
+    private fun Desktop(dark: Boolean, content: @Composable () -> Unit) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Row(Modifier.fillMaxSize()) {
                 Surface(Modifier.width(80.dp).fillMaxHeight(), color = MaterialTheme.colorScheme.surfaceContainer) {}
@@ -119,7 +186,8 @@ class SyncChangesPreviewRenderTest {
                     SidePanelSurface(
                         title = stringResource(Res.string.sync_changes_title),
                         modifier = Modifier.width(420.dp).heightIn(max = 776.dp),
-                    ) { SyncChangesContent(state, contentPadding = PaddingValues(20.dp)) }
+                        content = content,
+                    )
                 }
             }
         }
