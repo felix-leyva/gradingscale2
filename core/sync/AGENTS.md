@@ -260,5 +260,5 @@ Known limits:
 - A take-over reads every stored row and writes them in one transaction: not measured on a large database.
 - A first sign-in whose stored rows contradict each other (`LocalContent` refuses them) fails every time as `TryLater` and changes nothing.
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: binding the first sign-in in the app, sign-out and progress (#116), full resync (#117), the check on two real devices (#115).
+- Open: binding the first sign-in in the app and sign-out (#116), full resync (#117), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.
