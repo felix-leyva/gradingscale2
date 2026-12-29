@@ -53,6 +53,7 @@ class NoticePrivacyTest {
             accounts = accounts,
             appVersion = "7",
             onParked = { collection, reason -> outgoing += "$collection $reason" },
+            rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
             newId = { "$deviceId-${++batchCount}" },
         )

@@ -73,9 +73,17 @@ class DeviceEntryTest {
         /** A new one for each round, as after a worker that started again. */
         private fun round() = with(world) {
             requests.clear()
-            syncRound(uid, deviceId, store, line, accounts, appVersion = "7", onParked = { _, _ -> }, ownEntry) {
-                "$deviceId-${++batchCount}"
-            }
+            syncRound(
+                uid = uid,
+                deviceId = deviceId,
+                store = store,
+                transport = line,
+                accounts = accounts,
+                appVersion = "7",
+                onParked = { _, _ -> },
+                rubricArrivals = {},
+                ownEntry = ownEntry,
+            ) { "$deviceId-${++batchCount}" }
         }
 
         suspend fun run(): RoundResult = round().run()

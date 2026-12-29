@@ -16,17 +16,19 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 internal class ContentWriter(
     private val transaction: SyncTransaction,
     private val lostGrades: LostGrades,
+    private val arrivals: RubricArrivalWatch,
     private val isLastPage: Boolean,
 ) {
     private val lostLevels = LostLevels(transaction)
 
-    /** Left: nothing was written and the row waits. [deviceId] wrote the server's version, for the notice about lost grades. */
+    /** Left: nothing was written and the row waits. [deviceId] wrote the server's version, for notices and arrivals. */
     suspend fun write(item: SyncItem, deviceId: String): Either<ParkReason, Unit> = either {
         val levelKeys = (item as? SyncItem.Rubric)?.let { lostLevels.keysOf(it.key) }
         if (item is SyncItem.Rubric) {
             val lost = transaction.rowWriter.gradesLostBy(item)
             ensure(isLastPage || lost.isEmpty()) { ParkReason.IN_USE }
             lostGrades.settle(item.key, lost, deviceId)
+            arrivals.beforeWrite(item.key, deviceId)
         }
         ensure(transaction.rowWriter.write(item)) { reasonWithoutPlace() }
         if (item is SyncItem.Rubric) lostLevels.tellRemoved(levelKeys, item, deviceId)

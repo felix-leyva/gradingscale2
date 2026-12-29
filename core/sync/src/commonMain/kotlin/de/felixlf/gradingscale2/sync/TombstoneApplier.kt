@@ -29,11 +29,12 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 internal class TombstoneApplier(
     private val transaction: SyncTransaction,
     private val deletedElsewhere: DeletedElsewhere,
+    arrivals: RubricArrivalWatch,
     private val isLastPage: Boolean,
 ) {
     private val deletedInPage: Set<RowKey> = deletedElsewhere.keys
     private val neededRows = NeededRows(transaction, deletedInPage)
-    private val scaleLevels = ScaleLevelsKeeper(transaction)
+    private val scaleLevels = ScaleLevelsKeeper(transaction, arrivals)
     private val classReturn = ClassReturn(transaction)
     private val lostLevels = LostLevels(transaction)
 
@@ -87,7 +88,7 @@ internal class TombstoneApplier(
         when (RemoteRowRule.decide(isTombstone = true, isUnsent = local.isLostByDelete, isStored = local.isStored)) {
             RemoteRowAction.SETTLE -> transaction.changes.drop(key)
             else -> {
-                delete(key, local)
+                delete(key, local, deviceId)
                 tellLostLevel(local, deviceId)
                 tellLostScale(key, local, deviceId)
             }
@@ -109,8 +110,8 @@ internal class TombstoneApplier(
     }
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */
-    private suspend fun delete(key: RowKey, local: LocalVersion) {
-        if (key.collection == SyncCollectionType.GradeScales) scaleLevels.keepLevelsOf(key.components.first())
+    private suspend fun delete(key: RowKey, local: LocalVersion, deviceId: String) {
+        if (key.collection == SyncCollectionType.GradeScales) scaleLevels.keepLevelsOf(key.components.first(), deviceId)
         val children = transaction.rowWriter.unsentBelow(key).map { child ->
             UnsentRow(child, LocalVersion.read(transaction, child, transaction.knownRows.find(child)), cause = key)
         }

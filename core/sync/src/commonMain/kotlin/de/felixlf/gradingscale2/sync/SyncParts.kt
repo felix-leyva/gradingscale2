@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.sync
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -32,6 +33,7 @@ class SyncParts(
     val ownDevice: OwnDevice,
     val appVersion: String,
     val onParked: ParkedRowReport,
+    val rubricArrivals: RubricArrivalReport,
     val newId: () -> String,
     val timeSource: TimeSource,
     val clock: Clock,
