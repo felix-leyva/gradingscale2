@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import java.util.Locale
 import kotlin.test.Test
 
 /** PNGs of the share window's states; renders only when PREVIEW_OUTPUT_DIR is set. */
@@ -49,6 +50,7 @@ class SharePreviewRenderTest {
         "25-online" to ShareUIState.Done("Oral exam, year 9", "DE", isRubric = true, waitsForReview = false),
         "43-waits-for-review" to ShareUIState.Done("Oral exam, year 9", "DE", isRubric = true, waitsForReview = true),
         "blocked-draft" to ShareUIState.Blocked(ShareBlocker.Draft),
+        "11-rules-before-share" to ShareUIState.Rules(hasChanged = false, form = SharePreviewData.rubricForm()),
     )
 
     private val managing: Map<String, @Composable () -> Unit> = mapOf(
@@ -106,6 +108,52 @@ class SharePreviewRenderTest {
             }
         }
     }
+
+    /**
+     * The sharing rules in every language they have, the longest as large text too, and the share form's line (#298).
+     * The language is the one of the machine while a render runs: the resources take it from there.
+     */
+    @Test
+    fun renderSharingRules() {
+        val before = Locale.getDefault()
+        try {
+            listOf("en", "de", "es").forEach { language ->
+                Locale.setDefault(Locale.forLanguageTag(language))
+                ComposePreviewRenderer.renderIfEnabled(subdir = "sharing") {
+                    listOf(false, true).forEach { dark ->
+                        val name = "rules-$language-${if (dark) "dark" else "light"}"
+                        render(phone("phone-10-$name.png")) { Phone(dark) { Rules(AdaptiveLayout.Phone, isReading = false) } }
+                        render(phone("phone-changed-$name.png")) {
+                            Phone(dark) { Rules(AdaptiveLayout.Phone, isReading = false, hasChanged = true) }
+                        }
+                        render(phone("phone-read-$name.png")) { Phone(dark) { Rules(AdaptiveLayout.Phone, isReading = true) } }
+                        render(desktop("desktop-10-$name.png")) {
+                            Desktop(dark) { Rules(AdaptiveLayout.Desktop, isReading = false) }
+                        }
+                        render(desktop("desktop-read-$name.png")) {
+                            Desktop(dark) { Rules(AdaptiveLayout.Desktop, isReading = true) }
+                        }
+                    }
+                    render(phone("small-320-rules-$language.png").copy(widthDp = 320, heightDp = 1200)) {
+                        Phone(false) { Rules(AdaptiveLayout.Phone, isReading = false, hasChanged = true) }
+                    }
+                    render(phone("font200-rules-$language.png").copy(heightDp = 3400, density = 1f, fontScale = 2f)) {
+                        Phone(false) { Rules(AdaptiveLayout.Phone, isReading = false, hasChanged = true) }
+                    }
+                }
+            }
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
+    @Composable
+    private fun Rules(layout: AdaptiveLayout, isReading: Boolean, hasChanged: Boolean = false) = SharingRulesContent(
+        layout = layout,
+        onDismiss = {},
+        onAccept = if (isReading) null else ({}),
+        hasChanged = hasChanged,
+    )
 
     @Composable
     private fun PhoneShare(state: ShareUIState) = ShareContent(uiState = state, layout = AdaptiveLayout.Phone, onSignIn = {})

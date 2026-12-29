@@ -27,4 +27,10 @@ internal interface PreferencesRepository {
 
     /** None when the preference could not be written; the old value then stays. */
     suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit>
+
+    /** The version of the sharing rules accepted on this device; null when none was. */
+    fun getAcceptedSharingRules(): Flow<Int?>
+
+    /** None when the preference could not be written; the old value then stays. */
+    suspend fun setAcceptedSharingRules(version: Int): Option<Unit>
 }

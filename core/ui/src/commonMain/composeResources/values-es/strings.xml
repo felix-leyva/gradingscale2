@@ -1,0 +1,15 @@
+<resources>
+    <!-- Only the sharing rules step is translated (#298); the rest of the app is English (#2). "Shared by" is the label on screen. -->
+    <string name="rules_title">Normas para compartir</string>
+    <string name="rules_changed">Las normas han cambiado</string>
+    <string name="rules_public">Todo lo que compartes es público. Otras personas pueden copiarlo y modificar su copia, de forma gratuita, para sus clases. Sus copias se mantienen aunque dejes de compartir.</string>
+    <string name="rules_linked">Lo que compartes queda vinculado por un código aleatorio, para que otras personas puedan bloquearte. Un nombre en “Shared by” en una de esas publicaciones indica también quién compartió las demás.</string>
+    <string name="rules_own_work">Comparte solo lo que hayas escrito tú o lo que tengas permiso para difundir.</string>
+    <string name="rules_no_people">Sin nombres ni datos de estudiantes u otras personas.</string>
+    <string name="rules_no_abuse">Sin insultos, odio, amenazas ni acoso. Nada sexual, violento o ilegal. Sin publicidad.</string>
+    <string name="rules_removal">Eliminamos lo que incumple estas normas y podemos impedir que esa persona siga compartiendo. Puedes denunciar y bloquear a otras personas.</string>
+    <string name="rules_contact">Preguntas o quejas:</string>
+    <string name="rules_accept">Aceptar y continuar</string>
+    <string name="rules_cancel">Cancelar</string>
+    <string name="rules_close">Cerrar</string>
+</resources>

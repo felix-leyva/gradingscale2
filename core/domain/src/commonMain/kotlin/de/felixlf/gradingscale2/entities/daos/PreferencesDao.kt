@@ -22,4 +22,11 @@ interface PreferencesDao {
     /** The desktop grading grid's "Swap axes" (levels as rows); false when never set (remembered, #23). */
     fun getGradingAxesSwapped(): Flow<Boolean>
     suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit>
+
+    /**
+     * The version of the sharing rules accepted on this device; null when none was. It says something about the device, so
+     * neither a sign-out nor the deletion of an account forgets it.
+     */
+    fun getAcceptedSharingRules(): Flow<Int?>
+    suspend fun setAcceptedSharingRules(version: Int): Option<Unit>
 }

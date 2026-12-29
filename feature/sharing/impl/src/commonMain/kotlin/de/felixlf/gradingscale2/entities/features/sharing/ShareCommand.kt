@@ -5,6 +5,8 @@ import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
 internal sealed interface ShareCommand {
     data class Load(val target: ShareTarget) : ShareCommand
 
+    data object AcceptRules : ShareCommand
+
     data class Edit(val change: (ShareDetails) -> ShareDetails) : ShareCommand
 
     data object Submit : ShareCommand

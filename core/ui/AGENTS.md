@@ -31,7 +31,8 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `ShowTextSnackbarUseCase` replaces the current snackbar, runs on an app scope so Undo survives a closed screen; call it on the main thread.
 - Country codes are what public shares store; the names are a table, not locale data, so all platforms agree. Search also knows common other names (`countryAliases`). The older public grade scales are filed by free names ("USA", "International"), which need a mapping of their own.
 - Shipped grade scales come from `src/commonMain/composeResources/files/grade_in_scale.json`, with the id of each scale (`builtin-<n>`) and grade (`builtin-<n>-<slot>`) in the file. They are stored on every device and will be server keys: **never change or reuse a released id**, a new scale or grade gets a new one (`ShippedScaleIdsTest`).
-- Strings are in `src/commonMain/composeResources/values/strings.xml` (English only); `Res` is public, package `de.felixlf.gradingscale2.core.ui.resources`.
+- Strings are in `src/commonMain/composeResources/values/strings.xml` (English); `Res` is public, package `de.felixlf.gradingscale2.core.ui.resources`.
+- `values-de` and `values-es` hold only the sharing rules step (`rules_*`, #298); every other string falls back to English. A new `rules_` string goes into all three, and a changed rule raises `SharingRules.VERSION` (`:core:domain`); `SharingRulesStringsTest` pins the English text.
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:presentation`, Material 3 (+ adaptive), Haze. No feature modules, keep it so.
@@ -50,4 +51,4 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/`; the names belo
 - `actual`s differ: iOS icons need `/iosApp/iosApp/Info.plist` setting.
 - `onPreviewTab` takes Tab over from Compose, so it does itself what Compose does for its own Tab (#277): it switches to `InputMode.Keyboard`, else the next button or row shows no focus highlight after a click. The web has its own version (`src/wasmJsMain`), as Compose passes on no key up of a text field there: it moves the focus once, on key down, and gives the browser's focus to the canvas, else the next button or row hears no keys. JVM tests cannot reach the web part: check a change in a browser. Do not add a DOM key listener for Tab: Compose has queued the same key already, and the focus moves twice.
 - `dialogScopedViewModel` uses its own store, cleared on dispose; the harness compose-ui-previews doc describes a random-key version and forbids it.
-- `GradeScaleSelectionList` hardcodes "Grade Scales" (the app only has English strings).
+- `GradeScaleSelectionList` hardcodes "Grade Scales" (the app's screens are English only).

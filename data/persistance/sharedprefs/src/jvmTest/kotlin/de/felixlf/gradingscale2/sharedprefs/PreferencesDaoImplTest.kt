@@ -242,4 +242,75 @@ class PreferencesDaoImplTest {
             tempDir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun acceptedSharingRules_defaultStore_isNull() = runTest {
+        assertNull(inMemoryDao().getAcceptedSharingRules().first())
+    }
+
+    @Test
+    fun acceptedSharingRules_persistsTheVersion_andKeepsTheOtherPreferences() = runTest {
+        val sut = inMemoryDao()
+        assertTrue(sut.setLastSelectedGradeScaleId("scale-1").isSome())
+        assertTrue(sut.setGradingAutoAdvance(false).isSome())
+
+        assertTrue(sut.setAcceptedSharingRules(2).isSome())
+
+        assertEquals(2, sut.getAcceptedSharingRules().first())
+        assertEquals("scale-1", sut.getLastSelectedGradeScaleId().first())
+        assertEquals(false, sut.getGradingAutoAdvance().first())
+
+        assertTrue(sut.setLastSelectedGradeScaleId("scale-2").isSome())
+        assertEquals(2, sut.getAcceptedSharingRules().first())
+    }
+
+    /** The rules are accepted for the device, so whoever signs out or deletes the account leaves them accepted. */
+    @Test
+    fun acceptedSharingRules_stayWhenTheAccountOfTheDeviceIsForgotten() = runTest {
+        var stored: AppPreferences? = AppPreferences.default.copy(acceptedSharingRules = 2)
+        val codec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                stored = value
+            }
+
+            override suspend fun decode(): AppPreferences? = stored
+        }
+        val store = storeOf(default = AppPreferences.default, codec = codec)
+
+        assertTrue(SignedInAccountDaoImpl(store).setSignedInAccount(null).isSome())
+        assertTrue(AccountDeletionDaoImpl(store).setPendingDeletion(null).isSome())
+
+        assertEquals(2, PreferencesDaoImpl(store).getAcceptedSharingRules().first())
+    }
+
+    @Test
+    fun acceptedSharingRules_returnsNone_whenStoreEncodeThrows() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                throw IllegalStateException("Disk full")
+            }
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
+        assertTrue(sut.setAcceptedSharingRules(1).isNone())
+    }
+
+    @Test
+    fun acceptedSharingRules_fileWrittenBeforeTheKeyExisted_decodesToNull() = runTest {
+        val tempDir = Files.createTempDirectory("prefs-sharing-rules")
+        try {
+            tempDir.resolve("preferences.json").toFile().writeText("""{"lastSelectedGradeScaleId":"s","gradingAxesSwapped":true}""")
+            val dao = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertNull(dao.getAcceptedSharingRules().first())
+
+            assertTrue(dao.setAcceptedSharingRules(1).isSome())
+            val reopened = PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString()))
+            assertEquals(1, reopened.getAcceptedSharingRules().first())
+            assertEquals(true, reopened.getGradingAxesSwapped().first())
+            assertEquals("s", reopened.getLastSelectedGradeScaleId().first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
 }

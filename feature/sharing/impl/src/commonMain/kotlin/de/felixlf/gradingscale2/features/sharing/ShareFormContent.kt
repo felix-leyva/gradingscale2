@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.ShareUIState
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import de.felixlf.gradingscale2.uicomponents.screenreader.screenReaderTitle
 import de.felixlf.gradingscale2.uicomponents.sharing.SharingContactLine
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,8 +35,10 @@ internal fun ShareFormContent(
     onSignIn: (() -> Unit)? = null,
     onCancel: () -> Unit = {},
     onMySharedItems: () -> Unit = {},
+    onReadRules: () -> Unit = {},
 ) {
-    ShareColumn(title = stringResource(Res.string.share_title, form.itemName)) {
+    // TalkBack reads it when the form appears, also where the sharing rules stood before it (#294).
+    ShareColumn(title = stringResource(Res.string.share_title, form.itemName), titleModifier = Modifier.screenReaderTitle()) {
         ShareCard(icon = Icons.Outlined.IosShare, text = stringResource(Res.string.share_note))
         // A rubric takes its scale along, and with it a name the teacher cannot change in this form.
         form.scaleName?.let {
@@ -63,6 +66,7 @@ internal fun ShareFormContent(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        SharingRulesLine(onReadRules = onReadRules)
         ShareButtons(
             layout = layout,
             canSubmit = form.canSubmit,
