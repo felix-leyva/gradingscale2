@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.navigation.AppNavState
@@ -59,10 +60,23 @@ class AccountInAppTest {
     private val service = SignedInService()
     private val deletion = DeletionInAppFakes(service)
     private val world = EvaluationTestWorld("Ana")
+    private val firstSync = FirstSyncInAppFake()
     private val app = NavTestApp(
         world.modules + accountFeatureModule + AccountProbes().switchedOn +
-            deletion.module + module { single<AccountService> { service } },
+            deletion.module + firstSync.module + module { single<AccountService> { service } },
     )
+
+    /** The window of the first sync is nobody's to open: it comes by itself, over wherever the teacher is. */
+    @Test
+    fun theFirstSyncAsksOverTheApp_andCancelSignsOut() = app.run {
+        firstSync.state.value = SyncSetupState.Asks(firstSync.question)
+        waitForIdle()
+
+        onNodeWithText("Cancel and stay signed out").performScrollTo().performClick()
+        waitForIdle()
+
+        assertEquals(AccountSession.SignedOut, service.session.value)
+    }
 
     @Test
     fun signingOut_closesTheWindowAndLeavesTheData() = app.run {
