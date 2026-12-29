@@ -33,10 +33,6 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeOperations
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -58,6 +54,10 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditRubricUIModelTest {

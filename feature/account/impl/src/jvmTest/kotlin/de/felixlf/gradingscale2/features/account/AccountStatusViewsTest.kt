@@ -2,10 +2,15 @@ package de.felixlf.gradingscale2.features.account
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,11 +18,16 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.features.account.status.AccountButton
 import de.felixlf.gradingscale2.features.account.status.AccountRailButton
 import de.felixlf.gradingscale2.features.account.status.AccountStatusViewModel
@@ -45,6 +55,7 @@ class AccountStatusViewsTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private val deletions = FakeAccountDeletionDao()
+    private val sync = FakeSyncService(SyncPhase.Off)
 
     private fun ComposeUiTest.show(
         session: AccountSession,
@@ -52,7 +63,9 @@ class AccountStatusViewsTest {
     ): FakeAccountService {
         val accountService = FakeAccountService(session)
         val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
-        val viewModel = AccountStatusViewModel(AccountStatusUIModelImpl(scope, accountService, deletions, FakeLocalDataDao()))
+        val viewModel = AccountStatusViewModel(
+            AccountStatusUIModelImpl(scope, accountService, deletions, FakeLocalDataDao(), sync, FakeSyncNotices()),
+        )
         setContent { AppTheme { content(viewModel) } }
         waitForIdle()
         return accountService
@@ -102,7 +115,7 @@ class AccountStatusViewsTest {
     fun notice_appearsOnlyForAnExpiredSignIn() = runComposeUiTest {
         var signInTaps = 0
         val accountService = show(AccountSession.SignedIn(testAccount(), survivesRestart = true)) {
-            StatusNotice(Modifier, onSignInAgain = { signInTaps++ }, onFinishDeletion = {}, viewModel = it)
+            StatusNotice(Modifier, onSignInAgain = { signInTaps++ }, onFinishDeletion = {}, onUpdate = null, viewModel = it)
         }
         onNodeWithText("Sync is paused").assertDoesNotExist()
 
@@ -121,7 +134,7 @@ class AccountStatusViewsTest {
         show(expired) {
             Column {
                 AccountButton(Modifier, onClick = {}, viewModel = it)
-                StatusNotice(Modifier, onSignInAgain = {}, onFinishDeletion = { finishTaps++ }, viewModel = it)
+                StatusNotice(Modifier, onSignInAgain = {}, onFinishDeletion = { finishTaps++ }, onUpdate = null, viewModel = it)
             }
         }
 
@@ -130,5 +143,40 @@ class AccountStatusViewsTest {
         onNodeWithText("Your account is not deleted yet").assertExists()
         onNodeWithText("Finish deleting").performClick()
         assertEquals(1, finishTaps)
+    }
+
+    @Test
+    fun button_andRailItem_sayTheSyncState() = runComposeUiTest {
+        show(AccountSession.SignedIn(testAccount(), survivesRestart = true)) {
+            Column {
+                AccountButton(Modifier, onClick = {}, viewModel = it)
+                AccountRailButton(Modifier, showLabel = true, onClick = {}, viewModel = it)
+            }
+        }
+        onAllNodesWithContentDescription("Account").assertCountEquals(2)
+
+        sync.status.value = SyncStatus(SyncPhase.Offline, waitingChanges = 2)
+        waitForIdle()
+
+        onAllNodesWithContentDescription("Account, offline").assertCountEquals(2)
+    }
+
+    @Test
+    fun notice_asksToUpdate_namesTheWaitingChanges_andHasNoButtonWithoutAWayToUpdate() = runComposeUiTest {
+        sync.status.value = SyncStatus(SyncPhase.Paused(SyncPause.APP_TOO_OLD), waitingChanges = 4)
+        var onUpdate by mutableStateOf<(() -> Unit)?>(null)
+        var updateTaps = 0
+        show(AccountSession.SignedIn(testAccount(), survivesRestart = true)) {
+            StatusNotice(Modifier, onSignInAgain = {}, onFinishDeletion = {}, onUpdate = onUpdate, viewModel = it)
+        }
+        onNodeWithText("Update the app to keep syncing").assertExists()
+        onNodeWithText("4 changes", substring = true).assertExists()
+        onNodeWithText("Update").assertDoesNotExist()
+
+        onUpdate = { updateTaps++ }
+        waitForIdle()
+        onNodeWithText("Update").performClick()
+
+        assertEquals(1, updateTaps)
     }
 }

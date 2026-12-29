@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -30,4 +31,5 @@ internal val accountTripwires = module {
     single<SignInExpiredNoticeEntry> { error("SignInExpiredNoticeEntry was asked for") }
     single<SyncChangesWindowEntry> { error("SyncChangesWindowEntry was asked for") }
     single<SyncNotices> { error("SyncNotices was asked for") }
+    single<SignInAnnouncementEntry> { error("SignInAnnouncementEntry was asked for") }
 }

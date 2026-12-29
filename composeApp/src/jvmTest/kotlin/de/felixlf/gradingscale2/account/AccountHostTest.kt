@@ -139,10 +139,12 @@ class AccountHostTest {
         start(switchedOn())
         tap(AccountProbes.BUTTON)
         assertEquals(1, account.startedHandOvers)
+        assertEquals(1, account.startedAnnouncements)
 
         reopen(::switchedOn)
 
         assertEquals(2, account.startedHandOvers)
+        assertEquals(2, account.startedAnnouncements)
     }
 
     @Test
@@ -166,6 +168,16 @@ class AccountHostTest {
         reopen(::switchedOn)
 
         assertWindows(1)
+    }
+
+    /** The desktop can always lead to its download page, so the notice gets a way to update here. */
+    @Test
+    fun theNoticeIsHandedAWayToUpdate() = runComposeUiTest {
+        account.isExpired = false
+        account.isUpdateNeeded = true
+        start(switchedOn())
+
+        onAllNodesWithTag(AccountProbes.UPDATE_NOTICE).assertCountEquals(1)
     }
 
     private fun ComposeUiTest.assertOnlyWindow(tag: String) =

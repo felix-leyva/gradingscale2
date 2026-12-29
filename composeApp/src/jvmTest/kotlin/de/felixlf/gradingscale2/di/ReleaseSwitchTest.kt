@@ -27,12 +27,15 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import de.felixlf.gradingscale2.synchost.SyncTripwires
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
@@ -127,6 +130,18 @@ class ReleaseSwitchTest {
         assertSame<SyncSetup>(SyncSetupOff, setup)
         assertEquals(List(3) { SyncSetupAnswer.NotNow }, answers)
         assertEquals<SyncSetupState>(SyncSetupState.Off, setup.state.value)
+        assertEquals(emptySet(), tripwires.touched)
+    }
+
+    /** The rubric screens ask for the sync word in every build: it must be silent without reading anything of sync. */
+    @Test
+    fun aDefaultBuildSaysNoSyncWord_andReadsNoNotices() = runTest {
+        val tripwires = SyncTripwires()
+        val koin = koinSetup().koin.apply { loadModules(listOf(tripwires.module, accountTripwires)) }
+
+        val word = koin.get<GetSyncWordUseCase>()().first()
+
+        assertEquals<SyncWord>(SyncWord.Unsaid, word)
         assertEquals(emptySet(), tripwires.touched)
     }
 

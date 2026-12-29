@@ -27,10 +27,6 @@ import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +38,10 @@ import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * The real editor screen and UIModel when the screen is hidden. The clock of the UIModel never moves here, so the pause

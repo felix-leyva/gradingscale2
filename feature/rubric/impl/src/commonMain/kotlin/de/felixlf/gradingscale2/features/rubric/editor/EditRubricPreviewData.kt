@@ -76,8 +76,7 @@ internal object EditRubricPreviewData {
             scales = WizardPreviewData.scales,
             usageInputs = usageInputs,
             saveStatus = saveStatus,
-            syncWord = syncWord,
-        )
+        ).copy(syncWord = syncWord)
     }
 
     fun customLevelsInUse(): EditRubricUIState = state(isInUse = true, levels = LevelsPreviewData.customDraft(80, 60, 40, 0))

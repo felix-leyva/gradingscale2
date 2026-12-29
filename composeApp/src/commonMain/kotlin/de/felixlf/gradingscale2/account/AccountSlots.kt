@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 internal class AccountSlots(
     val button: @Composable () -> Unit,
     val railItem: @Composable (showLabel: Boolean) -> Unit,
-    /** Draws nothing, not even the space of its modifier, unless the sign-in is expired or a deletion is not finished. */
+    /**
+     * The one card of the lists: a deletion which is not finished, an expired sign-in or a too old app. Otherwise it draws
+     * nothing, not even the space of its modifier.
+     */
     val expiredNotice: @Composable (modifier: Modifier) -> Unit,
 )

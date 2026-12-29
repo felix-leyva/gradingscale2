@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -51,12 +52,15 @@ private fun AccountHostSwitchedOn(
     val deleteAccountWindow = koinInject<DeleteAccountWindowEntry>()
     val resumeDeletion = koinInject<ResumeDeletionUseCase>()
     val handOverShares = koinInject<HandOverSharesUseCase>()
+    val announceSignIn = koinInject<SignInAnnouncementEntry>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
     // A window that was closed during a call is still the open one: replacing it would cut the call off.
     val open = { window: AccountWindow -> openWindow = openWindow ?: window }
     LaunchedEffect(resumeDeletion) { resumeDeletion() }
     // Never ends: it waits for the sign-in and for the answer about the data on this device.
     LaunchedEffect(handOverShares) { handOverShares() }
+    // Never ends either: it says once after each sign-in that this device is in sync.
+    LaunchedEffect(announceSignIn) { announceSignIn() }
 
     content(rememberAccountSlots(onOpen = { open(AccountWindow.SignIn) }, onFinishDeletion = { open(AccountWindow.DeleteAccount) }))
 
@@ -101,12 +105,18 @@ private fun rememberAccountSlots(onOpen: () -> Unit, onFinishDeletion: () -> Uni
     val button = koinInject<AccountButtonEntry>()
     val railItem = koinInject<AccountRailItemEntry>()
     val expiredNotice = koinInject<SignInExpiredNoticeEntry>()
-    return remember(button, railItem, expiredNotice) {
+    val onUpdate = rememberOpenAppUpdate()
+    return remember(button, railItem, expiredNotice, onUpdate) {
         AccountSlots(
             button = { button(modifier = Modifier, onClick = onOpen) },
             railItem = { showLabel -> railItem(modifier = Modifier, showLabel = showLabel, onClick = onOpen) },
             expiredNotice = { modifier ->
-                expiredNotice(modifier = modifier, onSignInAgain = onOpen, onFinishDeletion = onFinishDeletion)
+                expiredNotice(
+                    modifier = modifier,
+                    onSignInAgain = onOpen,
+                    onFinishDeletion = onFinishDeletion,
+                    onUpdate = onUpdate,
+                )
             },
         )
     }
