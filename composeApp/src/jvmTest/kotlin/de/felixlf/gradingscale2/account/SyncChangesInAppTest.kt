@@ -17,10 +17,13 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
 import de.felixlf.gradingscale2.navigation.NavTestApp
@@ -31,7 +34,7 @@ import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The real way to "What sync changed" in the whole app: account button, row, list, class. */
+/** The real way to "What sync changed" in the whole app: account button, row, list, class or rubric. */
 @OptIn(ExperimentalTestApi::class)
 class SyncChangesInAppTest {
     private val teacher = Account("uid", "ana@example.com", AccountProvider.Password, isEmailConfirmed = true)
@@ -56,13 +59,33 @@ class SyncChangesInAppTest {
         evaluationName = EvaluationTestWorld.EVALUATION_NAME,
         wasDeletedHere = false,
     )
+    private val setAside = SyncNotice.GradesSetAside(
+        id = 2,
+        subject = RowKey(SyncCollectionType.Rubrics, persistentListOf(EvaluationTestWorld.RUBRIC_ID)),
+        device = null,
+        rubricName = "Oral exam",
+        grades = persistentListOf(
+            SetAsideGrade(
+                grade = SyncItem.CriterionGrade("e1", "s1", "gone", "l1"),
+                rubricId = EvaluationTestWorld.RUBRIC_ID,
+                rubricName = "Oral exam",
+                evaluationName = EvaluationTestWorld.EVALUATION_NAME,
+                studentName = "Ana",
+                criterionName = "Pronunciation",
+                levelName = "2",
+                percent = 0.8,
+                levelText = null,
+            ),
+        ),
+        isSeen = false,
+    )
     private val world = EvaluationTestWorld("Ana")
     private val app = NavTestApp(
         world.modules + accountFeatureModule + AccountProbes().switchedOn + DeletionInAppFakes(service).module +
             FirstSyncInAppFake().module +
             module {
                 single<AccountService> { service }
-                single<SyncNotices> { InAppSyncNotices(classIsBack) }
+                single<SyncNotices> { InAppSyncNotices(classIsBack, setAside) }
             },
     )
 
@@ -87,6 +110,23 @@ class SyncChangesInAppTest {
         assertEquals(Destinations.RubricsAndClasses, app.controller.state.tab)
         assertEquals(RubricPart.Classes, app.controller.state.part)
         assertEquals(listOf(ClassRoute(EvaluationTestWorld.CLASS_ID)), app.controller.state.classes.toList())
+    }
+
+    @Test
+    fun openRubricOfTheSetAsideGrades_leadsToTheEditorFromAnyTab() = app.run(widthDp = 1280, heightDp = 800) {
+        with(app) { navigate { selectTab(Destinations.GradeScaleCalculator) } }
+        openList()
+        onNodeWithText("See the grade").performClick()
+        waitForIdle()
+        onNodeWithText("1 grade set aside").assertExists()
+
+        onNodeWithText("Open rubric").performClick()
+        waitForIdle()
+
+        onNode(isPopup()).assertDoesNotExist()
+        assertEquals(Destinations.RubricsAndClasses, app.controller.state.tab)
+        assertEquals(RubricPart.Rubrics, app.controller.state.part)
+        assertEquals(listOf(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID)), app.controller.state.rubrics.toList())
     }
 
     @Test
