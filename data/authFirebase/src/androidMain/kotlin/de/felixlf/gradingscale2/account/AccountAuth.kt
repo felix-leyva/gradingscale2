@@ -10,8 +10,9 @@ import com.google.firebase.auth.FirebaseAuth as AndroidFirebaseAuth
 
 /** The Auth instance of the [ACCOUNT_APP_NAME] app; native calls because GitLive copies app options incompletely. */
 internal fun accountAuth(context: Context): FirebaseAuth {
-    val app = FirebaseApp.getApps(context).firstOrNull { it.name == ACCOUNT_APP_NAME }
-        ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, ACCOUNT_APP_NAME)
+    if (FirebaseApp.getApps(context).none { it.name == ACCOUNT_APP_NAME }) {
+        FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, ACCOUNT_APP_NAME)
+    }
     // Language of the confirmation and reset mails
     nativeAccountAuth().useAppLanguage()
     return Firebase.auth(Firebase.app(ACCOUNT_APP_NAME))

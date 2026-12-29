@@ -13,13 +13,18 @@ class NativeAuthAccessorTest {
 
     @Test
     fun `no platform source imports GitLive's accessor of the native Auth`() {
-        val sources = listOf("src/androidMain", "src/iosMain")
-            .flatMap { root -> File(root).walk().filter { it.extension == "kt" }.toList() }
-        val offending = sources.filter { file -> file.readLines().any { it.trim() in forbidden } }
+        val sources = listOf("src/androidMain", "src/iosMain").flatMap(::kotlinSources)
+        val offending = sources.filter { file -> file.readLines().any(forbidden::containsMatchIn) }
 
-        assertTrue(sources.any { it.name == "AccountAuth.kt" }, "The sources were not found")
         assertEquals(emptyList(), offending.map(File::getPath))
     }
 
-    private val forbidden = setOf("import dev.gitlive.firebase.auth.android", "import dev.gitlive.firebase.auth.ios")
+    private fun kotlinSources(root: String): List<File> {
+        val sources = File(root).walk().filter { it.extension == "kt" }.toList()
+        assertTrue(sources.isNotEmpty(), "No sources under $root")
+        return sources
+    }
+
+    /** Also the wildcard and `import … as`, which bring the same accessor. */
+    private val forbidden = Regex("""^import dev\.gitlive\.firebase\.auth\.(android|ios|\*)(\s|$)""")
 }
