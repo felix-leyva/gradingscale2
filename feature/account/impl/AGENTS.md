@@ -31,6 +31,8 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `SignInMethodRow` decides what can be tapped. A way is removable only if one that works on this device stays. Google is added only where `canAddGoogle` (not on desktop).
 - `ContinueWithGoogle`'s rule holds for `AddGoogle` and `ConfirmWithGoogle`: nothing may suspend before the call.
 - After `NeedsFreshSignIn` the teacher confirms and then taps the change again; nothing is repeated for them.
+- Every change names the uid whose ways were read. `NotSignedIn` then takes the list off the screen: another browser tab can have signed in somebody else.
+- "Forgot password?" from `AlreadyHasAccount` leads to the plain sign-in, which no longer offers to add Google; "Ways to sign in" still does.
 - A removal that answers with the old list (Android, when its reload fails) is read again.
 
 ### Deleting the account (`delete/`, #123)

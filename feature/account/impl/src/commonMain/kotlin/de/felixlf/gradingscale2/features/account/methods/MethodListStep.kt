@@ -23,14 +23,15 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MethodListStep(uiState: SignInMethodsUIState, onCommand: (SignInMethodsCommand) -> Unit = {}, onDone: () -> Unit = {}) {
     StepColumn(title = stringResource(Res.string.account_methods_title)) {
         Text(text = stringResource(Res.string.account_methods_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Above the list: with large text the end of the sheet is off the screen.
+        uiState.notice?.let { FormMessage(it.text(), isError = false) }
+        uiState.error?.let { FormMessage(it.text(), isError = true) }
         uiState.rows.forEach { row -> MethodCard(row, isBusy = uiState.isBusy, onCommand) }
         Text(
             text = stringResource(Res.string.account_methods_last),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        uiState.notice?.let { FormMessage(it.text(), isError = false) }
-        uiState.error?.let { FormMessage(it.text(), isError = true) }
         // Also while busy: the window then waits for the call by itself.
         SecondaryButton(text = stringResource(Res.string.account_methods_done), enabled = true, onClick = onDone)
     }

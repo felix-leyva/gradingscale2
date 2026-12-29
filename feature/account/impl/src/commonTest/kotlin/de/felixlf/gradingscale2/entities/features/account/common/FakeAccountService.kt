@@ -66,19 +66,31 @@ internal class FakeAccountService(
 
     override suspend fun signInMethods() = answer("methods") { methodsError?.left() ?: methods.right() }
 
-    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> {
+    /** The uid each change was sent for. */
+    val changedUids = mutableListOf<String>()
+
+    override suspend fun addPassword(uid: String, password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> {
+        changedUids += uid
         passwords += password
         return answer("addPassword") { change(methods.toPersistentList().add(passwordMethod)) }
     }
 
-    override suspend fun addGoogle() = answer("addGoogle") { change(methods.toPersistentList().add(googleMethod)) }
+    override suspend fun addGoogle(uid: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> {
+        changedUids += uid
+        return answer("addGoogle") { change(methods.toPersistentList().add(googleMethod)) }
+    }
 
-    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        answer("remove $provider") {
+    override suspend fun removeSignInMethod(
+        uid: String,
+        provider: AccountProvider,
+    ): Either<ChangeSignInError, ImmutableList<SignInMethod>> {
+        changedUids += uid
+        return answer("remove $provider") {
             val before = methods
             val changed = change(methods.filterNot { it.provider == provider }.toPersistentList())
             if (isRemovalAnsweredWithOldList) changed.map { before } else changed
         }
+    }
 
     override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> {
         if (proof is SignInProof.Password) passwords += proof.value

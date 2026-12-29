@@ -275,6 +275,44 @@ class SignInMethodsUIModelTest {
     }
 
     @Test
+    fun `every change names the account that is shown`() = runTest {
+        val service = service()
+        val sut = opened(service, SignInMethodsEntry.AddPassword)
+        // Another tab signs in somebody else after the screen was filled
+        service.session.value = AccountSession.SignedIn(testAccount().copy(uid = "uid-2"), survivesRestart = true)
+
+        sut.sendCommand(SignInMethodsCommand.SubmitPassword("12345678"))
+        sut.sendCommand(SignInMethodsCommand.AskRemoval(AccountProvider.Password))
+        sut.sendCommand(SignInMethodsCommand.Remove)
+
+        assertEquals(listOf("uid-1", "uid-1"), service.changedUids)
+    }
+
+    @Test
+    fun `an account that is gone takes its list off the screen`() = runTest {
+        val service = service(Method.Password).apply { changeError = ChangeSignInError.Failed(AccountError.NotSignedIn) }
+        val sut = opened(service)
+
+        sut.sendCommand(SignInMethodsCommand.AddGoogle)
+
+        assertEquals(SignInMethodsStep.Unreadable, sut.state.step)
+        assertEquals(SignInMethodsError.AccountGone, sut.state.error)
+    }
+
+    @Test
+    fun `a removal that cannot be read again offers to read once more`() = runTest {
+        val service = service(Method.Google, Method.Password).apply { isRemovalAnsweredWithOldList = true }
+        val sut = opened(service)
+        sut.sendCommand(SignInMethodsCommand.AskRemoval(AccountProvider.Password))
+        service.methodsError = AccountError.Offline
+
+        sut.sendCommand(SignInMethodsCommand.Remove)
+
+        assertEquals(SignInMethodsStep.Unreadable, sut.state.step)
+        assertEquals(SignInMethodsError.Change(ChangeSignInError.Failed(AccountError.Offline)), sut.state.error)
+    }
+
+    @Test
     fun `back leaves a step without a call`() = runTest {
         val service = service()
         val sut = opened(service, SignInMethodsEntry.AddPassword)

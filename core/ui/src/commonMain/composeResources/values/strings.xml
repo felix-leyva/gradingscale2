@@ -907,7 +907,8 @@
     <string name="account_methods_confirm_password">Confirm with password</string>
     <string name="account_methods_confirmed">Confirmed. Now try your change again.</string>
     <string name="account_methods_add_google_now">Tap Add next to Google to finish.</string>
-    <string name="account_methods_error_used">This Google account already belongs to another account.</string>
+    <string name="account_methods_error_used">This email address or Google account already belongs to another account.</string>
+    <string name="account_methods_error_gone">You are no longer signed in to this account. Nothing was changed.</string>
     <string name="account_methods_error_unconfirmed">Confirm your email address first.</string>
     <string name="account_expired_title">Sync is paused</string>
     <string name="account_expired_body">Your sign-in has expired. Your changes are safe on this device.</string>

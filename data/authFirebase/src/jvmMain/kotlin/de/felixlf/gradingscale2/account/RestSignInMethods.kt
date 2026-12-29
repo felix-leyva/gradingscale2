@@ -32,29 +32,33 @@ internal class RestSignInMethods(
     }
 
     /** Not cancellable, like [remove]: the server changes the account even if the caller leaves. */
-    suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> = change { before, user ->
-        val methods = user.signInMethods
-        ensure(user.emailVerified) { ChangeSignInError.EmailNotConfirmed }
-        if (methods.any { it.provider == AccountProvider.Password }) return@change methods
-        val email = user.email ?: raise(ChangeSignInError.Failed(AccountError.Unexpected("no-email")))
-        keep(before, tokens.send { api.addPassword(it, email, password) }.mapLeft(::changeErrorOf).bind())
-        methods + SignInMethod(AccountProvider.Password, email)
-    }
+    suspend fun addPassword(uid: String, password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        change(uid) { before, user ->
+            val methods = user.signInMethods
+            ensure(user.emailVerified) { ChangeSignInError.EmailNotConfirmed }
+            if (methods.any { it.provider == AccountProvider.Password }) return@change methods
+            val email = user.email ?: raise(ChangeSignInError.Failed(AccountError.Unexpected("no-email")))
+            keep(before, tokens.send { api.addPassword(it, email, password) }.mapLeft(::changeErrorOf).bind())
+            methods + SignInMethod(AccountProvider.Password, email)
+        }
 
-    suspend fun remove(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> = change { before, user ->
-        val methods = user.signInMethods
-        if (methods.none { it.provider == provider }) return@change methods
-        ensure(methods.size > 1) { ChangeSignInError.LastMethod }
-        keep(before, tokens.send { api.removeProvider(it, provider.providerId) }.mapLeft(::changeErrorOf).bind())
-        methods.filterNot { it.provider == provider }
-    }
+    suspend fun remove(uid: String, provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        change(uid) { before, user ->
+            val methods = user.signInMethods
+            if (methods.none { it.provider == provider }) return@change methods
+            ensure(methods.size > 1) { ChangeSignInError.LastMethod }
+            keep(before, tokens.send { api.removeProvider(it, provider.providerId) }.mapLeft(::changeErrorOf).bind())
+            methods.filterNot { it.provider == provider }
+        }
 
     /** [block] starts from what the server has now and answers with what it has afterwards. */
     private suspend fun change(
+        uid: String,
         block: suspend Raise<ChangeSignInError>.(AccountState.Snapshot, LookupResponse.User) -> List<SignInMethod>,
     ): Either<ChangeSignInError, ImmutableList<SignInMethod>> = withContext(NonCancellable) {
         either {
             val before = state.snapshot
+            ensure(before.account?.uid == uid) { ChangeSignInError.Failed(AccountError.NotSignedIn) }
             val user = tokens.withIdToken(api::lookup).mapLeft(ChangeSignInError::Failed).bind()
             val methods = block(before, user)
             val provider = accountProviderOf(methods.map { it.provider.providerId })

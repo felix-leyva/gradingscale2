@@ -37,6 +37,9 @@ internal class SignInMethodsUIModelImpl(
 
     private var entry: SignInMethodsEntry? = null
 
+    /** The account whose ways are shown; every change names it, so no other one is changed. */
+    private var uid = ""
+
     init {
         scope.launch { accountService.browserSignIn.collect { waiting -> state.update { it.copy(browserCode = waiting?.code) } } }
     }
@@ -73,6 +76,7 @@ internal class SignInMethodsUIModelImpl(
         show(SignInMethodsStep.Loading)
         val session = accountService.session.first { it != AccountSession.Restoring }
         if (session !is AccountSession.SignedIn) return@work unreadable(AccountError.NotSignedIn)
+        uid = session.account.uid
         state.update { it.copy(address = session.account.email.orEmpty()) }
         accountService.signInMethods().fold(ifLeft = ::unreadable, ifRight = ::showLoaded)
     }
@@ -96,11 +100,11 @@ internal class SignInMethodsUIModelImpl(
     private fun addPassword(password: String) = when {
         password.isEmpty() -> reject(SignInMethodsError.MissingPassword)
         password.length < MIN_NEW_PASSWORD_LENGTH -> reject(SignInMethodsError.ShortPassword)
-        else -> work { accountService.addPassword(password).apply() }
+        else -> work { accountService.addPassword(uid, password).apply() }
     }
 
     /** Nothing may suspend before the call, or a browser blocks the pop-up. */
-    private fun addGoogle() = work { accountService.addGoogle().apply() }
+    private fun addGoogle() = work { accountService.addGoogle(uid).apply() }
 
     private fun askRemoval(provider: AccountProvider) {
         val current = state.value
@@ -109,22 +113,23 @@ internal class SignInMethodsUIModelImpl(
     }
 
     private fun remove(provider: AccountProvider) = work {
-        accountService.removeSignInMethod(provider).map { left -> readAgainIfStillListed(provider, left) }.apply()
+        accountService.removeSignInMethod(uid, provider).fold(
+            ifLeft = { changeFailed(it) },
+            ifRight = { left -> showAfterRemoval(provider, left) },
+        )
     }
 
     /** Android answers with the old list when it cannot reload after the removal. */
-    private suspend fun readAgainIfStillListed(
-        removed: AccountProvider,
-        left: ImmutableList<SignInMethod>,
-    ): ImmutableList<SignInMethod> {
-        if (left.none { it.provider == removed }) return left
-        return accountService.signInMethods().getOrNull() ?: left
+    private suspend fun showAfterRemoval(removed: AccountProvider, left: ImmutableList<SignInMethod>) {
+        if (left.none { it.provider == removed }) return showChanged(left)
+        accountService.signInMethods().fold(ifLeft = ::unreadable, ifRight = ::showChanged)
     }
 
-    private suspend fun Either<ChangeSignInError, ImmutableList<SignInMethod>>.apply() = fold(
-        ifLeft = { changeFailed(it) },
-        ifRight = { methods -> state.update { it.copy(methods = methods, step = SignInMethodsStep.List) } },
-    )
+    private fun showChanged(methods: ImmutableList<SignInMethod>) =
+        state.update { it.copy(methods = methods, step = SignInMethodsStep.List) }
+
+    private suspend fun Either<ChangeSignInError, ImmutableList<SignInMethod>>.apply() =
+        fold(ifLeft = { changeFailed(it) }, ifRight = ::showChanged)
 
     private suspend fun changeFailed(error: ChangeSignInError) {
         when (error) {
@@ -136,12 +141,18 @@ internal class SignInMethodsUIModelImpl(
                 show(SignInMethodsStep.List)
                 reject(SignInMethodsError.Change(error))
             }
+            is ChangeSignInError.Failed -> failed(error)
             ChangeSignInError.PopupBlocked,
             ChangeSignInError.UsedByAnotherAccount,
             ChangeSignInError.EmailNotConfirmed,
-            is ChangeSignInError.Failed,
             -> reject(SignInMethodsError.Change(error))
         }
+    }
+
+    /** The list of an account that is no longer signed in must not stay on the screen. */
+    private fun failed(error: ChangeSignInError.Failed) {
+        if (error.error != AccountError.NotSignedIn) return reject(SignInMethodsError.Change(error))
+        state.update { it.copy(step = SignInMethodsStep.Unreadable, error = SignInMethodsError.AccountGone) }
     }
 
     private fun confirmWithPassword(password: String) {

@@ -117,7 +117,9 @@ private fun ColumnScope.PasswordForm(
         enabled = !uiState.isBusy,
         onClick = { onCommand(SignInCommand.ShowForgotPassword) },
     )
-    uiState.error.formText(SignInErrorPlace.Email, SignInErrorPlace.Password)?.let { FormMessage(it, isError = true) }
+    // Without an email field, an error about the address has nowhere else to be said.
+    val fields = listOfNotNull(SignInErrorPlace.Email.takeIf { needsAddress }, SignInErrorPlace.Password)
+    uiState.error.formText(*fields.toTypedArray())?.let { FormMessage(it, isError = true) }
     PrimaryButton(text = stringResource(Res.string.account_sign_in), isBusy = uiState.isBusy, onClick = submit)
 }
 

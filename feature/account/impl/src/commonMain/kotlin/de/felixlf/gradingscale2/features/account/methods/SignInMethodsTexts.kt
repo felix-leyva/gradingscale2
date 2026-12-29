@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_method_google
 import de.felixlf.gradingscale2.core.ui.resources.account_method_password
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_add_google_now
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_confirmed
+import de.felixlf.gradingscale2.core.ui.resources.account_methods_error_gone
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_error_unconfirmed
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_error_used
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_last
@@ -46,6 +47,7 @@ internal fun SignInMethodsNotice.text(): String = stringResource(
 /** True if the message belongs under the password field. */
 internal fun SignInMethodsError.isAboutPassword(): Boolean = when (this) {
     SignInMethodsError.MissingPassword, SignInMethodsError.ShortPassword -> true
+    SignInMethodsError.AccountGone -> false
     is SignInMethodsError.Change -> error == ChangeSignInError.Failed(AccountError.WeakPassword)
     is SignInMethodsError.Confirm -> error == ConfirmSignInError.Failed(AccountError.WrongCredentials)
 }
@@ -56,6 +58,7 @@ internal fun SignInMethodsError.text(): String = stringResource(
     when (this) {
         SignInMethodsError.MissingPassword -> Res.string.account_error_missing_password
         SignInMethodsError.ShortPassword -> Res.string.account_error_short_password
+        SignInMethodsError.AccountGone -> Res.string.account_methods_error_gone
         is SignInMethodsError.Change -> error.resource()
         is SignInMethodsError.Confirm -> error.resource()
     },

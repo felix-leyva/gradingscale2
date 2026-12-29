@@ -21,6 +21,8 @@ import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsU
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -131,6 +133,45 @@ class SignInMethodsWindowTest {
         click("Done")
 
         assertEquals(1, dismissals)
+    }
+
+    /** Desktop: a confirmation waits for the browser, and closing the window must end that wait. */
+    @Test
+    fun aDismissWhileTheBrowserWaits_cancelsTheWait() = runComposeUiTest {
+        accountService.changeError = ChangeSignInError.NeedsFreshSignIn
+        showWays()
+        clickDescribed("Add Email and password")
+        onNode(hasSetTextAction()).performTextInput("password1")
+        click("Add password")
+        val call = CompletableDeferred<Unit>().also { accountService.gate = it }
+        click("Confirm with Google")
+        accountService.browserSignIn.value = BrowserSignIn("47 82")
+        waitForIdle()
+        onNodeWithText("Finish signing in in your browser").assertExists()
+
+        onNode(isDialog()).performMouseInput { click(Offset(2f, 2f)) }
+        waitForIdle()
+
+        assertEquals("cancelBrowserSignIn", accountService.calls.last())
+        accountService.browserSignIn.value = null
+        call.complete(Unit)
+        waitForIdle()
+        assertEquals(1, dismissals)
+    }
+
+    /** This device offers only the proofs that work on it: here the account's own Google, and no password it lacks. */
+    @Test
+    fun aConfirmation_offersOnlyTheWaysTheAccountHas() = runComposeUiTest {
+        accountService.changeError = ChangeSignInError.NeedsFreshSignIn
+        showWays()
+        clickDescribed("Add Email and password")
+        onNode(hasSetTextAction()).performTextInput("password1")
+
+        click("Add password")
+
+        onNodeWithText("Confirm with Google").assertExists()
+        onNodeWithText("Confirm with password").assertDoesNotExist()
+        assertEquals(0, dismissals)
     }
 
     @Test

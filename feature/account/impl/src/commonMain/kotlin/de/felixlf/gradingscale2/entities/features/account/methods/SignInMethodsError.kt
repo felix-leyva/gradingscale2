@@ -12,4 +12,7 @@ internal sealed interface SignInMethodsError {
     data class Change(val error: ChangeSignInError) : SignInMethodsError
 
     data class Confirm(val error: ConfirmSignInError) : SignInMethodsError
+
+    /** Signed out, or another account signed in (another browser tab), while the screen showed this one. */
+    data object AccountGone : SignInMethodsError
 }
