@@ -81,7 +81,7 @@ internal class DeleteAccountUIModelImpl(
                 if (command.password.isEmpty()) say(DeletionMessage.MissingPassword) else delete(SignInProof.Password(command.password))
             DeleteAccountCommand.DeleteWithGoogle -> delete(SignInProof.Google)
             DeleteAccountCommand.FinishDeleting -> if (step is DeleteAccountStep.Finish) delete(proof = null)
-            DeleteAccountCommand.CancelDeletion -> if (step is DeleteAccountStep.Finish && step.canCancel) cancel(step)
+            DeleteAccountCommand.CancelDeletion -> if (step is DeleteAccountStep.Finish && step.canCancel == true) cancel(step)
             DeleteAccountCommand.SignOut -> if (step is DeleteAccountStep.Finish) leaveAccount()
             else -> Unit
         }
@@ -149,9 +149,13 @@ internal class DeleteAccountUIModelImpl(
     /** The offer is read again, because the sign-in may be over or the server may have begun. */
     private suspend fun showUnfinished(cause: AccountError) {
         val offer = offers.current()?.takeUnless { it.step == DeleteAccountStep.Confirm }
-            ?: state.value.copy(step = DeleteAccountStep.Finish(canCancel = false), shares = null)
+            ?: state.value.copy(step = state.value.step.finishWithoutAnswer(), shares = null)
         show(if (offer.step is DeleteAccountStep.Finish) offer.copy(message = DeletionMessage.Failed(cause)) else offer)
     }
+
+    /** Nobody said what is open: only what was already known to be impossible to undo stays so. */
+    private fun DeleteAccountStep.finishWithoutAnswer() =
+        DeleteAccountStep.Finish(canCancel = (this as? DeleteAccountStep.Finish)?.canCancel?.takeUnless { it })
 
     /** Read again, so the box says how many are left. */
     private suspend fun showSharesNotStopped() {

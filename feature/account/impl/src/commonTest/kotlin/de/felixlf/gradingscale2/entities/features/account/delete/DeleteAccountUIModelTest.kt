@@ -295,8 +295,22 @@ class DeleteAccountUIModelTest {
 
         sut.delete()
 
-        assertEquals(DeleteAccountStep.Finish(canCancel = false), sut.uiState.value.step)
+        assertEquals(DeleteAccountStep.Finish(canCancel = null), sut.uiState.value.step)
         assertEquals(DeletionMessage.Failed(AccountError.Offline), sut.uiState.value.message)
+    }
+
+    @Test
+    fun `a failed retry which nobody answers keeps only what was known to be impossible to undo`() = runTest {
+        listOf(false to false, true to null, null to null).forEach { (before, after) ->
+            deletion.unfinished = unfinishedAccount(canCancel = before)
+            deletion.deleteResult = DeleteAccountProblem.Unfinished(AccountError.Offline).left()
+            val sut = deletionModel(service, deletion)
+            deletion.unfinished = null
+
+            sut.sendCommand(DeleteAccountCommand.FinishDeleting)
+
+            assertEquals(DeleteAccountStep.Finish(canCancel = after), sut.uiState.value.step, "$before")
+        }
     }
 
     @Test
