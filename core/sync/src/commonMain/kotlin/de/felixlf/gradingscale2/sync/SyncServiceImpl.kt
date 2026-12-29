@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.sync
 
-import de.felixlf.gradingscale2.entities.daos.isDeletionPending
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
@@ -104,7 +103,7 @@ internal class SyncServiceImpl(
 
     /** Nothing runs before the record was read, because [combine] waits for each of its flows. */
     private fun isDeletionPending(): Flow<Boolean> =
-        parts.deletions.isDeletionPending(parts.localData).withoutStrayCancellation()
+        parts.deletions.watchDeletionPending(parts.localData)
 
     private fun owner(): Flow<SyncOwner> = parts.feed.owner().withoutStrayCancellation()
 

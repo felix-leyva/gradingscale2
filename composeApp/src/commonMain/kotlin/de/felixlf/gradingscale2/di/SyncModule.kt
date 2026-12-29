@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.di
 import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sync.SyncService
@@ -10,12 +11,16 @@ import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.sync.SyncParts
+import de.felixlf.gradingscale2.sync.setup.syncSetup
 import de.felixlf.gradingscale2.sync.syncService
 import de.felixlf.gradingscale2.synchost.SyncOff
+import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,14 +36,35 @@ import kotlin.uuid.Uuid
 internal val syncModule = module {
     single { create(::provideSyncParts) }
     single { create(::provideSyncService) }
+    single { create(::provideSyncSetup) }
 }
 
+internal fun provideSyncService(features: AccountFeatures, server: Lazy<SyncServer>, parts: Lazy<SyncParts>): SyncService =
+    if (isSyncOn(features, server)) syncService(parts.value, processScope()) else SyncOff
+
+/** The first sign-in (#116): it gives the data of this device its owner, without which the service does nothing. */
+internal fun provideSyncSetup(
+    features: AccountFeatures,
+    server: Lazy<SyncServer>,
+    parts: Lazy<SyncParts>,
+    builtInScales: Lazy<GradeScaleGenerator>,
+    preferences: Lazy<PreferencesDao>,
+): SyncSetup = if (isSyncOn(features, server)) {
+    syncSetup(parts.value, builtInScales.value, preferences.value, ::newDeviceId, processScope())
+} else {
+    SyncSetupOff
+}
+
+/** Never one twice: the server refuses the batches of a device id whose sequence it has seen. */
+@OptIn(ExperimentalUuidApi::class)
+internal fun newDeviceId(): String = Uuid.random().toString()
+
 /**
- * The release switch (#225) is asked here, where the service is made, so no caller can get around it. It is asked first:
+ * The release switch (#225) is asked here, where the services are made, so no caller can get around it. It is asked first:
  * already the server needs the account service, which a build without accounts never creates.
  */
-internal fun provideSyncService(features: AccountFeatures, server: Lazy<SyncServer>, parts: Lazy<SyncParts>): SyncService =
-    if (features.isEnabled && server.value.isConfigured) syncService(parts.value, processScope()) else SyncOff
+private fun isSyncOn(features: AccountFeatures, server: Lazy<SyncServer>): Boolean =
+    features.isEnabled && server.value.isConfigured
 
 @OptIn(ExperimentalUuidApi::class)
 private fun provideSyncParts(

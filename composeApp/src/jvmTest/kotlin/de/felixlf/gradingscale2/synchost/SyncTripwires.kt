@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.synchost
 import de.felixlf.gradingscale2.device.AppVisibilityState
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import java.lang.reflect.Proxy
@@ -37,6 +39,8 @@ internal class SyncTripwires(private val isServerConfigured: Boolean = true) {
         tripwire<AppVisibility> { unusable() }
         tripwire<BackgroundTime> { unusable() }
         tripwire<OwnDevice> { unusable() }
+        tripwire<GradeScaleGenerator> { unusable() }
+        tripwire<PreferencesDao> { unusable() }
         // A window asks for the class itself.
         tripwire<AppVisibilityState> { AppVisibilityState(runsWhileHidden = true) }
     }
