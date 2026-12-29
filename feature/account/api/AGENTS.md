@@ -10,6 +10,8 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 - `AccountButtonEntry(modifier, onClick)`: the button of a title bar.
 - `AccountRailItemEntry(modifier, showLabel, onClick)`: the same for a navigation rail; only the label rail shows labels.
 - `SignInExpiredNoticeEntry(modifier, onSignInAgain, onFinishDeletion)`: draws nothing, not even the space of `modifier`, unless the sign-in is expired or a deletion is not finished; that comes first.
+- `FirstSyncWindowEntry(isAllowed, leaveScreens)` (#120): keep it composed all the time, its model must see the sign-in happen. It shows the question, the other account's data and the progress on its own, only while `isAllowed`. An answer goes to the engine only after `leaveScreens` returned.
+- `FirstSyncNoticeEntry(modifier, hasNoRubric, isListEmpty, onSignIn, content)`: the cards of a new device above `content`, which it always draws; skeleton cards replace `content` while data comes and the list is empty.
 
 ## How it works
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session by themselves.
