@@ -7,14 +7,12 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 
 /** Saves the grade table as a file and tells about it. */
 internal class ExamTableSaver(
-    private val formatter: SheetTableFormatter,
+    private val workbooks: WorkbookWriter,
     private val saver: ExportFileSaver,
     private val showSnackbar: ShowSnackbarUseCase,
 ) {
-    suspend fun save(table: SheetTable, fileName: String, decimalSeparator: Char): ExportSaveResult {
-        val content = formatter.csv(table, CsvDialect.forDecimalSeparator(decimalSeparator))
-        return saver.save(ExportFile(name = fileName, mimeType = "text/csv", content = content))
-    }
+    /** [name] without extension. */
+    suspend fun save(table: SheetTable, name: String): ExportSaveResult = saver.save(workbooks.write(table, name))
 
     /** Waits until the message is gone. After a share sheet nothing is said: the app which took the file has shown what it did. */
     suspend fun tellAbout(place: SavedPlace) {

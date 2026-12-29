@@ -22,7 +22,7 @@ internal object ClassTable {
         )
     }
 
-    private fun gradeCells(student: StudentGrades?): List<TableCell> = listOf(textCell(student?.gradeName), percentCell(student))
+    private fun gradeCells(student: StudentGrades?): List<TableCell> = listOf(gradeCell(student?.gradeName), percentCell(student))
 
     /** By id, as namesakes are two students. Who left the class is at the end, unless one evaluation still lists them as a member. */
     private fun studentsOf(evaluations: ImmutableList<EvaluationGrades>): ImmutableList<RosterStudent> = RosterOrder.of(

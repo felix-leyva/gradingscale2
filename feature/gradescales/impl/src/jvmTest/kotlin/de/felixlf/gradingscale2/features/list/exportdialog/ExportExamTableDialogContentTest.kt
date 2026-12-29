@@ -71,7 +71,7 @@ class ExportExamTableDialogContentTest {
         const val ORDER = "Highest grade first"
         const val WORD = "Copy for Word / Docs"
         const val TEXT = "Copy as Text / TSV"
-        const val SAVE = "Save file for Excel (CSV)"
+        const val SAVE = "Save Excel file (.xlsx)"
         const val CLOSE = "Close"
     }
 }

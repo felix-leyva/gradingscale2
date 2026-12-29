@@ -2,7 +2,7 @@ package de.felixlf.gradingscale2.entities.features.gradeexport
 
 import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
 import de.felixlf.gradingscale2.entities.features.export.SheetTable
-import de.felixlf.gradingscale2.entities.features.export.csvFileName
+import de.felixlf.gradingscale2.entities.features.export.exportFileName
 import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.ClassDetails
 import de.felixlf.gradingscale2.entities.usecases.classes.GetClassUseCase
@@ -42,8 +42,8 @@ internal class ClassExportUIModelImpl(
             ClassExportCommand.Continue -> readGrades()
             ClassExportCommand.Back -> backToChoice()
             is ClassExportCommand.Save -> deliver(command.texts) { table ->
-                val fileName = csvFileName(state.value.className, command.texts.grades, fallback = command.texts.grades)
-                delivery.save(table, fileName, command.decimalSeparator)
+                val fileName = exportFileName(state.value.className, command.texts.grades, fallback = command.texts.grades)
+                delivery.save(table, fileName)
             }
             is ClassExportCommand.Copy -> deliver(command.texts) { table -> delivery.copy(table, command.decimalSeparator) }
         }

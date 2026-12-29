@@ -94,11 +94,11 @@ internal class ExportExamTableUIModel(
         if (isSaving) return
         val rows = gradeScale?.let { examTableDataBuilder.buildRows(it, options, totalPoints) }.orEmpty()
         if (rows.isEmpty()) return
-        val table = ExamTableSheet.of(rows, options, headers)
+        val table = ExamTableSheet.of(rows, options, headers, command.decimalSeparator)
         isSaving = true
         saveFailure = null
         scope.launch {
-            val result = examTableSaver.save(table, command.fileName, command.decimalSeparator)
+            val result = examTableSaver.save(table, command.fileName)
             isSaving = false
             when (result) {
                 is ExportSaveResult.Saved -> {

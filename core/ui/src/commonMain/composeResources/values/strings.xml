@@ -1164,10 +1164,10 @@
     <string name="export_class_back">Back</string>
     <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
     <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
-    <!-- Part of a file name: "9b grades.csv" -->
+    <!-- Part of a file name: "9b grades.xlsx" -->
     <string name="export_file_grades">grades</string>
     <string name="export_file_points">%1$s points</string>
-    <string name="export_save_csv">Save file for Excel (CSV)</string>
+    <string name="export_save_excel">Save Excel file (.xlsx)</string>
     <string name="export_copy">Copy for Word / Docs</string>
     <string name="export_cancel">Cancel</string>
     <string name="export_saved">File saved</string>
