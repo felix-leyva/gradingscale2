@@ -51,32 +51,35 @@ fun PasswordField(
     modifier: Modifier = Modifier,
 ) {
     val label = stringResource(Res.string.account_password)
+    val supporting = supportingText(isNewPassword, errorText)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(text = label)
-        OutlinedSecureTextField(
-            state = state,
-            modifier = Modifier
-                .fillMaxWidth()
-                .keepAboveKeyboard()
-                .onPreviewTab()
-                .semantics {
-                    contentDescription = label
-                    contentType = if (isNewPassword) ContentType.NewPassword else ContentType.Password
-                    errorText?.let { error(it) }
-                    maskEditableText(state)
-                },
-            enabled = enabled,
-            isError = errorText != null,
-            placeholder = { Text(placeholderText(isNewPassword)) },
-            supportingText = supportingText(isNewPassword, errorText)?.let { { Text(it) } },
-            keyboardOptions = KeyboardOptions(
-                autoCorrectEnabled = false,
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Done,
-            ),
-            onKeyboardAction = { onDone() },
-            textStyle = MaterialTheme.typography.bodyLarge,
-        )
+        FieldErrorBox(errorText) {
+            OutlinedSecureTextField(
+                state = state,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .keepAboveKeyboard()
+                    .onPreviewTab()
+                    .semantics {
+                        contentDescription = label
+                        contentType = if (isNewPassword) ContentType.NewPassword else ContentType.Password
+                        errorText?.let { error(it) }
+                        maskEditableText(state)
+                    },
+                enabled = enabled,
+                isError = errorText != null,
+                placeholder = { Text(placeholderText(isNewPassword)) },
+                supportingText = supporting?.let { { FieldSupportingText(text = it, isError = errorText != null) } },
+                keyboardOptions = KeyboardOptions(
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                ),
+                onKeyboardAction = { onDone() },
+                textStyle = MaterialTheme.typography.bodyLarge,
+            )
+        }
     }
 }
 
