@@ -35,9 +35,17 @@ class DeletedAccountTest {
     private val roundDeleted = RoundResult.Paused(SyncPause.ACCOUNT_DELETED)
 
     private fun SyncWorld.round(transport: SyncTransport = this.transport): SyncRound =
-        syncRound(uid, deviceId, store, transport, accounts, appVersion = "7", onParked = { _, _ -> }, ownDeviceEntry()) {
-            "$deviceId-${++batchCount}"
-        }
+        syncRound(
+            uid = uid,
+            deviceId = deviceId,
+            store = store,
+            transport = transport,
+            accounts = accounts,
+            appVersion = "7",
+            onParked = { _, _ -> },
+            rubricArrivals = {},
+            ownEntry = ownDeviceEntry(),
+        ) { "$deviceId-${++batchCount}" }
 
     private suspend fun SyncWorld.names(): List<String?> = driver.rows("SELECT name FROM student ORDER BY name").map { it["name"] }
 

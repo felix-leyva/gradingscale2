@@ -31,12 +31,14 @@ internal class ConvergenceDevice(val world: SyncWorld, val line: UnreliableTrans
             accounts = world.accounts,
             appVersion = APP_VERSION,
             onParked = { _, _ -> },
+            rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
         ) { "${world.deviceId}-${++batchCount}" }.run().also { lastResult = it }
     }
 
     /** The first half of a round. */
-    suspend fun pull(): String = pullChanges(world.uid, world.store, line, APP_VERSION, onParked = { _, _ -> })().fold({ "$it" }, { "ok" })
+    suspend fun pull(): String =
+        pullChanges(world.uid, world.store, line, APP_VERSION, rubricArrivals = {}, onParked = { _, _ -> })().fold({ "$it" }, { "ok" })
 
     /** After a push that the server refused on purpose: what is FAILED now, because only that may be saved again. */
     suspend fun rememberRefused() {

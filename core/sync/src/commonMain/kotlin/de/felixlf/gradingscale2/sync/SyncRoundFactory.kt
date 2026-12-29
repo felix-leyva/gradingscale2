@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 
@@ -16,11 +17,12 @@ fun syncRound(
     accounts: AccountService,
     appVersion: String,
     onParked: ParkedRowReport,
+    rubricArrivals: RubricArrivalReport,
     ownEntry: OwnDeviceEntry,
     newId: () -> String,
 ): SyncRound {
     val ownStore = OwnStore(uid, deviceId, store)
-    val pull = pullChanges(uid, store, transport, appVersion, onParked)
+    val pull = pullChanges(uid, store, transport, appVersion, rubricArrivals, onParked)
     return SyncRoundImpl(
         transport = transport,
         unchangedRows = UnchangedRows(ownStore),

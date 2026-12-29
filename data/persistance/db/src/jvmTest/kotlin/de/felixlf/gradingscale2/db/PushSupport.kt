@@ -41,7 +41,7 @@ internal object PushSupport {
 
     /** The real pull of this device, for a [worker] that has to see or change something around it. */
     fun SyncWorld.puller(transport: SyncTransport = this.transport): PullChanges =
-        pullChanges(uid, store, transport, appVersion = "7", onParked = { _, _ -> })
+        pullChanges(uid, store, transport, appVersion = "7", rubricArrivals = {}, onParked = { _, _ -> })
 
     /** `id: code` of the failed rows, sorted. */
     suspend fun SyncWorld.failures(): List<String> =

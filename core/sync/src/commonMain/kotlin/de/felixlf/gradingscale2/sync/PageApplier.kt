@@ -5,22 +5,44 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.raise.either
 import de.felixlf.gradingscale2.entities.sync.RowKey
+import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
+import io.github.aakira.napier.Napier
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** One page of server rows is one transaction, so no screen sees half of it. No bad row stops the others. */
 internal class PageApplier(
     private val store: SyncStore,
     private val appVersion: String,
     private val onParked: ParkedRowReport,
+    private val rubricArrivals: RubricArrivalReport,
 ) {
-    /** [epoch] is stored with the last page of a first download. Left: nothing of [page] was written. */
-    suspend fun apply(basis: PullBasis, page: PullPage, epoch: Long): Either<PullProblem, AppliedPage> = store
+    /**
+     * [epoch] is stored with the last page of a first download. Left: nothing of [page] was written. A page that has begun is
+     * written and reported also if the pull is cancelled meanwhile, and the cancellation is thrown afterwards: the next pull
+     * knows these rows and would report nothing.
+     */
+    suspend fun apply(basis: PullBasis, page: PullPage, epoch: Long): Either<PullProblem, AppliedPage> {
+        currentCoroutineContext().ensureActive()
+        val applied = withContext(NonCancellable) { applyAndReport(basis, page, epoch) }
+        currentCoroutineContext().ensureActive()
+        return applied
+    }
+
+    private suspend fun applyAndReport(basis: PullBasis, page: PullPage, epoch: Long) = store
         .transaction { applyIn(this, basis, page, epoch) }
         .getOrElse { PullProblem.NotStored.left() }
-        .onRight(::reportParked)
+        .onRight {
+            reportParked(it)
+            reportArrivals(it)
+        }
 
     /** Capture is the first write, so that a busy database fails here and not in a single row. */
     private suspend fun applyIn(transaction: SyncTransaction, basis: PullBasis, page: PullPage, epoch: Long) = either {
@@ -28,21 +50,30 @@ internal class PageApplier(
         val state = transaction.state
         val wasCapturing = state.read().isCapturing
         state.setCapture(false)
-        val rows = takeOver(transaction, page)
+        val watch = RubricArrivalWatch(transaction.localRows)
+        val rows = takeOver(transaction, page, watch)
         val cursor = maxOf(basis.cursor, page.newestUpdatedAt ?: basis.cursor)
         state.setCursor(cursor)
         if (basis.epoch == null && page.isLast) state.setEpoch(epoch)
         state.setCapture(wasCapturing)
-        AppliedPage(cursor, rows)
+        AppliedPage(cursor, rows, arrivalsOf(transaction, watch))
     }
 
-    private suspend fun takeOver(transaction: SyncTransaction, page: PullPage): List<RowResult> {
+    /** In a savepoint, as the settling of notices: a throw would else undo the page, with every pull. */
+    private suspend fun arrivalsOf(transaction: SyncTransaction, watch: RubricArrivalWatch) =
+        if (watch.hasWrites) {
+            transaction.savepoint { watch.arrivals() }.getOrElse { persistentListOf() }
+        } else {
+            persistentListOf()
+        }
+
+    private suspend fun takeOver(transaction: SyncTransaction, page: PullPage, watch: RubricArrivalWatch): List<RowResult> {
         val parking = RowParking(transaction, appVersion, page.isLast)
         val rows = parking.dueRows(page)
         val deletedElsewhere = DeletedElsewhere(transaction, rows)
-        val tombstones = TombstoneApplier(transaction, deletedElsewhere, page.isLast)
+        val tombstones = TombstoneApplier(transaction, deletedElsewhere, watch, page.isLast)
         val shelf = GradeShelf(transaction)
-        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), page.isLast)
+        val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), watch, page.isLast)
         val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
         if (page.isLast) reconcile(transaction, writer, shelf, deletedElsewhere.keys)
@@ -99,5 +130,11 @@ internal class PageApplier(
 
     private fun reportParked(page: AppliedPage) = page.rows.forEach { row ->
         row.newlyParkedAs?.let { onParked(row.collection, it) }
+    }
+
+    /** The page is written, so a listener that throws must not end the pull. */
+    private fun reportArrivals(page: AppliedPage) = page.rubricArrivals.forEach { arrival ->
+        Either.catch { rubricArrivals.arrived(arrival) }
+            .onLeft { Napier.e { "The report of a changed rubric failed: ${it::class.simpleName}" } }
     }
 }
