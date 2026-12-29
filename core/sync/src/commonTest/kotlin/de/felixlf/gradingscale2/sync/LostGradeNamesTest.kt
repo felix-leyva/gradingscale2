@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.SyncItem
@@ -61,6 +62,26 @@ class LostGradeNamesTest {
         assertEquals(listOf("Copied", 0.595), name(copied, scale = null).takeLast(2))
         assertEquals(listOf("1", 0.8), name(copied, scale).takeLast(2))
         assertEquals(listOf("Before", 0.9), name(copied, scale, levelKey = "g0a").takeLast(2))
+    }
+
+    @Test
+    fun the_written_text_of_the_criterion_and_level_is_kept_and_no_other() {
+        val descriptors = persistentListOf(
+            Descriptor("r1", "c1a", "g1a", "Other criterion"),
+            Descriptor("r1", "c2", "g1b", "Other level"),
+            Descriptor("r1", "c2", "g1a", "Clear and lively"),
+            Descriptor("r1", "c1b", "g1a", "  "),
+        )
+        val written = rubric.copy(descriptors = descriptors)
+
+        fun textOf(criterionId: String, levelKey: String) = LostGradeNames(written, scale)
+            .nameGrade(SyncItem.CriterionGrade("e1", "s1", criterionId, levelKey), "r1", "Exam", "Ada")
+            .levelText
+
+        assertEquals("Clear and lively", textOf("c2", "g1a"))
+        assertEquals(null, textOf("c1b", "g1a"), "a blank one is none")
+        assertEquals(null, textOf("c1b", "g1b"), "never the level name")
+        assertEquals(null, LostGradeNames(null, scale).nameGrade(SyncItem.CriterionGrade("e1", "s1", "c2", "g1a"), "r1", "", "").levelText)
     }
 
     @Test

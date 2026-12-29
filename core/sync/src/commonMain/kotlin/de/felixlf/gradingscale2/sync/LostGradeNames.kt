@@ -36,7 +36,12 @@ internal class LostGradeNames(private val rubric: Rubric?, scale: GradeScale?) {
             CriterionGrade(grade.evaluationId, grade.studentId, grade.criterionId, grade.levelKey, grade.exactPercent),
             levels,
         ),
+        levelText = writtenText(grade),
     )
+
+    private fun writtenText(grade: SyncItem.CriterionGrade): String? = rubric?.descriptors
+        ?.firstOrNull { it.criterionId == grade.criterionId && it.levelKey == grade.levelKey && it.text.isNotBlank() }
+        ?.text
 
     /** The copy too: the scale may be gone, or stored again without the level of the grade. */
     private fun levelsOf(rubric: Rubric, scale: GradeScale?): ImmutableList<RubricLevel> = when (val mode = rubric.levelMode) {

@@ -46,6 +46,7 @@ internal fun previewSetAside(id: Long, isSeen: Boolean, count: Int = 2): SyncNot
             criterionName = "Fluency",
             levelName = "Good",
             percent = 0.8,
+            levelText = null,
         )
     }.toImmutableList()
     val device = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)

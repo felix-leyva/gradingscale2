@@ -18,15 +18,17 @@ internal data class SetAsideGradeBody(
     @SerialName("criterionName") val criterionName: String?,
     @SerialName("levelName") val levelName: String?,
     @SerialName("percent") val percent: Double?,
+    /** Without the default, bodies stored before it would be unreadable and their grades would vanish from the list. */
+    @SerialName("levelText") val levelText: String? = null,
 ) {
     fun toSetAsideGrade() =
-        SetAsideGrade(grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent)
+        SetAsideGrade(grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent, levelText)
 
     override fun toString() = "SetAsideGradeBody(${grade.key})"
 
     companion object {
         fun of(setAside: SetAsideGrade) = with(setAside) {
-            SetAsideGradeBody(grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent)
+            SetAsideGradeBody(grade, rubricId, rubricName, evaluationName, studentName, criterionName, levelName, percent, levelText)
         }
     }
 }

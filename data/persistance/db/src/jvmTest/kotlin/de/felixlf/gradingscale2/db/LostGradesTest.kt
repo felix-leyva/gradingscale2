@@ -92,6 +92,7 @@ class LostGradesTest {
         val changed = pullOf(withoutStyle)
         assertEquals(taken(withoutStyle) + wasSetAside(lost.key), changed)
         assertSetAside(listOf(lost, "r1", "Essay", "Exam", "Ada", "Style", "Basic", 0.245))
+        assertEquals("Plain", setAsideGrades().single().levelText, "what the teacher wrote for the level of the grade")
         assertFalse("Ada" in setAsideGrades().toString())
 
         assertEquals(emptyMap(), changesOf { assertPull(isNews = false) }, "and only once")

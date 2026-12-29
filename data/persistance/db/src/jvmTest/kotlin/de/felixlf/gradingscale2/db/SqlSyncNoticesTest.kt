@@ -72,6 +72,7 @@ class SqlSyncNoticesTest {
         criterionName = "Style",
         levelName = "Good",
         percent = percent,
+        levelText = null,
     )
 
     private suspend fun SyncWorld.put(vararg notices: NewNotice, deviceId: String? = "laptop") =
@@ -306,7 +307,7 @@ class SqlSyncNoticesTest {
 
     @Test
     fun the_name_of_the_rubric_comes_from_any_grade_that_has_it() = syncTest {
-        val unnamed = with(setAside("c1")) { SetAsideGrade(grade, rubricId, null, evaluationName, studentName, null, null, null) }
+        val unnamed = with(setAside("c1")) { SetAsideGrade(grade, rubricId, null, evaluationName, studentName, null, null, null, null) }
         putAside(unnamed, setAside("c9"))
         assertEquals("Essay", only<SyncNotice.GradesSetAside>().rubricName)
     }
