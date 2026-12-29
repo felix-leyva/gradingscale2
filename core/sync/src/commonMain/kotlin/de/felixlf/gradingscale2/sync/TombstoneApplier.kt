@@ -35,6 +35,7 @@ internal class TombstoneApplier(
     private val neededRows = NeededRows(transaction, deletedInPage)
     private val scaleLevels = ScaleLevelsKeeper(transaction)
     private val classReturn = ClassReturn(transaction)
+    private val lostLevels = LostLevels(transaction)
 
     /** Call it in a savepoint. Left: nothing was written and the row waits. */
     suspend fun apply(row: DueRow, tombstone: RemoteContent.Tombstone): Either<ParkReason, Unit> = either {
@@ -47,7 +48,7 @@ internal class TombstoneApplier(
             item != null && neededRows.isNeeded(item) -> bringBack(known, tombstone.by)
             else -> {
                 ensure(item == null || !neededRows.mayBeNeeded(item)) { ParkReason.IN_USE }
-                end(key, local)
+                end(key, local, tombstone.by)
                 transaction.knownRows.put(known)
             }
         }
@@ -82,11 +83,20 @@ internal class TombstoneApplier(
         classReturn.tell(known.key, wasDeletedHere = false) { deviceId }
     }
 
-    private suspend fun end(key: RowKey, local: LocalVersion) =
+    private suspend fun end(key: RowKey, local: LocalVersion, deviceId: String) =
         when (RemoteRowRule.decide(isTombstone = true, isUnsent = local.isLostByDelete, isStored = local.isStored)) {
             RemoteRowAction.SETTLE -> transaction.changes.drop(key)
-            else -> delete(key, local)
+            else -> {
+                delete(key, local)
+                tellLostLevel(local, deviceId)
+            }
         }
+
+    /** Only for another device's deletion: what the teacher deleted here is settled above. */
+    private suspend fun tellLostLevel(local: LocalVersion, deviceId: String) {
+        val grade = (local.row as? LocalRow.Present)?.item as? SyncItem.Grade ?: return
+        lostLevels.tellDeleted(grade, deviceId)
+    }
 
     /** The entries come after the delete, and which of them are real is asked before it, while the rows can be compared. */
     private suspend fun delete(key: RowKey, local: LocalVersion) {

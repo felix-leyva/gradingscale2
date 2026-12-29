@@ -32,4 +32,14 @@ sealed interface NewNotice {
         val taken: ImmutableSet<RubricPart>,
         val overruled: ImmutableSet<RubricPart>,
     ) : NewNotice
+
+    /**
+     * [subject] is the rubric. [levelKeys] are the levels this pull took away (grade ids or custom level ids), so that what
+     * the teacher changes here later is never told as the other device's doing. No count: it is made when the notice is read.
+     */
+    class LevelsGone(
+        override val subject: RowKey,
+        val rubricName: String,
+        val levelKeys: ImmutableSet<String>,
+    ) : NewNotice
 }

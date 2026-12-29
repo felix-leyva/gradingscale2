@@ -19,6 +19,8 @@ internal data class StoredNotice(
     /** Of [NoticeBody.DeletedElsewhere], as the next one. */
     val lostGrades: Int,
     val otherLostChanges: Int,
+    /** Of [NoticeBody.LevelsGone]. */
+    val gradesWithoutLevel: Int,
 ) {
     fun toSyncNotice(): SyncNotice = when (body) {
         is NoticeBody.DeletedElsewhere -> SyncNotice.DeletedElsewhere(
@@ -53,6 +55,13 @@ internal data class StoredNotice(
             rubricName = body.rubricName,
             taken = body.taken.toImmutableSet(),
             overruled = body.overruled.toImmutableSet(),
+        )
+        is NoticeBody.LevelsGone -> SyncNotice.LevelsGone(
+            id = id,
+            subject = subject,
+            device = device,
+            rubricName = body.rubricName,
+            gradeCount = gradesWithoutLevel,
         )
     }
 }

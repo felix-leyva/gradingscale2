@@ -2,10 +2,13 @@ package de.felixlf.gradingscale2.db
 
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.refuseNothing
 import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
@@ -73,6 +76,9 @@ class NoticePrivacyTest {
                 ),
             ),
         )
+        // Talk gets levels of its own, so that the grade which the phone gives next has no level
+        val talk = SyncRowSamples.rubric2.copy(levelMode = LevelMode.Custom(persistentListOf(CustomLevel("x", "Good", 0.0))))
+        laptop.edit(SyncItem.Rubric(talk, sortKey = 1))
         laptop.inStore { listOf(SyncRowSamples.student.key, key(SyncCollectionType.Classes, "k0")).forEach { rowWriter.delete(it) } }
         laptop.round()
 
@@ -83,6 +89,7 @@ class NoticePrivacyTest {
             SyncRowSamples.rubric.copy(rubric = SyncRowSamples.rubric1.copy(name = "Phone")),
             SyncItem.Evaluation("e9", "r2", "New", "k0", sortKey = 30),
             SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+            SyncItem.CriterionGrade("e2", "ben", "d1", "g1a"),
             refused,
         )
         phone.server.refusesRow = { rowKey, _ -> rowKey == ServerAccount.encoded(refused.key) }
@@ -116,6 +123,12 @@ class NoticePrivacyTest {
                 assertEquals(SyncNotice::class.sealedSubclasses.toSet(), shown.map { it::class }.toSet())
                 assertEquals(listOf<String?>(CANARY), shown.filterIsInstance<SyncNotice.DeletedElsewhere>().map { it.name })
                 assertNowhereOutside(server, shown.map { "$it" })
+                val levels = shown.filterIsInstance<SyncNotice.LevelsGone>().single()
+                assertEquals("LevelsGone(Rubrics)", "$levels")
+                val body = phone.driver.value("SELECT body FROM sync_notice WHERE kind = 'LEVELS_GONE'")!!
+                assertTrue(levels.rubricName in body)
+                assertFalse(CANARY in body)
+                assertFalse(logs.lines.any { levels.rubricName in it }, "the name of the rubric in a log")
 
                 repeat(2) { listOf(phone, laptop).forEach { it.round() } }
                 phone.refuseNothing()
@@ -137,6 +150,7 @@ class NoticePrivacyTest {
         is SyncNotice.GradesSetAside -> notice.id
         is SyncNotice.ClassIsBack -> notice.id
         is SyncNotice.RubricCombined -> notice.id
+        is SyncNotice.LevelsGone -> notice.id
         is SyncNotice.NotAccepted -> null
     }
 

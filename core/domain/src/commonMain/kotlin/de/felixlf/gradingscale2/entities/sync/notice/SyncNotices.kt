@@ -13,6 +13,7 @@ interface SyncNotices {
     /**
      * Newest first, and after them what the server did not accept, which ends by itself. Emits the present list at once, and
      * again only if its content differs. All but [SyncNotice.NotAccepted] stay until [markSeen], also after a restart.
+     * [SyncNotice.LevelsGone] also leaves when no grade is without its level any more.
      */
     fun observe(): Flow<ImmutableList<SyncNotice>>
 
