@@ -75,12 +75,16 @@ buildConfig {
                 localPropertiesFile.inputStream().use { load(it) }
             }
         }
-        val baseUrl = localProperties.getProperty("GRADINGSCALE_BASE_URL") ?: ""
+        val baseUrl = providers.environmentVariable("GRADINGSCALE_BASE_URL").orNull?.takeIf { it.isNotBlank() }
+            ?: localProperties.getProperty("GRADINGSCALE_BASE_URL")?.takeIf { it.isNotBlank() }
+            ?: ""
 
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
 
         // Root of the database with the public shares (#115). Empty: the app offers no sharing.
-        val sharedUrl = localProperties.getProperty("GRADINGSCALE_SHARED_URL") ?: ""
+        val sharedUrl = providers.environmentVariable("GRADINGSCALE_SHARED_URL").orNull?.takeIf { it.isNotBlank() }
+            ?: localProperties.getProperty("GRADINGSCALE_SHARED_URL")?.takeIf { it.isNotBlank() }
+            ?: ""
 
         buildConfigField("String", "SHARED_URL", "\"$sharedUrl\"")
 
