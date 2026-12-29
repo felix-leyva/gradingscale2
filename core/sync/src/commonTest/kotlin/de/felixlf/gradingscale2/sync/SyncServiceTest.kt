@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.sync.SyncActivity
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -27,6 +28,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private val OFF = SyncStatus(SyncPhase.Off, waitingChanges = 0)
 
@@ -58,7 +60,9 @@ class SyncServiceTest {
             onParked = { _, _ -> },
             newId = { "id" },
             timeSource = scope.testScheduler.timeSource,
-            clock = Clock.System,
+            clock = object : Clock {
+                override fun now() = Instant.fromEpochMilliseconds(scope.currentTime)
+            },
         )
         var onNewLine: () -> Unit = {}
         val sut = SyncServiceImpl(parts, scope.backgroundScope, OwnDeviceEntry(parts.ownDevice, parts.clock)) { permit ->
@@ -68,6 +72,8 @@ class SyncServiceTest {
         }
 
         val status get() = sut.status.value
+        val activity get() = sut.activity.value
+        val secondsSinceStartOfLastSync get() = activity.lastSynced?.toEpochMilliseconds()?.let { it / 1000 }
         val openStreams get() = doorbell.subscriptionCount.value
 
         fun own(uid: String?) {
@@ -138,6 +144,59 @@ class SyncServiceTest {
         assertEquals(SyncPhase.Offline, status.phase, "No flicker while it tries")
         pass(4.seconds)
         assertEquals(SyncPhase.Syncing, status.phase)
+    }
+
+    @Test
+    fun an_idle_round_stays_synced_and_only_the_activity_tells_of_it() = runSignedIn {
+        begin()
+        rounds.single().duration = 5.seconds
+        pass(1.seconds)
+        sut.syncNow()
+        pass(1.seconds)
+        assertEquals(SyncStatus(SyncPhase.Synced, waitingChanges = 0), status)
+        assertEquals(SyncActivity(isRunning = true, lastSynced = Instant.fromEpochMilliseconds(0)), activity)
+        pass(5.seconds)
+        assertEquals(SyncPhase.Synced, status.phase)
+        assertEquals(SyncActivity(isRunning = false, lastSynced = Instant.fromEpochMilliseconds(6_000)), activity)
+    }
+
+    @Test
+    fun a_round_that_failed_does_not_move_the_time_of_the_last_sync() = runSignedIn {
+        begin()
+        listOf(RoundResult.Unreachable, RoundResult.TryLater, RoundResult.Paused(SyncPause.WRITING_PAUSED)).forEach { result ->
+            rounds.single().result = result
+            pass(1.minutes)
+            sut.syncNow()
+            pass(1.seconds)
+            assertEquals(0L, secondsSinceStartOfLastSync, "$result")
+        }
+    }
+
+    @Test
+    fun the_time_of_one_account_is_not_shown_for_another_nor_after_a_sign_out() = runSignedIn {
+        begin()
+        assertEquals(0L, secondsSinceStartOfLastSync)
+        onNewLine = { assertEquals(null, activity.lastSynced) }
+        own("b")
+        accounts.signIn("b")
+        pass(1.seconds)
+        assertEquals(2, rounds.size)
+        accounts.session.value = AccountSession.SignedOut
+        pass(Duration.ZERO)
+        assertEquals(SyncActivity(isRunning = false, lastSynced = null), activity)
+    }
+
+    @Test
+    fun an_expired_sign_in_keeps_the_time_and_no_round_is_running() = runSignedIn {
+        begin()
+        rounds.single().duration = 1.minutes
+        pass(10.seconds)
+        sut.syncNow()
+        pass(1.seconds)
+        assertEquals(true, activity.isRunning)
+        accounts.expire("a")
+        pass(Duration.ZERO)
+        assertEquals(SyncActivity(isRunning = false, lastSynced = Instant.fromEpochMilliseconds(0)), activity)
     }
 
     @Test
