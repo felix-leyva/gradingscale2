@@ -80,7 +80,8 @@ private fun summary(direction: SetupDirection, parts: ImmutableList<FirstSyncPar
             SetupDirection.Combine -> Res.string.first_sync_combining
         },
     )
-    val total = parts.knownTotal() ?: return what
+    // Without the count the phrase opens the line.
+    val total = parts.knownTotal() ?: return what.replaceFirstChar { it.uppercase() }
     return stringResource(Res.string.first_sync_progress_items, parts.sumOf { it.done }, total, what)
 }
 
