@@ -63,6 +63,8 @@ internal class PageApplier(
         RosterRepair(transaction).settle()
         ServerOrphans(transaction).markDeleted(deletedInPull)
         transaction.setAsideGrades.removeWithoutOwner()
+        // In a savepoint of its own: a throw would else undo the last page, with every pull
+        transaction.savepoint { notices.settleLevelsGone() }
     }
 
     /** Only then is the pull complete, and "not here" means that the server does not have it either. */

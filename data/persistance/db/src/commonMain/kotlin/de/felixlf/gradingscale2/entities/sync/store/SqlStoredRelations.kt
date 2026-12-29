@@ -15,6 +15,11 @@ internal class SqlStoredRelations(private val queries: SyncReconcileQueries) : S
             .map { RowKey(SyncCollectionType.Rubrics, persistentListOf(it)) }
             .toImmutableList()
 
+    override suspend fun onePerGradeRubricsOf(scaleId: String): ImmutableList<RowKey> =
+        queries.selectOnePerGradeRubricsOfScale(scaleId).awaitAsList()
+            .map { RowKey(SyncCollectionType.Rubrics, persistentListOf(it)) }
+            .toImmutableList()
+
     override suspend fun studentsMissingInClass(classId: String): ImmutableList<String> =
         queries.selectStudentsMissingInClass(classId).awaitAsList().toImmutableList()
 
