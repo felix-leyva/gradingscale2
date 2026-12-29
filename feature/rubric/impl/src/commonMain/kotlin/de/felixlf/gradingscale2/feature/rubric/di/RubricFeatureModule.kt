@@ -12,11 +12,13 @@ import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIMo
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
@@ -123,6 +125,8 @@ private fun provideEditRubricUIModel(
     getCriteriaGradeCount: GetCriteriaGradeCountUseCase,
     saveEditedRubric: SaveEditedRubricUseCase,
     duplicateRubric: DuplicateRubricUseCase,
+    canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
+    restoreDeletedScale: RestoreDeletedScaleUseCase,
     showSnackbar: ShowSnackbarUseCase,
     getSyncWord: GetSyncWordUseCase,
 ): EditRubricUIModelImpl = EditRubricUIModelImpl(
@@ -133,6 +137,8 @@ private fun provideEditRubricUIModel(
     getCriteriaGradeCount = getCriteriaGradeCount,
     saveEditedRubric = saveEditedRubric,
     duplicateRubric = duplicateRubric,
+    canRestoreDeletedScale = canRestoreDeletedScale,
+    restoreDeletedScale = restoreDeletedScale,
     showSnackbar = showSnackbar,
     getSyncWord = getSyncWord,
 )

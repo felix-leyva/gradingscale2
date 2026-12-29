@@ -51,6 +51,7 @@ internal object EditRubricPreviewData {
         levels: LevelsDraft = LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade),
         saveStatus: SaveStatus = SaveStatus.Saved,
         syncWord: SyncWord = SyncWord.Unsaid,
+        isScaleRestorable: Boolean = false,
     ): EditRubricUIState {
         val wizardState = WizardPreviewData.state(WizardStep.Descriptors)
         val draft = RubricDraft.Empty
@@ -76,12 +77,14 @@ internal object EditRubricPreviewData {
             scales = WizardPreviewData.scales,
             usageInputs = usageInputs,
             saveStatus = saveStatus,
+            isScaleRestorable = isScaleRestorable,
         ).copy(syncWord = syncWord)
     }
 
     fun customLevelsInUse(): EditRubricUIState = state(isInUse = true, levels = LevelsPreviewData.customDraft(80, 60, 40, 0))
 
-    fun scaleDeleted(isInUse: Boolean): EditRubricUIState = state(isInUse = isInUse, gradeScaleId = "deleted-scale")
+    fun scaleDeleted(isInUse: Boolean, isRestorable: Boolean = false): EditRubricUIState =
+        state(isInUse = isInUse, gradeScaleId = "deleted-scale", isScaleRestorable = isRestorable)
 
     /** "Save as draft" in the wizard with every custom level removed. */
     fun withoutLevels(): EditRubricUIState = state(levels = LevelsDraft.StartEmpty)

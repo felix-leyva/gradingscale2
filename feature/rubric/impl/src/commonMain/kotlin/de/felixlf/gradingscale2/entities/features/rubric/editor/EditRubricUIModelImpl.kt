@@ -8,10 +8,12 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
@@ -53,6 +55,8 @@ internal class EditRubricUIModelImpl(
     private val getCriteriaGradeCount: GetCriteriaGradeCountUseCase,
     saveEditedRubric: SaveEditedRubricUseCase,
     private val duplicateRubric: DuplicateRubricUseCase,
+    private val canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
+    private val restoreDeletedScale: RestoreDeletedScaleUseCase,
     private val showSnackbar: ShowSnackbarUseCase,
     getSyncWord: GetSyncWordUseCase,
 ) : EditRubricUIModel {
@@ -71,26 +75,32 @@ internal class EditRubricUIModelImpl(
         .onEach(::onScales)
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
 
-    private val usageInputs: StateFlow<UsageInputs> = loadState
-        .map { (it as? EditorLoad.Loaded)?.rubricId }
-        .distinctUntilChanged()
+    private val loadedRubricId: Flow<String?> = loadState.map { (it as? EditorLoad.Loaded)?.rubricId }.distinctUntilChanged()
+
+    private val usageInputs: StateFlow<UsageInputs> = loadedRubricId
         .flatMapLatest { rubricId -> rubricId?.let(::usageInputsOf) ?: flowOf(UsageInputs.Unknown) }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = UsageInputs.Unknown)
+
+    /** False until known: the editor never waits for it. */
+    private val isScaleRestorable: StateFlow<Boolean> = loadedRubricId
+        .flatMapLatest { rubricId -> rubricId?.let { canRestoreDeletedScale(it) } ?: flowOf(false) }
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = false)
 
     override val uiState: StateFlow<EditRubricUIState> = combine(
         loadState,
         scales,
         usageInputs,
         saver.status,
-        // The editor does not wait for the word.
-        getSyncWord().onStart { emit(SyncWord.Unsaid) },
-    ) { load, scales, usage, saveStatus, syncWord ->
-        EditRubricUIStateBuilder.build(load, scales, usage, saveStatus).copy(syncWord = syncWord)
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = EditRubricUIStateBuilder.build(EditorLoad.Loading, null, UsageInputs.Unknown, SaveStatus.Saved),
+        isScaleRestorable,
+        EditRubricUIStateBuilder::build,
     )
+        // The editor does not wait for the word.
+        .combine(getSyncWord().onStart { emit(SyncWord.Unsaid) }) { state, syncWord -> state.copy(syncWord = syncWord) }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = EditRubricUIStateBuilder.build(EditorLoad.Loading, null, UsageInputs.Unknown, SaveStatus.Saved),
+        )
 
     override fun sendCommand(command: EditRubricCommand) {
         if (command is EditRubricCommand.Load) return load(command.rubricId)
@@ -141,6 +151,7 @@ internal class EditRubricUIModelImpl(
                 EditRubricUIEvent.ScaleChanged(effect.gradeScaleName, effect.previousGradeScaleId, effect.outcome),
             )
             is EditorEffect.Duplicate -> scope.launch { duplicate(rubricId, effect.copyName) }
+            is EditorEffect.RestoreScale -> scope.launch { restoreScale(rubricId, effect.fallbackName) }
             EditorEffect.OpenNewEvaluation -> scope.launch { flushThen(EditRubricUIEvent.OpenNewEvaluation, staysBusy = false) }
             EditorEffect.OpenShare -> scope.launch { flushThen(EditRubricUIEvent.OpenShare, staysBusy = false) }
             EditorEffect.Leave -> scope.launch { flushThen(EditRubricUIEvent.Closed, staysBusy = true) }
@@ -176,6 +187,21 @@ internal class EditRubricUIModelImpl(
         updateSession { it.copy(isBusy = false) }
     }
 
+    /**
+     * The new scale arrives through `scales` like any other, which unlocks the open editor. The rubric is saved first, because
+     * the use case reads the stored one.
+     */
+    private suspend fun restoreScale(rubricId: String, fallbackName: String) {
+        val message = if (writer.reportingFailureItself { saver.flush() }) {
+            RestoreScaleMessages.of(restoreDeletedScale(rubricId, fallbackName))
+        } else {
+            Res.string.rubric_editor_save_failed_snackbar
+        }
+        // Long: "check the limits" is the only warning the teacher gets.
+        launchSnackbar(message, duration = ShowSnackbarUseCase.SnackbarDuration.Long)
+        updateSession { it.copy(isBusy = false) }
+    }
+
     private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
 
     private fun updateSession(transform: (EditRubricSession) -> EditRubricSession) {
@@ -183,9 +209,12 @@ internal class EditRubricUIModelImpl(
     }
 
     /** UNDISPATCHED: the use case hands the message to its app-lived scope before this call returns. */
-    private fun launchSnackbar(message: StringResource) {
+    private fun launchSnackbar(
+        message: StringResource,
+        duration: ShowSnackbarUseCase.SnackbarDuration = ShowSnackbarUseCase.SnackbarDuration.Short,
+    ) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            showSnackbar(message = message, actionLabel = null, duration = ShowSnackbarUseCase.SnackbarDuration.Short)
+            showSnackbar(message = message, actionLabel = null, duration = duration)
         }
     }
 

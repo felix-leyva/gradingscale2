@@ -1,12 +1,19 @@
 package de.felixlf.gradingscale2.entities.features.rubric.editor
 
+import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicate_failed_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicated_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restore_scale_exists_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restore_scale_failed_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_save_failed_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_restored_check_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_restored_snackbar
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.RUBRIC_ID
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.customLevels
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.grade
@@ -26,10 +33,12 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.Levels
+import de.felixlf.gradingscale2.entities.rubric.RestorableScale
 import de.felixlf.gradingscale2.entities.rubric.ScaleChangeOutcome
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
+import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreScaleError
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeOperations
@@ -80,6 +89,9 @@ class EditRubricUIModelTest {
     private val duplicates = mutableListOf<Pair<String, String?>>()
     private var duplicateResult: Option<Rubric> = Some(storedRubric(name = "Oral exam (copy)").copy(id = "copy-1"))
     private var duplicateGate: CompletableDeferred<Unit>? = null
+    private val isRestorable = MutableStateFlow(false)
+    private var restoreGate: CompletableDeferred<Unit>? = null
+    private var restoreResult: Either<RestoreScaleError, RestorableScale> = RestorableScale(grundschule, isExact = true).right()
     private val snackbars = mutableListOf<StringResource>()
     private val events = mutableListOf<EditRubricUIEvent>()
 
@@ -119,6 +131,12 @@ class EditRubricUIModelTest {
                 duplicates += id to name
                 log += "duplicate:$name"
                 duplicateResult
+            },
+            canRestoreDeletedScale = { id -> if (id == RUBRIC_ID) isRestorable else flowOf(false) },
+            restoreDeletedScale = { id, name ->
+                restoreGate?.await()
+                log += "restore:$id:$name"
+                restoreResult.onRight { storedScales.value = scales }
             },
             showSnackbar = { message, _, _ ->
                 snackbars += message
@@ -660,6 +678,79 @@ class EditRubricUIModelTest {
         settle()
         assertEquals(listOf("Before"), saves.map { it.rubric.name })
         assertEquals(listOf<EditRubricUIEvent>(EditRubricUIEvent.Closed), events)
+    }
+
+    /** The locked editor unlocks where it is: the scale arrives like any other. */
+    @Test
+    fun uiModel_restoreScale_savesFirst_thenShowsTheScaleWithoutReopening() = runTest {
+        usage.value = inUse
+        isRestorable.value = true
+        db.value = storedRubric().copy(deletedScaleLevels = Levels.copyOf(grundschule))
+        storedScales.value = withoutGrundschule
+        val sut = createSut()
+        assertTrue(sut.uiState.value.canRestoreScale)
+        assertFalse(sut.uiState.value.canUseForEvaluation)
+
+        sut.sendCommand(EditRubricCommand.SetName("Oral"))
+        sut.sendCommand(EditRubricCommand.RestoreScale("Restored scale (Oral)"))
+        runCurrent()
+
+        assertEquals(listOf("save:Oral", "restore:$RUBRIC_ID:Restored scale (Oral)", "snackbar"), log)
+        assertEquals(listOf(Res.string.rubric_editor_scale_restored_snackbar), snackbars)
+        val state = sut.uiState.value
+        assertEquals(grundschule, state.gradeScale)
+        assertEquals(grundschule.grades.size, state.levels.size)
+        assertFalse(state.isGradeScaleDeleted)
+        assertFalse(state.canRestoreScale)
+        assertTrue(state.canUseForEvaluation)
+        assertFalse(state.isBusy)
+    }
+
+    @Test
+    fun uiModel_restoreScale_saysWhatHappened() = runTest {
+        db.value = storedRubric()
+        storedScales.value = withoutGrundschule
+        val sut = createSut()
+        listOf(
+            RestoreScaleError.ScaleExists.left() to Res.string.rubric_editor_restore_scale_exists_snackbar,
+            RestoreScaleError.WriteFailed.left() to Res.string.rubric_editor_restore_scale_failed_snackbar,
+            RestoreScaleError.ReadFailed.left() to Res.string.rubric_editor_restore_scale_failed_snackbar,
+            RestoreScaleError.NothingToRestore.left() to Res.string.rubric_editor_restore_scale_failed_snackbar,
+            RestorableScale(grundschule, isExact = false).right() to Res.string.rubric_editor_scale_restored_check_snackbar,
+        ).forEach { (result, message) ->
+            restoreResult = result
+            snackbars.clear()
+            sut.sendCommand(EditRubricCommand.RestoreScale("Restored scale"))
+            runCurrent()
+            assertEquals(listOf(message), snackbars, "$result")
+            assertFalse(sut.uiState.value.isBusy)
+            assertEquals(result.isLeft(), sut.uiState.value.isGradeScaleDeleted)
+        }
+    }
+
+    @Test
+    fun uiModel_restoreScale_failingSaveRestoresNothing() = runTest {
+        val sut = createSut()
+        saveResults.addLast(None)
+        sut.sendCommand(EditRubricCommand.SetName("Failing"))
+        sut.sendCommand(EditRubricCommand.RestoreScale("Restored scale"))
+        runCurrent()
+        assertEquals(listOf("save:Failing", "snackbar"), log)
+        assertEquals(listOf(Res.string.rubric_editor_save_failed_snackbar), snackbars)
+        assertFalse(sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun uiModel_restoreScale_secondTapIsIgnored() = runTest {
+        val gate = CompletableDeferred<Unit>().also { restoreGate = it }
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.RestoreScale("Restored scale"))
+        runCurrent()
+        assertTrue(sut.uiState.value.isBusy)
+        sut.sendCommand(EditRubricCommand.RestoreScale("Restored scale"))
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("restore:$RUBRIC_ID:Restored scale", "snackbar"), log)
     }
 
     @Test

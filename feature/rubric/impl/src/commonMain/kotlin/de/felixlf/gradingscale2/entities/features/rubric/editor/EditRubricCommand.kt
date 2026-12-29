@@ -25,6 +25,12 @@ internal sealed interface EditRubricCommand {
     data class Duplicate(val copyName: String) : EditRubricCommand
 
     /**
+     * Stores the deleted scale of this rubric again. [fallbackName] is resolved in composition and used where the name of
+     * the scale was not kept.
+     */
+    data class RestoreScale(val fallbackName: String) : EditRubricCommand
+
+    /**
      * Saves pending edits first, then opens the form for a new evaluation: that one is created from the stored rubric.
      * A draft is published by this, also if the form is then cancelled, because the other forms offer no drafts.
      */

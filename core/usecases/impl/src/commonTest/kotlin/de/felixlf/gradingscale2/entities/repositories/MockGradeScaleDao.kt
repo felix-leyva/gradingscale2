@@ -4,6 +4,7 @@ import arrow.core.Option
 import arrow.core.Some
 import arrow.core.raise.option
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -56,6 +57,15 @@ class MockGradeScaleDao(
                 gradeScales.value + gradeScale
             }.toImmutableList()
         gradeScales.value = modifiedGradeScales
+    }
+
+    override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult = when {
+        !success -> RestoreGradeScaleResult.Failed
+        gradeScales.value.any { it.id == gradeScale.id } -> RestoreGradeScaleResult.IdTaken
+        else -> {
+            gradeScales.value = (gradeScales.value + gradeScale).toImmutableList()
+            RestoreGradeScaleResult.Restored
+        }
     }
 
     override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = option {

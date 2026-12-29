@@ -67,6 +67,17 @@
     <string name="gradescale_list_menu_delete_grade_scale">Delete Grade Scale</string>
     <string name="gradescale_list_dialog_delete_title">Delete Grade Scale?</string>
     <string name="gradescale_list_dialog_delete_message">Are you sure you want to delete this grade scale? This action cannot be undone.</string>
+    <string name="gradescale_list_dialog_delete_question">Are you sure you want to delete this grade scale?</string>
+    <string name="gradescale_list_dialog_delete_checking">Checking which rubrics use this scale…</string>
+    <string name="gradescale_list_dialog_delete_cannot_tell">Couldn't check whether graded rubrics use this scale. If they do, their evaluations will show no results.</string>
+    <plurals name="gradescale_list_dialog_delete_restore_needed">
+        <item quantity="one">Evaluations with this rubric will show no results until you open the rubric and restore the scale:</item>
+        <item quantity="other">Evaluations with these rubrics will show no results until you open one of them and restore the scale:</item>
+    </plurals>
+    <plurals name="gradescale_list_dialog_delete_other_scale_needed">
+        <item quantity="one">Evaluations with this rubric will show no results until you open the rubric and choose another scale:</item>
+        <item quantity="other">Evaluations with these rubrics will show no results until you open each of them and choose another scale:</item>
+    </plurals>
     <string name="gradescale_list_dialog_delete_confirm">Delete</string>
     <string name="gradescale_list_delete_failed">Couldn't delete the grade scale. Try again.</string>
     <string name="gradescale_list_empty_title">No grade scales</string>
@@ -417,6 +428,15 @@
     <string name="rubric_editor_weights_in_use">In use: applying recalculates the final grades of %1$s in %2$s.</string>
     <string name="rubric_editor_scale_locked">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</string>
     <string name="rubric_editor_scale_deleted_locked">The grading scale of this rubric was deleted, and grades already use it. To use another scale, duplicate the rubric.</string>
+    <string name="rubric_editor_scale_deleted_restorable">The grading scale of this rubric was deleted. Restore it or choose another one.</string>
+    <string name="rubric_editor_scale_deleted_locked_restorable">The grading scale of this rubric was deleted, and grades already use it. Restore it, or duplicate the rubric to use another scale.</string>
+    <string name="rubric_editor_restore_scale">Restore the scale</string>
+    <string name="rubric_editor_restored_scale_name">Restored scale (%1$s)</string>
+    <string name="rubric_editor_restored_scale_name_blank">Restored scale</string>
+    <string name="rubric_editor_scale_restored_snackbar">The grading scale was restored.</string>
+    <string name="rubric_editor_scale_restored_check_snackbar">The grading scale was restored. Its limits may differ, so some grades may have changed: check the limits in Grades List.</string>
+    <string name="rubric_editor_restore_scale_exists_snackbar">Couldn't restore the grading scale, because parts of it are still stored.</string>
+    <string name="rubric_editor_restore_scale_failed_snackbar">Couldn't restore the grading scale. Try again.</string>
     <string name="rubric_editor_scale_changed">Scale is now %1$s.</string>
     <string name="rubric_editor_scale_changed_copied">Scale is now %1$s. Each descriptor was copied to the grades it covers. Check them.</string>
     <string name="rubric_editor_scale_changed_restored">Scale is now %1$s. Descriptors you wrote earlier for it are back.</string>
@@ -589,7 +609,7 @@
     <string name="rubric_grading_grade_label_named">Grade · %1$s</string>
     <string name="rubric_grading_provisional_note">Provisional: calculated from the criteria graded so far. Points appear once a whole category is graded.</string>
     <string name="rubric_grading_save_failed">Couldn't save the grade. Try again.</string>
-    <string name="rubric_grading_unavailable">The rubric or grading scale of this evaluation is no longer available.</string>
+    <string name="rubric_grading_unavailable">The rubric or grading scale of this evaluation is no longer available. Open the rubric to see what you can do.</string>
     <string name="rubric_grading_no_criteria">This rubric has no criteria to grade yet.</string>
     <string name="rubric_grading_desktop_rubric">Rubric “%1$s”</string>
     <string name="rubric_grading_desktop_scale">Scale %1$s</string>
