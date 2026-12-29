@@ -29,6 +29,9 @@ class SyncChangeTest {
     private fun levelsGone(rubricId: String, id: Long) =
         SyncNotice.LevelsGone(id, rubric(rubricId), null, "Oral exam", gradeCount = 2)
 
+    private fun scaleGone(rubricId: String, id: Long) =
+        SyncNotice.ScaleGone(id, rubric(rubricId), null, "Oral exam", isScaleLocked = false)
+
     private val deleted = SyncNotice.DeletedElsewhere(
         id = 1,
         subject = rubric("r1"),
@@ -127,6 +130,40 @@ class SyncChangeTest {
         assertSame(grades, change.setAside)
         assertSame(gone, change.levelsGone)
         assertEquals(setOf(5L, 6L), change.idsToConfirm)
+    }
+
+    @Test
+    fun a_deleted_scale_is_a_line_of_its_own_beside_every_line_of_its_rubric() {
+        val merge = merge("r1", id = 5)
+        val grades = setAside("r1", id = 4)
+        val levels = levelsGone("r1", id = 6)
+        val scale = scaleGone("r1", id = 7)
+
+        val scaleFirst = persistentListOf<SyncNotice>(scale, grades, levels, merge).toSyncChanges()
+        val scaleLast = persistentListOf<SyncNotice>(merge, grades, levels, scale).toSyncChanges()
+
+        assertEquals(listOf(scale, merge), scaleFirst.map { it.notice })
+        assertEquals(listOf(merge, scale), scaleLast.map { it.notice })
+        listOf(scaleFirst, scaleLast).forEach { changes ->
+            val line = changes.single { it.notice === scale }
+            assertNull(line.setAside)
+            assertNull(line.levelsGone)
+            assertEquals(setOf(7L), line.idsToConfirm)
+            assertTrue(line.isToLookAt)
+            assertEquals(setOf(4L, 5L, 6L), changes.single { it.notice === merge }.idsToConfirm)
+        }
+    }
+
+    @Test
+    fun a_deleted_scale_does_not_take_grades_or_levels_of_its_rubric_without_a_merge() {
+        val grades = setAside("r1", id = 4)
+        val levels = levelsGone("r1", id = 5)
+        val scale = scaleGone("r1", id = 6)
+
+        val changes = persistentListOf<SyncNotice>(scale, levels, grades).toSyncChanges()
+
+        assertEquals(listOf(scale, levels, grades), changes.map { it.notice })
+        assertEquals<List<Set<Long>>>(listOf(setOf(6L), setOf(5L), setOf(4L)), changes.map { it.idsToConfirm })
     }
 
     @Test

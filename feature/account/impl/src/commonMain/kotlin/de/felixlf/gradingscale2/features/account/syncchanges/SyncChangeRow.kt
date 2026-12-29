@@ -113,7 +113,9 @@ private fun SyncChangeActions(
             Action(stringResource(Res.string.sync_changes_try_again)) { onCommand(SyncChangesCommand.TryAgain(notice.subject)) }
             Action(stringResource(Res.string.sync_changes_send_report)) { onSendReport(notice) }
         }
-        is SyncNotice.DeletedElsewhere, is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined, is SyncNotice.LevelsGone -> Unit
+        is SyncNotice.DeletedElsewhere, is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined,
+        is SyncNotice.LevelsGone, is SyncNotice.ScaleGone,
+        -> Unit
     }
     if (change.idsToConfirm.isNotEmpty()) {
         Action(stringResource(Res.string.sync_changes_ok)) { onCommand(SyncChangesCommand.Confirm(change.idsToConfirm)) }
@@ -136,4 +138,16 @@ private fun SyncChangeRowPreview() = AppTheme(darkTheme = false) {
 @Composable
 private fun SyncChangeRowLevelsGonePreview() = AppTheme(darkTheme = true) {
     Surface { SyncChangeRow(SyncChange(previewLevelsGone(id = 1), levelsGone = previewLevelsGone(id = 1)), isAllElseSynced = true) }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun SyncChangeRowScaleGonePreview() = AppTheme(darkTheme = false) {
+    Surface {
+        Column {
+            listOf(false, true).forEach { isLocked ->
+                SyncChangeRow(SyncChange(previewScaleGone(id = 1, isScaleLocked = isLocked)), isAllElseSynced = true)
+            }
+        }
+    }
 }

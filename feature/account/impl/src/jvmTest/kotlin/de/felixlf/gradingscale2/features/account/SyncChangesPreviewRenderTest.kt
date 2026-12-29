@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
 import de.felixlf.gradingscale2.features.account.syncchanges.previewLevelsGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
+import de.felixlf.gradingscale2.features.account.syncchanges.previewScaleGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSetAside
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSyncChanges
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -67,10 +68,20 @@ class SyncChangesPreviewRenderTest {
         reportNotOpened = rubric,
     )
 
+    /** Both texts of a deleted grade scale. */
+    private val scaleGone = SyncChangesUIState(
+        isLoaded = true,
+        changes = persistentListOf<SyncNotice>(
+            previewScaleGone(id = 2, isScaleLocked = false),
+            previewScaleGone(id = 1, isScaleLocked = true),
+        ).toSyncChanges(),
+    )
+
     private val states = mapOf(
         "14-list" to previewSyncChanges(),
         "14-after-ok" to seen,
         "14-other-sentences" to others,
+        "14-scale-gone" to scaleGone,
         "14-empty" to SyncChangesUIState(isLoaded = true),
     )
 
