@@ -30,6 +30,8 @@ import kotlin.test.assertNull
 class AccountHostTest {
     private val account = AccountProbes().apply { isExpired = true }
     private var slots: AccountSlots? = null
+    private val openedRubrics = mutableListOf<String>()
+    private val openedClasses = mutableListOf<String>()
 
     /** One run of the app; null while none runs. */
     private var process by mutableStateOf<Process?>(null)
@@ -59,7 +61,11 @@ class AccountHostTest {
     }
 
     @Composable
-    private fun Host() = AccountHost(leaveScreens = {}) { handedOver ->
+    private fun Host() = AccountHost(
+        leaveScreens = {},
+        onOpenRubric = { openedRubrics += it },
+        onOpenClass = { openedClasses += it },
+    ) { handedOver ->
         slots = handedOver
         Column {
             handedOver?.button?.invoke()
@@ -162,8 +168,15 @@ class AccountHostTest {
         assertWindows(1)
     }
 
-    private fun ComposeUiTest.assertOnlyWindow(tag: String) = listOf(AccountProbes.WINDOW, AccountProbes.DELETE_WINDOW).forEach {
-        onAllNodesWithTag(it).assertCountEquals(if (it == tag) 1 else 0)
+    private fun ComposeUiTest.assertOnlyWindow(tag: String) =
+        listOf(AccountProbes.WINDOW, AccountProbes.DELETE_WINDOW, AccountProbes.SYNC_CHANGES).forEach {
+            onAllNodesWithTag(it).assertCountEquals(if (it == tag) 1 else 0)
+        }
+
+    private fun ComposeUiTest.openSyncChanges() {
+        tap(AccountProbes.BUTTON)
+        runOnIdle { account.askForSyncChanges() }
+        waitForIdle()
     }
 
     @Test
@@ -215,5 +228,47 @@ class AccountHostTest {
         runOnIdle { account.dismissWindow() }
         waitForIdle()
         onAllNodesWithTag(AccountProbes.DELETE_WINDOW).assertCountEquals(0)
+    }
+
+    @Test
+    fun theListOfWhatSyncChanged_takesThePlaceOfTheSignInWindow_andComesBack() = runComposeUiTest {
+        start(switchedOn())
+
+        openSyncChanges()
+        assertOnlyWindow(AccountProbes.SYNC_CHANGES)
+        reopen(::switchedOn)
+
+        assertOnlyWindow(AccountProbes.SYNC_CHANGES)
+        runOnIdle { account.dismissWindow() }
+        waitForIdle()
+        assertOnlyWindow("none")
+    }
+
+    @Test
+    fun itsActionsCloseTheListBeforeTheyLeadOn() = runComposeUiTest {
+        start(switchedOn())
+        openSyncChanges()
+
+        runOnIdle { account.openClass("k") }
+        waitForIdle()
+        assertOnlyWindow("none")
+        assertEquals(listOf("k"), openedClasses)
+
+        openSyncChanges()
+        runOnIdle { account.openRubric("r") }
+        waitForIdle()
+        assertOnlyWindow("none")
+        assertEquals(listOf("r"), openedRubrics)
+    }
+
+    @Test
+    fun withTheSwitchOff_aSavedOpenListStaysClosed() = runComposeUiTest {
+        start(switchedOn())
+        openSyncChanges()
+
+        reopen { switchedOff(it) }
+
+        assertNull(slots)
+        assertOnlyWindow("none")
     }
 }

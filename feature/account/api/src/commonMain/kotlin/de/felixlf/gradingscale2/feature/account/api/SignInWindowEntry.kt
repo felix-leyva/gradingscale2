@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
  * A wait for the browser (desktop Google) is the exception: closing cancels it.
  */
 fun interface SignInWindowEntry {
-    /** [onDeleteAccount] takes the place of onDismiss: the teacher asked for it, or the account signed in to is half deleted. */
+    /**
+     * Ends with exactly one of the callbacks. [onDeleteAccount] takes the place of onDismiss: the teacher asked for it, or the
+     * account signed in to is half deleted. [onShowSyncChanges] takes it too: the teacher asked for "What sync changed".
+     */
     @Composable
-    operator fun invoke(onDismiss: () -> Unit, onDeleteAccount: () -> Unit)
+    operator fun invoke(onDismiss: () -> Unit, onDeleteAccount: () -> Unit, onShowSyncChanges: () -> Unit)
 }

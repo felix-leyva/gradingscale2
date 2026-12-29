@@ -18,7 +18,7 @@ import de.felixlf.gradingscale2.core.ui.resources.title_path
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
-import de.felixlf.gradingscale2.features.rubric.evaluations.classText
+import de.felixlf.gradingscale2.uicomponents.classText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 

@@ -4,7 +4,8 @@
 The contract `composeApp` uses for accounts (#103), only in a build with the release switch on (#225). No routes: signing in is a window, not a destination.
 
 ## Public surface
-- `SignInWindowEntry(onDismiss, onDeleteAccount)`: sheet or dialog to sign in, or to sign out for who is signed in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the two callbacks.
+- `SignInWindowEntry(onDismiss, onDeleteAccount, onShowSyncChanges)`: sheet or dialog to sign in, or to sign out for who is signed in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the three callbacks.
+- `SyncChangesWindowEntry(railWidth, onDismiss, onOpenRubric, onOpenClass)` (#122): the list "What sync changed"; a panel beside a rail of `railWidth`, a sheet when it is null. The host closes the window before it follows one of the two `onOpen` callbacks.
 - `DeleteAccountWindowEntry(onDismiss, onSignIn, leaveScreens)` (#123): sheet or dialog to delete the account, to finish that, or to decide about the data it left. Same rule. The data goes only after `leaveScreens` returned.
 - `AccountButtonEntry(modifier, onClick)`: the button of a title bar.
 - `AccountRailItemEntry(modifier, showLabel, onClick)`: the same for a navigation rail; only the label rail shows labels.

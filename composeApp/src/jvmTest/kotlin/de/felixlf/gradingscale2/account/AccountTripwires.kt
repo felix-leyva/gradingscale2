@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.account
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.AnonymousShares
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
@@ -13,6 +14,7 @@ import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import org.koin.dsl.module
 
 /** Fails the test as soon as anything of accounts is asked for. */
@@ -30,4 +32,6 @@ internal val accountTripwires = module {
     single<SignInExpiredNoticeEntry> { error("SignInExpiredNoticeEntry was asked for") }
     single<FirstSyncWindowEntry> { error("FirstSyncWindowEntry was asked for") }
     single<FirstSyncNoticeEntry> { error("FirstSyncNoticeEntry was asked for") }
+    single<SyncChangesWindowEntry> { error("SyncChangesWindowEntry was asked for") }
+    single<SyncNotices> { error("SyncNotices was asked for") }
 }

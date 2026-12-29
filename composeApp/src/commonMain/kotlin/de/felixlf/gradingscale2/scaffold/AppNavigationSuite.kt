@@ -155,7 +155,7 @@ private fun partsColors(isEditing: Boolean): PartsNavigationColors = if (isEditi
 private fun mainNavigationColor(): Color = MaterialTheme.colorScheme.surfaceColorAtElevation(SURFACE_ELEVATION_DP.dp)
 
 @Composable
-private fun currentNavigationLayout(): NavigationLayout = NavigationLayout.forWindow(
+internal fun currentNavigationLayout(): NavigationLayout = NavigationLayout.forWindow(
     width = currentWindowWidth(),
     height = currentWindowHeight(),
     isTabletop = currentWindowAdaptiveInfoV2().windowPosture.isTabletop,

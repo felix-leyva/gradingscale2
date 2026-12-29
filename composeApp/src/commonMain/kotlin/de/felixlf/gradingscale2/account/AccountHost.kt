@@ -18,6 +18,8 @@ import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
+import de.felixlf.gradingscale2.scaffold.currentNavigationLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 import org.koin.compose.koinInject
 
@@ -25,14 +27,29 @@ import org.koin.compose.koinInject
  * The only place that asks [AccountFeatures] about account screens. Off: [content] gets null and no entry is asked for,
  * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
  * running call survives a change of tab or window size. [leaveScreens] returns when no screen can write any more.
+ * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
  */
 @Composable
-internal fun AccountHost(leaveScreens: suspend () -> Unit, content: @Composable (AccountSlots?) -> Unit) {
-    if (koinInject<AccountFeatures>().isEnabled) AccountHostSwitchedOn(leaveScreens, content) else content(null)
+internal fun AccountHost(
+    leaveScreens: suspend () -> Unit,
+    onOpenRubric: (rubricId: String) -> Unit,
+    onOpenClass: (classId: String) -> Unit,
+    content: @Composable (AccountSlots?) -> Unit,
+) {
+    if (koinInject<AccountFeatures>().isEnabled) {
+        AccountHostSwitchedOn(leaveScreens, onOpenRubric, onOpenClass, content)
+    } else {
+        content(null)
+    }
 }
 
 @Composable
-private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Composable (AccountSlots?) -> Unit) {
+private fun AccountHostSwitchedOn(
+    leaveScreens: suspend () -> Unit,
+    onOpenRubric: (rubricId: String) -> Unit,
+    onOpenClass: (classId: String) -> Unit,
+    content: @Composable (AccountSlots?) -> Unit,
+) {
     val signInWindow = koinInject<SignInWindowEntry>()
     val deleteAccountWindow = koinInject<DeleteAccountWindowEntry>()
     val firstSyncWindow = koinInject<FirstSyncWindowEntry>()
@@ -49,17 +66,39 @@ private fun AccountHostSwitchedOn(leaveScreens: suspend () -> Unit, content: @Co
 
     when (openWindow) {
         AccountWindow.SignIn ->
-            signInWindow(onDismiss = { openWindow = null }, onDeleteAccount = { openWindow = AccountWindow.DeleteAccount })
+            signInWindow(
+                onDismiss = { openWindow = null },
+                onDeleteAccount = { openWindow = AccountWindow.DeleteAccount },
+                onShowSyncChanges = { openWindow = AccountWindow.SyncChanges },
+            )
         AccountWindow.DeleteAccount ->
             deleteAccountWindow(
                 onDismiss = { openWindow = null },
                 onSignIn = { openWindow = AccountWindow.SignIn },
                 leaveScreens = leaveScreens,
             )
+        AccountWindow.SyncChanges -> SyncChangesWindow(
+            onDismiss = { openWindow = null },
+            onOpenRubric = { rubricId ->
+                openWindow = null
+                onOpenRubric(rubricId)
+            },
+            onOpenClass = { classId ->
+                openWindow = null
+                onOpenClass(classId)
+            },
+        )
         null -> Unit
     }
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
     firstSyncWindow(isAllowed = openWindow == null, leaveScreens = leaveScreens)
+}
+
+/** Its entry is asked for only now, so nothing reads the list before the teacher opens it. */
+@Composable
+private fun SyncChangesWindow(onDismiss: () -> Unit, onOpenRubric: (String) -> Unit, onOpenClass: (String) -> Unit) {
+    val entry = koinInject<SyncChangesWindowEntry>()
+    entry(currentNavigationLayout().railWidth, onDismiss, onOpenRubric, onOpenClass)
 }
 
 /** Kept, with the first callbacks: new slots would draw every title bar again. */

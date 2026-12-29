@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
@@ -23,6 +24,7 @@ import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import org.koin.dsl.module
 
 /** The account entries as tagged boxes, in a build with the release switch on. */
@@ -53,6 +55,20 @@ internal class AccountProbes {
     var isFirstSyncAllowed: Boolean? = null
         private set
 
+    /** Of the sign-in window that is open. */
+    lateinit var askForSyncChanges: () -> Unit
+        private set
+
+    /** Of the list "What sync changed" that is open. */
+    lateinit var openRubric: (String) -> Unit
+        private set
+    lateinit var openClass: (String) -> Unit
+        private set
+
+    /** The rail that the list was told of; null in a window without one. */
+    var railWidthOfList: Dp? = null
+        private set
+
     /** How often a window was created, not drawn again. */
     var createdWindows = 0
         private set
@@ -79,9 +95,10 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInWindowEntry { onDismiss, onDeleteAccount ->
+            SignInWindowEntry { onDismiss, onDeleteAccount, onShowSyncChanges ->
                 dismissWindow = onDismiss
                 askForDeletion = onDeleteAccount
+                askForSyncChanges = onShowSyncChanges
                 DisposableEffect(Unit) {
                     createdWindows++
                     onDispose {}
@@ -99,6 +116,15 @@ internal class AccountProbes {
         }
         single { FirstSyncWindowEntry { isAllowed, _ -> isFirstSyncAllowed = isAllowed } }
         single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
+        single {
+            SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
+                dismissWindow = onDismiss
+                openRubric = onOpenRubric
+                openClass = onOpenClass
+                railWidthOfList = railWidth
+                Box(Modifier.testTag(SYNC_CHANGES))
+            }
+        }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
         single { HandOverSharesUseCase { startedHandOvers++ } }
     }
@@ -112,6 +138,7 @@ internal class AccountProbes {
         const val DELETION_NOTICE = "deletion notice"
         const val WINDOW = "sign-in window"
         const val DELETE_WINDOW = "delete window"
+        const val SYNC_CHANGES = "what sync changed"
         const val LABEL = "Probe account"
     }
 }
