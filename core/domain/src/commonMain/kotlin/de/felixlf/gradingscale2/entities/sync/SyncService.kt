@@ -12,6 +12,9 @@ interface SyncService {
     /** "Sync now": also in a pause, because the teacher may just have solved it. */
     fun syncNow()
 
+    /** Asks the server now, a few seconds at most, before somebody deletes what is on this device. Changes nothing. */
+    suspend fun checkServerCopy(): ServerCopy
+
     /**
      * For a sign-out, which [signOut] does. First the entry of this device leaves the list of devices of the account, as far
      * as that works within a few seconds: without that it stays. Until [signOut] has ended this device writes no entry, so

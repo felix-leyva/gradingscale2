@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.synchost
 
+import de.felixlf.gradingscale2.entities.sync.ServerCopy
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -14,6 +15,8 @@ internal data object SyncOff : SyncService {
     override fun start() = Unit
 
     override fun syncNow() = Unit
+
+    override suspend fun checkServerCopy(): ServerCopy = ServerCopy.Unknown
 
     override suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = signOut()
 }

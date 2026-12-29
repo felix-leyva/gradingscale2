@@ -88,6 +88,36 @@ class OwnEntryWithdrawalTest {
         assertEquals(listOf("write", "signOut"), calls)
     }
 
+    /** Whoever is first, the gate must not stay locked. */
+    @Test
+    fun a_write_that_ends_just_when_the_wait_does_leaves_the_entry_free_for_later() = runTest {
+        launch { write(duration = 3) }
+        runCurrent()
+
+        signOut()
+        advanceTimeBy(1.seconds)
+        ownEntry.forget(account)
+        calls.clear()
+        write()
+
+        assertEquals(listOf("write", "written"), calls)
+    }
+
+    @Test
+    fun a_sign_out_that_is_cancelled_while_it_waits_leaves_the_entry_free_for_later() = runTest {
+        launch { write(duration = 2) }
+        runCurrent()
+        val waiting = launch { signOut() }
+        runCurrent()
+        waiting.cancel()
+        advanceTimeBy(10.seconds)
+        ownEntry.forget(account)
+        calls.clear()
+        write()
+
+        assertEquals(listOf("write", "written"), calls)
+    }
+
     @Test
     fun nothing_is_written_while_the_sign_out_runs_and_the_entry_is_due_again_afterwards() = runTest {
         write()

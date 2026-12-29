@@ -83,11 +83,18 @@ internal class LocalDataDaoImpl(
         unsentQueries.countUnsentChanges().asFlow().mapToOne(dispatcherProvider.io),
     ) { synced, unsent -> if (synced?.uid == null) 0 else unsent.toInt() }.distinctUntilChanged()
 
-    override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> = catching {
+    override suspend fun hasUnimportedOldData(): Option<Boolean> = catching { isOldDataUnimported() }
+
+    override suspend fun removeAfterSignOut(
+        uid: String,
+        confirmedUnsent: Int,
+        losesOldData: Boolean,
+    ): Option<SignedOutRemoval> = catching {
         queries.transactionWithResult {
             when {
                 syncedUid() != uid -> SignedOutRemoval.Refused
                 unsentQueries.countUnsentChanges().awaitAsOne() > confirmedUnsent -> SignedOutRemoval.Refused
+                !losesOldData && isOldDataUnimported() -> SignedOutRemoval.Refused
                 else -> SignedOutRemoval.Removed.also {
                     removeEverything()
                     oldCopiesLeft.set()
@@ -99,6 +106,8 @@ internal class LocalDataDaoImpl(
     override suspend fun endSignOutRemoval(): Option<Unit> = catching { oldCopiesLeft.isSet() }.flatMap { isLeft ->
         if (isLeft) removeOldCopies().flatMap { catching { oldCopiesLeft.clear() } } else Some(Unit)
     }
+
+    private suspend fun isOldDataUnimported(): Boolean = oldCopies.hasOldAppDatabase() && importMarker.isOldDataLeftOut()
 
     /** The import marker too, or an import that never succeeded could bring old data back. */
     private suspend fun removeEverything() {

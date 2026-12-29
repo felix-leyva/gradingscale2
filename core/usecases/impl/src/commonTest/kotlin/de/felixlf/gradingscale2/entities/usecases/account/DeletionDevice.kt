@@ -115,8 +115,8 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
 
         override suspend fun forgetRemoval(): Option<Unit> = interruption.step(None) { delegate.forgetRemoval() }
 
-        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> =
-            interruption.step(None) { delegate.removeAfterSignOut(uid, confirmedUnsent) }
+        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval> =
+            interruption.step(None) { delegate.removeAfterSignOut(uid, confirmedUnsent, losesOldData) }
     }
 
     private inner class InterruptedServer(

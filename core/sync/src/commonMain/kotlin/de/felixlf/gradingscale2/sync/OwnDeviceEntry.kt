@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.device.DeviceDescription
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
@@ -35,7 +36,20 @@ class OwnDeviceEntry(
      * Waits for the write on its way, at most [longestWait]. True: no other begins before [release], so an entry that is
      * removed meanwhile cannot come back. False: a write is still on its way.
      */
-    internal suspend fun hold(longestWait: Duration): Boolean = withTimeoutOrNull(longestWait) { gate.lock() } != null
+    internal suspend fun hold(longestWait: Duration): Boolean {
+        // The wait can end right after the lock was taken; its result alone would leave the gate locked for good then
+        var isHeld = false
+        try {
+            withTimeoutOrNull(longestWait) {
+                gate.lock()
+                isHeld = true
+            }
+        } catch (cancellation: CancellationException) {
+            if (isHeld) gate.unlock()
+            throw cancellation
+        }
+        return isHeld
+    }
 
     /** Only after [hold] was true. */
     internal fun release() = gate.unlock()

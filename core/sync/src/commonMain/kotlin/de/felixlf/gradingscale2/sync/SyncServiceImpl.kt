@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import de.felixlf.gradingscale2.entities.sync.ServerCopy
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
@@ -42,6 +43,7 @@ internal class SyncServiceImpl(
     private val mutableStatus = MutableStateFlow(OFF)
     private val confirmation = EmailConfirmation(parts.accounts, parts.visibility)
     private val entryWithdrawal = OwnEntryWithdrawal(parts.feed, parts.server, ownEntry)
+    private val serverCopyCheck = ServerCopyCheck(parts)
     private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Lazy, because a job can be started only once, by whichever thread. */
@@ -56,6 +58,8 @@ internal class SyncServiceImpl(
     override fun syncNow() {
         syncNowRequests.tryEmit(Unit)
     }
+
+    override suspend fun checkServerCopy(): ServerCopy = serverCopyCheck.ask()
 
     override suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = entryWithdrawal.during(signOut)
 

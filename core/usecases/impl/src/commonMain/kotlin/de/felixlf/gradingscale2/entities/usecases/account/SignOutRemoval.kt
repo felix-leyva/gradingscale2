@@ -4,7 +4,6 @@ import arrow.core.Either
 import arrow.core.Option
 import arrow.core.getOrElse
 import arrow.core.raise.either
-import arrow.core.raise.ensure
 import arrow.core.raise.ensureNotNull
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.isOnlyClearUpLeft
@@ -18,20 +17,31 @@ internal class SignOutRemoval(
     private val record: DeletionRecord,
     private val clearUp: RemovalClearUp,
 ) {
-    /** Asked while the teacher is still signed in. The removal checks the number again, in its transaction. */
-    suspend fun ensureConfirmed(confirmedUnsent: Int): Either<SignOutProblem, Unit> = either {
-        val unsent = Option.catch { ReadCap.firstOf(localData.observeUnsentChanges()) }.getOrElse { null }
-        ensureNotNull(unsent) { SignOutProblem.NotSignedOut(AccountError.Unexpected("unsent-unknown")) }
-        ensure(unsent <= confirmedUnsent) { SignOutProblem.UnsentChanges(unsent) }
+    /** Whether [remove] would find the data of [uid] and no open deletion. It asks both again. */
+    suspend fun isAllowedFor(uid: String): Either<SignOutProblem, Boolean> = either {
+        val overview = ensureNotNull(localData.getOverview().getOrNull()) { unknown("owner-unknown") }
+        overview.syncedUid == uid && hasNoOpenDeletion()
     }
 
-    /** [uid] is the account that was signed out, null if nobody can tell. */
-    suspend fun remove(uid: String?, confirmedUnsent: Int): SignOutResult = record.exclusively {
-        when {
-            uid == null || !hasNoOpenDeletion() -> SignOutResult.DataKept
-            localData.removeAfterSignOut(uid, confirmedUnsent).getOrNull() != SignedOutRemoval.Removed -> SignOutResult.DataKept
-            else -> SignOutResult.Done.also { clearUp() }
-        }
+    /** What only this device has, asked while the teacher is still signed in. The removal checks it again, in its transaction. */
+    suspend fun localLoss(): Either<SignOutProblem, SignOutLoss> = either {
+        val unsent = Option.catch { ReadCap.firstOf(localData.observeUnsentChanges()) }.getOrElse { null }
+        val hasOldAppData = localData.hasUnimportedOldData().getOrNull()
+        SignOutLoss(
+            unsentChanges = ensureNotNull(unsent) { unknown("unsent-unknown") },
+            hasOldAppData = ensureNotNull(hasOldAppData) { unknown("old-data-unknown") },
+        )
+    }
+
+    private fun unknown(what: String) = SignOutProblem.NotSignedOut(AccountError.Unexpected(what))
+
+    /** [uid] is the account that was signed out. */
+    suspend fun remove(uid: String, accepted: SignOutLoss): SignOutResult = record.exclusively {
+        if (!hasNoOpenDeletion()) return@exclusively SignOutResult.DataKept
+        val removal = localData.removeAfterSignOut(uid, accepted.unsentChanges, losesOldData = accepted.hasOldAppData)
+        if (removal.getOrNull() != SignedOutRemoval.Removed) return@exclusively SignOutResult.DataKept
+        clearUp()
+        SignOutResult.Done
     }
 
     /** While an account is being deleted on this device, that window owns the data. */

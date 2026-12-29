@@ -53,12 +53,19 @@ interface LocalDataDao {
     fun observeUnsentChanges(): Flow<Int>
 
     /**
-     * For a sign-out; cannot be undone. Deletes what [removeAll] deletes, only while [uid] owns the data and at most
-     * [confirmedUnsent] changes of [observeUnsentChanges] go with it; both are checked in the transaction that deletes. So a
-     * second call deletes nothing, and no mark is left that a later deletion of the account would take for its own.
-     * [endSignOutRemoval] follows.
+     * Whether the database of the app that this one replaced is on this device and was never taken over: the import failed, is
+     * still running, or was skipped because the data was replaced first. It is in no list, in no account and in no number of
+     * [observeUnsentChanges].
      */
-    suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval>
+    suspend fun hasUnimportedOldData(): Option<Boolean>
+
+    /**
+     * For a sign-out; cannot be undone. Deletes what [removeAll] deletes, only while [uid] owns the data, at most
+     * [confirmedUnsent] changes of [observeUnsentChanges] go with it, and there is no [hasUnimportedOldData] unless
+     * [losesOldData]; all are checked in the transaction that deletes. So a second call deletes nothing, and no mark is left
+     * that a later deletion of the account would take for its own. [endSignOutRemoval] follows.
+     */
+    suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval>
 
     /**
      * Removes the copies that earlier versions of the app left outside the database, if a committed [removeAfterSignOut] has

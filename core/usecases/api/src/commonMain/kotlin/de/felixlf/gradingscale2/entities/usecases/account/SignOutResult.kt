@@ -5,7 +5,7 @@ enum class SignOutResult {
 
     /**
      * Signed out, but the data is still here although it should be gone: it is not this account's, more would have been lost
-     * than confirmed, an account is being deleted on this device, or the removal failed.
+     * than the teacher agreed to, an account is being deleted on this device, or the removal failed.
      */
     DataKept,
 }

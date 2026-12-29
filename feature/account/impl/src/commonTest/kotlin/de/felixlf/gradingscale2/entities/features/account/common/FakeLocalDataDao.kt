@@ -28,7 +28,10 @@ internal class FakeLocalDataDao : LocalDataDao {
 
     override fun observeUnsentChanges(): Flow<Int> = error("Only the use cases read")
 
-    override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> = error("Only the use cases write")
+    override suspend fun hasUnimportedOldData(): Option<Boolean> = error("Only the use cases write")
+
+    override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval> =
+        error("Only the use cases write")
 
     override suspend fun endSignOutRemoval(): Option<Unit> = error("Only the use cases write")
 }

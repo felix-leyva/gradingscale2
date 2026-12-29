@@ -5,6 +5,7 @@ import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.sync.ServerCopy
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -31,6 +32,8 @@ import kotlin.time.Duration.Companion.seconds
 
 private val DONE = SignOutResult.Done.right()
 private val KEPT = SignOutResult.DataKept.right()
+
+private fun mayLose(loss: SignOutLoss) = SignOutProblem.MayLose(loss).left()
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SignOutOfDeviceUseCaseTest {
@@ -67,9 +70,9 @@ class SignOutOfDeviceUseCaseTest {
         val device = device()
         val app = device.start()
 
-        assertEquals(DONE, app.signOutOfDevice(SignOutData.Remove(confirmedUnsent = 0)))
+        assertEquals(DONE, app.signOutOfDevice(SignOutData.Remove()))
 
-        assertEquals(listOf("syncNow", "removeEntry", "signOut", "entryAllowed"), device.calls)
+        assertEquals(listOf("syncNow", "check", "removeEntry", "signOut", "entryAllowed"), device.calls)
         assertEquals(0, device.localData.classes)
         assertNull(device.localData.removedFor, "no mark of a deletion")
         assertTrue(device.scales.builtInScalesCreated)
@@ -85,10 +88,12 @@ class SignOutOfDeviceUseCaseTest {
             device.sync.status.value = SyncStatus(SyncPhase.Offline, waitingChanges = unsent)
             val app = device.start()
 
-            assertEquals(SignOutProblem.UnsentChanges(unsent).left(), app.signOutOfDevice(SignOutData.Remove(confirmed)))
+            val result = app.signOutOfDevice(SignOutData.Remove(SignOutLoss(unsentChanges = confirmed)))
+
+            assertEquals(mayLose(SignOutLoss(unsentChanges = unsent)), result)
 
             device.assertStillSignedIn(app)
-            assertEquals(listOf("syncNow"), device.calls, "the entry stays too")
+            assertEquals(listOf("syncNow", "check"), device.calls, "the entry stays too")
         }
     }
 
@@ -96,7 +101,7 @@ class SignOutOfDeviceUseCaseTest {
     fun `as many changes as confirmed go with the data`() = runTest {
         val device = device(unsent = 5)
 
-        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove(confirmedUnsent = 5)))
+        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove(SignOutLoss(unsentChanges = 5))))
 
         assertEquals(0, device.localData.classes)
     }
@@ -107,7 +112,7 @@ class SignOutOfDeviceUseCaseTest {
         val app = device.start()
         app.accounts.whileSigningOut = { device.localData.unsent.value = 6 }
 
-        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove(confirmedUnsent = 5)))
+        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove(SignOutLoss(unsentChanges = 5))))
 
         assertEquals(AccountSession.SignedOut, app.accounts.session.value)
         device.assertNothingRemoved()
@@ -115,7 +120,7 @@ class SignOutOfDeviceUseCaseTest {
 
     @Test
     fun `a sign-out that fails removes nothing`() = runTest {
-        listOf(SignOutData.Keep, SignOutData.Remove(0)).forEach { data ->
+        listOf(SignOutData.Keep, SignOutData.Remove()).forEach { data ->
             val device = device()
             val app = device.start()
             app.accounts.signOutError = AccountError.Offline
@@ -134,7 +139,7 @@ class SignOutOfDeviceUseCaseTest {
         device.localData.unsentFails = true
         val app = device.start()
 
-        val result = app.signOutOfDevice(SignOutData.Remove(confirmedUnsent = 100))
+        val result = app.signOutOfDevice(SignOutData.Remove(SignOutLoss(unsentChanges = 100)))
 
         assertIs<SignOutProblem.NotSignedOut>(result.leftOrNull())
         device.assertStillSignedIn(app)
@@ -146,7 +151,7 @@ class SignOutOfDeviceUseCaseTest {
         val app = device.start()
         app.accounts.whileSigningOut = { device.localData.fails = true }
 
-        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove()))
 
         assertEquals(AccountSession.SignedOut, app.accounts.session.value)
         device.assertNothingRemoved()
@@ -157,9 +162,122 @@ class SignOutOfDeviceUseCaseTest {
         val device = device()
         device.localData.syncedUid = OTHER
 
-        assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove()))
 
         device.assertNothingRemoved()
+    }
+
+    /** Agreeing to lose the changes of the other account would change nothing. */
+    @Test
+    fun `nothing is asked about the data of another account or of a deletion`() = runTest {
+        val ofOther = device(unsent = 5).apply { localData.syncedUid = OTHER }
+        val inDeletion = device(unsent = 5).apply { has(AccountDeletionStage.Local) }
+        listOf(ofOther, inDeletion).forEach { device ->
+            device.sync.serverCopy = ServerCopy.AccountDeleted
+
+            assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove()))
+
+            assertTrue("check" !in device.calls)
+            device.assertNothingRemoved()
+        }
+    }
+
+    @Test
+    fun `an account that is gone from the server keeps everything here, whatever the teacher agrees to`() = runTest {
+        val gone = mapOf(
+            ServerCopy.AccountDeleted to SignOutProblem.AccountDeleted,
+            ServerCopy.Missing to SignOutProblem.NotOnServer,
+        )
+        gone.forEach { (copy, problem) ->
+            listOf(SignOutLoss(), SignOutLoss(Int.MAX_VALUE, isServerUnchecked = true, hasOldAppData = true)).forEach { accepted ->
+                val device = device()
+                device.sync.serverCopy = copy
+                val app = device.start()
+
+                assertEquals(problem.left(), app.signOutOfDevice(SignOutData.Remove(accepted)))
+
+                device.assertStillSignedIn(app)
+            }
+        }
+    }
+
+    @Test
+    fun `keep does not ask the server`() = runTest {
+        val device = device()
+        device.sync.serverCopy = ServerCopy.AccountDeleted
+
+        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Keep))
+
+        assertTrue("check" !in device.calls)
+    }
+
+    @Test
+    fun `everything that can be lost is named at once, and needs a yes to each part`() = runTest {
+        val device = device(unsent = 2)
+        device.sync.serverCopy = ServerCopy.Unknown
+        device.localData.isOldDataUnimported = true
+        val app = device.start()
+        val loss = SignOutLoss(unsentChanges = 2, isServerUnchecked = true, hasOldAppData = true)
+
+        listOf(SignOutLoss(), loss.copy(unsentChanges = 1), loss.copy(isServerUnchecked = false), loss.copy(hasOldAppData = false))
+            .forEach { accepted ->
+                assertEquals(mayLose(loss), app.signOutOfDevice(SignOutData.Remove(accepted)), "$accepted")
+                device.assertStillSignedIn(app)
+            }
+
+        assertEquals(DONE, app.signOutOfDevice(SignOutData.Remove(loss)))
+        assertEquals(0, device.localData.classes)
+    }
+
+    @Test
+    fun `a yes to more than is lost now is enough`() = runTest {
+        val accepted = SignOutLoss(unsentChanges = 5, isServerUnchecked = true, hasOldAppData = true)
+
+        assertEquals(DONE, device(unsent = 3).start().signOutOfDevice(SignOutData.Remove(accepted)))
+    }
+
+    @Test
+    fun `old data that turns up while signing out keeps the data`() = runTest {
+        val device = device()
+        val app = device.start()
+        app.accounts.whileSigningOut = { device.localData.isOldDataUnimported = true }
+
+        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove()))
+
+        device.assertNothingRemoved()
+    }
+
+    @Test
+    fun `if nobody can tell whether old data is left nothing happens`() = runTest {
+        val device = device()
+        device.localData.oldDataFails = true
+        val app = device.start()
+
+        assertIs<SignOutProblem.NotSignedOut>(app.signOutOfDevice(SignOutData.Remove()).leftOrNull())
+
+        device.assertStillSignedIn(app)
+    }
+
+    /** The teacher agreed to 2: what counts is the number after the wait, and after the server was asked. */
+    @Test
+    fun `the number of unsent changes can change while it waits`() = runTest {
+        listOf(0 to DONE, 2 to DONE, 3 to mayLose(SignOutLoss(unsentChanges = 3))).forEach { (unsentLater, result) ->
+            val whileSending = device(unsent = 2)
+            whileSending.sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 2)
+            launch {
+                delay(2.seconds)
+                whileSending.localData.unsent.value = unsentLater
+                whileSending.sync.status.value = SyncStatus(SyncPhase.Synced, waitingChanges = 0)
+            }
+            val whileChecking = device(unsent = 2)
+            whileChecking.sync.whileChecking = { whileChecking.localData.unsent.value = unsentLater }
+
+            listOf(whileSending, whileChecking).forEach { device ->
+                val app = device.start()
+                assertEquals(result, app.signOutOfDevice(SignOutData.Remove(SignOutLoss(unsentChanges = 2))), "$unsentLater")
+                if (result != DONE) device.assertStillSignedIn(app)
+            }
+        }
     }
 
     @Test
@@ -167,7 +285,7 @@ class SignOutOfDeviceUseCaseTest {
         val device = device(unsent = 2)
         device.localData.syncedUid = null
 
-        assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove()))
 
         device.assertNothingRemoved()
     }
@@ -180,7 +298,7 @@ class SignOutOfDeviceUseCaseTest {
             val app = device.start()
             app.accounts.session.value = session
 
-            assertEquals(result, app.signOutOfDevice(SignOutData.Remove(0)))
+            assertEquals(result, app.signOutOfDevice(SignOutData.Remove()))
 
             assertEquals(if (result == DONE) 0 else 3, device.localData.classes)
         }
@@ -191,7 +309,7 @@ class SignOutOfDeviceUseCaseTest {
         AccountDeletionStage.entries.forEach { stage ->
             val device = device().apply { has(stage, removes = true) }
 
-            assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove(0)), "$stage")
+            assertEquals(KEPT, device.start().signOutOfDevice(SignOutData.Remove()), "$stage")
 
             device.assertNothingRemoved()
         }
@@ -202,7 +320,7 @@ class SignOutOfDeviceUseCaseTest {
         val device = device().apply { has(AccountDeletionStage.Local, removes = true) }
         device.localData.removedFor = TEACHER
 
-        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove()))
 
         assertEquals(0, device.localData.classes)
     }
@@ -213,7 +331,7 @@ class SignOutOfDeviceUseCaseTest {
         val app = device.start()
         // Only from now on, or the sign-out itself would refuse
         app.accounts.whileSigningOut = { device.recordDao.readFails = true }
-        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(KEPT, app.signOutOfDevice(SignOutData.Remove()))
 
         device.assertNothingRemoved()
     }
@@ -274,7 +392,7 @@ class SignOutOfDeviceUseCaseTest {
             isSigningOut.complete(Unit)
             goOn.await()
         }
-        val caller = async { app.signOutOfDevice(SignOutData.Remove(0)) }
+        val caller = async { app.signOutOfDevice(SignOutData.Remove()) }
         isSigningOut.await()
         caller.cancel()
         goOn.complete(Unit)
@@ -289,7 +407,7 @@ class SignOutOfDeviceUseCaseTest {
         val device = device()
         // The only interruptible write of this flow is the removal itself
         val app = device.start(Interruption(at = 0, Interruption.Kind.StopBefore))
-        val run = launch { app.signOutOfDevice(SignOutData.Remove(0)) }
+        val run = launch { app.signOutOfDevice(SignOutData.Remove()) }
         run.join()
 
         val next = device.start()
@@ -305,7 +423,7 @@ class SignOutOfDeviceUseCaseTest {
         val device = device()
         device.localData.oldCopiesFail = true
 
-        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove(0)))
+        assertEquals(DONE, device.start().signOutOfDevice(SignOutData.Remove()))
         assertTrue(device.localData.hasSignOutCopiesLeft)
         device.start().resume()
         assertTrue(device.localData.hasSignOutCopiesLeft)

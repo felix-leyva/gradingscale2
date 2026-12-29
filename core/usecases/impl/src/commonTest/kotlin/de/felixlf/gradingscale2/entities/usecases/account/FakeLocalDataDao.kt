@@ -23,6 +23,8 @@ internal class FakeLocalDataDao : LocalDataDao {
 
     val unsent = MutableStateFlow(0)
     var unsentFails = false
+    var isOldDataUnimported = false
+    var oldDataFails = false
 
     /** Set by a removal at a sign-out, until [endSignOutRemoval] has removed the old copies. */
     var hasSignOutCopiesLeft = false
@@ -65,8 +67,15 @@ internal class FakeLocalDataDao : LocalDataDao {
         if (syncedUid == null) 0 else it
     }
 
-    override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> = written {
+    override suspend fun hasUnimportedOldData(): Option<Boolean> = if (oldDataFails) None else written { isOldDataUnimported }
+
+    override suspend fun removeAfterSignOut(
+        uid: String,
+        confirmedUnsent: Int,
+        losesOldData: Boolean,
+    ): Option<SignedOutRemoval> = written {
         if (syncedUid != uid || unsent.value > confirmedUnsent) return@written SignedOutRemoval.Refused
+        if (isOldDataUnimported && !losesOldData) return@written SignedOutRemoval.Refused
         classes = 0
         syncedUid = null
         unsent.value = 0

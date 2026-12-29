@@ -44,7 +44,10 @@ class DeletionPendingTest {
 
         override fun observeUnsentChanges(): Flow<Int> = error("not asked")
 
-        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> = error("never written")
+        override suspend fun hasUnimportedOldData(): Option<Boolean> = error("never written")
+
+        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int, losesOldData: Boolean): Option<SignedOutRemoval> =
+            error("never written")
 
         override suspend fun endSignOutRemoval(): Option<Unit> = error("never written")
     }
