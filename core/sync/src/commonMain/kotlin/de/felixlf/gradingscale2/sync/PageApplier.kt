@@ -12,6 +12,10 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 import de.felixlf.gradingscale2.entities.sync.transport.PullPage
 import io.github.aakira.napier.Napier
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /** One page of server rows is one transaction, so no screen sees half of it. No bad row stops the others. */
 internal class PageApplier(
@@ -20,8 +24,19 @@ internal class PageApplier(
     private val onParked: ParkedRowReport,
     private val rubricArrivals: RubricArrivalReport,
 ) {
-    /** [epoch] is stored with the last page of a first download. Left: nothing of [page] was written. */
-    suspend fun apply(basis: PullBasis, page: PullPage, epoch: Long): Either<PullProblem, AppliedPage> = store
+    /**
+     * [epoch] is stored with the last page of a first download. Left: nothing of [page] was written. A page that has begun is
+     * written and reported also if the pull is cancelled meanwhile, and the cancellation is thrown afterwards: the next pull
+     * knows these rows and would report nothing.
+     */
+    suspend fun apply(basis: PullBasis, page: PullPage, epoch: Long): Either<PullProblem, AppliedPage> {
+        currentCoroutineContext().ensureActive()
+        val applied = withContext(NonCancellable) { applyAndReport(basis, page, epoch) }
+        currentCoroutineContext().ensureActive()
+        return applied
+    }
+
+    private suspend fun applyAndReport(basis: PullBasis, page: PullPage, epoch: Long) = store
         .transaction { applyIn(this, basis, page, epoch) }
         .getOrElse { PullProblem.NotStored.left() }
         .onRight {

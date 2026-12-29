@@ -15,8 +15,12 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PullProblem
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 /** Which rubrics a pull reports to the screens that are open (#122). Both samples are stored: r1 (Essay) and r2 (Talk). */
 class RubricArrivalTest {
@@ -91,10 +95,7 @@ class RubricArrivalTest {
     /** The criterion of the pulled r2 belongs to r1, so it fails after the row of the rubric is written. */
     @Test
     fun a_refused_rubric_is_not_and_the_one_beside_it_is() = syncedTest {
-        val ofTheEssay = persistentListOf(essay.rubric.criteria.last().copy(weight = 1.0))
-        val refused = talk.copy(rubric = talk.rubric.copy(name = "Refused", criteria = ofTheEssay, descriptors = persistentListOf()))
-
-        pullOf(refused, essay.named("There"))
+        pullOf(refusedTalk(), essay.named("There"))
 
         assertEquals(waits(ParkReason.REFUSED, 4), snapshot()[parked(talk.key)])
         assertEquals(ContentHash.of(talk), snapshot()[row(talk.key)])
@@ -167,6 +168,56 @@ class RubricArrivalTest {
         assertPull()
 
         assertEquals(listOf(talkArrived), arrivals)
+    }
+
+    @Test
+    fun a_refused_write_does_not_name_the_device_of_a_later_one() = syncedTest {
+        account.put(refusedTalk(), rev = 4)
+        deleteScaleOnServer(by = "tablet")
+        assertPull()
+
+        assertEquals(waits(ParkReason.REFUSED, 4), snapshot()[parked(talk.key)])
+        assertEquals(listOf(RubricArrival("r2", "tablet")), arrivals)
+    }
+
+    @Test
+    fun a_pull_that_is_cancelled_while_its_page_is_committed_still_reports_it() = syncedTest {
+        account.put(essay.named("There"), rev = 4)
+        var returned = false
+
+        coroutineScope {
+            val round = launch(start = CoroutineStart.LAZY) {
+                pull()
+                returned = true
+            }
+            world.driver.onWrite = { _, sql -> if ("UPDATE sync_state" in sql) round.cancel() }
+            round.start()
+        }
+
+        assertEquals(listOf(essayArrived), arrivals)
+        assertEquals(ContentHash.of(essay.named("There")), snapshot()[row(essay.key)])
+        assertFalse(returned, "the cancellation is passed on")
+    }
+
+    @Test
+    fun a_pull_that_is_cancelled_before_its_page_is_applied_writes_and_reports_nothing() = syncedTest {
+        account.put(essay.named("There"), rev = 4)
+        val transport = PullTransport(world.transport)
+
+        coroutineScope {
+            val round = launch(start = CoroutineStart.LAZY) { pull(transport = transport) }
+            transport.onPageAnswered = { round.cancel() }
+            round.start()
+        }
+
+        assertEquals(emptyList(), arrivals)
+        assertEquals(ContentHash.of(essay), snapshot()[row(essay.key)])
+    }
+
+    /** Its criterion belongs to r1. */
+    private fun refusedTalk(): SyncItem.Rubric {
+        val ofTheEssay = persistentListOf(essay.rubric.criteria.last().copy(weight = 1.0))
+        return talk.copy(rubric = talk.rubric.copy(name = "Refused", criteria = ofTheEssay, descriptors = persistentListOf()))
     }
 
     private fun PullTestDevice.deleteScaleOnServer(by: String) = account.batch {

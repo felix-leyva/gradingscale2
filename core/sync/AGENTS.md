@@ -130,7 +130,8 @@ Package `sync.setup`: `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao,
 For a screen that has a rubric open: which rubrics a page has changed, and by which device (`RubricArrival`). A plain update makes no notice, so this is all that tells it.
 - `RubricArrivalWatch`, one per page, keeps what was stored before each write of a rubric and compares it with what is stored at the end of the page. So a write that was undone, one of the same content (the own echo) and a merge that keeps all of this device report nothing. Place in the list and source do not count. A rubric that was not stored before, or is gone at the end, is left out.
 - **Who writes a rubric during a pull calls `beforeWrite` first**: `ContentWriter` (lines 1 and 3, waiting rows too) and `ScaleLevelsKeeper`.
-- Reported after the commit of the page, never from inside the transaction. The report does not suspend, and what it throws is logged by class name and ignored: no listener may fail a pull.
+- Reported after the commit of the page, never from inside the transaction. The next pull knows the rows and would report nothing, so `PageApplier` runs the transaction and the report under `NonCancellable` and throws a cancellation of the pull afterwards. It starts no page in a pull that is cancelled already.
+- The report does not suspend. An exception it throws is logged by class name and ignored, so that no listener fails a pull; a `CancellationException` or a fatal error is not caught (`Either.catch`).
 - The first sign-in writes rows itself (`CombineStepWriter`), not through a pull, and reports none.
 
 ### Notices (#119)
