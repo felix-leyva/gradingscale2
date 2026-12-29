@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import de.felixlf.gradingscale2.entities.repositories.FakeGradeScaleRepository
 import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.ShareId
@@ -33,6 +34,8 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
 
     /** Every request and every stage that was stored, in order. */
     val calls = mutableListOf<String>()
+
+    val sync = FakeSyncService(calls)
 
     /** What happens to the session while the marker is written. */
     var whileMarking: () -> Unit = {}
@@ -73,13 +76,12 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
     ) {
         private val localDao = InterruptedLocalData(localData, interruption)
         val deletions = DeletionRecord(InterruptedRecord(interruption))
-        private val local = LocalDeletionSteps(
-            localDao,
-            deletions,
+        private val clearUp = RemovalClearUp(
             BuiltInGradeScaleSeederImpl(scales, MockGradeScalesGenerator(size = 2)),
             preferences,
             scales,
         )
+        private val local = LocalDeletionSteps(localDao, deletions, clearUp)
         val delete = DeleteAccountUseCaseImpl(
             server,
             accounts,
@@ -88,11 +90,12 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             localDao,
         )
         val finish = FinishLocalDeletionUseCaseImpl(deletions, local)
-        val resume = ResumeDeletionUseCaseImpl(accounts, deletions, local)
+        val resume = ResumeDeletionUseCaseImpl(accounts, deletions, local, localDao)
         val unfinished = GetUnfinishedDeletionUseCaseImpl(server, accounts, deletions, localDao)
         val cancel = CancelDeletionUseCaseImpl(server, deletions)
         val confirmGone = ConfirmAccountGoneUseCaseImpl(accounts, deletions)
         val signOut = SignOutUseCaseImpl(accounts, deletions)
+        val signOutOfDevice = SignOutOfDeviceUseCaseImpl(sync, signOut, accounts, SignOutRemoval(localDao, deletions, clearUp))
     }
 
     private inner class InterruptedRecord(private val interruption: Interruption) : AccountDeletionDao by recordDao {
@@ -111,6 +114,9 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
         override suspend fun removeAll(uid: String): Option<LocalDataResult> = interruption.step(None) { delegate.removeAll(uid) }
 
         override suspend fun forgetRemoval(): Option<Unit> = interruption.step(None) { delegate.forgetRemoval() }
+
+        override suspend fun removeAfterSignOut(uid: String, confirmedUnsent: Int): Option<SignedOutRemoval> =
+            interruption.step(None) { delegate.removeAfterSignOut(uid, confirmedUnsent) }
     }
 
     private inner class InterruptedServer(

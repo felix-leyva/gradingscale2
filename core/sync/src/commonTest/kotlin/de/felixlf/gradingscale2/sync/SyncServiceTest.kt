@@ -61,7 +61,7 @@ class SyncServiceTest {
             clock = Clock.System,
         )
         var onNewLine: () -> Unit = {}
-        val sut = SyncServiceImpl(parts, scope.backgroundScope) { permit ->
+        val sut = SyncServiceImpl(parts, scope.backgroundScope, OwnDeviceEntry(parts.ownDevice, parts.clock)) { permit ->
             onNewLine()
             permits += permit
             AccountLine(ScriptedRound { scope.currentTime }.also { rounds += it }, doorbell)

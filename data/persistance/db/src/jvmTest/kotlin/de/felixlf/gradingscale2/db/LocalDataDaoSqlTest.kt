@@ -15,14 +15,17 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.daos.wasRemoved
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.LocalDataResult
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.oldapp.OldAppImportMarker
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,13 +45,16 @@ class LocalDataDaoSqlTest {
     private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state", "sync_notice", "sync_device")
 
     private fun daoOf(driver: SqlDriver, oldCopies: OldDataCopies = OldDataCopies { Some(Unit) }): LocalDataDao {
-        val queries = Database(driver).localDataQueries
+        val database = Database(driver)
+        val queries = database.localDataQueries
         return LocalDataDaoImpl(
             queries,
             LocalDataSql(queries),
             LocalDataRemovalMark(driver),
             OldAppImportMarker(driver),
             oldCopies,
+            database.syncLocalDataQueries,
+            OldCopiesLeftMark(driver),
             SqlTestDispatchers,
         )
     }
@@ -358,6 +364,146 @@ class LocalDataDaoSqlTest {
         assertEquals(Some(LocalDataResult.Done), dao.leaveAccount("uid-a"))
 
         assertEquals(before, driver.dump())
+    }
+
+    /** The rows of [syncedTest] which only this device has: what the teacher is asked about before a removal. */
+    private suspend fun LocalDataDao.unsent(): Int = observeUnsentChanges().first()
+
+    @Test
+    fun a_sign_out_removal_takes_what_a_deletion_takes_and_leaves_no_mark_of_one() = syncedTest { dao ->
+        driver.sql("DROP TABLE old_app_import")
+
+        assertEquals(Some(SignedOutRemoval.Removed), dao.removeAfterSignOut("uid-a", dao.unsent()))
+
+        // The two markers have no rows: that they are there says it all
+        val stored = driver.dump()
+        assertEquals(setOf("sync_state", "web_storage_migration"), stored.filterValues { it.isNotEmpty() }.keys)
+        assertTrue("signed_out_old_copies" in stored.keys)
+        assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
+        assertEquals(Some(false), dao.wasRemoved("uid-a"))
+        assertTrue(OldAppImportMarker(driver).isSet(), "an import that never succeeded must not bring old data back")
+    }
+
+    @Test
+    fun a_sign_out_removes_nothing_that_is_not_the_data_of_that_account() = listOf("uid-b", null).forEach { owner ->
+        syncedTest(owner) { dao ->
+            val before = driver.dump()
+
+            assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", Int.MAX_VALUE))
+
+            assertEquals(before, driver.dump())
+        }
+    }
+
+    @Test
+    fun a_sign_out_removes_nothing_if_more_would_be_lost_than_was_confirmed() = syncedTest { dao ->
+        val confirmed = dao.unsent()
+        val before = driver.dump()
+
+        assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", confirmed - 1))
+
+        assertEquals(before, driver.dump())
+        daos.studentDao.upsertStudents(listOf(Student("hal", "Hal"))).assertWritten()
+        assertEquals(confirmed + 1, dao.unsent())
+        assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", confirmed))
+        assertEquals(Some(SignedOutRemoval.Removed), dao.removeAfterSignOut("uid-a", confirmed + 1))
+    }
+
+    @Test
+    fun unsent_changes_are_waiting_frozen_and_refused_rows_once_each_and_grades_set_aside() = syncedTest { dao ->
+        driver.sql("DELETE FROM syncable")
+        assertEquals(1, dao.unsent(), "the grade that was set aside")
+
+        listOf("PENDING", "SENDING", "SENT", "UNKNOWN", "FAILED", "DISCARDED").forEachIndexed { index, status ->
+            driver.sql(
+                "INSERT INTO syncable (collection, k1, status, created_at) VALUES ('students', 's$index', '$status', 1)",
+            )
+        }
+        driver.sql("INSERT INTO syncable (collection, k1, status, created_at) VALUES ('students', 's1', 'PENDING', 1)")
+
+        assertEquals(6, dao.unsent())
+        assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", 5))
+    }
+
+    @Test
+    fun only_grades_set_aside_are_something_to_lose() = syncedTest { dao ->
+        driver.sql("DELETE FROM syncable")
+
+        assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", 0))
+        assertEquals(Some(SignedOutRemoval.Removed), dao.removeAfterSignOut("uid-a", 1))
+    }
+
+    @Test
+    fun nothing_is_unsent_without_an_owner_and_the_number_follows_the_owner() = syncedTest(owner = null) { dao ->
+        dao.observeUnsentChanges().test {
+            assertEquals(0, awaitItem(), "also with grades set aside")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun the_number_of_unsent_changes_follows_the_data() = syncedTest { dao ->
+        dao.observeUnsentChanges().test {
+            val before = awaitItem()
+            daos.studentDao.upsertStudents(listOf(Student("hal", "Hal"))).assertWritten()
+            assertEquals(before + 1, awaitItem())
+            dao.leaveAccount("uid-a").assertWritten()
+            assertEquals(0, awaitItem())
+        }
+    }
+
+    @Test
+    fun a_second_sign_out_removal_does_not_remove_what_was_made_since() = syncedTest { dao ->
+        dao.removeAfterSignOut("uid-a", Int.MAX_VALUE).assertWritten()
+        daos.seedClass("new", "10a", CaptureWorld.ana).assertWritten()
+        val before = driver.dump()
+
+        assertEquals(Some(SignedOutRemoval.Refused), dao.removeAfterSignOut("uid-a", Int.MAX_VALUE))
+
+        assertEquals(before, driver.dump())
+    }
+
+    @Test
+    fun a_failure_at_any_write_of_a_sign_out_removal_changes_nothing() = syncedTest { dao ->
+        val before = driver.dump()
+        val writesNeeded = (0..200).firstOrNull { writes ->
+            driver.writesLeft = writes
+            val isRemoved = dao.removeAfterSignOut("uid-a", Int.MAX_VALUE).isSome()
+            driver.writesLeft = Int.MAX_VALUE
+            if (!isRemoved) assertEquals(before, driver.dump(), "stopped after $writes writes")
+            isRemoved
+        }
+        assertTrue(writesNeeded != null && writesNeeded > 20, "$writesNeeded")
+    }
+
+    @Test
+    fun old_copies_go_after_a_sign_out_removal_also_if_that_takes_two_starts() = syncedTest { _ ->
+        var isStuck = true
+        var removals = 0
+        val dao = daoOf(driver) { if (isStuck) None else Some(Unit).also { removals++ } }
+        assertEquals(Some(Unit), dao.endSignOutRemoval())
+        dao.removeAfterSignOut("uid-a", Int.MAX_VALUE).assertWritten()
+
+        assertEquals(None, dao.endSignOutRemoval())
+        isStuck = false
+        assertEquals(Some(Unit), daoOf(driver) { Some(Unit).also { removals++ } }.endSignOutRemoval())
+        assertEquals(Some(Unit), dao.endSignOutRemoval())
+
+        assertEquals(1, removals, "and then they are done with")
+    }
+
+    @Test
+    fun old_copies_stay_without_a_committed_sign_out_removal() = syncedTest { _ ->
+        var removals = 0
+        val dao = daoOf(driver) { Some(Unit).also { removals++ } }
+        driver.failOn = "DELETE FROM student"
+        assertEquals(None, dao.removeAfterSignOut("uid-a", Int.MAX_VALUE))
+        driver.failOn = null
+        dao.removeAfterSignOut("uid-b", Int.MAX_VALUE).assertWritten()
+
+        assertEquals(Some(Unit), dao.endSignOutRemoval())
+
+        assertEquals(0, removals)
     }
 
     @Test

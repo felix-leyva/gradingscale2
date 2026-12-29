@@ -36,6 +36,7 @@ Package `sync.setup`: `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao,
 - `DeviceEntryKeeper` runs after a `run` that ended `Done`, never after `sendOnly`: it stores the devices of the `meta` this round has read (`KnownDevices`, no request) and writes the entry of this device if it is due.
 - **At most one entry per hour, account and process**, whatever the server has or answers (`OwnEntryRule`): what counts is the last try, and a failed one uses up its hour. Never compare with the entry on the server: one that never fits would be written in every round. `OwnDeviceEntry` remembers the tries, so there is one per process and not one per worker.
 - **Nothing about it may change the result of a round**, not even a part that throws or lets a timeout out: everything there is in `attempt`. Only the cancellation of the round passes.
+- A sign-out goes through `SyncService.withoutDeviceEntry` (`OwnEntryWithdrawal`): the entry is removed (3 s, failure ignored) and `OwnDeviceEntry` is held until the sign-out has ended, or the running worker could write it back. It waits 3 s for a write that is on its way, and removes nothing if that takes longer. The hour of the account starts anew, so a later sign-in writes the entry at once. **A new writer of the entry goes through `OwnDeviceEntry.writeIfDue`.**
 - An entry rings no doorbell. So another device learns a new name with its next round, up to 10 min later, and this one sees its own a round after it was written. Until then a notice says "another device".
 
 ### The worker (#115)

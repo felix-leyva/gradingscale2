@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.DbToWeightedGradeMapperImpl
 import de.felixlf.gradingscale2.entities.daos.weightedgrade.WeightedGradeDaoImpl
 import de.felixlf.gradingscale2.entities.models.Grade
@@ -44,6 +45,8 @@ class OldAppImportTest {
             LocalDataRemovalMark(driver),
             OldAppImportMarker(driver),
             { Some(Unit) },
+            database.syncLocalDataQueries,
+            OldCopiesLeftMark(driver),
             SqlTestDispatchers,
         ).removeAll("uid-a").assertWritten()
 

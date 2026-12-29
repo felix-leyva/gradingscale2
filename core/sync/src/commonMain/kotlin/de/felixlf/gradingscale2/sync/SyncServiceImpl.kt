@@ -36,10 +36,12 @@ private val STEADY = 5.minutes
 internal class SyncServiceImpl(
     private val parts: SyncParts,
     scope: CoroutineScope,
+    ownEntry: OwnDeviceEntry,
     private val lineOf: (SyncPermit.Run) -> AccountLine,
 ) : SyncService {
     private val mutableStatus = MutableStateFlow(OFF)
     private val confirmation = EmailConfirmation(parts.accounts, parts.visibility)
+    private val entryWithdrawal = OwnEntryWithdrawal(parts.feed, parts.server, ownEntry)
     private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Lazy, because a job can be started only once, by whichever thread. */
@@ -54,6 +56,8 @@ internal class SyncServiceImpl(
     override fun syncNow() {
         syncNowRequests.tryEmit(Unit)
     }
+
+    override suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = entryWithdrawal.during(signOut)
 
     /** Whatever throws outside of a round is a bug too, and sync goes on after a wait, like after a round that failed. */
     private suspend fun keepFollowing() {

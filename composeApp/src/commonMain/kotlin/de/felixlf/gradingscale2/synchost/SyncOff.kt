@@ -14,4 +14,6 @@ internal data object SyncOff : SyncService {
     override fun start() = Unit
 
     override fun syncNow() = Unit
+
+    override suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = signOut()
 }

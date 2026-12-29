@@ -25,6 +25,7 @@ import de.felixlf.gradingscale2.entities.daos.WeightedGradeDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.daos.rubric.CriterionGradeDaoImpl
 import de.felixlf.gradingscale2.entities.daos.rubric.EvaluationDaoImpl
@@ -239,6 +240,7 @@ internal val sqlDaoModule = module {
     single { create(::provideLocalDataQueries) }
     single<LocalDataSql>()
     single<LocalDataRemovalMark>()
+    single<OldCopiesLeftMark>()
     single<OldAppImportMarker>()
     single<LocalDataDaoImpl>() bind LocalDataDao::class
 }

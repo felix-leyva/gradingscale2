@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.some
@@ -13,10 +14,13 @@ import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
+import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.models.account.SignedOutRemoval
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -102,12 +106,17 @@ internal class SetupDevice(
     var noticesConnection = true
     val selectedScale = MutableStateFlow<String?>(null)
 
+    /** What earlier versions left outside the database cannot be deleted now. */
+    var areOldCopiesStuck = false
+    var oldCopyRemovals = 0
+
     /** Every state the first sign-in of the open app has shown, in order. */
     val shown = mutableListOf<SyncSetupState>()
 
     private val database = Database(world.driver)
     private var process: CoroutineScope? = null
     private var currentSetup: SyncSetup? = null
+    private var service: SyncService? = null
     private var ids = 0
     private var deviceIds = 0
 
@@ -128,7 +137,9 @@ internal class SetupDevice(
         LocalDataSql(database.localDataQueries),
         LocalDataRemovalMark(world.driver),
         OldAppImportMarker(world.driver),
-        OldDataCopies { Some(Unit) },
+        OldDataCopies { if (areOldCopiesStuck) None else Some(Unit).also { oldCopyRemovals++ } },
+        database.syncLocalDataQueries,
+        OldCopiesLeftMark(world.driver),
         dispatchers,
     )
 
@@ -160,7 +171,7 @@ internal class SetupDevice(
         val newProcess = CoroutineScope(scope.backgroundScope.coroutineContext + SupervisorJob(scope.backgroundScope.coroutineContext.job))
         process = newProcess
         val parts = parts()
-        if (withSync) syncService(parts, newProcess).start()
+        service = if (withSync) syncService(parts, newProcess).also { it.start() } else null
         currentSetup = syncSetup(
             parts = parts,
             builtInScales = object : GradeScaleGenerator {
@@ -194,6 +205,20 @@ internal class SetupDevice(
     fun answer(block: suspend SyncSetup.() -> Unit) {
         val current = setup
         scope.backgroundScope.launch { current.block() }
+    }
+
+    /** The sign-out of a teacher who keeps the data, in the order of `SignOutOfDeviceUseCase` but without its wait for sending. */
+    suspend fun signOutOfDevice() = checkNotNull(service) { "No sync" }.withoutDeviceEntry { accounts.signOut() }
+
+    /** [signOutOfDevice] of a teacher who removes the data of [uid] and agreed to lose [confirmedUnsent] changes. */
+    suspend fun signOutAndRemove(uid: String = "uid-1", confirmedUnsent: Int = 0): Option<SignedOutRemoval> {
+        signOutOfDevice()
+        return localData.removeAfterSignOut(uid, confirmedUnsent)
+    }
+
+    /** [block] beside the test, which goes on. */
+    fun launch(block: suspend SetupDevice.() -> Unit) {
+        scope.backgroundScope.launch { block() }
     }
 
     /** Kills the app where this is called, which never returns. */

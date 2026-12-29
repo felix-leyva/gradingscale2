@@ -31,6 +31,10 @@ internal class FakeTeacherAccount(
     override val session = MutableStateFlow(storage.uid?.let(::signedIn) ?: AccountSession.SignedOut)
     var confirmError: ConfirmSignInError? = null
     var deleteError: DeleteAccountError? = null
+    var signOutError: AccountError? = null
+
+    /** What happens while the session is being deleted. */
+    var whileSigningOut: suspend () -> Unit = {}
 
     /** What happens to the session while the teacher confirms the sign-in. */
     var whileConfirming: () -> Unit = {}
@@ -59,6 +63,8 @@ internal class FakeTeacherAccount(
 
     override suspend fun signOut(): Either<AccountError, Unit> {
         calls += "signOut"
+        whileSigningOut()
+        signOutError?.let { return it.left() }
         storage.uid = null
         session.value = AccountSession.SignedOut
         return Unit.right()

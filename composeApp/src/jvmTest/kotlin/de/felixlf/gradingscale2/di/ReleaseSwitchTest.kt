@@ -54,8 +54,8 @@ import kotlin.test.assertSame
  * They fail in a run with the switch on. The account screens are in the app, but only [AccountHost] may offer them;
  * `AccountEntryPointsTest` looks at every tab. Sharing screens are tested where they are: without [SharingAvailability]
  * they show nothing. The sync engine is in the app, but only `SyncModule` may use it, and it makes the sync service and the
- * first sign-in only with the switch on. A direct call from the app to [AccountService] is not caught. What is created at the start is seen by [SyncSignalsTest] only:
- * the tripwires load after `koinSetup()`.
+ * first sign-in only with the switch on. A direct call from the app to [AccountService] is not caught. What is created at the
+ * start is seen by [SyncSignalsTest] only: the tripwires load after `koinSetup()`.
  */
 @OptIn(ExperimentalTestApi::class)
 class ReleaseSwitchTest {

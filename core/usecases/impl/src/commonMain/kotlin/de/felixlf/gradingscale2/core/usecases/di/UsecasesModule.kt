@@ -94,9 +94,15 @@ import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUse
 import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnsentChangesUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnsentChangesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionSteps
+import de.felixlf.gradingscale2.entities.usecases.account.RemovalClearUp
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutRemoval
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.StopSharingStep
@@ -267,6 +273,7 @@ val usecasesModule = module {
     single<StopSharingStep>()
     single<AccountDeletionSteps>()
     single<LocalDeletionSteps>()
+    single<RemovalClearUp>()
     single<CancelDeletionUseCaseImpl>() bind CancelDeletionUseCase::class
     single<ConfirmAccountGoneUseCaseImpl>() bind ConfirmAccountGoneUseCase::class
     single<DeleteAccountUseCaseImpl>() bind DeleteAccountUseCase::class
@@ -275,6 +282,11 @@ val usecasesModule = module {
     single<GetUnfinishedDeletionUseCaseImpl>() bind GetUnfinishedDeletionUseCase::class
     single<ResumeDeletionUseCaseImpl>() bind ResumeDeletionUseCase::class
     single<SignOutUseCaseImpl>() bind SignOutUseCase::class
+
+    // Sign-out with a choice about the data (#116). Nobody asks for them before #121.
+    single<SignOutRemoval>()
+    single<SignOutOfDeviceUseCaseImpl>() bind SignOutOfDeviceUseCase::class
+    single<GetUnsentChangesUseCaseImpl>() bind GetUnsentChangesUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class
