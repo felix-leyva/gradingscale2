@@ -54,7 +54,8 @@ internal class HandOverSharesUseCaseImpl(
     private suspend fun handOver(uid: String) {
         occasions().onStart { emit(Unit) }.conflate().first {
             val isDone = step.run(uid)
-            if (isDone) settledUid = uid
+            // A step runs to its end, also after its session ended: nothing may then stay settled for the next sign-in.
+            if (isDone && accounts.session.value.keptUid == uid) settledUid = uid
             isDone
         }
     }

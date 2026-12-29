@@ -191,6 +191,22 @@ class HandOverSharesUseCaseTest {
     }
 
     @Test
+    fun `a session which ends while a step runs leaves nothing settled`() = handOverTest { device ->
+        val gate = CompletableDeferred<Unit>()
+        device.shares.gate = gate
+        signedInWithTheData(device)
+        device.session.value = AccountSession.SignInExpired(null)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        device.signIn()
+        runCurrent()
+
+        assertEquals(2, device.shares.calls.size)
+    }
+
+    @Test
     fun `a request on its way is not cut off, and the lock is held for it`() = runTest {
         val device = HandOverDevice()
         val gate = CompletableDeferred<Unit>()
