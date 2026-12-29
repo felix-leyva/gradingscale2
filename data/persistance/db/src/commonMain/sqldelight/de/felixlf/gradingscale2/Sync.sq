@@ -59,13 +59,15 @@ CREATE TABLE sync_parked (
 CREATE TABLE sync_state (
     only_row INTEGER PRIMARY KEY NOT NULL CHECK (only_row = 1),
     capture INTEGER NOT NULL DEFAULT 0,
-    mode TEXT NOT NULL DEFAULT 'LOCAL_ONLY',
+    mode TEXT NOT NULL DEFAULT 'LOCAL_ONLY', -- or 'ACCOUNT'; migrations restore capture from it
     uid TEXT,
     device_id TEXT,
     next_seq INTEGER NOT NULL DEFAULT 1,
     epoch INTEGER,
     cursor INTEGER NOT NULL DEFAULT 0,
-    last_synced_at INTEGER
+    last_synced_at INTEGER,
+    account_email TEXT, -- of the owner, who can be signed out when a question has to name them
+    first_sync_done INTEGER NOT NULL DEFAULT 0
 );
 
 -- Without a label it runs when a database is created, so a new install has the row too

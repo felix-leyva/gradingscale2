@@ -1,14 +1,24 @@
 package de.felixlf.gradingscale2.entities.daos
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
+import app.cash.sqldelight.async.coroutines.awaitAsOne
 import de.felixlf.gradingscale2.GradeScaleQueries
 import de.felixlf.gradingscale2.entities.models.GradeScale
+
+internal suspend fun GradeScaleQueries.areBuiltInScalesCreated(): Boolean = countBuiltInScalesCreated().awaitAsOne() > 0L
+
+/** Once per database, so that scales the teacher deleted stay deleted. Call it in a transaction. */
+internal suspend fun GradeScaleQueries.createBuiltInGradeScalesOnce(scales: List<GradeScale>) {
+    if (areBuiltInScalesCreated()) return
+    insertBuiltInGradeScales(scales)
+    markBuiltInScalesCreated()
+}
 
 /**
  * Plain inserts: a stored id fails the call. The fixed keys start at 1, so they are used only where there is no scale yet;
  * next to stored scales the built-in ones are appended like any new scale. Call it in a transaction.
  */
-internal suspend fun GradeScaleQueries.insertBuiltInGradeScales(scales: List<GradeScale>) {
+private suspend fun GradeScaleQueries.insertBuiltInGradeScales(scales: List<GradeScale>) {
     if (getAllGradeScaleIds().awaitAsList().isEmpty()) insertWithFixedKeys(scales) else append(scales)
 }
 

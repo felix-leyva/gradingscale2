@@ -1,0 +1,4 @@
+-- Schema 12 -> 13: whose data this is, for the question before a change of account, and whether the first sync of the owner has
+-- ended (#116). No stored row changes: no released version has an owner. Only SQLite 3.18 syntax, as in 4.sqm.
+ALTER TABLE sync_state ADD COLUMN account_email TEXT;
+ALTER TABLE sync_state ADD COLUMN first_sync_done INTEGER NOT NULL DEFAULT 0;
