@@ -419,6 +419,26 @@ class OtherDeviceChangesTest {
         assertEquals(updated(RubricPart.Subject), device.notes.last())
     }
 
+    /** The pull combined only the name, where the typed one won: no note said so, so no later "OK" confirms that entry. */
+    @Test
+    fun anEntryFromALookWithoutANote_isNotConfirmedByALaterOne() = runTest {
+        val sync = FakeEditorSync()
+        val device = openEditor(sync = sync)
+        device.type("Mine")
+        sync.notices = setOf(7L)
+        device.pull { it.copy(name = "Theirs") }
+        pauseInTyping()
+        assertEquals(emptyList(), device.notes)
+
+        device.pull { it.copy(subject = "French") }
+        runCurrent()
+
+        assertEquals(listOf(updated(RubricPart.Subject)), device.notes)
+        device.editor.sendCommand(EditRubricCommand.ConfirmNote(device.notes.single()))
+        runCurrent()
+        assertEquals(setOf(7L), sync.notices)
+    }
+
     @Test
     fun anotherScale_isTakenWithItsLevels() = runTest {
         val device = openEditor()
@@ -457,6 +477,26 @@ class OtherDeviceChangesTest {
         device.editor.sendCommand(EditRubricCommand.UndoScaleChange(grundschule.id))
         pauseInTyping()
 
+        assertEquals(opened.descriptors.toSet(), device.storage.stored.value.descriptors.toSet())
+        assertEquals("French", device.storage.stored.value.subject)
+    }
+
+    /** Without the scale a save leaves nothing out, so the texts of the deleted criterion are in what the editor would write. */
+    @Test
+    fun withADeletedScale_undoAfterTheChange_bringsTheTextsOfTheDeletedCriterionBack() = runTest {
+        val withCopy = opened.copy(deletedScaleLevels = Levels.copyOf(grundschule))
+        val withoutScale = MutableStateFlow(scales.filterNot { it.id == grundschule.id }.toImmutableList())
+        val device = Device(this, withCopy, storedScales = withoutScale)
+        device.editor.sendCommand(EditRubricCommand.Load(RUBRIC_ID))
+        runCurrent()
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(withoutGrammar))
+
+        device.pull { it.copy(subject = "French") }
+        runCurrent()
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(opened.criteria))
+        pauseInTyping()
+
+        assertEquals(opened.descriptors.toSet(), device.state.descriptors.toSet())
         assertEquals(opened.descriptors.toSet(), device.storage.stored.value.descriptors.toSet())
         assertEquals("French", device.storage.stored.value.subject)
     }

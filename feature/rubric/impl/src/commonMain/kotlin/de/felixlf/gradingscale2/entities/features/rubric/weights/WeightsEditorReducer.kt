@@ -22,8 +22,9 @@ internal object WeightsEditorReducer {
     ): WeightsEditorDraftState = WeightsEditorTreeAdapter.createInitialDraft(criteria, request, inUseWarning)
 
     /**
-     * The draft for [criteria], which replaced the tree under the open editor (another device changed it): the weights that the
-     * teacher has set here stay if they still fit, that is if the criteria are the same ones. Null: start again from [criteria].
+     * The draft for a tree or warning that changed under the open editor (another device). On the same tree only the warning
+     * changes. On another one the weights that the teacher has set here stay if they still fit, that is if the criteria are the
+     * same ones. Null: start again from [criteria].
      */
     fun moveTo(
         draft: WeightsEditorDraftState,
@@ -31,10 +32,11 @@ internal object WeightsEditorReducer {
         request: WeightEditRequest,
         inUseWarning: String?,
     ): WeightsEditorDraftState? {
-        if (!draft.isInitialized || draft.request != request || draft.sourceCriteria == criteria) return null
+        if (!draft.isInitialized || draft.request != request) return null
+        val moved = createInitialDraft(criteria, request, inUseWarning)
+        if (draft.sourceCriteria == criteria) return draft.copy(inUseWarning = moved.inUseWarning).takeIf { it != draft }
         val opened = createInitialDraft(draft.sourceCriteria, request, draft.inUseWarning)
         val isUntouched = draft.copy(focusedIndex = opened.focusedIndex) == opened
-        val moved = createInitialDraft(criteria, request, inUseWarning)
         if (isUntouched || siblingIds(moved) != siblingIds(draft)) return null
         return moved.copy(
             weights = draft.weights,

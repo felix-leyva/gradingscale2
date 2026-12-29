@@ -642,11 +642,21 @@ class WeightsEditorReducerTest {
 
         assertNull(moveTo(openedDraft(), otherWeights), "nothing set here")
         assertNull(moveTo(WeightsEditorReducer.focusCriterion(openedDraft(), 0), otherWeights), "only another slice is looked at")
-        assertNull(moveTo(touched, opened), "same tree: opened again")
+        assertNull(moveTo(touched.copy(inUseWarning = "In use"), opened), "nothing new: opened again")
         assertNull(moveTo(touched, otherWeights.removingAt(0)), "a criterion is gone")
         assertNull(moveTo(touched, otherWeights.reversed().toPersistentList()), "another order")
         assertNull(moveTo(touched, otherWeights, openedOn.copy(focusedIndex = 2)), "opened for another criterion")
         assertNull(moveTo(touched.copy(isInitialized = false), otherWeights), "not open yet")
+    }
+
+    /** The first grade on another device brings the warning: the tree is the same. */
+    @Test
+    fun moveTo_onlyTheWarningChanged_keepsTheDraft() {
+        val touched = WeightsEditorReducer.toggleLock(openedDraft(), 2)
+        val typed = WeightsEditorReducer.evaluateFieldInput(touched, 0, "4")
+
+        assertEquals(typed.copy(inUseWarning = "In use"), moveTo(typed, opened))
+        assertEquals(typed, WeightsEditorReducer.moveTo(typed.copy(inUseWarning = "In use"), opened, openedOn, inUseWarning = null))
     }
 
     private fun buildCriteria(

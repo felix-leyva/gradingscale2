@@ -15,10 +15,13 @@ internal object IntakeRule {
     /**
      * A save leaves out what the draft only remembers: custom levels while each grade is a level, and texts of levels or
      * criteria that are not there now. It stays remembered, unless the levels themselves are other ones.
+     * While the scale is deleted nothing is left out, so the texts of a criterion that is not graded in [edited] are still in it
+     * and must not count as handled, or the Undo of a deletion would bring the criterion back without them.
      */
     fun draftOf(draft: RubricDraft, edited: Rubric, merged: Rubric): RubricDraft {
         if (hasOtherLevels(edited, merged)) return RubricDraft.fromRubric(merged)
-        val knownCells = (edited.descriptors + merged.descriptors).map { it.cell() }.toSet()
+        val gradedHere = edited.descriptors.filter { it.criterionId in edited.leafCriterionIds }
+        val knownCells = (gradedHere + merged.descriptors).map { it.cell() }.toSet()
         val remembered = draft.rubric.descriptors.filterNot { it.cell() in knownCells }
         return draft.copy(rubric = merged.copy(descriptors = (merged.descriptors + remembered).toPersistentList()))
     }

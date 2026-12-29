@@ -43,7 +43,7 @@ internal class OtherDeviceIntake(
     private val checks = Channel<Unit>(Channel.CONFLATED)
     private var senders: PersistentSet<String> = persistentSetOf()
 
-    /** Combined before the editor was opened, so not by a change that arrives in it. */
+    /** Combined before the last look, so not by what the next one brings: no note about that may confirm them. */
     private var knownNotices: ImmutableSet<Long> = persistentSetOf()
 
     /** Listens when it returns, so call it before the first read of the rubric. */
@@ -74,8 +74,17 @@ internal class OtherDeviceIntake(
         val intake = saver.betweenWrites { combined(rubricId)?.also(::apply) } ?: return
         val from = senders
         senders = persistentSetOf()
+        // Also without a note: what this look brought was not told, so a later "OK" must not confirm it.
+        val newNotices = newNotices(rubricId)
         val parts = IntakeRule.partsToTell(intake.edited, intake.combined)
-        if (parts.isNotEmpty()) onNote(noteOf(rubricId, parts, from, intake.hadUnsaved))
+        if (parts.isNotEmpty()) onNote(noteOf(parts, from, intake.hadUnsaved, newNotices))
+    }
+
+    private suspend fun newNotices(rubricId: String): ImmutableSet<Long> {
+        val notices = sync.combinedNotices(rubricId)
+        val newNotices = notices.filterNot { it in knownNotices }.toImmutableSet()
+        knownNotices = notices
+        return newNotices
     }
 
     /** Again if the teacher typed during the read: what is applied always contains the latest edit. */
@@ -97,21 +106,16 @@ internal class OtherDeviceIntake(
     }
 
     private suspend fun noteOf(
-        rubricId: String,
         parts: ImmutableSet<RubricPart>,
         from: Set<String>,
         hadUnsaved: Boolean,
-    ): OtherDeviceNote {
-        val notices = sync.combinedNotices(rubricId)
-        val newNotices = notices.filterNot { it in knownNotices }.toImmutableSet()
-        knownNotices = notices
-        return OtherDeviceNote(
-            deviceName = from.singleOrNull()?.let { sync.deviceName(it) },
-            parts = parts,
-            isCombined = hadUnsaved || newNotices.isNotEmpty(),
-            noticeIds = newNotices,
-        )
-    }
+        newNotices: ImmutableSet<Long>,
+    ): OtherDeviceNote = OtherDeviceNote(
+        deviceName = from.singleOrNull()?.let { sync.deviceName(it) },
+        parts = parts,
+        isCombined = hadUnsaved || newNotices.isNotEmpty(),
+        noticeIds = newNotices,
+    )
 
     private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
 
