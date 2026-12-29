@@ -13,7 +13,7 @@
     <string name="edit_grade_error_save_failed">No se pudo guardar la nota. Inténtalo de nuevo.</string>
     <string name="destinations_menu_grade_scale_list">Escalas</string>
     <string name="destinations_menu_grade_scale_detail">Calculadora</string>
-    <string name="destinations_menu_weighted_grade_calculator">Ponderada</string>
+    <string name="destinations_menu_weighted_grade_calculator">Calculadora ponderada</string>
     <string name="destinations_menu_import">Importar</string>
     <string name="destinations_menu_evaluations">Evaluaciones</string>
     <string name="destinations_menu_rubrics_and_classes">Rúbricas y clases</string>
@@ -203,7 +203,7 @@
     <string name="rubric_descriptors_level_label">%1$s · %2$d–%3$d%</string>
     <string name="rubric_descriptors_level_range">%1$d–%2$d%</string>
     <string name="rubric_descriptors_placeholder">Vacío: al calificar se muestra “%1$s”</string>
-    <string name="rubric_descriptors_sheet_written">%1$d de %2$d escritos · en los vacíos se muestra el nombre de la escala al calificar</string>
+    <string name="rubric_descriptors_sheet_written">%1$d de %2$d escritos · en los vacíos se muestra el nombre de la nota en la escala al calificar</string>
     <string name="rubric_descriptors_next_criterion">Siguiente criterio</string>
     <string name="rubric_descriptors_done">Listo</string>
     <string name="rubric_descriptors_close">Cerrar</string>
@@ -211,8 +211,8 @@
     <string name="rubric_descriptors_done_editing">Terminar edición</string>
     <string name="rubric_descriptors_table_meta_grade">Una fila por criterio, una columna por nota · %1$d de %2$d escritos</string>
     <string name="rubric_descriptors_table_meta_level">Una fila por criterio, una columna por nivel · %1$d de %2$d escritos</string>
-    <string name="rubric_descriptors_editing_banner">Editando. Haz clic en una celda y escribe; los cambios se guardan solos. Puede haber celdas vacías: al calificar se muestra el nombre de la escala.</string>
-    <string name="rubric_descriptors_table_footnote">Los rangos de cada nota vienen de la escala y cambian con ella. Al calificar, las celdas vacías muestran en cursiva el nombre de la escala.</string>
+    <string name="rubric_descriptors_editing_banner">Editando. Haz clic en una celda y escribe; los cambios se guardan solos. Puede haber celdas vacías: al calificar se muestra el nombre de la nota en la escala.</string>
+    <string name="rubric_descriptors_table_footnote">Los rangos de cada nota vienen de la escala y cambian con ella. Al calificar, las celdas vacías muestran en cursiva el nombre de la nota en la escala.</string>
     <string name="rubric_descriptors_criterion_column">CRITERIO</string>
     <string name="rubric_descriptors_table_leaf_meta">%1$s% · %2$d de %3$d</string>
     <string name="rubric_descriptors_fallback">de la escala de notas</string>
@@ -334,12 +334,12 @@
     <string name="rubric_wizard_no_scale">Primero añade una escala de notas. Puedes crearla en Escalas.</string>
     <string name="rubric_wizard_criteria_title">Criterios y pesos</string>
     <string name="rubric_wizard_criteria_help">¿Qué evalúas? Añade criterios principales y, si hace falta, divídelos en subcriterios.</string>
-    <string name="rubric_wizard_descriptors_help_phone_grade">Toca un criterio para escribir qué significa cada nota en él. Pueden quedar vacíos: al calificar se muestra el nombre de la escala.</string>
-    <string name="rubric_wizard_descriptors_help_phone_level">Toca un criterio para escribir qué significa cada nivel en él. Pueden quedar vacíos: al calificar se muestra el nombre del nivel.</string>
-    <string name="rubric_wizard_descriptors_help_desktop_grade">Una fila por criterio, una columna por nota. Haz clic en una celda para escribir o cambiar su descriptor. Son los textos que eliges al calificar; pueden quedar vacíos, y entonces se muestra el nombre de la escala.</string>
+    <string name="rubric_wizard_descriptors_help_phone_grade">Toca un criterio para escribir qué significa cada nota en él. Los descriptores pueden quedar vacíos: al calificar se muestra el nombre de la nota en la escala.</string>
+    <string name="rubric_wizard_descriptors_help_phone_level">Toca un criterio para escribir qué significa cada nivel en él. Los descriptores pueden quedar vacíos: al calificar se muestra el nombre del nivel.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_grade">Una fila por criterio, una columna por nota. Haz clic en una celda para escribir o cambiar su descriptor. Son los textos que eliges al calificar; pueden quedar vacíos, y entonces se muestra el nombre de la nota en la escala.</string>
     <string name="rubric_wizard_descriptors_help_desktop_level">Una fila por criterio, una columna por nivel. Haz clic en una celda para escribir o cambiar su descriptor. Son los textos que eliges al calificar; pueden quedar vacíos, y entonces se muestra el nombre del nivel.</string>
-    <string name="rubric_wizard_descriptors_help_desktop_list_grade">Haz clic en un criterio para escribir qué significa cada nota en él. Pueden quedar vacíos: al calificar se muestra el nombre de la escala.</string>
-    <string name="rubric_wizard_descriptors_help_desktop_list_level">Haz clic en un criterio para escribir qué significa cada nivel en él. Pueden quedar vacíos: al calificar se muestra el nombre del nivel.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_grade">Haz clic en un criterio para escribir qué significa cada nota en él. Los descriptores pueden quedar vacíos: al calificar se muestra el nombre de la nota en la escala.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_level">Haz clic en un criterio para escribir qué significa cada nivel en él. Los descriptores pueden quedar vacíos: al calificar se muestra el nombre del nivel.</string>
     <plurals name="rubric_wizard_descriptors_joined">
         <item quantity="one">%1$d descriptor no tenía nivel propio y se unió con otro. Revísalo en el paso 4.</item>
         <item quantity="other">%1$d descriptores no tenían nivel propio y se unieron con otros. Revísalos en el paso 4.</item>
@@ -645,7 +645,7 @@
     <string name="rubric_grading_desktop_many_levels">%1$d niveles · desplázate hacia los lados para verlos todos. La columna de criterios se queda fija.</string>
     <string name="rubric_grading_desktop_many_criteria">%1$d criterios · desplázate hacia los lados para verlos todos. La columna de niveles se queda fija.</string>
     <string name="rubric_grading_desktop_share_of_parent">%1$s% de %2$s</string>
-    <string name="rubric_grading_desktop_top_level">Nivel principal</string>
+    <string name="rubric_grading_desktop_top_level">Criterio principal</string>
     <string name="rubric_grading_desktop_subtotal">Subtotal</string>
     <string name="rubric_grading_desktop_clear">Borrar</string>
     <string name="rubric_grading_desktop_clear_cd">Borrar la calificación de %1$s</string>

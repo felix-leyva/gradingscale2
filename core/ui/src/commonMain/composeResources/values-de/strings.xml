@@ -13,7 +13,7 @@
     <string name="edit_grade_error_save_failed">Die Note konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.</string>
     <string name="destinations_menu_grade_scale_list">Schlüssel</string>
     <string name="destinations_menu_grade_scale_detail">Rechner</string>
-    <string name="destinations_menu_weighted_grade_calculator">Gewichtet</string>
+    <string name="destinations_menu_weighted_grade_calculator">Gewichteter Rechner</string>
     <string name="destinations_menu_import">Import</string>
     <string name="destinations_menu_evaluations">Bewertungen</string>
     <string name="destinations_menu_rubrics_and_classes">Raster &amp; Klassen</string>
@@ -29,7 +29,7 @@
     <string name="gradescale_list_menu_add_new_grade">Neue Note</string>
     <string name="gradescale_list_menu_edit_grade_scale">Notenschlüssel bearbeiten</string>
     <string name="gradescale_list_menu_help">Hilfe</string>
-    <string name="gradescale_list_dialog_edit_save_new">Neu speichern</string>
+    <string name="gradescale_list_dialog_edit_save_new">Als neuen speichern</string>
     <string name="gradescale_list_dialog_edit_save_changes">Änderungen speichern</string>
     <string name="gradescale_list_dialog_edit_cancel">Abbrechen</string>
     <string name="gradescale_list_dialog_edit_error_duplicated_name">Es gibt bereits einen Notenschlüssel mit diesem Namen. Bitte verwenden Sie einen anderen Namen.</string>
@@ -55,7 +55,7 @@
     <string name="weighted_grade_dialog_title">Note</string>
     <string name="weighted_grade_dialog_grade_name">Name der Note</string>
     <string name="weighted_grade_dialog_percentage">Prozent</string>
-    <string name="weighted_grade_dialog_points">Ergebnis</string>
+    <string name="weighted_grade_dialog_points">Erreichte Punkte</string>
     <string name="weighted_grade_dialog_total_points">Gewichtung</string>
     <string name="weighted_grade_dialog_save">SPEICHERN</string>
     <string name="weighted_grade_dialog_cancel">ABBRECHEN</string>
@@ -86,7 +86,7 @@
     <string name="gradescale_list_column_grade">Note</string>
     <string name="gradescale_list_column_min_percentage">Min. %</string>
     <string name="gradescale_list_column_points_needed">Nötige Punkte</string>
-    <string name="gradescale_list_view_mode_grid">Rasteransicht</string>
+    <string name="gradescale_list_view_mode_grid">Kachelansicht</string>
     <string name="gradescale_list_view_mode_list">Listenansicht</string>
     <string name="gradescale_list_points">%1$s Pkt.</string>
     <string name="gradescale_list_edit_grade_cd">%1$s bearbeiten</string>
@@ -334,12 +334,12 @@
     <string name="rubric_wizard_no_scale">Fügen Sie zuerst einen Notenschlüssel hinzu. Sie können ihn unter Schlüssel erstellen.</string>
     <string name="rubric_wizard_criteria_title">Kriterien und Gewichtung</string>
     <string name="rubric_wizard_criteria_help">Was bewerten Sie? Fügen Sie Hauptkriterien hinzu und teilen Sie sie bei Bedarf in Unterkriterien.</string>
-    <string name="rubric_wizard_descriptors_help_phone_grade">Tippen Sie auf ein Kriterium und beschreiben Sie, was jede Note dafür bedeutet. Leere sind in Ordnung: Beim Benoten steht dann der Name aus dem Schlüssel.</string>
-    <string name="rubric_wizard_descriptors_help_phone_level">Tippen Sie auf ein Kriterium und beschreiben Sie, was jede Stufe dafür bedeutet. Leere sind in Ordnung: Beim Benoten steht dann der Name der Stufe.</string>
+    <string name="rubric_wizard_descriptors_help_phone_grade">Tippen Sie auf ein Kriterium und beschreiben Sie, was jede Note dafür bedeutet. Beschreibungen dürfen leer bleiben: Beim Benoten steht dann der Name aus dem Schlüssel.</string>
+    <string name="rubric_wizard_descriptors_help_phone_level">Tippen Sie auf ein Kriterium und beschreiben Sie, was jede Stufe dafür bedeutet. Beschreibungen dürfen leer bleiben: Beim Benoten steht dann der Name der Stufe.</string>
     <string name="rubric_wizard_descriptors_help_desktop_grade">Eine Zeile pro Kriterium, eine Spalte pro Note. Klicken Sie auf eine Zelle, um ihre Beschreibung zu schreiben oder zu ändern. Diese Texte wählen Sie beim Benoten; leere sind in Ordnung, dann steht der Name aus dem Schlüssel.</string>
     <string name="rubric_wizard_descriptors_help_desktop_level">Eine Zeile pro Kriterium, eine Spalte pro Stufe. Klicken Sie auf eine Zelle, um ihre Beschreibung zu schreiben oder zu ändern. Diese Texte wählen Sie beim Benoten; leere sind in Ordnung, dann steht der Name der Stufe.</string>
-    <string name="rubric_wizard_descriptors_help_desktop_list_grade">Klicken Sie auf ein Kriterium und beschreiben Sie, was jede Note dafür bedeutet. Leere sind in Ordnung: Beim Benoten steht dann der Name aus dem Schlüssel.</string>
-    <string name="rubric_wizard_descriptors_help_desktop_list_level">Klicken Sie auf ein Kriterium und beschreiben Sie, was jede Stufe dafür bedeutet. Leere sind in Ordnung: Beim Benoten steht dann der Name der Stufe.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_grade">Klicken Sie auf ein Kriterium und beschreiben Sie, was jede Note dafür bedeutet. Beschreibungen dürfen leer bleiben: Beim Benoten steht dann der Name aus dem Schlüssel.</string>
+    <string name="rubric_wizard_descriptors_help_desktop_list_level">Klicken Sie auf ein Kriterium und beschreiben Sie, was jede Stufe dafür bedeutet. Beschreibungen dürfen leer bleiben: Beim Benoten steht dann der Name der Stufe.</string>
     <plurals name="rubric_wizard_descriptors_joined">
         <item quantity="one">%1$d Beschreibung hatte keine eigene Stufe und wurde mit einer anderen zusammengefügt. Prüfen Sie sie in Schritt 4.</item>
         <item quantity="other">%1$d Beschreibungen hatten keine eigene Stufe und wurden mit anderen zusammengefügt. Prüfen Sie sie in Schritt 4.</item>
@@ -485,7 +485,7 @@
     <string name="rubric_evaluations_empty">Noch keine Bewertungen</string>
     <string name="rubric_evaluations_empty_body">Erstellen Sie eine für eine Klasse, um zu benoten.</string>
     <string name="rubric_evaluations_no_rubric_body">Zuerst brauchen Sie ein gespeichertes Raster mit Notenschlüssel und Stufen. Damit können Sie dann eine Klasse benoten.</string>
-    <string name="rubric_evaluations_continue_in_rubrics">Weiter zu Raster</string>
+    <string name="rubric_evaluations_continue_in_rubrics">Weiter zu den Rastern</string>
     <string name="rubric_evaluations_only_archived">Keine Bewertungen aktueller Klassen</string>
     <string name="rubric_evaluations_only_archived_body">Die Bewertungen archivierter Klassen finden Sie unter „Archiviert“.</string>
     <string name="rubric_evaluations_filter_cd">Nach Klasse filtern</string>
@@ -506,7 +506,7 @@
         <item quantity="other">%1$d von %2$d Schülern fertig</item>
     </plurals>
     <string name="rubric_evaluation_no_students">Noch keine Schüler</string>
-    <string name="rubric_evaluation_students_of">Schüler der Klasse %1$s</string>
+    <string name="rubric_evaluation_students_of">Schüler in %1$s</string>
     <string name="rubric_evaluation_students_of_unnamed">Schüler dieser Klasse</string>
     <string name="rubric_roster_left_class">Nicht mehr in %1$s</string>
     <string name="rubric_roster_left_class_unnamed">Nicht mehr in dieser Klasse</string>
@@ -541,7 +541,7 @@
     <string name="rubric_evaluation_delete_body">Alle Noten darin werden gelöscht. Klasse und Schüler bleiben.</string>
     <string name="rubric_evaluation_deleted_snackbar">Bewertung gelöscht.</string>
     <string name="rubric_evaluation_delete_failed">Die Bewertung konnte nicht gelöscht werden. Versuchen Sie es erneut.</string>
-    <string name="rubric_students_start_grading">Benoten beginnen</string>
+    <string name="rubric_students_start_grading">Benotung starten</string>
     <string name="rubric_student_status_not_started">Nicht begonnen</string>
     <string name="rubric_student_status_graded">%1$d von %2$d benotet</string>
     <plurals name="rubric_unreadable_grades">
@@ -624,7 +624,7 @@
     <string name="rubric_grading_desktop_rubric">Raster „%1$s“</string>
     <string name="rubric_grading_desktop_scale">Schlüssel %1$s</string>
     <string name="rubric_grading_desktop_student_position">Schüler · %1$d von %2$d</string>
-    <string name="rubric_grading_desktop_previous">Zurück</string>
+    <string name="rubric_grading_desktop_previous">Vorheriger</string>
     <string name="rubric_grading_desktop_next">Nächster Schüler</string>
     <string name="rubric_grading_desktop_saved">Gespeichert</string>
     <string name="rubric_grading_desktop_saving">Speichern…</string>
@@ -645,7 +645,7 @@
     <string name="rubric_grading_desktop_many_levels">%1$d Stufen · seitlich scrollen, um alle zu sehen. Die Kriterienspalte bleibt stehen.</string>
     <string name="rubric_grading_desktop_many_criteria">%1$d Kriterien · seitlich scrollen, um alle zu sehen. Die Stufenspalte bleibt stehen.</string>
     <string name="rubric_grading_desktop_share_of_parent">%1$s% von %2$s</string>
-    <string name="rubric_grading_desktop_top_level">Oberste Ebene</string>
+    <string name="rubric_grading_desktop_top_level">Hauptkriterium</string>
     <string name="rubric_grading_desktop_subtotal">Zwischensumme</string>
     <string name="rubric_grading_desktop_clear">Entfernen</string>
     <string name="rubric_grading_desktop_clear_cd">Note von %1$s entfernen</string>
@@ -729,7 +729,7 @@
     <string name="classes_evaluations_note_unused">Erstellen Sie unter Bewertungen eine Bewertung für diese Klasse.</string>
     <string name="classes_add_students">Schüler hinzufügen</string>
     <string name="classes_add_students_cd">Schüler zu %1$s hinzufügen</string>
-    <string name="classes_copy_to_new">In neue Klasse kopieren</string>
+    <string name="classes_copy_to_new">Klasse kopieren</string>
     <string name="classes_copy_to_new_sub">Dieselben Schüler unter neuem Namen, z. B. für das nächste Schuljahr</string>
     <string name="classes_archive_class">Klasse archivieren</string>
     <string name="classes_restore_class">Klasse wiederherstellen</string>
@@ -759,7 +759,7 @@
     <string name="classes_member_removed_grades">%1$s aus %2$s entfernt. Die Noten bleiben in den Bewertungen.</string>
     <string name="classes_member_added">%1$s zu %2$s hinzugefügt.</string>
     <string name="classes_member_added_new">%1$s als neuer Schüler zu %2$s hinzugefügt.</string>
-    <string name="classes_names_not_added">%1$s konnte nicht zu %2$s hinzugefügt werden. Versuchen Sie es erneut.</string>
+    <string name="classes_names_not_added">Hinzufügen zu %2$s fehlgeschlagen: %1$s. Versuchen Sie es erneut.</string>
     <string name="classes_archived_snackbar">%1$s archiviert. Sie finden sie unter Archiviert.</string>
     <string name="classes_restored_snackbar">%1$s wiederhergestellt.</string>
     <plurals name="classes_created_copy">
