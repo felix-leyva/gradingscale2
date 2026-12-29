@@ -37,5 +37,6 @@ internal object GradingResultSummaryBuilder {
         subtotalGradeName = mainResult.subtotalGrade?.namedGrade,
         pointsText = mainResult.weightedContribution?.pointsText(),
         damagedCount = mainResult.damagedCount,
+        levelGoneCount = mainResult.levelGoneCount,
     )
 }

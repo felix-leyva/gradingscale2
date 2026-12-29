@@ -10,8 +10,11 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_suffix
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_grade_line
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_grade
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_level_gone
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_not_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_leaf_cd_unreadable
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_level_gone_note
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_level_gone_note_named
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_graded
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_not_saved
@@ -26,17 +29,20 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_saved
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_saving
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_subtotal
+import de.felixlf.gradingscale2.core.ui.resources.rubric_level_gone_grades
 import de.felixlf.gradingscale2.core.ui.resources.rubric_student_status_graded
 import de.felixlf.gradingscale2.core.ui.resources.title_grading
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafChoice
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelGoneNote
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOption
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.features.rubric.evaluations.unreadableGradesText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val SEPARATOR = " · "
@@ -76,20 +82,22 @@ internal fun gradingSubtotalText(gradeName: String?, percentText: String): Strin
 
 /**
  * A main criterion's result, shared by the phone calculation sheet and the desktop group rows / calculation table:
- * "Grade 2 · 90%" when complete, else "1 of 3 graded" or "Not graded yet". Unreadable grades are named first
- * ("1 grade can't be read · 2 of 3 graded"), so such a criterion never reads as not graded.
+ * "Grade 2 · 90%" when complete, else "1 of 3 graded" or "Not graded yet". Unreadable grades and those whose level is
+ * gone are named first ("1 grade can't be read · 2 of 3 graded"), so such a criterion never reads as not graded.
  */
 @Composable
 internal fun gradingMainResultText(
     gradedCount: Int,
     totalCount: Int,
     damagedCount: Int,
+    levelGoneCount: Int,
     gradeName: String?,
     percentText: String?,
 ): String = when {
     percentText != null -> gradingSubtotalText(gradeName, percentText)
-    damagedCount > 0 -> joinParts(
-        unreadableGradesText(damagedCount),
+    damagedCount > 0 || levelGoneCount > 0 -> joinParts(
+        if (damagedCount > 0) unreadableGradesText(damagedCount) else "",
+        if (levelGoneCount > 0) pluralStringResource(Res.plurals.rubric_level_gone_grades, levelGoneCount, levelGoneCount) else "",
         if (gradedCount > 0) stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount) else "",
     )
     gradedCount > 0 -> stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount)
@@ -114,12 +122,19 @@ internal fun directGradeLine(choice: GradingLeafChoice?): String = when {
     else -> choice.levelName
 }
 
+/** The footnote under the cards, naming the removed level where it can. */
+@Composable
+internal fun levelGoneNoteText(note: GradingLevelGoneNote): String = note.levelName
+    ?.let { pluralStringResource(Res.plurals.rubric_grading_level_gone_note_named, note.gradeCount, it) }
+    ?: pluralStringResource(Res.plurals.rubric_grading_level_gone_note, note.gradeCount)
+
 /** Board aria-label "Grade Conjugation: not graded yet" / "…: grade 2" / "…: can't be read, choose again". */
 @Composable
 internal fun leafContentDescription(leaf: GradingLeafItem): String {
     val choice = leaf.choice
     val state = when {
         leaf.isDamaged -> stringResource(Res.string.rubric_grading_leaf_cd_unreadable)
+        leaf.isLevelGone -> stringResource(Res.string.rubric_grading_leaf_cd_level_gone)
         choice != null -> stringResource(Res.string.rubric_grading_leaf_cd_grade, choice.badgeText)
         else -> stringResource(Res.string.rubric_grading_leaf_cd_not_graded)
     }

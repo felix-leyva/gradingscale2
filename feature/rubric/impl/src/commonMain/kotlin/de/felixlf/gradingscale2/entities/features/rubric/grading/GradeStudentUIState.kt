@@ -38,6 +38,8 @@ internal data class GradeStudentUIState(
     val axesSwapped: Boolean = false,
     /** The desktop grid; null in every state that shows no grading, and for a rubric without leaves. */
     val grid: GradingGrid? = null,
+    /** The footnote under the cards while the open student has a grade whose level is gone. */
+    val levelGoneNote: GradingLevelGoneNote? = null,
 ) {
     val isEvaluationNameMissing: Boolean = evaluationName.isBlank()
     val studentCount: Int = students.size

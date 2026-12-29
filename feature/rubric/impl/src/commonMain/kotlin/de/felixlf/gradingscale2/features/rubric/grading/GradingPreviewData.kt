@@ -21,6 +21,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -182,8 +183,18 @@ internal object GradingPreviewData {
         results: GradingResults = GradingResults.Loaded(results()),
         stored: StoredEvaluation = StoredEvaluation.Found(evaluation),
         axesSwapped: Boolean = false,
+        goneLevelScales: ImmutableList<GradeScale>? = null,
     ): GradeStudentUIState = GradeStudentUIStateBuilder.build(
-        GradingStateInput(stored, results, studentId, sheet, autoAdvance = true, pending = persistentListOf(), axesSwapped = axesSwapped),
+        GradingStateInput(
+            stored,
+            results,
+            studentId,
+            sheet,
+            autoAdvance = true,
+            pending = persistentListOf(),
+            axesSwapped = axesSwapped,
+            goneLevelScales = goneLevelScales,
+        ),
     )
 
     val lena: GradeStudentUIState = state("s3")
@@ -226,6 +237,20 @@ internal object GradingPreviewData {
             ),
         ),
     )
+
+    /** Lena whose "Word choice" grade has a level that the rubric no longer has; another stored scale still names it. */
+    val levelGone: GradeStudentUIState = levelGoneState()
+
+    fun levelGoneSheet() = levelGoneState(GradingSheet.Level("wordchoice", ""))
+
+    private fun levelGoneState(sheet: GradingSheet? = null): GradeStudentUIState {
+        val removed = Grade(namedGrade = "Good +", percentage = 0.85, idOfGradeScale = "old", nameOfScale = "old", uuid = "old-good")
+        val gone = grades().map {
+            if (it.studentId == "s3" && it.criterionId == "wordchoice") it.copy(levelKey = removed.uuid) else it
+        }
+        val oldScale = GradeScale(id = "old", gradeScaleName = "Old", totalPoints = 100.0, grades = persistentListOf(removed))
+        return state("s3", sheet, GradingResults.Loaded(results(grades = gone)), goneLevelScales = persistentListOf(german, oldScale))
+    }
 
     fun levelSheet(criterionId: String, percentText: String = "") = state("s3", GradingSheet.Level(criterionId, percentText))
 

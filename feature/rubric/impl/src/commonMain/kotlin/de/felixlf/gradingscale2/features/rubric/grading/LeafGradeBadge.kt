@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_level_gone_badge
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_no_value
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_unreadable_badge
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafChoice
@@ -37,10 +38,15 @@ private val BADGE_FONT_SIZE = 22.sp
 /**
  * The 40 dp badge of a leaf card: the grade circle (serif, primaryContainer) or, with custom levels, the level-ramp
  * square with the level number (OQ-3); "–" on surfaceContainer while ungraded, "!" on errorContainer for a damaged
- * grade. Decorative: the card's description carries the grade.
+ * grade and "?" for one whose level is gone. Decorative: the card's description carries the grade.
  */
 @Composable
-internal fun LeafGradeBadge(choice: GradingLeafChoice?, modifier: Modifier = Modifier, isDamaged: Boolean = false) {
+internal fun LeafGradeBadge(
+    choice: GradingLeafChoice?,
+    modifier: Modifier = Modifier,
+    isDamaged: Boolean = false,
+    isLevelGone: Boolean = false,
+) {
     if (choice != null) {
         LevelBadge(
             text = choice.badgeText,
@@ -49,9 +55,11 @@ internal fun LeafGradeBadge(choice: GradingLeafChoice?, modifier: Modifier = Mod
             fontSize = BADGE_FONT_SIZE,
             modifier = modifier,
         )
-    } else if (isDamaged) {
+    } else if (isDamaged || isLevelGone) {
         TextCircle(
-            text = stringResource(Res.string.rubric_grading_unreadable_badge),
+            text = stringResource(
+                if (isDamaged) Res.string.rubric_grading_unreadable_badge else Res.string.rubric_grading_level_gone_badge,
+            ),
             container = MaterialTheme.colorScheme.errorContainer,
             content = MaterialTheme.colorScheme.onErrorContainer,
             modifier = modifier,
@@ -88,6 +96,7 @@ private fun LeafGradeBadgePreview(darkTheme: Boolean) = AppTheme(darkTheme = dar
             lena.forEach { LeafGradeBadge(choice = it.choice) }
             LeafGradeBadge(choice = GradingPreviewData.annaKmk.criteria.first().leaves.first().choice)
             LeafGradeBadge(choice = null, isDamaged = true)
+            LeafGradeBadge(choice = null, isLevelGone = true)
             GradingPreviewData.customLevels.criteria.flatMap { it.leaves }.mapNotNull { it.choice }.forEach { LeafGradeBadge(choice = it) }
         }
     }
