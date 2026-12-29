@@ -63,8 +63,8 @@ val accountFeatureModule = module {
     factory { create(::provideSyncChangesUIModel) } bind SyncChangesUIModel::class
     viewModel<SyncChangesViewModel>()
     single<SyncChangesWindowEntry> {
-        SyncChangesWindowEntry { railWidth, onDismiss, _, onOpenClass ->
-            SyncChangesWindow(railWidth = railWidth, onDismiss = onDismiss, onOpenClass = onOpenClass)
+        SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
+            SyncChangesWindow(railWidth = railWidth, onDismiss = onDismiss, onOpenRubric = onOpenRubric, onOpenClass = onOpenClass)
         }
     }
     single<SignInWindowEntry> {

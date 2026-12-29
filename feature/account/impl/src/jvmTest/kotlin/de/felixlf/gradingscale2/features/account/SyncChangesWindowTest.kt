@@ -108,6 +108,7 @@ class SyncChangesWindowTest {
                                     dismissals++
                                     isOpen = false
                                 },
+                                onOpenRubric = {},
                                 onOpenClass = {},
                                 viewModel = viewModel,
                             )

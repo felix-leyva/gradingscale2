@@ -35,6 +35,7 @@ internal fun SyncChangesContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(24.dp),
     onCommand: (SyncChangesCommand) -> Unit = {},
+    onSeeGrades: (SyncNotice.GradesSetAside) -> Unit = {},
     onOpenClass: (classId: String) -> Unit = {},
     onSendReport: (SyncNotice.NotAccepted) -> Unit = {},
 ) {
@@ -49,6 +50,7 @@ internal fun SyncChangesContent(
                 isAddressShown = uiState.reportNotOpened != null && uiState.reportNotOpened == change.notice.subject &&
                     change.notice is SyncNotice.NotAccepted,
                 onCommand = onCommand,
+                onSeeGrades = onSeeGrades,
                 onOpenClass = onOpenClass,
                 onSendReport = onSendReport,
             )

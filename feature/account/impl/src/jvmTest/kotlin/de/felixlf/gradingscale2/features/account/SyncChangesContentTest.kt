@@ -50,6 +50,7 @@ class SyncChangesContentTest {
     private val windows = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
     private val commands = mutableListOf<SyncChangesCommand>()
     private val openedClasses = mutableListOf<String>()
+    private val seenGrades = mutableListOf<Long>()
     private val reports = mutableListOf<SyncNotice.NotAccepted>()
 
     private fun stateOf(vararg notices: SyncNotice, isAllElseSynced: Boolean = true) = SyncChangesUIState(
@@ -68,6 +69,7 @@ class SyncChangesContentTest {
                     uiState = state(),
                     modifier = modifier,
                     onCommand = { commands += it },
+                    onSeeGrades = { seenGrades += it.id },
                     onOpenClass = { openedClasses += it },
                     onSendReport = { reports += it },
                 )
@@ -110,7 +112,7 @@ class SyncChangesContentTest {
             "“Presentation” could not be uploaded",
             "It is safe on this device. The other changes were synced.",
         )
-        listOf("Open class", "Try again", "Send report", "OK to all").forEach { assertButton(it) }
+        listOf("See the 2 grades", "Open class", "Try again", "Send report", "OK to all").forEach { assertButton(it) }
         // Not the refused change.
         onAllNodesWithText("OK").assertCountEquals(3)
         listOf("Deleted", "Rubric", "Class", "Problem").forEach { onNodeWithContentDescription(it).assertExists() }
@@ -122,6 +124,7 @@ class SyncChangesContentTest {
         show(state)
 
         onAllNodesWithText("OK")[1].performClick()
+        onNodeWithText("See the 2 grades").performClick()
         onNodeWithText("Open class").performClick()
         onNodeWithText("Try again").performClick()
         onNodeWithText("Send report").performClick()
@@ -136,6 +139,7 @@ class SyncChangesContentTest {
             ),
             commands,
         )
+        assertEquals(listOf(2L), seenGrades)
         assertEquals(listOf("k"), openedClasses)
         assertEquals(listOf(state.changes.last().notice), reports.toList<SyncNotice>())
     }
@@ -254,6 +258,8 @@ class SyncChangesContentTest {
 
         assertTexts("2 grades were set aside", "They belong to “Oral exam”, and their criterion is gone after the sync with Windows.")
         assertNoOk()
+        // The only way to the grades, so it stays.
+        assertButton("See the 2 grades")
     }
 
     @Test
@@ -262,6 +268,7 @@ class SyncChangesContentTest {
 
         assertTexts("1 grade was set aside", "It belongs to “Oral exam”, and its criterion is gone after the sync with Windows.")
         assertButton("OK")
+        assertButton("See the grade")
     }
 
     @Test
@@ -494,7 +501,7 @@ class SyncChangesContentTest {
     fun inANarrowWindowWithLargeText_everyActionStaysInReach() = runComposeUiTest {
         show(previewSyncChanges(), widthDp = 320, fontScale = 2f)
 
-        listOf("Open class", "Try again", "Send report", "OK to all").forEach { action ->
+        listOf("See the 2 grades", "Open class", "Try again", "Send report", "OK to all").forEach { action ->
             onNode(hasScrollToNodeAction()).performScrollToNode(hasText(action))
             val bounds = onNodeWithText(action).fetchSemanticsNode().boundsInRoot
             assertEquals(true, bounds.left >= 0f && bounds.right <= 320f && bounds.width > 0f, "$action: $bounds")

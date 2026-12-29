@@ -1291,4 +1291,44 @@
     <string name="sync_changes_others_synced">The other changes were synced.</string>
     <string name="sync_changes_deletion_title">The deletion of %1$s could not be sent</string>
     <string name="sync_changes_deletion_text">It is deleted here, but still in your account.</string>
+    <plurals name="sync_changes_see_grades">
+        <item quantity="one">See the grade</item>
+        <item quantity="other">See the %1$d grades</item>
+    </plurals>
+    <!-- Grades set aside (#122, screen v2 15). -->
+    <plurals name="sync_set_aside_title">
+        <item quantity="one">%1$d grade set aside</item>
+        <item quantity="other">%1$d grades set aside</item>
+    </plurals>
+    <string name="sync_set_aside_one_criterion">The criterion “%1$s” of %2$s is gone, because its criteria were also changed on another device.</string>
+    <string name="sync_set_aside_unnamed_criterion">A criterion of %1$s is gone, because its criteria were also changed on another device.</string>
+    <string name="sync_set_aside_several_criteria">Some criteria of %1$s are gone, because its criteria were also changed on another device.</string>
+    <plurals name="sync_set_aside_no_result">
+        <item quantity="one">This grade does not count in any result.</item>
+        <item quantity="other">These grades do not count in any result.</item>
+    </plurals>
+    <plurals name="sync_set_aside_again">
+        <item quantity="one">To use it again, add the criterion in the rubric and enter the grade there.</item>
+        <item quantity="other">To use them again, add the criterion in the rubric and enter the grades there.</item>
+    </plurals>
+    <string name="sync_set_aside_again_criteria">To use them again, add the criteria in the rubric and enter the grades there.</string>
+    <string name="sync_set_aside_unknown_criterion">Unknown criterion</string>
+    <string name="sync_set_aside_percent">%1$s%</string>
+    <string name="sync_set_aside_unreadable">?</string>
+    <string name="sync_set_aside_unreadable_cd">This grade cannot be shown</string>
+    <string name="sync_set_aside_open_rubric">Open rubric</string>
+    <string name="sync_set_aside_keep">Keep for later</string>
+    <plurals name="sync_set_aside_delete">
+        <item quantity="one">Delete this grade…</item>
+        <item quantity="other">Delete these %1$d grades…</item>
+    </plurals>
+    <plurals name="sync_set_aside_delete_title">
+        <item quantity="one">Delete this grade?</item>
+        <item quantity="other">Delete these %1$d grades?</item>
+    </plurals>
+    <plurals name="sync_set_aside_delete_body">
+        <item quantity="one">A deleted grade cannot be brought back.</item>
+        <item quantity="other">Deleted grades cannot be brought back.</item>
+    </plurals>
+    <string name="sync_set_aside_delete_confirm">Delete</string>
 </resources>

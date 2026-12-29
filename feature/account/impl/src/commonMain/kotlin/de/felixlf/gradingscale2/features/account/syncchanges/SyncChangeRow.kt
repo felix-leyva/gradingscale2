@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_no_mail
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_ok
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_open_class
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_see_grades
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_send_report
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_try_again
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesCommand
@@ -33,6 +34,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.AppContact
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** One line: a divider, the icon, what happened and what can be done about it. A line with nothing left to confirm is quieter. */
@@ -43,6 +45,7 @@ internal fun SyncChangeRow(
     modifier: Modifier = Modifier,
     isAddressShown: Boolean = false,
     onCommand: (SyncChangesCommand) -> Unit = {},
+    onSeeGrades: (SyncNotice.GradesSetAside) -> Unit = {},
     onOpenClass: (classId: String) -> Unit = {},
     onSendReport: (SyncNotice.NotAccepted) -> Unit = {},
 ) {
@@ -60,7 +63,7 @@ internal fun SyncChangeRow(
                 SyncChangeWords(change, isAllElseSynced)
                 if (isAddressShown) NoMailText()
                 FlowRow(Modifier.offset(x = -BUTTON_TEXT_INSET)) {
-                    SyncChangeActions(change, onCommand, onOpenClass, onSendReport)
+                    SyncChangeActions(change, onCommand, onSeeGrades, onOpenClass, onSendReport)
                 }
             }
         }
@@ -102,9 +105,16 @@ private fun NoMailText() {
 private fun SyncChangeActions(
     change: SyncChange,
     onCommand: (SyncChangesCommand) -> Unit,
+    onSeeGrades: (SyncNotice.GradesSetAside) -> Unit,
     onOpenClass: (classId: String) -> Unit,
     onSendReport: (SyncNotice.NotAccepted) -> Unit,
 ) {
+    // Also for a line which was confirmed: this is the only way to the grades.
+    change.setAside?.let { setAside ->
+        Action(pluralStringResource(Res.plurals.sync_changes_see_grades, setAside.grades.size, setAside.grades.size)) {
+            onSeeGrades(setAside)
+        }
+    }
     when (val notice = change.notice) {
         is SyncNotice.ClassIsBack -> Action(stringResource(Res.string.sync_changes_open_class)) {
             onOpenClass(notice.subject.components.first())
