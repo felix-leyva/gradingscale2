@@ -72,6 +72,17 @@ sealed interface SyncNotice {
         override fun toString() = describe("RubricCombined")
     }
 
+    /** A pull took levels of the rubric [subject] away and [gradeCount] stored grades still have no level. Never 0. */
+    class LevelsGone(
+        val id: Long,
+        override val subject: RowKey,
+        override val device: AccountDevice?,
+        val rubricName: String,
+        val gradeCount: Int,
+    ) : SyncNotice {
+        override fun toString() = describe("LevelsGone")
+    }
+
     /**
      * The present state of a change that the server refuses, with the names of now. [name] is that of the pupil for what
      * belongs to one, of the scale for its levels, and null if nobody can tell. [code] and the collection are the only things
