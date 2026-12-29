@@ -4,6 +4,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -26,6 +29,7 @@ internal fun GradeStudentScreen(
     evaluationId: String,
     studentId: String,
     onBack: () -> Unit,
+    exportWindow: @Composable (evaluationId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: GradeStudentViewModel = koinViewModel(key = "$evaluationId/$studentId"),
 ) {
@@ -36,6 +40,7 @@ internal fun GradeStudentScreen(
     val layout = currentCriteriaTreeLayout()
     val closesPhoneSheet = layout == CriteriaTreeLayout.Desktop && uiState.hasPhoneOnlySheet
     LaunchedEffect(closesPhoneSheet) { if (closesPhoneSheet) viewModel.sendCommand(GradeStudentCommand.CloseSheet) }
+    var isExporting by remember { mutableStateOf(false) }
     when (layout) {
         CriteriaTreeLayout.Phone -> GradeStudentPhoneContent(
             uiState = uiState,
@@ -48,8 +53,10 @@ internal fun GradeStudentScreen(
             uiState = uiState,
             onCommand = viewModel::sendCommand,
             onBack = guardedBack,
+            onExport = { isExporting = true },
             snackbarHostState = snackbarHostState,
             modifier = modifier,
         )
     }
+    if (isExporting) exportWindow(evaluationId) { isExporting = false }
 }

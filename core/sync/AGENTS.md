@@ -12,6 +12,8 @@ Package `de.felixlf.gradingscale2.sync`.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
 
+The package `sync.setup` has no public surface yet: see "First sign-in".
+
 ## How it works
 - Design: `sync/sync-engine-architecture.md` §4-§8 (gradingscale2design).
 - The ports are `SyncTransport` (server) and `SyncStore` (database, `entities.sync.store`), both in `:core:domain`, because `:data:*` may depend only on that.
@@ -203,16 +205,44 @@ The server never says why, so the engine finds out (§4.3).
 - `BlameStore` compares row and rev again in the transaction that settles, because an edit of a `PENDING` row leaves no trace.
 - A `TryLater` can mean three or more bad rows, which cost a few refused batches in every call. So the worker backs off up to 5 min, and no entry wakes it after a failure. Moving and retrying rows uses `changes.mark`, which needs capture on and makes a new entry.
 
+## First sign-in (`sync.setup`, #116)
+The rules of the first sign-in, all pure and `internal`. **Nothing calls them yet**: `SyncSetup`, its ports, SQL and wiring come with the next PRs of #116. Plan and reasons: `plans/gradingscale2/issue-116-first-sign-in` in the harness repository.
+
+- `SetupSituation.of` and `needsAnswer` — whether to look at the account and whether to ask the teacher. Ask them again inside the transaction that takes the data over. A record of a deletion that cannot be read counts as pending.
+- `OwnData` — whether a side has work of a teacher (`isIn`) and how much (`countsOf`, `DataCounts` of `:core:domain`). A row of the account that cannot be read counts as data. `lastSeenDevice` names the other device.
+- `CombinePlanner.plan(LocalContent, AccountContent, builtInScales, newId)` — what to do to the rows **here** so that the engine's merge table does the rest: `CombineStep.Write`, then `Remove`, then `Know` (`sync_row`), in the order given. The caller applies them with capture off and then marks every row.
+
+### What must stay true
+These rules can destroy a teacher's data. `CombinePlannerPropertyTest` checks them over generated pairs of sides, and `PlanRun` what a caller could not write.
+
+- No rubric, scale, class, pupil, evaluation, grade value or text of this device disappears. An equal one of the account may stand in its place (rules 10 and 11, only equal content, never two of one side into one). Two exceptions: built-in scales nobody touched **and no rubric here uses** (damaged ones count), whose version and deletion the account decides, and stale grades (criterion no leaf of the evaluation's rubric).
+- A built-in scale that a rubric here uses is the teacher's own, untouched or not: another version would change results without a word. If the account's differs, it is copied like any other scale.
+- **A scale that a rubric uses, here or on the account, keeps exactly its grades.** One extra, one less or another percentage changes results. So any difference makes a copy, also under a header that cannot be read (its grades are compared both ways), and also a grade left behind below a scale the account deleted.
+- **Two questions, two views of `AccountContent`.** "Does the account differ?" is asked of `appliedItem`, which includes rows of a newer schema: the engine writes what it can decode of them, and what stays here under such a key overwrites them after an app update. `Know`, rule 5 and the pairs of rules 10 and 11 use only `item`, which this app reads completely. Only a malformed row (`isMalformed`) cannot be compared.
+- An unused untouched one never stays where part of the account's cannot be read: every stored row is marked, so what stays would be written over the account's changed grades. So rows that cannot be read do lead to steps: this removal, and copies of a scale or an evaluation that would be written over them (also of an evaluation whose rubric moved, or a rubric whose scale moved, if the account's cannot be decoded).
+- Whatever differs from the account under the same key moves away under new ids, with everything that points at it: a scale with its rubrics and their level keys, a rubric with its evaluations and grades, an evaluation with roster and grades. The old rows are removed **without** `Know`, or `ServerOrphans` and the next push would delete them in the account.
+- `Know` as alive only for a row that is stored afterwards with the same content. The exception is rule 5 (a built-in scale changed here, untouched in the account, and used by no rubric there; with a rubric there that may be hidden, `mayHideRubrics`, it is a copy instead): it records the account's whole scale, so that the differences are sent, and a grade removed here is deleted there by `ServerOrphans`, which works because every stored row is marked and this one is not stored. `Know` as deleted for every stored row the account has deleted, so that the next push brings it back.
+- `LocalContent.storedRubrics` must name **every** stored rubric with its leaf criteria from the tables, damaged ones too: a rubric that is missing makes its grades look stale. The constructor refuses that.
+- A damaged rubric, or one `RubricStructureValidator` refuses, is never rewritten, and its scale never removed or moved (`pinnedScaleIds`; if the account's differs, a copy is added beside it, but not under an unreadable header: see the limits).
+- While any grade row of the account cannot be read, no scale is paired with one under another key: none is known to be complete. A row whose key cannot be named does not count for this.
+- A new ID that a row refers to (a new collection, a new reference) has to be followed by the moves (`ScaleMove`, `RubricMove`), and a new collection has to be counted in `OwnData`.
+
+Known limits:
+- A malformed row under a key that is here too is taken to be equal, because nobody can compare it: grade, cell, rubric, evaluation. The value here wins once an app can read the row. A malformed grade that only the account has joins the scale then, and evaluations of the account on a malformed rubric follow the rubric here until then.
+- A scale that a damaged rubric uses, and whose header on the account cannot be read (newer schema or malformed), stays under its key with all rubrics on it: grades of the account join it, and those here are written over the account's.
+- Classes, pupils, members and roster rows have no copies: the version here wins, whether the account's can be read or not. The loss is a name, a flag or an order. So does the name of an evaluation, and the place in a list.
+- Rows whose key cannot be named are compared with nothing; they only make `mayHideRubrics` true.
+
 ## Depends on / used by
 - Depends on `:core:domain` only (and Napier for the log). Used by `:composeApp` (`di/SyncModule`, no other file) and the `jvmTest` of `:data:persistance:db`. No Koin here.
 
 ## Verify
 - `./gradlew :core:sync:jvmTest` — pure parts and the worker, in `src/commonTest`. The worker runs in virtual time over a `ScriptedRound` (`WorkerRun`).
 - `./gradlew :data:persistance:db:jvmTest` — everything that touches rows, with `SyncWorld` (real SQL and triggers, `:tools:fake-sync` as server; two worlds on one server are two devices; `SelfSyncingDevice` runs the whole service on one in virtual time, and `SyncByItselfTest` is the acceptance test of #115, also for the repairs of a pull). No fake store: it would copy the rules of the triggers and the unique index (`ReadingTransaction` in `commonTest` only answers what the builder reads).
-- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: `RemoteRowRule`, `KnownRevisionRule`, `WaitingRowRule`, `RosterRule`, `RubricRowMerge`, `LostGradeNames`, `LostSubject`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`, `OwnEntryRule`, `OwnDeviceEntry`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`, `DeletedElsewhere`, `NeededRows`, `ClassReturn`, `ScaleLevelsKeeper`, `WaitingRows` with its reader, `RosterRepair` with `RosterDoubts`, `ServerOrphans`, `DeviceEntryKeeper`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
+- `./gradlew :core:sync:pitestJvm` sees only the tests of this module: everything in `sync.setup` (name its test classes in `-Ppitest.targetTests` without `CombinePlannerPropertyTest`, which alone takes longer than a command may run), `RemoteRowRule`, `KnownRevisionRule`, `WaitingRowRule`, `RosterRule`, `RubricRowMerge`, `LostGradeNames`, `LostSubject`, `RowChange`, `BatchBuilder` and what it uses, `Bisection`, `Blame` and the mappings of problems, `waitAfter`, `syncPhaseOf`, `RoundTiming`, `StreamWatch`, `LocalChangeWatch`, `SyncPermit`, `OwnEntryRule`, `OwnDeviceEntry`. In the suspend functions of the worker many mutants of the generated state machine survive. Mutants of all else (`Push*`, `Pull*`, `SyncRound*`, `SendLoop`, `OwnStore`, the freezer, the confirmer, the appliers, `UnsentRowKeeper`, `LostGrades`, `DeletedElsewhere`, `NeededRows`, `ClassReturn`, `ScaleLevelsKeeper`, `WaitingRows` with its reader, `RosterRepair` with `RosterDoubts`, `ServerOrphans`, `DeviceEntryKeeper`) show as not covered: their tests are in the db module. `./gradlew :core:sync:ktlintCheck` exits 0 even with violations.
 - CI compiles neither Wasm nor iOS: `./gradlew :core:sync:compileKotlinWasmJs :core:sync:compileKotlinIosSimulatorArm64`.
 
 ## Gotchas and open work
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: account and capture (#116), full resync (#117), the check on two real devices (#115).
+- Open: account and capture (#116; so far only the rules in `sync.setup`), full resync (#117), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.export_results_title
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluation_edit_details_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_back_cd
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIState
@@ -26,7 +28,7 @@ import org.jetbrains.compose.resources.stringResource
 private val MAX_BUTTON_WIDTH = 320.dp
 
 /**
- * Evaluation top bar: name, class, rubric and progress; pencil for the details; on desktop also the grading button
+ * Evaluation top bar: name, class, rubric and progress; export, pencil for the details; on desktop also the grading button
  * (board 07). In a compact [form] the second line is in [EvaluationContextItem].
  */
 @Composable
@@ -46,6 +48,7 @@ internal fun EvaluationHeader(
         form = form,
     ) {
         if (showsBody) {
+            if (uiState.canExport) ExportButton(onClick = callbacks.onExport)
             IconButton(onClick = callbacks.onEditDetails, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
@@ -64,5 +67,16 @@ internal fun EvaluationHeader(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExportButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+        Icon(
+            imageVector = Icons.Outlined.Download,
+            contentDescription = stringResource(Res.string.export_results_title),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

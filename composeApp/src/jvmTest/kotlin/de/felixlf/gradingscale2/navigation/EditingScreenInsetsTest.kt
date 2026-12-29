@@ -29,6 +29,8 @@ import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.ClassExportWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.EvaluationExportWindowEntry
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
@@ -63,9 +65,11 @@ class EditingScreenInsetsTest {
         single { SnackbarHostState() }
         single { CreateRubricScreenEntry { modifier, _, _ -> Screen(modifier) } }
         single { EditRubricScreenEntry { _, modifier, _, _, _, _, _ -> Screen(modifier) } }
-        single { ClassScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
-        single { EvaluationScreenEntry { _, modifier, _, _, _ -> Screen(modifier) } }
+        single { ClassScreenEntry { _, modifier, _, _, _, _ -> Screen(modifier) } }
+        single { EvaluationScreenEntry { _, modifier, _, _, _, _ -> Screen(modifier) } }
         single { EditClassWindowEntry { _, _ -> } }
+        single { EvaluationExportWindowEntry { _, _ -> } }
+        single { ClassExportWindowEntry { _, _ -> } }
         single { NewClassWindowEntry { _, _ -> } }
     }
 

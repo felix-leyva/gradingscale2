@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,19 +38,24 @@ import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new
 import de.felixlf.gradingscale2.core.ui.resources.classes_copy_to_new_sub
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_restore_sub
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_none
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_subtitle
+import de.felixlf.gradingscale2.core.ui.resources.export_grades_title
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
+import de.felixlf.gradingscale2.features.classes.components.disabledButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Phone ⋮ sheet (board 57): Copy to a new class and Archive ↔ Restore. The board's Delete is gone: classes are only
- * archived (#269).
+ * Phone ⋮ sheet (board 57): Export grades, Copy to a new class and Archive ↔ Restore. The board's Delete is gone: classes
+ * are only archived (#269). Export stays visible but disabled without evaluations, with the reason as its subtitle.
  */
 @Composable
 internal fun ClassActionsSheetContent(
     uiState: ClassUIState,
+    onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
     onSetArchived: (archived: Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,6 +71,13 @@ internal fun ClassActionsSheetContent(
             ),
             color = if (uiState.isNameMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
+        )
+        ActionRow(
+            icon = Icons.Outlined.Download,
+            title = stringResource(Res.string.export_grades_title),
+            subtitle = stringResource(if (uiState.isUsed) Res.string.export_grades_subtitle else Res.string.export_grades_none),
+            onClick = onExportGrades,
+            enabled = uiState.isUsed,
         )
         ActionRow(
             icon = Icons.Outlined.ContentCopy,
@@ -91,19 +104,20 @@ internal fun ClassActionsSheetContent(
 }
 
 @Composable
-private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.disabledButton())
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(text = title, style = MaterialTheme.typography.bodyLarge, color = color)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -112,7 +126,7 @@ private fun ActionRow(icon: ImageVector, title: String, subtitle: String, onClic
 @Composable
 private fun ClassActionsSheetContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        ClassActionsSheetContent(uiState = uiState, onCopyToNewClass = {}, onSetArchived = {})
+        ClassActionsSheetContent(uiState = uiState, onExportGrades = {}, onCopyToNewClass = {}, onSetArchived = {})
     }
 }
 

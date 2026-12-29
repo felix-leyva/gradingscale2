@@ -1,0 +1,250 @@
+package de.felixlf.gradingscale2.db.convergence
+
+import de.felixlf.gradingscale2.db.OldDatabase.rows
+import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.db.SyncWorld
+import de.felixlf.gradingscale2.db.SyncedTable
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+
+/** The check of the random runs finds what it is there for: each test breaks one thing on devices that were equal. */
+class ConvergenceCheckTest {
+    private val ledger = TeacherLedger()
+    private val choices = Choices(Random(seed = 1))
+
+    private class Settled(val group: DeviceGroup, val server: FakeConvergenceServer, val teacher: TeacherAtDevice) {
+        val first: SyncWorld = group.worlds.first()
+        val second: SyncWorld = group.worlds.last()
+    }
+
+    /** Two devices with [StartData], at rest. */
+    private fun settledTest(block: suspend Settled.() -> Unit) = SeedSuite.limited {
+        val server = FakeConvergenceServer()
+        DeviceGroup.open(server, uid = "uid-1", size = 2).use { group ->
+            group.start(ledger, choices)
+            Settled(group, server, TeacherAtDevice(group.worlds.first(), ledger, choices)).block()
+        }
+    }
+
+    private suspend fun Settled.problems(): List<ConvergenceProblem> =
+        ConvergenceCheck(group.worlds, ledger, server::transport).problems()
+
+    private suspend fun Settled.checks(): Set<Check> = problems().map { it.check }.toSet()
+
+    /** Past the triggers, as a bug in them would leave it. */
+    private suspend fun SyncWorld.secretly(statement: String) {
+        driver.sql("UPDATE sync_state SET capture = 0")
+        driver.sql(statement)
+        driver.sql("UPDATE sync_state SET capture = 1")
+    }
+
+    private suspend fun Settled.onBoth(statement: String) = group.worlds.forEach { it.secretly(statement) }
+
+    @Test
+    fun equal_devices_have_no_problem() = settledTest {
+        assertEquals(emptyList(), problems())
+        assertEquals(emptyList(), group.ending(ledger, Tally()).problems())
+    }
+
+    @Test
+    fun a_changed_row_of_any_table_is_found() = SyncedTable.entries.forEach { table ->
+        val column = when (table) {
+            SyncedTable.GRADE_SCALE -> "grade_scale_name"
+            SyncedTable.GRADE -> "named_grade"
+            SyncedTable.DESCRIPTOR -> "text"
+            SyncedTable.CLASS_STUDENT, SyncedTable.EVALUATION_STUDENT -> "position"
+            SyncedTable.CRITERION_GRADE -> "level_key"
+            else -> "name"
+        }
+        settledTest {
+            second.secretly("UPDATE ${table.table} SET $column = '77' WHERE rowid = (SELECT MAX(rowid) FROM ${table.table})")
+            val found = problems()
+            assertEquals(setOf(Check.SAME_TABLES, Check.SAME_AS_SERVER), found.map { it.check }.toSet(), "$table")
+            assertEquals(1, found.count { it.check == Check.SAME_TABLES && it.detail.startsWith("$table:") }, "$found")
+        }
+    }
+
+    @Test
+    fun equal_devices_that_differ_from_the_server_are_found() = settledTest {
+        onBoth("UPDATE student SET name = 'Eva' WHERE id = 'eve'")
+        assertEquals(setOf(Check.SAME_AS_SERVER), checks())
+    }
+
+    @Test
+    fun a_row_that_only_the_server_has_is_found() = settledTest {
+        val row = server.fake.read("users/uid-1/rows/students~eve") as JsonObject
+        server.fake.write("users/uid-1/rows/students~gil", JsonObject(row + ("rev" to JsonPrimitive(1))))
+        assertEquals(setOf(Check.SAME_AS_SERVER), checks())
+    }
+
+    @Test
+    fun a_parked_row_is_found_unless_it_is_a_grade_set_aside() = settledTest {
+        first.driver.sql("INSERT INTO sync_parked VALUES ('lost:x', 0, '{}', 'LOST_CRITERION', '')")
+        assertEquals(emptySet(), checks())
+        first.driver.sql("INSERT INTO sync_parked VALUES ('students~x', 1, '{}', 'MISSING_PARENT', '7')")
+        assertEquals(setOf(Check.NOTHING_PARKED), checks())
+    }
+
+    @Test
+    fun an_entry_that_failed_or_waits_is_found() = listOf("FAILED", "PENDING", "SENDING").forEach { status ->
+        settledTest {
+            second.driver.sql("INSERT INTO syncable (collection, k1, status, created_at) VALUES ('students', 'eve', '$status', 1)")
+            assertEquals(setOf(Check.NOTHING_WAITS), checks(), status)
+        }
+    }
+
+    /** What the teacher is told about is no problem, but it has to end with "OK to all". */
+    @Test
+    fun a_discarded_entry_without_a_notice_is_found_after_ok() = settledTest {
+        second.driver.sql(
+            "INSERT INTO syncable (collection, k1, status, last_error, created_at) VALUES ('students', 'x', 'DISCARDED', 'students~x', 1)",
+        )
+        assertEquals(setOf(Check.NOTHING_WAITS), checks())
+    }
+
+    @Test
+    fun an_open_batch_is_found() = settledTest {
+        second.driver.sql("INSERT INTO sync_batch (id, seq, body) VALUES ('b', 9, '{}')")
+        assertEquals(setOf(Check.NO_OPEN_BATCH), checks())
+    }
+
+    @Test
+    fun a_wrong_sync_state_is_found() =
+        listOf("capture = 0", "uid = 'other'", "device_id = 'other'", "epoch = 9").forEach { change ->
+            settledTest {
+                second.driver.sql("UPDATE sync_state SET $change")
+                assertContains(checks(), Check.SYNC_STATE, change)
+            }
+        }
+
+    @Test
+    fun a_rubric_that_does_not_load_is_found() = settledTest {
+        onBoth("UPDATE criterion SET weight = 0.9 WHERE id = 'c2'")
+        assertContains(checks(), Check.RUBRICS_LOAD)
+    }
+
+    @Test
+    fun a_roster_that_is_not_the_class_is_found() = listOf(
+        "UPDATE evaluation_student SET left_class = 1 WHERE evaluation_id = 'e1' AND student_id = 'cem'",
+        "DELETE FROM evaluation_student WHERE evaluation_id = 'e1' AND student_id = 'cem'",
+        "INSERT INTO evaluation_student VALUES ('e1', 'eve', 9, 0)",
+    ).forEach { damage ->
+        settledTest {
+            onBoth(damage)
+            assertEquals(setOf(Check.ROSTER_IS_CLASS, Check.SAME_AS_SERVER), checks(), damage)
+        }
+    }
+
+    /** `c1` has sub-criteria, and `d1b` belongs to another rubric. */
+    @Test
+    fun a_grade_on_no_leaf_of_its_rubric_is_found() = listOf("c1", "d1b").forEach { criterion ->
+        settledTest {
+            onBoth("INSERT INTO criterion_grade VALUES ('e1', 'cem', '$criterion', 'l1', NULL)")
+            assertEquals(setOf(Check.GRADES_FIT_RUBRIC, Check.SAME_AS_SERVER), checks(), criterion)
+        }
+    }
+
+    @Test
+    fun a_grade_without_a_roster_row_is_found() = settledTest {
+        onBoth("PRAGMA foreign_keys = OFF")
+        onBoth("INSERT INTO criterion_grade VALUES ('e1', 'eve', 'c2', 'l1', NULL)")
+        assertEquals(setOf(Check.GRADES_FIT_RUBRIC, Check.FOREIGN_KEYS, Check.SAME_AS_SERVER), checks())
+    }
+
+    @Test
+    fun a_rubric_without_the_levels_of_its_deleted_scale_is_found() = settledTest {
+        onBoth("DELETE FROM custom_level WHERE rubric_id = 'r1'")
+        onBoth("UPDATE rubric SET level_mode_type = 'ONE_PER_GRADE' WHERE id = 'r1'")
+        assertEquals(setOf(Check.SAME_AS_SERVER), checks(), "the scale is there")
+        onBoth("DELETE FROM grade_scale WHERE id = 'scale-a'")
+        assertContains(checks(), Check.LEVELS_KEPT)
+    }
+
+    @Test
+    fun what_is_gone_without_a_reason_is_found() = listOf(
+        "criterion_grade WHERE criterion_id = 'c2' AND student_id = 'ana'",
+        "class_student WHERE class_id = 'k0' AND student_id = 'cem'",
+        "evaluation WHERE id = 'e3'",
+        "student WHERE id = 'eve'",
+        "school_class WHERE id = 'k0'",
+        "rubric WHERE id = 'r2'",
+        "grade WHERE uuid = 'a2'",
+        "grade_scale WHERE id = 'scale-b'",
+    ).forEach { thing ->
+        settledTest {
+            onBoth("DELETE FROM $thing")
+            assertContains(checks(), Check.NOTHING_LOST, thing)
+        }
+    }
+
+    /** A grade that is entered again after it was cleared has no reason to go any more. */
+    @Test
+    fun a_reason_ends_when_the_same_device_enters_the_grade_again() = settledTest {
+        teacher.save(LossReason.GRADE_CLEARED) { daos.gradeDao.deleteCriterionGrade("e1", "ana", "c2") }
+        Settling(group.devices, server).settle()
+        assertEquals(emptySet(), checks())
+        teacher.save { daos.gradeDao.upsertCriterionGrade(CriterionGrade("e1", "ana", "c2", "l1", 0.99)) }
+        Settling(group.devices, server).settle()
+        onBoth("DELETE FROM criterion_grade WHERE criterion_id = 'c2' AND student_id = 'ana'")
+        assertEquals(setOf(Check.NOTHING_LOST, Check.SAME_AS_SERVER), checks())
+    }
+
+    @Test
+    fun an_old_grade_that_is_back_is_found() = settledTest {
+        val old = first.driver.rows("SELECT exact_percent FROM criterion_grade WHERE criterion_id = 'c2' AND student_id = 'ana'")
+            .single().getValue("exact_percent")
+        teacher.save { daos.gradeDao.upsertCriterionGrade(CriterionGrade("e1", "ana", "c2", "l1", 0.99)) }
+        Settling(group.devices, server).settle()
+        assertEquals(emptySet(), checks())
+        onBoth("UPDATE criterion_grade SET exact_percent = $old WHERE criterion_id = 'c2' AND student_id = 'ana'")
+        assertEquals(setOf(Check.NO_OLD_GRADE, Check.SAME_AS_SERVER), checks())
+    }
+
+    /** All is equal, but nothing that is edited there would ever be sent. */
+    @Test
+    fun a_device_that_records_nothing_any_more_is_found() = settledTest {
+        second.driver.sql("UPDATE sync_state SET capture = 0")
+        val checks = group.ending(ledger, Tally()).problems().map { it.check }.toSet()
+        assertEquals(setOf(Check.SYNC_STATE, Check.STILL_IN_SYNC), checks)
+    }
+
+    @Test
+    fun a_device_whose_rounds_do_not_end_well_is_found() = settledTest {
+        group.devices.last().line.isOffline = true
+        val checks = group.ending(ledger, Tally()).problems().map { it.check }.toSet()
+        assertEquals(setOf(Check.LAST_ROUND_DONE, Check.STILL_IN_SYNC), checks)
+    }
+
+    /** A whole random run, in which the second device never hears of one pupil. The check asks the server itself. */
+    @Test
+    fun a_transport_that_leaves_a_row_out_is_caught() {
+        val checks = SeedSuite.limited {
+            val server = FakeConvergenceServer()
+            val lineOf = { world: SyncWorld ->
+                val honest = server.transport(world)
+                if (world.deviceId == "d2") LyingTransport(honest, hiddenRow = "students~eve") else honest
+            }
+            DeviceGroup.open(server, uid = "uid-1", size = 2, lineOf).use { group ->
+                RoundsRun(group, ledger, Tally(), SEED_THAT_KEEPS_EVE).problems()
+            }
+        }.map { it.check }.toSet()
+        assertEquals(setOf(Check.SAME_TABLES, Check.SAME_AS_SERVER), checks)
+    }
+
+    @Test
+    fun a_failure_names_the_seed_and_how_to_repeat_it() = RunStyle.entries.forEach { style ->
+        val problem = ConvergenceProblem(Check.REST, "still changing")
+        val report = SeedReport(style, seed = 17, devices = 3, steps = listOf("d1: a step"), problems = listOf(problem)).toString()
+        listOf("seed=17 devices=3", "REST: still changing", "d1: a step", "-Pconvergence.seeds=17").forEach { assertContains(report, it) }
+    }
+
+    private companion object {
+        /** Nobody deletes the pupil or adds her to a class. */
+        const val SEED_THAT_KEEPS_EVE = 0
+    }
+}

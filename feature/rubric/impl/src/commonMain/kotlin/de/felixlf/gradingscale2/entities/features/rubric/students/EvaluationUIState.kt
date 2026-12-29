@@ -28,6 +28,9 @@ internal data class EvaluationUIState(
     /** The rubric or its scale is gone: grading could only say so. */
     val isUnavailable: Boolean = students.any { it.status == null }
 
+    /** Without students or results there is no table. */
+    val canExport: Boolean = students.isNotEmpty() && !isUnavailable
+
     /** The same student as "Start" / "Continue" in the list; null = all are done, nobody is there, or [isUnavailable]. */
     val nextStudent: NextStudent? = students
         .takeUnless { isUnavailable }

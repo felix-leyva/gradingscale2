@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.rubric
 
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -105,5 +106,16 @@ class GradingLevelLookupTest {
         val top = Levels.forCustomLevels(persistentListOf(CustomLevel("T", "Top", 1.0), CustomLevel("R", "Rest", 0.0)))
         assertEquals("T", GradingLevelLookup.levelFor(1.0, top, german)?.key)
         assertEquals("R", GradingLevelLookup.levelFor(0.99, top, german)?.key)
+    }
+
+    @Test
+    fun levelOf_takesTheStoredLevel_andLooksUpTheExactValueOnlyWhenThatLevelIsGone() {
+        fun levelOf(key: String, exact: Double?) =
+            GradingLevelLookup.levelOf(CriterionGrade("e", "s", "c", key, exact), customLevels, german)?.key
+
+        assertEquals("L3", levelOf("L3", exact = null))
+        assertEquals("L3", levelOf("L3", exact = 0.9))
+        assertEquals("L2", levelOf("gone", exact = 0.6))
+        assertNull(levelOf("gone", exact = null))
     }
 }

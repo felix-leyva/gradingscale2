@@ -64,7 +64,13 @@ private fun GradePhone(uiState: GradeStudentUIState) {
 
 @Composable
 private fun GradeDesktop(uiState: GradeStudentUIState) {
-    GradeStudentDesktopContent(uiState = uiState, onCommand = {}, onBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    GradeStudentDesktopContent(
+        uiState = uiState,
+        onCommand = {},
+        onBack = {},
+        onExport = {},
+        snackbarHostState = remember { SnackbarHostState() },
+    )
 }
 
 @Composable

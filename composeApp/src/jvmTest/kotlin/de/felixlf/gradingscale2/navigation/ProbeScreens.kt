@@ -17,6 +17,8 @@ import de.felixlf.gradingscale2.feature.classes.api.ClassScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.ClassesScreenEntry
 import de.felixlf.gradingscale2.feature.classes.api.EditClassWindowEntry
 import de.felixlf.gradingscale2.feature.classes.api.NewClassWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.ClassExportWindowEntry
+import de.felixlf.gradingscale2.feature.export.api.EvaluationExportWindowEntry
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
@@ -117,7 +119,7 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
             }
         }
         single {
-            EvaluationScreenEntry { id, _, onBack, onStartGrading, _ ->
+            EvaluationScreenEntry { id, _, onBack, onStartGrading, _, _ ->
                 Probe(
                     "Evaluation $id",
                     mapOf(
@@ -128,12 +130,12 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
             }
         }
         single {
-            GradeStudentScreenEntry { _, studentId, _, onBack ->
+            GradeStudentScreenEntry { _, studentId, _, onBack, _ ->
                 Probe("Student $studentId", mapOf("onBack" to { _: String -> onBack() }))
             }
         }
         single {
-            ClassesScreenEntry { _, onOpenClass, onOpenAllStudents, onOpenEvaluation ->
+            ClassesScreenEntry { _, onOpenClass, onOpenAllStudents, onOpenEvaluation, _ ->
                 Probe(
                     CLASSES,
                     mapOf(
@@ -145,7 +147,7 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
             }
         }
         single {
-            ClassScreenEntry { id, _, onBack, onOpenClass, onOpenEvaluation ->
+            ClassScreenEntry { id, _, onBack, onOpenClass, onOpenEvaluation, _ ->
                 Probe(
                     "Class $id",
                     mapOf(
@@ -159,6 +161,8 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
         single { AllStudentsScreenEntry { _, onBack -> Probe("All students", mapOf("onBack" to { _: String -> onBack() })) } }
         single { NewClassWindowEntry { _, _ -> } }
         single { EditClassWindowEntry { _, _ -> } }
+        single { EvaluationExportWindowEntry { _, _ -> } }
+        single { ClassExportWindowEntry { _, _ -> } }
     }
 
     /** Calls [name] of the shown screen; [argument] is ignored by callbacks without one. */

@@ -78,7 +78,7 @@ private fun Desktop(
     snackbarHost = snackbarHost,
 ) {
     if (pane != null) {
-        ClassDesktopContent(uiState = pane, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+        ClassDesktopContent(uiState = pane, onCommand = {}, onExportGrades = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
     } else {
         val students = if (list.studentCount == 0) StudentsPreviewData.noStudents else StudentsPreviewData.allStudents
         AllStudentsDesktopContent(uiState = students, isAddToExpanded = false, onToggleAddTo = {}, onCommand = {})
@@ -88,5 +88,12 @@ private fun Desktop(
 /** A ClassRoute pushed at phone width, then shown at desktop width: a screen above the list, so it has its own Back. */
 @Composable
 private fun ClassRoute(uiState: ClassUIState) = Surface(color = MaterialTheme.colorScheme.background) {
-    ClassRouteDesktopContent(uiState = uiState, onBack = {}, onCommand = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+    ClassRouteDesktopContent(
+        uiState = uiState,
+        onBack = {},
+        onCommand = {},
+        onExportGrades = {},
+        onCopyToNewClass = {},
+        onOpenEvaluation = {},
+    )
 }

@@ -4,7 +4,7 @@
 Implements the DAO interfaces of `:core:domain` with SQLDelight on every platform. On the web it also copies, once, the data that earlier versions kept in `localStorage`; on Android, the data of the app that this one replaces on Google Play.
 
 ## Public surface
-- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `DataExportDao`, `SharedCopyDao`, `LocalDataDao`.
+- `dbModule` — binds `GradeScaleDao`, `GradesDao`, `WeightedGradeDao`, `RubricDao`, `EvaluationDao`, `CriterionGradeDao`, `StudentDao`, `SchoolClassDao`, `SharedCopyDao`, `LocalDataDao`.
 - `SyncStore` (`:core:domain`, `entities.sync.store`) for the sync engine, also bound in `dbModule`, and `SyncFeed`, which wakes its worker. Only `SyncModule` of `:composeApp` asks for either, with the release switch on.
 - `SyncNotices` (`:core:domain`, `entities.sync.notice`): what the teacher has to know about sync, for the screens of #121 and #122. Nobody asks for it yet, and the engine in `:core:sync` writes the notices.
 - `AccountDevices` (`:core:domain`, `entities.sync.device`): the devices of the account, for the list of #121. Nobody asks for it yet.
@@ -21,7 +21,6 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
 - A criterion grade with an `exact_percent` outside `0.0..1.0` is not left out: it loads with `CriterionGrade.isDamaged` and is stored back unchanged. NaN is stored as NULL by SQL, which means "the level's own percent", so the web copy writes -1.0 instead.
 - `GradeScaleDao.getStoredGradeScaleIds` includes damaged scales.
-- **Data export** (`Export.sq`, `entities/daos/export`): raw `SELECT *` of every table with teacher data in one transaction, damaged rows included. A new column breaks the row mapper until it is exported. **A new table must be exported or added to the exclusions** in `DataExportSqlTest` (today `built_in_scales_created` and the sync tables, `sync_notice` and `sync_device` too; grades that were set aside in `sync_parked` are left out on purpose, because the export holds results and they count in none, #119). The web copy's `web_storage_migration` is excluded too, so items that copy skipped are not in the export.
 - `built_in_scales_created` holds one row once the shipped scales were written (#97). `createBuiltInGradeScales` inserts them and the row in one transaction and does nothing when the row exists, so scales the user deleted never come back. 5.sqm sets it for every database that already holds data.
 - 6.sqm gives the shipped scales of older versions their fixed ids (`builtin-<n>`, `builtin-<n>-<slot>`) in every table that names them. It recognises them by content, because an imported or edited scale can carry the same old id; whatever it does not recognise keeps its ids. It changes data only and may run again. The web copy runs it once more on the rows it copied, so it must stay correct on the newest schema: **the columns and tables it names can never be removed or renamed**, and its frozen content list describes released versions, not the current JSON.
 - Writes return `Option`; `None` = refused or failed, and nothing is written (one transaction).
@@ -40,7 +39,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - **Rows from the server** (#111, `SyncApply.sq`): `SqlLocalRowWriter` with `RowUpserts`, `RowDeletes` and `UnsentBelow` writes past the DAOs, because their rules (roster sync, new `sort_key`, "class is in use") are for the teacher's own changes. It names every synced column: a new one goes into its update **and** insert there, and a new child table into `RowDeletes` and `UnsentBelow`. An evaluation that gets another rubric keeps its old grades here; the server has tombstones for them.
 - **Repairs after a pull** (#113, `SyncReconcile.sq`, `SqlStoredRelations`): the queries over several tables; `:core:sync` decides what follows from them. SQLite 3.18 syntax, ordered by `sort_key` and id where the order reaches other devices. `childrenOnlyOnServer` and `rootsOnlyOnServer` compare `sync_row` with the tables; the first leads to tombstones for all devices. `rosterDifferences` is the roster rule below as a query: a DAO that leaves a roster which does not fit its class would be "repaired" by every pull (`ClassesSqlDaosTest` asks it after each test).
 - **Savepoints** (`SqlSavepoint`): one refused server row is undone with a real `SAVEPOINT`, the others stay.
-- **Grades set aside** (#113, `SqlSetAsideGrades`) are in `sync_parked` with the reason `LOST_CRITERION` and the key `lost:` + server key. `:` occurs in no server key, so the server's row of the same cell has its own entry. `rev` is 0 and `app_version` empty; `body` is `SetAsideGradeBody` as JSON, with names of pupils. A query for server rows excludes the reason.
+- **Grades set aside** (#113, `SqlSetAsideGrades`) are in `sync_parked` with the reason `LOST_CRITERION` and the key `lost:` + server key. `:` occurs in no server key, so the server's row of the same cell has its own entry. `rev` is 0 and `app_version` empty; `body` is `SetAsideGradeBody` as JSON, with names of pupils. A query for server rows excludes the reason. The export of grades (#134) reads `criterion_grade` only, so it leaves them out on purpose: they count in no result.
 - **Notices** (#119, `SyncNotice.sq`, 11.sqm; classes in `entities/sync/store`): `sync_notice` keeps what sync did, one row per kind and thing. Local only: no capture trigger, because bodies hold names of pupils. It stores no counts; `StoredNoticeReader` reads them from the `DISCARDED` entries (their `last_error` is the thing) and from the grades set aside. `NoticeKind`, the names in `NoticeBody` and `RubricPart` are stored: never rename one.
   - `SqlNoticeBook.put` replaces under a **new id** (`AUTOINCREMENT`), so an OK or a deletion for an older text does nothing. A combined rubric keeps the parts of the notice that was not seen yet.
   - Seen means deleted, together with the `DISCARDED` entries. Only `GRADES_SET_ASIDE` stays, with `is_seen`, because the grades stay.
@@ -93,13 +92,32 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## Depends on / used by
 - Depends on `:core:domain`, SQLDelight, Napier, AppDirs (JVM); Wasm also on sqldelight-androidx-driver (OPFS) and `:data:persistance:wasmjs-storage` (raw `localStorage` access).
 - `jvmTest` only: `:core:sync` and `:tools:fake-sync`, because the engine is tested here against real SQL (`SyncWorld`). For sending: `PushSupport`, `StoppableTransport` and `FailingDriver.writesLeft`, which stop a worker at any request or write. For pulls: `PullTestDevice`, whose `changesOf` names everything a pull changed, with `ServerAccount` as the other devices. Both halves are the real ones, also behind each other: `PushAndPullTest` and `TwoDevicesTest` run them on two devices, `SyncRoundTest` in the order of a whole round, and `SyncByItselfTest` with the real worker on both (`SelfSyncingDevice`), where nobody calls the engine.
+- `jvmTest` also uses `:data:network`, for the real transport in `ConvergenceEmulatorTest` only.
 - Used by `:composeApp`; DAOs are consumed by the repositories in `:core:usecases:impl`.
 
 ## Verify
 - `./gradlew :data:persistance:db:jvmTest :data:persistance:db:testAndroidHostTest` (SQL DAO, migration and web-copy tests are in `src/jvmTest`; the reader of the old web data is tested in `src/commonTest`).
+- Convergence tests (#118): see below. They are part of `jvmTest`.
 - The web driver, lock and start order have no automated test: check them in a browser against `:composeApp:wasmJsBrowserDistribution`.
 - `./gradlew :data:persistance:db:compileTestKotlinWasmJs` — CI compiles no Wasm; the Wasm test task is disabled, so a test under `src/wasmJsTest` would never run.
 - `./gradlew :data:persistance:db:pitestJvm` (default target only `JoinGradeScaleMapper`), `:data:persistance:db:koverXmlReportJvm`.
+
+## Convergence tests (`src/jvmTest/…/db/convergence`, #118)
+Random work of a teacher on two or three devices, through the DAOs, with a real engine and bad lines, must end with the same data on all of them and on the server. The seed decides everything.
+- `RandomConvergenceTest` (style A): `RoundsRun` calls real rounds (`syncRound`) and breaks half of them (`FaultyRounds`, `UnreliableTransport`). `WorkerConvergenceTest` (B): the real worker on two `SelfSyncingDevice`s in virtual time. `HardCasesTest`: the conflicts of #118 as scripts. `ConvergenceEmulatorTest`: the scripts and ten seeds of A with the real transport and rules.
+- `ConvergenceCheck` says what must be true at the end; `ConvergenceCheckTest` breaks each of these things once. **Devices can agree on a loss**, so `TeacherLedger` notes what the teacher did, and `LossCheck` accepts only what is explained there. Never widen a reason to make a seed green: a failing seed is a finding, first in the ledger, then in the engine.
+- A failure prints seed, steps and the command that repeats it. Ids, percentages and steps are the same each time; places in lists (`sort_key`) come from the clock and can differ.
+
+| To | Run |
+|---|---|
+| repeat seeds, with their steps | `./gradlew :data:persistance:db:jvmTest --tests '*RandomConvergenceTest' -Pconvergence.seeds=17,201` (or `'*WorkerConvergenceTest'`) |
+| run more seeds (about 190 ms each) | the same with `-Pconvergence.runs=3000`, for the worker `-Pconvergence.workerRuns=600` |
+| run against the emulator, by hand | from the root: `npx --yes firebase-tools@15.11.0 emulators:exec --config firebase/firebase.json --only database --project demo-gradingscale "./gradlew :data:persistance:db:convergenceEmulatorTest"` |
+
+- A filter that matches nothing passes (`jvmTest` leaves out `*EmulatorTest`): look for the test in the output.
+- With the default seeds each test also checks that enough happened (`minimums`). A new `TeacherAction`, weight or fault changes what every seed does, so measure again; the test prints the counts. A new synced table or DAO write needs an action.
+- Not tested: the pull cursor against the emulator (its time is real, so the short runs stay in the 10 s overlap; A moves the clock of the fake past it), the first sign-in (#116), a full resync (#117), a refused scale or grade of a scale (known limit of `:core:sync`: levels). Giving an evaluation another rubric is tested although no screen offers it.
+- What the random runs cannot see, because `LossCheck` must not depend on the order of the syncs: a cell that a rubric change took on some device counts as explained whatever value is lost (the split script of `HardCasesTest` covers a newer grade of another device); who wins between two edits of the same row (`TwoDevicesTest` and the engine's tests); what was deleted or cleared once stays explained, also after a restore or a new grade elsewhere.
 
 ## Gotchas and open work
 - Schema change: edit the `.sq`, add the next migration (13.sqm), update the version assertions in `ClassesMigrationSqlTest`, `SqlDaosReliabilityTest`, `BuiltInScaleIdMigrationTest`, `SortKeyMigrationTest` and `SyncTablesTest`. A released migration is never edited, and that holds for its triggers: a fix is a new migration. Keep `LegacyWebMigration` calling exactly 6.sqm (versions 6 to 7).

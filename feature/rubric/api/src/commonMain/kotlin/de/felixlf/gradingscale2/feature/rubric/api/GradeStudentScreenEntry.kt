@@ -11,5 +11,7 @@ fun interface GradeStudentScreenEntry {
         studentId: String,
         modifier: Modifier,
         onBack: () -> Unit,
+        /** "Export" of the desktop layout, as in [EvaluationScreenEntry]. */
+        exportWindow: @Composable (evaluationId: String, onDismiss: () -> Unit) -> Unit,
     )
 }

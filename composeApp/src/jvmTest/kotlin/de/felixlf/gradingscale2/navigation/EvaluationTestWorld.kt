@@ -5,6 +5,19 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import arrow.core.left
+import arrow.core.right
+import de.felixlf.gradingscale2.entities.features.export.CsvDialect
+import de.felixlf.gradingscale2.entities.features.export.EvaluationGrades
+import de.felixlf.gradingscale2.entities.features.export.ExportFile
+import de.felixlf.gradingscale2.entities.features.export.ExportFileSaver
+import de.felixlf.gradingscale2.entities.features.export.ExportSaveResult
+import de.felixlf.gradingscale2.entities.features.export.GradedCriterion
+import de.felixlf.gradingscale2.entities.features.export.SavedPlace
+import de.felixlf.gradingscale2.entities.features.export.SheetTable
+import de.felixlf.gradingscale2.entities.features.export.SheetTableFormatter
+import de.felixlf.gradingscale2.entities.features.export.StudentGrades
+import de.felixlf.gradingscale2.entities.features.export.TableCell
+import de.felixlf.gradingscale2.entities.features.export.TableClipboardExporter
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -17,7 +30,9 @@ import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetEvaluationGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
@@ -69,6 +84,7 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCas
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.calculator.api.CalculatorScreenEntry
 import de.felixlf.gradingscale2.feature.classes.di.classesFeatureModule
+import de.felixlf.gradingscale2.feature.export.di.exportFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.api.GradeScalesScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
@@ -81,6 +97,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -122,6 +139,10 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     val grades = MutableStateFlow<List<CriterionGrade>>(emptyList())
 
     val snackbarHostState = SnackbarHostState()
+
+    /** What the export windows saved, in order; cells of a row are joined with "|". */
+    val savedFiles = mutableListOf<ExportFile>()
+    val shownMessages = mutableListOf<UiText>()
 
     /** The scale that was looked at last in Grades List. */
     var lastSelectedScaleId: String? = null
@@ -238,6 +259,47 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         )
     }
 
+    /** As far as the windows need it: who is listed, without any result. */
+    private suspend fun gradesOf(ids: ImmutableList<String>) = storedEvaluations.first().filter { it.id in ids }.map { evaluation ->
+        EvaluationGrades(
+            evaluationId = evaluation.id,
+            evaluationName = evaluation.name,
+            className = evaluation.className,
+            criteria = persistentListOf(GradedCriterion("Fluency", mainName = null)),
+            students = evaluation.students
+                .map { StudentGrades(it, persistentListOf(null), percentage = null, gradeName = null) }
+                .toImmutableList(),
+        )
+    }.toImmutableList()
+
+    private object PlainFormatter : SheetTableFormatter {
+        override fun csv(table: SheetTable, dialect: CsvDialect) = (listOf(table.header) + table.rows).joinToString("\n") { row ->
+            row.joinToString("|") { if (it is TableCell.Text) it.value else it.toString() }
+        }
+
+        override fun html(table: SheetTable, dialect: CsvDialect) = csv(table, dialect)
+
+        override fun tsv(table: SheetTable, dialect: CsvDialect) = csv(table, dialect)
+    }
+
+    private val export = module {
+        single { GetEvaluationGradesUseCase { ids -> gradesOf(ids).right() } }
+        single<SheetTableFormatter> { PlainFormatter }
+        single<ExportFileSaver> {
+            object : ExportFileSaver {
+                override suspend fun save(file: ExportFile): ExportSaveResult {
+                    savedFiles += file
+                    return ExportSaveResult.Saved(SavedPlace.Chosen)
+                }
+            }
+        }
+        single<TableClipboardExporter> {
+            object : TableClipboardExporter {
+                override suspend fun copyTableToClipboard(html: String, plainText: String) = true
+            }
+        }
+    }
+
     private val storedData = module {
         single { SharingAvailability(isAvailable = false) }
         single { snackbarHostState }
@@ -247,7 +309,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { WeightedCalculatorScreenEntry {} }
         single { ImporterScreenEntry { _, _, _, _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
-        single { ShowTextSnackbarUseCase { _, _ -> } }
+        single { ShowTextSnackbarUseCase { message, _ -> shownMessages += message } }
 
         single { GetClassUseCase { classDetails } }
         single { GetClassesUseCase { classes } }
@@ -307,7 +369,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { SetGradingAxesSwappedUseCase { Some(Unit) } }
     }
 
-    val modules = listOf(classesFeatureModule, rubricFeatureModule, storedData)
+    val modules = listOf(classesFeatureModule, rubricFeatureModule, exportFeatureModule, storedData, export)
 
     companion object {
         const val RUBRIC_ID = "r1"

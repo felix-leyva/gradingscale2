@@ -39,7 +39,7 @@ internal class ScreenReaderTurn {
     private var areWindowsSettled by mutableStateOf(false)
     private var hasFocus by mutableStateOf(false)
 
-    /** True when it is time; false if the teacher went into a field first. */
+    /** True when it is time; false if something else in the modal took the focus first, usually a field. */
     suspend fun await(): Boolean {
         delay(NODE_KNOWN_MILLIS)
         return snapshotFlow {

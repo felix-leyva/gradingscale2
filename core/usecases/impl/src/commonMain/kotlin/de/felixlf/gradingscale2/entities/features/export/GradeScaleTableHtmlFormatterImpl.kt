@@ -58,11 +58,4 @@ internal class GradeScaleTableHtmlFormatterImpl : GradeScaleTableHtmlFormatter {
 
         return sb.toString()
     }
-
-    private fun String.escapeHtml(): String =
-        replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&#39;")
 }

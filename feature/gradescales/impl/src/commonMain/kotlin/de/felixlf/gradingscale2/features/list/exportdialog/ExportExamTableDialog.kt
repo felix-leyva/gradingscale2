@@ -3,17 +3,27 @@ package de.felixlf.gradingscale2.features.list.exportdialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIEvent
-import de.felixlf.gradingscale2.entities.models.GradeScale
-import de.felixlf.gradingscale2.entities.models.TableHeaders
-import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.export_file_grades
+import de.felixlf.gradingscale2.core.ui.resources.export_file_points
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_grade
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_min_percentage
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_column_points_needed
+import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIEvent
+import de.felixlf.gradingscale2.entities.features.export.csvFileName
+import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.models.TableHeaders
+import de.felixlf.gradingscale2.entities.util.stringWithDecimals
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
+import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
+import de.felixlf.gradingscale2.utils.deviceDecimalSeparator
+import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 import org.jetbrains.compose.resources.stringResource
+
+/** As on the board: the four buttons fit in one row. */
+private val DialogWidth = 760.dp
 
 /**
  * Stateful dialog allowing teachers to configure and export exam grade scale tables.
@@ -23,7 +33,6 @@ internal fun ExportExamTableDialog(
     gradeScale: GradeScale,
     totalPoints: Double,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
     viewModel: ExportExamTableViewModel = dialogScopedViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -39,21 +48,30 @@ internal fun ExportExamTableDialog(
         )
     }
 
-    LaunchedEffect(uiState.isCopiedDismiss) {
-        if (uiState.isCopiedDismiss) {
+    LaunchedEffect(uiState.isDelivered) {
+        if (uiState.isDelivered) {
             viewModel.sendCommand(ExportExamTableUIEvent.DismissHandled)
             onDismiss()
         }
     }
 
-    ExportExamTableDialogContent(
-        uiState = uiState,
-        onTogglePercentage = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleIncludePercentage) },
-        onToggleRange = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleShowAsRange) },
-        onToggleSortDescending = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleSortDescending) },
-        onCopyWord = { viewModel.sendCommand(ExportExamTableUIEvent.CopyWordTable) },
-        onCopyTsv = { viewModel.sendCommand(ExportExamTableUIEvent.CopyTsvTable) },
-        onDismiss = onDismiss,
-        modifier = modifier,
+    val fileName = csvFileName(
+        uiState.scaleName,
+        stringResource(Res.string.export_file_points, uiState.totalPoints.stringWithDecimals()),
+        fallback = stringResource(Res.string.export_file_grades),
     )
+    val layout = currentAdaptiveLayout()
+    AdaptiveModal(layout = layout, onDismissRequest = onDismiss, maxWidth = DialogWidth) {
+        ExportExamTableDialogContent(
+            uiState = uiState,
+            layout = layout,
+            onTogglePercentage = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleIncludePercentage) },
+            onToggleRange = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleShowAsRange) },
+            onToggleSortDescending = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleSortDescending) },
+            onCopyWord = { viewModel.sendCommand(ExportExamTableUIEvent.CopyWordTable) },
+            onCopyTsv = { viewModel.sendCommand(ExportExamTableUIEvent.CopyTsvTable) },
+            onSaveFile = { viewModel.sendCommand(ExportExamTableUIEvent.SaveFile(fileName, deviceDecimalSeparator())) },
+            onDismiss = onDismiss,
+        )
+    }
 }

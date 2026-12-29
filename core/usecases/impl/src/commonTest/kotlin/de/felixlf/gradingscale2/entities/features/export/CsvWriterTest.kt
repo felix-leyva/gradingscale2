@@ -10,11 +10,14 @@ class CsvWriterTest {
     private val bom = "\uFEFF"
 
     private fun write(vararg texts: String, dialect: CsvDialect = CsvDialect.Comma): String =
-        CsvWriter.write(listOf(texts.map(CsvCell::Text)), dialect).removePrefix(bom).removeSuffix("\r\n")
+        CsvWriter.write(listOf(texts.map(TableCell::Text)), dialect).removePrefix(bom).removeSuffix("\r\n")
 
     @Test
     fun the_file_starts_with_the_byte_order_mark_and_every_line_ends_with_crlf() {
-        val lines = listOf(listOf(CsvCell.Text("Müller"), CsvCell.Count(3)), listOf(CsvCell.Text("b"), CsvCell.Count(0)))
+        val lines = listOf(
+            listOf(TableCell.Text("Müller"), TableCell.Formatted("3")),
+            listOf(TableCell.Text("b"), TableCell.Formatted("0")),
+        )
 
         val csv = CsvWriter.write(lines, CsvDialect.Comma)
 
@@ -51,15 +54,15 @@ class CsvWriterTest {
     }
 
     @Test
-    fun a_percent_is_the_graded_value_cut_to_two_decimals_with_the_separator_of_the_dialect() {
-        fun percent(fraction: Double, dialect: CsvDialect) =
-            CsvWriter.write(listOf(listOf(CsvCell.Percent(fraction))), dialect).removePrefix(bom).removeSuffix("\r\n")
+    fun a_formatted_value_gets_the_separator_of_the_dialect_and_no_guard() {
+        fun formatted(value: String, dialect: CsvDialect) =
+            CsvWriter.write(listOf(listOf(TableCell.Formatted(value))), dialect).removePrefix(bom).removeSuffix("\r\n")
 
-        assertEquals("81", percent(8.1 / 10, CsvDialect.Comma))
-        assertEquals("80.99", percent(0.80999, CsvDialect.Comma))
-        assertEquals("\"80,99\"", percent(0.80999, CsvDialect.Semicolon))
-        assertEquals("81", percent(0.25 * 0.27 + 0.75 * 0.99, CsvDialect.Semicolon))
-        assertEquals("100", percent(1.0, CsvDialect.Semicolon))
+        assertEquals("80.99", formatted("80.99", CsvDialect.Comma))
+        assertEquals("\"80,99\"", formatted("80.99", CsvDialect.Semicolon))
+        assertEquals("81", formatted("81", CsvDialect.Semicolon))
+        assertEquals("50%", formatted("50%", CsvDialect.Comma))
+        assertEquals("\"≥ 87,5%\"", formatted("≥ 87.5%", CsvDialect.Semicolon))
     }
 
     @Test
@@ -67,7 +70,7 @@ class CsvWriterTest {
         val texts = listOf("a,b", "x;y", "\"q\"", "two\r\nlines", " spaced ", "Jürgen")
 
         CsvDialect.entries.forEach { dialect ->
-            val csv = CsvWriter.write(listOf(texts.map(CsvCell::Text), texts.map(CsvCell::Text)), dialect).removePrefix(bom)
+            val csv = CsvWriter.write(listOf(texts.map(TableCell::Text), texts.map(TableCell::Text)), dialect).removePrefix(bom)
 
             assertEquals(listOf(texts, texts), LenientCsvParser.parse(csv, dialect.delimiter), "$dialect")
         }
@@ -85,7 +88,7 @@ class CsvWriterTest {
         val others = mapOf(CsvDialect.Semicolon to ',', CsvDialect.Comma to ';')
 
         others.forEach { (dialect, other) ->
-            val lines = texts.chunked(3).map { chunk -> chunk.map(CsvCell::Text) + CsvCell.Percent(0.805) }
+            val lines = texts.chunked(3).map { chunk -> chunk.map(TableCell::Text) + TableCell.Formatted("80.5") }
             val csv = CsvWriter.write(lines, dialect).removePrefix(bom)
 
             listOf(other, '\t').forEach { delimiter ->
