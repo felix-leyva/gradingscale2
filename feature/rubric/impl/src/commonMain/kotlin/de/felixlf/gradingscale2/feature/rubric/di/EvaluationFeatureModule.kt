@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIM
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.students.EvaluationUIModelImpl
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradingAxesSwappedUseCase
@@ -174,6 +175,8 @@ private fun provideGradeStudentUIModel(
     getGradingAxesSwapped: GetGradingAxesSwappedUseCase,
     setGradingAxesSwapped: SetGradingAxesSwappedUseCase,
     showSnackbar: ShowSnackbarUseCase,
+    accountFeatures: AccountFeatures,
+    getAllGradeScales: GetAllGradeScalesUseCase,
 ): GradeStudentUIModelImpl = GradeStudentUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getEvaluation = getEvaluation,
@@ -185,6 +188,8 @@ private fun provideGradeStudentUIModel(
     getGradingAxesSwapped = getGradingAxesSwapped,
     setGradingAxesSwapped = setGradingAxesSwapped,
     showSnackbar = showSnackbar,
+    accountFeatures = accountFeatures,
+    getAllGradeScales = getAllGradeScales,
     restoredStudentId = savedStateHandle[GRADED_STUDENT_KEY],
     saveStudentId = { savedStateHandle[GRADED_STUDENT_KEY] = it },
 )

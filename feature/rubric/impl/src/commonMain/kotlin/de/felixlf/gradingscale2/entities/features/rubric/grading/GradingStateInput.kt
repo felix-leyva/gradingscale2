@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableCollection
+import kotlinx.collections.immutable.ImmutableList
 
 /** Everything the UIState is built from, named instead of a long parameter list. */
 internal data class GradingStateInput(
@@ -13,4 +15,9 @@ internal data class GradingStateInput(
     val pending: ImmutableCollection<PendingGrade>,
     /** Effective "Swap axes" of the desktop grid; last and defaulted so the phone-only call sites stay unchanged. */
     val axesSwapped: Boolean = false,
+    /**
+     * The stored grade scales, where the name of a removed level is looked up. Null = the release switch is off, and a
+     * grade whose level is gone reads as not graded (#122).
+     */
+    val goneLevelScales: ImmutableList<GradeScale>? = null,
 )

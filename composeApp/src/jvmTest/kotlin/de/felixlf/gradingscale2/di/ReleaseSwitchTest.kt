@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.account.AccountSlots
 import de.felixlf.gradingscale2.account.accountTripwires
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
@@ -17,14 +18,22 @@ import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
+import de.felixlf.gradingscale2.entities.sync.setup.DataCounts
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
+import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import de.felixlf.gradingscale2.synchost.SyncTripwires
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -44,8 +53,8 @@ import kotlin.test.assertSame
  * a feature: put its entry point behind [AccountFeatures], test it with the switch off, then update the check here.
  * They fail in a run with the switch on. The account screens are in the app, but only [AccountHost] may offer them;
  * `AccountEntryPointsTest` looks at every tab. Sharing screens are tested where they are: without [SharingAvailability]
- * they show nothing. The sync engine is in the app, but only `SyncModule` may use it, and it makes one only with the switch on. A
- * direct call from the app to [AccountService] is not caught. What is created at the start is seen by [SyncSignalsTest] only:
+ * they show nothing. The sync engine is in the app, but only `SyncModule` may use it, and it makes the sync service and the
+ * first sign-in only with the switch on. A direct call from the app to [AccountService] is not caught. What is created at the start is seen by [SyncSignalsTest] only:
  * the tripwires load after `koinSetup()`.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -101,12 +110,34 @@ class ReleaseSwitchTest {
         assertEquals(emptySet(), tripwires.touched)
     }
 
-    /** Or the test above could pass because it looks at the wrong things. The service is not started: its parts only fail. */
+    /** Without an owner of the data nothing syncs, so a release must not have what gives it one (#116). */
+    @Test
+    fun aDefaultBuildGetsNoFirstSignIn() = runTest {
+        val tripwires = SyncTripwires()
+        val koin = koinSetup().koin.apply { loadModules(listOf(tripwires.module)) }
+        val nothing = DataCounts(rubrics = 0, classes = 0, students = 0, evaluations = 0, ownScales = 0)
+        val both = SyncSetupQuestion.BothHaveData("uid", nothing, nothing, lastDevice = null, lastChange = null)
+        val other = SyncSetupQuestion.DataOfOtherAccount("other", "uid", ownerEmail = null, signedInEmail = null, unsentChanges = 0)
+
+        val setup = koin.get<SyncSetup>()
+        setup.start()
+        setup.retry()
+        val answers = listOf(setup.combine(both), setup.useAccountData(both), setup.replaceOtherData(other))
+
+        assertSame<SyncSetup>(SyncSetupOff, setup)
+        assertEquals(List(3) { SyncSetupAnswer.NotNow }, answers)
+        assertEquals<SyncSetupState>(SyncSetupState.Off, setup.state.value)
+        assertEquals(emptySet(), tripwires.touched)
+    }
+
+    /** Or the tests above could pass because they look at the wrong things. Nothing is started: the parts only fail. */
     @Test
     fun withTheSwitchOn_theSameAppCreatesEveryPartOfSync() {
         val tripwires = SyncTripwires()
+        val koin = switchedOnApp(tripwires)
 
-        assertNotSame<SyncService>(SyncOff, switchedOnApp(tripwires).get<SyncService>())
+        assertNotSame<SyncService>(SyncOff, koin.get<SyncService>())
+        assertNotSame<SyncSetup>(SyncSetupOff, koin.get<SyncSetup>())
 
         val parts = setOf(
             AccountService::class,
@@ -119,6 +150,8 @@ class ReleaseSwitchTest {
             AppVisibility::class,
             BackgroundTime::class,
             OwnDevice::class,
+            GradeScaleGenerator::class,
+            PreferencesDao::class,
         )
         assertEquals<Set<KClass<*>>>(parts, tripwires.touched)
     }
@@ -126,8 +159,10 @@ class ReleaseSwitchTest {
     @Test
     fun withTheSwitchOnButNoServer_thereIsNoSync() {
         val tripwires = SyncTripwires(isServerConfigured = false)
+        val koin = switchedOnApp(tripwires)
 
-        assertSame<SyncService>(SyncOff, switchedOnApp(tripwires).get<SyncService>())
+        assertSame<SyncService>(SyncOff, koin.get<SyncService>())
+        assertSame<SyncSetup>(SyncSetupOff, koin.get<SyncSetup>())
         assertEquals<Set<KClass<*>>>(setOf(SyncServer::class), tripwires.touched)
     }
 

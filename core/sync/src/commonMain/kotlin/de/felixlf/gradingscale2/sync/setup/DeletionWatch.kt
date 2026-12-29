@@ -4,13 +4,11 @@ import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.isDeletionPending
 import de.felixlf.gradingscale2.sync.attempt
-import de.felixlf.gradingscale2.sync.withoutStrayCancellation
-import kotlinx.coroutines.delay
+import de.felixlf.gradingscale2.sync.watchDeletionPending
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Whether an account is being deleted on this device, as a value which a transaction can ask: it cannot collect a flow. True
@@ -27,18 +25,5 @@ internal class DeletionWatch(
     suspend fun readIsPending(): Boolean =
         attempt("Reading the deletion record") { deletions.isDeletionPending(localData).first() }.getOrNull() != false
 
-    suspend fun keepWatching() {
-        while (
-            attempt("Reading the deletion record") {
-                deletions.isDeletionPending(localData).withoutStrayCancellation().collect { pending.value = it }
-            }.isNone()
-        ) {
-            pending.value = true
-            delay(AGAIN_AFTER)
-        }
-    }
-
-    private companion object {
-        val AGAIN_AFTER = 30.seconds
-    }
+    suspend fun keepWatching(): Unit = deletions.watchDeletionPending(localData).collect { pending.value = it }
 }

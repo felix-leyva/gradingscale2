@@ -1,13 +1,14 @@
 # :core:sync — the sync engine
 
 ## Purpose
-Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. It covers sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113), the worker that decides when (#115) and the first sign-in that gives the data its owner (#116). `:composeApp` puts the sync service together and starts it, only with the release switch on. It does not make `SyncSetup` yet (next PR of #116), so no account syncs.
+Decides what a device sends to the server and what it does with rows from there. Pure Kotlin over ports of `:core:domain`; it knows no SQL and no HTTP. It covers sending (#110), taking rows over (#111), merging a rubric that both sides changed (#112), the repairs of what spans several rows (#113), the worker that decides when (#115) and the first sign-in that gives the data its owner (#116). `:composeApp` puts the sync service and the first sign-in together and starts them, only with the release switch on.
 
 ## Public surface
 Package `de.felixlf.gradingscale2.sync`.
 - `RowChange.between(LocalRow, KnownRow?)` — the one answer to "does this row differ from the server?".
 - `SyncRound` (`run`, `sendOnly`), `RoundResult`, made by `syncRound(...)` for one account and device: what the worker calls, and nothing else.
 - `syncService(SyncParts, scope)` — the `SyncService` of the app, called only by `SyncModule` of `:composeApp`, behind the release switch. `SyncParts` has no defaults: a new part is a compile error in the app.
+- `syncSetup(SyncParts, GradeScaleGenerator, PreferencesDao, newDeviceId, scope)` (`sync.setup`) — the `SyncSetup` of the app, called there too.
 - `PushChanges` (`resolve`, `push`), `PushResult`, made by `pushChanges(...)` for one account and device.
 - `PullChanges`, `PullProblem` — contract of a pull; `pullChanges(...)` builds it. `PushChanges` (after a refusal) and `SyncRound` call it.
 - `ParkedRowReport` — for diagnostics: collection and reason of a row that could not be taken over, nothing else.
@@ -216,18 +217,18 @@ Gives the data of a device its owner, which starts sync. Plan and reasons: `plan
 
 - `SyncSetupImpl` follows deletion record, owner and session, as `SyncServiceImpl` does, and never calls it: the take-over commits the owner, and that starts sync. Each change of those three is a new `SetupEpisode`, which ends what ran for the one before, also a question. `SetupSituation.of` says what an episode does.
 - One attempt (`SetupRun`): look (`AccountLook`), shipped scales, deletion record read again, then `AccountTakeOver` in `NonCancellable`, because its own commit cancels the episode.
-- `AccountLook` reads the whole account into memory and writes nothing anywhere: marker, config, `meta`, all pages, `meta` (same epoch), marker again. A part is no answer.
+- `AccountLook` reads the whole account into memory and writes nothing anywhere: marker, config, `meta`, all pages, `meta` (same epoch), marker again. A part is no answer. The marker is its first request, so `ServerReader.isAccountDeleting` renews a refused token as `meta` does.
 - `AccountTakeOver` is **one** `SyncStore.transaction`, whole or nothing: deletion record and session checked at its start and before its end; `TakeOverRule`; `forgetAccount` (always, so nothing of another account stays); `removeAll` or the combine plan, with capture off; built-in scales (marked as created if the account has rows, else created); `adopt` with a new device id; `markAll`. A refused row rolls all back.
 - `TakeOverRule` (pure) holds consent: an answer is only good for what was shown. Combine asks again if a count grew on a side, "use account data" also if the account's fell or it has nothing of the teacher's, "replace" if more would be lost or other accounts are meant. The questions carry the uids for this; a changed consent rule belongs there, with a case in `StaleQuestionTest`.
 - The same commit makes the hand-over of shares due (`HandOverSharesUseCase`, #138), which compares owner and session: the owner must never be stored before the teacher's answer.
 - What the answer "replace" or "use account data" removes is not imported from the old app again (`LocalData.removeAll`); the copies of the old files stay.
 - Data of another account: asked without any request about the new one. Unchanged rows are dropped first (`OtherData`), so that only real changes count as unsent.
-- Setting up ends in `FirstSyncWatch`: it sets `first_sync_done` once the epoch is known, no batch is in flight and `BatchBuilder` finds nothing to send (the take-over itself if neither side has a row). Not "no pending entry": what waits for a refused row, such as the roster of a refused pupil, stays `PENDING` without an error. What can still be sent holds it back, offline too, and so do rows that the engine tries again: rows it refuses without judging them bad (`TryLater`, see "Refused batches"), so with such a general fault it does not end. It asks the builder again after every write that can change the answer (`SyncFeed.sendWrites`, not `queue`: a parked row changes no count), also after a restart.
+- Setting up ends in `FirstSyncWatch`: it sets `first_sync_done` once the epoch is known (or, in a new account whose rows were all refused so that no batch made one, once a row is `FAILED`), no batch is in flight and `BatchBuilder` finds nothing to send (the take-over itself if neither side has a row). Not "no pending entry": what waits for a refused row, such as the roster of a refused pupil, stays `PENDING` without an error. What can still be sent holds it back, offline too, and so do rows that the engine tries again: rows it refuses without judging them bad (`TryLater`, see "Refused batches"), so with such a general fault it does not end. It asks the builder again after every write that can change the answer (`SyncFeed.sendWrites`, not `queue`: a parked row changes no count), also after a restart.
 - Progress (`FirstSyncTally`, collected only while setting up): per `SyncGroup`, done = rows the server is known to have alive without a waiting change, which never goes back and never passes the total. The take-over leaves a `FirstSyncOutline` in memory (direction, and the rows of both sides per group), recorded before its commit, because the new owner is followed at once. After a restart there is none: the direction is `Combine`, and a total is done plus waiting once the epoch is stored, unknown before. A refused row never counts as done, nor does one that waits for it, so the end is the state `Done`, not a full bar.
 - Waits and wake-ups are those of a sync round (`SetupWaits`); an open question waits for nothing but its answer. What throws is `TryLater`.
 
 The pure rules:
-- `SetupSituation.of` and `needsAnswer` — whether to look at the account and whether to ask the teacher. A record of a deletion that cannot be read counts as pending.
+- `SetupSituation.of` and `needsAnswer` — whether to look at the account and whether to ask the teacher. A record of a deletion that cannot be read counts as pending, and is read again every 30 s (`watchDeletionPending`, for the service too).
 - `OwnData` — whether a side has work of a teacher (`isIn`) and how much (`countsOf`, `DataCounts` of `:core:domain`). A row of the account that cannot be read counts as data. `lastSeenDevice` names the other device.
 - `CombinePlanner.plan(LocalContent, AccountContent, builtInScales, newId)` — what to do to the rows **here** so that the engine's merge table does the rest: `CombineStep.Write`, then `Remove`, then `Know` (`sync_row`), in the order given.
 
@@ -266,5 +267,5 @@ Known limits:
 - A take-over reads every stored row and writes them in one transaction: not measured on a large database.
 - A first sign-in whose stored rows contradict each other (`LocalContent` refuses them) fails every time as `TryLater` and changes nothing.
 - Two new devices that both write to an empty account at the same moment: the slower one ends as `FullResyncNeeded` and takes over the account only with the fallback, 10 min later (or "Sync now"). Nothing is lost.
-- Open: binding the first sign-in in the app and sign-out (#116), full resync (#117), the check on two real devices (#115).
+- Open: sign-out (#116), full resync (#117), the check on two real devices (#115).
 - **#117 must keep the check for a deleted account, and must never delete local data because the server's tree is empty**: the marker can be cleared later by an admin script, and an empty tree proves no deletion. If it is cleared and the uid lives on, the next device creates epoch 1 again, which the others cannot tell from the old one.

@@ -39,6 +39,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_points
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_weight_times
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingCalculationRow
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
+import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import de.felixlf.gradingscale2.features.rubric.grading.gradingMainResultText
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
@@ -103,12 +104,13 @@ private fun CriterionRow(row: GradingCalculationRow) {
                 gradedCount = row.gradedCount,
                 totalCount = row.totalCount,
                 damagedCount = row.damagedCount,
+                levelGoneCount = row.levelGoneCount,
                 gradeName = row.subtotalGradeName,
                 percentText = row.subtotalPercentText,
             ),
             width = RESULT_WIDTH,
             style = desktopTextStyle(14, 20),
-            color = if (row.damagedCount > 0) MaterialTheme.colorScheme.error else secondary,
+            color = if (row.damagedCount > 0 || row.levelGoneCount > 0) MaterialTheme.colorScheme.error else secondary,
         )
         ValueCell(stringResource(Res.string.rubric_grading_weight_times, row.weightText), VALUE_WIDTH, desktopTextStyle(14, 20), secondary)
         ValueCell(
@@ -173,6 +175,7 @@ private fun GradingCalculationTablesPreview(darkTheme: Boolean) = AppTheme(darkT
             GradingDesktopPreviewData.annaKmk,
             GradingDesktopPreviewData.paul,
             GradingDesktopPreviewData.damaged,
+            GradingPreviewData.levelGone,
         )
             .mapNotNull { it.result }
             .forEach { GradingCalculationTable(result = it) }

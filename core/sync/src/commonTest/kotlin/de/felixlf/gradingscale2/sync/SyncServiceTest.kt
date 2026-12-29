@@ -253,6 +253,23 @@ class SyncServiceTest {
         assertEquals(OFF, status, "The next deletion stops it again")
     }
 
+    /** Unreadable counts as a deletion, but one failed read must not keep sync off until the next start. */
+    @Test
+    fun a_record_that_can_be_read_again_starts_sync_again() = runSignedIn {
+        begin()
+        deletions.failsOnNextRecord = true
+        deletions.store(null)
+        pass(29.seconds)
+        assertEquals(OFF, status)
+        assertEquals(1, rounds.size)
+
+        deletions.failsOnNextRecord = false
+        pass(1.seconds)
+
+        assertEquals(2, rounds.size)
+        assertEquals(SyncPhase.Synced, status.phase)
+    }
+
     /** Reloading the account could disturb the deletion, and the teacher has other questions to answer. */
     @Test
     fun an_unconfirmed_address_is_not_looked_at_during_a_deletion() = runTest {
