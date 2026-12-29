@@ -25,6 +25,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
+import de.felixlf.gradingscale2.features.account.syncchanges.previewLevelsGone
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSetAside
 import de.felixlf.gradingscale2.features.account.syncchanges.previewSyncChanges
@@ -58,6 +59,8 @@ class SyncChangesPreviewRenderTest {
                 persistentSetOf(RubricPart.Descriptors, RubricPart.Levels),
             ),
             previewSetAside(id = 2, isSeen = false, count = 1),
+            SyncNotice.LevelsGone(4, rubric, null, "Oral exam", gradeCount = 1),
+            previewLevelsGone(id = 1),
             SyncNotice.NotAccepted(previewRowKey(SyncCollectionType.Students, "s"), "Lena Hoffmann", null, false, "X"),
             SyncNotice.NotAccepted(rubric, "Presentation", null, isDeletion = true, code = "X"),
         ).toSyncChanges(),

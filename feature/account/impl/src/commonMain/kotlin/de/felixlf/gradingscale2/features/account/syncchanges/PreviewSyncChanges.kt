@@ -52,5 +52,10 @@ internal fun previewSetAside(id: Long, isSeen: Boolean, count: Int = 2): SyncNot
     return SyncNotice.GradesSetAside(id, previewRowKey(SyncCollectionType.Rubrics, "r"), device, "Oral exam", grades, isSeen)
 }
 
+internal fun previewLevelsGone(id: Long, gradeCount: Int = 3): SyncNotice.LevelsGone {
+    val device = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
+    return SyncNotice.LevelsGone(id, previewRowKey(SyncCollectionType.Rubrics, "o"), device, "Oral", gradeCount)
+}
+
 internal fun previewRowKey(collection: SyncCollectionType, id: String): RowKey =
     RowKey(collection, List(collection.keySize) { id }.toImmutableList())

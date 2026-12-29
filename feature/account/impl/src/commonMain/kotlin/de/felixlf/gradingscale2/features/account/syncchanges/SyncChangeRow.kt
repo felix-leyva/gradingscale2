@@ -113,7 +113,7 @@ private fun SyncChangeActions(
             Action(stringResource(Res.string.sync_changes_try_again)) { onCommand(SyncChangesCommand.TryAgain(notice.subject)) }
             Action(stringResource(Res.string.sync_changes_send_report)) { onSendReport(notice) }
         }
-        is SyncNotice.DeletedElsewhere, is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined -> Unit
+        is SyncNotice.DeletedElsewhere, is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined, is SyncNotice.LevelsGone -> Unit
     }
     if (change.idsToConfirm.isNotEmpty()) {
         Action(stringResource(Res.string.sync_changes_ok)) { onCommand(SyncChangesCommand.Confirm(change.idsToConfirm)) }
@@ -130,4 +130,10 @@ private fun Action(text: String, onClick: () -> Unit) {
 @Composable
 private fun SyncChangeRowPreview() = AppTheme(darkTheme = false) {
     Surface { SyncChangeRow(previewSyncChanges().changes.first(), isAllElseSynced = true) }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun SyncChangeRowLevelsGonePreview() = AppTheme(darkTheme = true) {
+    Surface { SyncChangeRow(SyncChange(previewLevelsGone(id = 1), levelsGone = previewLevelsGone(id = 1)), isAllElseSynced = true) }
 }

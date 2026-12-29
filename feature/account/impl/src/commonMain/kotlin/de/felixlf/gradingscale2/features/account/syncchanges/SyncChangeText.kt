@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.core.ui.resources.sync_changes_another_device
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_deleted_here
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_class_deleted_there
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deletion_text
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_levels_gone_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_safe
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_others_synced
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_sentence
@@ -22,7 +23,9 @@ internal fun SyncChange.text(isAllElseSynced: Boolean): String = when (val notic
     is SyncNotice.DeletedElsewhere -> notice.text()
     is SyncNotice.GradesSetAside -> notice.text()
     is SyncNotice.ClassIsBack -> notice.text()
-    is SyncNotice.RubricCombined -> (notice.sentences() + listOfNotNull(setAside?.sentence())).joinToString(" ")
+    is SyncNotice.RubricCombined ->
+        (notice.sentences() + listOfNotNull(setAside?.sentence(), levelsGone?.sentence())).joinToString(" ")
+    is SyncNotice.LevelsGone -> notice.sentence()
     is SyncNotice.NotAccepted -> notice.text(isAllElseSynced)
 }
 
@@ -35,6 +38,11 @@ internal fun SyncNotice.deviceName(): String =
 @Composable
 private fun SyncNotice.GradesSetAside.sentence(): String =
     pluralStringResource(Res.plurals.sync_changes_set_aside_sentence, grades.size, grades.size)
+
+/** The whole text of its own line, and under the title of a merge which also left grades without a level. */
+@Composable
+private fun SyncNotice.LevelsGone.sentence(): String =
+    pluralStringResource(Res.plurals.sync_changes_levels_gone_text, gradeCount, gradeCount)
 
 @Composable
 private fun SyncNotice.GradesSetAside.text(): String {

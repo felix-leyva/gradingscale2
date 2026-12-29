@@ -85,6 +85,23 @@ class SyncChangesUIModelTest {
     }
 
     @Test
+    fun okOnAMergeLine_takesItsGradesWithoutALevelToo_butNotThoseOfAnotherRubric() = runTest {
+        val other = SyncNotice.LevelsGone(4, key(SyncCollectionType.Rubrics, "other"), null, "Talk", gradeCount = 1)
+        val gone = SyncNotice.LevelsGone(5, rubric, null, "Oral exam", gradeCount = 3)
+        val notices = FakeSyncNotices(other, merge, gone)
+        val sut = createSUT(notices)
+        sut.uiState.test {
+            val state = loaded()
+            assertEquals(listOf(other, merge), state.changes.map { it.notice })
+
+            sut.sendCommand(SyncChangesCommand.Confirm(state.changes.last().idsToConfirm))
+
+            assertEquals(listOf(other), expectMostRecentItem().changes.map { it.notice })
+            assertEquals(listOf(setOf(2L, 5L)), notices.confirmed)
+        }
+    }
+
+    @Test
     fun okToAll_keepsSetAsideGradesAndRefusedChanges() = runTest {
         val notices = FakeSyncNotices(deleted, setAside, refused)
         val sut = createSUT(notices)

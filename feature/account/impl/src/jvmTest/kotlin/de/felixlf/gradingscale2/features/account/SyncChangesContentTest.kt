@@ -390,6 +390,83 @@ class SyncChangesContentTest {
         ).assertExists()
     }
 
+    private fun levelsGone(
+        gradeCount: Int,
+        rubric: String = "r",
+        rubricName: String = "Oral",
+        device: AccountDevice? = windows,
+        id: Long = 2,
+    ) = SyncNotice.LevelsGone(id, previewRowKey(SyncCollectionType.Rubrics, rubric), device, rubricName, gradeCount)
+
+    @Test
+    fun levelsGone_saysWhereAndHowManyGrades_andOkSendsItsId() = runComposeUiTest {
+        show(
+            stateOf(
+                levelsGone(gradeCount = 3, id = 7),
+                levelsGone(gradeCount = 1, rubric = "p", rubricName = "  ", device = null, id = 8),
+            ),
+        )
+
+        assertTexts(
+            "The levels of “Oral” were changed on Windows",
+            "3 grades have no level any more. Choose them again in grading.",
+            "The levels of a rubric were changed on another device",
+            "1 grade has no level any more. Choose it again in grading.",
+        )
+        onAllNodesWithText("OK").assertCountEquals(2)
+        onAllNodesWithText("OK")[0].performClick()
+        onNodeWithText("OK to all").performClick()
+
+        assertEquals(
+            listOf<SyncChangesCommand>(SyncChangesCommand.Confirm(setOf(7L)), SyncChangesCommand.Confirm(setOf(7L, 8L))),
+            commands,
+        )
+    }
+
+    @Test
+    fun levelsGone_joinsTheCombinedRubric_inBothOrders_andLeavesTheOtherRubricAlone() = runComposeUiTest {
+        val merge = combined(taken = setOf(RubricPart.Levels), overruled = emptySet())
+        val other = levelsGone(gradeCount = 1, rubric = "p", rubricName = "Talk", id = 3)
+        var state by mutableStateOf(stateOf(levelsGone(gradeCount = 3), other, merge))
+        show({ state }, Modifier.width(390.dp))
+
+        fun assertJoined() {
+            assertTexts(
+                "“Essay” was changed on two devices",
+                "The levels from Windows are used. 3 grades have no level any more. Choose them again in grading.",
+                "The levels of “Talk” were changed on Windows",
+            )
+            onAllNodesWithText("The levels of “Oral” were changed on Windows").assertCountEquals(0)
+            onAllNodesWithText("OK").assertCountEquals(2)
+        }
+
+        assertJoined()
+        // In both orders the joined line stands first, above the other rubric.
+        onAllNodesWithText("OK")[0].performClick()
+        state = stateOf(merge, other, levelsGone(gradeCount = 3))
+        waitForIdle()
+        assertJoined()
+        onAllNodesWithText("OK")[0].performClick()
+
+        assertEquals(List<SyncChangesCommand>(2) { SyncChangesCommand.Confirm(setOf(1L, 2L)) }, commands)
+    }
+
+    @Test
+    fun aCombinedRubric_tellsSetAsideGradesBeforeThoseWithoutALevel() = runComposeUiTest {
+        show(
+            stateOf(
+                levelsGone(gradeCount = 1),
+                combined(taken = emptySet(), overruled = setOf(RubricPart.Criteria)),
+                previewSetAside(id = 4, isSeen = false),
+            ),
+        )
+
+        onNodeWithText(
+            "The criteria of this device are used. 2 grades have no criterion any more and were set aside. " +
+                "1 grade has no level any more. Choose it again in grading.",
+        ).assertExists()
+    }
+
     @Test
     fun aClassDeletedHere_isSaidSo() = runComposeUiTest {
         val notice = SyncNotice.ClassIsBack(

@@ -26,6 +26,9 @@ class SyncChangeTest {
     private fun setAside(rubricId: String, id: Long, isSeen: Boolean = false) =
         SyncNotice.GradesSetAside(id, rubric(rubricId), null, "Oral exam", persistentListOf(), isSeen)
 
+    private fun levelsGone(rubricId: String, id: Long) =
+        SyncNotice.LevelsGone(id, rubric(rubricId), null, "Oral exam", gradeCount = 2)
+
     private val deleted = SyncNotice.DeletedElsewhere(
         id = 1,
         subject = rubric("r1"),
@@ -65,6 +68,65 @@ class SyncChangeTest {
         assertSame(other, changes[1].notice)
         assertSame(other, changes[1].setAside)
         assertSame(own, changes[2].setAside)
+    }
+
+    @Test
+    fun a_merge_and_the_grades_it_left_without_a_level_are_one_line_in_both_orders() {
+        val merge = merge("r1", id = 5)
+        val gone = levelsGone("r1", id = 6)
+
+        val goneFirst = persistentListOf<SyncNotice>(gone, classBack, merge).toSyncChanges()
+        val mergeFirst = persistentListOf<SyncNotice>(merge, classBack, gone).toSyncChanges()
+
+        listOf(goneFirst, mergeFirst).forEach { changes ->
+            assertEquals(listOf(merge, classBack), changes.map { it.notice })
+            assertSame(gone, changes[0].levelsGone)
+            assertNull(changes[0].setAside)
+            assertEquals(setOf(5L, 6L), changes[0].idsToConfirm)
+            assertNull(changes[1].levelsGone)
+        }
+    }
+
+    @Test
+    fun a_level_gone_in_another_rubric_stays_a_line_of_its_own() {
+        val other = levelsGone("r2", id = 6)
+        val own = levelsGone("r1", id = 7)
+
+        // The other rubric stands before the match.
+        val changes = persistentListOf<SyncNotice>(other, merge("r1", id = 5), own).toSyncChanges()
+
+        assertEquals(2, changes.size)
+        assertSame(other, changes[0].notice)
+        assertSame(other, changes[0].levelsGone)
+        assertEquals(setOf(6L), changes[0].idsToConfirm)
+        assertTrue(changes[0].isToLookAt)
+        assertSame(own, changes[1].levelsGone)
+        assertEquals(setOf(5L, 7L), changes[1].idsToConfirm)
+    }
+
+    @Test
+    fun set_aside_grades_and_levels_gone_without_a_merge_are_two_lines() {
+        val grades = setAside("r1", id = 4)
+        val gone = levelsGone("r1", id = 5)
+
+        val changes = persistentListOf<SyncNotice>(gone, grades).toSyncChanges()
+
+        assertEquals(listOf(gone, grades), changes.map { it.notice })
+        assertEquals<List<Set<Long>>>(listOf(setOf(5L), setOf(4L)), changes.map { it.idsToConfirm })
+    }
+
+    @Test
+    fun a_merge_takes_both_the_set_aside_grades_and_the_levels_gone() {
+        val merge = merge("r1", id = 5)
+        val grades = setAside("r1", id = 4, isSeen = true)
+        val gone = levelsGone("r1", id = 6)
+
+        val change = persistentListOf<SyncNotice>(grades, gone, merge).toSyncChanges().single()
+
+        assertSame(merge, change.notice)
+        assertSame(grades, change.setAside)
+        assertSame(gone, change.levelsGone)
+        assertEquals(setOf(5L, 6L), change.idsToConfirm)
     }
 
     @Test

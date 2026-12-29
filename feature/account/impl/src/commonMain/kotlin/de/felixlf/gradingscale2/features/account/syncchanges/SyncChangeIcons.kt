@@ -17,7 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal fun SyncNotice.icon(): ImageVector = when (this) {
     is SyncNotice.DeletedElsewhere -> Icons.Outlined.Delete
-    is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined -> Icons.Default.Checklist
+    is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined, is SyncNotice.LevelsGone -> Icons.Default.Checklist
     is SyncNotice.ClassIsBack -> Icons.Outlined.Group
     is SyncNotice.NotAccepted -> Icons.Outlined.ErrorOutline
 }
@@ -27,7 +27,7 @@ internal fun SyncNotice.icon(): ImageVector = when (this) {
 internal fun SyncNotice.iconName(): String = stringResource(
     when (this) {
         is SyncNotice.DeletedElsewhere -> Res.string.sync_changes_icon_deleted
-        is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined -> Res.string.sync_changes_icon_rubric
+        is SyncNotice.GradesSetAside, is SyncNotice.RubricCombined, is SyncNotice.LevelsGone -> Res.string.sync_changes_icon_rubric
         is SyncNotice.ClassIsBack -> Res.string.sync_changes_icon_class
         is SyncNotice.NotAccepted -> Res.string.sync_changes_icon_problem
     },
