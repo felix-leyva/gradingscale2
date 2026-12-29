@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.calculator_quick_adjust
 import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 /**
  * Stepper buttons (-1.0, -0.5, +0.5, +1.0) allowing rapid score adjustments during grading.
@@ -45,22 +46,22 @@ internal fun QuickAdjustSteppers(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AssistChip(
                 onClick = onDecrementOne,
-                label = { Text("-1.0") },
+                label = { Text("-1.0".localizedDecimals()) },
                 enabled = canDecrement,
             )
             AssistChip(
                 onClick = onDecrementHalf,
-                label = { Text("-0.5") },
+                label = { Text("-0.5".localizedDecimals()) },
                 enabled = canDecrement,
             )
             AssistChip(
                 onClick = onIncrementHalf,
-                label = { Text("+0.5") },
+                label = { Text("+0.5".localizedDecimals()) },
                 enabled = canIncrement,
             )
             AssistChip(
                 onClick = onIncrementOne,
-                label = { Text("+1.0") },
+                label = { Text("+1.0".localizedDecimals()) },
                 enabled = canIncrement,
             )
         }

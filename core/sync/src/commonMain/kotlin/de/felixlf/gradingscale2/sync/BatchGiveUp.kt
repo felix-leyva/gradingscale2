@@ -22,7 +22,7 @@ internal class BatchGiveUp(
     /** [meta] as it was just read: the burn has to name its epoch. Left: the batch could still land and stays. */
     suspend fun giveUp(batch: FrozenBatch, meta: ServerMeta, reason: PushResult?): Either<PushResult, BatchEnd> = either {
         // Whatever the answer is, the ack tells whether the number is spent
-        transport.push(SyncBatchEncoder.burn(deviceId, batch.seq, meta.epoch))
+        transport.push(SyncBatchEncoder.burn(deviceId, batch, meta.epoch))
         val after = server.meta().bind()
         when {
             after.names(batch) -> arrived(batch, after).bind()

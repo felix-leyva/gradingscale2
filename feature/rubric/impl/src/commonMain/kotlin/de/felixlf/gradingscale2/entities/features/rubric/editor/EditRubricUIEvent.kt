@@ -14,6 +14,9 @@ internal sealed interface EditRubricUIEvent {
         val outcome: ScaleChangeOutcome,
     ) : EditRubricUIEvent
 
+    /** The working copy took over changes of another device; the screen shows the quiet note. */
+    data class OtherDeviceChanged(val note: OtherDeviceNote) : EditRubricUIEvent
+
     data class OpenRubric(val rubricId: String) : EditRubricUIEvent
 
     /** Every edit is stored: the "New evaluation" form may open over the editor. */

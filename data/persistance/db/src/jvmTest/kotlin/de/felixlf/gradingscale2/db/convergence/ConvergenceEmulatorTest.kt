@@ -13,4 +13,7 @@ class ConvergenceEmulatorTest {
 
     @Test
     fun random_work_ends_equal_under_the_real_rules() = SeedSuite(RunStyle.EMULATOR).runAll()
+
+    @Test
+    fun a_restore_ends_equal_under_the_real_rules() = SeedSuite(RunStyle.RESTORE_EMULATOR).runAll()
 }

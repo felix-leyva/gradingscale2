@@ -27,6 +27,38 @@ ORDER BY id;
 selectHasFailed:
 SELECT EXISTS (SELECT 1 FROM syncable WHERE status = 'FAILED');
 
+-- An old copy (#117). A row can have a frozen entry and an unsent one, and a copy that was copied again also an OLD_COPY one with
+-- an unsent one. The one that knows what was sent stays. These three run in this order, in one transaction.
+deleteUnsentBesideSent:
+DELETE FROM syncable
+WHERE status IN ('PENDING', 'FAILED') AND EXISTS (
+    SELECT 1 FROM syncable AS sent
+    WHERE sent.collection = syncable.collection AND sent.k1 = syncable.k1 AND sent.k2 = syncable.k2 AND sent.k3 = syncable.k3
+      AND sent.status IN ('SENDING', 'SENT', 'UNKNOWN', 'OLD_COPY')
+);
+
+setAsOldCopy:
+UPDATE syncable SET status = 'OLD_COPY', batch_id = NULL, last_error = NULL, old_base = NULL
+WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN', 'FAILED', 'OLD_COPY');
+
+deleteAnyBatch:
+DELETE FROM sync_batch;
+
+setOldBase:
+UPDATE syncable SET old_base = :base
+WHERE collection = :collection AND k1 = :k1 AND k2 = :k2 AND k3 = :k3 AND status = 'OLD_COPY';
+
+selectOldCopies:
+SELECT collection, k1, k2, k3, sent_rev, sent_hash, old_base FROM syncable WHERE status = 'OLD_COPY' ORDER BY id;
+
+deleteOldCopy:
+DELETE FROM syncable
+WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ? AND status = 'OLD_COPY';
+
+settleOldCopy:
+UPDATE syncable SET status = 'PENDING', batch_id = NULL, sent_rev = NULL, sent_hash = NULL, old_base = NULL
+WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ? AND status = 'OLD_COPY';
+
 -- sync_row
 selectKnownRow:
 SELECT * FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;
@@ -34,6 +66,15 @@ SELECT * FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;
 -- REPLACE is safe here: the table has no children and no triggers
 putKnownRow:
 INSERT OR REPLACE INTO sync_row (collection, k1, k2, k3, rev, deleted, hash, body) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+forgetRevisions:
+UPDATE sync_row SET rev = 0;
+
+selectKnownRowsWithoutRevision:
+SELECT * FROM sync_row WHERE rev = 0 ORDER BY collection, k1, k2, k3;
+
+deleteKnownRow:
+DELETE FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;
 
 -- sync_batch and its frozen entries
 selectBatch:
@@ -89,7 +130,7 @@ setNextSeq:
 UPDATE sync_state SET next_seq = ?;
 
 setEpoch:
-UPDATE sync_state SET epoch = ?;
+UPDATE sync_state SET epoch = ?, resync = NULL, resync_epoch = NULL;
 
 setCursor:
 UPDATE sync_state SET cursor = ?;
@@ -99,8 +140,23 @@ UPDATE sync_state SET cursor = ?;
 adoptOwner:
 UPDATE sync_state
 SET capture = 1, mode = 'ACCOUNT', uid = :uid, device_id = :deviceId, account_email = :email, first_sync_done = 0,
-    next_seq = 1, epoch = NULL, cursor = 0, last_synced_at = NULL
+    next_seq = 1, epoch = NULL, cursor = 0, last_synced_at = NULL, installation_id = :installationId, resync = NULL,
+    resync_epoch = NULL
 WHERE uid IS NULL;
+
+-- The right sides are the values from before. resync_epoch stays if a full download was running already.
+beginOldCopy:
+UPDATE sync_state
+SET device_id = :deviceId, installation_id = :installationId, next_seq = 1, cursor = 0, resync = :reason,
+    resync_epoch = COALESCE(epoch, resync_epoch), epoch = NULL
+WHERE uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sync_batch);
+
+beginOtherEpoch:
+UPDATE sync_state SET cursor = 0, resync = :reason, resync_epoch = :epoch, epoch = NULL
+WHERE uid IS NOT NULL AND NOT EXISTS (SELECT 1 FROM sync_batch);
+
+endResync:
+UPDATE sync_state SET resync = NULL WHERE resync IS NOT NULL AND epoch IS NULL AND resync_epoch IS NULL;
 
 setFirstSyncDone:
 UPDATE sync_state SET first_sync_done = 1 WHERE uid IS NOT NULL;

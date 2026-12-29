@@ -50,6 +50,18 @@ class SqlParkedRowsTest {
         assertParked(parked("b"))
     }
 
+    /** Before a complete download, which brings all rows of the server again, but not a grade that was set aside here. */
+    @Test
+    fun all_server_rows_go_at_once_and_a_local_grade_stays() = syncTest {
+        driver.sql("INSERT INTO sync_parked VALUES ('lost:a', 0, '{}', 'LOST_CRITERION', '7')")
+        park(*(ParkReason.entries - ParkReason.LOST_CRITERION).map { parked("$it", reason = it) }.toTypedArray())
+
+        inStore { parkedRows.removeAll() }
+
+        assertParked()
+        assertEquals("lost:a", driver.value("SELECT group_concat(row_key) FROM sync_parked"))
+    }
+
     @Test
     fun another_version_of_a_row_replaces_its_entry() = syncTest {
         val before = parked("b")

@@ -22,6 +22,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * next pull is skipped. One that only an evaluation in `sync_parked` needs waits for the next pull. A scale goes, but
  * [ScaleLevelsKeeper] keeps its levels.
  *
+ * A row of [madeAgain] stays too, see [madeAgainKeys].
+ *
  * Children that go with their parent keep their [KnownRow] alive with its old `rev`: that is what the server still has, and
  * [ServerOrphans] finds them by it. The unsent ones end in [DeletedElsewhere]. A row with a tombstone of its own goes before its
  * parent, except for the grades of a scale.
@@ -31,6 +33,7 @@ internal class TombstoneApplier(
     private val deletedElsewhere: DeletedElsewhere,
     arrivals: RubricArrivalWatch,
     private val isLastPage: Boolean,
+    private val madeAgain: Set<RowKey>,
 ) {
     private val deletedInPage: Set<RowKey> = deletedElsewhere.keys
     private val neededRows = NeededRows(transaction, deletedInPage)
@@ -46,6 +49,8 @@ internal class TombstoneApplier(
         ensure(!hasToWait(local)) { ParkReason.IN_USE }
         val item = (local.row as? LocalRow.Present)?.item
         when {
+            // The next push builds on the new `rev`. If its parent goes in this pull, it still goes with it
+            key in madeAgain && local.isStored -> transaction.knownRows.put(known)
             item != null && neededRows.isNeeded(item) -> bringBack(known, tombstone.by)
             else -> {
                 ensure(item == null || !neededRows.mayBeNeeded(item)) { ParkReason.IN_USE }

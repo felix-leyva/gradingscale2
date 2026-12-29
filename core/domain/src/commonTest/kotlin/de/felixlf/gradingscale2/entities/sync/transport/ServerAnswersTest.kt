@@ -32,7 +32,7 @@ class ServerAnswersTest {
     }
 
     @Test
-    fun anAccountWithoutWritesHasNoMetaAndABurntNumberNoBatch() {
+    fun anAccountWithoutWritesHasNoMetaAndAnAckCanBeWithoutABatch() {
         assertEquals(ServerMeta(null, null, null, persistentListOf()).right(), ServerAnswers.meta(JsonNull, "phone"))
         assertEquals(
             SyncAck(seq = 2, batch = null, at = 7, epoch = null),

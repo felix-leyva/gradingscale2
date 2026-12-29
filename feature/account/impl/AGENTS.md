@@ -1,10 +1,10 @@
 # :feature:account:impl — signing in, deleting the account, "What sync changed"
 
 ## Purpose
-The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item and "sign-in expired" notice; and the list "What sync changed" (#122).
+The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item, "sign-in expired" notice and the screens of the first sync (#120); and the list "What sync changed" (#122).
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the six entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the eight entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `SyncSetup`, a `SyncServer` (only `isConfigured`), a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
@@ -23,7 +23,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Desktop: while the port publishes `browserSignIn`, `SignInContent` shows only `BrowserWaitStep` (the code, the page again, cancel). `SignInCommand.Browser` is taken while busy. Closing the window cancels the wait, also one which starts after the close.
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
 - The email forms lead back to the providers, because an account may have become a Google one on another device. For that reason a refused password names Google where Google works. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
-- Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
+- Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer, longer than the delete window, so that a deletion of another device is not missed here; the marker gets 12 s of the answer's 15 s, or a silent server would also lose what the record says). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
 - `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. It uses `getOpenDeletion` of `:core:domain`, never the raw record: one that only repeats the clear-up of old copies after a removal is no deletion, so the notice goes with the removal although the record stays. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
 
 ### Ways to sign in (`methods/`, #104)
@@ -50,11 +50,13 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Saved over a rotation or restart: notice ids only, never names, grades or rubric names.
 - "Delete" of that question is disabled for 500 ms each time it appears, also after a restore (`rememberIsConfirmArmed`): it lies under the finger, and a double tap would delete.
 - The texts, those of the list's line too, say "could no longer be graded" (past: a criterion can become gradable again, the set-aside grades do not come back), and name no device as the cause (the screen says "on this or another device"): the engine also sets grades aside when the criterion was removed here or split into subcriteria, so none may say that it is gone or that only another device changed it.
-- A card shows the pupil, the criterion with the written descriptor (each in its own text; a blank criterion name counts as unknown), and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
+- A card shows the pupil, the criterion with the written descriptor (each in its own text; a blank criterion name counts as unknown; never cut off, since no other screen shows them), and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
 - Shared items (#138): the box (`SharesOffer`) is there only with sharing configured and something shared; it is read before any tap. No answer within 5 s is its own wording, never "nothing shared". Ticked unless the stored choice says keep. No box sends `Stop` with nothing, never `Keep`, so an item found later is asked about. After the online part there is no box and the settled choice is sent. `SharesToConfirm` shows the new number and waits for a tap.
+- The window only spins while it opens, so a silent server gets 3 s for the deletion marker and then 5 s for the list of shares (`DeletionOffers`). The patience for the marker goes into the use case: the outer 15 s would also lose what the device's record says. A deletion known only from a marker that was not read in time shows as a new one; a tap asks the server again with the request limits, and writes have no extra limit.
+- `Finish.canCancel` is null when the marker was not read and the record alone cannot tell: no "Cancel deletion", and the body without "cannot be undone". A failed call that nobody can explain keeps only "cannot be undone" where that was already known.
 - "Nothing has changed" is said only for `DeleteAccountProblem.NotStarted`. A closed Google dialog shows nothing.
 - Data on this device is removed only for a tap in a window that is still open, with counts just read, after `leaveScreens`. Closed during the calls or while the screens close: the account is deleted, the data stays and the notice asks again with new counts. "Keep" closes no screens. A sheet reports a dismissal only after sliding out, so `DeleteAccountWindow` waits for `ModalMotion.awaitRest()` before `ScreensLeft` (`DeleteAccountWindowClosingTest`). If the sheet does not come to rest it sends `MayBeClosing`: nothing is removed and the window asks again.
 - Counts stand in the sentence about the online copy only if the data belongs to this account, else in "Remove it from this device too".
@@ -62,6 +64,16 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Data left by an earlier account while another one is signed in or expired (`OtherSession`): never "your account was deleted". The own deletion is then offered on the last step, not opened, because the notice leads here too.
 - "The account is already deleted" is the teacher's word; the expired sign-in is then signed out, or the app would ask for it for ever.
 - "Sign out" next to the password of an unfinished deletion is the way out for a forgotten password: a reset needs a signed-out window.
+
+### First sync (`setup/`, #120)
+- `SyncSetup.state` alone does not say what to show: the model keeps what this sign-in has shown and answered (`FirstSyncMemory`, new after `Off` and `WaitsForEmail`); `firstSyncStep` turns both into the step.
+- "Cancel", "Go back", back and the scrim before an answer is sent are `SignOutUseCase`: nothing was written. After sending, or while signing out, a dismissal never signs out and the window comes back: nothing may be edited while the data is replaced.
+- An answer is the question as it was when tapped (`answering`), never a newer one which arrived under the closing window, and is sent only after `leaveScreens` and `ModalMotion.awaitRest()`, as for a deletion. `AskedAgain` shows the question again with the default choice.
+- "Nothing was changed" is held until a tap although the engine retries, and goes only when the engine gets further (a question, the first sync); "Try again" keeps it until then, busy while the engine looks; after "Close" no question shows until another account window closes, the next sign-in or a restart. Sync never asks in the middle of work.
+- Progress: at once after an answer; for an upload by itself only after 1 s; never after a restart; never for a download by itself, which has the card.
+- After a restart during a download the engine reports `Combine` with unknown totals: the card shows then too, if the list is empty.
+- Known limit: after a restart during an upload to a new account the totals are unknown, so a teacher with rubrics but no evaluations sees "Getting your data" on the empty evaluations list until the totals are known.
+- The card for a new device needs: signed out, a sync server, no rubric, class, student or evaluation, and no owner of the data. Unreadable counts as data.
 
 ## Depends on / used by
 - Depends on: `:feature:account:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.
@@ -80,5 +92,5 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 - Known limit: if the SDK fails to forget a deleted user and the app restarts before the data on this device was decided, that user is `SignedIn` until the next token. Until then the notice says "Your account is not deleted yet" and the window offers to delete it, although it is gone (see `:data:authFirebase`).
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
-- Open: Google on iPhone (#102); Apple (deferred); the account panel, and removing the data at sign-out, are #120/#121. Not checked against the real project: #100.
+- Open: Google on iPhone (#102); Apple (deferred); the account panel, and removing the data at sign-out, are #121. Not checked against the real project: #100.
 - `SignedIn.survivesRestart = false` is not shown here: it belongs to the account panel (#121).

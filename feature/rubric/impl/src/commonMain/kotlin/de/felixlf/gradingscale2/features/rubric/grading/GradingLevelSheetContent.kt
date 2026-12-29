@@ -34,6 +34,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIS
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -55,7 +56,7 @@ internal fun GradingLevelSheetContent(
     ) {
         GradingSheetHeader(
             title = nameOrMissing(leaf.name),
-            meta = stringResource(Res.string.rubric_grading_share, leaf.shareText),
+            meta = stringResource(Res.string.rubric_grading_share, leaf.shareText.localizedDecimals()),
             onClose = { onCommand(GradeStudentCommand.CloseSheet) },
         )
         leaf.options.forEach { option ->

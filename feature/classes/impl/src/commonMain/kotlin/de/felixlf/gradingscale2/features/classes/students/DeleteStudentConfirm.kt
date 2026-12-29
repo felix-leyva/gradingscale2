@@ -9,11 +9,11 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_body
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_body_no_class
+import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_body_no_class_unnamed
+import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_body_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_title
 import de.felixlf.gradingscale2.core.ui.resources.classes_delete_student_title_unnamed
 import de.felixlf.gradingscale2.core.ui.resources.classes_list_and
-import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_student
-import de.felixlf.gradingscale2.core.ui.resources.classes_unnamed_student_lower
 import de.felixlf.gradingscale2.entities.features.classes.common.JoinWithAnd
 import de.felixlf.gradingscale2.entities.features.classes.students.DeleteConfirmation
 import de.felixlf.gradingscale2.features.classes.components.StudentsPreviewData
@@ -61,12 +61,19 @@ private fun titleText(studentName: String): String = if (studentName.isBlank()) 
 private fun bodyText(confirmation: DeleteConfirmation): String {
     val count = confirmation.gradedEvaluationCount
     val name = confirmation.studentName
-    return if (confirmation.classNames.isEmpty()) {
-        val subject = name.ifBlank { stringResource(Res.string.classes_unnamed_student_lower) }
-        pluralStringResource(Res.plurals.classes_delete_student_body_no_class, count, subject, count)
-    } else {
-        val subject = name.ifBlank { stringResource(Res.string.classes_unnamed_student) }
-        pluralStringResource(Res.plurals.classes_delete_student_body, count, subject, classListText(confirmation.classNames), count)
+    // Without a name whole sentences: no language can put "the student" into every place of a sentence.
+    return when {
+        confirmation.classNames.isEmpty() && name.isBlank() ->
+            pluralStringResource(Res.plurals.classes_delete_student_body_no_class_unnamed, count, count)
+        confirmation.classNames.isEmpty() ->
+            pluralStringResource(Res.plurals.classes_delete_student_body_no_class, count, name, count)
+        name.isBlank() -> pluralStringResource(
+            Res.plurals.classes_delete_student_body_unnamed,
+            count,
+            classListText(confirmation.classNames),
+            count,
+        )
+        else -> pluralStringResource(Res.plurals.classes_delete_student_body, count, name, classListText(confirmation.classNames), count)
     }
 }
 

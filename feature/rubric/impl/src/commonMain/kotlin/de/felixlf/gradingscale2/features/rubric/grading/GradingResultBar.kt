@@ -40,6 +40,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_see_calculation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -107,7 +108,7 @@ internal fun resultLabel(isFinal: Boolean): String =
 
 @Composable
 internal fun resultPercentText(percentText: String?): String =
-    percentText?.let { stringResource(Res.string.rubric_criteria_weight_percent, it) }
+    percentText?.let { stringResource(Res.string.rubric_criteria_weight_percent, it.localizedDecimals()) }
         ?: stringResource(Res.string.rubric_grading_no_value)
 
 /** 12/16 Medium with 0.5 sp letter spacing: "PROVISIONAL", "FINAL RESULT", the calculation column labels. */

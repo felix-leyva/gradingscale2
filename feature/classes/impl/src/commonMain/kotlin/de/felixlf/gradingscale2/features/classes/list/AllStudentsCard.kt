@@ -27,7 +27,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_all_students
 import de.felixlf.gradingscale2.core.ui.resources.classes_all_students_meta
 import de.felixlf.gradingscale2.features.classes.components.ChevronIcon
-import de.felixlf.gradingscale2.features.classes.components.classCountText
+import de.felixlf.gradingscale2.features.classes.components.classCountAfterPrepositionText
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
@@ -59,7 +59,7 @@ internal fun AllStudentsCard(studentCount: Int, activeClassCount: Int, onClick: 
                 text = stringResource(
                     Res.string.classes_all_students_meta,
                     studentCountText(studentCount),
-                    classCountText(activeClassCount),
+                    classCountAfterPrepositionText(activeClassCount),
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

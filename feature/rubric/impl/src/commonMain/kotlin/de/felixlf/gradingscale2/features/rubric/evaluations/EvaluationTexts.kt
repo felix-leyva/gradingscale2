@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.features.rubric.editor.studentsText
 import de.felixlf.gradingscale2.uicomponents.classText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +60,10 @@ internal fun evaluationProgressText(studentCount: Int, doneCount: Int?): String 
  */
 @Composable
 internal fun studentStatusText(item: StudentStatusItem): String? = when (val status = item.status) {
-    is StudentGradingStatus.Complete -> stringResource(Res.string.rubric_criteria_weight_percent, item.percentText.orEmpty())
+    is StudentGradingStatus.Complete -> stringResource(
+        Res.string.rubric_criteria_weight_percent,
+        item.percentText.orEmpty().localizedDecimals(),
+    )
     is StudentGradingStatus.InProgress -> stringResource(Res.string.rubric_student_status_graded, status.gradedCount, status.totalCount)
     is StudentGradingStatus.Unreadable -> unreadableGradesText(status.unreadableCount)
     StudentGradingStatus.NotStarted -> stringResource(Res.string.rubric_student_status_not_started)

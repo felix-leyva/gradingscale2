@@ -6,10 +6,10 @@ import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.ui.text.input.KeyboardType
 
 /**
- * InputTransformation that filters numeric input to allow only digits, a single decimal separator (. normalized from ,),
- * and an optional leading minus sign.
+ * InputTransformation that filters numeric input to allow only digits, a single decimal separator (both are accepted and
+ * turned into [decimalSeparator]), and an optional leading minus sign.
  */
-data class NumericInputFilter(private val allowNegative: Boolean = false) : InputTransformation {
+data class NumericInputFilter(private val allowNegative: Boolean = false, private val decimalSeparator: Char = '.') : InputTransformation {
     override val keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
     override fun TextFieldBuffer.transformInput() {
@@ -31,9 +31,11 @@ data class NumericInputFilter(private val allowNegative: Boolean = false) : Inpu
                 return
             }
         }
+        val separator = normalizedDecimalSeparator(decimalSeparator)
         for (i in 0 until length) {
-            if (asCharSequence()[i] == ',') {
-                replace(i, i + 1, ".")
+            val char = asCharSequence()[i]
+            if ((char == '.' || char == ',') && char != separator) {
+                replace(i, i + 1, separator.toString())
             }
         }
     }

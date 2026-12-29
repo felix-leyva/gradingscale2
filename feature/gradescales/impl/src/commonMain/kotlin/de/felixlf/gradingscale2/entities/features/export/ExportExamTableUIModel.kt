@@ -77,13 +77,15 @@ internal class ExportExamTableUIModel(
             ExportExamTableUIEvent.ToggleSortDescending -> {
                 options = options.copy(sortDescending = !options.sortDescending)
             }
-            ExportExamTableUIEvent.CopyWordTable -> copyTable(
+            is ExportExamTableUIEvent.CopyWordTable -> copyTable(
                 successMessage = Res.string.gradescale_export_success_table_copied,
+                decimalSeparator = command.decimalSeparator,
                 buildHtml = htmlFormatter::format,
             )
-            ExportExamTableUIEvent.CopyTsvTable -> copyTable(
+            is ExportExamTableUIEvent.CopyTsvTable -> copyTable(
                 successMessage = Res.string.gradescale_export_success_text_copied,
-                buildHtml = { _, _, _ -> "" },
+                decimalSeparator = command.decimalSeparator,
+                buildHtml = { _, _, _, _ -> "" },
             )
             is ExportExamTableUIEvent.SaveFile -> saveFile(command)
             ExportExamTableUIEvent.DismissHandled -> isDelivered = false
@@ -112,7 +114,8 @@ internal class ExportExamTableUIModel(
 
     private fun copyTable(
         successMessage: StringResource,
-        buildHtml: (List<ExamTableRow>, TableExportOptions, TableHeaders) -> String,
+        decimalSeparator: Char,
+        buildHtml: (List<ExamTableRow>, TableExportOptions, TableHeaders, Char) -> String,
     ) {
         val currentScale = gradeScale ?: return
         val snapshotTotalPoints = totalPoints
@@ -121,8 +124,8 @@ internal class ExportExamTableUIModel(
         val currentRows = examTableDataBuilder.buildRows(currentScale, snapshotOptions, snapshotTotalPoints)
         if (currentRows.isEmpty()) return
         scope.launch {
-            val html = buildHtml(currentRows, snapshotOptions, snapshotHeaders)
-            val tsv = tsvFormatter.format(currentRows, snapshotOptions, snapshotHeaders)
+            val html = buildHtml(currentRows, snapshotOptions, snapshotHeaders, decimalSeparator)
+            val tsv = tsvFormatter.format(currentRows, snapshotOptions, snapshotHeaders, decimalSeparator)
             val success = tableClipboardExporter.copyTableToClipboard(html, tsv)
             if (success) {
                 isDelivered = true

@@ -25,7 +25,8 @@ internal class BatchFreezer(
     suspend fun freeze(server: ServerMeta, scope: BatchScope): Either<PushResult, NextBatch?> = store.transaction { state ->
         when {
             outbox.batch() != null -> PushResult.TryLater.left()
-            state.epoch != server.epoch -> PushResult.FullResyncNeeded.left()
+            // Until a full download has ended, nobody knows what the rows here are based on
+            state.resync != null || !state.isOfEpoch(server.epoch) -> PushResult.FullResyncNeeded.left()
             else -> freezeNext(state, server, scope).right()
         }
     }.flatten()

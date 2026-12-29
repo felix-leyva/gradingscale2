@@ -47,7 +47,7 @@ class SqlSyncStoreTest {
     private val cem = student("cem")
     private val member = RowKey(SyncCollectionType.ClassMembers, persistentListOf("k1", "ana"))
     private val grade = RowKey(SyncCollectionType.CriterionGrades, persistentListOf("e1", "ana", "c1"))
-    private val newOwner = NewOwner("uid-b", "b@school.test", "device-b")
+    private val newOwner = NewOwner("uid-b", "b@school.test", "device-b", "installation-b")
     private val batch = FrozenBatch(id = "b1", seq = 4, body = """{"rows":1}""")
 
     private fun student(id: String) = RowKey(SyncCollectionType.Students, persistentListOf(id))
@@ -287,7 +287,7 @@ class SqlSyncStoreTest {
             inStore { outbox.mark("b1", status) }
             assertEquals(listOf("ana $status", "ben PENDING", "ana PENDING"), entries())
         }
-        listOf(SyncableStatus.PENDING, SyncableStatus.CONFIRMED, SyncableStatus.FAILED, SyncableStatus.DISCARDED).forEach {
+        (SyncableStatus.entries - setOf(SyncableStatus.UNKNOWN, SyncableStatus.SENT, SyncableStatus.SENDING)).forEach {
             assertRefused(it.name) { outbox.mark("b1", it) }
         }
     }
@@ -372,6 +372,8 @@ class SqlSyncStoreTest {
             cursor = 0,
             isCapturing = true,
             isFirstSyncDone = false,
+            installationId = null,
+            resync = null,
         )
         inStore {
             assertEquals(start, state.read())
@@ -401,6 +403,9 @@ class SqlSyncStoreTest {
         assertRefused("cursor") { state.setCursor(2) }
         assertRefused("mark") { changes.mark(ana) }
         assertRefused("adopt") { state.adopt(newOwner) }
+        assertRefused("old copy") { state.beginOldCopy("device-2", "installation-2") }
+        assertRefused("other epoch") { state.beginOtherEpoch(2) }
+        assertRefused("end of the download") { state.endResync() }
         assertRefused("first sync") { state.setFirstSyncDone() }
         assertRefused("mark all") { localData.markAll() }
         assertRefused("remove all") { localData.removeAll(keepsCalculator = false) }
@@ -411,7 +416,8 @@ class SqlSyncStoreTest {
     fun a_new_owner_starts_from_the_beginning() = syncTest {
         driver.sql(
             "UPDATE sync_state SET uid = NULL, device_id = 'old', account_email = 'old@school.test', capture = 0, next_seq = 9, " +
-                "epoch = 3, cursor = 17, last_synced_at = 5, first_sync_done = 1",
+                "epoch = 3, cursor = 17, last_synced_at = 5, first_sync_done = 1, installation_id = 'old', " +
+                "resync = 'OLD_COPY', resync_epoch = 3",
         )
         inStore { state.adopt(newOwner) }
 
@@ -427,6 +433,9 @@ class SqlSyncStoreTest {
             "last_synced_at" to null,
             "account_email" to "b@school.test",
             "first_sync_done" to "0",
+            "installation_id" to "installation-b",
+            "resync" to null,
+            "resync_epoch" to null,
         )
         assertEquals(listOf(expected), driver.rows("SELECT * FROM sync_state"))
         assertEquals("b@school.test", inStore { state.read() }.accountEmail)

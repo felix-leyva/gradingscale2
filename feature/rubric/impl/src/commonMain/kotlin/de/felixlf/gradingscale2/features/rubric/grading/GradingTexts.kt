@@ -42,6 +42,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStat
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.features.rubric.evaluations.unreadableGradesText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,8 +78,11 @@ internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: 
 
 /** "Grade 1 · 92%"; the grade part is "–" when the scale has no band for the subtotal. */
 @Composable
-internal fun gradingSubtotalText(gradeName: String?, percentText: String): String =
-    stringResource(Res.string.rubric_grading_subtotal, gradeName ?: stringResource(Res.string.rubric_grading_no_value), percentText)
+internal fun gradingSubtotalText(gradeName: String?, percentText: String): String = stringResource(
+    Res.string.rubric_grading_subtotal,
+    gradeName ?: stringResource(Res.string.rubric_grading_no_value),
+    percentText.localizedDecimals(),
+)
 
 /**
  * A main criterion's result, shared by the phone calculation sheet and the desktop group rows / calculation table:
@@ -107,12 +111,13 @@ internal fun gradingMainResultText(
 /** Descriptor of the choice, with " · 88%" when graded with an exact value. */
 @Composable
 internal fun choiceText(choice: GradingLeafChoice): String =
-    choice.exactPercentText?.let { stringResource(Res.string.rubric_grading_exact_suffix, choice.text, it) } ?: choice.text
+    choice.exactPercentText?.let { stringResource(Res.string.rubric_grading_exact_suffix, choice.text, it.localizedDecimals()) }
+        ?: choice.text
 
 /** Second line of a sub-criterion card: the choice, or "20% of final grade" while ungraded. */
 @Composable
 internal fun leafSummaryText(leaf: GradingLeafItem): String =
-    leaf.choice?.let { choiceText(it) } ?: stringResource(Res.string.rubric_grading_share, leaf.shareText)
+    leaf.choice?.let { choiceText(it) } ?: stringResource(Res.string.rubric_grading_share, leaf.shareText.localizedDecimals())
 
 /** Second line of a directly graded main: "Grade 1" (custom levels: the level name) or "Not graded yet". */
 @Composable
@@ -155,7 +160,7 @@ internal fun optionLineText(option: GradingLevelOption): String {
         option.isFallback -> stringResource(Res.string.rubric_grading_option_range, option.startPercent, option.endPercent)
         else -> stringResource(Res.string.rubric_grading_option_level, option.levelName, option.startPercent, option.endPercent)
     }
-    return option.enteredPercentText?.let { stringResource(Res.string.rubric_grading_option_entered, line, it) } ?: line
+    return option.enteredPercentText?.let { stringResource(Res.string.rubric_grading_option_entered, line, it.localizedDecimals()) } ?: line
 }
 
 /** Hint under the exact field: explanation, the red range error, or the level the value maps to ("= grade 3"). */

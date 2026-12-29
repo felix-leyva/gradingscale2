@@ -18,12 +18,15 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_dialog_title
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_export_subtitle
 import de.felixlf.gradingscale2.entities.features.export.ExportExamTableUIState
+import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.export.ExportSaveErrorText
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 /** The grade table, its options and the ways to take it along. Everything scrolls where text is large or the window is low. */
@@ -48,7 +51,7 @@ internal fun ExportExamTableDialogContent(
             .padding(start = 24.dp, top = if (layout == AdaptiveLayout.Phone) 0.dp else 24.dp, end = 24.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        DialogTitle(subtitle = uiState.subtitleText)
+        DialogTitle(subtitle = subtitleText(uiState))
         ExportOptionsChips(
             includePercentage = uiState.includePercentage,
             showAsRange = uiState.showAsRange,
@@ -73,6 +76,13 @@ internal fun ExportExamTableDialogContent(
             onClose = onDismiss,
         )
     }
+}
+
+@Composable
+private fun subtitleText(uiState: ExportExamTableUIState): String = if (uiState.hasScale) {
+    stringResource(Res.string.gradescale_export_subtitle, uiState.scaleName, uiState.totalPoints.stringWithDecimals().localizedDecimals())
+} else {
+    ""
 }
 
 @Composable

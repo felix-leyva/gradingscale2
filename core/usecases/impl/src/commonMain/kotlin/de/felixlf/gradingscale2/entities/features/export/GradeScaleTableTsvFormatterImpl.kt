@@ -3,18 +3,13 @@ package de.felixlf.gradingscale2.entities.features.export
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
-import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 
 /**
  * Default implementation of [GradeScaleTableTsvFormatter].
  */
 internal class GradeScaleTableTsvFormatterImpl : GradeScaleTableTsvFormatter {
 
-    override fun format(
-        rows: List<ExamTableRow>,
-        options: TableExportOptions,
-        headers: TableHeaders,
-    ): String {
+    override fun format(rows: List<ExamTableRow>, options: TableExportOptions, headers: TableHeaders, decimalSeparator: Char): String {
         if (rows.isEmpty()) return ""
 
         val sb = StringBuilder()
@@ -29,17 +24,17 @@ internal class GradeScaleTableTsvFormatterImpl : GradeScaleTableTsvFormatter {
         // Rows
         rows.forEach { row ->
             val pointsText = if (options.showAsRange) {
-                "${row.minPoints.stringWithDecimals()} – ${row.maxPoints.stringWithDecimals()}"
+                "${row.minPoints.tableText(decimalSeparator)} – ${row.maxPoints.tableText(decimalSeparator)}"
             } else {
-                "≥ ${row.minPoints.stringWithDecimals()}"
+                "≥ ${row.minPoints.tableText(decimalSeparator)}"
             }
 
             val rowColumns = mutableListOf(row.gradeName.sanitizeTsv(), pointsText)
             if (options.includePercentage) {
                 val percentageText = if (options.showAsRange) {
-                    "${(row.minPercentage * 100).stringWithDecimals()}% – ${(row.maxPercentage * 100).stringWithDecimals()}%"
+                    "${(row.minPercentage * 100).tableText(decimalSeparator)}% – ${(row.maxPercentage * 100).tableText(decimalSeparator)}%"
                 } else {
-                    "≥ ${(row.minPercentage * 100).stringWithDecimals()}%"
+                    "≥ ${(row.minPercentage * 100).tableText(decimalSeparator)}%"
                 }
                 rowColumns.add(percentageText)
             }

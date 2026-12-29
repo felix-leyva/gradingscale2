@@ -9,7 +9,7 @@ class SyncableStatusTest {
     @Test
     fun stored_names_do_not_change() {
         assertEquals(
-            listOf("PENDING", "SENDING", "SENT", "UNKNOWN", "CONFIRMED", "FAILED", "DISCARDED"),
+            listOf("PENDING", "SENDING", "SENT", "UNKNOWN", "CONFIRMED", "FAILED", "DISCARDED", "OLD_COPY"),
             SyncableStatus.entries.map { it.name },
         )
     }

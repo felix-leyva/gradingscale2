@@ -6,6 +6,6 @@ internal sealed interface EditorLoad {
 
     data class Missing(val rubricId: String) : EditorLoad
 
-    /** The working copy lives here once seeded; later database emissions never replace it. */
+    /** The working copy lives here once seeded; later database emissions never replace it, only [OtherDeviceIntake] merges into it. */
     data class Loaded(val rubricId: String, val session: EditRubricSession) : EditorLoad
 }

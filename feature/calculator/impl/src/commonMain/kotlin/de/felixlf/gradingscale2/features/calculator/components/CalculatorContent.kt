@@ -26,6 +26,7 @@ import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.utils.applyEarnedPointsInput
 import de.felixlf.gradingscale2.utils.applyPercentageInput
 import de.felixlf.gradingscale2.utils.applyTotalPointsInput
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import de.felixlf.gradingscale2.utils.textFieldManager
 import kotlinx.collections.immutable.toImmutableList
 
@@ -53,17 +54,22 @@ internal fun CalculatorContent(
     val isPointsFocused by pointsInteractionSource.collectIsFocusedAsState()
     val isPercentageFocused by percentageInteractionSource.collectIsFocusedAsState()
 
+    // These are also what a left field gets written back, which the field manager cannot localize.
+    val totalPointsText = uiState.totalPointsString.localizedDecimals()
+    val earnedPointsText = uiState.earnedPointsString.localizedDecimals()
+    val percentageText = uiState.percentageString.localizedDecimals()
+
     val totalPointsState = textFieldManager(
-        externalFieldValue = uiState.totalPointsString,
+        externalFieldValue = totalPointsText,
         isNumeric = true,
         selectAllOnSettle = true,
         isFocused = isTotalPointsFocused,
     ) {
-        applyTotalPointsInput(this, it, uiState.totalPointsString, onSetTotalPoints, isEditing = isTotalPointsFocused)
+        applyTotalPointsInput(this, it, totalPointsText, onSetTotalPoints, isEditing = isTotalPointsFocused)
     }
 
     val pointState = textFieldManager(
-        externalFieldValue = uiState.earnedPointsString,
+        externalFieldValue = earnedPointsText,
         isNumeric = true,
         selectAllOnSettle = true,
         isFocused = isPointsFocused,
@@ -73,20 +79,20 @@ internal fun CalculatorContent(
             textFieldState = this,
             rawText = it,
             maxPoints = uiState.totalPointsVal,
-            fallbackText = uiState.earnedPointsString,
+            fallbackText = earnedPointsText,
             onSetPoints = onSetPoints,
             isEditing = isPointsFocused,
         )
     }
 
     val percentageState = textFieldManager(
-        externalFieldValue = uiState.percentageString,
+        externalFieldValue = percentageText,
         isNumeric = true,
         selectAllOnSettle = true,
         isFocused = isPercentageFocused,
         settleOnBlur = true,
     ) {
-        applyPercentageInput(this, it, uiState.percentageString, onSetPercentage, isEditing = isPercentageFocused)
+        applyPercentageInput(this, it, percentageText, onSetPercentage, isEditing = isPercentageFocused)
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.list.upsertgradedialog
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,7 @@ import de.felixlf.gradingscale2.entities.features.list.upsertgradedialog.UpsertG
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
@@ -87,6 +89,19 @@ class UpsertGradeDialogContentTest {
 
         onNodeWithText("Save changes").performScrollTo()
         onNodeWithText(SAVE_FAILED).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun onlyThePercentageTakesTheCommaOfTheDevice() = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDecimalSeparator provides ',') {
+                AppTheme { UpsertGradeDialogContent(uiState = state(name = "1.3", percentage = "70.5")) }
+            }
+        }
+        waitForIdle()
+
+        onNodeWithText("1.3").assertExists()
+        onNodeWithText("70,5").assertExists()
     }
 
     private fun assertSentences(name: String, percentage: String, sentences: String) = runComposeUiTest {

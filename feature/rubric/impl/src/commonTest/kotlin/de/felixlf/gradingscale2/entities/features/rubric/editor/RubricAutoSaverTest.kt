@@ -135,4 +135,76 @@ class RubricAutoSaverTest {
         assertEquals(listOf(a, b), writes)
         assertEquals(SaveStatus.Saved, sut.status.value)
     }
+
+    @Test
+    fun saver_betweenWrites_waitsForAWriteInFlight_andKeepsTheNextOneOut() = runTest {
+        val writeGate = CompletableDeferred<Unit>().also(gates::addLast)
+        val lookGate = CompletableDeferred<Unit>()
+        val steps = mutableListOf<String>()
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(501)
+        val look = backgroundScope.async {
+            sut.betweenWrites {
+                steps += "look after ${writes.size}"
+                lookGate.await()
+            }
+        }
+        runCurrent()
+        assertTrue(steps.isEmpty())
+
+        writeGate.complete(Unit)
+        sut.submit(b)
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(listOf("look after 1"), steps)
+        assertEquals(listOf(a), writes)
+
+        lookGate.complete(Unit)
+        look.await()
+        runCurrent()
+        assertEquals(listOf(a, b), writes)
+    }
+
+    @Test
+    fun saver_replaceUnsaved_writesTheNewCopyInstead_atTheSameTime() = runTest {
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(300)
+        sut.betweenWrites { sut.replaceUnsaved(b) }
+        assertTrue(sut.hasUnsaved())
+
+        advanceTimeBy(199)
+        runCurrent()
+        assertTrue(writes.isEmpty())
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(b), writes)
+        assertFalse(sut.hasUnsaved())
+    }
+
+    @Test
+    fun saver_replaceUnsaved_withNothingWaiting_writesNothing() = runTest {
+        val sut = createSut()
+
+        sut.betweenWrites { sut.replaceUnsaved(b) }
+
+        assertFalse(sut.hasUnsaved())
+        assertTrue(sut.flush())
+        assertTrue(writes.isEmpty())
+    }
+
+    @Test
+    fun saver_replaceUnsaved_alsoReplacesACopyThatCouldNotBeSaved() = runTest {
+        results.addLast(false)
+        val sut = createSut()
+        sut.submit(a)
+        assertFalse(sut.flush())
+        assertTrue(sut.hasUnsaved())
+
+        sut.betweenWrites { sut.replaceUnsaved(b) }
+
+        assertTrue(sut.flush())
+        assertEquals(listOf(a, b), writes)
+    }
 }
