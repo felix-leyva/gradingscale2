@@ -9,6 +9,8 @@ import de.felixlf.gradingscale2.core.ui.resources.sync_changes_deletion_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_levels_gone_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_not_uploaded_safe
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_others_synced
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_locked_text
+import de.felixlf.gradingscale2.core.ui.resources.sync_changes_scale_gone_text
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_sentence
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_set_aside_text
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
@@ -26,6 +28,7 @@ internal fun SyncChange.text(isAllElseSynced: Boolean): String = when (val notic
     is SyncNotice.RubricCombined ->
         (notice.sentences() + listOfNotNull(setAside?.sentence(), levelsGone?.sentence())).joinToString(" ")
     is SyncNotice.LevelsGone -> notice.sentence()
+    is SyncNotice.ScaleGone -> notice.text()
     is SyncNotice.NotAccepted -> notice.text(isAllElseSynced)
 }
 
@@ -43,6 +46,12 @@ private fun SyncNotice.GradesSetAside.sentence(): String =
 @Composable
 private fun SyncNotice.LevelsGone.sentence(): String =
     pluralStringResource(Res.plurals.sync_changes_levels_gone_text, gradeCount, gradeCount)
+
+/** A locked rubric keeps the deleted scale, so it says the way to grade again instead. */
+@Composable
+private fun SyncNotice.ScaleGone.text(): String = stringResource(
+    if (isScaleLocked) Res.string.sync_changes_scale_gone_locked_text else Res.string.sync_changes_scale_gone_text,
+)
 
 @Composable
 private fun SyncNotice.GradesSetAside.text(): String {

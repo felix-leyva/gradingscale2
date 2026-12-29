@@ -87,6 +87,7 @@ internal fun SyncChange.listKey(): String = when (val notice = notice) {
     is SyncNotice.ClassIsBack -> "notice ${notice.id}"
     is SyncNotice.RubricCombined -> "notice ${notice.id}"
     is SyncNotice.LevelsGone -> "notice ${notice.id}"
+    is SyncNotice.ScaleGone -> "notice ${notice.id}"
     is SyncNotice.NotAccepted -> "refused ${notice.subject.collection} ${notice.subject.components.joinToString(" ")}"
 }
 

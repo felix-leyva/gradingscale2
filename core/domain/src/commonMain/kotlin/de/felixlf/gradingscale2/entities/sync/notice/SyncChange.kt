@@ -8,7 +8,8 @@ import kotlinx.collections.immutable.toImmutableSet
 /**
  * One line of "What sync changed". A merge is one line with the grades it set aside and those it left without a level:
  * [notice] is the merge, [setAside] and [levelsGone] are the others. Without a merge each of the two is a line of its own, where
- * [notice] is the same object. The badge of the account has to count these lines, not the notices.
+ * [notice] is the same object. A [SyncNotice.ScaleGone] joins no line, also not the merge of its rubric: what it says to do
+ * would get lost in another text. The badge of the account has to count these lines, not the notices.
  * Not a data class: a notice holds names of pupils.
  */
 class SyncChange(
@@ -33,6 +34,7 @@ private val SyncNotice.idToConfirm: Long?
         is SyncNotice.ClassIsBack -> id
         is SyncNotice.RubricCombined -> id
         is SyncNotice.LevelsGone -> id
+        is SyncNotice.ScaleGone -> id
         is SyncNotice.NotAccepted -> null
     }
 

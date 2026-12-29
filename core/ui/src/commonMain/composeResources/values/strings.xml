@@ -1282,6 +1282,9 @@
         <item quantity="one">%1$d grade has no level any more. Choose it again in grading.</item>
         <item quantity="other">%1$d grades have no level any more. Choose them again in grading.</item>
     </plurals>
+    <string name="sync_changes_scale_gone_title">The grade scale of %1$s was deleted on %2$s</string>
+    <string name="sync_changes_scale_gone_text">Its evaluations show no results until you choose another grade scale for the rubric.</string>
+    <string name="sync_changes_scale_gone_locked_text">Its evaluations show no results any more. Their grades are kept, but this rubric cannot get another scale. To grade again, duplicate it, choose a grade scale for the copy and make a new evaluation.</string>
     <string name="sync_changes_class_back_title">%1$s is back</string>
     <string name="sync_changes_class_back_unnamed">A class is back</string>
     <string name="sync_changes_class_deleted_here">It was deleted on this device, but %1$s on %2$s uses it.</string>
