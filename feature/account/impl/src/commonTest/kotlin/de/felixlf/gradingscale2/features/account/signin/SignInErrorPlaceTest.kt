@@ -15,7 +15,6 @@ class SignInErrorPlaceTest {
             SignInError.PopupBlocked to SignInErrorPlace.Form,
             SignInError.BrowserNotOpened to SignInErrorPlace.Form,
             SignInError.BrowserTimedOut to SignInErrorPlace.Form,
-            SignInError.EmailHasOtherSignIn("t@example.com") to SignInErrorPlace.Form,
             SignInError.Account(AccountError.InvalidEmail) to SignInErrorPlace.Email,
             SignInError.Account(AccountError.EmailInUse) to SignInErrorPlace.Email,
             SignInError.Account(AccountError.WrongCredentials) to SignInErrorPlace.Password,

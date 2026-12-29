@@ -65,7 +65,7 @@ class SdkSignInMethodsTest {
     fun google_is_added_to_the_same_account() = runTest {
         val sut = signedIn()
 
-        assertEquals(persistentListOf(password, google).right(), sut.addGoogle())
+        assertEquals(persistentListOf(password, google).right(), sut.addGoogle(UID))
 
         assertAccount(linkedAccount, sut)
     }
@@ -76,7 +76,7 @@ class SdkSignInMethodsTest {
         val sut = service().also { it.signInWithGoogle() }
         val address = SignInMethod(AccountProvider.Password, GOOGLE)
 
-        assertEquals(persistentListOf(address, google).right(), sut.addPassword("new-password"))
+        assertEquals(persistentListOf(address, google).right(), sut.addPassword("uid-$GOOGLE", "new-password"))
 
         assertTrue("add password" in gateway.calls)
         sut.signOut()
@@ -89,7 +89,7 @@ class SdkSignInMethodsTest {
         val sut = service().also { it.signInWithGoogle() }
         gateway.addPasswordElsewhere(GOOGLE, "from-the-other-device")
 
-        assertTrue(sut.addPassword("new-password").isRight())
+        assertTrue(sut.addPassword("uid-$GOOGLE", "new-password").isRight())
 
         assertFalse("add password" in gateway.calls)
         sut.signOut()
@@ -105,8 +105,8 @@ class SdkSignInMethodsTest {
         }
         val sut = service(sdk).also { it.signIn(MAIL, PASSWORD) }
 
-        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addGoogle())
-        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword("new-password"))
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addGoogle(UID))
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword(UID, "new-password"))
 
         assertFalse("add google" in sdk.calls)
         assertFalse("add password" in sdk.calls)
@@ -118,7 +118,7 @@ class SdkSignInMethodsTest {
         gateway.googleSendsProfile = true
         val sut = signedIn()
         val answer = CompletableDeferred<Unit>().also { gateway.gate = it }
-        val adding = launch { sut.addGoogle() }
+        val adding = launch { sut.addGoogle(UID) }
         runCurrent()
 
         adding.cancel()
@@ -134,7 +134,7 @@ class SdkSignInMethodsTest {
     fun an_empty_password_is_not_sent() = runTest {
         val sut = signedIn()
 
-        assertEquals(ChangeSignInError.Failed(AccountError.WeakPassword).left(), sut.addPassword(""))
+        assertEquals(ChangeSignInError.Failed(AccountError.WeakPassword).left(), sut.addPassword(UID, ""))
 
         assertFalse(gateway.calls.any { it.startsWith("add password") })
     }
@@ -144,7 +144,7 @@ class SdkSignInMethodsTest {
         gateway.googleSendsProfile = true
         val sut = signedIn()
 
-        sut.addGoogle()
+        sut.addGoogle(UID)
 
         assertFalse(gateway.hasProfile(MAIL))
     }
@@ -154,7 +154,7 @@ class SdkSignInMethodsTest {
         gateway.addGoogle(GOOGLE)
         val sut = signedIn()
 
-        assertEquals(ChangeSignInError.UsedByAnotherAccount.left(), sut.addGoogle())
+        assertEquals(ChangeSignInError.UsedByAnotherAccount.left(), sut.addGoogle(UID))
 
         assertAccount(passwordAccount, sut)
         assertEquals(persistentListOf(password).right(), sut.signInMethods())
@@ -166,11 +166,11 @@ class SdkSignInMethodsTest {
         gateway.addGoogle(MAIL)
 
         val both = persistentListOf(password, SignInMethod(AccountProvider.Google, MAIL))
-        assertEquals(both, sut.addPassword("another-password").getOrNull())
+        assertEquals(both, sut.addPassword(UID, "another-password").getOrNull())
         assertFalse("add password" in gateway.calls)
         gateway.failures["add google"] = "provider-already-linked"
 
-        assertTrue(sut.addGoogle().isRight())
+        assertTrue(sut.addGoogle(UID).isRight())
     }
 
     @Test
@@ -191,7 +191,7 @@ class SdkSignInMethodsTest {
         answers.forEach { (code, error) ->
             gateway.failures["add google"] = code
 
-            assertEquals(error.left(), sut.addGoogle(), code)
+            assertEquals(error.left(), sut.addGoogle(UID), code)
 
             assertAccount(passwordAccount, sut)
         }
@@ -202,7 +202,7 @@ class SdkSignInMethodsTest {
         val sut = signedIn()
         gateway.failure = "user-token-expired"
 
-        assertEquals(ChangeSignInError.Failed(AccountError.SessionExpired).left(), sut.addPassword("new-password"))
+        assertEquals(ChangeSignInError.Failed(AccountError.SessionExpired).left(), sut.addPassword(UID, "new-password"))
 
         assertEquals(AccountSession.SignInExpired(passwordAccount), sut.session.value)
     }
@@ -210,9 +210,9 @@ class SdkSignInMethodsTest {
     @Test
     fun google_is_removed_and_the_password_stays() = runTest {
         val sut = signedIn()
-        sut.addGoogle()
+        sut.addGoogle(UID)
 
-        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(UID, AccountProvider.Google))
 
         assertAccount(passwordAccount, sut)
     }
@@ -220,9 +220,9 @@ class SdkSignInMethodsTest {
     @Test
     fun the_password_is_removed_and_google_stays() = runTest {
         val sut = signedIn()
-        sut.addGoogle()
+        sut.addGoogle(UID)
 
-        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(AccountProvider.Password))
+        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(UID, AccountProvider.Password))
 
         assertAccount(linkedAccount, sut)
     }
@@ -231,7 +231,7 @@ class SdkSignInMethodsTest {
     fun the_last_way_is_never_removed() = runTest {
         val sut = signedIn()
 
-        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(AccountProvider.Password))
+        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(UID, AccountProvider.Password))
 
         assertFalse("remove Password" in gateway.calls)
     }
@@ -239,10 +239,10 @@ class SdkSignInMethodsTest {
     @Test
     fun a_removal_asks_the_server_what_is_left() = runTest {
         val sut = signedIn()
-        sut.addGoogle()
+        sut.addGoogle(UID)
         gateway.removeElsewhere(MAIL, AccountProvider.Password)
 
-        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(UID, AccountProvider.Google))
 
         assertFalse("remove Google" in gateway.calls)
     }
@@ -251,7 +251,7 @@ class SdkSignInMethodsTest {
     fun removing_what_is_not_there_succeeds_without_a_request() = runTest {
         val sut = signedIn()
 
-        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(UID, AccountProvider.Google))
 
         assertFalse("remove Google" in gateway.calls)
     }
@@ -260,7 +260,7 @@ class SdkSignInMethodsTest {
     fun a_change_goes_on_when_its_caller_leaves() = runTest {
         val sut = signedIn()
         val answer = CompletableDeferred<Unit>().also { gateway.gate = it }
-        val adding = launch { sut.addGoogle() }
+        val adding = launch { sut.addGoogle(UID) }
         runCurrent()
 
         adding.cancel()
@@ -277,9 +277,24 @@ class SdkSignInMethodsTest {
         val notSignedIn = ChangeSignInError.Failed(AccountError.NotSignedIn).left()
 
         assertEquals(AccountError.NotSignedIn.left(), sut.signInMethods())
-        assertEquals(notSignedIn, sut.addGoogle())
-        assertEquals(notSignedIn, sut.addPassword("new-password"))
-        assertEquals(notSignedIn, sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(notSignedIn, sut.addGoogle(UID))
+        assertEquals(notSignedIn, sut.addPassword(UID, "new-password"))
+        assertEquals(notSignedIn, sut.removeSignInMethod(UID, AccountProvider.Google))
+    }
+
+    /** Another browser tab can sign in somebody else while this one still shows the first account. */
+    @Test
+    fun another_account_signed_in_meanwhile_is_not_changed() = runTest {
+        val sut = signedIn()
+        gateway.switchUser("other@school.org")
+        gateway.calls.clear()
+        val refused = ChangeSignInError.Failed(AccountError.NotSignedIn).left()
+
+        assertEquals(refused, sut.addPassword(UID, "new-password"))
+        assertEquals(refused, sut.addGoogle(UID))
+        assertEquals(refused, sut.removeSignInMethod(UID, AccountProvider.Password))
+
+        assertEquals(emptyList(), gateway.calls)
     }
 
     @Test
@@ -288,7 +303,7 @@ class SdkSignInMethodsTest {
         val sut = service(sdk).also { it.signIn(MAIL, PASSWORD) }
 
         assertFalse(sut.canAddGoogle)
-        assertTrue(sut.addGoogle().isLeft())
+        assertTrue(sut.addGoogle(UID).isLeft())
 
         assertFalse("add google" in sdk.calls)
     }

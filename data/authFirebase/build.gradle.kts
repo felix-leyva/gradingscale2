@@ -75,6 +75,13 @@ kotlin {
     }
 }
 
+// NativeAuthAccessorTest reads them: without this a change there leaves the test up to date.
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    inputs.files(fileTree("src/androidMain"), fileTree("src/iosMain"))
+        .withPropertyName("nativeAuthSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 // Generate Firebase constants for the JVM build which does not has a plugin to generate the configuration
 // Using the extension function from build-logic for better encapsulation
 configureFirebaseBuildConfig()

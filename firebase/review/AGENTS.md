@@ -1,17 +1,23 @@
 # firebase/review/: the owner's scripts
 
-Two Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4), and
-`catalogue.mjs`, which copies the public catalogue to another instance and compares the two. They use the Admin
+Three Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4),
+`catalogue.mjs`, which copies the public catalogue to another instance and compares the two, and `restore.mjs`, which
+restores one teacher's account from a database backup (sync architecture 15, #117). They use the Admin
 SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
-invariants themselves. `README.md` is for the person who runs them.
+invariants themselves. `README.md` and
+`RESTORE.md` are for the person who runs them.
 
 | Path | Content |
 |---|---|
 | `review.mjs` | Arguments, prompts, confirmation and the four commands; `catalogue.mjs` uses its terminal and confirmation |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
+| `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
+| `restoreSteps.mjs` | The steps that write, from the pause to the removal of the record |
+| `restorePlan.mjs`, `restoreRows.mjs` | Pure: what is written, in which order and parts; the shape of a row |
+| `restoreFile.mjs`, `restoreServer.mjs`, `restoreText.mjs` | The backup file; paths, reads and commits; what `check` prints |
 | `show.mjs` | Database text made safe for a terminal |
-| `test/` | `node:test` against the emulator, one group per file and a namespace of its own (`catalogue` uses two); shares are made with `../test/support/sharing.mjs` |
+| `test/` | `node:test` against the emulator, one group per file and a namespace of its own (`catalogue` uses two; `restore*` start from the fixture in `core/domain/src/jvmTest/resources/sync/restore/`); shares are made with `../test/support/sharing.mjs` |
 
 Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.github/workflows/rules.yml`.
 
@@ -36,6 +42,30 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   or two empty sides would pass as the same.
 - Read the catalogue one node after the other: a read still open when a refusal closes the connection never
   settles, and its time limit holds the run.
+
+### `restore.mjs`
+
+- **Not free to change**: the record `/maintenance/restore` is made in one commit with the pause and removed last; what
+  `pushEnabled` was comes from the record only; acks and devices are never touched; a deleted account is never restored.
+- **Phases of the record.** `writing`: `run` plans and writes again, `resume` refuses. `written` (in the commit of the last
+  rows and the epoch): no row and no epoch is written again. `released` (in the commit that ends the pause): teachers write
+  again, so only the record goes, and the switch stays as it is.
+- **The same backup is not restored twice.** The commit that ends the pause also writes `/maintenance/restored/{uid}`
+  (`fileHash`, `epoch`, `at`); `run` without `--again` refuses that file, or a second restore would turn what the teacher
+  wrote since into tombstones. `resume --incomplete` and the clean-up of a deleted account remove the note.
+- After a stop the owner is sent to `resume`, then to `run`, in every message and in `RESTORE.md`. `resume` without a
+  record writes nothing.
+- Only the call that made the pause may end it when the second plan fails: an earlier one may have written parts.
+- **After every part the account is complete in itself**, or a device that pulls it half restored deletes or sets aside
+  rows on its own: tombstones of criterion grades, living rows parents first, the other tombstones children first.
+- **The marker of a deletion is read before and after each part and after the release.** A part that lands after the
+  teacher's deletion brings names back, so marker and record together mean: remove the tree.
+- Everything the database could refuse is refused by the plan, before the pause. A new envelope field, collection or
+  kind of content field in the rules has to be known to `restoreRows.mjs`.
+- The digest in the record tells `resume`, which has no backup, that all rows arrived.
+- Print counts and ids, never a value of a row; no message of the JSON parser or the SDK, because it can quote one.
+- The fixture `current`, `backup`, `expected` (rows in the order of writing) is shared with the tests of the sync engine:
+  change all three together.
 
 ## Dependencies
 

@@ -100,7 +100,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 - Used by all other `:core:*` modules, every `:feature:*:impl`, the `:data:*` modules (except `wasmjs-storage`) and `:composeApp`.
 
 ## Verify
-- `./gradlew :core:domain:jvmTest :core:domain:testAndroidHostTest` (tests in `src/commonTest`; golden sync files in `src/jvmTest`).
+- `./gradlew :core:domain:jvmTest :core:domain:testAndroidHostTest` (tests in `src/commonTest`; golden sync files in `src/jvmTest`, where `resources/sync/restore/` is also the fixture of `firebase/review/restore.mjs`).
 - `./gradlew :core:domain:ktlintCheck` (exits 0 even with violations: read the output).
 - Mutation: `./gradlew :core:domain:pitestJvm` (defaults to `entities.rubric.*`; override `-Ppitest.targetClasses` / `-Ppitest.targetTests`).
 
