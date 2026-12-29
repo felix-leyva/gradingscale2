@@ -44,6 +44,7 @@ internal class SyncServiceImpl(
     private val confirmation = EmailConfirmation(parts.accounts, parts.visibility)
     private val entryWithdrawal = OwnEntryWithdrawal(parts.feed, parts.server, ownEntry)
     private val serverCopyCheck = ServerCopyCheck(parts)
+    private val oldCopyCheck = OldCopyCheck(parts.store, parts.installationId, parts.newDeviceId)
     private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Lazy, because a job can be started only once, by whichever thread. */
@@ -63,12 +64,15 @@ internal class SyncServiceImpl(
 
     override suspend fun <T> withoutDeviceEntry(signOut: suspend () -> T): T = entryWithdrawal.during(signOut)
 
-    /** Whatever throws outside of a round is a bug too, and sync goes on after a wait, like after a round that failed. */
+    /**
+     * Whatever throws outside of a round is a bug too, and sync goes on after a wait, like after a round that failed. The same
+     * wait if nobody can say yet whose data this is. The status stays [OFF] then: no account is being synced.
+     */
     private suspend fun keepFollowing() {
         var failuresInARow = 0
         while (true) {
             val start = parts.timeSource.markNow()
-            attempt("Sync") { followPermit() }
+            attempt("Sync") { if (oldCopyCheck.pass()) followPermit() }
             failuresInARow = if (start.elapsedNow() >= STEADY) 1 else failuresInARow + 1
             mutableStatus.update { if (it.phase == SyncPhase.Off) it else it.copy(phase = SyncPhase.Syncing) }
             val wait = waitAfter(RoundResult.TryLater, failuresInARow, StreamHealth.Down, isVisible = true)

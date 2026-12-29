@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.setup.DataCounts
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
@@ -94,7 +95,8 @@ class ReleaseSwitchTest {
 
     /**
      * The server of the tripwires has an address, so the switch alone keeps sync off, also in a build without one. Nor does it
-     * read what this device is called (`OwnDevice`). Only here nothing overrides the switch: this is what a release does.
+     * read what this device is called (`OwnDevice`) or make an id of this installation (`InstallationId`, #117). Only here
+     * nothing overrides the switch: this is what a release does.
      */
     @Test
     fun aDefaultBuildGetsNoSyncEngine() = runComposeUiTest {
@@ -151,6 +153,7 @@ class ReleaseSwitchTest {
             AppVisibility::class,
             BackgroundTime::class,
             OwnDevice::class,
+            InstallationId::class,
             RubricArrivalReport::class,
             GradeScaleGenerator::class,
             PreferencesDao::class,

@@ -51,6 +51,8 @@ insertCriterionGradeRow:
 INSERT INTO criterion_grade (evaluation_id, student_id, criterion_id, level_key, exact_percent) VALUES (?, ?, ?, ?, ?);
 
 -- Stored rows below a row that have an unsent entry. The collections are SyncCollectionType.wireNames.
+-- Not OLD_COPY (#117): the teacher is not told about a change that goes with a parent if the original has probably sent it.
+-- Such an entry is dropped at the end of the pull, because its row is gone.
 selectUnsentBelowGradeScale:
 SELECT syncable.collection, syncable.k1, syncable.k2, syncable.k3
 FROM grade

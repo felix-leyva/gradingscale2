@@ -2,7 +2,9 @@ package de.felixlf.gradingscale2.db
 
 import app.cash.sqldelight.Query
 import app.cash.sqldelight.db.SqlDriver
+import arrow.core.Option
 import arrow.core.getOrElse
+import arrow.core.some
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.entities.daos.GradeMapper
@@ -19,6 +21,7 @@ import de.felixlf.gradingscale2.entities.daos.rubric.RubricDbMapper
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSqlReferenceValidator
 import de.felixlf.gradingscale2.entities.daos.rubric.RubricSyncExecutor
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.store.DeletedScaleUse
 import de.felixlf.gradingscale2.entities.sync.store.GradesWithoutLevel
@@ -85,6 +88,13 @@ internal class SyncWorld private constructor(
     val notices: SyncNotices = syncNotices(database, dispatcherProvider)
     val accountDevices: AccountDevices = SqlAccountDevices(database.syncNoticeQueries, dispatcherProvider)
     val network = FakeNetwork()
+
+    /** What this device says about its installation, whatever its database holds. */
+    var installation: Option<String> = installationOf(deviceId).some()
+    val marker = InstallationId { installation }
+    private var deviceIds = 0
+
+    fun nextDeviceId(): String = "$deviceId-copy-${++deviceIds}"
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)
     val transport: SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
 
@@ -103,6 +113,8 @@ internal class SyncWorld private constructor(
     }
 
     companion object {
+        private fun installationOf(deviceId: String) = "installed-$deviceId"
+
         suspend fun open(
             server: FakeSyncServer = FakeSyncServer(),
             uid: String = "uid-1",
@@ -112,15 +124,23 @@ internal class SyncWorld private constructor(
         ): SyncWorld {
             val failingDriver = FailingDriver(driver)
             val daos = SqlClassesDaosFactory.create(failingDriver, dispatcherProvider = dispatcherProvider)
-            driver.sql("UPDATE sync_state SET uid = '$uid', device_id = '$deviceId', capture = 1")
+            driver.sql(
+                "UPDATE sync_state SET uid = '$uid', device_id = '$deviceId', capture = 1, " +
+                    "installation_id = '${installationOf(deviceId)}'",
+            )
             return SyncWorld(failingDriver, daos, server, uid, deviceId, dispatcherProvider)
         }
 
-        /** The database behind [driver] as it is, for a look at it through another connection. */
-        suspend fun reopen(driver: SqlDriver): SyncWorld {
+        /** The database behind [driver] as it is, whatever it says about its owner and device. */
+        suspend fun reopen(
+            driver: SqlDriver,
+            server: FakeSyncServer = FakeSyncServer(),
+            deviceId: String = "device-1",
+            dispatcherProvider: DispatcherProvider = SqlTestDispatchers,
+        ): SyncWorld {
             val failingDriver = FailingDriver(driver)
-            val daos = SqlClassesDaosFactory.create(failingDriver, initializeSchema = false)
-            return SyncWorld(failingDriver, daos, FakeSyncServer(), "uid-1", "device-1", SqlTestDispatchers)
+            val daos = SqlClassesDaosFactory.create(failingDriver, initializeSchema = false, dispatcherProvider = dispatcherProvider)
+            return SyncWorld(failingDriver, daos, server, "uid-1", deviceId, dispatcherProvider)
         }
 
         fun syncTest(block: suspend SyncWorld.() -> Unit) = runBlocking { open().use { it.block() } }

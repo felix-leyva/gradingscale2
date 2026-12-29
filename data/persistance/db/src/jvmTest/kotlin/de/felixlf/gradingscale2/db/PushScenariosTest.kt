@@ -37,6 +37,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /** Every change reaches the server exactly once, whatever breaks on the way (#110). */
@@ -57,10 +58,12 @@ class PushScenariosTest {
         return worker(transport).push()
     }
 
-    private fun SyncWorld.spendNumber(seq: Long) = server.write(
+    /** The burn of the open batch landed, and its answer got lost. */
+    private suspend fun SyncWorld.spendNumber(seq: Long) = server.write(
         "users/$uid/meta/acks/$deviceId",
         buildJsonObject {
             put("seq", seq)
+            put("batch", "burn-${driver.value("SELECT id FROM sync_batch")}")
             put("at", 1)
         },
     )
@@ -252,18 +255,21 @@ class PushScenariosTest {
         assertEquals("1", driver.value("SELECT hash IS NULL AND body IS NULL FROM sync_row WHERE k1 = 'ben' AND deleted = 1"))
     }
 
+    /** Only a copy of older data can have a lower number than the server. The round, not the push, makes a new device of it. */
     @Test
-    fun a_lost_counter_continues_after_the_ack() = syncTest {
+    fun a_counter_behind_the_ack_sends_nothing() = syncTest {
         syncFirst(Student("ana", "Ana"))
         saveStudent("ana", "Anna")
         assertEquals(PushResult.Done, worker().push())
         driver.sql("UPDATE sync_state SET next_seq = 1")
         saveStudent("ben", "Ben")
+        val before = driver.dump()
+        val transport = StoppableTransport(transport)
 
-        assertEquals(PushResult.Done, worker().push())
+        assertIs<PushResult.OldCopy>(worker(transport).push())
 
-        assertInSync()
-        assertEquals(4L, inStore { state.read() }.nextSeq)
+        assertEquals(before, driver.dump())
+        assertEquals(0, transport.sent.size + transport.burns.size)
     }
 
     @Test

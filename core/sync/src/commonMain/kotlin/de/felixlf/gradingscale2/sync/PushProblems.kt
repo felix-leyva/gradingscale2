@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.transport.ServerMeta
 import de.felixlf.gradingscale2.entities.sync.transport.ServerSyncConfig
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 
@@ -22,6 +23,9 @@ internal fun PullProblem.toPushResult(): PushResult = when (this) {
     PullProblem.NotStored,
     -> PushResult.TryLater
 }
+
+/** After [AckVerdict.OLD_COPY], for which there has to be an ack. */
+internal fun ServerMeta.oldCopy(): PushResult = PushResult.OldCopy(checkNotNull(ack))
 
 /** The gates of `/config/sync` which the server rules apply to every written row (§9). */
 internal fun ServerSyncConfig.pauseOfWriting(): SyncPause? {

@@ -203,7 +203,6 @@ internal class SetupDevice(
             parts = parts,
             builtInScales = shippedScales,
             preferences = preferences,
-            newDeviceId = { "${world.deviceId}-${++deviceIds}" },
             scope = newProcess,
         ).also { setup ->
             shown.clear()
@@ -329,11 +328,13 @@ internal class SetupDevice(
         connection = ConnectionReturns { networkReturns() },
         visibility = visibility,
         backgroundTime = BackgroundTime { it() },
+        installationId = world.marker,
         ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
         appVersion = "7",
         onParked = { _, _ -> },
         rubricArrivals = {},
         newId = { "${world.deviceId}-row-${++ids}" },
+        newDeviceId = { "${world.deviceId}-${++deviceIds}" },
         timeSource = scope.testScheduler.timeSource,
         clock = wallClock,
     )
@@ -370,7 +371,7 @@ internal class SetupDevice(
         fun setupTest(server: FakeSyncServer = FakeSyncServer(), block: suspend SetupDevice.() -> Unit) = runTest {
             val dispatchers = OneDispatcher(StandardTestDispatcher(testScheduler))
             SyncWorld.open(server, deviceId = "phone", dispatcherProvider = dispatchers).use { world ->
-                world.driver.sql("UPDATE sync_state SET uid = NULL, device_id = NULL, capture = 0")
+                world.driver.sql("UPDATE sync_state SET uid = NULL, device_id = NULL, capture = 0, installation_id = NULL")
                 val device = SetupDevice(world, dispatchers, this)
                 device.block()
                 device.killApp()

@@ -33,6 +33,8 @@ internal class ConvergenceDevice(val world: SyncWorld, val line: UnreliableTrans
             onParked = { _, _ -> },
             rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
+            installationId = world.marker,
+            newDeviceId = world::nextDeviceId,
         ) { "${world.deviceId}-${++batchCount}" }.run().also { lastResult = it }
     }
 

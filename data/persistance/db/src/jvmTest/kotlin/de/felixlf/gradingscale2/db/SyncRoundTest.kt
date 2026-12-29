@@ -37,6 +37,9 @@ class SyncRoundTest {
     private val ownEntry = ownDeviceEntry()
     private val requests = mutableListOf<String>()
 
+    /** Never one twice: a new database under a known id is an old copy. */
+    private var otherDevices = 0
+
     /** A new one stands for a restarted app. [beforeRequest] gets the place of the request in the round and its name. */
     private fun SyncWorld.round(beforeRequest: suspend (index: Int, name: String) -> Unit = { _, _ -> }): SyncRound {
         requests.clear()
@@ -57,6 +60,8 @@ class SyncRoundTest {
             onParked = { _, _ -> },
             rubricArrivals = {},
             ownEntry = ownEntry,
+            installationId = marker,
+            newDeviceId = ::nextDeviceId,
         ) { "$deviceId-${++batchCount}" }
     }
 
@@ -76,7 +81,7 @@ class SyncRoundTest {
     }
 
     private suspend fun SyncWorld.onOtherDevice(edit: suspend SyncWorld.() -> Unit) =
-        SyncWorld.open(server, uid, deviceId = "device-2").use { other ->
+        SyncWorld.open(server, uid, deviceId = "other-${++otherDevices}").use { other ->
             other.assertDone()
             other.edit()
             other.assertDone()
@@ -387,6 +392,8 @@ class SyncRoundTest {
             onParked = { _, _ -> },
             rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
+            installationId = marker,
+            newDeviceId = ::nextDeviceId,
         ) { "other-${++batchCount}" }
 
     @Test

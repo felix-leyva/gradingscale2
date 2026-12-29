@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.sync.setup
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.sync.attempt
@@ -18,14 +19,17 @@ internal class SetupRun(
     private val builtInScales: GradeScaleGenerator,
     private val preferences: PreferencesDao,
     private val deletion: DeletionWatch,
+    private val installationId: InstallationId,
 ) {
     suspend fun run(choice: TakeOverChoice, accountUid: String): TakeOverResult {
         val snapshot = look.look(accountUid).getOrElse { return TakeOverResult.Failed(it) }
         val shipped = shippedScales() ?: return TakeOverResult.Failed(SetupObstacle.TryLater)
+        // Without it the next start would take the data for an old copy
+        val installation = installationId.read().getOrElse { return TakeOverResult.Failed(SetupObstacle.TryLater) }
         if (deletion.readIsPending()) return TakeOverResult.Refused
         // The commit changes the owner, which cancels the caller: what follows it has to happen all the same
         return withContext(NonCancellable) {
-            takeOver.apply(choice, snapshot, shipped).also { forgetSelection(it) }
+            takeOver.apply(choice, snapshot, shipped, installation).also { forgetSelection(it) }
         }
     }
 

@@ -89,6 +89,7 @@ internal class PageApplier(
         val writer = ContentWriter(transaction, LostGrades(transaction, rows, shelf, deletedElsewhere), watch, page.isLast)
         val applier = RowApplier(transaction, parking, UpsertApplier(transaction, writer, shelf), tombstones)
         val results = rows.sortedBy { place(it.row.content) }.map { applier.apply(it) }
+        if (page.isLast) OldCopyEntries(transaction).settle()
         resyncEnd?.settle()
         if (page.isLast) reconcile(transaction, writer, shelf, deletedElsewhere.keys)
         return results

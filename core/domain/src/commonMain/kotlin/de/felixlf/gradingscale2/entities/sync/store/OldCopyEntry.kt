@@ -5,12 +5,17 @@ import de.felixlf.gradingscale2.entities.sync.SyncBase
 
 /**
  * An unsent change of an old copy (#117). [sentRev] and [sentHash]: what this device last put into a batch for the row; both are
- * null if nothing, and only the hash is null for a deletion. [base]: a stored rubric as it was when
- * the copy was found, as [SyncBase.of] has it, else null. Not a data class: [base] holds names.
+ * null if nothing, and only the hash is null for a deletion. [hash]: the content of the row when the copy was found, null if it was
+ * deleted or damaged then. [base]: that content for a rubric, as [SyncBase.of] has it, else null. Not a data class: [base] holds
+ * names.
  */
 class OldCopyEntry(
     val key: RowKey,
     val sentRev: Long?,
     val sentHash: String?,
+    val hash: String?,
     val base: String?,
-)
+) {
+    /** Whether the server's version is the one that this device sent itself. [hash]: null for a deletion. */
+    fun isVersionSent(rev: Long, hash: String?): Boolean = sentRev == rev && sentHash == hash
+}

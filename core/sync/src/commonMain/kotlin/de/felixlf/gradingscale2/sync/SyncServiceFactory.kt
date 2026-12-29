@@ -24,6 +24,8 @@ private fun accountLine(parts: SyncParts, permit: SyncPermit.Run, ownEntry: OwnD
         onParked = parts.onParked,
         rubricArrivals = parts.rubricArrivals,
         ownEntry = ownEntry,
+        installationId = parts.installationId,
+        newDeviceId = parts.newDeviceId,
         newId = parts.newId,
     )
     return AccountLine(round, transport.doorbell())
