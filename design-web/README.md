@@ -15,7 +15,7 @@ Shape radii are the M3 defaults (the app defines no custom `Shapes`); spacing/el
 
 ## Components (12)
 
-`AppTheme` (root wrapper), `Scaffold`, `NavigationSuite`, `Button`, `Card`, `TextField`, `Select`, `ListItem`, `Dialog`, `Snackbar`, `Divider`, `LoadingIndicator` — mirroring the app's actual vocabulary (`PersistentScaffold`, `AppNavigationSuite`, `DropboxSelector`, `GradeScaleListItem`, the upsert dialogs, …). React 18 peers, zero runtime dependencies, plain CSS under the `.gs-` namespace.
+`AppTheme` (root wrapper), `Scaffold`, `NavigationSuite`, `Button`, `Card`, `TextField`, `Select`, `ListItem`, `Dialog`, `Snackbar`, `Divider`, `LoadingIndicator` — mirroring the app's actual vocabulary (`PersistentScaffold`, `AppNavigationSuite`, `DropboxSelector`, `GradeScaleListItemCard`, the upsert dialogs, …). React 18 peers, zero runtime dependencies, plain CSS under the `.gs-` namespace.
 
 ## Commands
 

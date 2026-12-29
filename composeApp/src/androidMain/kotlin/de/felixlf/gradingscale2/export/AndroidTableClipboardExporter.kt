@@ -12,10 +12,11 @@ class AndroidTableClipboardExporter(
     private val context: Context,
 ) : TableClipboardExporter {
     override suspend fun copyTableToClipboard(html: String, plainText: String): Boolean {
+        val label = getString(Res.string.gradescale_export_clip_label)
         return try {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 ?: return false
-            val clip = ClipData.newHtmlText(getString(Res.string.gradescale_export_clip_label), plainText, html)
+            val clip = ClipData.newHtmlText(label, plainText, html)
             clipboard.setPrimaryClip(clip)
             true
         } catch (e: Exception) {
