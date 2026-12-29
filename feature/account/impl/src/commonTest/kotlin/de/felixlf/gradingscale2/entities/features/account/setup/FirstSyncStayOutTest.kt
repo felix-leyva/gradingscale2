@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.features.account.setup
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
@@ -10,6 +11,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -59,15 +61,19 @@ class FirstSyncStayOutTest {
     }
 
     @Test
-    fun `AC-4 swiping away after the answer is sent only hides the window`() = runTest {
+    fun `AC-4 swiping away after the answer is sent brings the busy window back`() = runTest {
         val run = FirstSyncTestRun(this)
         run.setup.gate = CompletableDeferred()
         run.reach(asksBoth)
         run.answer()
+        run.reach(SyncSetupState.Looking)
+        val before = run.sut.uiState.value.presentation
 
         run.send(FirstSyncCommand.Dismissed, FirstSyncCommand.Cancel)
 
-        assertEquals(FirstSyncStep.Hidden, run.step)
+        assertIs<FirstSyncStep.BothHaveData>(run.step)
+        assertTrue(run.sut.uiState.value.isBusy)
+        assertEquals(before + 1, run.sut.uiState.value.presentation)
         assertEquals(0, run.signOuts)
     }
 
@@ -94,8 +100,67 @@ class FirstSyncStayOutTest {
         assertEquals(FirstSyncStep.NothingChanged(SetupObstacle.Offline), run.step)
 
         run.send(FirstSyncCommand.TryAgain)
-        assertEquals(listOf("combine", "retry"), run.setup.calls)
+        assertEquals(listOf("combine"), run.setup.calls)
         assertIs<FirstSyncStep.BothHaveData>(run.step)
+    }
+
+    @Test
+    fun `AC-5 try again while still offline keeps the step`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.answerOffline()
+
+        run.send(FirstSyncCommand.TryAgain)
+        assertEquals(listOf("combine", "retry"), run.setup.calls)
+        run.reach(SyncSetupState.Looking)
+        assertEquals(FirstSyncStep.NothingChanged(SetupObstacle.Offline), run.step)
+        assertTrue(run.sut.uiState.value.isBusy)
+
+        run.reach(SyncSetupState.NotNow(SetupObstacle.TryLater))
+        assertEquals(FirstSyncStep.NothingChanged(SetupObstacle.TryLater), run.step)
+        assertFalse(run.sut.uiState.value.isBusy)
+
+        run.send(FirstSyncCommand.TryAgain)
+        run.reach(SyncSetupState.Looking, asksBoth)
+        assertIs<FirstSyncStep.BothHaveData>(run.step)
+        assertFalse(run.sut.uiState.value.isBusy)
+    }
+
+    @Test
+    fun `AC-5 nothing changed goes when the engine takes the data over on its own`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.answerOffline()
+
+        run.reach(SyncSetupState.Looking, settingUp(SetupDirection.Download))
+
+        assertEquals(FirstSyncStep.Hidden, run.step)
+    }
+
+    @Test
+    fun `AC-5 a failed answer is told although the engine is already looking again`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.setup.answer = SyncSetupAnswer.NotNow
+        val gate = CompletableDeferred<Unit>()
+        run.setup.gate = gate
+        run.reach(asksBoth)
+        run.answer()
+        run.reach(SyncSetupState.Looking)
+
+        gate.complete(Unit)
+
+        assertEquals(FirstSyncStep.NothingChanged(SetupObstacle.TryLater), run.step)
+    }
+
+    @Test
+    fun `AC-2 a choice is never kept for another account`() = runTest {
+        val run = FirstSyncTestRun(this)
+        run.reach(SyncSetupState.Asks(otherAccount))
+        run.send(FirstSyncCommand.ChooseReplace(true))
+
+        run.reach(SyncSetupState.Asks(otherAccount.copy(unsentChanges = 5)))
+        assertTrue(assertIs<FirstSyncStep.OtherAccount>(run.step).replaces)
+
+        run.reach(SyncSetupState.Asks(otherAccount.copy(accountUid = "uid-2")))
+        assertFalse(assertIs<FirstSyncStep.OtherAccount>(run.step).replaces)
     }
 
     @Test

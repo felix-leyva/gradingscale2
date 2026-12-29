@@ -21,7 +21,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /** An answer could not be carried out. A paused sync cannot be tried again from here. */
 @Composable
-internal fun NothingChangedStep(obstacle: SetupObstacle, onCommand: (FirstSyncCommand) -> Unit = {}) =
+internal fun NothingChangedStep(obstacle: SetupObstacle, isBusy: Boolean, onCommand: (FirstSyncCommand) -> Unit = {}) =
     StepColumn(title = stringResource(Res.string.first_sync_nothing_title)) {
         val reason = when (obstacle) {
             SetupObstacle.Offline -> Res.string.first_sync_nothing_offline
@@ -30,7 +30,7 @@ internal fun NothingChangedStep(obstacle: SetupObstacle, onCommand: (FirstSyncCo
         }
         Text(text = stringResource(reason))
         if (obstacle !is SetupObstacle.Paused) {
-            PrimaryButton(text = stringResource(Res.string.first_sync_try_again), isBusy = false) {
+            PrimaryButton(text = stringResource(Res.string.first_sync_try_again), isBusy = isBusy) {
                 onCommand(FirstSyncCommand.TryAgain)
             }
         }
@@ -40,5 +40,5 @@ internal fun NothingChangedStep(obstacle: SetupObstacle, onCommand: (FirstSyncCo
 @Preview(widthDp = 390)
 @Composable
 private fun NothingChangedStepPreview() = AppTheme(darkTheme = false) {
-    Surface { NothingChangedStep(SetupObstacle.Offline) }
+    Surface { NothingChangedStep(SetupObstacle.Offline, isBusy = false) }
 }

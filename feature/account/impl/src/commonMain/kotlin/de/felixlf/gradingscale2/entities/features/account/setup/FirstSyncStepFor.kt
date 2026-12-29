@@ -20,7 +20,7 @@ internal fun firstSyncStep(state: SyncSetupState, memory: FirstSyncMemory, shown
 }
 
 private fun questionStep(question: SyncSetupQuestion, memory: FirstSyncMemory, now: Long): FirstSyncStep = when {
-    memory.isPostponed || memory.isDismissedWhileSent -> FirstSyncStep.Hidden
+    memory.isPostponed -> FirstSyncStep.Hidden
     question is SyncSetupQuestion.BothHaveData -> FirstSyncStep.BothHaveData(
         question = question,
         usesAccountOnly = memory.usesAccountOnly,

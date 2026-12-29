@@ -16,13 +16,14 @@ internal data class FirstSyncMemory(
     val isPostponed: Boolean = false,
     /** Held until a tap, although the engine tries again on its own. */
     val nothingChanged: SetupObstacle? = null,
+    /** "Try again" was tapped, and the engine has not reached anything yet. */
+    val isRetrying: Boolean = false,
     val usesAccountOnly: Boolean = false,
     val replaces: Boolean = false,
     val isAskedAgain: Boolean = false,
     val answer: AnswerStage = AnswerStage.None,
     /** The question as it was when the teacher answered it: a newer one under the closing window was not seen. */
     val answering: FirstSyncStep.Question? = null,
-    val isDismissedWhileSent: Boolean = false,
     val isSigningOut: Boolean = false,
     val hasSignOutFailed: Boolean = false,
 )

@@ -46,11 +46,12 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 
 ### First sync (`setup/`, #120)
 - `SyncSetup.state` alone does not say what to show: the model keeps what this sign-in has shown and answered (`FirstSyncMemory`, new after `Off` and `WaitsForEmail`); `firstSyncStep` turns both into the step.
-- "Cancel", "Go back", back and the scrim before an answer is sent are `SignOutUseCase`: nothing was written. After sending, a dismissal only hides the window.
+- "Cancel", "Go back", back and the scrim before an answer is sent are `SignOutUseCase`: nothing was written. After sending, or while signing out, a dismissal never signs out and the window comes back: nothing may be edited while the data is replaced.
 - An answer is the question as it was when tapped (`answering`), never a newer one which arrived under the closing window, and is sent only after `leaveScreens` and `ModalMotion.awaitRest()`, as for a deletion. `AskedAgain` shows the question again with the default choice.
-- "Nothing was changed" is held until a tap although the engine retries; after "Close" no question shows until another account window closes, the next sign-in or a restart. Sync never asks in the middle of work.
+- "Nothing was changed" is held until a tap although the engine retries, and goes only when the engine gets further (a question, the first sync); "Try again" keeps it until then, busy while the engine looks; after "Close" no question shows until another account window closes, the next sign-in or a restart. Sync never asks in the middle of work.
 - Progress: at once after an answer; for an upload by itself only after 1 s; never after a restart; never for a download by itself, which has the card.
 - After a restart during a download the engine reports `Combine` with unknown totals: the card shows then too, if the list is empty.
+- Known limit: after a restart during an upload to a new account the totals are unknown, so a teacher with rubrics but no evaluations sees "Getting your data" on the empty evaluations list until the totals are known.
 - The card for a new device needs: signed out, a sync server, no rubric, class, student or evaluation, and no owner of the data. Unreadable counts as data.
 
 ## Depends on / used by

@@ -15,7 +15,7 @@ internal fun FirstSyncContent(uiState: FirstSyncUIState, onCommand: (FirstSyncCo
         is FirstSyncStep.BothHaveData -> BothHaveDataStep(step, uiState, onCommand)
         is FirstSyncStep.OtherAccount -> OtherAccountStep(step, uiState, onCommand)
         is FirstSyncStep.Progress -> FirstSyncProgressStep(step, onCommand)
-        is FirstSyncStep.NothingChanged -> NothingChangedStep(step.obstacle, onCommand)
+        is FirstSyncStep.NothingChanged -> NothingChangedStep(step.obstacle, uiState.isBusy, onCommand)
         FirstSyncStep.Hidden -> Unit
     }
 }

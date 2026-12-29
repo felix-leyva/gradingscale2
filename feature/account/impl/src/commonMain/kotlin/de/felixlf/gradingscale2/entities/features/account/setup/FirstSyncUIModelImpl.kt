@@ -53,30 +53,17 @@ internal class FirstSyncUIModelImpl(
             FirstSyncCommand.ScreensLeft -> send()
             FirstSyncCommand.MayBeClosing -> presentAgain()
             FirstSyncCommand.TryAgain -> tryAgain()
-            FirstSyncCommand.Close -> remember { copy(nothingChanged = null, isPostponed = true) }
+            FirstSyncCommand.Close -> remember { copy(nothingChanged = null, isRetrying = false, isPostponed = true) }
             FirstSyncCommand.ContinueInBackground -> remember { copy(isProgressHidden = true) }
             is FirstSyncCommand.Allow -> allow(command.isAllowed)
         }
     }
 
     private fun follow(reached: SyncSetupState) {
-        val previous = state
+        memory = memory.after(previous = state, reached = reached)
         state = reached
-        memory = when (reached) {
-            // Signed out, or nothing to do: the next sign-in starts afresh.
-            SyncSetupState.Off, SyncSetupState.WaitsForEmail -> FirstSyncMemory()
-            SyncSetupState.Looking -> memory.copy(isNewSignIn = true)
-            is SyncSetupState.Asks -> memory.newQuestion(previous)
-            SyncSetupState.Done -> memory.copy(nothingChanged = null)
-            else -> memory
-        }
         watchDuration(reached)
         render()
-    }
-
-    private fun FirstSyncMemory.newQuestion(previous: SyncSetupState): FirstSyncMemory {
-        val isNew = previous !is SyncSetupState.Asks && answer == AnswerStage.None
-        return if (isNew) copy(isNewSignIn = true, usesAccountOnly = false, replaces = false) else copy(isNewSignIn = true)
     }
 
     private fun watchDuration(reached: SyncSetupState) {
@@ -112,14 +99,7 @@ internal class FirstSyncUIModelImpl(
     private fun send() {
         val step = memory.answering?.takeIf { memory.answer == AnswerStage.LeavingScreens } ?: return
         remember { copy(answer = AnswerStage.Sent, hasAnswered = true, isProgressHidden = false, isAskedAgain = false) }
-        scope.launch {
-            val answer = when (step) {
-                is FirstSyncStep.BothHaveData ->
-                    if (step.usesAccountOnly) setup.useAccountData(step.question) else setup.combine(step.question)
-                is FirstSyncStep.OtherAccount -> setup.replaceOtherData(step.question)
-            }
-            answered(answer)
-        }
+        scope.launch { answered(setup.answer(step)) }
     }
 
     /** The engine can report its new state before or after the answer returns, so both read the one it has now. */
@@ -127,33 +107,23 @@ internal class FirstSyncUIModelImpl(
         // Signed out meanwhile: the answer belongs to a sign-in that is gone.
         if (memory.answer != AnswerStage.Sent) return
         state = setup.state.value
-        val obstacle = (state as? SyncSetupState.NotNow)?.reason
-        val isAskedAgain = answer == SyncSetupAnswer.AskedAgain
-        memory = memory.copy(
-            answer = AnswerStage.None,
-            isDismissedWhileSent = false,
-            hasAnswered = answer == SyncSetupAnswer.Done,
-            isAskedAgain = isAskedAgain,
-            // Consent to what was shown before is none to what is shown now.
-            usesAccountOnly = memory.usesAccountOnly && !isAskedAgain,
-            replaces = memory.replaces && !isAskedAgain,
-            nothingChanged = if (answer == SyncSetupAnswer.Done) null else obstacle,
-        )
-        presentation++
-        render()
+        remember { afterAnswer(answer, state) }
     }
 
     private fun onDismissed() {
         when (uiState.value.step) {
-            is FirstSyncStep.Question -> if (memory.answer == AnswerStage.Sent) {
-                remember { copy(isDismissedWhileSent = true) }
-            } else {
-                cancel()
-            }
+            // Nothing is edited while an answer or a sign-out runs: a sheet which was swiped away comes back.
+            is FirstSyncStep.Question ->
+                if (memory.answer == AnswerStage.Sent || memory.isSigningOut) showAgain() else cancel()
             is FirstSyncStep.NothingChanged -> sendCommand(FirstSyncCommand.Close)
             is FirstSyncStep.Progress -> sendCommand(FirstSyncCommand.ContinueInBackground)
             FirstSyncStep.Hidden -> Unit
         }
+    }
+
+    private fun showAgain() {
+        presentation++
+        render()
     }
 
     private fun cancel() {
@@ -172,9 +142,16 @@ internal class FirstSyncUIModelImpl(
         remember { copy(answer = AnswerStage.None) }
     }
 
+    /** The step stays until the engine reaches something else: offline still, it must not just go away. */
     private fun tryAgain() {
-        remember { copy(nothingChanged = null, isPostponed = false) }
-        setup.retry()
+        val reached = state
+        val isWaiting = reached is SyncSetupState.NotNow
+        if (isWaiting || reached == SyncSetupState.Looking) {
+            remember { copy(isRetrying = true, isPostponed = false) }
+        } else {
+            remember { copy(nothingChanged = null, isPostponed = false) }
+        }
+        if (isWaiting) setup.retry()
     }
 
     /** An account window which closes was opened by the teacher: a postponed question may show again. */
@@ -193,7 +170,8 @@ internal class FirstSyncUIModelImpl(
         mutableState.update { previous ->
             FirstSyncUIState(
                 step = firstSyncStep(state, memory, previous.step, clock.now().toEpochMilliseconds()),
-                isBusy = memory.answer != AnswerStage.None || memory.isSigningOut,
+                isBusy = memory.answer != AnswerStage.None || memory.isSigningOut ||
+                    memory.isRetrying && state == SyncSetupState.Looking,
                 hasSignOutFailed = memory.hasSignOutFailed,
                 presentation = presentation,
             )
