@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.account
 
-import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
 import com.google.firebase.auth.FirebaseAuth

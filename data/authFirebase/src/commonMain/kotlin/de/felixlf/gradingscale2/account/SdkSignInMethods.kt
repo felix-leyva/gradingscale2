@@ -25,23 +25,32 @@ internal class SdkSignInMethods(
         calls.asSignedIn(since) { gateway.reload() }.flatMap { state.reloaded(since) }.map { current() }
     }
 
-    suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> = calls.queued { since ->
-        either {
-            // Another device may have added one meanwhile, which this call would replace
-            val methods = freshMethods(since).bind()
-            ensure(state.currentUser?.isEmailConfirmed == true) { ChangeSignInError.EmailNotConfirmed }
-            val isThere = methods.any { it.provider == AccountProvider.Password }
-            send(since) { if (isThere) Unit.right() else gateway.addPassword(password) }.bind()
+    suspend fun addPassword(uid: String, password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        calls.queued { since ->
+            either {
+                ensure(isUser(uid)) { notThatUser }
+                // Another device may have added one meanwhile, which this call would replace
+                val methods = freshMethods(since).bind()
+                ensure(state.currentUser?.isEmailConfirmed == true) { ChangeSignInError.EmailNotConfirmed }
+                val isThere = methods.any { it.provider == AccountProvider.Password }
+                // Another tab can have signed in somebody else while the server was asked
+                ensure(isUser(uid)) { notThatUser }
+                send(since) { if (isThere) Unit.right() else gateway.addPassword(password) }.bind()
+            }
         }
-    }
 
     /**
      * Nothing here may suspend before the call: the browser opens a pop-up only during the click. [afterwards] runs
      * with the change, also when the caller has left.
      */
-    suspend fun addGoogle(afterwards: suspend () -> Unit): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+    suspend fun addGoogle(
+        uid: String,
+        afterwards: suspend () -> Unit,
+    ): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
         calls.queued { since ->
-            if (state.currentUser?.isEmailConfirmed == false) {
+            if (!isUser(uid)) {
+                notThatUser.left()
+            } else if (state.currentUser?.isEmailConfirmed == false) {
                 ChangeSignInError.EmailNotConfirmed.left()
             } else {
                 send(since, afterwards, gateway::addGoogle)
@@ -49,14 +58,19 @@ internal class SdkSignInMethods(
         }
 
     /** Asks the server first: another device may have removed the other way meanwhile. */
-    suspend fun remove(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> = calls.queued { since ->
-        either {
-            val methods = freshMethods(since).bind()
-            val isThere = methods.any { it.provider == provider }
-            ensure(!isThere || methods.size > 1) { ChangeSignInError.LastMethod }
-            send(since) { if (isThere) gateway.removeSignInMethod(provider) else Unit.right() }.bind()
+    suspend fun remove(uid: String, provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        calls.queued { since ->
+            either {
+                ensure(isUser(uid)) { notThatUser }
+                val methods = freshMethods(since).bind()
+                val isThere = methods.any { it.provider == provider }
+                ensure(!isThere || methods.size > 1) { ChangeSignInError.LastMethod }
+                ensure(isUser(uid)) { notThatUser }
+                send(since) { if (isThere) gateway.removeSignInMethod(provider) else Unit.right() }.bind()
+            }
         }
-    }
+
+    private fun isUser(uid: String): Boolean = state.currentUser?.uid == uid
 
     private suspend fun freshMethods(since: Int): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
         calls.asSignedIn(since) { gateway.reload() }.map { current() }.mapLeft(ChangeSignInError::Failed)
@@ -84,6 +98,8 @@ internal class SdkSignInMethods(
         val ownError = if (mayBeOwnAccount) calls.asSignedIn(since) { gateway.idToken(forceRefresh = true) }.leftOrNull() else null
         return ownError?.let(ChangeSignInError::Failed) ?: SdkFailureCodes.changeErrorOf(failure)
     }
+
+    private val notThatUser = ChangeSignInError.Failed(AccountError.NotSignedIn)
 
     private fun current(): ImmutableList<SignInMethod> = state.currentUser?.methods.orEmpty().toImmutableList()
 }

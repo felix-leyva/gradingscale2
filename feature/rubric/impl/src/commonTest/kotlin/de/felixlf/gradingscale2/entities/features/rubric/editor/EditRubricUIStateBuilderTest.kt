@@ -40,11 +40,13 @@ class EditRubricUIStateBuilderTest {
         isBusy: Boolean = false,
         status: SaveStatus = SaveStatus.Saved,
         gradeScales: ImmutableList<GradeScale> = scales,
+        isScaleRestorable: Boolean = false,
     ): EditRubricUIState = EditRubricUIStateBuilder.build(
         load = EditorLoad.Loaded(RUBRIC_ID, session(rubric).copy(isBusy = isBusy)),
         scales = gradeScales,
         usageInputs = UsageInputs(usage, impacts),
         saveStatus = status,
+        isScaleRestorable = isScaleRestorable,
     )
 
     @Test
@@ -193,6 +195,16 @@ class EditRubricUIStateBuilderTest {
         val loading = EditorLoad.Loaded(RUBRIC_ID, session(storedRubric(gradeScaleId = "deleted")))
         val scalesUnknown = EditRubricUIStateBuilder.build(loading, null, UsageInputs(notInUse, persistentMapOf()), SaveStatus.Saved)
         assertFalse(scalesUnknown.isGradeScaleDeleted)
+    }
+
+    @Test
+    fun canRestoreScale_onlyWhenItIsDeletedAndKnown() {
+        val orphan = storedRubric(gradeScaleId = "deleted")
+        assertTrue(build(orphan, isScaleRestorable = true).canRestoreScale)
+        assertTrue(build(orphan, usage = inUse, isScaleRestorable = true).canRestoreScale)
+        assertFalse(build(orphan, isScaleRestorable = false).canRestoreScale)
+        assertFalse(build(isScaleRestorable = true).canRestoreScale, "the scale is there again before the offer goes")
+        assertFalse(build(storedRubric(gradeScaleId = ""), isScaleRestorable = true).canRestoreScale)
     }
 
     private fun assertBlocked(expected: EvaluationBlocker?, state: EditRubricUIState) {

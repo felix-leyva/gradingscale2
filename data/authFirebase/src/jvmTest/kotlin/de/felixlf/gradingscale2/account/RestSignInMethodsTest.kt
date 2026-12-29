@@ -71,7 +71,7 @@ class RestSignInMethodsTest {
         val sut = signedIn()
         user.password = null
 
-        assertEquals(persistentListOf(google, password).right(), sut.addPassword("new-password"))
+        assertEquals(persistentListOf(google, password).right(), sut.addPassword(user.uid, "new-password"))
 
         val request = server.requests.last { it.url.encodedPath.endsWith(":update") }
         assertEquals(TEACHER, server.fieldsOf(request)["email"])
@@ -87,7 +87,7 @@ class RestSignInMethodsTest {
         user.password = null
         user.isVerified = false
 
-        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword("new-password"))
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword(user.uid, "new-password"))
 
         assertNull(user.password)
         assertEquals(0, updates())
@@ -108,7 +108,7 @@ class RestSignInMethodsTest {
     fun a_password_that_is_there_is_not_replaced() = runBlocking<Unit> {
         val sut = signedIn()
 
-        assertEquals(persistentListOf(password).right(), sut.addPassword("new-password"))
+        assertEquals(persistentListOf(password).right(), sut.addPassword(user.uid, "new-password"))
 
         assertEquals(FakeAuthServer.PASSWORD, user.password)
         assertEquals(0, updates())
@@ -119,7 +119,7 @@ class RestSignInMethodsTest {
         user.googleEmail = GOOGLE
         val sut = signedIn()
 
-        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(persistentListOf(password).right(), sut.removeSignInMethod(user.uid, AccountProvider.Google))
 
         assertNull(user.googleEmail)
         assertEquals(AccountProvider.Password, providerOf(sut.session.value))
@@ -131,7 +131,7 @@ class RestSignInMethodsTest {
         user.googleEmail = GOOGLE
         val sut = signedIn()
 
-        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(AccountProvider.Password))
+        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(user.uid, AccountProvider.Password))
 
         assertNull(user.password)
         assertEquals(AccountProvider.Google, providerOf(sut.session.value))
@@ -141,7 +141,7 @@ class RestSignInMethodsTest {
     fun the_last_way_is_never_removed() = runBlocking<Unit> {
         val sut = signedIn()
 
-        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(AccountProvider.Password))
+        assertEquals(ChangeSignInError.LastMethod.left(), sut.removeSignInMethod(user.uid, AccountProvider.Password))
 
         assertEquals(0, updates())
     }
@@ -153,7 +153,7 @@ class RestSignInMethodsTest {
         user.password = null
         server.rejections["update"] = FakeAuthServer.Rejection(400, "CREDENTIAL_TOO_OLD_LOGIN_AGAIN")
 
-        assertEquals(ChangeSignInError.NeedsFreshSignIn.left(), sut.addPassword("new-password"))
+        assertEquals(ChangeSignInError.NeedsFreshSignIn.left(), sut.addPassword(user.uid, "new-password"))
 
         assertTrue(sut.session.value is AccountSession.SignedIn)
     }
@@ -164,7 +164,7 @@ class RestSignInMethodsTest {
         val sut = signedIn()
         server.forgetIdTokens()
 
-        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(AccountProvider.Password))
+        assertEquals(persistentListOf(google).right(), sut.removeSignInMethod(user.uid, AccountProvider.Password))
     }
 
     @Test
@@ -174,17 +174,31 @@ class RestSignInMethodsTest {
         server.isOffline = true
 
         assertEquals(AccountError.Offline.left(), sut.signInMethods())
-        assertEquals(ChangeSignInError.Failed(AccountError.Offline).left(), sut.removeSignInMethod(AccountProvider.Google))
+        assertEquals(ChangeSignInError.Failed(AccountError.Offline).left(), sut.removeSignInMethod(user.uid, AccountProvider.Google))
 
         assertEquals(GOOGLE, user.googleEmail)
         assertEquals(AccountProvider.Google, providerOf(sut.session.value))
     }
 
     @Test
+    fun another_account_than_the_shown_one_is_not_changed() = runBlocking<Unit> {
+        user.googleEmail = GOOGLE
+        val sut = signedIn()
+        val refused = ChangeSignInError.Failed(AccountError.NotSignedIn).left()
+        val asked = server.methods.size
+
+        assertEquals(refused, sut.addPassword("uid-somebody-else", "new-password"))
+        assertEquals(refused, sut.removeSignInMethod("uid-somebody-else", AccountProvider.Google))
+
+        assertEquals(asked, server.methods.size)
+        assertEquals(GOOGLE, user.googleEmail)
+    }
+
+    @Test
     fun nobody_signed_in_asks_nothing() = runBlocking<Unit> {
         val sut = createSUT()
 
-        assertEquals(ChangeSignInError.Failed(AccountError.NotSignedIn).left(), sut.addPassword("new-password"))
+        assertEquals(ChangeSignInError.Failed(AccountError.NotSignedIn).left(), sut.addPassword(user.uid, "new-password"))
 
         assertEquals(emptyList(), server.methods)
     }
@@ -194,7 +208,7 @@ class RestSignInMethodsTest {
         val sut = signedIn()
 
         assertFalse(sut.canAddGoogle)
-        assertTrue(sut.addGoogle().isLeft())
+        assertTrue(sut.addGoogle(user.uid).isLeft())
     }
 
     private companion object {

@@ -41,14 +41,16 @@ function keyOutsideRepository(env) {
   } catch {
     throw new Error('The key file does not exist');
   }
-  const repository = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
-  if (path.startsWith(repository + sep)) throw new Error('The key file is inside the repository: move it out');
+  if (isInRepository(path)) throw new Error('The key file is inside the repository: move it out');
   return path;
 }
 
+/** `path` as `realpathSync` returns it, so that a link does not hide the place. */
+export const isInRepository = (path) => path.startsWith(realpathSync(fileURLToPath(new URL('../..', import.meta.url))) + sep);
+
 /** Why: the SDK sends an unacknowledged write again after reconnecting, so a run that waits could write late. */
-export function abandon(why) {
-  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: check what is there, then run again.\n`);
+export function abandon(why, next = 'check what is there, then run again') {
+  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: ${next}.\n`);
   process.exit(1);
 }
 
@@ -58,7 +60,7 @@ export function answered(operation, limit = TIME_LIMIT_MS, giveUp = abandon) {
 }
 
 /** `as` is the `auth` the rules see; without it the connection is the admin's, past the rules. */
-export function connect(target, key, { as } = {}) {
+export function connect(target, key, { as, giveUp = abandon } = {}) {
   const options = {
     databaseURL: target.url,
     ...(key ? { credential: cert(key) } : {}),
@@ -71,7 +73,7 @@ export function connect(target, key, { as } = {}) {
   let seen = false;
   connected.on('value', (snapshot) => {
     if (snapshot.val()) seen = true;
-    else if (seen) abandon('Connection lost');
+    else if (seen) giveUp('Connection lost');
   });
   return { db, close: () => (connected.off(), deleteApp(app)) };
 }

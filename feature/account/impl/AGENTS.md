@@ -1,7 +1,7 @@
 # :feature:account:impl — signing in, deleting the account, "What sync changed"
 
 ## Purpose
-The account screens (#103): the sign-in window (email, Google), the account button, rail item and "sign-in expired" notice; and the list "What sync changed" (#122).
+The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item and "sign-in expired" notice; and the list "What sync changed" (#122).
 
 ## Public surface
 - `accountFeatureModule` (Koin): the only public symbol; binds the six entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
@@ -11,7 +11,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `SignInUIModelImpl`: the first step comes from the first session that is not `Restoring` (`SignInStart`); later session changes do not move the form. Steps are typed (`SignInStep`), errors too (`SignInError`); texts belong to the screens.
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
 - `SignInUIEvent.Finished` is sent at most once, after a completed sign-in or sign-out.
-- Opened by a teacher who is signed in and confirmed, it shows `SignInStep.SignedIn`: the address and "Sign out". Interim until the account panel (#121). A completed sign-in never lands there. A failed sign-out stays there, whatever the error. Local data is not touched.
+- Opened by a teacher who is signed in and confirmed, it shows `SignInStep.SignedIn`: the address, "What sync changed" while there is something to show, "Ways to sign in" and "Sign out". Interim until the account panel (#121). A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). A failed sign-out stays there, whatever the error. Local data is not touched.
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
@@ -21,9 +21,19 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
 - Desktop: while the port publishes `browserSignIn`, `SignInContent` shows only `BrowserWaitStep` (the code, the page again, cancel). `SignInCommand.Browser` is taken while busy. Closing the window cancels the wait, also one which starts after the close.
 - Google errors stay on the providers step, also `SessionExpired` / `NotSignedIn`; a closed dialog shows nothing. "Not now" works while the dialog is open.
-- The email forms lead back to the providers, because an account may have become a Google one on another device. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
+- The email forms lead back to the providers, because an account may have become a Google one on another device. For that reason a refused password names Google where Google works. For the same reason a device in `CheckInbox` finishes on `reload`, and no text may imply that an account has a password. A Google sign-in removes a password that was never confirmed (#104).
 - Opening the sign-in window signed in, and a completed sign-in (not a new account), first ask `UnfinishedDeletionCheck` (15 s at most each for resume and answer). A half-deleted account leads to the delete window, also before a confirmation mail. Data left by another account does not, or nobody could sign out.
 - `AccountStatusUIModelImpl` also reads the deletion record: `DeletionOpen` comes before all other states. It uses `getOpenDeletion` of `:core:domain`, never the raw record: one that only repeats the clear-up of old copies after a removal is no deletion, so the notice goes with the removal although the record stays. `Restoring` is not `SignedOut`, so a signed-in teacher is never asked to sign in.
+
+### Ways to sign in (`methods/`, #104)
+- Inside the sign-in window, not an entry of its own: `SignInUIEvent.ShowSignInMethods` swaps the body and the window then waits for this model's calls before it closes. `SignInMethodsViewModel` is created only then.
+- `SignInStep.AlreadyHasAccount`: a new account with a taken address (where Google works), or Google refused for an address with a password. The step keeps the address; signing in from it leads on to adding the other way (`wayToAdd`). No password is kept between steps: it is typed again. Without Google, a taken address stays on the form with its error.
+- `SignInMethodRow` decides what can be tapped. A way is removable only if one that works on this device stays. Google is added only where `canAddGoogle` (not on desktop).
+- `ContinueWithGoogle`'s rule holds for `AddGoogle` and `ConfirmWithGoogle`: nothing may suspend before the call.
+- After `NeedsFreshSignIn` the teacher confirms and then taps the change again; nothing is repeated for them.
+- Every change names the uid whose ways were read. `NotSignedIn` then takes the list off the screen: another browser tab can have signed in somebody else.
+- "Forgot password?" from `AlreadyHasAccount` leads to the plain sign-in, which no longer offers to add Google; "Ways to sign in" still does.
+- A removal that answers with the old list (Android, when its reload fails) is read again.
 
 ### "What sync changed" (`syncchanges/`, #122)
 - One line per `SyncChange`. "OK" and "OK to all" send the ids that are drawn, never those of the moment of the tap. "OK to all" is narrower (`rememberIdsToConfirm`): the list as first read counts as a whole, an entry which arrives later only once its line was on screen, so none is confirmed unseen above a teacher at the bottom (composition is no proof: a lazy list composes lines it never draws). Grades set aside stay, quieter and without "OK"; grades left without a level (`LevelsGone`, #310) have only "OK", and with a merge of the same rubric they are its line; a deleted grade scale (`ScaleGone`, #321) has only "OK" and is always a line of its own, with one text for a rubric that can get another scale and one for a locked rubric (`isScaleLocked`); a refused change has no "OK", only "Try again" and "Send report". Writes are not cancelled by closing the window.
@@ -69,5 +79,5 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 - Known limit: if the SDK fails to forget a deleted user and the app restarts before the data on this device was decided, that user is `SignedIn` until the next token. Until then the notice says "Your account is not deleted yet" and the window offers to delete it, although it is gone (see `:data:authFirebase`).
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
-- Open: Google on iPhone (#102); connecting providers and the screen "This email already has an account" (#104, `SignInError.EmailHasOtherSignIn` carries the address); the account panel, and removing the data at sign-out, are #120/#121.
+- Open: Google on iPhone (#102); Apple (deferred); the account panel, and removing the data at sign-out, are #120/#121. Not checked against the real project: #100.
 - `SignedIn.survivesRestart = false` is not shown here: it belongs to the account panel (#121).

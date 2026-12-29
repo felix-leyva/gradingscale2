@@ -96,6 +96,21 @@ DELETE FROM grade_scale WHERE id = ?;
 getAllGradeScaleIds:
 SELECT id FROM grade_scale;
 
+-- Whether a restored scale would meet a stored one, readable or not
+countTakenScaleIds:
+SELECT (SELECT COUNT(*) FROM grade_scale WHERE id = :scale_id) + (SELECT COUNT(*) FROM grade WHERE uuid IN :grade_uuids);
+
+-- The rows of a "one per grade" rubric in custom_level can only be the levels of its deleted scale. A copy with another grade
+-- belongs to an older scale of the same id and is still the only order of that rubric's texts, so it stays.
+deleteLevelCopiesOfScale:
+DELETE FROM custom_level
+WHERE rubric_id IN (
+    SELECT rubric.id FROM rubric
+    WHERE rubric.grade_scale_id = :scale_id AND rubric.level_mode_type = 'ONE_PER_GRADE' AND NOT EXISTS (
+        SELECT 1 FROM custom_level AS copied WHERE copied.rubric_id = rubric.id AND copied.id NOT IN :grade_uuids
+    )
+);
+
 -- Get a single grade by uuid
 getGradeByUuid:
 SELECT grade_scale.grade_scale_name AS grade_scale_name, grade.uuid AS grade_uuid, grade.named_grade AS grade_name, grade.percentage AS grade_percentage, grade.scale_id AS grade_scale_id

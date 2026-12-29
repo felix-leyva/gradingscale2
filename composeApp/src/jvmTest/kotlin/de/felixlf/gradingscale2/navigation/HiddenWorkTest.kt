@@ -19,9 +19,13 @@ import de.felixlf.gradingscale2.core.presentation.di.presentationModule
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUsingScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricsUsingScale
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import org.koin.dsl.module
@@ -39,6 +43,7 @@ class HiddenWorkTest {
 
     /** After [EvaluationTestWorld.modules], whose Grades List is empty. */
     private fun gradesListModule() = module {
+        single { GetRubricsUsingScaleUseCase { flowOf(RubricsUsingScale(persistentListOf(), persistentListOf())) } }
         single { GetGradeScaleByIdUseCase { id -> world.gradeScales.map { scales -> scales.firstOrNull { it.id == id } } } }
         single { SetLastSelectedGradeScaleIdUseCase { id -> Some(Unit).also { world.lastSelectedScaleId = id } } }
         single {

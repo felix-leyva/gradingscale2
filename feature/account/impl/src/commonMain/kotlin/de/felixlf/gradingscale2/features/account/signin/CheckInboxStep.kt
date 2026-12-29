@@ -19,14 +19,11 @@ import de.felixlf.gradingscale2.core.ui.resources.account_inbox_not_sent
 import de.felixlf.gradingscale2.core.ui.resources.account_inbox_opened
 import de.felixlf.gradingscale2.core.ui.resources.account_inbox_sent
 import de.felixlf.gradingscale2.core.ui.resources.account_inbox_title
-import de.felixlf.gradingscale2.core.ui.resources.account_not_confirmed_yet
 import de.felixlf.gradingscale2.core.ui.resources.account_other_address
 import de.felixlf.gradingscale2.core.ui.resources.account_send_again
-import de.felixlf.gradingscale2.core.ui.resources.account_sent_again
 import de.felixlf.gradingscale2.entities.features.account.signin.ConfirmationMail
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
-import de.felixlf.gradingscale2.entities.features.account.signin.SignInNotice
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.models.account.AccountError
@@ -43,7 +40,7 @@ internal fun CheckInboxStep(uiState: SignInUIState, mail: ConfirmationMail, onCo
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         uiState.error.formText()?.let { FormMessage(it, isError = true) }
-        uiState.notice?.let { FormMessage(stringResource(it.sentence()), isError = false) }
+        uiState.notice?.let { FormMessage(it.text(), isError = false) }
         PrimaryButton(
             text = stringResource(Res.string.account_inbox_opened),
             isBusy = uiState.isBusy,
@@ -75,11 +72,6 @@ private fun ConfirmationMail.sentence() = when (this) {
 private fun ConfirmationMail.whatStaysLocal() = when (this) {
     ConfirmationMail.NotSent -> Res.string.account_inbox_local_not_sent
     ConfirmationMail.Sent, ConfirmationMail.Earlier -> Res.string.account_inbox_local
-}
-
-private fun SignInNotice.sentence() = when (this) {
-    SignInNotice.NotConfirmedYet -> Res.string.account_not_confirmed_yet
-    SignInNotice.SentAgain -> Res.string.account_sent_again
 }
 
 @Preview(widthDp = 390)

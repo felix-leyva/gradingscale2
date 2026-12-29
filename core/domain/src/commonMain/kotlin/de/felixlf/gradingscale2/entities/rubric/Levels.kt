@@ -46,7 +46,7 @@ object Levels {
             if (index == sortedGrades.lastIndex) {
                 0
             } else {
-                (grade.percentage * HUNDREDTHS).roundToInt().coerceIn(0, HUNDREDTHS)
+                hundredthsOf(grade.percentage)
             }
         }
 
@@ -131,10 +131,29 @@ object Levels {
         gradeScale: GradeScale,
     ): ImmutableList<RubricLevel> = forLevelMode(rubric.levelMode, gradeScale)
 
-    /** The levels of [gradeScale] in the form that can be stored without it (Rubric.deletedScaleLevels). */
-    fun copyOf(gradeScale: GradeScale): PersistentList<CustomLevel> = forGradeScale(gradeScale)
-        .map { level -> CustomLevel(id = level.key, name = level.name, startPercent = level.startPercent) }
+    /**
+     * The grades of [gradeScale] in the form that can be stored without it (Rubric.deletedScaleLevels), best first. The starts
+     * are the exact thresholds, not the whole percents of the levels: a restored scale has to grade as the deleted one did.
+     */
+    fun copyOf(gradeScale: GradeScale): PersistentList<CustomLevel> = gradeScale.sortedGrades
+        .map { grade -> CustomLevel(id = grade.uuid, name = grade.namedGrade, startPercent = grade.percentage) }
         .toPersistentList()
+
+    /**
+     * The levels that a rubric had on the scale of [copy], in whole percents as [forGradeScale] gives them. Copies of versions
+     * before #328 are stored that way and stay as they are.
+     */
+    fun fromCopy(copy: ImmutableList<CustomLevel>): ImmutableList<RubricLevel> =
+        forCustomLevels(withWholePercents(copy))
+
+    /** [copy] as versions before #328 stored it: whole percents, and the last level starts at 0. */
+    internal fun withWholePercents(copy: ImmutableList<CustomLevel>): ImmutableList<CustomLevel> = copy
+        .mapIndexed { index, level ->
+            level.copy(startPercent = if (index == copy.lastIndex) 0.0 else hundredthsOf(level.startPercent) / HUNDREDTHS.toDouble())
+        }
+        .toImmutableList()
+
+    private fun hundredthsOf(percentage: Double): Int = (percentage * HUNDREDTHS).roundToInt().coerceIn(0, HUNDREDTHS)
 
     /**
      * Validates custom levels (spec §5.4) and identifies which grades from [gradeScale] each level

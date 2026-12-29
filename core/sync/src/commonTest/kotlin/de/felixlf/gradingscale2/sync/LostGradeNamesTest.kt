@@ -57,7 +57,7 @@ class LostGradeNamesTest {
 
     @Test
     fun the_copy_of_a_deleted_scale_is_used_where_the_scale_has_no_answer() {
-        val copies = persistentListOf(CustomLevel("g0a", "Before", 0.8), CustomLevel("g1a", "Copied", 0.4))
+        val copies = persistentListOf(CustomLevel("g0a", "Before", 0.8), CustomLevel("g1a", "Copied", 0.4), CustomLevel("g2a", "Low", 0.01))
         val copied = rubric.copy(deletedScaleLevels = copies)
         assertEquals(listOf("Copied", 0.595), name(copied, scale = null).takeLast(2))
         assertEquals(listOf("1", 0.8), name(copied, scale).takeLast(2))

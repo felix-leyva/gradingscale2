@@ -25,7 +25,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Name (marked, never blocking, when blank: screen 46) and grading scale with its lock (AC-9). Phone opens the scale
  * sheet through [EditRubricCallbacks.onScalePickerChange]; desktop shows the dropdown ([showsMenu]). Why the scale is
- * locked is said once: the message about a deleted scale says it too.
+ * locked is said once: the message about a deleted scale says it too, and offers to restore the scale.
  */
 @Composable
 internal fun EditRubricBasics(
@@ -37,7 +37,14 @@ internal fun EditRubricBasics(
 ) {
     val lockedNote = if (uiState.isGradeScaleDeleted) null else stringResource(Res.string.rubric_editor_scale_locked)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (uiState.isGradeScaleDeleted) ScaleDeletedMessage(isScaleLocked = uiState.isScaleLocked)
+        if (uiState.isGradeScaleDeleted) {
+            val restoredName = restoredScaleNameOf(uiState.name)
+            ScaleDeletedMessage(
+                isScaleLocked = uiState.isScaleLocked,
+                onRestore = { callbacks.onCommand(EditRubricCommand.RestoreScale(restoredName)) }.takeIf { uiState.canRestoreScale },
+                isRestoreEnabled = !uiState.isBusy,
+            )
+        }
         LabeledTextField(
             value = uiState.name,
             onValueChange = { callbacks.onCommand(EditRubricCommand.SetName(it)) },
@@ -85,3 +92,19 @@ private fun EditRubricBasicsNameMissingDarkPreview() =
 @Composable
 private fun EditRubricBasicsDesktopScaleDeletedLightPreview() =
     EditRubricBasicsPreview(darkTheme = false, uiState = EditRubricPreviewData.scaleDeleted(isInUse = true), showsMenu = true)
+
+@Preview(widthDp = 390)
+@Composable
+private fun EditRubricBasicsRestorableLightPreview() = EditRubricBasicsPreview(
+    darkTheme = false,
+    uiState = EditRubricPreviewData.scaleDeleted(isInUse = true, isRestorable = true),
+    showsMenu = false,
+)
+
+@Preview(widthDp = 390)
+@Composable
+private fun EditRubricBasicsRestorableDarkPreview() = EditRubricBasicsPreview(
+    darkTheme = true,
+    uiState = EditRubricPreviewData.scaleDeleted(isInUse = false, isRestorable = true),
+    showsMenu = false,
+)

@@ -16,11 +16,14 @@ import de.felixlf.gradingscale2.db.CaptureWorld.Companion.rubric1
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.scale
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.scaleA
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
@@ -28,7 +31,9 @@ import de.felixlf.gradingscale2.entities.sharing.CopyScale
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.ShareOrigin
 import de.felixlf.gradingscale2.entities.sharing.SharedCopy
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -102,6 +107,24 @@ internal class ChangeCaptureDaoTest {
         assertMarks { assertEquals(None, scaleDao.deleteGradeScale("unknown")) }
         assertMarks("gradeScales~scale-a", "grades~a1", "grades~a2", "grades~a3") { scaleDao.deleteGradeScale("scale-a").assertWritten() }
     }
+
+    /** The copy of the levels goes with it, which changes the rubric. */
+    @Test
+    fun restoreGradeScale() = captureTest {
+        assertMarks { assertEquals(RestoreGradeScaleResult.IdTaken, scaleDao.restoreGradeScale(scaleA)) }
+        val copied = Rubric("r9", "Copied", gradeScaleId = "scale-c", criteria = rubric1.criteria.renamed(), deletedScaleLevels = levelsOfC)
+        val withoutCopy = copied.copy(id = "r8", criteria = copied.criteria.renamed(), deletedScaleLevels = persistentListOf())
+        listOf(copied, withoutCopy).forEach { daos.rubricDao.upsertRubric(it).assertWritten() }
+
+        assertMarks("gradeScales~scale-c", "grades~n1", "grades~n2", "rubrics~r9") {
+            assertEquals(RestoreGradeScaleResult.Restored, scaleDao.restoreGradeScale(scale("scale-c", "n1" to 0.4, "n2" to 0.0)))
+        }
+    }
+
+    private val levelsOfC = persistentListOf(CustomLevel("n1", "Name n1", 0.4), CustomLevel("n2", "Name n2", 0.0))
+
+    private fun List<Criterion>.renamed(): PersistentList<Criterion> =
+        map { it.copy(id = "${it.id}x", subCriteria = it.subCriteria.renamed()) }.toPersistentList()
 
     @Test
     fun upsertGrade() = captureTest {
