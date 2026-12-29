@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.feature.account.di
 
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.features.account.announcement.SignInAnnouncement
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
@@ -25,6 +26,7 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -86,10 +88,16 @@ val accountFeatureModule = module {
         }
     }
     single<SignInExpiredNoticeEntry> {
-        SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion ->
-            StatusNotice(modifier = modifier, onSignInAgain = onSignInAgain, onFinishDeletion = onFinishDeletion)
+        SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion, onUpdate ->
+            StatusNotice(
+                modifier = modifier,
+                onSignInAgain = onSignInAgain,
+                onFinishDeletion = onFinishDeletion,
+                onUpdate = onUpdate,
+            )
         }
     }
+    single<SignInAnnouncement>() bind SignInAnnouncementEntry::class
 }
 
 /** Each UIModel owns a main-immediate scope that its ViewModel cancels. */
@@ -145,9 +153,13 @@ private fun provideAccountStatusUIModel(
     accountService: AccountService,
     deletionDao: AccountDeletionDao,
     localData: LocalDataDao,
+    syncService: SyncService,
+    syncNotices: SyncNotices,
 ): AccountStatusUIModelImpl = AccountStatusUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     accountService = accountService,
     deletionDao = deletionDao,
     localData = localData,
+    syncService = syncService,
+    syncNotices = syncNotices,
 )
