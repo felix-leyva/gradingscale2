@@ -16,12 +16,16 @@ interface NoticeBook {
     suspend fun put(notice: NewNotice, deviceId: String?)
 
     /**
-     * Drops the level keys of each [NewNotice.LevelsGone] that its rubric has again, and the notice if the rubric is gone, no
-     * key is left or no grade lacks its level. Such a notice is on no list, so nobody could press OK, and level keys come back:
-     * it would later tell the teacher's own change as another device's. One whose rubric cannot be read or whose scale is not
-     * stored is kept.
+     * Drops what has stopped being true, so that a notice which is on no list, and so has no OK, cannot later tell the teacher's
+     * own change as another device's.
+     *
+     * Of each [NewNotice.LevelsGone] the level keys that its rubric has again, and the notice if the rubric is gone, no key is
+     * left or no grade lacks its level. One whose rubric cannot be read or whose scale is not stored is kept.
+     *
+     * A [NewNotice.ScaleGone] whose rubric is gone or names another scale, or whose scale is stored. One whose rubric has no
+     * evaluation is kept, because one may still arrive.
      *
      * Call it after the last page of a pull, when every row has had its chance to arrive.
      */
-    suspend fun settleLevelsGone()
+    suspend fun settle()
 }
