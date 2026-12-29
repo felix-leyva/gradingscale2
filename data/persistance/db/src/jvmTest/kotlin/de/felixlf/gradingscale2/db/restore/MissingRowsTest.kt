@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import kotlinx.serialization.json.JsonNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -225,6 +226,32 @@ class MissingRowsTest {
         assertEquals(null, serverRow(style.key))
         assertEquals(emptyList(), notices())
         assertAllIn()
+    }
+
+    /** Its children wait for it, and nothing else would ever send it: the server refused it for the account of before. */
+    @Test
+    fun a_refused_change_is_tried_again_in_an_empty_account() = syncedTest {
+        val club = SyncRowSamples.all.first { it.key == key(SyncCollectionType.Classes, "k1") }
+        edit(version(club, 1))
+        world.inStore { changes.settle(club.key, SyncableStatus.FAILED, "REFUSED") }
+        account.server.write("users/${world.uid}/rows", JsonNull)
+        account.setEpoch(2)
+
+        assertRound()
+
+        SyncRowSamples.all.forEach { assertTrue(isAliveOnServer(it.key), "${it.key}") }
+        assertAllIn()
+    }
+
+    /** Only then: the server still has this row, and its answer to the change would be the same. */
+    @Test
+    fun a_refused_change_of_a_row_that_came_again_stays_refused() = missingTest(facts.key) {
+        edit(version(ofBen, 1))
+        world.inStore { changes.settle(ofBen.key, SyncableStatus.FAILED, "REFUSED") }
+
+        round()
+
+        assertEquals(SyncableStatus.FAILED, world.inStore { changes.unsent(ofBen.key) })
     }
 
     private companion object {

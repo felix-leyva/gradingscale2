@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.sync
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.RowKeyCodec
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
@@ -31,12 +32,20 @@ internal class ResyncEnd(private val transaction: SyncTransaction) {
      * Call it after the rows of the page and before the repairs. What is known from before says nothing about the account any
      * more, except for a parked row: the server has that one, and an unsent change of it needs its base. A stored row that
      * nobody knows is sent: it had an unsent change, its deletion was refused or something here needs it. Without that it would
-     * be on this device only, for ever. An unsent deletion of a row that the server has not either is no change any more, and
+     * be on this device only, for ever. A refused change is tried again if its row was forgotten here: the refusal was about a
+     * server that had the row, and its children wait for it. An unsent deletion of a row that the server has not either is no change any more, and
      * [UnchangedRows] drops it.
      */
     suspend fun settle() {
-        notTakenOver().forEach { transaction.knownRows.remove(it.key) }
-        val unknown = unknownRows()
+        val forgotten = notTakenOver().map { it.key }.toSet()
+        forgotten.forEach { transaction.knownRows.remove(it) }
+        val unknown = unknownRows().filter {
+            when (transaction.changes.unsent(it)) {
+                null -> true
+                SyncableStatus.FAILED -> it in forgotten
+                else -> false
+            }
+        }
         if (unknown.isNotEmpty()) transaction.recorded { unknown.forEach { changes.mark(it) } }
     }
 
@@ -53,7 +62,7 @@ internal class ResyncEnd(private val transaction: SyncTransaction) {
         val heldKeys = transaction.parkedRows.heldKeys()
         val oldCopies = oldCopyKeys()
         return SyncCollectionType.entries.flatMap { transaction.localData.keys(it) }
-            .filter { transaction.knownRows.find(it) == null && transaction.changes.unsent(it) == null }
+            .filter { transaction.knownRows.find(it) == null }
             .filterNot { it in oldCopies || heldKeys.holds(it) }
     }
 

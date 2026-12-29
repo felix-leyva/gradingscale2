@@ -31,9 +31,7 @@ internal class ResyncStart(private val store: OwnStore) {
             outbox.batch() != null -> PushResult.TryLater.left()
             AccountStateRule.decide(state, decision.epoch) != decision -> Unit.right()
             else -> {
-                // What an unsent change is based on stays. A dropped row would make an unsent deletion no change at all.
-                knownRows.forgetRevisions()
-                parkedRows.removeAll()
+                downloadFromStart()
                 this.state.beginOtherEpoch(decision.epoch).right()
             }
         }

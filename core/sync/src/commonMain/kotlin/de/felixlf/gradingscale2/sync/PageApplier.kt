@@ -51,10 +51,9 @@ internal class PageApplier(
         val wasCapturing = state.read().isCapturing
         state.setCapture(false)
         val cursor = maxOf(basis.cursor, page.newestUpdatedAt ?: basis.cursor)
-        // An empty tree proves no deletion: the cursor of a complete download is above 0 as soon as one row has come
         val resyncEnd = ResyncEnd(transaction).takeIf { basis.resync != null && page.isLast }
         val watch = RubricArrivalWatch(transaction.localRows)
-        val rows = takeOver(transaction, page, watch, resyncEnd, mayRowsBeMissing = cursor > 0)
+        val rows = takeOver(transaction, page, watch, resyncEnd, mayRowsBeMissing = page.newestUpdatedAt != null)
         state.setCursor(cursor)
         if (basis.epoch == null && page.isLast) state.setEpoch(epoch)
         state.setCapture(wasCapturing)
@@ -69,7 +68,10 @@ internal class PageApplier(
             persistentListOf()
         }
 
-    /** [resyncEnd]: only on the last page of a complete download. */
+    /**
+     * [resyncEnd]: only on the last page of a complete download. [mayRowsBeMissing]: not if that page is empty, whatever came
+     * before it, because an empty answer proves no deletion.
+     */
     private suspend fun takeOver(
         transaction: SyncTransaction,
         page: PullPage,
