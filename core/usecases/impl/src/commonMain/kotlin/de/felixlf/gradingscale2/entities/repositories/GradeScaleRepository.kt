@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.repositories
 
 import arrow.core.Option
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -40,6 +41,11 @@ internal interface GradeScaleRepository {
      * Insert or update a [GradeScale] and return its id.
      */
     suspend fun upsertGradeScale(gradeScale: GradeScale): Option<String>
+
+    /**
+     * Store a deleted [GradeScale] again under its old ids, never over a stored one.
+     */
+    suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult
 
     /**
      * Delete a [GradeScale].

@@ -6,6 +6,7 @@ import arrow.core.Some
 import arrow.core.left
 import arrow.core.raise.option
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
@@ -90,6 +91,19 @@ class FakeGradeScaleRepository : GradeScaleRepository {
 
         gradeScalesFlow.value = updatedList
         gradeScale.id
+    }
+
+    override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult {
+        val storedGradeIds = gradeScalesFlow.value.flatMap { scale -> scale.grades.map { it.uuid } }
+        return when {
+            shouldFail -> RestoreGradeScaleResult.Failed
+            gradeScale.id in gradeScalesFlow.value.map { it.id } + damagedIds -> RestoreGradeScaleResult.IdTaken
+            gradeScale.grades.any { it.uuid in storedGradeIds } -> RestoreGradeScaleResult.IdTaken
+            else -> {
+                addGradeScale(gradeScale)
+                RestoreGradeScaleResult.Restored
+            }
+        }
     }
 
     override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = option {

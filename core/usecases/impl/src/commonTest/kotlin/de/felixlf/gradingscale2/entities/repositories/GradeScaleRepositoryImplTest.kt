@@ -5,6 +5,7 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
+import de.felixlf.gradingscale2.entities.daos.RestoreGradeScaleResult
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import kotlinx.collections.immutable.ImmutableList
@@ -222,6 +223,8 @@ class GradeScaleRepositoryImplTest {
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
 
+            override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult = RestoreGradeScaleResult.Failed
+
             override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = Some(Unit)
         }
         val repository = GradeScaleRepositoryImpl(gradeScaleDao = countingDao, scope = backgroundScope)
@@ -267,6 +270,8 @@ class GradeScaleRepositoryImplTest {
             override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
+
+            override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult = RestoreGradeScaleResult.Failed
 
             override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = Some(Unit)
         }
@@ -317,6 +322,8 @@ class GradeScaleRepositoryImplTest {
             override suspend fun createBuiltInGradeScales(scales: ImmutableList<GradeScale>): Option<Unit> = None
 
             override suspend fun upsertGradeScale(gradeScale: GradeScale): Option<Unit> = Some(Unit)
+
+            override suspend fun restoreGradeScale(gradeScale: GradeScale): RestoreGradeScaleResult = RestoreGradeScaleResult.Failed
 
             override suspend fun deleteGradeScale(gradeScaleId: String): Option<Unit> = Some(Unit)
         }

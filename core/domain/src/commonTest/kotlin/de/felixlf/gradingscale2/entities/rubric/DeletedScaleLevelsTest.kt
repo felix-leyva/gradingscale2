@@ -22,7 +22,7 @@ class DeletedScaleLevelsTest {
         totalPoints = 10.0,
         grades = persistentListOf(grade("b", "B", 0.0), grade("a", "A", 0.505)),
     )
-    private val levels = persistentListOf(CustomLevel("a", "A", 0.51), CustomLevel("b", "B", 0.0))
+    private val levels = persistentListOf(CustomLevel("a", "A", 0.505), CustomLevel("b", "B", 0.0))
     private val rubric = Rubric(
         id = "r1",
         name = "Essay",

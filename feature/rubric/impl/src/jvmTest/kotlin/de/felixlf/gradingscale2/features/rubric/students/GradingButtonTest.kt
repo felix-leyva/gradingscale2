@@ -44,7 +44,8 @@ class GradingButtonTest {
     @Test
     fun `Without a scale the page says why there is no button`() = onBothLayouts(EvaluationPreviewData.unavailable) {
         assertNoButton()
-        onNodeWithText("The rubric or grading scale of this evaluation is no longer available.").assertIsDisplayed()
+        onNodeWithText("The rubric or grading scale of this evaluation is no longer available.", substring = true).assertIsDisplayed()
+        onNodeWithText("Open the rubric to see what you can do.", substring = true).assertIsDisplayed()
     }
 
     private fun ComposeUiTest.assertNoButton() {
