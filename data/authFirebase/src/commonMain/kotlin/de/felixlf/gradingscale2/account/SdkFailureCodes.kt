@@ -94,8 +94,9 @@ internal object SdkFailureCodes {
     fun changeErrorOf(failure: SdkFailure): ChangeSignInError = when (failure.code) {
         in cancelled -> ChangeSignInError.Cancelled
         "popup-blocked" -> ChangeSignInError.PopupBlocked
-        "requires-recent-login" -> ChangeSignInError.NeedsFreshSignIn
-        "credential-already-in-use", "email-already-in-use" -> ChangeSignInError.UsedByAnotherAccount
+        // The second one is what the REST request of Android's password removal answers
+        "requires-recent-login", "credential-too-old-login-again" -> ChangeSignInError.NeedsFreshSignIn
+        "credential-already-in-use", "email-already-in-use", OTHER_SIGN_IN -> ChangeSignInError.UsedByAnotherAccount
         else -> ChangeSignInError.Failed(errorOf(failure))
     }
 

@@ -78,9 +78,56 @@ class SdkSignInMethodsTest {
 
         assertEquals(persistentListOf(address, google).right(), sut.addPassword("new-password"))
 
-        assertTrue("add password $GOOGLE" in gateway.calls)
+        assertTrue("add password" in gateway.calls)
         sut.signOut()
         assertEquals("uid-$GOOGLE", sut.signIn(GOOGLE, "new-password").getOrNull()?.uid)
+    }
+
+    @Test
+    fun a_password_added_on_another_device_is_not_replaced() = runTest {
+        gateway.googleAddress = GOOGLE
+        val sut = service().also { it.signInWithGoogle() }
+        gateway.addPasswordElsewhere(GOOGLE, "from-the-other-device")
+
+        assertTrue(sut.addPassword("new-password").isRight())
+
+        assertFalse("add password" in gateway.calls)
+        sut.signOut()
+        assertTrue(sut.signIn(GOOGLE, "from-the-other-device").isRight())
+    }
+
+    /** The rules refuse the sync of a password sign-in with an unconfirmed address, which "Google" would hide. */
+    @Test
+    fun nothing_is_added_while_the_address_is_unconfirmed() = runTest {
+        val sdk = FakeAccountGateway(canSignInWithGoogle = true).apply {
+            register(MAIL, PASSWORD, uid = UID)
+            googleAddress = GOOGLE
+        }
+        val sut = service(sdk).also { it.signIn(MAIL, PASSWORD) }
+
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addGoogle())
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword("new-password"))
+
+        assertFalse("add google" in sdk.calls)
+        assertFalse("add password" in sdk.calls)
+        assertEquals(AccountProvider.Password, (sut.session.value as AccountSession.SignedIn).account.provider)
+    }
+
+    @Test
+    fun a_name_from_google_is_removed_also_when_the_caller_leaves() = runTest {
+        gateway.googleSendsProfile = true
+        val sut = signedIn()
+        val answer = CompletableDeferred<Unit>().also { gateway.gate = it }
+        val adding = launch { sut.addGoogle() }
+        runCurrent()
+
+        adding.cancel()
+        runCurrent()
+        answer.complete(Unit)
+        gateway.gate = null
+        adding.join()
+
+        assertFalse(gateway.hasProfile(MAIL))
     }
 
     @Test
@@ -118,7 +165,9 @@ class SdkSignInMethodsTest {
         val sut = signedIn()
         gateway.addGoogle(MAIL)
 
-        assertEquals(persistentListOf(password), sut.addPassword("another-password").getOrNull())
+        val both = persistentListOf(password, SignInMethod(AccountProvider.Google, MAIL))
+        assertEquals(both, sut.addPassword("another-password").getOrNull())
+        assertFalse("add password" in gateway.calls)
         gateway.failures["add google"] = "provider-already-linked"
 
         assertTrue(sut.addGoogle().isRight())
@@ -133,6 +182,7 @@ class SdkSignInMethodsTest {
             "popup-blocked" to ChangeSignInError.PopupBlocked,
             "requires-recent-login" to ChangeSignInError.NeedsFreshSignIn,
             "email-already-in-use" to ChangeSignInError.UsedByAnotherAccount,
+            "account-exists-with-different-credential" to ChangeSignInError.UsedByAnotherAccount,
             "network-request-failed" to ChangeSignInError.Failed(AccountError.Offline),
             // About the Google account that was chosen: the own token still works
             "user-disabled" to ChangeSignInError.Failed(AccountError.UserDisabled),

@@ -13,6 +13,12 @@ sealed interface ChangeSignInError {
     /** The chosen Google account, or its address, belongs to another account of the app. */
     data object UsedByAnotherAccount : ChangeSignInError
 
+    /**
+     * Nothing is added while the account's address is unconfirmed: with a password on it, the server rules would refuse
+     * its sync although the account looks like a Google one (architecture §13.5).
+     */
+    data object EmailNotConfirmed : ChangeSignInError
+
     /** Without any way to sign in, nobody could reach the account again. */
     data object LastMethod : ChangeSignInError
 

@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 class RestSignInMethodsTest {
     private val folder = createTempDirectory("account")
     private val server = FakeAuthServer()
-    private val user = server.addUser(TEACHER)
+    private val user = server.addUser(TEACHER).also { it.isVerified = true }
 
     /** One for all services, or a later one could not open the file of an earlier one. */
     private val protector = FakeKeyProtector()
@@ -78,6 +78,30 @@ class RestSignInMethodsTest {
         assertEquals("new-password", user.password)
         // The old refresh token is revoked: the one of the answer has to be kept
         assertTrue(createSUT().idToken(forceRefresh = true).isRight())
+    }
+
+    @Test
+    fun no_password_is_added_while_the_address_is_unconfirmed() = runBlocking<Unit> {
+        user.googleEmail = GOOGLE
+        val sut = signedIn()
+        user.password = null
+        user.isVerified = false
+
+        assertEquals(ChangeSignInError.EmailNotConfirmed.left(), sut.addPassword("new-password"))
+
+        assertNull(user.password)
+        assertEquals(0, updates())
+    }
+
+    @Test
+    fun reading_the_ways_also_learns_that_the_address_is_confirmed() = runBlocking<Unit> {
+        user.isVerified = false
+        val sut = signedIn()
+        user.isVerified = true
+
+        sut.signInMethods()
+
+        assertTrue((createSUT().session.value as AccountSession.SignedIn).account.isEmailConfirmed)
     }
 
     @Test

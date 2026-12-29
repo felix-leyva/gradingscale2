@@ -158,9 +158,9 @@ internal class FakeAccountGateway(
         }
     }
 
-    override suspend fun addPassword(email: String, password: String): Either<SdkFailure, Unit> = serverCall("add password $email") {
+    /** Like the SDKs' `updatePassword`: it replaces a password that is there. */
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = serverCall("add password") {
         val account = currentAccount() ?: return@serverCall SdkFailure(SdkFailureCodes.NO_USER).left()
-        if (account.password != null) return@serverCall SdkFailure("provider-already-linked").left()
         account.password = password
         refreshUser()
     }
@@ -184,6 +184,11 @@ internal class FakeAccountGateway(
             else -> return@serverCall SdkFailure("no-such-provider").left()
         }
         refreshUser()
+    }
+
+    /** On another device. */
+    fun addPasswordElsewhere(email: String, password: String) {
+        server.getValue(email).password = password
     }
 
     /** On another device. */

@@ -1,9 +1,11 @@
 package de.felixlf.gradingscale2.account
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
@@ -25,13 +27,14 @@ internal class RestSignInMethods(
     suspend fun read(): Either<AccountError, ImmutableList<SignInMethod>> = either {
         val before = state.snapshot
         val user = tokens.withIdToken(api::lookup).bind()
-        state.relink(before, user.provider).bind()
+        remember(before, user, user.provider).bind()
         user.signInMethods.toImmutableList()
     }
 
     /** Not cancellable, like [remove]: the server changes the account even if the caller leaves. */
     suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> = change { before, user ->
         val methods = user.signInMethods
+        ensure(user.emailVerified) { ChangeSignInError.EmailNotConfirmed }
         if (methods.any { it.provider == AccountProvider.Password }) return@change methods
         val email = user.email ?: raise(ChangeSignInError.Failed(AccountError.Unexpected("no-email")))
         keep(before, tokens.send { api.addPassword(it, email, password) }.mapLeft(::changeErrorOf).bind())
@@ -54,10 +57,19 @@ internal class RestSignInMethods(
             val before = state.snapshot
             val user = tokens.withIdToken(api::lookup).mapLeft(ChangeSignInError::Failed).bind()
             val methods = block(before, user)
-            state.relink(before, accountProviderOf(methods.map { it.provider.providerId })).mapLeft(ChangeSignInError::Failed).bind()
+            val provider = accountProviderOf(methods.map { it.provider.providerId })
+            remember(before, user, provider).mapLeft(ChangeSignInError::Failed).bind()
             methods.toImmutableList()
         }
     }
+
+    /** What a lookup says about the account, so that it is right after a restart too. */
+    private suspend fun remember(
+        before: AccountState.Snapshot,
+        user: LookupResponse.User,
+        provider: AccountProvider,
+    ): Either<AccountError, Account> = state.relink(before, provider)
+        .flatMap { state.confirm(before, user.email, user.emailVerified) }
 
     private suspend fun Raise<ChangeSignInError>.keep(before: AccountState.Snapshot, answer: UpdateResponse) {
         val uid = before.account?.uid ?: return

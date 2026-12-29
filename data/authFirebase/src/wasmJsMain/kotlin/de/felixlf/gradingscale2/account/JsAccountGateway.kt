@@ -52,8 +52,7 @@ internal class JsAccountGateway(
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> = withUser(uid) { it.delete() }.map { }
 
-    override suspend fun addPassword(email: String, password: String): Either<SdkFailure, Unit> =
-        withUser { it.linkWithCredential(passwordJsCredential(email, password)) }.map { }
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = withUser { it.updatePassword(password) }.map { }
 
     /** As with [signInWithGoogle], nothing may suspend before the SDK call. */
     override suspend fun addGoogle(): Either<SdkFailure, Unit> = withUser { it.linkWithPopup(googleJsProvider()) }.map { }

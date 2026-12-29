@@ -102,7 +102,7 @@ internal class SdkAccountService(
         if (password.isEmpty()) ChangeSignInError.Failed(AccountError.WeakPassword).left() else methods.addPassword(password)
 
     override suspend fun addGoogle(): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
-        if (canAddGoogle) methods.addGoogle().onRight { removeProfile() } else super.addGoogle()
+        if (canAddGoogle) methods.addGoogle(afterwards = ::removeProfile) else super.addGoogle()
 
     override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
         methods.remove(provider)

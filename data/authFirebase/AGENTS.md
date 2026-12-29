@@ -51,13 +51,17 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 
 ## Ways to sign in (#104, `AccountSignInMethods`)
 - `SdkSignInMethods` (Android, iOS, web) and `RestSignInMethods` (desktop) read, add and remove them. The uid never changes, and each change also updates `Account.provider` (Google wins) and what is stored about it.
-- A password is only added for the account's own address, which is confirmed already, so nothing new has to be confirmed (architecture §13.5). Never add a way to type another address here.
-- A removal asks the server first and never takes the last way. Adding what is there, or removing what is not, is a success.
+- Nothing is added while the address is unconfirmed (`EmailNotConfirmed`): the database rules refuse a password sign-in with an unconfirmed address, and "Google wins" would hide that from the app.
+- A password is only added for the account's own address (architecture §13.5). Never add a way to type another address here.
+- Adding and removing a password asks the server first: `updatePassword` would replace one that another device added, and a removal never takes the last way. Adding what is there, or removing what is not, is a success.
+- Add a password with `updatePassword`, not `linkWithCredential`: the SDKs link through sign-up, which the Auth emulator answers with `email-already-in-use` for the account's own address.
+- **Android must not call `unlink("password")`:** auth 24.2.0 sends `deleteAttribute` EMAIL and PASSWORD, so the account loses its email. `RemovePasswordRequest` sends `deleteProvider: ["password"]` with its own request instead. Web's and desktop's do the same; what iOS sends is not checked (#280).
 - A linked Google account may have another address than the account; `SignInMethod.email` carries it. One that belongs to another account is `UsedByAnotherAccount`.
-- `requires-recent-login` (desktop: `CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) is `NeedsFreshSignIn`: the screen confirms with `confirmSignIn` and tries again.
+- `requires-recent-login` (REST: `CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) is `NeedsFreshSignIn`: the screen confirms with `confirmSignIn` and tries again.
 - Web `addGoogle` opens a pop-up: the rule of `signInWithPopup` applies, nothing may suspend before it.
 - Desktop adds no Google (`canAddGoogle` false): the sign-in page only signs in. It removes it like any other way.
-- The Auth emulator of older firebase-tools also removes the account's email when the password is removed (firebase-tools issue 10517); the real server keeps it. Not checked against the real project (#100).
+- The Auth emulator of older firebase-tools removes the account's email when the password is removed with `deleteProvider` (firebase-tools issue 10517); the real server keeps it.
+- Adding and removing a password are not checked against the real project (#100), also not whether a removal revokes the stored sign-in.
 
 ## Only the email is kept (#279)
 - An account stores the email and nothing else about the person (Felix, 2026-12-27). Never add name or picture to `Account`, `SdkUser`, `StoredAccount` or the database.

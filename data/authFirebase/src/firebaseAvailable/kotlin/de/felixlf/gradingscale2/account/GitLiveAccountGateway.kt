@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.map
 internal class GitLiveAccountGateway(
     private val auth: FirebaseAuth,
     private val google: GoogleSignIn?,
+    /** Null where the SDK's `unlink` removes a password as it should. */
+    private val passwordRemoval: PasswordRemoval?,
 ) : AccountGateway {
     override val currentUser: SdkUser?
         get() = auth.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
@@ -40,13 +42,14 @@ internal class GitLiveAccountGateway(
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> =
         withUser(uid) { it.delete() }.mapLeft(::deletionFailure)
 
-    override suspend fun addPassword(email: String, password: String): Either<SdkFailure, Unit> =
-        withUser { it.linkWithCredential(EmailAuthProvider.credential(email, password)) }.map { }
+    override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = withUser { it.updatePassword(password) }
 
     override suspend fun addGoogle(): Either<SdkFailure, Unit> = google?.link() ?: googleUnavailable()
 
-    override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> =
-        withUser { it.unlink(provider.providerId) }.map { }
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> {
+        val removal = passwordRemoval?.takeIf { provider == AccountProvider.Password }
+        return removal?.invoke() ?: withUser { it.unlink(provider.providerId) }.map { }
+    }
 
     /**
      * On Android a null removes the field, on the server too. The iOS SDK does not send it, so there only the local

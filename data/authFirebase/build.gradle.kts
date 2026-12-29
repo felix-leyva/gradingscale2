@@ -36,6 +36,8 @@ kotlin {
                 implementation(libs2.firebase.auth.android)
                 // For the Task of Google's sign-in page
                 implementation(libs2.kotlinx.coroutines.playServices)
+                // For the request which removes a password
+                implementation(libs2.kotlinx.serialization)
             }
         }
 

@@ -166,6 +166,8 @@ class SdkFailureCodesTest {
             "17025" to ChangeSignInError.UsedByAnotherAccount,
             "auth/email-already-in-use" to ChangeSignInError.UsedByAnotherAccount,
             "auth/weak-password" to ChangeSignInError.Failed(AccountError.WeakPassword),
+            "CREDENTIAL_TOO_OLD_LOGIN_AGAIN" to ChangeSignInError.NeedsFreshSignIn,
+            "auth/account-exists-with-different-credential" to ChangeSignInError.UsedByAnotherAccount,
         )
 
         codes.forEach { (code, error) -> assertEquals(error, SdkFailureCodes.changeErrorOf(SdkFailureCodes.failure(code)), code) }
@@ -179,4 +181,3 @@ class SdkFailureCodesTest {
         assertFalse(SdkFailureCodes.isAlreadyChanged(SdkFailureCodes.failure("ERROR_CREDENTIAL_ALREADY_IN_USE")))
     }
 }
-
