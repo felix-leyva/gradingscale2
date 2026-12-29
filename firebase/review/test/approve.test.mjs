@@ -37,7 +37,7 @@ describe('approve', () => {
 
     await approve(context.db, id, await context.createdAt(id));
 
-    assert.deepEqual(Object.keys(await context.peek(`index/rubrics/${id}`)).sort(), ['country', 'createdAt', 'name']);
+    assert.deepEqual(Object.keys(await context.peek(`index/rubrics/${id}`)).sort(), ['by', 'country', 'createdAt', 'name']);
   });
 
   test('the entry comes from the item, not from a pending entry that says something else', async () => {

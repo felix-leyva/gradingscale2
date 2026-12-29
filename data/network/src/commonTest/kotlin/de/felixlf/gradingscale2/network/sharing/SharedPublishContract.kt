@@ -8,13 +8,17 @@ import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedContent
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.entities.sharing.SharingRules
 import de.felixlf.gradingscale2.network.sharing.SharedContractSession.Companion.scale
 import de.felixlf.gradingscale2.network.sharing.SharedContractSession.Companion.share
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** Publishing, finding and reading. Run against the fake and against the emulator with the real rules. */
@@ -258,6 +262,97 @@ abstract class SharedPublishContract {
         server.write("shared/v1/items/${share.id.value}/v", JsonPrimitive(2))
 
         assertEquals(SharingError.NewerApp.left(), visitor.item(share.id))
+    }
+
+    @Test
+    fun theFirstPublishClaimsACodeWhichTheLaterOnesUse() = contract {
+        val first = share()
+        val second = share()
+        teacher.published(first)
+        val code = checkNotNull(codeOf(TEACHER))
+        allowPublish(TEACHER)
+        device(SharingTestAccounts.signedIn(TEACHER)).published(second)
+
+        assertEquals(code, codeOf(TEACHER))
+        assertEquals(JsonPrimitive(TEACHER), server.read("shared/v1/publisherUids/${code.value}"))
+        assertEquals(listOf(code, code), listOf(first, second).map { read(it.id).by })
+        val entries = visitor.search(SharedType.Rubrics, "DE").getOrElse { error("$it") }
+        assertEquals(listOf(code, code), entries.map { it.by })
+        assertEquals(JsonPrimitive(1), server.read("shared/v1/terms/$TEACHER/v"))
+    }
+
+    @Test
+    fun theAnonymousSessionAndAnAccountHaveDifferentCodes() = contract {
+        val anonymous = share()
+        visitor.published(anonymous)
+        teacher.published(share())
+
+        assertEquals(codeOf(VISITOR), read(anonymous.id).by)
+        assertNotNull(codeOf(TEACHER))
+        assertNotEquals(codeOf(VISITOR), codeOf(TEACHER))
+    }
+
+    @Test
+    fun aFirstPublishWhoseAnswerIsLostKeepsItsCode() = contract {
+        val share = share()
+        server.faults.losesNextPatchAnswer = true
+        teacher.published(share)
+        val code = checkNotNull(codeOf(TEACHER))
+
+        teacher.published(share)
+
+        assertEquals(code, codeOf(TEACHER))
+        assertEquals(code, read(share.id).by)
+    }
+
+    /** Of two first publishes at once one is refused as a whole; its retry finds the code. */
+    @Test
+    fun aCodeClaimedMeanwhileByAnotherDeviceIsUsedByTheRetry() = contract {
+        val late = share()
+        server.faults.beforeNextPatch = { device(SharingTestAccounts.signedIn(TEACHER)).published(share()) }
+
+        assertEquals(SharingError.TooSoon.left(), teacher.publish(late))
+        val code = checkNotNull(codeOf(TEACHER))
+        assertEquals(false, exists("items/${late.id.value}"))
+        allowPublish(TEACHER)
+        teacher.published(late)
+
+        assertEquals(code, read(late.id).by)
+    }
+
+    @Test
+    fun rulesThisBuildCannotShowNeedANewerApp() = contract {
+        demandRules(JsonPrimitive(SharingRules.VERSION + 1))
+        val share = share()
+
+        assertEquals(SharingError.NewerApp.left(), teacher.publish(share))
+
+        assertNothingStoredOf(share.id)
+        demandRules(JsonPrimitive(SharingRules.VERSION))
+        teacher.published(share)
+    }
+
+    @Test
+    fun aDemandWhichIsNoVersionIsAsGoodAsSwitchedOff() = contract {
+        listOf(
+            JsonPrimitive("1"),
+            JsonPrimitive(1.5),
+            JsonPrimitive(0),
+            JsonPrimitive(true),
+            JsonObject(mapOf("v" to JsonPrimitive(1))),
+        ).forEach {
+            demandRules(it)
+            val share = share()
+
+            assertEquals(SharingError.Disabled.left(), teacher.publish(share), "$it")
+
+            assertNothingStoredOf(share.id)
+        }
+    }
+
+    private suspend fun SharedContractSession.assertNothingStoredOf(id: ShareId) {
+        val stored = listOf("items/${id.value}", "publishers/$TEACHER", "terms/$TEACHER", "rate/$TEACHER").filter { exists(it) }
+        assertEquals(emptyList(), stored)
     }
 
     @Test

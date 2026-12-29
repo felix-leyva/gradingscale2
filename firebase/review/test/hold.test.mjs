@@ -15,8 +15,8 @@ describe('hold', () => {
     const attempts = {
       'stop sharing': () => context.patch('Anna', removal(uid, id)),
       'delete pending': () => context.patch('Anna', { [`pending/${id}`]: null }),
-      'publish again': () => context.patch('Anna', again('Anna')),
-      'publish by another': () => context.patch('Ben', again('Ben')),
+      'publish again': async () => context.patch('Anna', await again('Anna')),
+      'publish by another': async () => context.patch('Ben', await again('Ben')),
       'hand over': () => context.patch('Anna', handed),
     };
     await context.client.seed(`/shared/v1/rate/${uid}`, null);

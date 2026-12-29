@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.features.sharing.SharePublisher
 import de.felixlf.gradingscale2.entities.features.sharing.ShareSource
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIModelImpl
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
@@ -143,6 +144,13 @@ class ShareWindowTest {
         ShareFixtures.rubric.copy(criteria = ShareFixtures.rubric.criteria.map { it.copy(name = "Shit") }.toPersistentList()),
         "“Shit” in the rubric can’t be shared. Change it there and try again.",
     )
+
+    @Test
+    fun rulesOnlyANewerAppCanShow_askForAnUpdate() {
+        catalog.failure = SharingError.NewerApp
+
+        assertRefused(ShareFixtures.rubric, "Update the app to share.")
+    }
 
     @Test
     fun theDoneScreenSaysWhereToWriteToo() = runComposeUiTest {

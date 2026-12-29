@@ -55,6 +55,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         override val isConfigured = false
         override suspend fun list(uid: String): Either<SharingError, SharedByAccount> = error("not used")
         override suspend fun stop(uid: String, id: ShareId): Either<SharingError, Unit> = error("not used")
+        override suspend fun retireSharer(uid: String): Either<SharingError, Unit> = error("not used")
     }
 
     private val dao = object : AccountDeletionDao {

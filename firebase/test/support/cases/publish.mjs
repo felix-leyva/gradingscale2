@@ -12,17 +12,17 @@ export const publish = [
     arrange: async (client) => {
       await allowPublish(client, 'A');
       const id = newShareId();
-      return { id, body: publication(client, 'A', { id }) };
+      return { id, body: await publication(client, 'A', { id }) };
     },
     refused: async (client, { id, body }) => {
-      const second = publication(client, 'A');
+      const second = await publication(client, 'A');
       return [
         refusal('curated', await share(client, 'A', { ...body, [`items/${id}`]: { ...body[`items/${id}`], curated: true } })),
         refusal('two items in one request', await share(client, 'A', { ...body, ...second, [`rate/${client.uid('A')}`]: body[`rate/${client.uid('A')}`] })),
         refusal('search entry without item', await share(client, 'A', only(body, 'index/'))),
         refusal('owner entry without item', await share(client, 'A', only(body, 'owners/'))),
         refusal('"my items" entry without item', await share(client, 'A', only(body, 'byOwner/'))),
-        refusal('pending entry without item', await share(client, 'A', only(publication(client, 'A', { id, anonymous: true }), 'pending/'))),
+        refusal('pending entry without item', await share(client, 'A', only(await publication(client, 'A', { id, anonymous: true }), 'pending/'))),
       ];
     },
     control: async (client, { body }) => [acceptance('item with its entries', await share(client, 'A', body))],
@@ -36,11 +36,11 @@ export const publish = [
       return { id: newShareId() };
     },
     refused: async (client, { id }) => [
-      refusal('search entry', await share(client, 'A', publication(client, 'A', { id, listed: false }), 'anonymous')),
-      refusal('listed: true', await share(client, 'A', publication(client, 'A', { id, anonymous: true, listed: true }), 'anonymous')),
+      refusal('search entry', await share(client, 'A', await publication(client, 'A', { id, listed: false }), 'anonymous')),
+      refusal('listed: true', await share(client, 'A', await publication(client, 'A', { id, anonymous: true, listed: true }), 'anonymous')),
     ],
     control: async (client, { id }) => [
-      acceptance('into pending', await share(client, 'A', publication(client, 'A', { id, anonymous: true }), 'anonymous')),
+      acceptance('into pending', await share(client, 'A', await publication(client, 'A', { id, anonymous: true }), 'anonymous')),
     ],
   },
   {
@@ -49,7 +49,7 @@ export const publish = [
     real: null,
     refused: async (client) => {
       await allowPublish(client, 'A');
-      return [refusal('the same request of an anonymous user', await share(client, 'A', publication(client, 'A'), 'anonymous'))];
+      return [refusal('the same request of an anonymous user', await share(client, 'A', await publication(client, 'A'), 'anonymous'))];
     },
     control: async (client) => {
       const results = [];
@@ -62,7 +62,7 @@ export const publish = [
         ['Apple without the claim', 'apple'],
       ]) {
         await allowPublish(client, 'A');
-        results.push(acceptance(what, await share(client, 'A', publication(client, 'A', { session }), session)));
+        results.push(acceptance(what, await share(client, 'A', await publication(client, 'A', { session }), session)));
       }
       return results;
     },
@@ -99,7 +99,7 @@ export const publish = [
       await share(client, 'A', removal(client.uid('A'), id));
       // Old enough for the limit: only the missing new entry is left to refuse it.
       await client.seed(`${SHARED}/rate/${client.uid('A')}`, { at: Date.now() - 60_000, id });
-      return { id, body: publication(client, 'A', { id }) };
+      return { id, body: await publication(client, 'A', { id }) };
     },
     refused: async (client, { body }) => [
       refusal('without a new rate entry', await share(client, 'A', Object.fromEntries(Object.entries(body).filter(([path]) => !path.startsWith('rate/'))))),

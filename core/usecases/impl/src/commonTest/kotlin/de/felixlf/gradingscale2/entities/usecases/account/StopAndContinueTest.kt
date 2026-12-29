@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
 
 /**
  * Whatever write or request a deletion stops or fails at, a teacher who follows the offers gets it done, and nothing else goes.
- * The teacher shares two items; with "stop sharing" none stays, without it both do, and nobody else's are touched.
+ * The teacher shares two items; with "stop sharing" none stays, without it both do, and nobody else's are touched. Either way
+ * the teacher's sharer code is retired before the login goes.
  */
 class StopAndContinueTest {
     private val proof = SignInProof.Password("secret")
@@ -53,6 +54,7 @@ class StopAndContinueTest {
                     val hasLogin = TEACHER in device.online.logins
                     assertTrue(hasLogin || !device.online.hasData(TEACHER), "nobody could remove the data any more")
                     assertTrue(hasLogin || !stops || device.online.linesOf(TEACHER).isEmpty(), "nobody could stop sharing any more")
+                    assertTrue(hasLogin || TEACHER in device.online.retiredSharers, "nobody could retire the code any more")
 
                     continueOn(device, removes, stops)
 
@@ -60,6 +62,7 @@ class StopAndContinueTest {
                     assertFalse(device.online.hasData(TEACHER), case)
                     assertFalse(TEACHER in device.online.logins, case)
                     assertTrue(device.online.isMarked(TEACHER), case)
+                    assertEquals(setOf(TEACHER), device.online.retiredSharers, case)
                     assertEquals(if (stops) emptySet() else setOf(shareId(1), shareId(2)), device.online.linesOf(TEACHER), case)
                     assertEquals(setOf(shareId(3)), device.online.linesOf(OTHER), case)
                     assertEquals(setOf(shareId(4)), device.online.linesOf(ANONYMOUS), case)

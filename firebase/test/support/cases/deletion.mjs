@@ -136,8 +136,10 @@ export const deletion = [
     refused: async (client, { confirmed }) => {
       const stop = removal(client.uid('C'), confirmed);
       return [
-        refusal('a new share', await share(client, 'C', publication(client, 'C', { session: 'confirmed' }), 'confirmed')),
-        refusal('a new share, unconfirmed', await share(client, 'B', publication(client, 'B', { session: 'unconfirmed' }), 'unconfirmed')),
+        // The code and the rules' acceptance are stored already, so only the marker refuses this one.
+        refusal('a new share which writes neither of them', await share(client, 'C', await publication(client, 'C', { rulesVersion: null }))),
+        refusal('a new share', await share(client, 'C', await publication(client, 'C', { session: 'confirmed' }), 'confirmed')),
+        refusal('a new share, unconfirmed', await share(client, 'B', await publication(client, 'B', { session: 'unconfirmed' }), 'unconfirmed')),
         refusal('stopped by another user', await share(client, 'A', stop, 'confirmed'), {
           intact: (await client.peek(`${SHARED}/items/${confirmed}`)) !== null,
         }),
@@ -150,7 +152,7 @@ export const deletion = [
       acceptance('stop sharing, unconfirmed', await share(client, 'B', removal(client.uid('B'), unconfirmed), 'unconfirmed'), {
         holds: (await client.peek(`${SHARED}/items/${unconfirmed}`)) === null,
       }),
-      acceptance('a new share without a marker', await share(client, 'A', publication(client, 'A', { session: 'confirmed' }), 'confirmed')),
+      acceptance('a new share without a marker', await share(client, 'A', await publication(client, 'A', { session: 'confirmed' }), 'confirmed')),
     ],
   },
 ];
