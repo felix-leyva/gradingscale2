@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.account.common
 
 import arrow.core.Either
+import arrow.core.left
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
@@ -8,15 +9,26 @@ import de.felixlf.gradingscale2.entities.models.account.AccountIdToken
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
+import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInMethod
+import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+
+internal val passwordMethod = SignInMethod(AccountProvider.Password, "teacher@example.com")
+internal val googleMethod = SignInMethod(AccountProvider.Google, "teacher@example.com")
 
 /** Answers are scripted; [calls] records what was asked. A [gate] holds every call until it completes. */
 internal class FakeAccountService(
     initial: AccountSession = AccountSession.SignedOut,
     override val canSignInWithGoogle: Boolean = false,
+    override val canAddGoogle: Boolean = false,
 ) : AccountService {
     override val session = MutableStateFlow(initial)
 
@@ -42,6 +54,39 @@ internal class FakeAccountService(
     var mailResult: Either<AccountError, Unit> = Unit.right()
     var resetResult: Either<AccountError, Unit> = Unit.right()
     var signOutResult: Either<AccountError, Unit> = Unit.right()
+
+    /** What the account has; a successful change updates it, like the server's answer does. */
+    var methods: ImmutableList<SignInMethod> = persistentListOf(passwordMethod)
+    var methodsError: AccountError? = null
+    var changeError: ChangeSignInError? = null
+    var confirmResult: Either<ConfirmSignInError, Unit> = Unit.right()
+
+    /** Android answers a removal with the old list if it cannot reload. */
+    var isRemovalAnsweredWithOldList = false
+
+    override suspend fun signInMethods() = answer("methods") { methodsError?.left() ?: methods.right() }
+
+    override suspend fun addPassword(password: String): Either<ChangeSignInError, ImmutableList<SignInMethod>> {
+        passwords += password
+        return answer("addPassword") { change(methods.toPersistentList().add(passwordMethod)) }
+    }
+
+    override suspend fun addGoogle() = answer("addGoogle") { change(methods.toPersistentList().add(googleMethod)) }
+
+    override suspend fun removeSignInMethod(provider: AccountProvider): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        answer("remove $provider") {
+            val before = methods
+            val changed = change(methods.filterNot { it.provider == provider }.toPersistentList())
+            if (isRemovalAnsweredWithOldList) changed.map { before } else changed
+        }
+
+    override suspend fun confirmSignIn(proof: SignInProof): Either<ConfirmSignInError, Unit> {
+        if (proof is SignInProof.Password) passwords += proof.value
+        return answer(if (proof is SignInProof.Password) "confirmPassword" else "confirmGoogle") { confirmResult }
+    }
+
+    private fun change(changed: ImmutableList<SignInMethod>): Either<ChangeSignInError, ImmutableList<SignInMethod>> =
+        changeError?.left() ?: changed.also { methods = it }.right()
 
     override suspend fun createAccount(email: String, password: String): Either<AccountError, Account> {
         passwords += password

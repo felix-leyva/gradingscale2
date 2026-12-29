@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_data_stays
 import de.felixlf.gradingscale2.core.ui.resources.account_label
+import de.felixlf.gradingscale2.core.ui.resources.account_methods_title
 import de.felixlf.gradingscale2.core.ui.resources.account_sign_out
 import de.felixlf.gradingscale2.core.ui.resources.account_signed_in_as
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
@@ -27,7 +28,13 @@ internal fun SignedInStep(uiState: SignInUIState, onCommand: (SignInCommand) -> 
             TextWithAddress(sentence = stringResource(Res.string.account_signed_in_as, uiState.email), address = uiState.email)
         }
         Text(text = stringResource(Res.string.account_data_stays), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        uiState.notice?.let { FormMessage(it.text(), isError = false) }
         uiState.error.formText()?.let { FormMessage(it, isError = true) }
+        SecondaryButton(
+            text = stringResource(Res.string.account_methods_title),
+            enabled = !uiState.isBusy,
+            onClick = { onCommand(SignInCommand.ShowSignInMethods) },
+        )
         SecondaryButton(
             text = stringResource(Res.string.account_sign_out),
             enabled = true,

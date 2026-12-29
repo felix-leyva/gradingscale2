@@ -56,6 +56,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Adding and removing a password asks the server first: `updatePassword` would replace one that another device added, and a removal never takes the last way. Adding what is there, or removing what is not, is a success.
 - Add a password with `updatePassword`, not `linkWithCredential`: the SDKs link through sign-up, which the Auth emulator answers with `email-already-in-use` for the account's own address.
 - **Android must not call `unlink("password")`:** auth 24.2.0 sends `deleteAttribute` EMAIL and PASSWORD, so the account loses its email. `RemovePasswordRequest` sends `deleteProvider: ["password"]` with its own request instead. Web's and desktop's do the same; what iOS sends is not checked (#280).
+- That request sends the API key without the `X-Android-Package` and `X-Android-Cert` headers: a key restricted to the Android app would answer 403 (check with #100 before restricting it).
 - A linked Google account may have another address than the account; `SignInMethod.email` carries it. One that belongs to another account is `UsedByAnotherAccount`.
 - `requires-recent-login` (REST: `CREDENTIAL_TOO_OLD_LOGIN_AGAIN`) is `NeedsFreshSignIn`: the screen confirms with `confirmSignIn` and tries again.
 - Web `addGoogle` opens a pop-up: the rule of `signInWithPopup` applies, nothing may suspend before it.

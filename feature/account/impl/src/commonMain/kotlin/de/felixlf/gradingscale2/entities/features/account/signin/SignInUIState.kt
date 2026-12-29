@@ -9,6 +9,7 @@ internal data class SignInUIState(
     val error: SignInError? = null,
     val notice: SignInNotice? = null,
     val canUseGoogle: Boolean = false,
+    val canAddGoogle: Boolean = false,
     val canDeleteAccount: Boolean = false,
     override val browserCode: String? = null,
 ) : CallState

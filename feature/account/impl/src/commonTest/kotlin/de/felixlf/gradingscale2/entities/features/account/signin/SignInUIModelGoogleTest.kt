@@ -45,7 +45,6 @@ class SignInUIModelGoogleTest {
         val sut = signInModel(service)
         mapOf(
             ProviderSignInError.PopupBlocked to SignInError.PopupBlocked,
-            ProviderSignInError.EmailHasOtherSignIn("t@example.com") to SignInError.EmailHasOtherSignIn("t@example.com"),
             ProviderSignInError.Failed(AccountError.Offline) to SignInError.Account(AccountError.Offline),
             ProviderSignInError.Failed(AccountError.NotSignedIn) to SignInError.Account(AccountError.NotSignedIn),
             ProviderSignInError.Failed(AccountError.SessionExpired) to SignInError.Account(AccountError.SessionExpired),

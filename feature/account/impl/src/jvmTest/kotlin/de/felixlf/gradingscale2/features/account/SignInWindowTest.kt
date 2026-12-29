@@ -248,7 +248,6 @@ class SignInWindowTest {
         showWindow()
         mapOf(
             ProviderSignInError.PopupBlocked to "The sign-in window did not open.",
-            ProviderSignInError.EmailHasOtherSignIn("t@example.com") to "another way to sign in. Use that way.",
             ProviderSignInError.Failed(AccountError.Offline) to "No internet connection.",
             ProviderSignInError.BrowserNotOpened to "Your browser could not be opened.",
             ProviderSignInError.BrowserTimedOut to "The browser did not answer in time.",

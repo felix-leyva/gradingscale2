@@ -19,13 +19,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsError
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsNotice
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsStep
 import de.felixlf.gradingscale2.entities.features.account.signin.ConfirmationMail
+import de.felixlf.gradingscale2.entities.features.account.signin.ExistingWay
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInNotice
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.features.account.status.DeletionNotice
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
+import de.felixlf.gradingscale2.entities.models.account.SignInMethod
+import de.felixlf.gradingscale2.features.account.methods.SignInMethodsContent
+import de.felixlf.gradingscale2.features.account.methods.previewBothMethods
+import de.felixlf.gradingscale2.features.account.methods.previewMethods
 import de.felixlf.gradingscale2.features.account.signin.SignInContent
 import de.felixlf.gradingscale2.features.account.status.DeletionOpenNotice
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -36,6 +46,7 @@ import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
 import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
 /** PNGs of every account screen; renders only when PREVIEW_OUTPUT_DIR is set. */
@@ -43,12 +54,26 @@ class AccountPreviewRenderTest {
     private val address = "felix@example.com"
     private val withGoogle = SignInUIState(step = SignInStep.Providers, canUseGoogle = true)
 
+    private fun existing(way: ExistingWay, known: String = address) = SignInUIState(
+        step = SignInStep.AlreadyHasAccount(way, known),
+        email = known,
+        canUseGoogle = true,
+        canAddGoogle = true,
+    )
+
     private val states = mapOf(
         "01-providers" to SignInUIState(step = SignInStep.Providers),
         "01-google" to withGoogle,
         "01-google-busy" to withGoogle.copy(isBusy = true),
         "01-google-popup-blocked" to withGoogle.copy(error = SignInError.PopupBlocked),
-        "01-google-other-sign-in" to withGoogle.copy(error = SignInError.EmailHasOtherSignIn(address)),
+        "08-exists-either" to existing(ExistingWay.GoogleOrPassword),
+        "08-exists-password" to existing(ExistingWay.Password),
+        "08-exists-no-address" to existing(ExistingWay.Password, ""),
+        "09-signed-in-other-account" to SignInUIState(
+            step = SignInStep.SignedIn,
+            email = "other@example.com",
+            notice = SignInNotice.OtherAccount(address),
+        ),
         "01-google-offline" to withGoogle.copy(error = SignInError.Account(AccountError.Offline)),
         "34-browser-wait" to withGoogle.copy(isBusy = true, browserCode = "47 82"),
         "02-email-google" to SignInUIState(step = SignInStep.EmailSignIn, email = address, canUseGoogle = true),
@@ -105,7 +130,8 @@ class AccountPreviewRenderTest {
         listOf(
             "34-browser-wait",
             "01-google",
-            "01-google-other-sign-in",
+            "08-exists-either",
+            "08-exists-password",
             "01-google-popup-blocked",
             "02-email-google",
             "02-email-wrong-password",
@@ -116,6 +142,44 @@ class AccountPreviewRenderTest {
             val state = states.getValue(name)
             render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Phone(false, state) }
             render(phone("font200-$name.png").copy(fontScale = 2f)) { Phone(false, state) }
+        }
+    }
+
+    private val methodStates = mapOf(
+        "10-methods-one" to previewMethods,
+        "10-methods-both" to previewBothMethods,
+        "10-methods-adding" to previewMethods.copy(isBusy = true),
+        "10-methods-elsewhere" to previewMethods.copy(
+            methods = persistentListOf(SignInMethod(AccountProvider.Password, address)),
+            canAddGoogle = false,
+        ),
+        "10-methods-confirmed" to previewBothMethods.copy(notice = SignInMethodsNotice.ConfirmedTryAgain),
+        "10-methods-used" to previewMethods.copy(
+            methods = persistentListOf(SignInMethod(AccountProvider.Password, address)),
+            error = SignInMethodsError.Change(ChangeSignInError.UsedByAnotherAccount),
+        ),
+        "11-add-password" to previewMethods.copy(step = SignInMethodsStep.AddPassword),
+        "12-remove" to previewBothMethods.copy(step = SignInMethodsStep.ConfirmRemoval(AccountProvider.Password)),
+        "13-confirm" to previewBothMethods.copy(step = SignInMethodsStep.ConfirmSignIn),
+        "14-unreadable" to previewMethods.copy(
+            step = SignInMethodsStep.Unreadable,
+            error = SignInMethodsError.Change(ChangeSignInError.Failed(AccountError.Offline)),
+        ),
+    )
+
+    @Test
+    fun renderSignInMethods() {
+        ComposePreviewRenderer.renderIfEnabled(subdir = "account") {
+            methodStates.forEach { (name, state) ->
+                val body: @Composable () -> Unit = { SignInMethodsContent(uiState = state, password = TextFieldState()) }
+                listOf(false, true).forEach { dark ->
+                    val theme = if (dark) "dark" else "light"
+                    render(phone("phone-$name-$theme.png")) { Sheet(dark, body) }
+                    render(desktop("desktop-$name-$theme.png")) { Dialog(dark, body) }
+                }
+                render(phone("small-320-$name.png").copy(widthDp = 320, heightDp = 640)) { Sheet(false, body) }
+                render(phone("font200-$name.png").copy(fontScale = 2f)) { Sheet(false, body) }
+            }
         }
     }
 
@@ -134,9 +198,17 @@ class AccountPreviewRenderTest {
 
     private fun desktop(filename: String) = PreviewRenderConfig(filename, widthDp = 1000, heightDp = 760, density = 1f)
 
+    @Composable
+    private fun Phone(dark: Boolean, state: SignInUIState) =
+        Sheet(dark) { SignInContent(uiState = state, password = TextFieldState()) }
+
+    @Composable
+    private fun Desktop(dark: Boolean, state: SignInUIState) =
+        Dialog(dark) { SignInContent(uiState = state, password = TextFieldState("secret123")) }
+
     /** The sheet by hand: windows do not render headlessly. */
     @Composable
-    private fun Phone(dark: Boolean, state: SignInUIState) = AppTheme(dark) {
+    private fun Sheet(dark: Boolean, body: @Composable () -> Unit) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))) {
                 Surface(
@@ -144,14 +216,14 @@ class AccountPreviewRenderTest {
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
-                    SignInContent(uiState = state, password = TextFieldState())
+                    body()
                 }
             }
         }
     }
 
     @Composable
-    private fun Desktop(dark: Boolean, state: SignInUIState) = AppTheme(dark) {
+    private fun Dialog(dark: Boolean, body: @Composable () -> Unit) = AppTheme(dark) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f)),
@@ -162,7 +234,7 @@ class AccountPreviewRenderTest {
                     shape = RoundedCornerShape(28.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
-                    SignInContent(uiState = state, password = TextFieldState("secret123"))
+                    body()
                 }
             }
         }

@@ -2,9 +2,11 @@ package de.felixlf.gradingscale2.entities.features.account.signin
 
 import arrow.core.Either
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsEntry
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
@@ -35,7 +37,11 @@ internal class SignInUIModelImpl(
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
     private val state = MutableStateFlow(
-        SignInUIState(canUseGoogle = accountService.canSignInWithGoogle, canDeleteAccount = deletionServer.isConfigured),
+        SignInUIState(
+            canUseGoogle = accountService.canSignInWithGoogle,
+            canAddGoogle = accountService.canAddGoogle,
+            canDeleteAccount = deletionServer.isConfigured,
+        ),
     )
     override val uiState: StateFlow<SignInUIState> = state.asStateFlow()
 
@@ -53,7 +59,7 @@ internal class SignInUIModelImpl(
         when (command) {
             is SignInCommand.SetEmail -> state.update { it.copy(email = command.email) }
             SignInCommand.ContinueWithEmail, SignInCommand.ShowSignIn -> show(SignInStep.EmailSignIn)
-            SignInCommand.ContinueWithGoogle -> signInWithGoogle()
+            SignInCommand.ContinueWithGoogle -> signInWithGoogle(current)
             SignInCommand.ShowProviders -> show(SignInStep.Providers)
             SignInCommand.ShowCreateAccount -> show(SignInStep.CreateAccount)
             SignInCommand.ShowForgotPassword -> show(SignInStep.ForgotPassword)
@@ -64,6 +70,7 @@ internal class SignInUIModelImpl(
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
             SignInCommand.DeleteAccount -> if (current.canDeleteAccount) openDeletion(current.step)
+            SignInCommand.ShowSignInMethods -> if (current.step == SignInStep.SignedIn) showSignInMethods()
             SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
             is SignInCommand.Browser -> Unit
         }
@@ -91,19 +98,51 @@ internal class SignInUIModelImpl(
     }
 
     /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */
-    private fun signInWithGoogle() = work {
-        accountService.signInWithGoogle().fold(
-            ifLeft = { error -> error.toSignInError()?.let(::reject) },
-            ifRight = { enter(it) },
-        )
+    private fun signInWithGoogle(current: SignInUIState) {
+        val existing = current.step as? SignInStep.AlreadyHasAccount
+        work {
+            accountService.signInWithGoogle().fold(
+                ifLeft = { googleRefused(it) },
+                ifRight = { if (existing == null) enter(it) else enterExisting(it, existing) },
+            )
+        }
+    }
+
+    private fun googleRefused(error: ProviderSignInError) {
+        if (error is ProviderSignInError.EmailHasOtherSignIn) {
+            val address = error.email.orEmpty()
+            state.update { it.copy(email = address) }
+            show(SignInStep.AlreadyHasAccount(ExistingWay.Password, address))
+        } else {
+            error.toSignInError()?.let(::reject)
+        }
+    }
+
+    /** Signed in from [SignInStep.AlreadyHasAccount], so the other way is still to be added, if this is that account. */
+    private suspend fun enterExisting(account: Account, existing: SignInStep.AlreadyHasAccount) {
+        if (isHalfDeleted()) return finish(SignInUIEvent.DeleteAccount)
+        if (account.needsConfirmation()) return continueWith(account)
+        val expected = existing.address
+        if (expected.isNotEmpty() && !expected.equals(account.email, ignoreCase = true)) return showOtherAccount(account, expected)
+        val missing = accountService.wayToAdd(existing.way) ?: return finish()
+        finish(SignInUIEvent.ShowSignInMethods(missing))
+    }
+
+    private fun showOtherAccount(account: Account, expected: String) = state.update {
+        it.copy(step = SignInStep.SignedIn, email = account.email.orEmpty(), notice = SignInNotice.OtherAccount(expected))
     }
 
     private fun signIn(password: String) {
         val email = state.value.email.trim()
+        val existing = state.value.step as? SignInStep.AlreadyHasAccount
         when {
             email.isEmpty() -> reject(SignInError.MissingEmail)
             password.isEmpty() -> reject(SignInError.MissingPassword)
-            else -> workWith(email) { accountService.signIn(email, password).orShowError { enter(it) } }
+            else -> workWith(email) {
+                accountService.signIn(email, password).orShowError {
+                    if (existing == null) enter(it) else enterExisting(it, existing)
+                }
+            }
         }
     }
 
@@ -113,8 +152,16 @@ internal class SignInUIModelImpl(
             email.isEmpty() -> reject(SignInError.MissingEmail)
             password.isEmpty() -> reject(SignInError.MissingPassword)
             password.length < MIN_NEW_PASSWORD_LENGTH -> reject(SignInError.ShortPassword)
-            else -> workWith(email) { accountService.createAccount(email, password).orShowError { continueWith(it) } }
+            else -> workWith(email) {
+                accountService.createAccount(email, password).fold(ifLeft = ::creationFailed, ifRight = { continueWith(it) })
+            }
         }
+    }
+
+    /** Without Google the existing account can only have a password, which the form and its error already lead to. */
+    private fun creationFailed(error: AccountError) {
+        if (error != AccountError.EmailInUse || !state.value.canUseGoogle) return showError(error)
+        show(SignInStep.AlreadyHasAccount(ExistingWay.GoogleOrPassword, state.value.email))
     }
 
     /** Not for a new account, which cannot have been deleted. */
@@ -157,6 +204,8 @@ internal class SignInUIModelImpl(
             show(SignInStep.CreateAccount)
         }
     }
+
+    private fun showSignInMethods() = work { finish(SignInUIEvent.ShowSignInMethods(SignInMethodsEntry.List)) }
 
     /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
     private fun signOut() = work {
