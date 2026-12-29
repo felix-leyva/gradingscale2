@@ -23,9 +23,14 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +42,6 @@ import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinIsolatedContext
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
 
 /**
  * The real editor screen and UIModel when the screen is hidden. The clock of the UIModel never moves here, so the pause
@@ -163,6 +164,7 @@ class EditorHiddenSaveTest {
         },
         duplicateRubric = { _, _ -> None },
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
+        getSyncWord = { flowOf(SyncWord.Unsaid) },
     )
 
     private class TestLifecycleOwner : LifecycleOwner {

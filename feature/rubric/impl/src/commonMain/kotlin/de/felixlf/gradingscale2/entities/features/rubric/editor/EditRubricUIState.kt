@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.PersistentList
@@ -32,11 +33,16 @@ internal data class EditRubricUIState(
     val usage: RubricUsage? = null,
     val deleteImpacts: ImmutableMap<String, CriterionGradeCount> = persistentMapOf(),
     val saveStatus: SaveStatus = SaveStatus.Saved,
+    /** What the save state may add about sync; [saveStatus] wins over it unless everything is saved. */
+    val syncWord: SyncWord = SyncWord.Unsaid,
     val isBusy: Boolean = false,
     val evaluationBlocker: EvaluationBlocker? = null,
     /** The rubric names a scale that does not exist any more. */
     val isGradeScaleDeleted: Boolean = false,
 ) {
+    /** "Saving…" and "Not saved" always win over a sync word. */
+    val shownSyncWord: SyncWord = if (saveStatus == SaveStatus.Saved) syncWord else SyncWord.Unsaid
+
     /** Marked only (red outline + "Name missing"), never blocking (design note "Missing things"). */
     val isNameMissing: Boolean = name.isBlank()
     val isInUse: Boolean = usage?.isInUse == true

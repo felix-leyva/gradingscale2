@@ -14,6 +14,12 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,11 +29,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** The order while grading, and what a change of the class does to the student on screen: they stay, with their input. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,6 +60,7 @@ class GradeStudentRosterChangesTest {
             },
             restoredStudentId = restoredStudentId,
             saveStudentId = {},
+            getSyncWord = { flowOf(SyncWord.Unsaid) },
         )
         backgroundScope.launch { sut.uiState.collect { if (!it.isLoading) shownStudentIds += it.studentId } }
         send(GradeStudentCommand.Load(evaluation.id, studentId))

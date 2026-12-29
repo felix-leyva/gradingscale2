@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_sync_word_only_here_lowercase
+import de.felixlf.gradingscale2.core.ui.resources.account_sync_word_synced_lowercase
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_hint
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_invalid
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_preview_grade
@@ -40,6 +42,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOpt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.evaluations.unreadableGradesText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.pluralStringResource
@@ -63,17 +66,34 @@ private fun positionText(uiState: GradeStudentUIState): String =
 
 private fun joinParts(vararg parts: String): String = parts.filter { it.isNotBlank() }.joinToString(SEPARATOR)
 
-/** "3 of 6 graded · saved" in the result bar. */
+/**
+ * "3 of 6 graded · saved" in the result bar. [syncWord] replaces "saved" with "synced" or "saved on this device"; without
+ * it this is also what screen readers hear, so that uploads announce nothing during grading.
+ */
 @Composable
-internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: GradingSaveStatus): String {
+internal fun gradingProgressText(
+    gradedCount: Int,
+    totalCount: Int,
+    saveStatus: GradingSaveStatus,
+    syncWord: SyncWord = SyncWord.Unsaid,
+): String {
     val saveText = when (saveStatus) {
-        GradingSaveStatus.Saved -> stringResource(Res.string.rubric_grading_saved)
+        GradingSaveStatus.Saved -> savedText(syncWord)
         GradingSaveStatus.Saving -> stringResource(Res.string.rubric_grading_saving)
         GradingSaveStatus.Failed -> stringResource(Res.string.rubric_grading_not_saved)
     }
     val graded = stringResource(Res.string.rubric_student_status_graded, gradedCount, totalCount)
     return stringResource(Res.string.rubric_grading_progress, graded, saveText)
 }
+
+@Composable
+private fun savedText(syncWord: SyncWord): String = stringResource(
+    when (syncWord) {
+        SyncWord.Unsaid -> Res.string.rubric_grading_saved
+        SyncWord.Synced -> Res.string.account_sync_word_synced_lowercase
+        is SyncWord.OnlyHere -> Res.string.account_sync_word_only_here_lowercase
+    },
+)
 
 /** "Grade 1 · 92%"; the grade part is "–" when the scale has no band for the subtotal. */
 @Composable

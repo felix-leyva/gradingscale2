@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
@@ -123,6 +124,7 @@ private fun provideEditRubricUIModel(
     saveEditedRubric: SaveEditedRubricUseCase,
     duplicateRubric: DuplicateRubricUseCase,
     showSnackbar: ShowSnackbarUseCase,
+    getSyncWord: GetSyncWordUseCase,
 ): EditRubricUIModelImpl = EditRubricUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
@@ -132,4 +134,5 @@ private fun provideEditRubricUIModel(
     saveEditedRubric = saveEditedRubric,
     duplicateRubric = duplicateRubric,
     showSnackbar = showSnackbar,
+    getSyncWord = getSyncWord,
 )

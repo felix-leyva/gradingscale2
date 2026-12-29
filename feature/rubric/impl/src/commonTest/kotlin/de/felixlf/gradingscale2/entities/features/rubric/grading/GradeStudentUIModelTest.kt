@@ -16,6 +16,12 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -27,11 +33,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.compose.resources.StringResource
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GradeStudentUIModelTest {
@@ -54,6 +55,7 @@ class GradeStudentUIModelTest {
     private val savedStudentIds = mutableListOf<String>()
     private var accountFeatures = AccountFeatures(isEnabled = false)
     private var scaleReads = 0
+    private val syncWord = MutableStateFlow<SyncWord>(SyncWord.Unsaid)
 
     private lateinit var sut: GradeStudentUIModelImpl
     private val state get() = sut.uiState.value
@@ -93,6 +95,7 @@ class GradeStudentUIModelTest {
             },
             restoredStudentId = restoredStudentId,
             saveStudentId = savedStudentIds::add,
+            getSyncWord = { syncWord },
         )
         backgroundScope.launch { sut.uiState.collect {} }
         send(GradeStudentCommand.Load(EVALUATION_ID, studentId))
@@ -327,6 +330,20 @@ class GradeStudentUIModelTest {
         assertEquals(GradingSaveStatus.Saved, state.saveStatus)
         send(GradeStudentCommand.SelectStudent(LENA))
         assertEquals(GradingSaveStatus.Failed, state.saveStatus)
+    }
+
+    @Test
+    fun uiModel_syncWord_givesWayToNotSaved() = runTest {
+        start()
+        syncWord.value = SyncWord.OnlyHere(waitingChanges = 2)
+        runCurrent()
+        assertEquals(SyncWord.OnlyHere(waitingChanges = 2), state.shownSyncWord)
+
+        store.outcome = None
+        send(GradeStudentCommand.ChooseLevel("conj", "de-3"))
+
+        assertEquals(GradingSaveStatus.Failed, state.saveStatus)
+        assertEquals(SyncWord.Unsaid, state.shownSyncWord)
     }
 
     @Test

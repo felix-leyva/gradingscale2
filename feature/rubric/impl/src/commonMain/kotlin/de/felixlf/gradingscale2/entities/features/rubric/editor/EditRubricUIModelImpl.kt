@@ -13,6 +13,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUs
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,6 +54,7 @@ internal class EditRubricUIModelImpl(
     saveEditedRubric: SaveEditedRubricUseCase,
     private val duplicateRubric: DuplicateRubricUseCase,
     private val showSnackbar: ShowSnackbarUseCase,
+    getSyncWord: GetSyncWordUseCase,
 ) : EditRubricUIModel {
     override val events: Channel<EditRubricUIEvent> = Channel(Channel.BUFFERED)
 
@@ -78,8 +82,11 @@ internal class EditRubricUIModelImpl(
         scales,
         usageInputs,
         saver.status,
-        EditRubricUIStateBuilder::build,
-    ).stateIn(
+        // The editor does not wait for the word.
+        getSyncWord().onStart { emit(SyncWord.Unsaid) },
+    ) { load, scales, usage, saveStatus, syncWord ->
+        EditRubricUIStateBuilder.build(load, scales, usage, saveStatus).copy(syncWord = syncWord)
+    }.stateIn(
         scope = scope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
         initialValue = EditRubricUIStateBuilder.build(EditorLoad.Loading, null, UsageInputs.Unknown, SaveStatus.Saved),

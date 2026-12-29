@@ -47,7 +47,9 @@ internal fun GradingContextItem(
                 ContextLine(gradingContextText(uiState))
             }
             if (uiState.showsGrading) {
-                uiState.result?.let { ContextLine(gradingProgressText(it.gradedCount, it.totalCount, uiState.saveStatus)) }
+                uiState.result?.let {
+                    ContextLine(gradingProgressText(it.gradedCount, it.totalCount, uiState.saveStatus, uiState.shownSyncWord))
+                }
             }
         }
         StudentSwitchButtons(uiState, onCommand)
