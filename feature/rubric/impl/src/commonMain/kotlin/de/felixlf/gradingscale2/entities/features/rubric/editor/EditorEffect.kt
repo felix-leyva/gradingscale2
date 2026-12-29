@@ -17,6 +17,8 @@ internal sealed interface EditorEffect {
 
     data class Duplicate(val copyName: String) : EditorEffect
 
+    data class RestoreScale(val fallbackName: String) : EditorEffect
+
     data object OpenNewEvaluation : EditorEffect
 
     data object OpenShare : EditorEffect

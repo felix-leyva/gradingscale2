@@ -6,6 +6,8 @@ import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDelet
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionOffers
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModel
+import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModel
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModel
@@ -38,6 +40,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
+import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncCard
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncNoticeViewModel
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
@@ -66,11 +69,13 @@ import kotlin.time.Clock
  */
 val accountFeatureModule = module {
     factory { create(::provideSignInUIModel) } bind SignInUIModel::class
+    factory { create(::provideSignInMethodsUIModel) } bind SignInMethodsUIModel::class
     factory { create(::provideAccountStatusUIModel) } bind AccountStatusUIModel::class
     factory { create(::provideDeleteAccountUIModel) } bind DeleteAccountUIModel::class
     factory<UnfinishedDeletionCheck>()
     factory<DeletionOffers>()
     viewModel<SignInViewModel>()
+    viewModel<SignInMethodsViewModel>()
     viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
     factory { create(::provideFirstSyncUIModel) } bind FirstSyncUIModel::class
@@ -144,6 +149,11 @@ private fun provideSyncChangesUIModel(
     syncService: SyncService,
 ): SyncChangesUIModelImpl =
     SyncChangesUIModelImpl(scope = uiModelScope(dispatcherProvider), syncNotices = syncNotices, syncService = syncService)
+
+private fun provideSignInMethodsUIModel(
+    dispatcherProvider: DispatcherProvider,
+    accountService: AccountService,
+): SignInMethodsUIModelImpl = SignInMethodsUIModelImpl(uiModelScope(dispatcherProvider), accountService)
 
 private fun provideDeleteAccountUIModel(
     dispatcherProvider: DispatcherProvider,

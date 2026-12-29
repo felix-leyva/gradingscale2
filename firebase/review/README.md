@@ -62,6 +62,10 @@ A banned uid cannot publish. There is no command: in the console, set `banned/<u
 - Any value bans, also `false`. Delete the node to lift it.
 - A new anonymous session or a new account has a new uid.
 
+## Restore one teacher
+
+`restore.mjs` restores one account from a database backup: see `RESTORE.md`.
+
 ## Copy the public catalogue to another instance
 
 `catalogue.mjs` copies `countriesAndGrades` and `gradeScales`, and nothing else, from the source to the target

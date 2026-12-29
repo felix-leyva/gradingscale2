@@ -10,34 +10,53 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_delete_confirm
-import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_delete_message
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_delete_title
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_dialog_edit_cancel
+import de.felixlf.gradingscale2.entities.features.list.deletegradescaledialog.DeleteGradeScaleCommand
+import de.felixlf.gradingscale2.entities.features.list.deletegradescaledialog.DeleteGradeScaleUIState
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricsUsingScale
+import de.felixlf.gradingscale2.features.list.deletegradescaledialog.DeleteGradeScaleViewModel
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
+import de.felixlf.gradingscale2.utils.dialogScopedViewModel
+import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 
 @FormFactorPreviews
 @Preview
 @Composable
 private fun DeleteGradeScaleDialogPreview() = AppTheme {
     DeleteGradeScaleDialog(
-        gradeScaleName = "Standard (A-F)",
+        uiState = DeleteGradeScaleUIState.Known(RubricsUsingScale(persistentListOf("Oral exam, year 9"), persistentListOf())),
         onConfirm = {},
         onDismiss = {},
     )
 }
 
-/**
- * Confirmation dialog before permanently deleting a grade scale.
- */
+/** Asks before a grade scale is deleted, with the rubrics whose results that hides. */
 @Composable
 internal fun DeleteGradeScaleDialog(
-    gradeScaleName: String,
+    gradeScaleId: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DeleteGradeScaleViewModel = dialogScopedViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(gradeScaleId) { viewModel.sendCommand(DeleteGradeScaleCommand.Load(gradeScaleId)) }
+    DeleteGradeScaleDialog(uiState = uiState, onConfirm = onConfirm, onDismiss = onDismiss, modifier = modifier)
+}
+
+@Composable
+internal fun DeleteGradeScaleDialog(
+    uiState: DeleteGradeScaleUIState,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -59,14 +78,12 @@ internal fun DeleteGradeScaleDialog(
             )
         },
         text = {
-            Text(
-                text = stringResource(Res.string.gradescale_list_dialog_delete_message),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            DeleteGradeScaleMessage(uiState)
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
+                enabled = uiState != DeleteGradeScaleUIState.Loading,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,

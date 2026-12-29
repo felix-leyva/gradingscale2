@@ -1,0 +1,433 @@
+{
+  "meta": {
+    "epoch": 2,
+    "lastWrite": 1782586400000,
+    "acks": {
+      "d1": {
+        "seq": 9,
+        "batch": "b9",
+        "at": 1782586400000,
+        "epoch": 2
+      },
+      "d2": {
+        "seq": 3,
+        "batch": "b3",
+        "at": 1782586400000,
+        "epoch": 2
+      }
+    },
+    "devices": {
+      "d1": {
+        "name": "Demo phone",
+        "kind": "android",
+        "lastSeen": 1782586400000
+      }
+    }
+  },
+  "rows": {
+    "gradeScales~s1": {
+      "c": "gradeScales",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "v": {
+        "id": "s1",
+        "name": "Scale s1",
+        "totalPoints": 100,
+        "sortKey": 1
+      }
+    },
+    "grades~g1": {
+      "c": "grades",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "gradeScales~s1",
+      "v": {
+        "id": "g1",
+        "name": "Level g1",
+        "percentage": 0.6,
+        "scaleId": "s1",
+        "sortKey": 1
+      }
+    },
+    "grades~g2": {
+      "c": "grades",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "gradeScales~s1",
+      "v": {
+        "id": "g2",
+        "name": "Level g2",
+        "percentage": 0.5,
+        "scaleId": "s1",
+        "sortKey": 1
+      }
+    },
+    "rubrics~r1": {
+      "c": "rubrics",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "v": {
+        "id": "r1",
+        "body": "{\"name\":\"Oral exam\",\"subject\":null,\"gradeScaleId\":\"s1\",\"levelMode\":\"CUSTOM\",\"levels\":[{\"id\":\"l1\",\"name\":\"Good\",\"startPercent\":0.5},{\"id\":\"l2\",\"name\":\"Not yet\",\"startPercent\":0.0}],\"criteria\":[{\"id\":\"c1\",\"name\":\"Fluency\",\"weight\":0.5,\"subCriteria\":[]},{\"id\":\"c2\",\"name\":\"Words\",\"weight\":0.5,\"subCriteria\":[{\"id\":\"c2a\",\"name\":\"Range\",\"weight\":0.5},{\"id\":\"c2b\",\"name\":\"Choice\",\"weight\":0.5}]},{\"id\":\"c3\",\"name\":\"Courage\",\"weight\":0.5,\"subCriteria\":[]}],\"descriptors\":[],\"isDraft\":false}",
+        "sortKey": 1
+      }
+    },
+    "rubrics~r2": {
+      "c": "rubrics",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "v": {
+        "id": "r2",
+        "body": "{\"name\":\"Oral exam\",\"subject\":null,\"gradeScaleId\":\"s1\",\"levelMode\":\"CUSTOM\",\"levels\":[{\"id\":\"l1\",\"name\":\"Good\",\"startPercent\":0.5},{\"id\":\"l2\",\"name\":\"Not yet\",\"startPercent\":0.0}],\"criteria\":[{\"id\":\"c1\",\"name\":\"Fluency\",\"weight\":0.5,\"subCriteria\":[]},{\"id\":\"c2\",\"name\":\"Words\",\"weight\":0.5,\"subCriteria\":[{\"id\":\"c2a\",\"name\":\"Range\",\"weight\":0.5},{\"id\":\"c2b\",\"name\":\"Choice\",\"weight\":0.5}]}],\"descriptors\":[],\"isDraft\":false}",
+        "sortKey": 1
+      }
+    },
+    "classes~k1": {
+      "c": "classes",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "v": {
+        "id": "k1",
+        "name": "Class k1",
+        "archived": false,
+        "sortKey": 1
+      }
+    },
+    "classes~k2": {
+      "c": "classes",
+      "s": 1,
+      "rev": 3,
+      "updatedAt": 1782586400000,
+      "deletedAt": 1782586400000,
+      "by": "d1",
+      "v": {
+        "id": "k2",
+        "name": "Class k2",
+        "archived": false,
+        "sortKey": 1
+      }
+    },
+    "classes~k3": {
+      "c": "classes",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "v": {
+        "id": "k3",
+        "name": "Class k3",
+        "archived": false,
+        "sortKey": 1
+      }
+    },
+    "classes~k4": {
+      "c": "classes",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782500000000,
+      "deletedAt": 1782500000000,
+      "by": "d1",
+      "v": {
+        "id": "k4",
+        "name": "Class k4",
+        "archived": false,
+        "sortKey": 1
+      }
+    },
+    "students~e1!2Fs0": {
+      "c": "students",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "v": {
+        "id": "e1/s0",
+        "name": "Ada Example",
+        "sortKey": 1
+      }
+    },
+    "students~p2": {
+      "c": "students",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "v": {
+        "id": "p2",
+        "name": "Ada Example",
+        "sortKey": 1
+      }
+    },
+    "students~p3": {
+      "c": "students",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "v": {
+        "id": "p3",
+        "name": "Ada Example",
+        "sortKey": 1
+      }
+    },
+    "classMembers~k1~e1!2Fs0": {
+      "c": "classMembers",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "p1": "classes~k1",
+      "p2": "students~e1!2Fs0",
+      "v": {
+        "classId": "k1",
+        "studentId": "e1/s0",
+        "position": 0
+      }
+    },
+    "classMembers~k1~p2": {
+      "c": "classMembers",
+      "s": 1,
+      "rev": 3,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "classes~k1",
+      "p2": "students~p2",
+      "v": {
+        "classId": "k1",
+        "studentId": "p2",
+        "position": 0
+      }
+    },
+    "classMembers~k2~p2": {
+      "c": "classMembers",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782586400000,
+      "deletedAt": 1782586400000,
+      "by": "d1"
+    },
+    "classMembers~k1~p3": {
+      "c": "classMembers",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "classes~k1",
+      "p2": "students~p3",
+      "v": {
+        "classId": "k1",
+        "studentId": "p3",
+        "position": 0
+      }
+    },
+    "evaluations~e1": {
+      "c": "evaluations",
+      "s": 1,
+      "rev": 4,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rubrics~r1",
+      "p2": "classes~k1",
+      "v": {
+        "id": "e1",
+        "rubricId": "r1",
+        "name": "Exam renamed",
+        "classId": "k1",
+        "sortKey": 1
+      }
+    },
+    "evaluations~e2": {
+      "c": "evaluations",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rubrics~r2",
+      "p2": "classes~k3",
+      "v": {
+        "id": "e2",
+        "rubricId": "r2",
+        "name": "Exam e2",
+        "classId": "k3",
+        "sortKey": 1
+      }
+    },
+    "evaluations~e9": {
+      "c": "evaluations",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782500000000,
+      "deletedAt": 1782500000000,
+      "by": "d1"
+    },
+    "rosterRows~e1~e1!2Fs0": {
+      "c": "rosterRows",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "p1": "evaluations~e1",
+      "p2": "students~e1!2Fs0",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "e1/s0",
+        "position": 0,
+        "leftClass": false
+      }
+    },
+    "rosterRows~e1~p2": {
+      "c": "rosterRows",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "p1": "evaluations~e1",
+      "p2": "students~p2",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "p2",
+        "position": 0,
+        "leftClass": false
+      }
+    },
+    "rosterRows~e2~p3": {
+      "c": "rosterRows",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "evaluations~e2",
+      "p2": "students~p3",
+      "v": {
+        "evaluationId": "e2",
+        "studentId": "p3",
+        "position": 0,
+        "leftClass": false
+      }
+    },
+    "rosterRows~e9~p2": {
+      "c": "rosterRows",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782586400000,
+      "deletedAt": 1782586400000,
+      "by": "d1"
+    },
+    "criterionGrades~e1~e1!2Fs0~c1": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 5,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rosterRows~e1~e1!2Fs0",
+      "p2": "evaluations~e1",
+      "p3": "students~e1!2Fs0",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "e1/s0",
+        "criterionId": "c1",
+        "levelKey": "l2"
+      }
+    },
+    "criterionGrades~e1~e1!2Fs0~c2a": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "p1": "rosterRows~e1~e1!2Fs0",
+      "p2": "evaluations~e1",
+      "p3": "students~e1!2Fs0",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "e1/s0",
+        "criterionId": "c2a",
+        "levelKey": "l1"
+      }
+    },
+    "criterionGrades~e1~e1!2Fs0~c3": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rosterRows~e1~e1!2Fs0",
+      "p2": "evaluations~e1",
+      "p3": "students~e1!2Fs0",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "e1/s0",
+        "criterionId": "c3",
+        "levelKey": "l1"
+      }
+    },
+    "criterionGrades~e1~p2~c2a": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 3,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rosterRows~e1~p2",
+      "p2": "evaluations~e1",
+      "p3": "students~p2",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "p2",
+        "criterionId": "c2a",
+        "levelKey": "l1"
+      }
+    },
+    "criterionGrades~e1~p2~c9": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782500000000,
+      "by": "d1",
+      "p1": "rosterRows~e1~p2",
+      "p2": "evaluations~e1",
+      "p3": "students~p2",
+      "v": {
+        "evaluationId": "e1",
+        "studentId": "p2",
+        "criterionId": "c9",
+        "levelKey": "l1"
+      }
+    },
+    "criterionGrades~e2~p3~c1": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 1,
+      "updatedAt": 1782586400000,
+      "by": "d1",
+      "p1": "rosterRows~e2~p3",
+      "p2": "evaluations~e2",
+      "p3": "students~p3",
+      "v": {
+        "evaluationId": "e2",
+        "studentId": "p3",
+        "criterionId": "c1",
+        "levelKey": "l1"
+      }
+    },
+    "criterionGrades~e9~p2~c1": {
+      "c": "criterionGrades",
+      "s": 1,
+      "rev": 2,
+      "updatedAt": 1782586400000,
+      "deletedAt": 1782586400000,
+      "by": "d1"
+    }
+  }
+}
