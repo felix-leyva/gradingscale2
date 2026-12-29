@@ -31,7 +31,13 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - A pupil is never "could not be uploaded" by name alone: refused changes say what the thing is (`thingPhrase`).
 - "The other changes were synced" only when sync is `Synced` and no second change is refused.
 - The other device is its stored name, else "another device"; this one is always "this device".
-- The way in is a row of the signed-in step, only when the list is not empty; interim until the account panel (#121). The set-aside grades themselves and "See the grades" are the second part of #122.
+- The way in is a row of the signed-in step, only when the list is not empty; interim until the account panel (#121).
+
+#### Grades set aside (screen v2 15)
+- "See the grades" (also on a confirmed line: it is the only way to them) shows the grades in the place of the list, in the same sheet or panel; no second window. "Keep for later", Back and a click outside close the window; "Open rubric" goes through `onOpenRubric`.
+- A deletion is asked for in the same place (`ConfirmContent`), names the grades that were drawn and is not cancelled by closing the window. It goes back to the grades at once. A new grade gives the list a new notice id: the list is then found by its rubric, redraws, and the question is taken back (`SetAsideSelection`).
+- Saved over a rotation or restart: notice ids only, never names, grades or rubric names.
+- A card shows the pupil, the criterion with the written descriptor, and the level (with the percentage if one was typed, "?" if damaged); the evaluation too if the grades come from more than one.
 
 ### Deleting the account (`delete/`, #123)
 - `DeletionOffers` decides what to ask: new deletion, unfinished one, sign-in lost, data left, or nothing (the window closes). Order and safety are in `:core:usecases:impl`; this module only chooses words.
