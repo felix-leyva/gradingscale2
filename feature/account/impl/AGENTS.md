@@ -16,6 +16,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
 - `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
+- Every step with a title uses `StepColumn`: its `screenReaderTitle()` is what TalkBack reads when the step appears (#294, `AccountWindowsScreenReaderTest`).
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
