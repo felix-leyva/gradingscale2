@@ -104,4 +104,20 @@ class StudentGradingStatusTest {
             statusOf(grade("lena", "speaking", -0.5), grade("lena", "writing", Double.POSITIVE_INFINITY)),
         )
     }
+
+    @Test
+    fun of_goneLevel_isNeverNotStarted() {
+        fun gone(criterion: String) = CriterionGrade("e1", "lena", criterion, levelKey = "gone")
+
+        assertEquals(StudentGradingStatus.InProgress(gradedCount = 0, totalCount = 2), statusOf(gone("speaking")))
+        assertEquals(StudentGradingStatus.InProgress(gradedCount = 0, totalCount = 2), statusOf(gone("speaking"), gone("writing")))
+        assertEquals(
+            StudentGradingStatus.InProgress(gradedCount = 1, totalCount = 2),
+            statusOf(grade("lena", "speaking", 0.88), gone("writing")),
+        )
+        assertEquals(
+            StudentGradingStatus.Unreadable(unreadableCount = 1, gradedCount = 0, totalCount = 2),
+            statusOf(gone("speaking"), grade("lena", "writing", 1.5)),
+        )
+    }
 }

@@ -519,6 +519,10 @@
         <item quantity="one">%1$d grade can't be read</item>
         <item quantity="other">%1$d grades can't be read</item>
     </plurals>
+    <plurals name="rubric_level_gone_grades">
+        <item quantity="one">%1$d grade needs a new level</item>
+        <item quantity="other">%1$d grades need a new level</item>
+    </plurals>
     <string name="rubric_grading_back_cd">Back to evaluations</string>
     <string name="rubric_grading_missing">This evaluation no longer exists.</string>
     <string name="rubric_grading_student_missing">This student is no longer in this evaluation.</string>
@@ -539,6 +543,17 @@
     <string name="rubric_grading_leaf_cd_unreadable">can't be read, choose again</string>
     <string name="rubric_grading_unreadable">Can't be read. Choose again.</string>
     <string name="rubric_grading_unreadable_badge">!</string>
+    <string name="rubric_grading_level_gone">This level no longer exists. Choose again.</string>
+    <string name="rubric_grading_level_gone_badge">?</string>
+    <string name="rubric_grading_leaf_cd_level_gone">level no longer exists, choose again</string>
+    <plurals name="rubric_grading_level_gone_note">
+        <item quantity="one">A level was removed on another device. This grade does not count until you choose a level.</item>
+        <item quantity="other">Some levels were removed on another device. These grades do not count until you choose a level.</item>
+    </plurals>
+    <plurals name="rubric_grading_level_gone_note_named">
+        <item quantity="one">“%1$s” was removed from the levels on another device. This grade does not count until you choose a level.</item>
+        <item quantity="other">“%1$s” was removed from the levels on another device. These grades do not count until you choose a level.</item>
+    </plurals>
     <string name="rubric_grading_option_grade">Grade %1$s · %2$d–%3$d%</string>
     <string name="rubric_grading_option_fallback">From the grade scale · %1$d–%2$d%</string>
     <string name="rubric_grading_option_level">%1$s · %2$d–%3$d%</string>
