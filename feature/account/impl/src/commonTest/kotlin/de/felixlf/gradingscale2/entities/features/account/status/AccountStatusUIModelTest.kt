@@ -4,10 +4,13 @@ import app.cash.turbine.test
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -21,7 +24,15 @@ class AccountStatusUIModelTest {
     private val deletions = FakeAccountDeletionDao()
     private val localData = FakeLocalDataDao()
 
-    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(backgroundScope, service, deletions, localData)
+    /** Sync is off here: what it adds is in [AccountStatusSyncTest]. */
+    private fun TestScope.model(service: FakeAccountService) = AccountStatusUIModelImpl(
+        scope = backgroundScope,
+        accountService = service,
+        deletionDao = deletions,
+        localData = localData,
+        syncService = FakeSyncService(SyncPhase.Off),
+        syncNotices = FakeSyncNotices(),
+    )
 
     private fun signedIn(email: String?) = AccountSession.SignedIn(testAccount(email = email), survivesRestart = true)
 

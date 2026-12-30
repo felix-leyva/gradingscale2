@@ -25,4 +25,8 @@ internal class PreferencesRepositoryImpl(private val preferencesDao: Preferences
     override fun getGradingAxesSwapped(): Flow<Boolean> = preferencesDao.getGradingAxesSwapped()
 
     override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> = preferencesDao.setGradingAxesSwapped(swapped)
+
+    override fun getAcceptedSharingRules(): Flow<Int?> = preferencesDao.getAcceptedSharingRules()
+
+    override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> = preferencesDao.setAcceptedSharingRules(version)
 }

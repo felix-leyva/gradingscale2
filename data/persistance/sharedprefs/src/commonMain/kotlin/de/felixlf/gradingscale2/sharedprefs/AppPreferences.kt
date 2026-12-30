@@ -13,6 +13,8 @@ data class AppPreferences(
     val signedInAccount: StoredSignedInAccount? = null,
     /** null = no account is being deleted, also in files written before #123. */
     val pendingAccountDeletion: StoredAccountDeletion? = null,
+    /** null = the sharing rules were never accepted here, also in files written before #298. */
+    val acceptedSharingRules: Int? = null,
     /** `CoachMarkScreen` names, as text so that a name from a newer version survives; empty in files written before #351. */
     val seenCoachMarks: Set<String> = emptySet(),
 ) {

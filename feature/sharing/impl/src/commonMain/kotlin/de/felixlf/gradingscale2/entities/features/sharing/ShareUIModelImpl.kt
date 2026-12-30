@@ -22,6 +22,7 @@ internal class ShareUIModelImpl(
     override val scope: CoroutineScope,
     private val source: ShareSource,
     private val publisher: SharePublisher,
+    private val rules: ShareRulesGate,
     accountService: AccountService,
     /** The device's country, to pre-fill the form. */
     private val defaultCountry: String?,
@@ -37,6 +38,7 @@ internal class ShareUIModelImpl(
     override fun sendCommand(command: ShareCommand) {
         when (command) {
             is ShareCommand.Load -> load(command.target)
+            ShareCommand.AcceptRules -> acceptRules()
             is ShareCommand.Edit -> edit(command.change)
             ShareCommand.Submit -> submit()
             ShareCommand.Leave -> leave()
@@ -48,7 +50,16 @@ internal class ShareUIModelImpl(
         target = requested
         state.value = ShareUIState.Loading
         scope.launch {
-            state.value = source.read(requested).fold(ifLeft = ShareUIState::Blocked, ifRight = ::formOf)
+            val read = source.read(requested).fold(ifLeft = ShareUIState::Blocked, ifRight = ::formOf)
+            state.value = if (read is ShareUIState.Form) rules.before(read) else read
+        }
+    }
+
+    private fun acceptRules() {
+        val step = state.value as? ShareUIState.Rules ?: return
+        scope.launch {
+            val passed = rules.accept(step)
+            state.update { if (it == step) passed else it }
         }
     }
 

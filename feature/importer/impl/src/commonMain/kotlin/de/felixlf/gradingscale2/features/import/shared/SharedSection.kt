@@ -65,7 +65,8 @@ private fun LazyListScope.results(list: SharedListState.Results, state: SharedSc
             },
         )
     }
-    val selected = (state.shared.preview as? SharedPreviewState.Open)?.id
+    // A row which waits for the sharing rules is marked as the tapped one.
+    val selected = state.shared.awaitingRules ?: (state.shared.preview as? SharedPreviewState.Open)?.id
     items(list.entries, key = { it.id.value }) { entry ->
         SharedEntryRow(entry, isSelected = entry.id == selected, onClick = { callbacks.onCommand(SharedImportCommand.Open(entry.id)) })
     }

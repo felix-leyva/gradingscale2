@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseC
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricScreenEntry
@@ -138,6 +139,7 @@ private fun provideEditRubricUIModel(
     combineWithStoredRubric: CombineWithStoredRubricUseCase,
     editorSync: EditorSync,
     showSnackbar: ShowSnackbarUseCase,
+    getSyncWord: GetSyncWordUseCase,
 ): EditRubricUIModelImpl = EditRubricUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getRubric = getRubric,
@@ -151,6 +153,7 @@ private fun provideEditRubricUIModel(
     combineWithStoredRubric = combineWithStoredRubric,
     editorSync = editorSync,
     showSnackbar = showSnackbar,
+    getSyncWord = getSyncWord,
 )
 
 /** The release switch (#225) is asked first: a build without accounts creates nothing that belongs to sync. */

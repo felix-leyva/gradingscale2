@@ -922,4 +922,17 @@
     <string name="export_error_not_copied">Die Tabelle konnte nicht kopiert werden.</string>
     <string name="export_error_not_read">Ihre Daten konnten nicht gelesen werden.</string>
     <string name="export_error_retry">Erneut versuchen</string>
+    <!-- The sharing rules step (#298); the other sharing texts are not translated yet. "Shared by" is the label on screen. -->
+    <string name="rules_title">Regeln zum Teilen</string>
+    <string name="rules_changed">Die Regeln haben sich geändert</string>
+    <string name="rules_public">Alles, was Sie teilen, ist öffentlich. Andere dürfen es für ihren Unterricht kostenlos kopieren und ihre Kopie ändern. Diese Kopien bleiben, auch wenn Sie das Teilen beenden.</string>
+    <string name="rules_linked">Was Sie teilen, ist durch einen zufälligen Code miteinander verknüpft, damit andere Sie blockieren können. Ein Name unter „Shared by“ bei einem Eintrag verrät auch, wer die anderen geteilt hat.</string>
+    <string name="rules_own_work">Teilen Sie nur, was Sie selbst geschrieben haben oder weitergeben dürfen.</string>
+    <string name="rules_no_people">Keine Namen von Schülerinnen, Schülern oder anderen Personen und keine Angaben zu ihnen.</string>
+    <string name="rules_no_abuse">Keine Beleidigungen, kein Hass, keine Drohungen oder Belästigungen. Nichts Sexuelles, Gewalttätiges oder Illegales. Keine Werbung.</string>
+    <string name="rules_removal">Wir entfernen, was gegen diese Regeln verstößt, und können die betreffende Person vom Teilen ausschließen. Sie können andere melden und blockieren.</string>
+    <string name="rules_contact">Fragen oder Beschwerden:</string>
+    <string name="rules_accept">Akzeptieren und fortfahren</string>
+    <string name="rules_cancel">Abbrechen</string>
+    <string name="rules_close">Schließen</string>
 </resources>

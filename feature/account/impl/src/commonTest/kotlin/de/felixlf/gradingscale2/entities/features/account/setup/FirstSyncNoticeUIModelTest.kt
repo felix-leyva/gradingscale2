@@ -3,8 +3,12 @@ package de.felixlf.gradingscale2.entities.features.account.setup
 import arrow.core.None
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.sync.SyncPause
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
+import de.felixlf.gradingscale2.entities.sync.SyncStatus
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
@@ -23,6 +27,7 @@ import kotlin.test.assertEquals
 class FirstSyncNoticeUIModelTest {
     private val accounts = FakeAccountService()
     private val setup = FakeSyncSetup()
+    private val sync = FakeSyncService()
     private val localData = OverviewDao()
     private var isConfigured = true
 
@@ -34,7 +39,7 @@ class FirstSyncNoticeUIModelTest {
 
     private fun TestScope.model(): FirstSyncNoticeUIModelImpl {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
-        val sut = FirstSyncNoticeUIModelImpl(scope, accounts, setup, server, localData)
+        val sut = FirstSyncNoticeUIModelImpl(scope, accounts, setup, sync, server, localData)
         scope.launch { sut.uiState.collect {} }
         return sut
     }
@@ -97,6 +102,33 @@ class FirstSyncNoticeUIModelTest {
         setup.state.value = settingUp(SetupDirection.Combine, done = 2, total = null)
 
         assertEquals(FirstSyncNotice.Getting(done = null, total = null, isDownload = false), sut.uiState.value)
+    }
+
+    @Test
+    fun `no card claims progress next to the card of a pause`() = runTest {
+        val sut = model()
+        accounts.session.value = AccountSession.SignedIn(testAccount(), survivesRestart = true)
+        setup.state.value = settingUp(SetupDirection.Download, done = 2, total = 10)
+
+        listOf(SyncPause.APP_TOO_OLD, SyncPause.SIGN_IN_EXPIRED, SyncPause.ACCOUNT_DELETED).forEach { reason ->
+            sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 0)
+            assertEquals(FirstSyncNotice.None, sut.uiState.value, "$reason")
+
+            sync.status.value = SyncStatus(SyncPhase.Syncing, waitingChanges = 0)
+            assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value, "$reason")
+        }
+    }
+
+    @Test
+    fun `the card stays through a pause which has no card of its own`() = runTest {
+        val sut = model()
+        accounts.session.value = AccountSession.SignedIn(testAccount(), survivesRestart = true)
+        setup.state.value = settingUp(SetupDirection.Download, done = 2, total = 10)
+
+        listOf(SyncPause.WRITING_PAUSED, SyncPause.EMAIL_NOT_CONFIRMED, SyncPause.OTHER_ACCOUNT).forEach { reason ->
+            sync.status.value = SyncStatus(SyncPhase.Paused(reason), waitingChanges = 0)
+            assertEquals(FirstSyncNotice.Getting(done = 8, total = 40, isDownload = true), sut.uiState.value, "$reason")
+        }
     }
 
     @Test

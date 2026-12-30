@@ -28,12 +28,17 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
+import de.felixlf.gradingscale2.navigation.rulesWindowFor
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import de.felixlf.gradingscale2.synchost.SyncTripwires
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.context.stopKoin
@@ -92,6 +97,29 @@ class ReleaseSwitchTest {
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
     }
 
+    /** The Import tab gets no sharing rules (#298), so it has no link to them, and their window is not created. */
+    @Test
+    fun aDefaultBuildGivesTheImportTabNoSharingRules() = runComposeUiTest {
+        var isResolved = false
+        koinSetup().koin.loadModules(
+            listOf(
+                module {
+                    single<SharingRulesWindowEntry> {
+                        isResolved = true
+                        SharingRulesWindowEntry { _, _, _ -> }
+                    }
+                },
+            ),
+        )
+        val handedOver = mutableListOf<Boolean>()
+
+        setContent { handedOver += rulesWindowFor() == null }
+        waitForIdle()
+
+        assertEquals(listOf(true), handedOver.distinct())
+        assertFalse(isResolved)
+    }
+
     /**
      * The server of the tripwires has an address, so the switch alone keeps sync off, also in a build without one. Nor does it
      * read what this device is called (`OwnDevice`). Only here nothing overrides the switch: this is what a release does.
@@ -128,6 +156,18 @@ class ReleaseSwitchTest {
         assertSame<SyncSetup>(SyncSetupOff, setup)
         assertEquals(List(3) { SyncSetupAnswer.NotNow }, answers)
         assertEquals<SyncSetupState>(SyncSetupState.Off, setup.state.value)
+        assertEquals(emptySet(), tripwires.touched)
+    }
+
+    /** The rubric screens ask for the sync word in every build: it must be silent without reading anything of sync. */
+    @Test
+    fun aDefaultBuildSaysNoSyncWord_andReadsNoNotices() = runTest {
+        val tripwires = SyncTripwires()
+        val koin = koinSetup().koin.apply { loadModules(listOf(tripwires.module, accountTripwires)) }
+
+        val word = koin.get<GetSyncWordUseCase>()().first()
+
+        assertEquals<SyncWord>(SyncWord.Unsaid, word)
         assertEquals(emptySet(), tripwires.touched)
     }
 

@@ -15,8 +15,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
-/** Wider than the other dialogs, as on the board: the form has two fields on a line. */
-private val DIALOG_WIDTH = 560.dp
+/** Wider than the other dialogs, as on the board: the form has two fields on a line. The sharing rules match it. */
+internal val SHARE_DIALOG_WIDTH = 560.dp
 
 /** The share sheet or dialog. Closing it never stops a call which is running; it then answers by snackbar. */
 @Composable
@@ -32,10 +32,11 @@ internal fun ShareWindow(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var isSigningIn by rememberSaveable { mutableStateOf(false) }
     var isShowingMine by rememberSaveable { mutableStateOf(false) }
+    var isReadingRules by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel, target) { viewModel.sendCommand(ShareCommand.Load(target)) }
     DisposableEffect(viewModel) { onDispose { viewModel.sendCommand(ShareCommand.Leave) } }
     val layout = currentAdaptiveLayout()
-    AdaptiveModal(layout = layout, onDismissRequest = onDismiss, maxWidth = DIALOG_WIDTH) {
+    AdaptiveModal(layout = layout, onDismissRequest = onDismiss, maxWidth = SHARE_DIALOG_WIDTH) {
         ShareContent(
             uiState = uiState,
             layout = layout,
@@ -43,8 +44,10 @@ internal fun ShareWindow(
             onSignIn = signInWindow?.let { { isSigningIn = true } },
             onClose = onDismiss,
             onMySharedItems = { isShowingMine = true },
+            onReadRules = { isReadingRules = true },
         )
     }
+    if (isReadingRules) SharingRulesReadingWindow(onDismiss = { isReadingRules = false })
     if (isSigningIn) signInWindow?.invoke { isSigningIn = false }
     // While a stop is running this window goes with the list: it would hide the snackbar which tells the outcome.
     if (isShowingMine) mySharedItems({ isShowingMine = false }, onDismiss)

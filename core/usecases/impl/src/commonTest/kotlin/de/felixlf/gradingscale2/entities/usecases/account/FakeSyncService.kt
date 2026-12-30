@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.usecases.account
 
 import de.felixlf.gradingscale2.entities.sync.ServerCopy
+import de.felixlf.gradingscale2.entities.sync.SyncActivity
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.SyncStatus
@@ -9,6 +10,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** A status set by the test. It writes into [calls] when it is asked for something. */
 internal class FakeSyncService(private val calls: MutableList<String>) : SyncService {
     override val status = MutableStateFlow(SyncStatus(SyncPhase.Synced, waitingChanges = 0))
+
+    override val activity = MutableStateFlow(SyncActivity(isRunning = false, lastSynced = null))
 
     var onSyncNow: () -> Unit = {}
 

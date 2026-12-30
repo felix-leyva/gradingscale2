@@ -50,6 +50,13 @@ class PreferencesRepositoryImplTest {
             lastSavedAxesSwapped = swapped
             return if (shouldFail) None else Some(Unit).also { axesSwappedFlow.value = swapped }
         }
+
+        val sharingRulesFlow = MutableStateFlow<Int?>(null)
+
+        override fun getAcceptedSharingRules(): Flow<Int?> = sharingRulesFlow
+
+        override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> =
+            if (shouldFail) None else Some(Unit).also { sharingRulesFlow.value = version }
     }
 
     private val dao = FakePreferencesDao()
@@ -116,5 +123,22 @@ class PreferencesRepositoryImplTest {
         assertTrue(repository.setGradingAxesSwapped(true).isNone())
         assertEquals(true, dao.lastSavedAxesSwapped)
         assertEquals(false, repository.getGradingAxesSwapped().first())
+    }
+
+    @Test
+    fun acceptedSharingRules_delegatesBothMethodsToDao() = runTest {
+        assertEquals(null, repository.getAcceptedSharingRules().first())
+
+        assertEquals(Some(Unit), repository.setAcceptedSharingRules(3))
+
+        assertEquals(3, repository.getAcceptedSharingRules().first())
+        assertEquals(3, dao.sharingRulesFlow.value)
+    }
+
+    @Test
+    fun acceptedSharingRules_failure_isReturnedUnchanged() = runTest {
+        dao.shouldFail = true
+        assertTrue(repository.setAcceptedSharingRules(1).isNone())
+        assertEquals(null, repository.getAcceptedSharingRules().first())
     }
 }
