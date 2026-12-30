@@ -2,15 +2,20 @@ package de.felixlf.gradingscale2.features.import
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -22,6 +27,7 @@ import de.felixlf.gradingscale2.features.import.dialogs.ImportDialogContent
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class ImportDialogTest {
@@ -88,6 +94,72 @@ class ImportDialogTest {
         onNodeWithText("Grade 30").assertIsNotDisplayed()
         onNodeWithText("Grade 30").performScrollTo().assertIsDisplayed()
         onNodeWithText(saveFailedText).assertIsDisplayed()
+    }
+
+    private val sourceUrl = "https://www.ihk.de/pr%C3%B6fung?id=1"
+    private val scaleWithSource = scale.copy(
+        grades = (1..51).map { GradeDTO("Grade $it", 1.0 - it / 51.0) },
+        source = sourceUrl,
+        checked = "2026-12-30",
+    )
+
+    /** The content without the dialog, whose window would bring its own handler. */
+    private fun ComposeUiTest.showContent(gradeScale: GradeScaleDTO, saveFailed: Boolean = false, onOpen: (String) -> Unit = {}) {
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) = onOpen(uri)
+        }
+        setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                AppTheme {
+                    Box(modifier = Modifier.size(width = 320.dp, height = 400.dp)) {
+                        ImportDialogContent(gradeScale, saveFailed)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun source_isShownAboveTheGradesAndOpensItsExactAddress() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        showContent(scaleWithSource, saveFailed = true) { opened += it }
+
+        onNodeWithText("Checked on 2026-12-30").assertIsDisplayed()
+        onNodeWithText(saveFailedText).assertIsDisplayed()
+        onNodeWithText("Source: ihk.de").assertIsDisplayed().performClick()
+        waitForIdle()
+
+        assertEquals(listOf(sourceUrl), opened)
+        onNodeWithText("Grade 51").performScrollTo().assertIsDisplayed()
+        onNodeWithText(saveFailedText).assertIsDisplayed()
+    }
+
+    @Test
+    fun source_thatNothingCanOpen_doesNothing() = runComposeUiTest {
+        var attempts = 0
+        showContent(scaleWithSource) {
+            attempts++
+            error("No browser")
+        }
+
+        onNodeWithText("Source: ihk.de").performClick()
+        waitForIdle()
+
+        assertEquals(1, attempts)
+        onNodeWithText("Source: ihk.de").assertIsDisplayed()
+    }
+
+    @Test
+    fun entryWithoutAValidSource_showsNeitherSourceNorDate() {
+        listOf(null, "http://ihk.de/").forEach { source ->
+            runComposeUiTest {
+                showContent(scale.copy(source = source, checked = "2026-12-30"))
+
+                onNodeWithText("Source", substring = true).assertDoesNotExist()
+                onNodeWithText("Checked", substring = true).assertDoesNotExist()
+                onNodeWithText("90%").assertIsDisplayed()
+            }
+        }
     }
 
     @Test

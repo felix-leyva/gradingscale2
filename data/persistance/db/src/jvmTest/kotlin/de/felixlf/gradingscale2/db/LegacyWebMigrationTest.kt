@@ -343,7 +343,7 @@ class LegacyWebMigrationTest {
 
     private suspend fun Harness.assertHoldsTheFixedIds() {
         assertEquals(
-            ReleasedGradeScales.shipped.filterNot { it.id == "builtin-3" },
+            ReleasedGradeScales.withFixedIds.filterNot { it.id == "builtin-3" },
             driver.storedScales(),
         )
         val (mapped, deleted) = daos.rubricDao.getRubrics().first()
@@ -453,7 +453,7 @@ class LegacyWebMigrationTest {
         assertEquals(listOf("e-z", "e-a", "e-0"), daos.evaluationDao.getAllEvaluations().first().map { it.id })
     }
 
-    /** So that the first sync finds no differences between an old web profile and a new device. */
+    /** An install of the versions up to 2.0.1, so that the first sync finds no differences between it and an old web profile. */
     @Test
     fun untouched_built_in_scales_equal_those_of_a_new_install() = migrationTest {
         assertTrue(migrate(LegacyWebText(scaleDocument(ReleasedGradeScales.old), null, null)).isRight())
@@ -461,7 +461,7 @@ class LegacyWebMigrationTest {
         val copied = driver.dump()
         val fresh = SqlClassesDaosFactory.inMemoryDriver().use { jdbc ->
             DatabaseSchemaInitializer(jdbc).initSchema()
-            val scales = ReleasedGradeScales.shipped.map { scale ->
+            val scales = ReleasedGradeScales.withFixedIds.map { scale ->
                 val grades = scale.grades.map { Grade(it.name, it.percentage, scale.id, scale.name, it.uuid) }.toPersistentList()
                 GradeScale(scale.id, scale.name, scale.totalPoints, grades)
             }.toImmutableList()

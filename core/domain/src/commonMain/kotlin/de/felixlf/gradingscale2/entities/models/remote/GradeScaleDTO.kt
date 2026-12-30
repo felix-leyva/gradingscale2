@@ -13,4 +13,8 @@ data class GradeScaleDTO(
     val gradeScaleName: String,
     val country: Country,
     val grades: List<GradeDTO>,
+    /** Page the values were read from. Optional: older entries have none, and this is remote text, so check it before use. */
+    val source: String? = null,
+    /** Day the values were compared with [source], `yyyy-MM-dd`. */
+    val checked: String? = null,
 )

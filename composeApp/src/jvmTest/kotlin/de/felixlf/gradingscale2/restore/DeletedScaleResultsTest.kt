@@ -33,6 +33,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseC
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
 import de.felixlf.gradingscale2.entities.util.ResourceGradeScaleGenerator
+import de.felixlf.gradingscale2.entities.util.RetiredGradeScales
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
@@ -77,6 +78,7 @@ class DeletedScaleResultsTest {
         val platform = module {
             single<DispatcherProvider> { TestDispatchers }
             single<GradeScaleGenerator> { ResourceGradeScaleGenerator(get()) }
+            single<RetiredGradeScales> { ResourceGradeScaleGenerator(get()) }
         }
         stored = koinApplication { modules(dbModule, platform) }.koin
         val rubricDao = stored.get<RubricDao>()
@@ -232,7 +234,8 @@ class DeletedScaleResultsTest {
 
     @Test
     fun `A built-in scale comes back with its own limits also from a rounded copy`() = runBlocking {
-        val shipped = koin.get<GradeScaleGenerator>().getGradeScales().first { it.id == "builtin-3" }
+        // "builtin-3" and "builtin-2" are retired (#391), but older installs still have them.
+        val shipped = retiredScale("builtin-3")
         val keys = shipped.sortedGrades.map { it.uuid }
         store(shipped, rubricOn(shipped, "r1") to listOf(keys[1], keys[2], keys.last()))
         val before = shown("r1")
@@ -241,9 +244,48 @@ class DeletedScaleResultsTest {
 
         val restored = restore("r1").scale
 
-        assertEquals(shipped.gradeScaleName, restored.gradeScaleName)
-        assertEquals(shipped.sortedGrades.map { it.uuid to it.percentage }, restored.sortedGrades.map { it.uuid to it.percentage })
+        assertSameLimits(shipped, restored)
         assertEquals(before, shown("r1"))
+    }
+
+    private suspend fun retiredScale(id: String): GradeScale =
+        koin.get<RetiredGradeScales>().getRetiredGradeScales().first { it.id == id }
+
+    /** "low" has 25.5 %: a 5,6 on this scale, and a 5,5 on the IHK scale that is shipped now. */
+    @Test
+    fun `The old IHK scale comes back with its old limits from a rounded copy`() = runBlocking {
+        val old = retiredScale("builtin-2")
+        store(old, rubricOn(old, "r1") to listOf("builtin-2-21", "builtin-2-27", "builtin-2-46"))
+        val before = shown("r1")
+        assertEquals(mapOf("mid" to "3,1", "edge" to "3,7", "low" to "5,6"), gradesOf("r1"))
+        deleteLosing(old, "r1")
+        roundTheCopyOf("r1")
+
+        assertSameLimits(old, restore("r1").scale)
+
+        assertEquals(before, shown("r1"))
+    }
+
+    /** Such a rubric keeps no copy of the scale: only the id says which limits it had. */
+    @Test
+    fun `The old IHK scale comes back with its old limits for a rubric with own levels`() = runBlocking {
+        val old = retiredScale("builtin-2")
+        val custom = LevelMode.Custom(persistentListOf(CustomLevel("good", "Good", 0.5), CustomLevel("weak", "Weak", 0.0)))
+        store(old, rubricOn(old, "r1", custom) to listOf("good", "good", "weak"))
+        val before = shown("r1")
+        assertEquals("2,9", gradesOf("r1")["mid"], "75 % is a 2,8 on the IHK scale that is shipped now")
+        deleteLosing(old, "r1")
+        assertTrue(storedRubric("r1").deletedScaleLevels.isEmpty())
+
+        assertSameLimits(old, restore("r1").scale)
+
+        assertEquals(before, shown("r1"))
+    }
+
+    private fun assertSameLimits(expected: GradeScale, actual: GradeScale) {
+        assertEquals(expected.id, actual.id)
+        assertEquals(expected.gradeScaleName, actual.gradeScaleName)
+        assertEquals(expected.sortedGrades.map { it.uuid to it.percentage }, actual.sortedGrades.map { it.uuid to it.percentage })
     }
 
     @Test

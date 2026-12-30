@@ -73,8 +73,7 @@ class BundledExampleRubricTest {
 
     @Test
     fun `the scale is one of every new install`() = runTest {
-        // #391 takes these four out of new installs.
-        val retired = setOf("builtin-0", "builtin-3", "builtin-4", "builtin-5")
+        val retired = ResourceGradeScaleGenerator(TestDispatchers).getRetiredGradeScales().map { it.id }.toSet()
         val shipped = shippedScales().map { it.id }.toSet()
 
         languages.keys.forEach { language ->

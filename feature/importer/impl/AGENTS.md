@@ -20,6 +20,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - Help marks (#352): `CountryFilter` and the list (`ImportGradeScalesList`) are marked and the "?" stands beside the filter, only while the list has scales: not while it loads, after an error or with an empty catalogue. `SharedImportScreen` has no marks.
 - The preview formats thresholds with `fractionToPercentText()` (half up), as the Grade Scales list does.
 - `ImportDialogContent` holds the dialog title and scrolls it with the grades, so buttons and the failure message stay on screen with large text on a phone held sideways.
+- An entry may name its `source` and the day it was `checked`: `CatalogueSourceLine` shows them above the grades. It is remote text, so `catalogueSource()` accepts only a plain https address and the link text is its host. Nothing of it is stored by the import.
 - Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`. The old screen replaces itself with a retry view (also when only opening the dialog failed, `openFailed`); the new one keeps its list and shows a failed open as a dialog.
 
 

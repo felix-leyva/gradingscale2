@@ -41,7 +41,8 @@ UPDATE grade_scale
 SET source_share_id = ?
 WHERE id = ?;
 
--- Built-in scales have fixed keys, so that they are the same on every new install and on an upgraded one (7.sqm)
+-- Built-in scales have fixed keys, so that they are the same on every new install of one version. An upgraded install keeps
+-- the scales and keys of the version it came from (7.sqm)
 insertBuiltInGradeScale:
 INSERT INTO grade_scale (id, grade_scale_name, total_points, sort_key)
 VALUES (?, ?, ?, ?);
