@@ -24,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.quick_percent_full
@@ -42,7 +44,8 @@ private val COMPACT_BUTTON_SHAPE = RoundedCornerShape(8.dp)
 /**
  * "★ 100%" and "✕ 0%". Granular callbacks only, because rubric grading toggles and the weighted dialog only sets.
  * [contentDescription] gets "100%" / "0%" and replaces it for a screen reader, so it has to say it again.
- * [isCompact] is for the desktop grid: small buttons that wrap in a narrow cell; else two equal ones, at least 48 dp high.
+ * [isCompact] is for the desktop grid: small buttons that wrap in a narrow cell; else two equal ones, at least 48 dp high,
+ * below each other where large text leaves no room for both.
  */
 @Composable
 fun QuickPercentButtons(
@@ -63,9 +66,40 @@ fun QuickPercentButtons(
             }
         }
     } else {
-        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        EqualOrStacked(modifier = modifier) {
             QuickPercent.entries.forEach { percent ->
-                QuickPercentButton(percent, percent == selected, contentDescription, onClick, isCompact = false, Modifier.weight(1f))
+                QuickPercentButton(percent, percent == selected, contentDescription, onClick, isCompact = false)
+            }
+        }
+    }
+}
+
+/**
+ * Equal widths side by side, or each on its own line when the widest content does not fit in an equal share. A
+ * weighted Row or FlowRow would squeeze the buttons and cut the percent sign under large text.
+ */
+@Composable
+private fun EqualOrStacked(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val widest = measurables.maxOf { it.maxIntrinsicWidth(Constraints.Infinity) }
+        val needed = widest * measurables.size + gap * (measurables.size - 1)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else needed
+        val isStacked = needed > width
+        val itemWidth = if (isStacked) width else (width - gap * (measurables.size - 1)) / measurables.size
+        val placeables = measurables.map { it.measure(Constraints(minWidth = itemWidth, maxWidth = itemWidth)) }
+        val height = if (isStacked) {
+            placeables.sumOf { it.height } + gap * (placeables.size - 1)
+        } else {
+            placeables.maxOf { it.height }
+        }
+        layout(width, height) {
+            placeables.forEachIndexed { index, placeable ->
+                if (isStacked) {
+                    placeable.placeRelative(x = 0, y = index * (placeable.height + gap))
+                } else {
+                    placeable.placeRelative(x = index * (itemWidth + gap), y = 0)
+                }
             }
         }
     }
@@ -79,7 +113,6 @@ private fun QuickPercentButton(
     contentDescription: @Composable (percentText: String) -> String,
     onClick: (QuickPercent) -> Unit,
     isCompact: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val shape = if (isCompact) COMPACT_BUTTON_SHAPE else BUTTON_SHAPE
@@ -87,7 +120,7 @@ private fun QuickPercentButton(
     val percentText = quickPercentText(percent)
     val label = contentDescription(percentText)
     Row(
-        modifier = modifier
+        modifier = Modifier
             .heightIn(min = if (isCompact) 28.dp else 48.dp)
             .clip(shape)
             .background(if (isSelected) colorScheme.primaryContainer else colorScheme.surface)
@@ -109,6 +142,7 @@ private fun QuickPercentButton(
             style = if (isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             color = contentColor,
             maxLines = 1,
+            softWrap = false,
         )
     }
 }
