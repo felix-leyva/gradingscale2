@@ -543,8 +543,10 @@ describe('restore', () => {
 
   test('a deletion between two parts is seen before the next one, and before the wait for it', async () => {
     const file = bigFile(3);
+    // A part of small rows is followed by a wait of milliseconds, but only where the database was that fast.
+    const isNoticeable = (ms) => ms !== PAUSE_MS && ms > 1_000;
     let pauses = 0;
-    const inWait = await context.run({ file }, { maxRows: undefined, wait: (ms) => ms !== PAUSE_MS && (pauses += 1) === 1 && context.deleteAccount() });
+    const inWait = await context.run({ file }, { maxRows: undefined, wait: (ms) => isNoticeable(ms) && (pauses += 1) === 1 && context.deleteAccount() });
     assert.match(inWait.error.message, /has deleted this account/);
     // Before a big row comes a part of small ones, which is not followed by a noticeable wait.
     const partsBefore = inWait.writes - 3;
@@ -554,7 +556,7 @@ describe('restore', () => {
     const afterPart = await context.run({ file }, { maxRows: undefined, hooks: { after: (number) => number === partsBefore + 1 && context.deleteAccount() } });
     assert.match(afterPart.error.message, /has deleted this account/);
     assert.equal(afterPart.writes, inWait.writes);
-    assert.equal(afterPart.waits.length, inWait.waits.length - 1);
+    assert.equal(afterPart.waits.filter(isNoticeable).length, inWait.waits.filter(isNoticeable).length - 1);
     await requireNothingLeft();
   });
 });
