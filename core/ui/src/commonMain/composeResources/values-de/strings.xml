@@ -60,6 +60,11 @@
     <string name="weighted_grade_dialog_save">SPEICHERN</string>
     <string name="weighted_grade_dialog_cancel">ABBRECHEN</string>
     <string name="weighted_grade_dialog_delete">LÖSCHEN</string>
+    <string name="weighted_grade_dialog_quick_cd">Auf %1$s setzen</string>
+    <string name="weighted_grade_dialog_range">%1$s: %2$s–%3$s%</string>
+    <string name="weighted_grade_dialog_range_single">%1$s: %2$s%</string>
+    <string name="quick_percent_full">100%</string>
+    <string name="quick_percent_zero">0%</string>
     <string name="upsert_grade_save_as_new">Als neu speichern</string>
     <string name="weighted_grade_summary_title">Gesamtnote</string>
     <string name="weighted_grade_list_label_title">Teilnoten</string>
@@ -618,6 +623,7 @@
     <string name="rubric_grading_exact_cd">Genauer Prozentwert</string>
     <string name="rubric_grading_auto_advance">Nach der Wahl zum nächsten Kriterium</string>
     <string name="rubric_grading_clear">Note entfernen</string>
+    <string name="rubric_grading_quick_cd">%1$s: genau %2$s</string>
     <string name="rubric_grading_close_cd">Schließen</string>
     <string name="rubric_grading_provisional">VORLÄUFIG</string>
     <string name="rubric_grading_final">ENDERGEBNIS</string>

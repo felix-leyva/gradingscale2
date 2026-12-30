@@ -33,14 +33,18 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_clear
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_clear_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_desktop_top_level
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_level_gone
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_quick_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_unreadable
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGrid
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridRow
+import de.felixlf.gradingscale2.entities.features.rubric.grading.quickPercentCommand
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.uicomponents.QuickPercentButtons
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
@@ -51,7 +55,8 @@ private val ROW_PADDING = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
  * A level or leaf header, as a column header (top-aligned, padding 10/12) or as the sticky row header (centred,
  * padding 12/16). Levels: the number, the full name when it says more, and the range (OQ-4, both orientations).
  * Leaves: name, "60% of Vocabulary" in rows or "Vocabulary" / "Top level" as a column, the share, "Can't be read.
- * Choose again." for a damaged grade, "This level no longer exists. Choose again." for a gone level, and "× Clear".
+ * Choose again." for a damaged grade, "This level no longer exists. Choose again." for a gone level,
+ * "100%" / "0%" and "× Clear".
  */
 @Composable
 internal fun GradingGridHeaderCell(
@@ -94,7 +99,21 @@ private fun LeafLines(leaf: GradingGridHeader.Leaf, isColumn: Boolean, onCommand
     if (leaf.isLevelGone) {
         MetaLine(text = stringResource(Res.string.rubric_grading_level_gone), color = MaterialTheme.colorScheme.error)
     }
+    LeafQuickPercentButtons(leaf, onCommand)
     if (leaf.canClear) ClearButton(nameOrMissing(leaf.name)) { onCommand(GradeStudentCommand.ClearGrade(leaf.key)) }
+}
+
+/** Here and not in columns of their own: this cell stays in view while the grid scrolls sideways, and the grid stays as wide. */
+@Composable
+private fun LeafQuickPercentButtons(leaf: GradingGridHeader.Leaf, onCommand: (GradeStudentCommand) -> Unit) {
+    val criterionName = nameOrMissing(leaf.name)
+    QuickPercentButtons(
+        selected = leaf.quickPercent,
+        contentDescription = { percentText -> stringResource(Res.string.rubric_grading_quick_cd, criterionName, percentText) },
+        onClick = { tapped -> onCommand(quickPercentCommand(leaf.key, leaf.quickPercent, tapped)) },
+        modifier = Modifier.padding(top = 4.dp),
+        isCompact = true,
+    )
 }
 
 @Composable
@@ -147,6 +166,9 @@ private fun GradingGridHeaderCellsPreview(darkTheme: Boolean) = AppTheme(darkThe
     val gone = leafRows(checkNotNull(GradingPreviewData.levelGone.grid))
         .filterIsInstance<GradingGridHeader.Leaf>()
         .filter { it.isLevelGone }
+    val full = leafRows(checkNotNull(GradingPreviewData.quickPercent(QuickPercent.Full).grid))
+        .filterIsInstance<GradingGridHeader.Leaf>()
+        .filter { it.quickPercent != null }
     Surface(color = MaterialTheme.rubricColors.raisedCard) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row { columns.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) } }
@@ -155,6 +177,10 @@ private fun GradingGridHeaderCellsPreview(darkTheme: Boolean) = AppTheme(darkThe
             Row { damaged.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) } }
             Row { gone.forEach { GradingGridHeaderCell(it, isColumn = false, onCommand = {}, modifier = Modifier.width(190.dp)) } }
             Row { gone.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) } }
+            Row {
+                full.forEach { GradingGridHeaderCell(it, isColumn = false, onCommand = {}, modifier = Modifier.width(190.dp)) }
+                full.forEach { GradingGridHeaderCell(it, isColumn = true, onCommand = {}, modifier = Modifier.width(148.dp)) }
+            }
             Row {
                 listOf(
                     GradingDesktopPreviewData.swappedGrid.columns.first(),

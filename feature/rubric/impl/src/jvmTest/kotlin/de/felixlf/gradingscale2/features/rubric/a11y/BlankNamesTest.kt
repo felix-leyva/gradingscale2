@@ -108,7 +108,8 @@ class BlankNamesTest {
 
     @Test
     fun `A grading cell names a criterion without a name`() = runWith({ CellsRow(GradingDesktopPreviewData.germanGrid) }) {
-        onNodeWithContentDescription("Name missing: ", substring = true).assertIsDisplayed()
+        onNodeWithContentDescription("Name missing: Wide, precise, topic-specific vocabulary").assertIsDisplayed()
+        onNodeWithContentDescription("Name missing: exactly 100%").assertIsDisplayed()
     }
 
     @Test

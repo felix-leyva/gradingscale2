@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
+
 internal sealed interface GradeStudentCommand {
     /** Route arguments as a command (editor pattern); a repeated Load with the same ids is a no-op. */
     data class Load(val evaluationId: String, val studentId: String) : GradeStudentCommand
@@ -28,6 +30,9 @@ internal sealed interface GradeStudentCommand {
 
     /** "Set" (or the keyboard's Done) on the open level sheet. */
     data object ApplyExactPercent : GradeStudentCommand
+
+    /** Names the value and is no toggle, so a double click before the result arrives cannot flip it back (see quickPercentCommand). */
+    data class SetQuickPercent(val criterionId: String, val percent: QuickPercent) : GradeStudentCommand
 
     data class ClearGrade(val criterionId: String) : GradeStudentCommand
 

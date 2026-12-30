@@ -3,10 +3,7 @@ package de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -19,25 +16,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_cancel
+import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_delete
+import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_save
+import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_title
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.WeightedGradeDialogCommand
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.WeightedGradeDialogUIState
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
-import de.felixlf.gradingscale2.uicomponents.CalculatorTextField
-import de.felixlf.gradingscale2.uicomponents.DropboxSelector
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
+import de.felixlf.gradingscale2.utils.gradedPercentText
 import de.felixlf.gradingscale2.utils.textFieldManager
-import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_cancel
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_delete
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_grade_name
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_percentage
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_points
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_save
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_title
-import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_total_points
+import de.felixlf.gradingscale2.utils.withDecimalSeparator
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +45,9 @@ internal fun GradeEditDialog(
     val viewModel = dialogScopedViewModel<WeightedGradeDialogViewModelWithEvents>()
     val uiState by viewModel.uiState.collectAsState()
     var hasSubmitted by remember(grade.uuid) { mutableStateOf(false) }
+    // Points a quick button wrote into the field: sent back, "0" would count as 0.01 and a rounded total would raise it.
+    var quickPoints by remember(grade.uuid) { mutableStateOf<String?>(null) }
+    val decimalSeparator = LocalDecimalSeparator.current
 
     LaunchedEffect(grade, gradeScale) {
         viewModel.sendCommand(
@@ -68,6 +63,11 @@ internal fun GradeEditDialog(
     val pointsInteractionSource = remember { MutableInteractionSource() }
     val isPercentageFocused by percentageInteractionSource.collectIsFocusedAsState()
     val isPointsFocused by pointsInteractionSource.collectIsFocusedAsState()
+
+    // Once the state shows other points, the same number typed by hand is an edit again.
+    LaunchedEffect(uiState.relativeWeightString) {
+        if (uiState.relativeWeightString.withDecimalSeparator(decimalSeparator) != quickPoints) quickPoints = null
+    }
 
     val percentageTextField = textFieldManager(
         externalFieldValue = uiState.percentageString,
@@ -92,50 +92,39 @@ internal fun GradeEditDialog(
         isFocused = isPointsFocused,
         settleOnBlur = true,
     ) {
-        viewModel.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(it))
+        if (it != quickPoints) {
+            quickPoints = null
+            viewModel.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(it))
+        }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.weighted_grade_dialog_title)) },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
-                DropboxSelector(
-                    // The floating label sits above the field's bounds, where the scroll container would cut it.
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    label = stringResource(Res.string.weighted_grade_dialog_grade_name),
-                    elements = gradeScale.gradesNamesList,
-                    selectedElement = uiState.gradeNameString,
-                    onSelectElement = { selectedGrade ->
-                        viewModel.sendCommand(WeightedGradeDialogCommand.SelectGradeName(selectedGrade))
-                    },
-                )
-
-                // Percentage field
-                CalculatorTextField(
-                    state = percentageTextField,
-                    label = stringResource(Res.string.weighted_grade_dialog_percentage),
-                    interactionSource = percentageInteractionSource,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                )
-
-                // Points field
-                CalculatorTextField(
-                    state = relativeWeightTextField,
-                    label = stringResource(Res.string.weighted_grade_dialog_points),
-                    interactionSource = pointsInteractionSource,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                )
-
-                // Total points field
-                CalculatorTextField(
-                    state = weightTextField,
-                    label = stringResource(Res.string.weighted_grade_dialog_total_points),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                )
-            }
+            WeightedGradeFields(
+                uiState = uiState,
+                gradeNames = gradeScale.gradesNamesList,
+                percentageField = percentageTextField,
+                pointsField = relativeWeightTextField,
+                totalField = weightTextField,
+                percentageInteractionSource = percentageInteractionSource,
+                pointsInteractionSource = pointsInteractionSource,
+                onSelectGradeName = { viewModel.sendCommand(WeightedGradeDialogCommand.SelectGradeName(it)) },
+                onQuickPercent = { percent ->
+                    val text = percent.fraction.gradedPercentText()
+                    val points = uiState.copy(percentage = percent.fraction).relativeWeightString
+                        .withDecimalSeparator(decimalSeparator)
+                    // The state may not change (field cleared at 100%) or change by an echo's width (99.995 typed), and
+                    // then the text field manager leaves a field as it is.
+                    percentageTextField.setTextAndPlaceCursorAtEnd(text)
+                    if (relativeWeightTextField.text.toString() != points) {
+                        quickPoints = points
+                        relativeWeightTextField.setTextAndPlaceCursorAtEnd(points)
+                    }
+                    viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(text))
+                },
+            )
         },
         confirmButton = {
             TextButton(

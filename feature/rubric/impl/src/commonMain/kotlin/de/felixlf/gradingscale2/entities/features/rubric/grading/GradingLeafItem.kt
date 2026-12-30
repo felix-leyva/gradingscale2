@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import kotlinx.collections.immutable.ImmutableList
 
 /** One white card and its level sheet. */
@@ -18,6 +19,8 @@ internal data class GradingLeafItem(
     val isDamaged: Boolean = false,
     /** A grade is stored, but its level is gone: no [choice], and the teacher is asked to choose again. */
     val isLevelGone: Boolean = false,
+    /** The stored exact value is one of the quick buttons; tapped or typed makes no difference. */
+    val quickPercent: QuickPercent? = null,
 ) {
     /** A damaged grade and one whose level is gone show no [choice], yet the teacher can remove them. */
     val canClear: Boolean = choice != null || isDamaged || isLevelGone

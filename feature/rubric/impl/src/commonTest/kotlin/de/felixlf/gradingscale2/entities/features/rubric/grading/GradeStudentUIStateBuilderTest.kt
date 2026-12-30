@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.rubric.StudentGradingStatus
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
@@ -410,6 +411,41 @@ class GradeStudentUIStateBuilderTest {
         assertTrue(build(sheet = GradingSheet.Calculation).hasPhoneOnlySheet)
         assertFalse(build(sheet = GradingSheet.Students).hasPhoneOnlySheet)
         assertFalse(build(sheet = null).hasPhoneOnlySheet)
+    }
+
+    @Test
+    fun build_quickPercent_isTheExactValueOnly() {
+        // Range and Word choice have plain levels and Accents exactly 88, all before the targets.
+        val state = build(
+            results = loaded(
+                GradingTestFixtures.lenaGrades +
+                    grade(LENA, "conj", "de-1", exact = 1.0) +
+                    grade(LENA, "structure", "de-6", exact = 0.0) +
+                    grade(LENA, "exec", "de-1", exact = 1.5),
+            ),
+        )
+
+        assertEquals(
+            listOf(null, null, null, QuickPercent.Full, QuickPercent.Zero, null),
+            GradingTestFixtures.leafIds.map { state.leaf(it).quickPercent },
+        )
+        // The level stays selected too, with its "entered 100%".
+        assertEquals(listOf("100", null, null, null, null, null), state.leaf("conj").options.map { it.enteredPercentText })
+        assertEquals("de-6", state.leaf("structure").choice?.levelKey)
+        assertEquals("0", state.leaf("structure").choice?.exactPercentText)
+    }
+
+    /** The lowest level starts above 0, so an exact 0 lies below all of them. */
+    @Test
+    fun build_quickPercentZero_onCustomLevelsThatStartAboveZero() {
+        val levels = persistentListOf(CustomLevel("L1", "Good", 0.6), CustomLevel("L2", "Weak", 0.2))
+        val rubric = GradingTestFixtures.rubric.copy(levelMode = LevelMode.Custom(levels), descriptors = persistentListOf())
+        val grades = listOf(grade(LENA, "range", "L1"), grade(LENA, "conj", "L2", exact = 0.0))
+        val state = build(results = loaded(grades, GradingTestFixtures.results(grades, rubric)))
+
+        assertNull(state.leaf("range").quickPercent)
+        assertEquals(QuickPercent.Zero, state.leaf("conj").quickPercent)
+        assertEquals(listOf(false, true), state.leaf("conj").options.map { it.isSelected })
     }
 
     /** Conjugation inside Grammar and the directly graded Execution; Accents next to them stays readable. */
