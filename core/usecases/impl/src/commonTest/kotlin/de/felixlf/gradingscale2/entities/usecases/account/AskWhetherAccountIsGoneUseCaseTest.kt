@@ -245,7 +245,7 @@ class AskWhetherAccountIsGoneUseCaseTest {
 
     @Test
     fun `a removal is offered only if it is known whether there is data of the old app`() = runTest {
-        val overview = GetDeletionOverviewUseCaseImpl(device.localData)
+        val overview = GetDeletionOverviewUseCaseImpl(device.localData, device.ownScalesCounter())
         assertEquals(Some(false), overview(TEACHER).map { it.hasOldAppData })
         device.localData.isOldDataUnimported = true
         assertEquals(Some(true), overview(TEACHER).map { it.hasOldAppData })

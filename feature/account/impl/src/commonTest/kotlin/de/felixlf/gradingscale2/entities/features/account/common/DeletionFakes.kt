@@ -134,8 +134,14 @@ internal class DeletionFakes(
 
         fun shareIds(count: Int) = (1..count).mapNotNull { ShareId.parseOrNull("share".padEnd(21, '-') + it) }.toImmutableSet()
 
-        fun overviewOf(owner: LocalDataOwner, rubrics: Int = 3, classes: Int = 1, students: Int = 25, evaluations: Int = 0) =
-            DeletionOverview(LocalDataOverview(rubrics, classes, students, evaluations, syncedUid = null), owner)
+        fun overviewOf(
+            owner: LocalDataOwner,
+            rubrics: Int = 3,
+            classes: Int = 1,
+            students: Int = 25,
+            evaluations: Int = 0,
+            ownScales: Int = 0,
+        ) = DeletionOverview(LocalDataOverview(rubrics, classes, students, evaluations, syncedUid = null), ownScales, owner)
     }
 }
 
