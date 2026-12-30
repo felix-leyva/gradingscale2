@@ -37,15 +37,15 @@ internal class FakeRubricStorage(rubric: Rubric) {
         return Some(EditedRubricSave(removed = persistentListOf(), notRestored = persistentListOf()))
     }
 
-    suspend fun combine(base: Rubric, edited: Rubric): Option<CombinedRubric> {
+    suspend fun combine(base: Rubric, edited: Rubric, beforeTyping: Rubric): Option<CombinedRubric> {
         looks++
         val current = stored.value
         lookGates.removeFirstOrNull()?.await()
         if (!isReadable) return None
-        val merged = merged(base, edited, current)
+        val merged = merged(base, edited, current, beforeTyping)
         return Some(CombinedRubric(current, merged, RubricMergeReport.of(base, edited, current, merged, EditorTestFixtures.scales)))
     }
 
-    private fun merged(base: Rubric, edited: Rubric, current: Rubric) =
-        if (current == base) edited else RubricThreeWayMerge.merge(base, edited, current, EditorTestFixtures.scales)
+    private fun merged(base: Rubric, edited: Rubric, current: Rubric, beforeTyping: Rubric = base) =
+        if (current == base) edited else RubricThreeWayMerge.merge(beforeTyping, edited, current, EditorTestFixtures.scales)
 }

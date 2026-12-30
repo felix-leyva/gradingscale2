@@ -20,12 +20,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Takes what another device changed in the rubric into the open editor (#122). What is typed and not saved yet wins over the
- * same part from elsewhere, as in a save.
+ * Takes what another device changed in the rubric into the open editor (#122). What is typed wins over the same part from
+ * elsewhere: until it is saved, as in a save, and as long as the teacher is at it ([RecentTyping]).
  *
  * The working copy, the waiting copy of [saver] and the base of [writer] change together, between two writes and without a
- * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Without unsaved
- * changes nothing is submitted, or two open editors would send the rubric back and forth.
+ * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Submitted is only
+ * typing that was saved already and lost its place in storage to the other device; nothing else, or two open editors would send
+ * the rubric back and forth.
  * Confined to the UIModel's single-threaded dispatcher.
  */
 internal class OtherDeviceIntake(
@@ -41,6 +42,7 @@ internal class OtherDeviceIntake(
 ) {
     /** Conflated: one look at storage covers every change before it. */
     private val checks = Channel<Unit>(Channel.CONFLATED)
+    private val typing = RecentTyping(scope, TYPING_MILLIS)
     private var senders: PersistentSet<String> = persistentSetOf()
 
     /** Combined before the last look, so not by what the next one brings: no note about that may confirm them. */
@@ -66,6 +68,13 @@ internal class OtherDeviceIntake(
         if (sync.isOn) checks.trySend(Unit)
     }
 
+    /** Every change of the working copy but those made here. [isTyping]: the teacher wrote or changed something in place. */
+    fun draftChanged(before: RubricDraft, after: RubricDraft, isTyping: Boolean) {
+        if (!sync.isOn || before == after) return
+        val from = asSaved(before)
+        if (isTyping) typing.typed(from) else typing.changedOtherwise(from, asSaved(after))
+    }
+
     suspend fun confirm(note: OtherDeviceNote) = sync.confirmNotices(note.noticeIds)
 
     /** An editor that is being closed stays busy, so a change waits here until the scope ends. */
@@ -77,7 +86,7 @@ internal class OtherDeviceIntake(
         // Also without a note: what this look brought was not told, so a later "OK" must not confirm it.
         val newNotices = newNotices(rubricId)
         val parts = IntakeRule.partsToTell(intake.edited, intake.combined)
-        if (parts.isNotEmpty()) onNote(noteOf(parts, from, intake.hadUnsaved, newNotices))
+        if (parts.isNotEmpty()) onNote(noteOf(parts, from, intake.hadUnsaved || intake.keptTyping, newNotices))
     }
 
     private suspend fun newNotices(rubricId: String): ImmutableSet<Long> {
@@ -90,15 +99,26 @@ internal class OtherDeviceIntake(
     /** Again if the teacher typed during the read: what is applied always contains the latest edit. */
     private tailrec suspend fun combined(rubricId: String): Intake? {
         val draft = currentDraft() ?: return null
-        val edited = EditorSaveMapping.rubricForSave(draft, currentScales())
-        val combined = combineWithStored(base = writer.baseOf(rubricId), edited = edited).getOrNull() ?: return null
-        return if (currentDraft() == draft) Intake(draft, edited, combined, saver.hasUnsaved()) else combined(rubricId)
+        val edited = asSaved(draft)
+        val base = writer.baseOf(rubricId)
+        val beforeTyping = typing.baseBeforeTyping(base, edited)
+        val combined = combineWithStored(base = base, edited = edited, beforeTyping = beforeTyping).getOrNull() ?: return null
+        if (currentDraft() != draft) return combined(rubricId)
+        return Intake(
+            draft = draft,
+            edited = edited,
+            combined = combined,
+            hadUnsaved = saver.hasUnsaved(),
+            isTyping = beforeTyping != base,
+        )
     }
 
     private fun apply(intake: Intake) {
         val (stored, merged, report) = intake.combined
         writer.tookIn(stored, hasOtherCriteria = RubricPart.Criteria in report.taken)
         saver.replaceUnsaved(merged)
+        if (intake.keptTyping) saver.submit(merged)
+        typing.changedOtherwise(intake.edited, merged)
         if (merged == intake.edited) return
         val draft = IntakeRule.draftOf(intake.draft, intake.edited, merged)
         loadState.update { load -> (load as? EditorLoad.Loaded)?.let { it.copy(session = it.session.copy(draft = draft)) } ?: load }
@@ -117,6 +137,8 @@ internal class OtherDeviceIntake(
         noticeIds = newNotices,
     )
 
+    private fun asSaved(draft: RubricDraft): Rubric = EditorSaveMapping.rubricForSave(draft, currentScales())
+
     private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
 
     /** [edited] and [combined] belong to [draft], the working copy at the end of the read. */
@@ -125,5 +147,14 @@ internal class OtherDeviceIntake(
         val edited: Rubric,
         val combined: CombinedRubric,
         val hadUnsaved: Boolean,
-    )
+        isTyping: Boolean,
+    ) {
+        /** Storage has the part of the other device now, and no write is waiting that would bring the typed one back. */
+        val keptTyping: Boolean = isTyping && !hadUnsaved && combined.report.overruled.isNotEmpty()
+    }
+
+    private companion object {
+        /** Longer than a slow typist needs for the next letter, shorter than it takes to go on with another device. */
+        const val TYPING_MILLIS = 5_000L
+    }
 }

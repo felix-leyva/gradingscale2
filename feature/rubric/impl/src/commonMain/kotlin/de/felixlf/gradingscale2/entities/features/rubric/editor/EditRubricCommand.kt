@@ -9,7 +9,10 @@ internal sealed interface EditRubricCommand {
     /** The route argument arrives as a command (overview pattern), so the Koin constructor stays default-free. */
     data class Load(val rubricId: String) : EditRubricCommand
 
-    data class SetName(val name: String) : EditRubricCommand
+    /** What another device must not replace while the teacher is at it. A choice with one tap is over at once, so it is none. */
+    sealed interface Typing : EditRubricCommand
+
+    data class SetName(val name: String) : Typing
 
     data class SelectGradeScale(val gradeScaleId: String) : EditRubricCommand
 
@@ -17,9 +20,9 @@ internal sealed interface EditRubricCommand {
     data class UndoScaleChange(val previousGradeScaleId: String) : EditRubricCommand
 
     /** Every tree change, including the tree's own Undo, which re-sends the previous criteria with the same ids. */
-    data class UpdateCriteria(val criteria: PersistentList<Criterion>) : EditRubricCommand
+    data class UpdateCriteria(val criteria: PersistentList<Criterion>) : Typing
 
-    data class EditDescriptor(val edit: DescriptorEdit) : EditRubricCommand
+    data class EditDescriptor(val edit: DescriptorEdit) : Typing
 
     /** [copyName] is resolved in composition ("Oral exam (copy)") so the UIModel needs no string resource. */
     data class Duplicate(val copyName: String) : EditRubricCommand

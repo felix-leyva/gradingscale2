@@ -166,7 +166,7 @@ class EditorHiddenSaveTest {
         duplicateRubric = { _, _ -> None },
         canRestoreDeletedScale = { flowOf(false) },
         restoreDeletedScale = { _, _ -> error("not used") },
-        combineWithStoredRubric = { _, _ -> None },
+        combineWithStoredRubric = { _, _, _ -> None },
         editorSync = EditorSyncOff,
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
         getSyncWord = { flowOf(SyncWord.Unsaid) },

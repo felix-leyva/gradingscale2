@@ -238,9 +238,9 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         return Some(EditedRubricSave(removed = removed.toImmutableList(), notRestored = persistentListOf()))
     }
 
-    private fun combine(base: Rubric, edited: Rubric): Option<CombinedRubric> {
+    private fun combine(base: Rubric, edited: Rubric, beforeTyping: Rubric): Option<CombinedRubric> {
         val stored = rubrics.value.firstOrNull { it.id == base.id } ?: return None
-        val merged = RubricThreeWayMerge.merge(base, edited, stored, gradeScales.value)
+        val merged = RubricThreeWayMerge.merge(beforeTyping, edited, stored, gradeScales.value)
         return Some(CombinedRubric(stored, merged, RubricMergeReport.of(base, edited, stored, merged, gradeScales.value)))
     }
 
