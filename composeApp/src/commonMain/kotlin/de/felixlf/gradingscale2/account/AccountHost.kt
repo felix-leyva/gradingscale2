@@ -9,7 +9,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
@@ -20,6 +22,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 import org.koin.compose.koinInject
+import kotlin.time.Duration
 
 /**
  * The only place that asks [AccountFeatures] about account screens. Off: [content] gets null and no entry is asked for,
@@ -55,6 +58,7 @@ private fun AccountHostSwitchedOn(
     val resumeDeletion = koinInject<ResumeDeletionUseCase>()
     val handOverShares = koinInject<HandOverSharesUseCase>()
     val announceSignIn = koinInject<SignInAnnouncementEntry>()
+    val getUnfinishedDeletion = koinInject<GetUnfinishedDeletionUseCase>()
     val watchDeletedElsewhere = koinInject<WatchAccountDeletedElsewhereUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
     var isFirstSyncShowing by remember { mutableStateOf(false) }
@@ -74,7 +78,12 @@ private fun AccountHostSwitchedOn(
     // Never ends either. A question from an earlier start does not open by itself again: the badge and the notice lead to it.
     LaunchedEffect(watchDeletedElsewhere) { watchDeletedElsewhere().collect { isQuestionWaiting = true } }
     LaunchedEffect(isQuestionWaiting, openWindow, isFirstSyncShowing) {
-        if (isQuestionWaiting && openWindow == null && !isFirstSyncShowing) show(AccountWindow.DeleteAccount)
+        if (!isQuestionWaiting || openWindow != null || isFirstSyncShowing) return@LaunchedEffect
+        // While another window was open the question can have been answered there, or taken back by a sign-in.
+        val isStillOpen = getUnfinishedDeletion.isDeletedElsewhere()
+        // Reading takes a moment, in which a window can have opened: then this runs again once it has closed.
+        if (openWindow != null || isFirstSyncShowing) return@LaunchedEffect
+        if (isStillOpen) show(AccountWindow.DeleteAccount) else isQuestionWaiting = false
     }
 
     content(
@@ -89,6 +98,10 @@ private fun AccountHostSwitchedOn(
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
     firstSyncWindow(isAllowed = openWindow == null, leaveScreens = closeScreens, onShowingChange = { isFirstSyncShowing = it })
 }
+
+/** Without patience for the server: this question is only in the record on this device. */
+private suspend fun GetUnfinishedDeletionUseCase.isDeletedElsewhere(): Boolean =
+    (invoke(Duration.ZERO) as? UnfinishedDeletion.LocalData)?.isDeletedElsewhere == true
 
 /**
  * Kept, with the first callbacks: new slots would draw every title bar again. The account button opens the panel, which

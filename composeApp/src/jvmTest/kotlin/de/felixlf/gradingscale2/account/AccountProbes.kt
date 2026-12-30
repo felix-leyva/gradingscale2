@@ -17,7 +17,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
@@ -71,6 +73,9 @@ internal class AccountProbes {
 
     /** Each one stands for a stored question about a deleted account. */
     val questions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** What this device has stored about a deletion. */
+    var unfinishedDeletion: UnfinishedDeletion? = null
 
     var isFirstSyncShowing by mutableStateOf(false)
 
@@ -206,6 +211,7 @@ internal class AccountProbes {
         }
         single { SignInAnnouncementEntry { startedAnnouncements++ } }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
+        single { GetUnfinishedDeletionUseCase { unfinishedDeletion } }
         single { WatchAccountDeletedElsewhereUseCase { questions } }
         single { HandOverSharesUseCase { startedHandOvers++ } }
     }
