@@ -66,7 +66,7 @@ async function remove(session, { who, removeShares }) {
   await confirm(uid);
   await refuseRestore(db, uid);
   await deleteAccount(session, account, removeShares);
-  say(`Done. Left: the note of the deletion, the time of the last publication, a ban if there was one, the retired sharer code${removeShares ? '' : ', the shared items with the uid'} and backups.`);
+  say(`Done. Left: the note of the deletion, the time of the last publication, a ban if there was one, the retired sharer code, reports about withdrawn shares${removeShares ? '' : ', the shared items with the uid and the reports about them'} and backups.`);
   return true;
 }
 

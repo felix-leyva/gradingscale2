@@ -33,6 +33,7 @@ import kotlin.test.assertNull
 class AccountHostTest {
     private val account = AccountProbes().apply { isExpired = true }
     private var slots: AccountSlots? = null
+    private val leftScreens = mutableListOf<String>()
     private val openedRubrics = mutableListOf<String>()
     private val openedClasses = mutableListOf<String>()
     private val openedUris = mutableListOf<String>()
@@ -74,11 +75,10 @@ class AccountHostTest {
         waitForIdle()
     }
 
-    private var screensLeft = 0
-
     @Composable
     private fun Host() = AccountHost(
-        leaveScreens = { screensLeft++ },
+        leaveScreens = { leftScreens += "start over" },
+        closeScreens = { leftScreens += "close screens" },
         onOpenRubric = { openedRubrics += it },
         onOpenClass = { openedClasses += it },
     ) { handedOver ->
@@ -136,11 +136,11 @@ class AccountHostTest {
     fun thePanel_canLeaveTheScreensBeforeItRemovesTheData() = runComposeUiTest {
         start(switchedOn())
         tap(AccountProbes.BUTTON)
-        assertEquals(0, screensLeft)
+        assertEquals(emptyList<String>(), leftScreens)
 
         runBlocking { account.leaveScreens() }
 
-        assertEquals(1, screensLeft)
+        assertEquals(listOf("start over"), leftScreens)
         assertOnlyWindow(AccountProbes.PANEL)
     }
 
@@ -220,6 +220,21 @@ class AccountHostTest {
 
         assertEquals(listOf("https://felix-leyva.github.io/gradingscale2/download"), openedUris)
         assertOnlyWindow(AccountProbes.PANEL)
+    }
+
+    @Test
+    fun withTheSwitchOn_onlyTheDeletionStartsTheAppOver() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        runOnIdle { account.panel.onDeleteAccount() }
+        waitForIdle()
+
+        runBlocking {
+            account.leaveScreensOfFirstSync()
+            account.leaveScreens()
+        }
+
+        assertEquals(listOf("close screens", "start over"), leftScreens)
     }
 
     /** With the switch off the tripwire of the use case fails the first test above. */

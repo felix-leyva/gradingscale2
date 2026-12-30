@@ -74,6 +74,10 @@ internal class AccountProbes {
 
     var isFirstSyncShowing by mutableStateOf(false)
 
+    /** What the window of the first sync was given to run before the data changes. */
+    lateinit var leaveScreensOfFirstSync: suspend () -> Unit
+        private set
+
     /** Whether the window of the first sync may show itself. */
     var isFirstSyncAllowed: Boolean? = null
         private set
@@ -183,10 +187,13 @@ internal class AccountProbes {
             }
         }
         factory { SharingAvailability(isSharingAvailable) }
-        single { FirstSyncWindowEntry { isAllowed, _, onShowingChange ->
+        single {
+            FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
                 isFirstSyncAllowed = isAllowed
+                leaveScreensOfFirstSync = leaveScreens
                 LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
-            } }
+            }
+        }
         single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
         single {
             SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->

@@ -12,8 +12,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.shared_rules_link
-import de.felixlf.gradingscale2.features.import.components.PrivacyPolicyLink
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import org.jetbrains.compose.resources.stringResource
 
 /** The end of the shared list: the sharing rules and the privacy policy. Null offers no "Sharing rules". */

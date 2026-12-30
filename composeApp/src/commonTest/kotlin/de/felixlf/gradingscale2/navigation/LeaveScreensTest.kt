@@ -47,4 +47,48 @@ class LeaveScreensTest {
         advanceTimeBy(2)
         assertTrue(leaving.isCompleted)
     }
+
+    @Test
+    fun `Closing the screens keeps the tab, dismisses the messages and waits for the last save too`() = runTest {
+        controller.selectTab(Destinations.RubricsAndClasses)
+        controller.open(ClassRoute("c1"))
+        val message = async { snackbarHostState.showSnackbar("first", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
+        runCurrent()
+        val frames = BroadcastFrameClock()
+
+        val leaving = launch(frames) { controller.closeScreensAboveLists(snackbarHostState) }
+        runCurrent()
+        repeat(5) {
+            frames.sendFrame(0)
+            runCurrent()
+        }
+
+        assertEquals(Destinations.RubricsAndClasses, controller.state.tab)
+        assertEquals(RubricPart.Classes, controller.state.part)
+        assertTrue(controller.state.classes.isEmpty())
+        assertEquals(SnackbarResult.Dismissed, message.await())
+        advanceTimeBy(499)
+        assertFalse(leaving.isCompleted)
+        advanceTimeBy(2)
+        assertTrue(leaving.isCompleted)
+    }
+
+    @Test
+    fun `From Import the screens close by way of Grades List, and Import comes back`() = runTest {
+        controller.selectTab(Destinations.GradeImporter)
+        val frames = BroadcastFrameClock()
+
+        val leaving = launch(frames) { controller.closeScreensAboveLists(snackbarHostState) }
+        runCurrent()
+        assertEquals(Destinations.GradeScaleList, controller.state.tab)
+        repeat(5) {
+            frames.sendFrame(0)
+            runCurrent()
+        }
+        assertEquals(Destinations.GradeScaleList, controller.state.tab)
+        advanceTimeBy(501)
+
+        assertTrue(leaving.isCompleted)
+        assertEquals(Destinations.GradeImporter, controller.state.tab)
+    }
 }

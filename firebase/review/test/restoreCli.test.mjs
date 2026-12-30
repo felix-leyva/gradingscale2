@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { describe, test } from 'node:test';
+import { generateKeyPairSync } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { argumentsFrom } from '../restore.mjs';
+import { credentialIn } from '../restoreCredential.mjs';
+import { keyIn, Stop } from '../review.mjs';
 import { relay } from './support.mjs';
 import { contentOf, fixture, NAMES, restoreGroup } from './restoreSupport.mjs';
 
 const script = fileURLToPath(new URL('../restore.mjs', import.meta.url));
+/** Made up: no token server knows them. */
+const LOGIN = { type: 'authorized_user', client_id: 'demo-client', client_secret: 'SECRET-CLIENT', refresh_token: 'SECRET-TOKEN' };
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+const KEY = { type: 'service_account', project_id: 'demo-x', client_email: 'a@demo-x.invalid', private_key: privateKey };
 
 describe('restore command line', () => {
   const context = restoreGroup('cli');
@@ -28,6 +38,59 @@ describe('restore command line', () => {
     child.on('close', (code) => resolve({ code, out, err }));
   });
   const run = (more = [], options = {}) => cli(['run', context.file, context.uid, ...more], { answers: [context.namespace, context.uid], ...options });
+  const folder = mkdtempSync(join(tmpdir(), 'restore-sign-in-'));
+  after(() => rmSync(folder, { recursive: true, force: true }));
+  const fileOf = (content) => {
+    const path = join(folder, 'credentials.json');
+    writeFileSync(path, typeof content === 'string' ? content : JSON.stringify(content));
+    return path;
+  };
+
+  test('signs in with a service-account key or with the own Google login', () => {
+    for (const [content, whose, kind] of [
+      [KEY, 'project "demo-x"', 'ServiceAccountCredential'],
+      [LOGIN, 'your own Google login', 'RefreshTokenCredential'],
+    ]) {
+      const signIn = credentialIn(fileOf(content));
+      assert.equal(signIn.whose, whose);
+      assert.equal(signIn.credential.constructor.name, kind);
+    }
+  });
+
+  test('any other file is refused, and nothing of it is quoted', () => {
+    const without = (content, field) => Object.fromEntries(Object.entries(content).filter(([name]) => name !== field));
+    const refused = (content, message) => assert.throws(
+      () => credentialIn(fileOf(content)),
+      (error) => error instanceof Stop && message.test(error.message) && !/SECRET/.test(error.message),
+      JSON.stringify(content),
+    );
+
+    refused('SECRET-BYTES', /cannot be read as JSON/);
+    for (const content of ['null', '5', '[]', '{}', { ...LOGIN, type: 'external_account' }, without(LOGIN, 'type')]) {
+      refused(content, /neither a service-account key .* nor the login file/);
+    }
+    for (const field of ['client_id', 'client_secret', 'refresh_token']) {
+      for (const content of [without(LOGIN, field), { ...LOGIN, [field]: '' }, { ...LOGIN, [field]: 1 }]) refused(content, /login file is incomplete/);
+    }
+    for (const content of [without(KEY, 'client_email'), without(KEY, 'private_key'), { ...KEY, private_key: 'SECRET-KEY' }]) {
+      refused(content, /not a complete service-account key/);
+    }
+  });
+
+  test('the other scripts, which ask for a key, refuse the login file', () => {
+    assert.throws(() => keyIn(fileOf(LOGIN)), /no project_id/);
+  });
+
+  test('an incomplete login file ends the run before the target is opened', async () => {
+    const env = { RESTORE_DATABASE_URL: 'https://demo-name.europe-west1.firebasedatabase.app', GOOGLE_APPLICATION_CREDENTIALS: fileOf({ ...LOGIN, client_id: '' }) };
+
+    const { code, out, err } = await cli(['resume'], { env });
+
+    assert.equal(code, 1);
+    assert.match(err, /login file is incomplete/);
+    assert.doesNotMatch(err, /SECRET/);
+    assert.equal(out, '');
+  });
 
   test('arguments', () => {
     const options = { file: 'f', uid: 'u' };

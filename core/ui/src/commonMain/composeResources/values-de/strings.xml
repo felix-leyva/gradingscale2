@@ -65,6 +65,16 @@
     <string name="weighted_grade_list_label_title">Teilnoten</string>
     <string name="calculator_quick_adjust">Schnell anpassen</string>
     <string name="calculator_calculation_parameters">Berechnungswerte</string>
+    <string name="coach_mark_grade_scales_selector">Wählen Sie hier Ihren Notenschlüssel. Einige sind schon dabei.</string>
+    <string name="coach_mark_grade_scales_total_points">Geben Sie die Punkte Ihrer Klausur ein und sehen Sie, wie viele jede Note braucht.</string>
+    <string name="coach_mark_grade_scales_navigation">Hier finden Sie die Rechner, die Raster und die Klassen.</string>
+    <string name="coach_mark_calculator_total_points">Beginnen Sie mit den Gesamtpunkten der Klausur.</string>
+    <string name="coach_mark_calculator_inputs">Geben Sie Punkte, Prozent oder Note ein: Der Rest wird berechnet.</string>
+    <string name="coach_mark_calculator_quick_adjust">Mit einem Tipp einen halben oder ganzen Punkt mehr oder weniger.</string>
+    <string name="coach_mark_skip">Überspringen</string>
+    <string name="coach_mark_next">Weiter</string>
+    <string name="coach_mark_done">Fertig</string>
+    <string name="coach_mark_progress">%1$d von %2$d</string>
     <string name="gradescale_list_menu_delete_grade_scale">Notenschlüssel löschen</string>
     <string name="gradescale_list_dialog_delete_title">Notenschlüssel löschen?</string>
     <string name="gradescale_list_dialog_delete_message">Möchten Sie diesen Notenschlüssel wirklich löschen? Das lässt sich nicht rückgängig machen.</string>

@@ -20,6 +20,7 @@ invariants themselves. `README.md` and
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
 | `restoreSteps.mjs` | The steps that write, from the pause to the removal of the record |
+| `restoreCredential.mjs` | What `restore.mjs` signs in with: a service-account key or the person's own Google login |
 | `restorePlan.mjs`, `restoreRows.mjs` | Pure: what is written, in which order and parts; the shape of a row |
 | `restoreFile.mjs`, `restoreServer.mjs`, `restoreText.mjs` | The backup file; paths, reads and commits; what `check` prints |
 | `show.mjs` | Database text made safe for a terminal |
@@ -98,6 +99,9 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   kind of content field in the rules has to be known to `restoreRows.mjs`.
 - The digest in the record tells `resume`, which has no backup, that all rows arrived.
 - Print counts and ids, never a value of a row; no message of the JSON parser or the SDK, because it can quote one.
+- Only `restore.mjs` takes the login file of `gcloud auth application-default login` (`type: authorized_user`), as an
+  alternative to the key (`credentialIn`); `keyIn`, which the other scripts use, refuses it. The script always passes a
+  credential made from the named file, and refuses any other file: without one the SDK would look for sign-ins itself.
 - The fixture `current`, `backup`, `expected` (rows in the order of writing) is shared with the tests of the sync engine:
   change all three together.
 

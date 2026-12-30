@@ -15,6 +15,7 @@
 - `api` holds the contract `composeApp` uses: `*ScreenEntry` / `*WindowEntry` interfaces, plus `NavKey` routes in `rubric` and `classes`.
 - `impl` holds UIModels, UIState, commands, ViewModels, composables and one public Koin module; the rest is `internal`.
 - Features never depend on each other. `composeApp` connects them, for example by handing the classes windows to rubric screens.
+- Help marks (#351): elements that the app explains have `Modifier.coachMarkAnchor` of `:core:ui`. Moving, replacing, renaming or removing one updates its mark in the same change (root `AGENTS.md`).
 - `rubric`, `classes`, `account`, `sharing` and `export` build state with plain flows; the other four still use Molecule (`importer` uses plain flows for its shared part). New code uses plain flows.
 
 ## Adding a feature

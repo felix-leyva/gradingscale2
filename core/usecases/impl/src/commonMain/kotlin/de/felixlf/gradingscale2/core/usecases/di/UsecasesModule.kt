@@ -62,12 +62,16 @@ import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetSeenCoachMarksUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.InsertGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetCoachMarksSeenUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAutoAdvanceUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.SetGradingAxesSwappedUseCase
@@ -244,6 +248,8 @@ val usecasesModule = module {
     single<SetGradingAutoAdvanceUseCaseImpl>() bind SetGradingAutoAdvanceUseCase::class
     single<GetGradingAxesSwappedUseCaseImpl>() bind GetGradingAxesSwappedUseCase::class
     single<SetGradingAxesSwappedUseCaseImpl>() bind SetGradingAxesSwappedUseCase::class
+    single<GetSeenCoachMarksUseCaseImpl>() bind GetSeenCoachMarksUseCase::class
+    single<SetCoachMarksSeenUseCaseImpl>() bind SetCoachMarksSeenUseCase::class
     single<TrackErrorUseCaseImpl>() bind TrackErrorUseCase::class
 
     // Rubric use cases

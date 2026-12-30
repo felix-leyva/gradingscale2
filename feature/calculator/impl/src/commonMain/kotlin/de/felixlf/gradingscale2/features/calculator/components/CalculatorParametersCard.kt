@@ -36,6 +36,8 @@ import de.felixlf.gradingscale2.core.ui.resources.calculator_screen_grade_name_d
 import de.felixlf.gradingscale2.core.ui.resources.calculator_screen_percentage_input
 import de.felixlf.gradingscale2.core.ui.resources.calculator_screen_points_input
 import de.felixlf.gradingscale2.core.ui.resources.calculator_screen_total_points_input
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -92,6 +94,7 @@ internal fun CalculatorParametersCard(
                         first = { fieldModifier ->
                             CalculatorTextField(
                                 modifier = fieldModifier
+                                    .coachMarkAnchor(CoachMarkTarget.CalculatorTotalPoints)
                                     .focusRequester(totalPointsFocusRequester)
                                     .focusProperties { next = pointsFocusRequester },
                                 state = totalPointsState,
@@ -106,6 +109,7 @@ internal fun CalculatorParametersCard(
                         second = { fieldModifier ->
                             CalculatorTextField(
                                 modifier = fieldModifier
+                                    .coachMarkAnchor(CoachMarkTarget.CalculatorInputs)
                                     .focusRequester(pointsFocusRequester)
                                     .focusProperties {
                                         next = percentageFocusRequester
@@ -128,6 +132,7 @@ internal fun CalculatorParametersCard(
                         first = { fieldModifier ->
                             CalculatorTextField(
                                 modifier = fieldModifier
+                                    .coachMarkAnchor(CoachMarkTarget.CalculatorInputs)
                                     .focusRequester(percentageFocusRequester)
                                     .focusProperties { previous = pointsFocusRequester },
                                 state = percentageState,
@@ -146,7 +151,7 @@ internal fun CalculatorParametersCard(
                                 onSelectElement = onSelectGradeName,
                                 defaultText = stringResource(Res.string.calculator_screen_grade_name_dropbox_default),
                                 label = stringResource(Res.string.calculator_screen_grade_name_dropbox_label),
-                                modifier = fieldModifier,
+                                modifier = fieldModifier.coachMarkAnchor(CoachMarkTarget.CalculatorInputs),
                                 textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                             )
                         },

@@ -1,17 +1,18 @@
 # Restore one teacher from a database backup
 
 `restore.mjs` puts one account back to the state of a backup, while all others stay as they are. It runs on your own
-computer with the key of `README.md`.
+computer with the key of `README.md` or with your own Google login.
 
 > **Do not restore a real account yet.** Devices without the change "restored account" (#117, third pull request) stop
 > syncing when an account was restored. Wait until that version is released and in use.
 >
 > **Not yet tried on a real instance.** Until the rehearsal of #117 is written down here, the format of a real backup
-> file and the time that big parts take are assumptions.
+> file and the time that big parts take are assumptions. The same holds for your own Google login: that a real database
+> accepts it has not been tried.
 
 ## Before you start
 
-1. `npm ci` in this folder, and the key outside the repository (`README.md`, "Set up, once").
+1. `npm ci` in this folder, and choose how to sign in ("Sign in", below).
 2. Download the backup file of the wanted day from the Cloud Storage bucket. `.json` and `.json.gz` both work. Keep it
    **outside the repository** (the script refuses it inside): it holds the pupils of **all** teachers.
 3. Find the uid of the teacher in the console under Authentication.
@@ -20,7 +21,28 @@ computer with the key of `README.md`.
    32 MB of the account. The app works on, and changes are sent afterwards.
 
        export RESTORE_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
-       export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
+       export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key-or-login.json'
+
+## Sign in
+
+`GOOGLE_APPLICATION_CREDENTIALS` names one file, outside the repository. The script uses only that file and never looks
+for another sign-in on this computer. It takes one of two kinds, and the "Target" line of every run says which.
+
+**A service-account key**, as in `README.md`, "Set up, once". "Target" names its project.
+
+**Your own Google login**, without a key to make and delete. Only `restore.mjs` takes it, the other scripts need a key.
+
+1. `gcloud auth application-default login --disable-quota-project`, with a Google account which may **write** to the
+   database: Owner, Editor or Firebase Realtime Database Admin of the project. A `check` that works proves reading only.
+2. gcloud prints where it saved the login. On Linux and macOS:
+
+       export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
+
+3. When the restore is finished, also after any `resume`: `gcloud auth application-default revoke`.
+
+**This login reaches everything your Google account can in Google Cloud**, in all its projects, not this database alone.
+Do not copy the file, and do not leave it: revoke it. "Target" says "your own Google login" and names no project, so the
+database URL alone decides where the script writes: check it.
 
 ## Steps
 
@@ -53,6 +75,7 @@ not have, are deleted: `check` counts them.
 | "There is no unfinished run" | The restore is complete, was given up, or never began. Step 2 is right for all three |
 | "What is on the server is not what was written" | `resume --incomplete`, then step 2 |
 | "Writes are OFF for all teachers" after a finished run | `pushEnabled` was `false` before, or somebody set it. Switch it on in the console when you are ready |
+| `invalid_grant`, with your own Google login | The login expired or was revoked. Log in again (step 1 of "Sign in"), then do step 1 here. Ignore the SDK's advice to generate a new key |
 
 To end the pause without finishing the restore: `node restore.mjs resume --incomplete`. The account stays **partly
 restored**, so do step 2 soon. That has a price: teachers can write again, and what this one sends until step 2 is

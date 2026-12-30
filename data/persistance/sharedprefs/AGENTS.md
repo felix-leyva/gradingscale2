@@ -1,14 +1,14 @@
 # :data:persistance:sharedprefs — user preferences
 
 ## Purpose
-Persists the few user preferences, the signed-in account's marker and an unfinished account deletion as one JSON document with KStore, on every platform. Beside it, and on purpose not in it, the installation id (#117). (Not Android `SharedPreferences`.)
+Persists the few user preferences, the help marks already seen, the signed-in account's marker and an unfinished account deletion as one JSON document with KStore, on every platform. Beside it, and on purpose not in it, the installation id (#117). (Not Android `SharedPreferences`.)
 
 ## Public surface
-- `preferencesModule` — binds `PreferencesDao`, `SignedInAccountDao`, `AccountDeletionDao` and `InstallationId` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
-- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`, `AccountDeletionDaoImpl`.
+- `preferencesModule` — binds `PreferencesDao`, `SignedInAccountDao`, `AccountDeletionDao`, `SeenCoachMarksDao` and `InstallationId` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
+- `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`, `AccountDeletionDaoImpl`, `SeenCoachMarksDaoImpl`.
 
 ## How it works
-- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `acceptedSharingRules` (default null = the sharing rules were never accepted here, #298; nothing clears it), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token), `pendingAccountDeletion` (default null; uid, choice, stage as text; an unknown stage is read as `Online`, #123; `keepsShares` and `sharesToStop` (#138), missing = stop none that was not shown). The pending deletion's `isDeletedElsewhere` (#121) is false when missing.
+- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `acceptedSharingRules` (default null = the sharing rules were never accepted here, #298; nothing clears it), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token), `pendingAccountDeletion` (default null; uid, choice, stage as text; an unknown stage is read as `Online`, #123; `keepsShares` and `sharesToStop` (#138), missing = stop none that was not shown), `seenCoachMarks` (default empty; `CoachMarkScreen` names as text, #351: an unknown name is ignored when read and kept when another is added). The pending deletion's `isDeletedElsewhere` (#121) is false when missing.
 - `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
 - Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory `1` if only that one exists; that name is fixed and does not follow `versionCode`).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
