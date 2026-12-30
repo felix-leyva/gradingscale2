@@ -213,6 +213,28 @@ class SqlSyncNoticesTest {
         assertEquals(persistentSetOf(), next.overruled)
     }
 
+    /** #372: the merge is an old one that nobody has read, and the rubric was renamed since. It is found by the name of now. */
+    @Test
+    fun a_notice_about_a_rubric_has_its_name_of_now_and_the_old_one_only_when_it_is_gone() = syncTest {
+        suspend fun namesOf() = shown().map { notice ->
+            when (notice) {
+                is SyncNotice.RubricCombined -> notice.rubricName
+                is SyncNotice.GradesSetAside -> notice.rubricName
+                else -> error("Not put here: $notice")
+            }
+        }
+        takeOver()
+        put(combined(setOf(RubricPart.Name), name = "Draft"))
+        daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Essay, year 9")).assertWritten()
+        putAside(setAside("c9"))
+
+        assertEquals(listOf<String?>("Essay, year 9", "Essay, year 9"), namesOf())
+        assertEquals(setOf(RubricPart.Name), shown().filterIsInstance<SyncNotice.RubricCombined>().single().taken)
+
+        put(combined(setOf(RubricPart.Name), rubric = key(SyncCollectionType.Rubrics, "gone"), name = "Draft"))
+        assertEquals("Draft", namesOf().first())
+    }
+
     @Test
     fun merges_with_different_devices_name_none() = syncTest {
         suspend fun device() = driver.value("SELECT device_id FROM sync_notice")

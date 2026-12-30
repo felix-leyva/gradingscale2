@@ -14,6 +14,8 @@ internal data class StoredNotice(
     val body: NoticeBody,
     val isSeen: Boolean,
     val device: AccountDevice?,
+    /** Of a rubric; null if it is gone or damaged. The body keeps the name of then, by which nobody finds a renamed one. */
+    val rubricNameNow: String?,
     /** Of [NoticeBody.GradesSetAside]. */
     val grades: ImmutableList<SetAsideGradeBody>,
     /** Of [NoticeBody.DeletedElsewhere], as the next one. */
@@ -38,7 +40,7 @@ internal data class StoredNotice(
             id = id,
             subject = subject,
             device = device,
-            rubricName = grades.firstNotNullOfOrNull { it.rubricName },
+            rubricName = rubricNameNow ?: grades.firstNotNullOfOrNull { it.rubricName },
             grades = grades.map { it.toSetAsideGrade() }.toImmutableList(),
             isSeen = isSeen,
         )
@@ -54,7 +56,7 @@ internal data class StoredNotice(
             id = id,
             subject = subject,
             device = device,
-            rubricName = body.rubricName,
+            rubricName = rubricNameNow ?: body.rubricName,
             taken = body.taken.toImmutableSet(),
             overruled = body.overruled.toImmutableSet(),
         )
@@ -62,14 +64,14 @@ internal data class StoredNotice(
             id = id,
             subject = subject,
             device = device,
-            rubricName = body.rubricName,
+            rubricName = rubricNameNow ?: body.rubricName,
             gradeCount = gradesWithoutLevel,
         )
         is NoticeBody.ScaleGone -> SyncNotice.ScaleGone(
             id = id,
             subject = subject,
             device = device,
-            rubricName = body.rubricName,
+            rubricName = rubricNameNow ?: body.rubricName,
             isScaleLocked = isScaleLocked == true,
         )
     }

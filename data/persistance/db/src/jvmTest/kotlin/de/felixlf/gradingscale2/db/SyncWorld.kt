@@ -198,6 +198,7 @@ internal class SyncWorld private constructor(
                     refusedChanges,
                     gradesWithoutLevel(database),
                     deletedScaleUse(database),
+                    localRows(database, RubricDbMapper { _, _, _ -> }),
                 ),
                 setAsideGrades = setAsideGrades,
                 changes = SqlLocalChanges(database.syncStoreQueries, localRows(database, RubricDbMapper { _, _, _ -> })),
