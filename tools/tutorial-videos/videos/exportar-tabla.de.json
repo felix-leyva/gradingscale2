@@ -1,0 +1,171 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Rechner",
+ "other": "Schlüssel",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Ich möchte, dass auf der Klausur steht, ab wie vielen Punkten es welche Note gibt.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "interested",
+   "text": "Und wie machst du das bisher?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "fed up",
+   "text": "Ich rechne jeden Prozentwert einzeln in Punkte um. Und wenn ich eine Aufgabe ändere, ändert sich die Gesamtzahl, und ich fange von vorne an.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Mit dem gespeicherten Notenschlüssel macht das die App. Wähle ihn unter Schlüssel aus.",
+   "steps": [
+    {
+     "cue": 0.55,
+     "tap": "Schlüssel"
+    },
+    {
+     "cue": 0.75,
+     "tap": "IHK-Schlüssel"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Meine Schule"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und sage ich ihr, wie viele Punkte die Klausur hat?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Ja, bei Gesamtpunkte. Gib 40 ein.",
+   "steps": [
+    {
+     "cue": 0.25,
+     "tap": "Gesamtpunkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "select": true
+    },
+    {
+     "cue": 0.25,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "Oh! Die Punktespalte hat sich schon geändert: die 1 ab 34, die 2 ab 28.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Die 3 ab 20, die 4 ab 12, die 5 ab 8 und die 6 ab 0. Jetzt öffne das Menü und wähle Notentabelle exportieren.",
+   "steps": [
+    {
+     "cue": 0.45,
+     "tap": "Optionen des Notenschlüssels"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Notentabelle exportieren"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Wozu sind diese Optionen?",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Damit legst du fest, wie es aussieht: mit oder ohne Prozentwerte, als Punktebereich und mit der besten Note zuerst.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Mit Prozentwerten"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Mit Prozentwerten"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Als Bereich anzeigen"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Beste Note zuerst"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Beste Note zuerst"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und wie bekomme ich das in meine Klausur?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Tippe auf Für Word oder Docs kopieren und füge die Tabelle in dein Dokument ein.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Für Word / Docs kopieren"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Und wenn die Klausur morgen 45 Punkte hat, ändere ich nur die Zahl und kopiere noch einmal! Du hast mich gerettet, Leo, danke!",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Sehr gern!",
+   "steps": []
+  }
+ ]
+}

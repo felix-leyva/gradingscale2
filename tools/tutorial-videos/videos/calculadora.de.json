@@ -1,0 +1,216 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Ich unterrichte mehrere Gruppen und jede hat einen anderen Notenschlüssel. Ich muss die richtige Tabelle suchen, die Punkte finden und dann die Note eintragen.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "understanding, sympathetic",
+   "text": "Und wenn die Klausur heute eine andere Gesamtpunktzahl hat, fängst du wieder von vorne an, oder?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "tired, sighing",
+   "text": "Genau. Das dauert ewig.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Öffne den Rechner. Oben wählst du den Notenschlüssel, mit dem du arbeiten willst.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Rechner"
+    },
+    {
+     "cue": 0.5,
+     "tap": "IHK-Schlüssel"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Meine Schule"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und die Punkte der Klausur?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "Die gibst du bei Gesamtpunkte ein. Sagen wir, es sind 40.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Gesamtpunkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.2,
+     "select": true
+    },
+    {
+     "cue": 0.2,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "attentive",
+   "text": "Okay. Jemand hat 31 erreicht.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Gib 31 bei Punkte ein. Schau: Du bekommst den Prozentwert, 77,5, und die Note, eine 2.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Punkte",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "31"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und andersherum? Manchmal will ich wissen, wie viele Punkte man für eine 1 braucht.",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Wähle die Note 1. Dann siehst du den Mindestprozentwert und die Punkte: 34 von 40.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "tap": "1"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Moment. Eine 1 sind also nur 34? Und wer 40 hat?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "Das ist auch eine 1. Wenn du die Note wählst, trägt die App die Untergrenze ein: das Minimum, das man dafür braucht. Die 1 reicht von dort, 85 %, bis 100.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und wenn ich nur den Prozentwert habe?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Genauso. Gib 50 ein, und es erscheinen 20 Punkte und eine 3. Du kannst mit jeder der drei Angaben anfangen.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Prozent",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Und bei meiner anderen Gruppe?",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Du wechselst den Notenschlüssel, und die Note wird neu berechnet. Du musst in keiner Tabelle mehr suchen.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Meine Schule"
+    },
+    {
+     "cue": 0.3,
+     "tap": "IHK-Schlüssel"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Das rettet mir den ganzen Nachmittag! Vielen, vielen Dank, Leo!",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Dafür sind wir ja da.",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "IHK-Schlüssel",
+  "4",
+  "20"
+ ]
+}

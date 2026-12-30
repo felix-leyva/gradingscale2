@@ -1,0 +1,171 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Calculator",
+ "other": "Grades List",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "I want the exam to show from how many points you get each grade.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "interested",
+   "text": "And how do you do it now?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "fed up",
+   "text": "I turn every percentage into points, one by one. And if I change a question, the total changes and I do it all again.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "With the scale you saved, the app does that. Choose it in the Grades List.",
+   "steps": [
+    {
+     "cue": 0.55,
+     "tap": "Grades List"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Letter grades"
+    },
+    {
+     "cue": 0.9,
+     "tap": "My school"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And do I tell it how many points the exam has?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Yes, in Total Points. Put 40.",
+   "steps": [
+    {
+     "cue": 0.25,
+     "tap": "Total Points",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "select": true
+    },
+    {
+     "cue": 0.25,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "Oh! The points column has already changed: A from 34, B from 28.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "C from 20 and D from 12. Now open the menu and choose Export Exam Table.",
+   "steps": [
+    {
+     "cue": 0.45,
+     "tap": "Grade scale options"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Export Exam Table"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "What are these options for?",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "They decide how it looks: with or without percentages, as a range of points, and with the highest grade first.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Include percentage"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Include percentage"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Show as range"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Highest grade first"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Highest grade first"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And how do I get it into my exam?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Tap Copy for Word or Docs and paste it into your document.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Copy for Word / Docs"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "And if tomorrow the exam is worth 45, I just change the number and copy again! You saved me, Leo, thank you!",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "My pleasure!",
+   "steps": []
+  }
+ ]
+}
