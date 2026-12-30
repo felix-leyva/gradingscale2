@@ -46,6 +46,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 CI (`.github/workflows/gradle.yml`): `./gradlew -p build-logic test`, `./gradlew clean jvmTest testAndroidHostTest assembleDebug`, and a look at the task graph that release tasks are refused in development.
 CI runs for `main` and `release/**`. Version 2.0 is built from `release/2.0`: see `androidApp/RELEASING.md`.
 The CI `build` job reads Maven Central through Google's mirror (`.github/gradle/central-mirror.init.gradle.kts`, installed by the workflow; not in `dependency-submission`, whose graph would record the mirror as origin) because Central rate-limits shared addresses; where a Gradle run fails that way ("plugin not found"), pass it with `-I`.
+Test fonts (#385): on Linux every Gradle test JVM draws only with `gradle/test-fonts` (DejaVu, wired in the root `build.gradle.kts` through `FONTCONFIG_FILE`), so text has the same size on every computer; macOS and Windows use their own fonts. `FixedTestFontsTest` fails where the set is not used. Set no variable with `environment(...)` while a test task is configured: the configuration cache then keeps all variables, and a new `PREVIEW_OUTPUT_DIR` is ignored.
 Also for DI or `commonMain` changes: `./gradlew :composeApp:compileKotlinJvm :composeApp:compileKotlinWasmJs`.
 
 ## Where rules and design live

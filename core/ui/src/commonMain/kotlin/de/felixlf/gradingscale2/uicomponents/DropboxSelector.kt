@@ -43,6 +43,8 @@ fun DropboxSelector(
     label: String? = null,
     textStyle: TextStyle = MaterialTheme.typography.titleSmall.copy(color = MaterialTheme.colorScheme.onSurface),
     labelMaxLines: Int = Int.MAX_VALUE,
+    /** For a dropdown in one row with [CalculatorTextField]s: makes it as high as they are. */
+    keepStandardHeight: Boolean = false,
 ) {
     var expandedDropdown by remember { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState(defaultText ?: selectedElement ?: "")
@@ -66,6 +68,7 @@ fun DropboxSelector(
             keyboardOptions = KeyboardOptions.Default,
             textStyle = textStyle,
             interactionSource = remember { MutableInteractionSource() },
+            keepStandardHeight = keepStandardHeight,
         )
         ExposedDropdownMenu(
             modifier = Modifier.hazeEffect(
