@@ -28,9 +28,11 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.features.account.signin.SignInContent
@@ -124,6 +126,17 @@ class SignInWindowTest {
         click("Privacy policy")
 
         assertEquals(listOf(PRIVACY_POLICY_URL), opened)
+    }
+
+    @Test
+    fun createAfterAnExpiredSession_saysFrom18_thoughTheFirstStepWasSkipped() = runComposeUiTest {
+        accountService = FakeAccountService(AccountSession.SignInExpired(testAccount()))
+        showWindow()
+
+        click("New here? Create an account")
+
+        onNodeWithText("An account needs you to be at least 18.").assertExists()
+        onNodeWithText("Privacy policy").assertExists()
     }
 
     @Test

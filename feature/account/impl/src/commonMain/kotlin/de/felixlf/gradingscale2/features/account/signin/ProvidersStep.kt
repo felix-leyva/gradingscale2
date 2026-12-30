@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.account_age
 import de.felixlf.gradingscale2.core.ui.resources.account_continue_email
 import de.felixlf.gradingscale2.core.ui.resources.account_continue_google
 import de.felixlf.gradingscale2.core.ui.resources.account_not_now
@@ -59,12 +58,7 @@ internal fun ProvidersStep(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // Here, because every way to a new account starts on this step.
-        Text(
-            text = stringResource(Res.string.account_age),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        AgeNotice()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             PrivacyPolicyLink()
             // Also while busy: the window then waits for the call by itself.

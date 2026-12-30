@@ -17,7 +17,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - New passwords need 8 characters here; the server alone accepts 6.
 - `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
 - Every step with a title uses `StepColumn`: its `screenReaderTitle()` is what TalkBack reads when the step appears (#294, `AccountWindowsScreenReaderTest`).
-- The providers step, where every way to a new account starts, says that an account needs 18 (#135) and links to the privacy policy (`PrivacyPolicyLink` of `:core:ui`).
+- The providers step and the create-account step say that an account needs 18 (`AgeNotice`, #135) and link to the privacy policy (`PrivacyPolicyLink` of `:core:ui`). Both need it: an expired password session opens on the email form, and "Use another address" leads straight to creating. A new step that can make an account needs the two as well.
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
