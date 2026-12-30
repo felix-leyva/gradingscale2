@@ -37,7 +37,7 @@ class ClassesMigrationSqlTest {
 
             DatabaseSchemaInitializer(driver).initSchema()
 
-            assertEquals(13L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(15L, driver.queryLong("PRAGMA user_version"))
             assertTrue(driver.queryRows("PRAGMA foreign_key_check", columns = 4).isEmpty())
             assertMigratedFixture(driver, SqlClassesDaosFactory.create(driver, initializeSchema = false))
         }
@@ -119,7 +119,7 @@ class ClassesMigrationSqlTest {
             assertTrue(daos.classDao.getAllClasses().first().isEmpty())
             assertTrue(daos.studentDao.getAllStudents().first().isEmpty())
             assertTrue(daos.evaluationDao.getAllEvaluations().first().isEmpty())
-            assertEquals(13L, driver.queryLong("PRAGMA user_version"))
+            assertEquals(15L, driver.queryLong("PRAGMA user_version"))
         }
     }
 

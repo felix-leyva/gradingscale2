@@ -56,8 +56,12 @@ internal class SharingCalls(
     }
 
     /** A sent report is always confirmed: the window closes with it. */
-    fun report(id: ShareId, reason: ReportReason): Deferred<Either<SharingError, ReportReceipt>> = scope.async {
-        catalog.report(id, reason).onRight { announce(ComposeUiText(messageOf(it), persistentListOf())) }
+    fun report(subject: ReportSubject, reason: ReportReason): Deferred<Either<SharingError, ReportReceipt>> = scope.async {
+        val receipt = when (subject) {
+            is ReportSubject.Item -> catalog.report(subject.id, reason)
+            is ReportSubject.Person -> catalog.reportPerson(subject.id, subject.by, reason)
+        }
+        receipt.onRight { announce(ComposeUiText(messageOf(it), persistentListOf())) }
     }
 
     /** For a window which is gone: what [messageOf] makes of the outcome of [call] is shown, if anything. */

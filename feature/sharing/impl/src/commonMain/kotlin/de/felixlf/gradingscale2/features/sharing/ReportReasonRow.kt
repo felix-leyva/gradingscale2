@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.report_person_reason_offensive
+import de.felixlf.gradingscale2.core.ui.resources.report_person_reason_person
 import de.felixlf.gradingscale2.core.ui.resources.report_reason_offensive
 import de.felixlf.gradingscale2.core.ui.resources.report_reason_other
 import de.felixlf.gradingscale2.core.ui.resources.report_reason_person
@@ -27,9 +29,15 @@ import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
-/** The whole card is the radio button. */
+/** The whole card is the radio button. [isAboutPerson] words the reason for who shared an item, not for the item. */
 @Composable
-internal fun ReportReasonRow(reason: ReportReason, isSelected: Boolean, enabled: Boolean, onSelect: () -> Unit = {}) {
+internal fun ReportReasonRow(
+    reason: ReportReason,
+    isSelected: Boolean,
+    enabled: Boolean,
+    isAboutPerson: Boolean = false,
+    onSelect: () -> Unit = {},
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -47,7 +55,7 @@ internal fun ReportReasonRow(reason: ReportReason, isSelected: Boolean, enabled:
         ) {
             RadioButton(selected = isSelected, onClick = null, enabled = enabled)
             Column {
-                Text(text = labelOf(reason), style = MaterialTheme.typography.bodyLarge)
+                Text(text = labelOf(reason, isAboutPerson), style = MaterialTheme.typography.bodyLarge)
                 if (reason == ReportReason.Person) {
                     Text(
                         text = stringResource(Res.string.report_reason_person_hint),
@@ -60,10 +68,10 @@ internal fun ReportReasonRow(reason: ReportReason, isSelected: Boolean, enabled:
 }
 
 @Composable
-private fun labelOf(reason: ReportReason): String = stringResource(
+private fun labelOf(reason: ReportReason, isAboutPerson: Boolean): String = stringResource(
     when (reason) {
-        ReportReason.Person -> Res.string.report_reason_person
-        ReportReason.Offensive -> Res.string.report_reason_offensive
+        ReportReason.Person -> if (isAboutPerson) Res.string.report_person_reason_person else Res.string.report_reason_person
+        ReportReason.Offensive -> if (isAboutPerson) Res.string.report_person_reason_offensive else Res.string.report_reason_offensive
         ReportReason.Other -> Res.string.report_reason_other
     },
 )

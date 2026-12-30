@@ -17,12 +17,12 @@ internal class SharingRulesUIModelImpl(
     getAcceptedRules: GetAcceptedSharingRulesUseCase,
     private val acceptRules: AcceptSharingRulesUseCase,
 ) : SharingRulesUIModel {
-    private val isAccepting = MutableStateFlow(false)
+    private val progress = MutableStateFlow(SharingRulesUIState())
 
     override val events: Channel<SharingRulesEvent> = Channel(Channel.BUFFERED)
 
-    override val uiState: StateFlow<SharingRulesUIState> = combine(getAcceptedRules(), isAccepting) { accepted, accepting ->
-        SharingRulesUIState(hasChanged = SharingRules.hasChangedSince(accepted), isAccepting = accepting)
+    override val uiState: StateFlow<SharingRulesUIState> = combine(getAcceptedRules(), progress) { accepted, current ->
+        current.copy(hasChanged = SharingRules.hasChangedSince(accepted))
     }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SharingRulesUIState())
 
     override fun sendCommand(command: SharingRulesCommand) {
@@ -31,13 +31,13 @@ internal class SharingRulesUIModelImpl(
         }
     }
 
-    /** A store which fails leaves the step as it was, to try again. */
+    /** A store which fails says so and leaves the step, to try again. */
     private fun accept() {
-        if (isAccepting.value) return
-        isAccepting.value = true
+        if (progress.value.isAccepting) return
+        progress.value = SharingRulesUIState(isAccepting = true)
         scope.launch {
             acceptRules().fold(
-                ifEmpty = { isAccepting.value = false },
+                ifEmpty = { progress.value = SharingRulesUIState(hasFailed = true) },
                 ifSome = { events.send(SharingRulesEvent.Accepted) },
             )
         }

@@ -11,7 +11,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
-- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has it at the end of the shared list, beside "Sharing rules" (`SharedLinks`).
+- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has it at the end of the shared list, beside "Sharing rules" and "Hidden and blocked" (`SharedLinks`).
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
 - `isImporting` blocks a double submit, `isOpening` a second tap on a row while one scale is being fetched. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.
@@ -28,7 +28,13 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - The server has no flag for official scales: "Official" is the public list of the old API (`OfficialScales.kt`), matched by country name. Scales filed under a name that is no country (for example "International") show for every country.
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
-- "Report" in the preview header (a flag on a phone, with its word on a wide window) opens the window `composeApp` passes to `ImporterScreenEntry`; without one there is no button. The window shows only while its preview does: the preview is not saved across process death. This module knows nothing of `:feature:sharing`.
+
+### Report, hide and block (#298)
+- "Report or block" in the preview header (a flag on a phone, with its words on a wide window) opens the menu `composeApp` passes to `ImporterScreenEntry` as `ModerationSlots`; without them there is no button and no "Hidden and blocked". `SharedModerationHost` shows the chosen window only while its preview does: the preview is not saved across process death. This module knows nothing of `:feature:sharing`.
+- `SharedModeration` hides, blocks and takes back through the use cases, with "Undo" in the snackbar. Nothing is sent: `FakeSharedCatalog` fails on any report.
+- `SharedStateBuilder` leaves out what is hidden or blocked (list, preview) after the text search, so `hiddenCount` counts only what this search would have found. The state waits for the stored lists: nothing blocked shows, not even for a moment. `SharedReader` keeps the full lists, so "Undo" asks nothing.
+- "Hidden and blocked" covers the list inside the tab on a phone and is a dialog on a wide window. A failed "Show" or "Unblock" is said in it (`ModerationLists.hasFailed`), because a snackbar would be behind the dialog. It holds both parts and every country.
+- "Official" rows cannot be reported, hidden or blocked.
 
 ### Sharing rules (#298)
 - No shared item opens before the rules are accepted: `Open` reads the stored version (`GetAcceptedSharingRulesUseCase`) and, if it does not count, holds the id in `awaitingRules` without fetching; `SharingRulesStep` then shows the app's `rulesWindow`. `RulesAccepted` opens that item, `RulesDismissed` none, and another part or country forgets it. "Official" rows are not gated: they are not what teachers shared.
@@ -45,7 +51,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - Used by: `:composeApp` only (`/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/di/MainModule.kt` includes the Koin module). No other feature depends on it.
 
 ## Verify
-Tests: `src/commonTest/kotlin/de/felixlf/gradingscale2/entities/features/` (`import/`, and `shared/` with `FakeSharedCatalog`); Compose UI tests in `src/jvmTest/kotlin/de/felixlf/gradingscale2/features/import/`.
+Tests: `src/commonTest/kotlin/de/felixlf/gradingscale2/entities/features/` (`import/`, and `shared/` with `FakeSharedCatalog` and `FakeModerationStore`); Compose UI tests in `src/jvmTest/kotlin/de/felixlf/gradingscale2/features/import/`.
 ```bash
 ./gradlew :feature:importer:impl:jvmTest :feature:importer:impl:testAndroidHostTest
 ./gradlew :feature:importer:impl:ktlintCheck :composeApp:compileKotlinJvm  # ktlintCheck exits 0 with violations: read the output

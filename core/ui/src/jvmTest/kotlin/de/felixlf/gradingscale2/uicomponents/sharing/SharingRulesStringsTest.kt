@@ -27,6 +27,7 @@ class SharingRulesStringsTest {
                 "teaching. Their copies stay after you stop sharing.",
             "Your shares are linked by a random code, so that others can block you. A name under “Shared by” on one of " +
                 "them also says who shared the others.",
+            "Sharing needs you to be at least 18.",
             "Share only what you wrote yourself or are allowed to pass on.",
             "No names or details of students or other people.",
             "No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.",
@@ -38,6 +39,13 @@ class SharingRulesStringsTest {
 
         assertEquals("Sharing rules", english.getValue("rules_title"))
         assertEquals(published, shown)
+    }
+
+    /** The age limit is a condition of sharing, so its translations are pinned too. */
+    @Test
+    fun theAgeLimitIsSaidInEveryLanguage() {
+        assertEquals("Zum Teilen müssen Sie mindestens 18 Jahre alt sein.", translations.getValue("values-de")["rules_adult"])
+        assertEquals("Para compartir debes tener al menos 18 años.", translations.getValue("values-es")["rules_adult"])
     }
 
     @Test
@@ -76,7 +84,23 @@ class SharingRulesStringsTest {
     }
 
     private companion object {
-        val POINTS = listOf("rules_public", "rules_linked", "rules_own_work", "rules_no_people", "rules_no_abuse", "rules_removal")
-        val CHROME = setOf("rules_title", "rules_changed", "rules_contact", "rules_accept", "rules_cancel", "rules_close")
+        val POINTS = listOf(
+            "rules_public",
+            "rules_linked",
+            "rules_adult",
+            "rules_own_work",
+            "rules_no_people",
+            "rules_no_abuse",
+            "rules_removal",
+        )
+        val CHROME = setOf(
+            "rules_title",
+            "rules_changed",
+            "rules_contact",
+            "rules_accept",
+            "rules_cancel",
+            "rules_close",
+            "rules_not_saved",
+        )
     }
 }

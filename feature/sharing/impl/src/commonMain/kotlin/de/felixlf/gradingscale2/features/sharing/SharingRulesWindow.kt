@@ -31,6 +31,7 @@ internal fun SharingRulesAcceptWindow(
             onAccept = { viewModel.sendCommand(SharingRulesCommand.Accept) },
             hasChanged = uiState.hasChanged,
             isAccepting = uiState.isAccepting,
+            hasFailed = uiState.hasFailed,
         )
     }
 }

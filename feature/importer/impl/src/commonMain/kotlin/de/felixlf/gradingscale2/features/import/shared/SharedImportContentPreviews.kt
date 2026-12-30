@@ -8,7 +8,6 @@ import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
 import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
 import de.felixlf.gradingscale2.entities.features.shared.SharedListState
-import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -18,7 +17,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 private fun ContentPreview(state: SharedScreenState, darkTheme: Boolean, layout: AdaptiveLayout = AdaptiveLayout.Phone) =
     AppTheme(darkTheme = darkTheme) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks(onReport = {}))
+            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks(moderationMenu = { _, _, _ -> }))
         }
     }
 
@@ -35,9 +34,7 @@ private val rubricState = SharedScreenState(
     shared = SharedImportUIState(
         query = "oral",
         list = SharedListState.Results(SharedPreviewData.rubricEntries),
-        preview = SharedPreviewState.Shown(
-            SharedPreviewData.rubricEntries.first().id,
-            SharedPreviewData.rubric,
+        preview = SharedPreviewData.shownRubric.copy(
             copy = SharedCopyState(reusesScale = true),
         ),
     ),
@@ -45,9 +42,7 @@ private val rubricState = SharedScreenState(
 
 private val ownedState = rubricState.copy(
     shared = rubricState.shared.copy(
-        preview = SharedPreviewState.Shown(
-            SharedPreviewData.rubricEntries.first().id,
-            SharedPreviewData.rubric,
+        preview = SharedPreviewData.shownRubric.copy(
             copy = SharedCopyState(own = OwnCopy("r", 1_797_000_000_000)),
         ),
     ),

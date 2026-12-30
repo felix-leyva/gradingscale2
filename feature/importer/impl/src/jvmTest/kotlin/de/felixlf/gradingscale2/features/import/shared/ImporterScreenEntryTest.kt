@@ -12,9 +12,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -23,6 +26,7 @@ import app.cash.molecule.RecompositionMode
 import arrow.core.left
 import arrow.core.right
 import arrow.core.some
+import de.felixlf.gradingscale2.entities.features.shared.FakeModerationStore
 import de.felixlf.gradingscale2.entities.features.shared.FakeSharedCatalog
 import de.felixlf.gradingscale2.entities.features.shared.SharedTestData
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
@@ -40,22 +44,25 @@ import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.BlockSharerUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.HideShareUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveBlockedSharersUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveHiddenSharesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ShowShareUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
+import de.felixlf.gradingscale2.feature.importer.api.ModerationSlots
+import de.felixlf.gradingscale2.feature.importer.api.PreviewedShare
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.theme.AppTheme
-import java.util.Locale
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +76,12 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The screen as the app gets it: from the Koin module, with the real models behind it. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -83,7 +96,9 @@ class ImporterScreenEntryTest {
     private val importedCopies = mutableListOf<String>()
     private val openedCopies = mutableListOf<String>()
     private val reports = mutableListOf<String>()
-    private var offersReport = true
+    private val menus = mutableListOf<PreviewedShare>()
+    private var offersModeration = true
+    private val store = FakeModerationStore()
     private val acceptedRules = MutableStateFlow<Int?>(SharingRules.VERSION)
     private val rulesWindows = mutableListOf<String>()
     private var place by mutableStateOf(ImportPlace(ImportPart.Rubrics, "DE"))
@@ -127,6 +142,13 @@ class ImporterScreenEntryTest {
         single { GetAllGradeScalesUseCase { flowOf(persistentListOf()) } }
         single { GetImportedItemsUseCase { importedItems } }
         single { GetAcceptedSharingRulesUseCase { acceptedRules } }
+        single { ObserveHiddenSharesUseCase { store.hidden } }
+        single { ObserveBlockedSharersUseCase { store.blocked } }
+        single { HideShareUseCase(store::hide) }
+        single { ShowShareUseCase(store::show) }
+        single { BlockSharerUseCase(store::block) }
+        single { UnblockSharerUseCase(store::unblock) }
+        single { ShowTextSnackbarUseCase { _, _ -> } }
         single {
             ImportSharedItemUseCase { id, _ ->
                 val item = ImportedItem(SharedType.Rubrics, "copy", id.value, "DE", null, 0)
@@ -136,13 +158,13 @@ class ImporterScreenEntryTest {
         }
     }
 
-    private fun screen(isSharingAvailable: Boolean, block: ComposeUiTest.() -> Unit) {
+    private fun screen(isSharingAvailable: Boolean, width: Int = 400, block: ComposeUiTest.() -> Unit) {
         val app = koinApplication().apply {
             koin.loadModules(
                 listOf(importerFeatureModule, fakes, module { single { SharingAvailability(isSharingAvailable) } }),
             )
         }
-        runDesktopComposeUiTest(width = 400, height = 1000) {
+        runDesktopComposeUiTest(width = width, height = 1000) {
             setContent {
                 CompositionLocalProvider(
                     LocalLifecycleOwner provides host,
@@ -157,7 +179,7 @@ class ImporterScreenEntryTest {
                                 { place = it },
                                 { part, itemId -> importedCopies += "$part $itemId" },
                                 { part, itemId -> openedCopies += "$part $itemId" },
-                                reportWindow(),
+                                moderationSlots().takeIf { offersModeration },
                                 rulesWindow(),
                             )
                         }
@@ -171,14 +193,39 @@ class ImporterScreenEntryTest {
         app.close()
     }
 
-    /** Stands for the window of the sharing feature: it notes what it was opened for and closes on a tap. */
-    private fun reportWindow(): (@Composable (ImportPart, String, () -> Unit) -> Unit)? {
-        if (!offersReport) return null
-        return { part, shareId, onDismiss ->
+    /** Stands for the menu and the windows of the sharing feature: they note what they were opened for. */
+    private fun moderationSlots() = ModerationSlots(
+        reportWindow = { part, shareId, onDismiss ->
             LaunchedEffect(shareId) { reports += "$part $shareId" }
             Text("Close the report", Modifier.clickable(onClick = onDismiss))
-        }
-    }
+        },
+        menu = { share, expanded, onDismiss, onReportItem, onHide, onReportPerson, onBlock ->
+            if (expanded) {
+                LaunchedEffect(share) { menus += share }
+                Column {
+                    listOf("item" to onReportItem, "hide" to onHide, "person" to onReportPerson, "block" to onBlock)
+                        .forEach { (name, choose) ->
+                            Text(
+                                text = "Choose $name",
+                                modifier = Modifier.clickable {
+                                    onDismiss()
+                                    choose()
+                                },
+                            )
+                        }
+                }
+            }
+        },
+        personReportWindow = { share, onDismiss ->
+            Text("Close the report of ${share.sharedBy}", Modifier.clickable(onClick = onDismiss))
+        },
+        blockQuestion = { share, onBlock, onDismiss ->
+            Column {
+                Text("Yes, block ${share.sharerCode}", Modifier.clickable(onClick = onBlock))
+                Text("No", Modifier.clickable(onClick = onDismiss))
+            }
+        },
+    )
 
     /** Stands for the sharing rules of the sharing feature. */
     private fun rulesWindow(): @Composable (Boolean, () -> Unit, () -> Unit) -> Unit = { isReading, onAccepted, onDismiss ->
@@ -239,26 +286,44 @@ class ImporterScreenEntryTest {
         onNodeWithText("Leave the rules").assertDoesNotExist()
     }
 
-    @Test
-    fun aPreviewOpensTheReportWindow_forItsItem_untilItIsClosed() = screen(isSharingAvailable = true) {
+    /** Opens the first item and chooses from its menu. */
+    private fun ComposeUiTest.choose(action: String) {
         onNodeWithText("Oral exam").performClick()
         waitForIdle()
-        onNodeWithContentDescription("Report").performClick()
+        onNode(hasContentDescription(MENU) or hasText(MENU)).performClick()
         waitForIdle()
-        assertEquals(listOf("Rubrics ${SharedTestData.id(1).value}"), reports)
+        onNodeWithText("Choose $action").performClick()
+        waitForIdle()
+        onNodeWithText("Choose $action").assertDoesNotExist()
+    }
+
+    @Test
+    fun theMenuGetsTheItem_andOpensItsReport_untilItIsClosed() = screen(isSharingAvailable = true) {
+        choose("item")
+        val item = SharedTestData.id(1).value
+        assertEquals(PreviewedShare(ImportPart.Rubrics, item, SharedTestData.sharer.value, "R. K.", "Oral exam"), menus.single())
+        assertEquals(listOf("Rubrics $item"), reports)
 
         onNodeWithText("Close the report").performClick()
         waitForIdle()
         onNodeWithText("Close the report").assertDoesNotExist()
     }
 
+    @Test
+    fun theReportOfThePerson_isAnotherWindow() = screen(isSharingAvailable = true) {
+        choose("person")
+        assertTrue(reports.isEmpty())
+
+        onNodeWithText("Close the report of R. K.").performClick()
+        waitForIdle()
+        onNodeWithText("Close the report of R. K.").assertDoesNotExist()
+        onNodeWithText("Import a copy").assertExists()
+    }
+
     /** As after the process was killed: the window is remembered, the preview is not. */
     @Test
-    fun theReportWindowGoesWithItsPreview_andDoesNotComeBack() = screen(isSharingAvailable = true) {
-        onNodeWithText("Oral exam").performClick()
-        waitForIdle()
-        onNodeWithContentDescription("Report").performClick()
-        waitForIdle()
+    fun theWindowGoesWithItsPreview_andDoesNotComeBack() = screen(isSharingAvailable = true) {
+        choose("item")
 
         place = ImportPlace(ImportPart.Rubrics, "AT")
         waitForIdle()
@@ -272,15 +337,67 @@ class ImporterScreenEntryTest {
     }
 
     @Test
-    fun withoutAReportWindow_thePreviewHasNoReport() {
-        offersReport = false
+    fun hidingAsksNothing_andTheListBringsItBack_onAPhone() = screen(isSharingAvailable = true) {
+        choose("hide")
+        onNodeWithText("Import a copy").assertDoesNotExist()
+        onNodeWithText("Oral exam").assertDoesNotExist()
+        onNodeWithText("1 item is hidden.").assertExists()
+
+        onNodeWithText("Hidden and blocked (1)").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("Hidden on this device only.").assertExists()
+        onNodeWithText("1 item is hidden.").assertDoesNotExist()
+        onNodeWithContentDescription("Show “Oral exam” again").performClick()
+        waitForIdle()
+        onNodeWithText("Nothing hidden or blocked").assertExists()
+
+        back()
+        onNodeWithText("Oral exam").assertExists()
+        assertEquals(0, host.leftAppCount)
+        back()
+        assertEquals(1, host.leftAppCount)
+    }
+
+    @Test
+    fun blockingAsksFirst_andTheListUnblocks_onADesktop() = screen(isSharingAvailable = true, width = 1400) {
+        choose("block")
+        assertTrue(store.blocked.value.isEmpty())
+        onNodeWithText("No").performClick()
+        waitForIdle()
+        assertTrue(store.blocked.value.isEmpty())
+
+        onNodeWithText(MENU).performClick()
+        waitForIdle()
+        onNodeWithText("Choose block").performClick()
+        waitForIdle()
+        onNodeWithText("Yes, block ${SharedTestData.sharer.value}").performClick()
+        waitForIdle()
+        onNodeWithText("1 item is hidden.").assertExists()
+        onNodeWithText("Choose an item to see it here.").assertExists()
+
+        onNodeWithText("Hidden and blocked (1)").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithText("R. K.").assertExists()
+        onNodeWithContentDescription("Unblock R. K., blocked from “Oral exam”").performClick()
+        waitForIdle()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+
+        onNodeWithText("Nothing hidden or blocked").assertDoesNotExist()
+        onNodeWithText("Oral exam").assertExists()
+    }
+
+    @Test
+    fun withoutSlots_thePreviewHasNoMenu_andTheListNoLink() {
+        offersModeration = false
 
         screen(isSharingAvailable = true) {
+            onNodeWithText("Hidden and blocked").assertDoesNotExist()
             onNodeWithText("Oral exam").performClick()
             waitForIdle()
 
             onNodeWithText("Import a copy").assertExists()
-            onNodeWithContentDescription("Report").assertDoesNotExist()
+            onNodeWithContentDescription(MENU).assertDoesNotExist()
         }
     }
 
@@ -290,7 +407,15 @@ class ImporterScreenEntryTest {
         onNodeWithText("Rubrics").assertDoesNotExist()
         onNodeWithText("Official").assertDoesNotExist()
         onNodeWithText("Sharing rules").assertDoesNotExist()
+        onNodeWithText("Hidden and blocked").assertDoesNotExist()
 
+        onNodeWithText("German grades").performClick()
+        waitForIdle()
+        onNodeWithText("sehr gut", substring = true).assertExists()
+        onNodeWithText(MENU).assertDoesNotExist()
+        onNodeWithContentDescription(MENU).assertDoesNotExist()
+
+        assertTrue(menus.isEmpty())
         assertTrue(catalog.searches.isEmpty())
         assertTrue(rulesWindows.isEmpty())
     }
@@ -375,6 +500,7 @@ class ImporterScreenEntryTest {
     }
 
     private companion object {
+        const val MENU = "Report or block"
         const val OPEN_FAILED = "An error occurred while trying to load the selected grade scale"
     }
 }

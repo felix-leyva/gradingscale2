@@ -183,7 +183,7 @@ class SortKeyMigrationTest {
         groupBy({ it.getValue("id")!! }, { it["student_id"] }).map { (parent, ids) -> parent to ids.filterNotNull() }
 
     private suspend fun SqlDriver.assertUpgraded(tables: List<String>, case: String) {
-        assertEquals("13", value("PRAGMA user_version"), case)
+        assertEquals("15", value("PRAGMA user_version"), case)
         assertTrue(rows("PRAGMA foreign_key_check").isEmpty(), case)
         tables.forEach { table ->
             assertTrue(value("SELECT COUNT(*) FROM $table")!!.toInt() > 1, "$table $case")

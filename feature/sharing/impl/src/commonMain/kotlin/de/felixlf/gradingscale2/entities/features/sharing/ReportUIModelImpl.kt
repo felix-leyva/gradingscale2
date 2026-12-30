@@ -4,7 +4,6 @@ import arrow.core.Either
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.report_failed
 import de.felixlf.gradingscale2.entities.sharing.ReportReceipt
-import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.uicomponents.uitext.ComposeUiText
 import kotlinx.collections.immutable.persistentListOf
@@ -28,17 +27,17 @@ internal class ReportUIModelImpl(
     override fun sendCommand(command: ReportCommand) {
         when (command) {
             is ReportCommand.Select -> state.update { if (it.isSending) it else it.copy(reason = command.reason, error = null) }
-            is ReportCommand.Send -> send(command.id)
+            is ReportCommand.Send -> send(command.subject)
             ReportCommand.Leave -> leave()
         }
     }
 
-    private fun send(id: ShareId) {
+    private fun send(subject: ReportSubject) {
         val form = state.value
         val reason = form.reason ?: return
         if (!form.canSend) return
         state.value = form.copy(isSending = true, error = null)
-        val call = calls.report(id, reason)
+        val call = calls.report(subject, reason)
         running = call
         scope.launch {
             val result = call.await()

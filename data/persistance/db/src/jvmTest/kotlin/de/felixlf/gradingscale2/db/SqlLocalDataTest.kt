@@ -46,6 +46,8 @@ class SqlLocalDataTest {
             "INSERT INTO weighted_grade VALUES ('w1', 0.5, 1.0)",
             "INSERT INTO built_in_scales_created VALUES (1)",
             "INSERT INTO share_origin VALUES ('share-1', 'DE', 'Köln', 5)",
+            "INSERT INTO hidden_share VALUES ('share-2', 'rubrics', 'Oral exam', 6)",
+            "INSERT INTO blocked_sharer VALUES ('code-1', 'R. Klein', 'Oral exam', 7)",
             "INSERT INTO sync_batch (id, seq, body) VALUES ('b1', 4, 'Ana')",
             "INSERT INTO sync_row (collection, k1, rev, body) VALUES ('classes', 'k1', 7, 'Ana')",
             "INSERT INTO sync_parked VALUES ('students~x', 3, 'Ana', 'REFUSED', '1')",
@@ -195,7 +197,8 @@ class SqlLocalDataTest {
                 localData.removeAll(keepsCalculator)
             }
             val left = driver.dump().filterValues { it.isNotEmpty() }.keys
-            assertEquals(if (keepsCalculator) setOf("sync_state", "weighted_grade") else setOf("sync_state"), left)
+            val kept = setOf("sync_state", "hidden_share", "blocked_sharer")
+            assertEquals(if (keepsCalculator) kept + "weighted_grade" else kept, left)
         }
     }
 

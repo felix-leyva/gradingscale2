@@ -20,10 +20,16 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.AcceptSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
+import de.felixlf.gradingscale2.feature.sharing.api.BlockQuestionEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ModerationMenuEntry
+import de.felixlf.gradingscale2.feature.sharing.api.PersonReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
+import de.felixlf.gradingscale2.features.sharing.BlockQuestionWindow
+import de.felixlf.gradingscale2.features.sharing.ModerationMenu
 import de.felixlf.gradingscale2.features.sharing.MySharedViewModel
+import de.felixlf.gradingscale2.features.sharing.PersonReportWindow
 import de.felixlf.gradingscale2.features.sharing.ReportViewModel
 import de.felixlf.gradingscale2.features.sharing.ReportWindow
 import de.felixlf.gradingscale2.features.sharing.ShareViewModel
@@ -42,7 +48,8 @@ import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
 
 /**
- * "Share a copy" (#130), "My shared items" and "Report" (#131), and the sharing rules (#298). Needs a [SharedCatalog]
+ * "Share a copy" (#130), "My shared items" and "Report" (#131), and the sharing rules, the
+ * report of a person and the question before a block (#298). Needs a [SharedCatalog]
  * and an [AccountService] from the app; whether sharing is offered at all is for the app to decide.
  */
 val sharingFeatureModule = module {
@@ -68,6 +75,17 @@ val sharingFeatureModule = module {
     }
     single<ReportWindowEntry> {
         ReportWindowEntry { id, type, onDismiss -> ReportWindow(id = id, type = type, onDismiss = onDismiss) }
+    }
+    single<ModerationMenuEntry> {
+        ModerationMenuEntry { target, expanded, onDismiss, onReportItem, onHide, onReportPerson, onBlock ->
+            ModerationMenu(target, expanded, onDismiss, onReportItem, onHide, onReportPerson, onBlock)
+        }
+    }
+    single<PersonReportWindowEntry> {
+        PersonReportWindowEntry { target, onDismiss -> PersonReportWindow(target = target, onDismiss = onDismiss) }
+    }
+    single<BlockQuestionEntry> {
+        BlockQuestionEntry { target, onBlock, onDismiss -> BlockQuestionWindow(target.type, onBlock, onDismiss) }
     }
     single<ShareWindowEntry> {
         ShareWindowEntry { target, onDismiss, signInWindow ->
