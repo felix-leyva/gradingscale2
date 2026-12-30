@@ -12,7 +12,7 @@ import arrow.core.right
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.RemoteError
-import de.felixlf.gradingscale2.navigation.EditRubricRoute
+import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.CLASS_ID
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.RUBRIC_ID
 import de.felixlf.gradingscale2.navigation.NavTestApp
