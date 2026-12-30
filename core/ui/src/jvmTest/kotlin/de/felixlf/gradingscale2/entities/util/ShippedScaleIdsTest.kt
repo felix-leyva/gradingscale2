@@ -57,7 +57,9 @@ class ShippedScaleIdsTest {
             4,0=56 4,1=55 4,2=53 4,3=51 4,4=50 4,5=48 4,6=46 4,7=44 4,8=42 4,9=40
             5,0=38 5,1=36 5,2=34 5,3=32 5,4=30 5,5=25 5,6=20 5,7=15 5,8=10 5,9=5
             6,0=0
-        """.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        """
+            .split(Regex("\\s+"))
+            .filter { it.isNotEmpty() }
 
         val ihk = generator.getGradeScales().single { it.id == "builtin-10" }
 

@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,8 @@ internal fun CatalogueSourceLine(source: CatalogueSource, modifier: Modifier = M
             // A device with nothing to open a link with throws; the tap then does nothing instead of crashing.
             onClick = { Either.catch { uriHandler.openUri(source.url) } },
             contentPadding = PaddingValues(vertical = 8.dp),
+            // The pill shape of a button cuts the first letter of each line when large text wraps.
+            shape = RectangleShape,
         ) {
             Text(stringResource(Res.string.import_dialog_source, source.host))
         }
