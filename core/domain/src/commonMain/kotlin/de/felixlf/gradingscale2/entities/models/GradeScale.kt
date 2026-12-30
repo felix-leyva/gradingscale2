@@ -7,6 +7,13 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.math.ceil
+
+/** Steps of the two percent decimals the app shows in a `0.0..1.0` fraction. */
+private const val SHOWN_STEPS = 10_000
+
+/** Far below one step, far above the noise of a threshold times [SHOWN_STEPS]: `0.29 * 10_000` is just under 2900. */
+private const val STEP_NOISE = 1e-5
 
 /**
  * Represents a grade scale with a list of grades.
@@ -69,6 +76,21 @@ data class GradeScale(
 
     fun gradeByPoints(points: Double): PointedGrade =
         gradeByPointsOrNull(points) ?: throw NoSuchElementException("GradeScale has no grades")
+
+    /**
+     * The band of the grade that [percentage] gets, null without grades. The last grade starts at 0, because it also
+     * catches everything below its threshold.
+     */
+    fun percentRangeAt(percentage: Double): GradePercentRange? {
+        val graded = gradeByPercentageOrNull(percentage) ?: return null
+        val index = sortedGrades.indexOfFirst { it.uuid == graded.uuid }
+        val start = if (index == sortedGrades.lastIndex) 0.0 else graded.percentage
+        val end = sortedGrades.getOrNull(index - 1)?.let { shownPercentBelow(it.percentage) } ?: 1.0
+        return GradePercentRange(gradeName = graded.namedGrade, start = start, end = end.coerceAtLeast(start))
+    }
+
+    /** The largest percentage with two decimals that does not reach [threshold]. */
+    private fun shownPercentBelow(threshold: Double): Double = (ceil(threshold * SHOWN_STEPS - STEP_NOISE) - 1) / SHOWN_STEPS
 
     private fun validPercentage(percentage: Double): Double =
         if (percentage.isFinite()) percentage.coerceIn(0.0, 1.0) else 0.0

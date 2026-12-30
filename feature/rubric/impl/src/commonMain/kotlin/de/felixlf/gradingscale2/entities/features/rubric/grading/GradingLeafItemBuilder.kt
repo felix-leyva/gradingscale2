@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.rubric.DescriptorResolver
 import de.felixlf.gradingscale2.entities.rubric.GradingLevelLookup
 import de.felixlf.gradingscale2.entities.rubric.LeafCriterionResult
 import de.felixlf.gradingscale2.entities.rubric.Levels
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricLevel
 import de.felixlf.gradingscale2.features.rubric.components.levels.gradeBadgeText
 import de.felixlf.gradingscale2.utils.fractionToPercentText
@@ -45,6 +46,7 @@ internal class GradingLeafItemBuilder(
             options = options,
             isDamaged = leaf.isDamaged,
             isLevelGone = leaf.isLevelGone,
+            quickPercent = grade?.takeIf { leaf.isGraded }?.exactPercent?.let { QuickPercent.of(it) },
         )
     }
 

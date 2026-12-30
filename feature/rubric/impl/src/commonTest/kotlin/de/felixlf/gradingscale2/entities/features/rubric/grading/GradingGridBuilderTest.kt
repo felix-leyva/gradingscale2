@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import kotlinx.collections.immutable.persistentListOf
@@ -250,6 +251,21 @@ class GradingGridBuilderTest {
             grid.selectedKeys(),
         )
         assertTrue(grid.leafHeader("wordchoice").canClear)
+    }
+
+    @Test
+    fun build_quickPercent_isInTheLeafHeader_inBothOrientations() {
+        val results = GradingTestFixtures.results(
+            GradingTestFixtures.lenaGrades + grade(LENA, "conj", "de-1", exact = 1.0) + grade(LENA, "exec", "de-6", exact = 0.0),
+        )
+        val expected = listOf(null, null, null, QuickPercent.Full, null, QuickPercent.Zero)
+
+        val grid = grid(LENA, results)
+        assertEquals(expected, GradingTestFixtures.leafIds.map { grid.leafHeader(it).quickPercent })
+        assertEquals("100", grid.row("conj").cells.first { it.isSelected }.enteredPercentText)
+
+        val swapped = grid(LENA, results, axesSwapped = true)
+        assertEquals(expected, swapped.columns.map { assertIs<GradingGridHeader.Leaf>(it).quickPercent })
     }
 
     @Test

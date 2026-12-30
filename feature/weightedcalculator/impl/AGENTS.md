@@ -8,7 +8,9 @@ Keeps a list of partial results (percentage and weight) and shows their weighted
 
 ## How it works
 - Screen: `WeightedGradeCalculatorScreen` → `WeightedCalculatorViewModelWithEvents` → `WeightCalculatorUIModelWithEvents` (`WeightedCalculatorCommand` → `WeightCalculatorUIState`), in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/weightedgradecalculator/`.
-- Edit dialog: `GradeEditDialog` with its own `WeightedGradeDialogUIModelWithEvents` (`dialog/` subfolder), scoped by `dialogScopedViewModel`. It edits percentage, points (`percentage * weight`) and total (`weight`); points above the total raise the total.
+- Edit dialog: `GradeEditDialog` with its own `WeightedGradeDialogUIModelWithEvents` (`dialog/` subfolder), scoped by `dialogScopedViewModel`. It edits percentage, points (`percentage * weight`) and total (`weight`); points above the total raise the total. The fields are in the stateless `WeightedGradeFields`.
+- "100%" / "0%" in the dialog (#371) only set, a second tap does nothing: a partial grade always has a percentage. They also write the texts of the percentage and points fields (the written points are not sent back), because `textFieldManager` leaves a field alone when the state does not change (cleared at 100%) or changes by an echo's width.
+- The line under the grade says what it covers (`gradeRange`, from `GradeScale.percentRangeAt`), for a typed percentage too.
 - A new grade is a draft in `WeightedGradeDialogCoordinator` (in the screen file), stored only on Save; an existing one is opened via `SelectGrade(id)`.
 - Stored grades have only id, percentage, weight: one global list, not per scale. Changing the scale renames every grade and the result. Percent texts beside a grade are cut (as `gradedPercentText()`), never rounded.
 - Writes go through `UpsertWeightedGradeUseCase` / `DeleteWeightedGradeUseCase` and the list comes back as a flow. Delete has no confirmation or Undo.
