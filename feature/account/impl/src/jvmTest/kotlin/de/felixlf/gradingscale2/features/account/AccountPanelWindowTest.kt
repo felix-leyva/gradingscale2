@@ -75,6 +75,7 @@ class AccountPanelWindowTest {
                             onSignInMethods = link("methods"),
                             onMySharedItems = link("shared"),
                         ),
+                        leaveScreens = {},
                         viewModel = viewModel,
                     )
                 }
@@ -167,6 +168,7 @@ class AccountPanelWindowTest {
                             onSignInMethods = link("methods"),
                             onMySharedItems = link("shared"),
                         ),
+                        leaveScreens = {},
                         viewModel = viewModels[shown],
                     )
                 }
@@ -238,7 +240,7 @@ class AccountPanelWindowTest {
 
         tap("Sync now")
 
-        assertEquals(1, sync.requestedRounds)
+        assertEquals(2, sync.requestedRounds, "one of them for the opening")
         onNodeWithText("Sync now").assertDoesNotExist()
         onNodeWithContentDescription("Please wait", useUnmergedTree = true).assertExists()
     }

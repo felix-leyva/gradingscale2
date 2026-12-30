@@ -11,12 +11,14 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.LocalDataOverview
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.network.LoginState
 import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedByAccount
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionResult
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
@@ -33,8 +35,10 @@ import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.koin.dsl.module
 
 /** A deletion that always works, around one stored [record]. */
@@ -80,6 +84,8 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         single<LocalDataDao> { RemovalMarkFake() }
         single { ResumeDeletionUseCase {} }
         single { HandOverSharesUseCase {} }
+        single { WatchAccountDeletedElsewhereUseCase { emptyFlow() } }
+        single { AskWhetherAccountIsGoneUseCase { LoginState.Unclear } }
         single {
             GetUnfinishedDeletionUseCase {
                 record.value?.takeIf { it.stage == AccountDeletionStage.Local }?.let { UnfinishedDeletion.LocalData(it.uid) }

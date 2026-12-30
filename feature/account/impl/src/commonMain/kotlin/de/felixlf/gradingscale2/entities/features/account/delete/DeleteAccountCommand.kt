@@ -19,6 +19,9 @@ internal sealed interface DeleteAccountCommand {
 
     /** The teacher's word; only [DeleteAccountStep.SignInLost] asks for it. */
     data object AccountIsGone : DeleteAccountCommand
+    /** Does with the data on this device what is chosen in [DeleteAccountStep.DeletedElsewhere]. */
+    data object ContinueAsChosen : DeleteAccountCommand
+
     data object KeepLocalData : DeleteAccountCommand
     data object RemoveLocalData : DeleteAccountCommand
 

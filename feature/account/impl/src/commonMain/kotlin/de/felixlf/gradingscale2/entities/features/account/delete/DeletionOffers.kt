@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.account.delete
 
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
+import de.felixlf.gradingscale2.entities.features.account.panel.knownUid
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
@@ -10,9 +11,9 @@ import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Duration.Companion.seconds
 
 /** What the window has to ask now, with the data on this device counted anew. */
 internal class DeletionOffers(
@@ -28,8 +29,10 @@ internal class DeletionOffers(
         val session = accountService.session.first { it != AccountSession.Restoring }
         val account = (session as? AccountSession.SignedIn)?.account
         return when {
-            // Who is signed in to it proves that "already deleted" was wrong: then it is an account to delete.
-            unfinished is UnfinishedDeletion.LocalData && unfinished.uid != account?.uid -> localData(unfinished.uid, session)
+            // Who is signed in to it proves that "already deleted" was wrong: then it is an account to delete. Not if the server
+            // has said that it is gone: the check has just asked again, so this sign-in could only not be ended.
+            unfinished is UnfinishedDeletion.LocalData && (unfinished.uid != account?.uid || unfinished.isDeletedElsewhere) ->
+                localData(unfinished, session)
             unfinished is UnfinishedDeletion.SignInLost -> DeleteAccountUIState(DeleteAccountStep.SignInLost)
             account == null -> null
             unfinished is UnfinishedDeletion.Account -> finishing(account, unfinished)
@@ -54,14 +57,17 @@ internal class DeletionOffers(
         return SharesOffer(shown, stops = stored != SharesChoice.Keep).takeUnless { shown?.isEmpty() == true }
     }
 
-    /** The teacher said that the account is gone, so its expired sign-in must not ask for a new one. */
-    private suspend fun localData(uid: String, session: AccountSession): DeleteAccountUIState {
-        val isOwnExpired = session is AccountSession.SignInExpired && session.account?.uid == uid
-        if (isOwnExpired) signOut()
+    /** The account is gone, so what is left of its sign-in must not ask for a new one. */
+    private suspend fun localData(unfinished: UnfinishedDeletion.LocalData, session: AccountSession): DeleteAccountUIState {
+        val uid = unfinished.uid
+        val isOwn = session.knownUid == uid
+        if (isOwn) signOut()
+        val otherSession = if (isOwn) null else otherSessionOf(session)
+        val isNewQuestion = unfinished.isDeletedElsewhere && otherSession == null
         return DeleteAccountUIState(
-            step = DeleteAccountStep.LocalData,
+            step = if (isNewQuestion) DeleteAccountStep.DeletedElsewhere else DeleteAccountStep.LocalData,
             overview = getOverview(uid).getOrNull(),
-            otherSession = if (isOwnExpired) null else otherSessionOf(session),
+            otherSession = otherSession,
         )
     }
 

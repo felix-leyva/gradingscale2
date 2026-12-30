@@ -95,11 +95,14 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             localDao,
         )
         val finish = FinishLocalDeletionUseCaseImpl(deletions, local)
-        val resume = ResumeDeletionUseCaseImpl(accounts, deletions, local, localDao)
         private val getUnfinished = GetUnfinishedDeletionUseCaseImpl(server, accounts, deletions, localDao)
         val cancel = CancelDeletionUseCaseImpl(server, deletions)
         val confirmGone = ConfirmAccountGoneUseCaseImpl(accounts, deletions)
         val signOut = SignOutUseCaseImpl(accounts, deletions)
+        private val question = DeletedElsewhereQuestion(accounts, localDao, deletions)
+        val askWhetherGone = AskWhetherAccountIsGoneUseCaseImpl(accounts, question, signOut)
+        val watch = WatchAccountDeletedElsewhereUseCaseImpl(sync, accounts, question, askWhetherGone, recordDao, localDao)
+        val resume = ResumeDeletionUseCaseImpl(accounts, deletions, local, localDao, askWhetherGone)
         val signOutOfDevice = SignOutOfDeviceUseCaseImpl(sync, signOut, accounts, SignOutRemoval(localDao, deletions, clearUp))
 
         suspend fun unfinished(markerPatience: Duration = 3.seconds) = getUnfinished(markerPatience)

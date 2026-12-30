@@ -24,5 +24,6 @@ class AccountDeletionDaoImpl(
         stage = stage.name,
         keepsShares = shares == SharesChoice.Keep,
         sharesToStop = (shares as? SharesChoice.Stop)?.shown?.map { it.value }.orEmpty(),
+        isDeletedElsewhere = isDeletedElsewhere,
     )
 }

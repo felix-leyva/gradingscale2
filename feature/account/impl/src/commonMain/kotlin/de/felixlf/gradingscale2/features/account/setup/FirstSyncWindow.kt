@@ -22,10 +22,15 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun FirstSyncWindow(
     isAllowed: Boolean,
     leaveScreens: suspend () -> Unit,
+    onShowingChange: (isShowing: Boolean) -> Unit,
     viewModel: FirstSyncViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel, isAllowed) { viewModel.sendCommand(FirstSyncCommand.Allow(isAllowed)) }
+    val isShowing = isAllowed && uiState.step != FirstSyncStep.Hidden
+    val currentOnShowingChange by rememberUpdatedState(onShowingChange)
+    LaunchedEffect(isShowing) { currentOnShowingChange(isShowing) }
+
     val motion = remember { ModalMotion() }
     val scope = rememberCoroutineScope()
     val currentLeaveScreens by rememberUpdatedState(leaveScreens)
@@ -40,7 +45,7 @@ internal fun FirstSyncWindow(
             }
         }
     }
-    if (isAllowed && uiState.step != FirstSyncStep.Hidden) {
+    if (isShowing) {
         // A sheet which was swiped away stays away: a new presentation makes a new one.
         key(uiState.presentation) {
             AdaptiveModal(
