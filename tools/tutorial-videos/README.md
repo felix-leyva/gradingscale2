@@ -1,0 +1,32 @@
+# Tutorial videos
+
+Short vertical videos in which a teacher asks how to do something and a friend shows it in the app. A script speaks
+each line (Fish Audio), drives the app on an Android emulator in time with it, records the screen and joins the two,
+with subtitles. When the app or a text changes, run it again.
+
+## Needs
+- Android SDK with `adb`, Python 3.11 or newer, `ffmpeg`.
+- A Fish Audio API key with credit, in the environment variable `FISH_API_KEY`. Never put it in a file of this repository.
+- An emulator of its own, whose AVD name starts with `video`: the scripts wipe the app's data. A Pixel 7 profile
+  (1080×2400) with an Android 16 Google APIs image was used.
+
+## Make a video
+1. Build the debug app from the commit to show, without account features:
+   `./gradlew :androidApp:assembleDebug`
+2. Start the video emulator and note its serial (`adb devices`).
+3. From this folder:
+   `SERIAL=emulator-5590 python3 make.py videos/calculadora.es.json`
+
+The result is in `~/gradingscale-tutorials/final/` (change it with `TUTORIAL_OUT`). The videos are not committed.
+`--voices A|B|C|D` picks the voice pair; C (Latin American) is the default, D is from Spain.
+
+## The import video
+The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only
+for videos:
+1. In `local.properties`: `GRADINGSCALE_BASE_URL=http://127.0.0.1:8099/`
+2. Copy `import-demo/AndroidManifest.xml` to `androidApp/src/debug/AndroidManifest.xml`.
+3. Build, run `python3 catalogue.py` in a second terminal, then make `videos/importar.es.json`.
+4. Delete the copied manifest and restore `local.properties`.
+
+## Status
+Spanish drafts only. Scripts and voices wait for approval (issue #355); English and German are not written yet.

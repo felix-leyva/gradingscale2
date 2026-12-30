@@ -1,0 +1,114 @@
+{
+ "language": "es-ES",
+ "start": "Escalas",
+ "other": "Calculadora",
+ "warm": [],
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "tired, a bit overwhelmed",
+   "text": "Tengo treinta exámenes por calificar y estoy sacando cada nota a mano. Se me va la tarde.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "warm and reassuring",
+   "text": "Para eso está la Calculadora. La tienes aquí abajo.",
+   "steps": [
+    {
+     "cue": 0.7,
+     "tap": "Calculadora",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Primero escribe los puntos totales del examen. Por ejemplo, cuarenta.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Puntos totales",
+     "dy": 75
+    },
+    {
+     "cue": 0.55,
+     "keys": [
+      "KEYCODE_MOVE_END",
+      "DEL",
+      "DEL",
+      "DEL"
+     ]
+    },
+    {
+     "cue": 0.75,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Luego, los puntos del alumno. Digamos, treinta y tres.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Puntos",
+     "dy": 75
+    },
+    {
+     "cue": 0.5,
+     "keys": [
+      "KEYCODE_MOVE_END",
+      "DEL",
+      "DEL",
+      "DEL"
+     ]
+    },
+    {
+     "cue": 0.75,
+     "type": "33"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Y al momento tienes la nota y el porcentaje.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "keys": [
+      "BACK"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Si quieres subir medio punto, usa el ajuste rápido.",
+   "steps": [
+    {
+     "cue": 0.7,
+     "tap": "+0,5",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "upbeat, satisfied",
+   "text": "¡Así termino en un momento!",
+   "steps": []
+  }
+ ]
+}

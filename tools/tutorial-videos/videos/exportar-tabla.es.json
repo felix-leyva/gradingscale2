@@ -1,0 +1,88 @@
+{
+ "language": "es-ES",
+ "start": "Calculadora",
+ "other": "Escalas",
+ "warm": [
+  "Calificación con letras",
+  "Opciones de la escala"
+ ],
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "worried, a bit overwhelmed",
+   "text": "Quiero dar a mis alumnos la tabla de notas del examen, pero no sé cómo hacerla. Me cuesta muchísimo trabajo.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "warm and reassuring",
+   "text": "Tranquila. En la app, abre Escalas.",
+   "steps": [
+    {
+     "cue": 0.65,
+     "tap": "Escalas",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Arriba eliges tu escala. Por ejemplo, Boleta escolar.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Calificación con letras",
+     "dy": 0
+    },
+    {
+     "cue": 0.75,
+     "tap": "Boleta escolar",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Ahora abre el menú de la escala.",
+   "steps": [
+    {
+     "cue": 0.55,
+     "tap": "Opciones de la escala",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Elige Exportar tabla del examen, y verás los puntos que hacen falta para cada nota.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Exportar tabla del examen",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "upbeat, satisfied",
+   "text": "Por último, toca Copiar para Word, y la pegas en tu documento. ¡Listo!",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Copiar para Word / Docs",
+     "dy": 0
+    }
+   ]
+  }
+ ]
+}

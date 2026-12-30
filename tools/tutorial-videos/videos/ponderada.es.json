@@ -1,0 +1,169 @@
+{
+ "language": "es-ES",
+ "start": "Escalas",
+ "other": "Calculadora",
+ "warm": [],
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "curious, a bit worried",
+   "text": "Al final del curso tengo exámenes y tareas que no pesan lo mismo. ¿Cómo saco la nota final?",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "warm and reassuring",
+   "text": "Con la Calculadora ponderada. Está aquí abajo.",
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Calculadora ponderada",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Toca Añadir la primera nota.",
+   "steps": [
+    {
+     "cue": 0.6,
+     "tap": "Añadir la primera nota",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "En el examen sacó una be. Elígela y ponle un peso de seis.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Nombre de la nota",
+     "dy": 75,
+     "live": true
+    },
+    {
+     "cue": 0.35,
+     "tap": "B",
+     "dy": 0,
+     "live": true
+    },
+    {
+     "cue": 0.6,
+     "tap": "Peso",
+     "dy": 75,
+     "live": true
+    },
+    {
+     "cue": 0.75,
+     "keys": [
+      "KEYCODE_MOVE_END"
+     ]
+    },
+    {
+     "cue": 0.8,
+     "type": "6"
+    },
+    {
+     "cue": 0.85,
+     "keys": [
+      "KEYCODE_MOVE_HOME",
+      "KEYCODE_FORWARD_DEL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Toca Guardar.",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "GUARDAR",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Ahora las tareas: una a menos, con peso cuatro.",
+   "steps": [
+    {
+     "cue": 0.02,
+     "tap": "Añadir nota",
+     "dy": 0,
+     "live": true
+    },
+    {
+     "cue": 0.2,
+     "tap": "Nombre de la nota",
+     "dy": 75,
+     "live": true
+    },
+    {
+     "cue": 0.4,
+     "tap": "A-",
+     "dy": 0,
+     "live": true
+    },
+    {
+     "cue": 0.6,
+     "tap": "Peso",
+     "dy": 75,
+     "live": true
+    },
+    {
+     "cue": 0.75,
+     "keys": [
+      "KEYCODE_MOVE_END"
+     ]
+    },
+    {
+     "cue": 0.8,
+     "type": "4"
+    },
+    {
+     "cue": 0.85,
+     "keys": [
+      "KEYCODE_MOVE_HOME",
+      "KEYCODE_FORWARD_DEL"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Guarda, y arriba ves la nota final, ya con los pesos.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "GUARDAR",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "maestra",
+   "style": "upbeat, satisfied",
+   "text": "¡Perfecto! Justo lo que necesitaba.",
+   "steps": []
+  }
+ ]
+}

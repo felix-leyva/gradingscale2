@@ -1,0 +1,91 @@
+{
+ "language": "es-ES",
+ "start": "Escalas",
+ "other": "Calculadora",
+ "warm": [
+  "Calificación con letras"
+ ],
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "a bit frustrated",
+   "text": "En mi escuela usamos otra escala, y no quiero escribir cada nota una por una.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "warm and reassuring",
+   "text": "No hace falta. Entra en Importar: hay escalas de varios países.",
+   "steps": [
+    {
+     "cue": 0.45,
+     "tap": "Importar",
+     "dy": 0
+    }
+   ]
+  },
+  {
+   "id": "03",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Busca la tuya y tócala. Por ejemplo, la de la ESO.",
+   "steps": [
+    {
+     "cue": 0.7,
+     "tap": "ESO",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Confirma con Sí.",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Sí",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "amigo",
+   "style": "friendly, explaining calmly",
+   "text": "Vuelve a Escalas y elígela en la lista.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Escalas",
+     "dy": 0,
+     "live": true
+    },
+    {
+     "cue": 0.45,
+     "tap": "Calificación con letras",
+     "dy": 0,
+     "live": true
+    },
+    {
+     "cue": 0.75,
+     "tap": "ESO",
+     "dy": 0,
+     "live": true
+    }
+   ]
+  },
+  {
+   "id": "06",
+   "who": "maestra",
+   "style": "upbeat, satisfied",
+   "text": "¡Qué rápido! Ya tengo mi escala.",
+   "steps": []
+  }
+ ]
+}
