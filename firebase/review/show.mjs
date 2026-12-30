@@ -74,8 +74,28 @@ export function itemText(id, item) {
   ].join('\n');
 }
 
-export function reportsText(reports) {
-  const lines = reports.slice(0, MAX_REPORTS).map((report) => `  ${date(report.at)} ${printable(report.reason)}`);
-  const more = reports.length > MAX_REPORTS ? [`  ... and ${reports.length - MAX_REPORTS} older`] : [];
-  return [`reports: ${reports.length}`, ...lines, ...more].join('\n');
+/** What became of the share a report is about, when the id does not hold it any more. */
+export const earlierShare = (gone) => (gone ? 'the item is gone' : 'the item was replaced');
+
+/** `rest` says what the lines past the cap are. */
+function capped(title, reports, line, rest) {
+  const more = reports.length > MAX_REPORTS ? [`  ... and ${reports.length - MAX_REPORTS} ${rest}`] : [];
+  return [`${title}: ${reports.length}`, ...reports.slice(0, MAX_REPORTS).map(line), ...more].join('\n');
+}
+
+const reportLine = (report) => `  ${date(report.at)} ${printable(report.reason)}`;
+
+export const reportsText = (reports) => capped('reports', reports, reportLine, 'older');
+
+const personLine = (report) => `${reportLine(report)}  share ${shownId(report.id)}${report.fate ? ` (${report.fate})` : ''}`;
+
+export const personReportsText = (reports) => capped('reports about the person', reports, personLine, 'more');
+
+/** Text that cannot be built must not end a walk: the item can still be rejected, but not approved. */
+export function described(id, item) {
+  try {
+    return { text: itemText(id, item), readable: Boolean(item) };
+  } catch (error) {
+    return { text: `Cannot show ${shownId(id)}: ${printable(error.message)}`, readable: false };
+  }
 }
