@@ -1,9 +1,10 @@
 # firebase/review/: the owner's scripts
 
-Four Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for
+Five Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for
 shares that wait for review, reports about items and people, takedown and bans (sharing 4, sharing-moderation 6),
-`catalogue.mjs`, which copies the public catalogue to another instance and compares the two, and `restore.mjs`, which
-restores one teacher's account from a database backup (sync architecture 15, #117). They use the Admin
+`catalogue.mjs`, which copies the public catalogue to another instance and compares the two, `restore.mjs`, which
+restores one teacher's account from a database backup (sync architecture 15, #117), and `deployRules.mjs`, which
+publishes the rules to one database (#374). All but the last use the Admin
 SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
 invariants themselves. `README.md` and
 `RESTORE.md` are for the person who runs them.
@@ -14,13 +15,16 @@ invariants themselves. `README.md` and
 | `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
 | `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
 | `earlierWalk.mjs` | The walk of the reports about shares which are gone or replaced |
-| `prompts.mjs` | Questions and writes which both walks need, and `Stop` |
+| `prompts.mjs` | Questions and writes which both walks need |
+| `stop.mjs` | `Stop`: a reason to end the run, printed as it is |
+| `environment.mjs` | `--env`, which database is development or production, and the list of test accounts |
+| `deployRules.mjs` | Publishes `../database.rules.json` to exactly one database, from a temporary folder |
 | `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
 | `restoreSteps.mjs` | The steps that write, from the pause to the removal of the record |
-| `restoreCredential.mjs` | What `restore.mjs` signs in with: a service-account key or the person's own Google login |
+| `restoreCredential.mjs` | What `restore.mjs` and `catalogue.mjs` sign in with: a service-account key or the person's own Google login |
 | `restorePlan.mjs`, `restoreRows.mjs` | Pure: what is written, in which order and parts; the shape of a row |
 | `restoreFile.mjs`, `restoreServer.mjs`, `restoreText.mjs` | The backup file; paths, reads and commits; what `check` prints |
 | `show.mjs` | Database text made safe for a terminal |
@@ -30,6 +34,15 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 
 ## Rules for changing it
 
+- **No script opens a real database without `--env`** (#374), and it has no default. `targetFrom` checks it. A new script
+  uses `environmentFrom` and `targetFrom`, prints "Target" through `shownDatabase`, and gets a test for a database of the
+  other environment.
+- **`databaseFrom` does not check the environment**: only for a database which the script cannot write, now the source of
+  `catalogue.mjs`.
+- What counts as development is the name rule of `../AGENTS.md`; its cases are in `../database-addresses.json`.
+- **`account.mjs delete --env development` deletes no sign-in outside `GRADINGSCALE_TEST_ACCOUNTS`**, and looks before
+  anything is written: both environments share the sign-ins. Data without a sign-in may go. On the emulator without
+  `--env` the list is not read.
 - **`account.mjs` deletes like the app** (marker, shares and sharer code, data, sign-in; `AccountDeletionSteps`). A new
   path which holds something of an account goes into `accountData.mjs`, into both the copy and the deletion, with a test.
 - Its database and sign-in are either both real or both emulators, and a real database is the one in `europe-west1`:
@@ -69,7 +82,8 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - The search entry is built from the item, never copied from `pending`, with its sharer code (`meta.by`: the app leaves out
   an entry without one), and without `nameKey`, `cityKey` or
   `subjectKey`: the app computes them.
-- **`catalogue.mjs` never opens the source as admin.** Both commands get a read function for it, opened as a
+- **`catalogue.mjs` never opens the source as admin**, with a key or with a login, and never tries again in another way
+  when the source refuses. Both commands get a read function for it, opened as a
   signed-in client (`databaseAuthVariableOverride`), so the source's rules apply and nothing can write to it.
   `compare` reads both sides that way, which also proves their rules; only `copy`'s target is the admin's.
 - **Only the two catalogue nodes move**, in one `update`, and the target has to be a `europe-west1` instance.
@@ -99,9 +113,10 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   kind of content field in the rules has to be known to `restoreRows.mjs`.
 - The digest in the record tells `resume`, which has no backup, that all rows arrived.
 - Print counts and ids, never a value of a row; no message of the JSON parser or the SDK, because it can quote one.
-- Only `restore.mjs` takes the login file of `gcloud auth application-default login` (`type: authorized_user`), as an
-  alternative to the key (`credentialIn`); `keyIn`, which the other scripts use, refuses it. The script always passes a
-  credential made from the named file, and refuses any other file: without one the SDK would look for sign-ins itself.
+- Only `restore.mjs` and `catalogue.mjs` take the login file of `gcloud auth application-default login`
+  (`type: authorized_user`), as an alternative to the key (`credentialIn`); `keyIn`, which the other scripts use, refuses
+  it. They always pass a
+  credential made from the named file, and refuse any other file: without one the SDK would look for sign-ins itself.
 - The fixture `current`, `backup`, `expected` (rows in the order of writing) is shared with the tests of the sync engine:
   change all three together.
 

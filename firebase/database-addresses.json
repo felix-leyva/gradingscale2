@@ -1,0 +1,36 @@
+{
+  "development": [
+    "https://demo-x-test.europe-west1.firebasedatabase.app",
+    "https://demo-x-test.europe-west1.firebasedatabase.app/",
+    "HTTPS://DEMO-X-TEST.EUROPE-WEST1.FIREBASEDATABASE.APP",
+    "https://demo-x-dev.europe-west1.firebasedatabase.app",
+    "https://demo-x-test.firebaseio.com",
+    "http://10.0.2.2:9000/?ns=demo-gs",
+    "http://127.0.0.1:9010/?ns=demo-gs",
+    "http://localhost:9000",
+    "http://[::1]:9000/?ns=demo-gs",
+    "https://ejemplo.invalid/"
+  ],
+  "production": [
+    "https://demo-x-eu.europe-west1.firebasedatabase.app",
+    "https://demo-x.firebaseio.com",
+    "https://demo-latest.firebaseio.com",
+    "https://demo-test-eu.europe-west1.firebasedatabase.app"
+  ],
+  "neither": [
+    "http://demo-x-test.europe-west1.firebasedatabase.app",
+    "http://demo-x-eu.europe-west1.firebasedatabase.app",
+    "http://ejemplo.invalid/",
+    "https://demo-x-test.firebaseio.com.example.com",
+    "https://demo-x-test.example.com",
+    "https://demo-x-eu.demo-test.firebaseio.com",
+    "https://demo-x-test.firebaseio.com/gradeScales",
+    "http://127.0.0.1:9010/gradeScales?ns=demo-gs",
+    "https://user@demo-x-test.firebaseio.com",
+    "https://demo-x-test.firebaseio.com:8443",
+    "https://demo-x-eu.europe-west1.firebasedatabase.app/?ns=demo-x-test",
+    "https://demo-x-eu.firebaseio.com/#demo-x-test",
+    "nonsense",
+    ""
+  ]
+}

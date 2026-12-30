@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,14 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { argumentsFrom } from '../restore.mjs';
 import { credentialIn } from '../restoreCredential.mjs';
 import { keyIn, Stop } from '../review.mjs';
+import { KEY, LOGIN } from './credentials.mjs';
 import { relay } from './support.mjs';
 import { contentOf, fixture, NAMES, restoreGroup } from './restoreSupport.mjs';
 
 const script = fileURLToPath(new URL('../restore.mjs', import.meta.url));
-/** Made up: no token server knows them. */
-const LOGIN = { type: 'authorized_user', client_id: 'demo-client', client_secret: 'SECRET-CLIENT', refresh_token: 'SECRET-TOKEN' };
-const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
-const KEY = { type: 'service_account', project_id: 'demo-x', client_email: 'a@demo-x.invalid', private_key: privateKey };
 
 describe('restore command line', () => {
   const context = restoreGroup('cli');
@@ -77,14 +73,14 @@ describe('restore command line', () => {
     }
   });
 
-  test('the other scripts, which ask for a key, refuse the login file', () => {
+  test('the scripts which ask for a key refuse the login file', () => {
     assert.throws(() => keyIn(fileOf(LOGIN)), /no project_id/);
   });
 
   test('an incomplete login file ends the run before the target is opened', async () => {
     const env = { RESTORE_DATABASE_URL: 'https://demo-name.europe-west1.firebasedatabase.app', GOOGLE_APPLICATION_CREDENTIALS: fileOf({ ...LOGIN, client_id: '' }) };
 
-    const { code, out, err } = await cli(['resume'], { env });
+    const { code, out, err } = await cli(['resume', '--env', 'production'], { env });
 
     assert.equal(code, 1);
     assert.match(err, /login file is incomplete/);
@@ -114,6 +110,20 @@ describe('restore command line', () => {
       const { code, err } = await run([], { env });
       assert.equal(code, 1);
       assert.match(err, /RESTORE_DATABASE_URL|not on this computer/);
+    }
+  });
+
+  test('a database of the other environment is refused before anything is read', async () => {
+    const GOOGLE_APPLICATION_CREDENTIALS = fileOf(LOGIN);
+    for (const [name, flags, message] of [
+      ['demo-name', ['--env', 'development'], /names a production database/],
+      ['demo-name-test', ['--env', 'production'], /names a development database/],
+      ['demo-name-test', [], /A real database needs "--env/],
+    ]) {
+      const { code, out, err } = await run(flags, { env: { RESTORE_DATABASE_URL: `https://${name}.europe-west1.firebasedatabase.app`, GOOGLE_APPLICATION_CREDENTIALS } });
+      assert.equal(code, 1);
+      assert.match(err, message);
+      assert.equal(out, '');
     }
   });
 
