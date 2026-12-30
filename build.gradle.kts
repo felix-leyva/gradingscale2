@@ -56,6 +56,8 @@ kover {
     }
 }
 
+val testFonts = layout.projectDirectory.dir("gradle/test-fonts")
+
 subprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     apply(plugin = "org.jetbrains.kotlinx.kover")
@@ -78,6 +80,11 @@ subprojects {
     tasks.withType<Test>().configureEach {
         systemProperty("user.language", "en")
         systemProperty("user.country", "US")
+        // Linux tests draw with the fonts of the repository, not with those of the computer (#385).
+        inputs.dir(testFonts).withPropertyName("testFonts").withPathSensitivity(PathSensitivity.RELATIVE)
+        val fontConfig = testFonts.file("fonts.conf").asFile.path
+        // Not during configuration: that would store the whole environment in the configuration cache.
+        doFirst { (this as Test).environment("FONTCONFIG_FILE", fontConfig) }
     }
 }
 
