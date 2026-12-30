@@ -19,6 +19,7 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorSyncOff
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
@@ -165,6 +166,8 @@ class EditorHiddenSaveTest {
         duplicateRubric = { _, _ -> None },
         canRestoreDeletedScale = { flowOf(false) },
         restoreDeletedScale = { _, _ -> error("not used") },
+        combineWithStoredRubric = { _, _ -> None },
+        editorSync = EditorSyncOff,
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
         getSyncWord = { flowOf(SyncWord.Unsaid) },
     )

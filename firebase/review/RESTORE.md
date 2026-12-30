@@ -55,7 +55,8 @@ not have, are deleted: `check` counts them.
 | "Writes are OFF for all teachers" after a finished run | `pushEnabled` was `false` before, or somebody set it. Switch it on in the console when you are ready |
 
 To end the pause without finishing the restore: `node restore.mjs resume --incomplete`. The account stays **partly
-restored**, so do step 2 soon.
+restored**, so do step 2 soon. That has a price: teachers can write again, and what this one sends until step 2 is
+**overwritten or deleted** by it.
 
 **`--again` is not for a stop.** `run --again` restores a backup that was already restored completely. Everything the
 teacher entered since is then **deleted or overwritten**. If such a run stops, go on with the two
@@ -81,6 +82,9 @@ all that its devices know ends that:
 is missing. Choose a number clearly above every epoch in the backup and on the server. Then the devices that had
 stopped go on by themselves. It restores the state of the backup: what was sent after it goes, also on the devices, and what was
 not sent arrives. Without a backup of the account there is no repair; the data on the devices stays.
+
+If this backup was already restored to the account, the script refuses it. An account that was emptied after a restore
+therefore needs `--again` too: `run <file> <uid> --min-epoch 100 --again`.
 
 ## A limit: `minWriteSchema`
 
@@ -109,6 +113,9 @@ script has to be changed first. Nothing was written, and no pause is left by thi
    backup, epoch, time), all in one write. Then removes the record.
 
 It prints numbers and ids, never names.
+
+The note `/maintenance/restored/<uid>` stays until the next restore, also if the teacher deletes the account later: it
+holds the uid, but no data. Remove it by hand in the console after such a deletion.
 
 ## Try it on the emulator
 

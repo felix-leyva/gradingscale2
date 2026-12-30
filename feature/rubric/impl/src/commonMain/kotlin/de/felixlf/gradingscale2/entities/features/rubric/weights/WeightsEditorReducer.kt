@@ -21,6 +21,32 @@ internal object WeightsEditorReducer {
         inUseWarning: String?,
     ): WeightsEditorDraftState = WeightsEditorTreeAdapter.createInitialDraft(criteria, request, inUseWarning)
 
+    /**
+     * The draft for a tree or warning that changed under the open editor (another device). On the same tree only the warning
+     * changes. On another one the weights that the teacher has set here stay if they still fit, that is if the criteria are the
+     * same ones. Null: start again from [criteria].
+     */
+    fun moveTo(
+        draft: WeightsEditorDraftState,
+        criteria: PersistentList<Criterion>,
+        request: WeightEditRequest,
+        inUseWarning: String?,
+    ): WeightsEditorDraftState? {
+        if (!draft.isInitialized || draft.request != request) return null
+        val moved = createInitialDraft(criteria, request, inUseWarning)
+        if (draft.sourceCriteria == criteria) return draft.copy(inUseWarning = moved.inUseWarning).takeIf { it != draft }
+        val opened = createInitialDraft(draft.sourceCriteria, request, draft.inUseWarning)
+        val isUntouched = draft.copy(focusedIndex = opened.focusedIndex) == opened
+        if (isUntouched || siblingIds(moved) != siblingIds(draft)) return null
+        return moved.copy(
+            weights = draft.weights,
+            locks = draft.locks,
+            focusedIndex = draft.focusedIndex,
+            rawFieldTexts = draft.rawFieldTexts,
+            fieldFeedbacks = draft.fieldFeedbacks,
+        )
+    }
+
     /** Updates the focused donut slice index if valid. */
     fun focusCriterion(
         draft: WeightsEditorDraftState,
@@ -172,6 +198,9 @@ internal object WeightsEditorReducer {
         weights: ImmutableList<Double>,
         locks: ImmutableList<Boolean>,
     ): ImmutableList<Int> = WeightsDonutStateBuilder.computeDisplayPercentages(weights, locks)
+
+    private fun siblingIds(draft: WeightsEditorDraftState): List<String> =
+        WeightsEditorStateProjector.targetSiblings(draft).map { it.id }
 
     private fun normalizeZero(value: Double): Double = if (value == 0.0) 0.0 else value
 }

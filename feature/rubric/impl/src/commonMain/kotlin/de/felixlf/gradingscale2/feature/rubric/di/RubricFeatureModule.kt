@@ -3,16 +3,24 @@ package de.felixlf.gradingscale2.feature.rubric.di
 import androidx.lifecycle.SavedStateHandle
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIModelImpl
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorSync
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorSyncImpl
+import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorSyncOff
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightsEditorUIModelImpl
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIModel
 import de.felixlf.gradingscale2.entities.features.rubric.wizard.CreateRubricUIModelImpl
+import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sync.RubricArrivals
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
@@ -47,6 +55,7 @@ val rubricFeatureModule = module {
     factory { create(::provideCreateRubricUIModel) } bind CreateRubricUIModel::class
     factory { create(::provideRubricListUIModel) } bind RubricListUIModel::class
     factory { create(::provideEditRubricUIModel) } bind EditRubricUIModel::class
+    single { create(::provideEditorSync) }
     viewModel<CreateRubricViewModel>()
     viewModel<RubricListViewModel>()
     viewModel<EditRubricViewModel>()
@@ -127,6 +136,8 @@ private fun provideEditRubricUIModel(
     duplicateRubric: DuplicateRubricUseCase,
     canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
     restoreDeletedScale: RestoreDeletedScaleUseCase,
+    combineWithStoredRubric: CombineWithStoredRubricUseCase,
+    editorSync: EditorSync,
     showSnackbar: ShowSnackbarUseCase,
     getSyncWord: GetSyncWordUseCase,
 ): EditRubricUIModelImpl = EditRubricUIModelImpl(
@@ -139,6 +150,20 @@ private fun provideEditRubricUIModel(
     duplicateRubric = duplicateRubric,
     canRestoreDeletedScale = canRestoreDeletedScale,
     restoreDeletedScale = restoreDeletedScale,
+    combineWithStoredRubric = combineWithStoredRubric,
+    editorSync = editorSync,
     showSnackbar = showSnackbar,
     getSyncWord = getSyncWord,
 )
+
+/** The release switch (#225) is asked first: a build without accounts creates nothing that belongs to sync. */
+private fun provideEditorSync(
+    accountFeatures: AccountFeatures,
+    arrivals: Lazy<RubricArrivals>,
+    notices: Lazy<SyncNotices>,
+    devices: Lazy<AccountDevices>,
+): EditorSync = if (accountFeatures.isEnabled) {
+    EditorSyncImpl(arrivals.value, notices.value, devices.value)
+} else {
+    EditorSyncOff
+}

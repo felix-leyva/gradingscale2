@@ -73,6 +73,9 @@ UPDATE sync_row SET rev = 0;
 selectKnownRowsWithoutRevision:
 SELECT * FROM sync_row WHERE rev = 0 ORDER BY collection, k1, k2, k3;
 
+deleteKnownRow:
+DELETE FROM sync_row WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ?;
+
 -- sync_batch and its frozen entries
 selectBatch:
 SELECT id, seq, body FROM sync_batch;

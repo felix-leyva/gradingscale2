@@ -3,7 +3,6 @@ package de.felixlf.gradingscale2.db.convergence
 import de.felixlf.gradingscale2.db.OneDispatcher
 import de.felixlf.gradingscale2.db.SyncWorld
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
-import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.coroutines.Dispatchers
 
 /** The devices `d1`, `d2`… of one teacher that sync when a test says so. */
@@ -37,7 +36,7 @@ internal class DeviceGroup private constructor(val devices: List<ConvergenceDevi
             // Everything on the thread of the run, so that a seed repeats it.
             val dispatchers = OneDispatcher(Dispatchers.Unconfined)
             val devices = (1..size).map { number ->
-                val world = SyncWorld.open(server.fake ?: FakeSyncServer(), uid, "d$number", dispatcherProvider = dispatchers)
+                val world = SyncWorld.open(server.fakeOrOwn(), uid, "d$number", dispatcherProvider = dispatchers)
                 ConvergenceDevice(world, UnreliableTransport(lineOf(world)))
             }
             return DeviceGroup(devices, server)

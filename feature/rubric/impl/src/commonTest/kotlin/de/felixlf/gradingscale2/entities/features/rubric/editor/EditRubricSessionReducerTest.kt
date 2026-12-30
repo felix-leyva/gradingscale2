@@ -322,4 +322,25 @@ class EditRubricSessionReducerTest {
         assertSame(start, result.session)
         assertTrue(result.effects.isEmpty())
     }
+
+    @Test
+    fun reducer_shown_savesWhatIsUnsaved_andChangesNothing() {
+        val start = session()
+
+        val result = reducer.reduce(start, EditRubricCommand.Shown, context())
+
+        assertSame(start, result.session)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.SaveNow), result.effects)
+    }
+
+    /** Another device can delete or split the criterion while its texts are open here. */
+    @Test
+    fun reducer_editDescriptorOfACriterionThatIsGone_changesNothing() {
+        val start = session()
+        val edit = DescriptorEdit(criterionId = "gone", levelKey = "${grundschule.id}-1", text = "New text")
+
+        val result = reducer.reduce(start, EditRubricCommand.EditDescriptor(edit), context())
+
+        assertEquals(start.draft, result.session.draft)
+    }
 }

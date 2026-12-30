@@ -26,6 +26,8 @@ internal class SeedSuite(private val style: RunStyle) {
             when (style) {
                 RunStyle.ROUNDS -> rounds(seed, FakeConvergenceServer(), ledger)
                 RunStyle.EMULATOR -> rounds(seed, EmulatorConvergenceServer, ledger)
+                RunStyle.RESTORE -> restore(seed, FakeConvergenceServer(), ledger)
+                RunStyle.RESTORE_EMULATOR -> restore(seed, EmulatorConvergenceServer, ledger)
                 RunStyle.WORKER -> withWorker(seed, ledger)
             }
         }
@@ -34,6 +36,11 @@ internal class SeedSuite(private val style: RunStyle) {
 
     private fun rounds(seed: Int, server: ConvergenceServer, ledger: TeacherLedger): List<ConvergenceProblem> = limited {
         DeviceGroup.open(server, uid = "seed-$seed", size = devicesOf(seed)).use { RoundsRun(it, ledger, tally, seed).problems() }
+    }
+
+    private fun restore(seed: Int, server: ConvergenceServer, ledger: TeacherLedger): List<ConvergenceProblem> = limited {
+        val uid = "restore-$seed"
+        DeviceGroup.open(server, uid, size = devicesOf(seed)).use { RestoreSeedRun(it, uid, ledger, tally, seed).problems() }
     }
 
     private fun withWorker(seed: Int, ledger: TeacherLedger): List<ConvergenceProblem> {

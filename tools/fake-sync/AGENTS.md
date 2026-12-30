@@ -4,7 +4,7 @@
 Test-only: stands in for the Realtime Database and for the network to it, so that sync code is tested without an emulator. Nothing here ships.
 
 ## Public surface
-- `FakeSyncServer` — status codes and JSON like the REST interface; `write`/`read` are the admin's view past the rules; `refusesRow` refuses more than the rules do, `expire` refuses a token. `advanceTime` moves the clock of the server, which else goes 1 ms per write: then every row stays in the overlap of a pull, and a row that a device skipped heals by itself.
+- `FakeSyncServer` — status codes and JSON like the REST interface; `write`/`read` are the admin's view past the rules, `update` is the admin's multi-path commit with the server's time; `refusesRow` refuses more than the rules do, `expire` refuses a token. `advanceTime` moves the clock of the server, which else goes 1 ms per write: then every row stays in the overlap of a pull, and a row that a device skipped heals by itself.
 - `FakeSyncTransport` — a `SyncTransport` against it, with the same token checks and outcomes as the real one.
 - `FakeAccountDeletionServer` — an `AccountDeletionServer` against it, likewise.
 - `FakeNetwork` — `loseNextAnswer`, `dropNextRequest`, `holdNextRequest`/`deliverHeld` (late duplicate), `setOnline`, `requestCount`.

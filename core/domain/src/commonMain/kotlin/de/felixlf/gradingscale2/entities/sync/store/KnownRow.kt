@@ -14,4 +14,12 @@ class KnownRow(
     val isDeleted: Boolean,
     val hash: String?,
     val base: String?,
-)
+) {
+    /** Known from before the account was restored, and nothing more. */
+    val isFromBefore: Boolean = rev == NO_REV
+
+    companion object {
+        /** The server's revisions start at 1. */
+        const val NO_REV = 0L
+    }
+}

@@ -27,6 +27,7 @@ fun syncRound(
         transport = transport,
         unchangedRows = UnchangedRows(ownStore),
         push = pushChanges(uid, deviceId, store, transport, accounts, pull, newId),
+        resyncStart = ResyncStart(ownStore),
         pull = PullAfterRefusal(pull, ownStore),
         devices = DeviceEntryKeeper(SyncPermit.Run(uid, deviceId), ownStore, transport, ownEntry),
         newReader = { ServerReader(uid, transport, accounts) },

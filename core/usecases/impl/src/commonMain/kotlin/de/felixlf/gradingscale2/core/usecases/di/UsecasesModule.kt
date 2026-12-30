@@ -142,6 +142,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleU
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
@@ -241,6 +243,7 @@ val usecasesModule = module {
     single<GetRubricUseCaseImpl>() bind GetRubricUseCase::class
     single<UpsertRubricUseCaseImpl>() bind UpsertRubricUseCase::class
     single<SaveEditedRubricUseCaseImpl>() bind SaveEditedRubricUseCase::class
+    single<CombineWithStoredRubricUseCaseImpl>() bind CombineWithStoredRubricUseCase::class
     single<DeleteRubricUseCaseImpl>() bind DeleteRubricUseCase::class
     single<DuplicateRubricUseCaseImpl>() bind DuplicateRubricUseCase::class
     single<GetRubricUsageUseCaseImpl>() bind GetRubricUsageUseCase::class

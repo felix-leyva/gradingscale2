@@ -13,23 +13,33 @@ internal class SyncRoundImpl(
     private val transport: SyncTransport,
     private val unchangedRows: UnchangedRows,
     private val push: PushChanges,
+    private val resyncStart: ResyncStart,
     private val pull: PullAfterRefusal,
     private val devices: DeviceEntryKeeper,
     private val newReader: () -> ServerReader,
 ) : SyncRound {
-    override suspend fun run(): RoundResult = fetch().fold(ifLeft = { resultOf(it) }, ifRight = { sendAfter(it) })
+    /**
+     * Once more if the epoch changed in the middle: the second look finds out what that means, and nobody has to wait 10 min for
+     * it. That is a restore, or another new device that was the first to send.
+     */
+    override suspend fun run(): RoundResult {
+        val end = fetchAndSend()
+        return resultOf(if (end == PushResult.FullResyncNeeded) fetchAndSend() else end)
+    }
+
+    private suspend fun fetchAndSend(): PushResult = fetch().fold(ifLeft = { it }, ifRight = { sendAfter(it) })
 
     /**
      * The devices come last, so that no change of this round waits for them, and only after a round in which all went well. A
      * change made while the entry is in flight waits for that one request (15 s limit).
      */
-    private suspend fun sendAfter(meta: ServerMeta): RoundResult {
+    private suspend fun sendAfter(meta: ServerMeta): PushResult {
         val end = push.push()
         if (end == PushResult.Done) devices.keep(meta.devices)
-        return resultOf(end)
+        return end
     }
 
-    /** The push drops unchanged rows itself, before its first request. */
+    /** The push drops unchanged rows itself, before its first request. A complete download is left to [run]. */
     override suspend fun sendOnly(): RoundResult = resultOf(push.push())
 
     private suspend fun fetch(): Either<PushResult, ServerMeta> = either {
@@ -39,6 +49,7 @@ internal class SyncRoundImpl(
         ensure(settled == PushResult.Done) { settled }
         val server = newReader()
         val meta = server.metaUnlessPaused().bind()
+        resyncStart.beginIfRestored(server, meta.epoch).bind()
         pull.pull().mapLeft { server.unlessDeleted(it) }.bind()
         meta
     }

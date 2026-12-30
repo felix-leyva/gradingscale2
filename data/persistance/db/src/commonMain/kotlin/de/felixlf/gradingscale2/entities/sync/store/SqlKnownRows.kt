@@ -35,6 +35,11 @@ internal class SqlKnownRows(private val queries: SyncStoreQueries) : KnownRows {
     override suspend fun withoutRevision(): ImmutableList<KnownRow> =
         queries.selectKnownRowsWithoutRevision().awaitAsList().map { it.asKnownRow() }.toImmutableList()
 
+    override suspend fun remove(key: RowKey) {
+        val stored = StoredRowKey.of(key)
+        queries.deleteKnownRow(stored.collection, stored.k1, stored.k2, stored.k3)
+    }
+
     private fun Sync_row.asKnownRow() = KnownRow(
         key = StoredRowKey(collection, k1, k2, k3).toRowKey(),
         rev = rev,

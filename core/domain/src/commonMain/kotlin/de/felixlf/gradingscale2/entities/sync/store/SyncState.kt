@@ -29,6 +29,12 @@ data class SyncState(
      */
     fun isOfEpoch(serverEpoch: Long?): Boolean = lastKnownEpoch == serverEpoch
 
+    /**
+     * Whether the account was restored since: only a restore raises the epoch. A lower one or none at all says nothing about
+     * the rows here, and neither does the first one that this device sees.
+     */
+    fun isBehind(serverEpoch: Long?): Boolean = lastKnownEpoch != null && serverEpoch != null && serverEpoch > lastKnownEpoch
+
     /** Without the address, which must not get into a log. */
     override fun toString(): String = "SyncState(uid=$uid, deviceId=$deviceId, epoch=$epoch, nextSeq=$nextSeq, cursor=$cursor, " +
         "isCapturing=$isCapturing, isFirstSyncDone=$isFirstSyncDone, installationId=$installationId, resync=$resync)"

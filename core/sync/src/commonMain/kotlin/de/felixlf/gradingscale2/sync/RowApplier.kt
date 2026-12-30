@@ -28,8 +28,12 @@ internal class RowApplier(
         return outcome
     }
 
-    /** `NEWER_SCHEMA` says more than `REFUSED`; that its `rev` is not in `sync_row` tells that it was refused. */
+    /**
+     * A missing row that cannot be deleted stays, and [ResyncEnd] has it sent. `NEWER_SCHEMA` says more than `REFUSED`; that its
+     * `rev` is not in `sync_row` tells that it was refused.
+     */
     private suspend fun waits(due: DueRow, reason: ParkReason): RowResult = when {
+        due.isMissing -> RowResult(RowParking.collectionOf(due.row), isNews = false, newlyParkedAs = null)
         reason == ParkReason.REFUSED && due.row.isNewerSchema -> parking.park(due, ParkReason.NEWER_SCHEMA)
         reason == ParkReason.IN_USE -> parking.park(due, earlierFault(due) ?: reason)
         else -> parking.park(due, reason)

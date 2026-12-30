@@ -286,17 +286,108 @@ class SyncRoundTest {
         assertEquals(RoundResult.Paused(SyncPause.OTHER_ACCOUNT), round().run())
     }
 
+    /** Looks twice, because the epoch could have changed in the middle of the first look. */
     @Test
-    fun another_epoch_takes_over_nothing_and_sends_nothing() = withNewsTest {
+    fun a_lower_epoch_takes_over_nothing_and_sends_nothing() = listOf(JsonPrimitive(0), JsonNull).forEach { epoch ->
+        withNewsTest {
+            saveStudent("ana", "Anna")
+            server.write("users/$uid/meta/epoch", epoch)
+
+            assertEquals(RoundResult.FullResyncNeeded, round().run())
+
+            assertEquals(listOf(META, CONFIG, ACCOUNT, META, CONFIG, ACCOUNT), requests)
+            assertEquals(listOf<String?>("Anna"), names())
+            assertEquals(listOf("ana: PENDING"), entries())
+        }
+    }
+
+    /** The marker is asked before anything is forgotten here, and once more before the last page decides what is missing. */
+    @Test
+    fun a_higher_epoch_downloads_everything_and_then_sends() = withNewsTest {
         saveStudent("ana", "Anna")
         server.write("users/$uid/meta/epoch", JsonPrimitive(2))
 
-        assertEquals(RoundResult.FullResyncNeeded, round().run())
+        assertEquals(RoundResult.Done, round().run())
 
-        assertEquals(listOf(META, CONFIG, META, ACCOUNT), requests)
-        assertEquals(listOf<String?>("Anna"), names())
-        assertEquals(listOf("ana: PENDING"), entries())
+        assertEquals(listOf(META, CONFIG, ACCOUNT, META, PULL, META, ACCOUNT, META, CONFIG, PUSH, META), requests)
+        assertEquals(listOf<String?>("Anna", "Ben"), names())
+        assertInSync()
+        assertDone()
+        assertEquals(listOf(META, CONFIG, META, PULL), requests, "over with the last page")
     }
+
+    /** The pull finds the higher epoch, and the same round goes on with it. */
+    @Test
+    fun an_epoch_that_rises_in_the_middle_of_a_round_is_no_reason_to_wait() = withNewsTest {
+        saveStudent("ana", "Anna")
+
+        val end = round { index, _ -> if (index == 2) server.write("users/$uid/meta/epoch", JsonPrimitive(2)) }.run()
+
+        assertEquals(RoundResult.Done, end)
+        assertEquals(listOf(META, CONFIG, META, ACCOUNT), requests.take(4))
+        assertEquals(listOf<String?>("Anna", "Ben"), names())
+        assertInSync()
+    }
+
+    /** With a batch in flight nothing is forgotten: what the batch meant for its rows is decided first. */
+    @Test
+    fun a_batch_in_flight_is_settled_before_a_restored_account_is_downloaded() = listOf(true, false).forEach { isArrived ->
+        withNewsTest {
+            saveStudent("ana", "Anna")
+            val first = round { _, name ->
+                if (name == PUSH) if (isArrived) network.loseNextAnswer() else network.dropNextRequest()
+            }.run()
+            assertEquals(RoundResult.TryLater, first, "$isArrived")
+            server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+
+            assertEquals(RoundResult.Done, round().run(), "$isArrived")
+
+            assertEquals(listOf<String?>("Anna", "Ben"), names(), "$isArrived")
+            assertInSync("$isArrived")
+        }
+    }
+
+    /** Two rounds of one app never overlap, but the setup and an app that was opened twice can. */
+    @Test
+    fun a_download_that_another_worker_has_finished_is_not_begun_again() = withNewsTest {
+        server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+
+        val end = round { index, _ -> if (index == 2) assertEquals(RoundResult.Done, otherRound().run()) }.run()
+
+        assertEquals(RoundResult.Done, end)
+        assertEquals(listOf(META, CONFIG, ACCOUNT, META, PULL), requests, "an ordinary pull")
+        assertInSync()
+    }
+
+    @Test
+    fun nothing_is_forgotten_while_another_worker_has_a_batch_in_flight() = withNewsTest {
+        saveStudent("ana", "Anna")
+        server.write("users/$uid/meta/epoch", JsonPrimitive(2))
+        var before = emptyMap<String, List<Map<String, String?>>>()
+
+        val end = round { index, _ ->
+            if (index == 2) {
+                driver.sql("INSERT INTO sync_batch (id, seq, body) VALUES ('b9', 9, '{}')")
+                before = driver.dump()
+            }
+        }.run()
+
+        assertEquals(RoundResult.TryLater, end)
+        assertEquals(before, driver.dump())
+    }
+
+    private fun SyncWorld.otherRound(): SyncRound =
+        syncRound(
+            uid = uid,
+            deviceId = deviceId,
+            store = store,
+            transport = transport,
+            accounts = accounts,
+            appVersion = "7",
+            onParked = { _, _ -> },
+            rubricArrivals = {},
+            ownEntry = ownDeviceEntry(),
+        ) { "other-${++batchCount}" }
 
     @Test
     fun a_rubric_saved_unchanged_is_not_counted_while_offline() = syncTest {
