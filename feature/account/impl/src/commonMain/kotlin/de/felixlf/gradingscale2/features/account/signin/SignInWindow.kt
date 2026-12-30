@@ -22,20 +22,20 @@ import de.felixlf.gradingscale2.utils.dialogScopedViewModel
 
 /**
  * The sign-in sheet or dialog, which goes on to the ways to sign in (#104). It ends with exactly one of [onDismiss],
- * [onDeleteAccount] and [onShowSyncChanges].
+ * [onDeleteAccount] and [onMySharedItems].
  */
 @Composable
 internal fun SignInWindow(
     onDismiss: () -> Unit,
     onDeleteAccount: () -> Unit,
-    onShowSyncChanges: () -> Unit,
+    onMySharedItems: (() -> Unit)?,
     viewModel: SignInViewModel = dialogScopedViewModel(),
     // Created only when the window goes on to it, so a sign-in alone never makes one.
     methodsViewModel: @Composable () -> SignInMethodsViewModel = { dialogScopedViewModel() },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnDeleteAccount by rememberUpdatedState(onDeleteAccount)
-    val currentOnShowSyncChanges by rememberUpdatedState(onShowSyncChanges)
+    val currentOnMySharedItems by rememberUpdatedState(onMySharedItems)
     var methodsEntry by rememberSaveable { mutableStateOf<SignInMethodsEntry?>(null) }
     val methods = methodsEntry?.let { methodsViewModel() }
     val dismissal = rememberWindowDismissal(
@@ -51,7 +51,6 @@ internal fun SignInWindow(
             SignInUIEvent.Finished -> dismissal.answer()
             is SignInUIEvent.ShowSignInMethods -> methodsEntry = event.entry
             SignInUIEvent.DeleteAccount -> dismissal.answer { currentOnDeleteAccount() }
-            SignInUIEvent.ShowSyncChanges -> dismissal.answer { currentOnShowSyncChanges() }
         }
     }
     // Not saveable, and new for every step: the password must neither reach saved state nor wait in another form.
@@ -64,8 +63,6 @@ internal fun SignInWindow(
                     viewModel = methods,
                     entry = entry,
                     onDone = dismissal::request,
-                    onOpenBrowserAgain = { viewModel.sendCommand(SignInCommand.OpenBrowserAgain) },
-                    onCancelBrowser = { viewModel.sendCommand(SignInCommand.CancelBrowserSignIn) },
                 )
             } else {
                 SignInContent(
@@ -73,6 +70,8 @@ internal fun SignInWindow(
                     password = password,
                     onCommand = viewModel::sendCommand,
                     onNotNow = dismissal::request,
+                    // The link is off while a call runs, so nothing is cut off.
+                    onMySharedItems = onMySharedItems?.let { { dismissal.answer { currentOnMySharedItems?.invoke() } } },
                 )
             }
         }

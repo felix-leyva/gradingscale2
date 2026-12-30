@@ -10,14 +10,17 @@ import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
+import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
 import org.koin.dsl.module
 
 /** Fails the test as soon as anything of accounts is asked for. */
@@ -35,6 +38,9 @@ internal val accountTripwires = module {
     single<SignInExpiredNoticeEntry> { error("SignInExpiredNoticeEntry was asked for") }
     single<FirstSyncWindowEntry> { error("FirstSyncWindowEntry was asked for") }
     single<FirstSyncNoticeEntry> { error("FirstSyncNoticeEntry was asked for") }
+    single<AccountPanelEntry> { error("AccountPanelEntry was asked for") }
+    single<SignInMethodsWindowEntry> { error("SignInMethodsWindowEntry was asked for") }
+    single<MySharedItemsWindowEntry> { error("MySharedItemsWindowEntry was asked for") }
     single<SyncChangesWindowEntry> { error("SyncChangesWindowEntry was asked for") }
     single<SyncNotices> { error("SyncNotices was asked for") }
     single<SignInAnnouncementEntry> { error("SignInAnnouncementEntry was asked for") }

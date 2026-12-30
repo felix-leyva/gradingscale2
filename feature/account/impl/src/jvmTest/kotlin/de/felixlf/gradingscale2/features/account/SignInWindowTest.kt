@@ -52,13 +52,14 @@ class SignInWindowTest {
     private var accountService = FakeAccountService()
     private var dismissals = 0
     private var deletions = 0
-    private var syncChanges = 0
+    private var sharedItems = 0
+    private var offersSharedItems = false
 
     @Composable
     private fun Window(viewModel: SignInViewModel) = SignInWindow(
         onDismiss = { dismissals++ },
         onDeleteAccount = { deletions++ },
-        onShowSyncChanges = { syncChanges++ },
+        onMySharedItems = if (offersSharedItems) ({ sharedItems++ }) else null,
         viewModel = viewModel,
     )
 
@@ -201,6 +202,24 @@ class SignInWindowTest {
 
         assertEquals(1, dismissals)
         onNodeWithText("Sync your devices").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutSharing_noSharedItemsAreOffered() = runComposeUiTest {
+        showWindow()
+
+        onNodeWithText("My shared items").assertDoesNotExist()
+    }
+
+    @Test
+    fun mySharedItems_takesThePlaceOfADismissal() = runComposeUiTest {
+        offersSharedItems = true
+        showWindow()
+
+        click("My shared items")
+
+        assertEquals(1, sharedItems)
+        assertEquals(0, dismissals)
     }
 
     private fun useGoogle() {

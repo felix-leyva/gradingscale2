@@ -15,8 +15,6 @@ internal fun SignInMethodsPane(
     viewModel: SignInMethodsViewModel,
     entry: SignInMethodsEntry,
     onDone: () -> Unit,
-    onOpenBrowserAgain: () -> Unit,
-    onCancelBrowser: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.sendCommand(SignInMethodsCommand.Open(entry)) }
@@ -27,7 +25,7 @@ internal fun SignInMethodsPane(
         password = password,
         onCommand = viewModel::sendCommand,
         onDone = onDone,
-        onOpenBrowserAgain = onOpenBrowserAgain,
-        onCancelBrowser = onCancelBrowser,
+        onOpenBrowserAgain = { viewModel.sendCommand(SignInMethodsCommand.OpenBrowserAgain) },
+        onCancelBrowser = { viewModel.sendCommand(SignInMethodsCommand.CancelBrowserSignIn) },
     )
 }

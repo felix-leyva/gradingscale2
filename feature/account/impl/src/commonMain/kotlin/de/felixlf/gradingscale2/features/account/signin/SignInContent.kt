@@ -17,6 +17,7 @@ internal fun SignInContent(
     password: TextFieldState,
     onCommand: (SignInCommand) -> Unit = {},
     onNotNow: () -> Unit = {},
+    onMySharedItems: (() -> Unit)? = null,
 ) {
     // The browser has the turn: nothing of the step is offered meanwhile.
     uiState.browserCode?.let { code ->
@@ -28,14 +29,14 @@ internal fun SignInContent(
     }
     when (val step = uiState.step) {
         SignInStep.Loading -> LoadingStep()
-        SignInStep.Providers -> ProvidersStep(uiState, onCommand, onNotNow)
+        SignInStep.Providers -> ProvidersStep(uiState, onCommand, onNotNow, onMySharedItems)
         SignInStep.EmailSignIn -> EmailSignInStep(uiState, password, onCommand)
         SignInStep.CreateAccount -> CreateAccountStep(uiState, password, onCommand)
         SignInStep.ForgotPassword -> ForgotPasswordStep(uiState, onCommand)
         SignInStep.ResetSent -> ResetSentStep(uiState, onCommand)
         is SignInStep.CheckInbox -> CheckInboxStep(uiState, step.mail, onCommand)
         is SignInStep.AlreadyHasAccount -> AlreadyHasAccountStep(uiState, step, password, onCommand)
-        SignInStep.SignedIn -> SignedInStep(uiState, onCommand)
+        SignInStep.SignedIn -> SignedInStep(uiState, onDone = onNotNow)
     }
 }
 

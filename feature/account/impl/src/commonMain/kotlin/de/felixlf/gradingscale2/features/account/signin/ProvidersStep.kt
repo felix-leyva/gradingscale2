@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_same_way_title
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_body
 import de.felixlf.gradingscale2.core.ui.resources.account_sync_title
 import de.felixlf.gradingscale2.core.ui.resources.google_g
+import de.felixlf.gradingscale2.core.ui.resources.mine_title
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
@@ -38,6 +39,7 @@ internal fun ProvidersStep(
     uiState: SignInUIState,
     onCommand: (SignInCommand) -> Unit = {},
     onNotNow: () -> Unit = {},
+    onMySharedItems: (() -> Unit)? = null,
 ) {
     StepColumn(title = stringResource(Res.string.account_sync_title)) {
         Text(text = stringResource(Res.string.account_sync_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -58,6 +60,10 @@ internal fun ProvidersStep(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // Sharing needs no account (v2 01).
+            onMySharedItems?.let {
+                LinkButton(text = stringResource(Res.string.mine_title), enabled = !uiState.isBusy, onClick = it)
+            }
             // Also while busy: the window then waits for the call by itself.
             LinkButton(text = stringResource(Res.string.account_not_now), enabled = true, onClick = onNotNow)
         }
@@ -108,4 +114,10 @@ private fun ProvidersStepErrorDarkPreview() = AppTheme(darkTheme = true) {
             ),
         )
     }
+}
+
+@Preview(widthDp = 320, fontScale = 2f)
+@Composable
+private fun ProvidersStepSharedItemsLargeTextPreview() = AppTheme(darkTheme = false) {
+    Surface { ProvidersStep(SignInUIState(step = SignInStep.Providers), onMySharedItems = {}) }
 }

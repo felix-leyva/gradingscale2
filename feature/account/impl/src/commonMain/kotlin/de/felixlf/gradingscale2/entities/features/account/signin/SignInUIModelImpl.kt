@@ -2,13 +2,11 @@ package de.felixlf.gradingscale2.entities.features.account.signin
 
 import arrow.core.Either
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
-import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsEntry
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
-import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
@@ -34,7 +32,6 @@ internal class SignInUIModelImpl(
     deletionServer: AccountDeletionServer,
     private val findUnfinishedDeletion: UnfinishedDeletionCheck,
     private val signOutUseCase: SignOutUseCase,
-    syncNotices: SyncNotices,
 ) : SignInUIModel {
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
@@ -52,7 +49,6 @@ internal class SignInUIModelImpl(
     init {
         scope.launch { open(accountService.session.first { it != AccountSession.Restoring }) }
         scope.launch { accountService.browserSignIn.collect { waiting -> state.update { it.copy(browserCode = waiting?.code) } } }
-        scope.launch { syncNotices.observe().collect { notices -> state.update { it.copy(hasSyncChanges = notices.isNotEmpty()) } } }
     }
 
     override fun sendCommand(command: SignInCommand) {
@@ -73,9 +69,6 @@ internal class SignInUIModelImpl(
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
             SignInCommand.DeleteAccount -> if (current.canDeleteAccount) openDeletion(current.step)
-            SignInCommand.ShowSignInMethods -> if (current.step == SignInStep.SignedIn) showSignInMethods()
-            SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
-            SignInCommand.ShowSyncChanges -> openSyncChanges(current)
             is SignInCommand.Browser -> Unit
         }
     }
@@ -97,12 +90,9 @@ internal class SignInUIModelImpl(
     /** An account in this state only waits for the rest: it can neither sync nor be used on. */
     private suspend fun isHalfDeleted(): Boolean = findUnfinishedDeletion() is UnfinishedDeletion.Account
 
+    /** Only from there: a signed-in teacher deletes from the account panel (#121). */
     private fun openDeletion(step: SignInStep) {
-        if (step == SignInStep.SignedIn || step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
-    }
-
-    private fun openSyncChanges(current: SignInUIState) {
-        if (current.step == SignInStep.SignedIn && current.hasSyncChanges) work { finish(SignInUIEvent.ShowSyncChanges) }
+        if (step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
     }
 
     /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */
@@ -211,13 +201,6 @@ internal class SignInUIModelImpl(
             state.update { it.copy(email = "") }
             show(SignInStep.CreateAccount)
         }
-    }
-
-    private fun showSignInMethods() = work { finish(SignInUIEvent.ShowSignInMethods(SignInMethodsEntry.List)) }
-
-    /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
-    private fun signOut() = work {
-        signOutUseCase().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
     }
 
     private fun show(step: SignInStep) = state.update { it.copy(step = step, error = null, notice = null) }

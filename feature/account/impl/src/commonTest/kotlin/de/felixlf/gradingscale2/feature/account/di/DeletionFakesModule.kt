@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.feature.account.di
 
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
@@ -14,6 +15,8 @@ import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUse
 import de.felixlf.gradingscale2.entities.usecases.account.GetDeletionOverviewUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import org.koin.dsl.module
 
@@ -30,4 +33,5 @@ internal fun deletionFakesModule(fakes: DeletionFakes) = module {
     single<CancelDeletionUseCase> { fakes.cancel }
     single<ConfirmAccountGoneUseCase> { fakes.confirmGone }
     single<SignOutUseCase> { fakes.signOut }
+    single<SignOutOfDeviceUseCase> { SignOutOfDeviceUseCase { SignOutResult.Done.right() } }
 }

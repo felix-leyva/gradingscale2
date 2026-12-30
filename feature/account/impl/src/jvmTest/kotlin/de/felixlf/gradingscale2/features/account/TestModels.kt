@@ -1,24 +1,60 @@
 package de.felixlf.gradingscale2.features.account
 
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
+import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.delete.deletionModel
+import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.panel.FakeAccountDevices
+import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookups
+import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
+import de.felixlf.gradingscale2.features.account.panel.AccountPanelViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlin.time.Clock
 
 private fun uiScope() = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
 
 internal fun signInViewModel(
     service: FakeAccountService,
     deletion: DeletionFakes = DeletionFakes(service, calls = mutableListOf()),
-    notices: FakeSyncNotices = FakeSyncNotices(),
 ) = SignInViewModel(
-    SignInUIModelImpl(uiScope(), service, deletion.server(isConfigured = true), deletion.check, deletion.signOut, notices),
+    SignInUIModelImpl(uiScope(), service, deletion.server(isConfigured = true), deletion.check, deletion.signOut),
+)
+
+internal fun panelViewModel(
+    service: FakeAccountService,
+    deletion: DeletionFakes = DeletionFakes(service, calls = mutableListOf()),
+    sync: FakeSyncService = FakeSyncService(),
+    signOut: SignOutOfDeviceUseCase = SignOutOfDeviceUseCase {
+        service.signOut().map { SignOutResult.Done }.mapLeft(SignOutProblem::NotSignedOut)
+    },
+) = AccountPanelViewModel(
+    AccountPanelUIModelImpl(
+        scope = uiScope(),
+        accountService = service,
+        deletionServer = deletion.server(isConfigured = true),
+        deletionDao = FakeAccountDeletionDao(),
+        localData = FakeLocalDataDao(),
+        sync = sync,
+        setup = FakeSyncSetup().apply { state.value = SyncSetupState.Done },
+        notices = FakeSyncNotices(),
+        devices = FakeAccountDevices(),
+        lookups = PanelLookups(service, deletion.accountShares, deletion.check),
+        signOutOfDevice = signOut,
+        clock = Clock.System,
+    ),
 )
 
 internal fun deleteAccountViewModel(service: FakeAccountService, deletion: DeletionFakes) =

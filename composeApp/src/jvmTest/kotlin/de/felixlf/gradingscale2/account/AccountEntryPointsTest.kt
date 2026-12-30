@@ -96,13 +96,13 @@ class AccountEntryPointsTest {
             waitForIdle()
 
             navigate { selectTab(Destinations.GradeScaleCalculator) }
-            assertCount(AccountProbes.WINDOW, 1, "another tab")
+            assertCount(AccountProbes.PANEL, 1, "another tab")
             resizeWindow(1280, 800)
-            assertCount(AccountProbes.WINDOW, 1, "a wide window")
+            assertCount(AccountProbes.PANEL, 1, "a wide window")
             onNodeWithTag(AccountProbes.RAIL_ITEM).performClick()
             waitForIdle()
 
-            assertCount(AccountProbes.WINDOW, 1, "a second tap")
+            assertCount(AccountProbes.PANEL, 1, "a second tap")
             assertEquals(1, account.createdWindows)
         }
     }

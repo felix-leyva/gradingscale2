@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.entities.features.account.signin
 
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
-import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,14 +13,12 @@ internal fun TestScope.signInModel(
     service: FakeAccountService,
     deletion: DeletionFakes = DeletionFakes(FakeAccountService()),
     canDeleteAccount: Boolean = false,
-    notices: FakeSyncNotices = FakeSyncNotices(),
 ) = SignInUIModelImpl(
     scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
     accountService = service,
     deletionServer = deletion.server(isConfigured = canDeleteAccount),
     findUnfinishedDeletion = deletion.check,
     signOutUseCase = { service.signOut() },
-    syncNotices = notices,
 )
 
 /** A model opened on [step], reached the way a user would. */
