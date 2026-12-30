@@ -91,6 +91,7 @@ internal class SharingIdentities(
         AccountError.EmailInUse,
         AccountError.InvalidEmail,
         AccountError.WeakPassword,
+        AccountError.NotATestAccount,
         -> SharingError.SignInNeeded
     }
 

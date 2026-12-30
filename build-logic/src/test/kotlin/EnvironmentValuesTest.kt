@@ -8,6 +8,7 @@ class EnvironmentValuesTest {
     private val base = "GRADINGSCALE_BASE_URL"
     private val shared = "GRADINGSCALE_SHARED_URL"
     private val webApp = "GRADINGSCALE_WEB_APP_URL"
+    private val testAccounts = "GRADINGSCALE_TEST_ACCOUNTS"
     private val test = "https://demo-x-test.firebaseio.com"
     private val otherTest = "https://demo-y-test.firebaseio.com"
     private val production = "https://demo-x.firebaseio.com"
@@ -111,6 +112,23 @@ class EnvironmentValuesTest {
                 assertContains(error.message.orEmpty(), webApp)
                 assertFalse(address in error.message.orEmpty(), address)
             }
+    }
+
+    @Test
+    fun `the test accounts of development come from the variable, then the file`() {
+        val file = mapOf(testAccounts to " file@example.org, uid ")
+
+        assertEquals("file@example.org, uid", development(file = file).testAccounts)
+        assertEquals("file@example.org, uid", development(mapOf(testAccounts to " "), file).testAccounts)
+        assertEquals("variable@example.org", development(mapOf(testAccounts to "variable@example.org"), file).testAccounts)
+        assertEquals("", development().testAccounts)
+    }
+
+    @Test
+    fun `a production build holds no test accounts`() {
+        val listed = mapOf(testAccounts to "test@example.org")
+
+        assertEquals("", environmentValuesOf(BuildEnvironment.Production, listed, listed, listed).testAccounts)
     }
 
     private fun development(variables: Map<String, String> = emptyMap(), file: Map<String, String> = emptyMap()) =

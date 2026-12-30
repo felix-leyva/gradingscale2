@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.account.RestAccountService
 import de.felixlf.gradingscale2.account.browser.BrowserHandOff
 import de.felixlf.gradingscale2.account.browser.DesktopBrowserOpener
 import de.felixlf.gradingscale2.account.browser.signInPageAddress
+import de.felixlf.gradingscale2.account.onlyTestAccounts
 import de.felixlf.gradingscale2.anonymous.AnonymousVault
 import de.felixlf.gradingscale2.anonymous.RestAnonymousAuth
 import de.felixlf.gradingscale2.anonymous.RestAuthTokenProvider
@@ -50,7 +51,7 @@ private fun provideAccountService(): AccountService = RestAccountService(
     clock = Clock.System,
     io = Dispatchers.IO,
     browser = signInPageAddress(BuildResources.WEB_APP_URL)?.let { BrowserHandOff(it, DesktopBrowserOpener(), Dispatchers.IO) },
-)
+).onlyTestAccounts()
 
 internal actual fun authPlatformModule(): Module =
     module {

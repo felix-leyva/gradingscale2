@@ -20,6 +20,9 @@ sealed interface AccountError {
 
     data object SessionExpired : AccountError
 
+    /** Development builds share their accounts with production, so they may not change one that is not on the test list. */
+    data object NotATestAccount : AccountError
+
     /** [code] is a server code or exception type, never a message that could quote input. */
     data class Unexpected(val code: String) : AccountError
 }

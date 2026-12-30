@@ -69,6 +69,21 @@ class DeleteAccountUseCaseTest {
     }
 
     @Test
+    fun `an account that a development build may not change stays as it is`() = runTest {
+        val refused = ConfirmSignInError.Failed(AccountError.NotATestAccount)
+        val app = device.start()
+        app.accounts.confirmError = refused
+
+        assertEquals(DeleteAccountProblem.NotStarted(refused).left(), app.delete(true, stopping(), proof))
+
+        assertEquals(listOf("confirm"), device.calls)
+        assertNull(device.record)
+        assertFalse(device.online.isMarked(TEACHER))
+        assertEquals(3, device.localData.classes)
+        assertNothingDeleted()
+    }
+
+    @Test
     fun `a refused proof never says that nothing has changed while a deletion is unfinished`() = runTest {
         listOf(Online, Account, AccountRequested).forEach { stage ->
             val app = device.has(stage).start()

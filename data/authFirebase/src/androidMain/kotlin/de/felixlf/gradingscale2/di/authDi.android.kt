@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
 import de.felixlf.gradingscale2.account.googleSignInOrNull
 import de.felixlf.gradingscale2.account.nativeAccountAuth
+import de.felixlf.gradingscale2.account.onlyTestAccounts
 import de.felixlf.gradingscale2.account.passwordRemoval
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
@@ -52,7 +53,7 @@ private fun provideAccountService(
         gateway = GitLiveAccountGateway(auth, googleSignInOrNull(context, foreground, native), passwordRemoval(native)),
         marker = marker,
         scope = accountScope(),
-    )
+    ).onlyTestAccounts()
 }
 
 internal actual fun authPlatformModule(): Module =

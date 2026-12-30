@@ -7,6 +7,7 @@ import org.gradle.api.Project
 private const val BASE_URL = "GRADINGSCALE_BASE_URL"
 private const val SHARED_URL = "GRADINGSCALE_SHARED_URL"
 private const val WEB_APP_URL = "GRADINGSCALE_WEB_APP_URL"
+private const val TEST_ACCOUNTS = "GRADINGSCALE_TEST_ACCOUNTS"
 
 /**
  * An environment variable wins over the file, a blank one does not. Development never looks into [localProperties],
@@ -24,16 +25,18 @@ internal fun environmentValuesOf(
         baseUrl = DatabaseAddress.require(environment, BASE_URL, value(BASE_URL)),
         sharedUrl = DatabaseAddress.require(environment, SHARED_URL, value(SHARED_URL)),
         webAppUrl = webAppUrlOf(environment, value(WEB_APP_URL)),
+        // Real addresses: they never get into an app that is handed out.
+        testAccounts = if (environment == BuildEnvironment.Development) value(TEST_ACCOUNTS).orEmpty().trim() else "",
     )
 }
 
-/** The addresses this build may talk to, checked against its environment. */
+/** The addresses this build may talk to, checked against its environment, and the accounts it may change. */
 fun Project.environmentValues(): EnvironmentValues {
     val environment = buildEnvironment()
     val isDevelopment = environment == BuildEnvironment.Development
     return environmentValuesOf(
         environment = environment,
-        variables = listOf(BASE_URL, SHARED_URL, WEB_APP_URL)
+        variables = listOf(BASE_URL, SHARED_URL, WEB_APP_URL, TEST_ACCOUNTS)
             .mapNotNull { name -> providers.environmentVariable(name).orNull?.let { name to it } }
             .toMap(),
         developmentFile = if (isDevelopment) propertiesIn(developmentFile("environment.properties").path) else emptyMap(),

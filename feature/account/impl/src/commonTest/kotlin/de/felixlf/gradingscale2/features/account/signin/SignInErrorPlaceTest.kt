@@ -24,6 +24,7 @@ class SignInErrorPlaceTest {
             SignInError.Account(AccountError.Offline) to SignInErrorPlace.Form,
             SignInError.Account(AccountError.NotSignedIn) to SignInErrorPlace.Form,
             SignInError.Account(AccountError.SessionExpired) to SignInErrorPlace.Form,
+            SignInError.Account(AccountError.NotATestAccount) to SignInErrorPlace.Form,
             SignInError.Account(AccountError.Unexpected("X")) to SignInErrorPlace.Form,
         )
 
