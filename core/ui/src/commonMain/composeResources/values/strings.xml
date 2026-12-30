@@ -1265,6 +1265,7 @@
     <string name="rules_changed">The rules have changed</string>
     <string name="rules_public">Everything you share is public. Others may copy it and change their copy, free of charge, for their teaching. Their copies stay after you stop sharing.</string>
     <string name="rules_linked">Your shares are linked by a random code, so that others can block you. A name under “Shared by” on one of them also says who shared the others.</string>
+    <string name="rules_adult">Sharing needs you to be at least 18.</string>
     <string name="rules_own_work">Share only what you wrote yourself or are allowed to pass on.</string>
     <string name="rules_no_people">No names or details of students or other people.</string>
     <string name="rules_no_abuse">No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.</string>
@@ -1273,6 +1274,7 @@
     <string name="rules_accept">Accept and continue</string>
     <string name="rules_cancel">Cancel</string>
     <string name="rules_close">Close</string>
+    <string name="rules_not_saved">This could not be saved. Try again.</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
@@ -1296,7 +1298,6 @@
     <string name="mine_sign_in_again">Your sign-in has ended. Sign in again.</string>
     <string name="mine_snackbar_stopped">“%1$s” is no longer shared.</string>
     <string name="mine_snackbar_stop_failed">Could not stop sharing “%1$s”.</string>
-    <string name="report_action">Report</string>
     <string name="report_title_scale">Report this grade scale</string>
     <string name="report_title_rubric">Report this rubric</string>
     <string name="report_reason_person">It names a student or another person</string>
@@ -1308,6 +1309,42 @@
     <string name="report_sent">Report sent. Thank you.</string>
     <string name="report_already">You have already reported this.</string>
     <string name="report_failed">The report could not be sent.</string>
+    <string name="report_person_about">%1$s, who shared “%2$s”</string>
+    <string name="report_person_about_unnamed">The person who shared “%1$s”</string>
+    <string name="report_person_reason_person">Shares names of students or other people</string>
+    <string name="report_person_reason_offensive">Shares offensive things or spam</string>
+    <!-- Hide a shared item, block who shared it, and the list of both (#298) -->
+    <string name="moderation_action">Report or block</string>
+    <string name="moderation_hide_scale">Hide this grade scale</string>
+    <string name="moderation_hide_rubric">Hide this rubric</string>
+    <string name="moderation_report_person">Report this person</string>
+    <string name="moderation_block_person">Block this person</string>
+    <string name="moderation_block_hint">Hides what they share</string>
+    <string name="moderation_no_name">No name given</string>
+    <string name="moderation_block_title">Block this person?</string>
+    <string name="moderation_block_body_scale">Hides on this device what was shared from the same account or installation as this grade scale. Copies you have already imported stay. They are not told.</string>
+    <string name="moderation_block_body_rubric">Hides on this device what was shared from the same account or installation as this rubric. Copies you have already imported stay. They are not told.</string>
+    <string name="moderation_block_report_hint">To have something removed for everyone, report it.</string>
+    <string name="moderation_block_confirm">Block</string>
+    <string name="moderation_hidden_snackbar">“%1$s” is hidden.</string>
+    <string name="moderation_blocked_snackbar">%1$s is blocked.</string>
+    <string name="moderation_blocked_unnamed_snackbar">This person is blocked.</string>
+    <string name="moderation_not_saved">This could not be saved. Try again.</string>
+    <plurals name="moderation_hidden_count">
+        <item quantity="one">%1$d item is hidden.</item>
+        <item quantity="other">%1$d items are hidden.</item>
+    </plurals>
+    <string name="moderation_list_title">Hidden and blocked</string>
+    <string name="moderation_list_link_count">Hidden and blocked (%1$d)</string>
+    <string name="moderation_list_blocked_from">Blocked from “%1$s” · %2$s</string>
+    <string name="moderation_list_hidden_on">%1$s · hidden on %2$s</string>
+    <string name="moderation_list_unblock">Unblock</string>
+    <string name="moderation_list_unblock_cd">Unblock %1$s, blocked from “%2$s”</string>
+    <string name="moderation_list_show">Show</string>
+    <string name="moderation_list_show_cd">Show “%1$s” again</string>
+    <string name="moderation_list_note">Hidden on this device only.</string>
+    <string name="moderation_list_empty">Nothing hidden or blocked</string>
+    <string name="moderation_list_done">Done</string>
     <!-- Country field and its list -->
     <string name="country_field_label">Country</string>
     <string name="country_field_placeholder">Choose a country</string>

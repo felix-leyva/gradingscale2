@@ -7,6 +7,7 @@ private val releaseTasks = listOf(
     // Desktop. The formats are spelled out because `package.*` would catch Android's packageDebug.
     Regex("create(Release)?Distributable"),
     Regex("(package|notarize)(Release)?($INSTALLERS)"),
+    Regex("packageReleaseUberJarForCurrentOS"),
     Regex("(print|write)ConveyorConfig"),
     // Web: the production webpack and wasmJsBrowserDistribution need it
     Regex("compileProductionExecutableKotlinWasmJs"),

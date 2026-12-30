@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { getAuth } from 'firebase-admin/auth';
 import { copyOf, deleteAccount, findAccount, isEmpty, readAccountData, refuseRestore, summary } from './accountData.mjs';
 import { connect, isInRepository, targetFrom } from './database.mjs';
+import { environmentFrom, shownDatabase, testAccounts } from './environment.mjs';
 import { confirmBoth } from './restore.mjs';
 import { keyIn, Stop, terminal } from './review.mjs';
 import { printable } from './show.mjs';
 
 const USAGE = `Usage: node account.mjs copy <email|uid> <new file>
-       node account.mjs delete <email|uid> --remove-shares|--keep-shares`;
+       node account.mjs delete <email|uid> --remove-shares|--keep-shares
+       Each with --env development|production`;
 const EMULATOR = /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/;
 /** Accounts, their data and their shares live here; the project's older database holds the catalogue alone. */
 const ACCOUNT_HOST = '.europe-west1.firebasedatabase.app';
@@ -52,10 +54,18 @@ async function copy({ db, auth, say }, { who, file }) {
   return true;
 }
 
+/** Both environments share their sign-ins, so a development run could delete a real one. */
+function requireTestAccount(user, allowed) {
+  if (allowed.has(user.uid) || allowed.has(user.email?.toLowerCase())) return;
+  throw new Stop('A development run deletes only test accounts, and GRADINGSCALE_TEST_ACCOUNTS does not name this one. Nothing was written.');
+}
+
+/** `deletable` holds the only sign-ins the run may delete; without it every one. */
 async function remove(session, { who, removeShares }) {
-  const { db, auth, say, confirm } = session;
+  const { db, auth, say, confirm, deletable } = session;
   const account = await findAccount(auth, who);
   const { uid, user } = account;
+  if (user && deletable) requireTestAccount(user, deletable);
   await refuseRestore(db, uid);
   const found = await readAccountData(db, uid);
   // Else a mistyped uid would be marked as deleted, and reported as done.
@@ -73,10 +83,10 @@ async function remove(session, { who, removeShares }) {
 export const commands = { copy, delete: remove };
 
 /** Both emulators or none: else the data would be real and the sign-in not, or the other way round. */
-export function targetsFrom(env) {
+export function targetsFrom(env, environment) {
   let target;
   try {
-    target = targetFrom(env, 'ACCOUNT_DATABASE_URL');
+    target = targetFrom(env, 'ACCOUNT_DATABASE_URL', environment);
   } catch (error) {
     throw new Stop(`${error.message}\n${USAGE}`);
   }
@@ -96,15 +106,18 @@ export function targetsFrom(env) {
 const failure = (error) => (error instanceof Stop ? error.message : `Failed: ${error.code ?? error.name}.`);
 
 async function main(args, env) {
-  const { command, options } = argumentsFrom(args);
-  const target = targetsFrom(env);
+  const { environment, rest } = environmentFrom(args);
+  const { command, options } = argumentsFrom(rest);
+  const target = targetsFrom(env, environment);
+  const deletable = command === 'delete' && environment === 'development' ? testAccounts(env) : undefined;
   const key = target.emulator ? null : keyIn(target.keyPath);
   const projectId = key?.project_id ?? env.GCLOUD_PROJECT ?? 'demo-gradingscale';
   const io = terminal();
-  io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(projectId)}`})`);
+  io.say(`Target: ${shownDatabase(target.url)} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(projectId)}`})`);
   const { app, db, close } = connect(target, key, { projectId });
   try {
-    process.exitCode = (await commands[command]({ db, auth: getAuth(app), ...io, confirm: confirmBoth(target.name, io.ask) }, options)) ? 0 : 1;
+    const session = { db, auth: getAuth(app), ...io, confirm: confirmBoth(target.name, io.ask), deletable };
+    process.exitCode = (await commands[command](session, options)) ? 0 : 1;
   } catch (error) {
     const stopped = command === 'delete' && !(error instanceof Stop) ? ' The deletion may be half done: run the same command again.' : '';
     process.stderr.write(`${failure(error)}${stopped}\n`);

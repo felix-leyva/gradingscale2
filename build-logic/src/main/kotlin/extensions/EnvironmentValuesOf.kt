@@ -41,11 +41,17 @@ fun Project.environmentValues(): EnvironmentValues {
     )
 }
 
-/** The sign-in page of a deployed web app would hand a development app a sign-in made for production. */
+/**
+ * The sign-in page of a deployed web app would hand a development app a sign-in made for production, and a production
+ * app must not take its sign-in from whatever listens on the teacher's computer.
+ */
 private fun webAppUrlOf(environment: BuildEnvironment, address: String?): String {
     val trimmed = address.orEmpty().trim()
     require(trimmed.isEmpty() || environment == BuildEnvironment.Production || isOnThisComputer(trimmed)) {
         "$WEB_APP_URL must be an address of this computer in a development build"
+    }
+    require(environment == BuildEnvironment.Development || !isOnThisComputer(trimmed)) {
+        "$WEB_APP_URL must not be an address of this computer in a production build"
     }
     return trimmed
 }

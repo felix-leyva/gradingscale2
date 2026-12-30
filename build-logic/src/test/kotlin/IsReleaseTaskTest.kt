@@ -16,6 +16,7 @@ class IsReleaseTaskTest {
                 "promoteReleaseArtifact",
                 "uploadReleasePrivateBundle",
                 "uploadSentryProguardMappingsRelease",
+                "packageReleaseUberJarForCurrentOS",
                 "createDistributable",
                 "createReleaseDistributable",
                 "printConveyorConfig",

@@ -44,7 +44,7 @@ describe('command line', () => {
 
   test('a real target needs https, a database host, no path and a key outside the repository', () => {
     const inside = fileURLToPath(new URL('../package.json', import.meta.url));
-    const target = (url, keyPath = key) => targetFrom({ REVIEW_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: keyPath });
+    const target = (url, keyPath = key) => targetFrom({ REVIEW_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: keyPath }, 'REVIEW_DATABASE_URL', 'production');
 
     assert.equal(target(real).name, 'demo-name');
     for (const url of [undefined, 'nonsense', real.replace('https', 'http'), 'https://example.com', 'https://firebaseio.com.example.com', `${real}/shared`, `${real}?ns=other`, `${real}:8443`, 'https://u@demo-name.firebaseio.com']) {
@@ -62,6 +62,29 @@ describe('command line', () => {
     assert.equal(target('localhost:9000', 'http://localhost:9000?ns=demo-x').name, 'demo-x');
     assert.throws(() => target('example.com:9000', 'http://localhost:9000?ns=demo-x'), /not on this computer/);
     assert.throws(() => target('127.0.0.1:9000', real), /no \?ns=/);
+  });
+
+  test('a database of the other environment is refused before it is opened', async () => {
+    const development = 'https://demo-name-test.europe-west1.firebasedatabase.app';
+    for (const [url, flags, message] of [
+      [real, ['--env', 'development'], /names a production database, but the run is for development/],
+      [development, ['--env', 'production'], /names a development database, but the run is for production/],
+      [real, [], /A real database needs "--env/],
+      [development, [], /A real database needs "--env/],
+    ]) {
+      const { code, out, err } = await cli(['list', ...flags], { REVIEW_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: key });
+      assert.equal(code, 1);
+      assert.match(err, message);
+      assert.equal(out, '');
+    }
+  });
+
+  test('an emulator is development, with the flag or without it', async () => {
+    assert.equal((await cli(['--env', 'development', 'list'], context.env)).code, 0);
+
+    const { code, err } = await cli(['list', '--env', 'production'], context.env);
+    assert.equal(code, 1);
+    assert.match(err, /needs the real database/);
   });
 
   test('wrong arguments and targets exit with the usage', async () => {
@@ -88,9 +111,10 @@ describe('command line', () => {
     const broken = join(folder, 'broken.json');
     writeFileSync(broken, 'SECRET-BYTES');
 
-    const { code, err } = await cli(['list'], { REVIEW_DATABASE_URL: real, GOOGLE_APPLICATION_CREDENTIALS: broken });
+    const { code, err } = await cli(['list', '--env', 'production'], { REVIEW_DATABASE_URL: real, GOOGLE_APPLICATION_CREDENTIALS: broken });
 
     assert.equal(code, 1);
+    assert.match(err, /cannot be read as JSON/);
     assert.doesNotMatch(err, /SECRET/);
   });
 
@@ -101,7 +125,7 @@ describe('command line', () => {
     const { code, out } = await cli(['list'], context.env);
 
     assert.equal(code, 0);
-    assert.ok(out.startsWith(`Target: http://${emulator}/?ns=${context.namespace} (EMULATOR ${emulator})`));
+    assert.ok(out.startsWith(`Target: development http://${emulator}/?ns=${context.namespace} (EMULATOR ${emulator})`));
     assert.match(out, new RegExp(`pending  ${id}  "rubrics" "DE" "Essay"`));
     assert.deepEqual(await context.everything(), before);
   });

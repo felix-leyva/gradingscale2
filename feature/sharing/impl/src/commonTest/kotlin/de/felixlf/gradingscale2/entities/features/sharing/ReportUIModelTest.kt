@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.core.ui.resources.report_failed
 import de.felixlf.gradingscale2.core.ui.resources.report_sent
 import de.felixlf.gradingscale2.entities.sharing.ReportReason
 import de.felixlf.gradingscale2.entities.sharing.ReportReceipt
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.uicomponents.uitext.ComposeUiText
@@ -25,6 +26,8 @@ class ReportUIModelTest {
     private val catalog = FakeSharedCatalog()
     private val snackbars = mutableListOf<Any>()
     private val id = OwnShares.first.id
+    private val by = checkNotNull(SharerCode.parseOrNull("CCCCCCCCCCCCCCCCCCCCCC"))
+    private val item = ReportSubject.Item(id)
 
     private fun TestScope.window() = ReportUIModelImpl(
         scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
@@ -35,9 +38,9 @@ class ReportUIModelTest {
         ),
     )
 
-    private fun ReportUIModelImpl.send(reason: ReportReason) {
+    private fun ReportUIModelImpl.send(reason: ReportReason, subject: ReportSubject = item) {
         sendCommand(ReportCommand.Select(reason))
-        sendCommand(ReportCommand.Send(id))
+        sendCommand(ReportCommand.Send(subject))
     }
 
     private fun texts(message: StringResource): List<Any> = listOf(ComposeUiText(message, persistentListOf()))
@@ -45,7 +48,7 @@ class ReportUIModelTest {
     @Test
     fun withoutAReason_nothingIsSent() = runTest {
         val sut = window()
-        sut.sendCommand(ReportCommand.Send(id))
+        sut.sendCommand(ReportCommand.Send(item))
 
         assertEquals(emptyList(), catalog.reports)
         assertEquals(false, sut.uiState.value.canSend)
@@ -56,7 +59,7 @@ class ReportUIModelTest {
         val sut = window()
         sut.sendCommand(ReportCommand.Select(ReportReason.Other))
         sut.send(ReportReason.Person)
-        sut.sendCommand(ReportCommand.Send(id))
+        sut.sendCommand(ReportCommand.Send(item))
 
         assertEquals(listOf(id to ReportReason.Person), catalog.reports)
         assertEquals(true, sut.uiState.value.isSent)
@@ -103,5 +106,28 @@ class ReportUIModelTest {
         failing.complete(Unit)
 
         assertEquals(texts(Res.string.report_failed), snackbars)
+    }
+
+    @Test
+    fun aPersonIsReportedWithTheirCode_andNotTheItem_withTheSameReceipts() = runTest {
+        val person = ReportSubject.Person(id, by)
+        window().send(ReportReason.Person, person)
+        catalog.receipt = ReportReceipt.AlreadyReported
+        window().send(ReportReason.Other, person)
+
+        assertEquals(listOf(Triple(id, by, ReportReason.Person), Triple(id, by, ReportReason.Other)), catalog.personReports)
+        assertEquals(emptyList(), catalog.reports)
+        assertEquals(texts(Res.string.report_sent) + texts(Res.string.report_already), snackbars)
+    }
+
+    @Test
+    fun aFailedReportOfAPersonStaysInTheWindow() = runTest {
+        catalog.failure = SharingError.Unreachable
+        val sut = window()
+
+        sut.send(ReportReason.Person, ReportSubject.Person(id, by))
+
+        assertEquals(ReportUIState(ReportReason.Person, error = SharingError.Unreachable), sut.uiState.value)
+        assertEquals(emptyList(), snackbars)
     }
 }

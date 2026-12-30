@@ -1,9 +1,11 @@
 package de.felixlf.gradingscale2.entities.features.shared
 
+import de.felixlf.gradingscale2.entities.sharing.SharedType
 import kotlinx.collections.immutable.ImmutableList
 
 /** A shared item made ready for reading. */
 internal sealed interface SharedPreview {
+    val type: SharedType
     val name: String
     val country: String
     val city: String?
@@ -24,7 +26,9 @@ internal sealed interface SharedPreview {
         override val sharedBy: String?,
         override val createdAt: Long,
         override val grades: ImmutableList<SharedGradeRow>,
-    ) : SharedPreview
+    ) : SharedPreview {
+        override val type = SharedType.GradeScales
+    }
 
     data class Rubric(
         override val name: String,
@@ -40,5 +44,7 @@ internal sealed interface SharedPreview {
         val descriptors: ImmutableList<SharedDescriptorGroup>,
         val writtenDescriptors: Int,
         val possibleDescriptors: Int,
-    ) : SharedPreview
+    ) : SharedPreview {
+        override val type = SharedType.Rubrics
+    }
 }

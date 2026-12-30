@@ -19,6 +19,9 @@ internal class ShareRulesGate(
         return ShareUIState.Rules(hasChanged = SharingRules.hasChangedSince(accepted), form = form)
     }
 
-    /** The form once the acceptance is stored, else the step again. */
-    suspend fun accept(step: ShareUIState.Rules): ShareUIState = acceptRules().fold(ifEmpty = { step }, ifSome = { step.form })
+    /** The form once the acceptance is stored, else the step again, which says so. */
+    suspend fun accept(step: ShareUIState.Rules): ShareUIState = acceptRules().fold(
+        ifEmpty = { step.copy(isAccepting = false, hasFailed = true) },
+        ifSome = { step.form },
+    )
 }

@@ -163,7 +163,7 @@ The desktop app signs in with Google on a page of this site, which hands the sig
 
 - The page reads `firebase-config.js`, which must be there; it needs the sign-in settings above.
 - If the web API key is restricted to websites, allow this site and the `authDomain`.
-- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build. A development build accepts only an address of this computer. Without it the desktop app shows no Google button.
+- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build, which refuses an address of this computer. A development build accepts only an address of this computer. Without it the desktop app shows no Google button.
 
 ## Security Considerations
 

@@ -18,12 +18,15 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import de.felixlf.gradingscale2.entities.features.sharing.FakeAcceptedRules
 import de.felixlf.gradingscale2.entities.features.sharing.FakeSessionAccountService
 import de.felixlf.gradingscale2.entities.features.sharing.FakeSharedCatalog
+import de.felixlf.gradingscale2.entities.features.sharing.ReportUIModelImpl
 import de.felixlf.gradingscale2.entities.features.sharing.ShareFixtures
 import de.felixlf.gradingscale2.entities.features.sharing.SharePublisher
 import de.felixlf.gradingscale2.entities.features.sharing.ShareRulesGate
 import de.felixlf.gradingscale2.entities.features.sharing.ShareSource
 import de.felixlf.gradingscale2.entities.features.sharing.ShareUIModelImpl
+import de.felixlf.gradingscale2.entities.features.sharing.SharingCalls
 import de.felixlf.gradingscale2.entities.features.sharing.SharingRulesUIModelImpl
+import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
@@ -160,5 +163,24 @@ class SharingWindowsScreenReaderTest {
         settle()
 
         assertStartsAtTheRulesTitle()
+    }
+
+    @Test
+    fun theReportOfAPerson_startsAtItsTitle() = onPhoneAndDesktop {
+        val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
+        val viewModel = ReportViewModel(
+            ReportUIModelImpl(scope, SharingCalls(FakeSharedCatalog(), ShowTextSnackbarUseCase { _, _ -> }, scope)),
+        )
+
+        show { PersonReportWindow(ModerationPreviewData.rubric, onDismiss = {}, viewModel = viewModel) }
+
+        onNode(isHeading() and hasText("Report this person")).assertIsFocused()
+    }
+
+    @Test
+    fun theQuestionBeforeABlock_startsAtItsTitle() = onPhoneAndDesktop {
+        show { BlockQuestionWindow(SharedType.Rubrics, onBlock = {}, onDismiss = {}) }
+
+        onNode(isHeading() and hasText("Block this person?")).assertIsFocused()
     }
 }

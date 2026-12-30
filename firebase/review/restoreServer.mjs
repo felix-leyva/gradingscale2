@@ -14,7 +14,7 @@ const PHASES = ['writing', 'written', 'released'];
 const SWITCH_VALUES = { absent: null, true: true, false: false };
 
 /** Not `run`: only `resume` ends the pause without the backup file, and it tells how far the stopped run came. */
-export const abandonRestore = (why) => abandon(why, 'go on with "node restore.mjs resume"');
+export const abandonRestore = (why) => abandon(why, 'go on with "node restore.mjs resume" and the same --env');
 
 const within = (operation) => answered(operation, TIME_LIMIT_MS, abandonRestore);
 

@@ -9,7 +9,6 @@ import de.felixlf.gradingscale2.entities.features.shared.OwnCopy
 import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
 import de.felixlf.gradingscale2.entities.features.shared.SharedListState
-import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
@@ -17,7 +16,7 @@ import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import kotlin.test.Test
 
-/** PNGs of a preview with "Report"; renders only when PREVIEW_OUTPUT_DIR is set. */
+/** PNGs of a preview with "Report or block"; renders only when PREVIEW_OUTPUT_DIR is set. */
 class SharedReportPreviewRenderTest {
     private fun state(copy: SharedCopyState) = SharedScreenState(
         part = ImportPart.Rubrics,
@@ -25,14 +24,14 @@ class SharedReportPreviewRenderTest {
         shared = SharedImportUIState(
             query = "oral",
             list = SharedListState.Results(SharedPreviewData.rubricEntries),
-            preview = SharedPreviewState.Shown(SharedPreviewData.rubricEntries.first().id, SharedPreviewData.rubric, copy = copy),
+            preview = SharedPreviewData.shownRubric.copy(copy = copy),
         ),
     )
 
     @Composable
     private fun Content(state: SharedScreenState, layout: AdaptiveLayout, dark: Boolean) = AppTheme(darkTheme = dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks(onReport = {}))
+            SharedImportContent(state = state, layout = layout, callbacks = SharedScreenCallbacks(moderationMenu = { _, _, _ -> }))
         }
     }
 

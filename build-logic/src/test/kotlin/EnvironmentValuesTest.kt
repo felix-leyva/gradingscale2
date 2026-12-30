@@ -2,6 +2,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class EnvironmentValuesTest {
     private val base = "GRADINGSCALE_BASE_URL"
@@ -97,6 +98,19 @@ class EnvironmentValuesTest {
         }
         listOf("https://demo.example.com", "http://localhost.example.com", "http://localhost@example.com", "nonsense", "a b")
             .forEach { address -> assertRefused(webApp) { development(file = mapOf(webApp to address)) } }
+    }
+
+    @Test
+    fun `the web app of a production build is not on this computer`() {
+        listOf("http://localhost:8099", "https://LOCALHOST", "http://127.0.0.1:8099/", "http://10.0.2.2", "http://[::1]:8099")
+            .forEach { address ->
+                val error = assertFailsWith<IllegalArgumentException>(address) {
+                    environmentValuesOf(BuildEnvironment.Production, mapOf(webApp to address), emptyMap(), emptyMap())
+                }
+
+                assertContains(error.message.orEmpty(), webApp)
+                assertFalse(address in error.message.orEmpty(), address)
+            }
     }
 
     private fun development(variables: Map<String, String> = emptyMap(), file: Map<String, String> = emptyMap()) =

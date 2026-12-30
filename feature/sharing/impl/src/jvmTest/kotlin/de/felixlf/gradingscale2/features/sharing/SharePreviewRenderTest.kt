@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.sharing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import de.felixlf.gradingscale2.entities.sharing.ShareProblem
 import de.felixlf.gradingscale2.entities.sharing.SharedTextPlace
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.feature.sharing.api.ModerationTarget
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
@@ -145,6 +147,46 @@ class SharePreviewRenderTest {
         } finally {
             Locale.setDefault(before)
         }
+    }
+
+    /** The menu, the report of a person and the question before a block (#298). */
+    @Test
+    fun renderModeration() {
+        val target = ModerationPreviewData.rubric
+        val unnamed = ModerationPreviewData.unnamedScale
+        val chosen = ReportUIState(reason = ReportReason.Person)
+        val windows: Map<String, @Composable (AdaptiveLayout) -> Unit> = mapOf(
+            "04-report-person" to { PersonReportContent(chosen, target, it) },
+            "report-person-unnamed" to { PersonReportContent(ReportUIState(), unnamed, it) },
+            "report-person-failed" to { PersonReportContent(chosen.copy(error = SharingError.Unreachable), target, it) },
+            "05-block-person" to { BlockQuestionContent(SharedType.Rubrics, it) },
+            "rules-not-saved" to { SharingRulesContent(it, onDismiss = {}, onAccept = {}, hasFailed = true) },
+        )
+        ComposePreviewRenderer.renderIfEnabled(subdir = "moderation") {
+            listOf(false, true).forEach { dark ->
+                val theme = if (dark) "dark" else "light"
+                windows.forEach { (name, content) ->
+                    render(PreviewRenderConfig("phone-$name-$theme.png", 360, 780, 2f)) { Phone(dark) { content(AdaptiveLayout.Phone) } }
+                    render(PreviewRenderConfig("desktop-$name-$theme.png", 1280, 800, 1f)) {
+                        Desktop(dark) { content(AdaptiveLayout.Desktop) }
+                    }
+                }
+                listOf("03-menu" to target, "menu-unnamed-scale" to unnamed).forEach { (name, shown) ->
+                    render(PreviewRenderConfig("$name-$theme.png", 280, 300, 2f)) { Menu(dark, shown) }
+                }
+            }
+            windows.forEach { (name, content) ->
+                render(PreviewRenderConfig("font130-$name.png", 360, 780, 2f, fontScale = 1.3f)) {
+                    Phone(false) { content(AdaptiveLayout.Phone) }
+                }
+            }
+            render(PreviewRenderConfig("font130-03-menu.png", 280, 360, 2f, fontScale = 1.3f)) { Menu(false, target) }
+        }
+    }
+
+    @Composable
+    private fun Menu(dark: Boolean, target: ModerationTarget) = AppTheme(darkTheme = dark) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer) { Column { ModerationMenuItems(target) } }
     }
 
     @Composable

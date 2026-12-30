@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.sharing
 
 import de.felixlf.gradingscale2.entities.sharing.SharingRules
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -80,10 +81,27 @@ class ShareRulesGateTest {
         run.rules.isStoreBroken = true
 
         accept(sut)
-        assertIs<ShareUIState.Rules>(sut.uiState.value)
+        val step = assertIs<ShareUIState.Rules>(sut.uiState.value)
+        assertEquals(true, step.hasFailed)
+        assertEquals(false, step.isAccepting)
 
         run.rules.isStoreBroken = false
         accept(sut)
+        assertIs<ShareUIState.Form>(sut.uiState.value)
+    }
+
+    @Test
+    fun aSecondTapWhileTheAcceptanceIsStored_storesNothingMore() = runTest {
+        val (run, sut) = firstShare()
+        val write = CompletableDeferred<Unit>().also { run.rules.gate = it }
+
+        accept(sut)
+        accept(sut)
+        assertEquals(true, assertIs<ShareUIState.Rules>(sut.uiState.value).isAccepting)
+        write.complete(Unit)
+        runCurrent()
+
+        assertEquals(1, run.rules.writes)
         assertIs<ShareUIState.Form>(sut.uiState.value)
     }
 

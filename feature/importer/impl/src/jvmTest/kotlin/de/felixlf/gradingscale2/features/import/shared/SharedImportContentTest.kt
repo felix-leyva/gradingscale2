@@ -1,5 +1,9 @@
 package de.felixlf.gradingscale2.features.import.shared
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -8,10 +12,12 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
+import de.felixlf.gradingscale2.entities.features.shared.ModerationLists
 import de.felixlf.gradingscale2.entities.features.shared.OfficialScale
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIState
@@ -22,14 +28,15 @@ import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalTestApi::class)
 class SharedImportContentTest {
     private val commands = mutableListOf<SharedImportCommand>()
     private val openedOfficial = mutableListOf<OfficialScale>()
+    private var openedLists = 0
     private val entry = SharedPreviewData.rubricEntries.first()
 
     private fun state(
@@ -43,18 +50,20 @@ class SharedImportContentTest {
     private fun screen(
         state: SharedScreenState,
         layout: AdaptiveLayout = AdaptiveLayout.Phone,
-        onReport: ((ShareId) -> Unit)? = null,
+        menu: SharedModerationMenu? = null,
+        moderation: ModerationLists = ModerationLists(),
         block: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = if (layout == AdaptiveLayout.Desktop) 1200 else 400, height = 1000) {
         setContent {
             AppTheme(darkTheme = false) {
                 SharedImportContent(
-                    state = state,
+                    state = state.copy(shared = state.shared.copy(moderation = moderation)),
                     layout = layout,
                     callbacks = SharedScreenCallbacks(
                         onCommand = { commands += it },
                         onOpenOfficial = { openedOfficial += it },
-                        onReport = onReport,
+                        moderationMenu = menu,
+                        onHiddenAndBlocked = { openedLists++ },
                     ),
                 )
             }
@@ -119,7 +128,7 @@ class SharedImportContentTest {
 
     @Test
     fun thePreviewOnAPhone_coversTheList_andOffersNoImportOrReportUnasked() = screen(
-        state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric)),
+        state(preview = SharedPreviewData.shownRubric),
     ) {
         onNodeWithText("Shared rubric · Dec 2026").assertExists()
         onNodeWithText("Germany · Berlin").assertExists()
@@ -135,29 +144,74 @@ class SharedImportContentTest {
         assertEquals(listOf(SharedImportCommand.OpenDescriptors, SharedImportCommand.Close), commands)
     }
 
+    /** The app's menu is a stand-in, which tells what it was opened for. */
     @Test
-    fun aShownPreview_canBeReported_fromTheFlagOnAPhone_andTheButtonOnADesktop() {
-        val reported = mutableListOf<ShareId>()
-        val shown = state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric))
+    fun aShownPreview_opensTheMenu_fromTheFlagOnAPhone_andTheButtonOnADesktop() {
+        val opened = mutableListOf<ShareId>()
+        val menu = SharedModerationMenu { shown, expanded, onDismiss ->
+            if (expanded) {
+                LaunchedEffect(Unit) { opened += shown.id }
+                Text("Leave the menu", Modifier.clickable(onClick = onDismiss))
+            }
+        }
+        val shown = state(preview = SharedPreviewData.shownRubric)
 
-        screen(shown, onReport = { reported += it }) { onNodeWithContentDescription("Report").performClick() }
-        screen(shown, layout = AdaptiveLayout.Desktop, onReport = { reported += it }) {
-            onNodeWithText("Report").performClick()
+        screen(shown, menu = menu) {
+            onNodeWithContentDescription("Report or block").performClick()
+            onNodeWithText("Leave the menu").performClick()
+            onNodeWithText("Leave the menu").assertDoesNotExist()
+        }
+        screen(shown, layout = AdaptiveLayout.Desktop, menu = menu) {
+            onNodeWithText("Report or block").performClick()
+            onNodeWithText("Leave the menu").assertExists()
         }
 
-        assertEquals(listOf(entry.id, entry.id), reported)
+        assertEquals(listOf(entry.id, entry.id), opened)
     }
 
     @Test
-    fun aPreviewWhichShowsNothing_canNotBeReported() {
+    fun aPreviewWhichShowsNothing_hasNoMenu() {
         listOf(SharedPreviewState.Loading(entry.id), SharedPreviewState.Failed(entry.id, SharingError.Unreachable)).forEach {
-            screen(state(preview = it), onReport = {}) { onNodeWithContentDescription("Report").assertDoesNotExist() }
+            screen(state(preview = it), menu = { _, _, _ -> }) {
+                onNodeWithContentDescription("Report or block").assertDoesNotExist()
+            }
         }
+    }
+
+    @Test
+    fun hiddenItemsAreCounted_overTheRest() {
+        screen(state(list = SharedListState.Results(SharedPreviewData.rubricEntries, hiddenCount = 1))) {
+            onNodeWithText("2 shared rubrics").assertExists()
+            onNodeWithText("1 item is hidden.").assertExists()
+        }
+        screen(state(list = SharedListState.Results(SharedPreviewData.rubricEntries, hiddenCount = 3))) {
+            onNodeWithText("3 items are hidden.").assertExists()
+        }
+        screen(state()) { onNodeWithText("hidden.", substring = true).assertDoesNotExist() }
+    }
+
+    /** "Nothing found" would be wrong: something is there, but hidden. */
+    @Test
+    fun whenEverythingIsHidden_onlyThatIsSaid() = listOf("", "x").forEach { query ->
+        screen(state(list = SharedListState.Results(persistentListOf(), hiddenCount = 2), query = query)) {
+            onNodeWithText("2 items are hidden.").assertExists()
+            onNodeWithText("Nothing", substring = true).assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun theLinkToTheList_countsWhatIsInIt() {
+        screen(state(), moderation = SharedPreviewData.moderation) {
+            onNodeWithText("Hidden and blocked (2)").performScrollTo().performClick()
+        }
+        screen(state()) { onNodeWithText("Hidden and blocked").performScrollTo().performClick() }
+
+        assertEquals(2, openedLists)
     }
 
     @Test
     fun theDescriptors_showEveryLevel_alsoTheUnwritten() = screen(
-        state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric, showsDescriptors = true)),
+        state(preview = SharedPreviewData.shownRubric.copy(showsDescriptors = true)),
     ) {
         onNodeWithText("Range").assertExists()
         onNodeWithText("Not written").assertExists()
@@ -165,7 +219,7 @@ class SharedImportContentTest {
 
     @Test
     fun aWideWindow_showsListAndPreviewSideBySide_andMarksTheRow() = screen(
-        state(preview = SharedPreviewState.Shown(entry.id, SharedPreviewData.rubric)),
+        state(preview = SharedPreviewData.shownRubric),
         layout = AdaptiveLayout.Desktop,
     ) {
         onNodeWithText("2 shared rubrics").assertExists()

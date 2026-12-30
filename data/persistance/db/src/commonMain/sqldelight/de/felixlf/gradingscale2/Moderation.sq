@@ -1,0 +1,44 @@
+-- What a teacher does not want to see of others (#298). Local only: not synced, so no capture trigger, and it belongs to the
+-- device, so a sign-out and a removal of all data leave both tables.
+
+-- type is a SharedType.wireName. The name is what the list of hidden items shows.
+CREATE TABLE hidden_share (
+    share_id TEXT PRIMARY KEY NOT NULL,
+    type TEXT NOT NULL,
+    name TEXT NOT NULL,
+    hidden_at INTEGER NOT NULL
+);
+
+-- The code is what the server knows someone who shares by. shared_by and from_item are what the list shows.
+CREATE TABLE blocked_sharer (
+    sharer_code TEXT PRIMARY KEY NOT NULL,
+    shared_by TEXT,
+    from_item TEXT NOT NULL,
+    blocked_at INTEGER NOT NULL
+);
+
+selectHiddenShares:
+SELECT share_id, type, name, hidden_at
+FROM hidden_share
+ORDER BY hidden_at DESC, share_id;
+
+-- Hidden again: the table has no children and no order
+upsertHiddenShare:
+INSERT OR REPLACE INTO hidden_share (share_id, type, name, hidden_at)
+VALUES (?, ?, ?, ?);
+
+deleteHiddenShare:
+DELETE FROM hidden_share WHERE share_id = ?;
+
+selectBlockedSharers:
+SELECT sharer_code, shared_by, from_item, blocked_at
+FROM blocked_sharer
+ORDER BY blocked_at DESC, sharer_code;
+
+-- Blocked again: the table has no children and no order
+upsertBlockedSharer:
+INSERT OR REPLACE INTO blocked_sharer (sharer_code, shared_by, from_item, blocked_at)
+VALUES (?, ?, ?, ?);
+
+deleteBlockedSharer:
+DELETE FROM blocked_sharer WHERE sharer_code = ?;

@@ -2,11 +2,13 @@
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
-import { answered, connect, readerOf, targetFrom } from './database.mjs';
-import { confirmation, keyIn, Stop, terminal } from './review.mjs';
+import { answered, connect as connectTo, databaseFrom, readerOf, targetFrom } from './database.mjs';
+import { environmentFrom, environmentOf, shownDatabase } from './environment.mjs';
+import { credentialIn } from './restoreCredential.mjs';
+import { confirmation, Stop, terminal } from './review.mjs';
 import { printable } from './show.mjs';
 
-const USAGE = 'Usage: node catalogue.mjs copy | compare';
+const USAGE = 'Usage: node catalogue.mjs copy | compare, and --env development|production for the target';
 const TARGET_HOST = '.europe-west1.firebasedatabase.app';
 /** A signed-in client as the rules see one: the source is never opened as admin. */
 const READER = { uid: 'catalogue-reader' };
@@ -14,13 +16,20 @@ const READER = { uid: 'catalogue-reader' };
 /** Why: only these two nodes ever move, whatever else either database holds. */
 export const NODES = ['countriesAndGrades', 'gradeScales'];
 
-/** Why: swapped addresses would overwrite the instance that installed versions use. */
-export function targetsFrom(env) {
-  const source = targetFrom(env, 'CATALOGUE_SOURCE_URL');
-  const target = targetFrom(env, 'CATALOGUE_TARGET_URL');
+/**
+ * Why: swapped addresses would overwrite the instance that installed versions use. `environment` is about the target:
+ * the source is only read, so it may be production in either case. A `copy` into production never takes a development
+ * source: nothing done in development may reach production.
+ */
+export function targetsFrom(env, environment, command) {
+  const source = databaseFrom(env, 'CATALOGUE_SOURCE_URL');
+  const target = targetFrom(env, 'CATALOGUE_TARGET_URL', environment);
   if (source.url === target.url) throw new Error('CATALOGUE_SOURCE_URL and CATALOGUE_TARGET_URL name the same database');
   if (!target.emulator && !new URL(target.url).hostname.endsWith(TARGET_HOST)) {
     throw new Error(`CATALOGUE_TARGET_URL has to end in ${TARGET_HOST}: are the two addresses swapped?`);
+  }
+  if (command === 'copy' && environment === 'production' && environmentOf(source.url) === 'development') {
+    throw new Error('CATALOGUE_SOURCE_URL names a development database: it is never copied to production. Nothing was written.');
   }
   return { source, target };
 }
@@ -135,11 +144,14 @@ export async function compare({ source, target, say }) {
 
 export const commands = { copy, compare };
 
-/** What a command gets: read functions, and for `copy` the admin's handle of the target alone. */
-export function openSession(command, { source, target }, key) {
+/**
+ * What a command gets: read functions, and for `copy` the admin's handle of the target alone. Whatever `credential` is,
+ * the source is opened as READER, and never again in another way when it refuses.
+ */
+export function openSession(command, { source, target }, credential, connect = connectTo) {
   const connections = [];
   const open = (side, as) => {
-    const connection = connect(side, key, { as });
+    const connection = connect(side, null, { as, credential });
     connections.push(connection);
     return connection.db;
   };
@@ -150,25 +162,26 @@ export function openSession(command, { source, target }, key) {
   return { session, close: () => Promise.all(connections.map((connection) => connection.close())) };
 }
 
-function targetsOrUsage(env) {
+function targetsOrUsage(env, environment, command) {
   try {
-    return targetsFrom(env);
+    return targetsFrom(env, environment, command);
   } catch (error) {
     throw new Stop(`${error.message}\n${USAGE}`);
   }
 }
 
-async function main([command, ...rest], env) {
+async function main(args, env) {
+  const { environment, rest: [command, ...rest] } = environmentFrom(args);
   if (!Object.hasOwn(commands, command ?? '') || rest.length > 0) throw new Stop(USAGE);
-  const targets = targetsOrUsage(env);
+  const targets = targetsOrUsage(env, environment, command);
   const { source, target } = targets;
-  // One key: both instances are in the same project.
-  const key = target.emulator ? null : keyIn(target.keyPath);
-  const where = key ? `project ${printable(key.project_id)}` : `EMULATOR ${target.emulator}`;
+  // One key or login: both instances are in the same project.
+  const signIn = target.emulator ? null : credentialIn(target.keyPath);
+  const where = signIn?.whose ?? `EMULATOR ${target.emulator}`;
   const io = terminal();
-  io.say(`Source: ${source.url} (${where})`);
-  io.say(`Target: ${target.url} (${where})`);
-  const { session, close } = openSession(command, targets, key);
+  io.say(`Source: ${shownDatabase(source.url)} (${where})`);
+  io.say(`Target: ${shownDatabase(target.url)} (${where})`);
+  const { session, close } = openSession(command, targets, signIn?.credential);
   try {
     const same = await commands[command]({ ...session, say: io.say, confirm: confirmation(target.name, io.ask) });
     process.exitCode = same ? 0 : 1;

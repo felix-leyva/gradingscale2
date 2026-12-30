@@ -1,0 +1,15 @@
+-- Schema 14 -> 15: shared items and people a teacher does not want to see (#298), described in Moderation.sq. No stored row
+-- is touched. Only SQLite 3.18 syntax, as in 4.sqm.
+CREATE TABLE hidden_share (
+    share_id TEXT PRIMARY KEY NOT NULL,
+    type TEXT NOT NULL,
+    name TEXT NOT NULL,
+    hidden_at INTEGER NOT NULL
+);
+
+CREATE TABLE blocked_sharer (
+    sharer_code TEXT PRIMARY KEY NOT NULL,
+    shared_by TEXT,
+    from_item TEXT NOT NULL,
+    blocked_at INTEGER NOT NULL
+);

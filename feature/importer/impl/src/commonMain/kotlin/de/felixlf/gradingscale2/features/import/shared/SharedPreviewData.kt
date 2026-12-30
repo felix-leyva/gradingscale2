@@ -1,11 +1,15 @@
 package de.felixlf.gradingscale2.features.import.shared
 
+import de.felixlf.gradingscale2.entities.features.shared.ModerationLists
 import de.felixlf.gradingscale2.entities.features.shared.OfficialScale
 import de.felixlf.gradingscale2.entities.features.shared.SharedCriterionRow
 import de.felixlf.gradingscale2.entities.features.shared.SharedDescriptorGroup
 import de.felixlf.gradingscale2.entities.features.shared.SharedDescriptorText
 import de.felixlf.gradingscale2.entities.features.shared.SharedGradeRow
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
+import de.felixlf.gradingscale2.entities.features.shared.SharedPreviewState
+import de.felixlf.gradingscale2.entities.sharing.BlockedSharer
+import de.felixlf.gradingscale2.entities.sharing.HiddenShare
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
 import de.felixlf.gradingscale2.entities.sharing.SharedType
@@ -79,5 +83,15 @@ internal object SharedPreviewData {
         ),
         writtenDescriptors = 32,
         possibleDescriptors = 36,
+    )
+
+    val shownRubric = SharedPreviewState.Shown(rubricEntries.first().id, rubric, sharer)
+
+    private const val DAY_MILLIS = 86_400_000L
+
+    /** 29 and 12 December, as on screen 07. */
+    val moderation = ModerationLists(
+        hidden = persistentListOf(HiddenShare(id(5), SharedType.GradeScales, "Points scale", DEC_2026 + DAY_MILLIS)),
+        blocked = persistentListOf(BlockedSharer(sharer, "R. Klein", "Oral exam, year 9", DEC_2026 + 18 * DAY_MILLIS)),
     )
 }

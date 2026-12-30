@@ -40,6 +40,8 @@ class LocalDataDaoSqlTest {
         "account_data_removed" to "the mark of the removal",
         "web_storage_migration" to "or the web copy would bring the old data back",
         "old_app_import" to "or the data of the replaced app would come back",
+        "hidden_share" to "what the teacher does not want to see belongs to the device (#298)",
+        "blocked_sharer" to "as hidden_share",
     )
 
     private val syncTables = setOf("syncable", "sync_batch", "sync_row", "sync_parked", "sync_state", "sync_notice", "sync_device")
@@ -68,6 +70,8 @@ class LocalDataDaoSqlTest {
             listOf(
                 "INSERT INTO built_in_scales_created VALUES (1)",
                 "INSERT INTO share_origin VALUES ('share-1', 'DE', 'Köln', 5)",
+                "INSERT INTO hidden_share VALUES ('share-2', 'rubrics', 'Oral exam', 6)",
+                "INSERT INTO blocked_sharer VALUES ('code-1', 'R. Klein', 'Oral exam', 7)",
                 "INSERT INTO sync_batch (id, seq, body) VALUES ('b1', 4, 'Ana')",
                 "INSERT INTO sync_row (collection, k1, rev, body) VALUES ('classes', 'k1', 7, 'Ana')",
                 "INSERT INTO sync_parked VALUES ('students~x', 3, 'Ana', 'REFUSED', '1')",
@@ -388,7 +392,10 @@ class LocalDataDaoSqlTest {
 
         // The two markers have no rows: that they are there says it all
         val stored = driver.dump()
-        assertEquals(setOf("sync_state", "web_storage_migration"), stored.filterValues { it.isNotEmpty() }.keys)
+        assertEquals(
+            setOf("sync_state", "web_storage_migration", "hidden_share", "blocked_sharer"),
+            stored.filterValues { it.isNotEmpty() }.keys,
+        )
         assertTrue("signed_out_old_copies" in stored.keys)
         assertEquals(freshState(), driver.rows("SELECT * FROM sync_state"))
         assertEquals(Some(false), dao.wasRemoved("uid-a"))

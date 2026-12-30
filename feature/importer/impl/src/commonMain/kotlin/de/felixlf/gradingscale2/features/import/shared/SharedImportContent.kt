@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,9 +35,9 @@ internal fun SharedImportContent(
     layout: AdaptiveLayout,
     callbacks: SharedScreenCallbacks,
     modifier: Modifier = Modifier,
+    // Not in the pane, so that the list is where it was when the preview closes.
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    // Here, so that the list is where it was when the preview closes.
-    val listState = rememberLazyListState()
     val preview = state.shared.preview
     // The list already knows the name, so a preview that loads or fails still says what it is about.
     val entryName = state.shared.entryName()
