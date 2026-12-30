@@ -31,6 +31,8 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.calculator_points_of_total
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import org.jetbrains.compose.resources.stringResource
 import de.felixlf.gradingscale2.utils.localizedDecimals
 
@@ -174,6 +176,7 @@ internal fun HeroResultCard(
                 onDecrementHalf = onDecrementHalf,
                 onIncrementHalf = onIncrementHalf,
                 onIncrementOne = onIncrementOne,
+                modifier = Modifier.coachMarkAnchor(CoachMarkTarget.CalculatorQuickAdjust),
             )
         }
     }

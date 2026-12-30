@@ -1,4 +1,4 @@
-package de.felixlf.gradingscale2.features.import.components
+package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,11 +14,11 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** The page registered for the Play listing: change both together. */
-internal const val PRIVACY_POLICY_URL = "https://docs.google.com/document/d/1r_90vOw0WLOEutsSwYxe2cukSGP8iGjisfmhQCghCHo"
+const val PRIVACY_POLICY_URL = "https://docs.google.com/document/d/1r_90vOw0WLOEutsSwYxe2cukSGP8iGjisfmhQCghCHo"
 
 /** Google Play requires the privacy policy to be reachable inside the app, not only on the store listing. */
 @Composable
-internal fun PrivacyPolicyLink(modifier: Modifier = Modifier) {
+fun PrivacyPolicyLink(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     TextButton(
         // A device with nothing to open a link with throws; the tap then does nothing instead of crashing.

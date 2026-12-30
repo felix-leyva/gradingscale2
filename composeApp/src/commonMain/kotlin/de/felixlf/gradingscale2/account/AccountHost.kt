@@ -23,18 +23,20 @@ import org.koin.compose.koinInject
 /**
  * The only place that asks [AccountFeatures] about account screens. Off: [content] gets null and no entry is asked for,
  * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
- * running call survives a change of tab or window size. [leaveScreens] returns when no screen can write any more.
+ * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
+ * [closeScreens] (before the first sync) return when no screen can write any more.
  * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
  */
 @Composable
 internal fun AccountHost(
     leaveScreens: suspend () -> Unit,
+    closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
     content: @Composable (AccountSlots?) -> Unit,
 ) {
     if (koinInject<AccountFeatures>().isEnabled) {
-        AccountHostSwitchedOn(leaveScreens, onOpenRubric, onOpenClass, content)
+        AccountHostSwitchedOn(leaveScreens, closeScreens, onOpenRubric, onOpenClass, content)
     } else {
         content(null)
     }
@@ -43,6 +45,7 @@ internal fun AccountHost(
 @Composable
 private fun AccountHostSwitchedOn(
     leaveScreens: suspend () -> Unit,
+    closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
     content: @Composable (AccountSlots?) -> Unit,
@@ -70,7 +73,7 @@ private fun AccountHostSwitchedOn(
 
     AccountWindows(openWindow, show = { openWindow = it }, leaveScreens, onOpenRubric, onOpenClass)
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
-    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = leaveScreens)
+    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = closeScreens)
 }
 
 /**

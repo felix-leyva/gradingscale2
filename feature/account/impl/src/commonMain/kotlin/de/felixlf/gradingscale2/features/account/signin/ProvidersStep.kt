@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,7 +60,9 @@ internal fun ProvidersStep(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        AgeNotice()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            PrivacyPolicyLink()
             // Sharing needs no account (v2 01).
             onMySharedItems?.let {
                 LinkButton(text = stringResource(Res.string.mine_title), enabled = !uiState.isBusy, onClick = it)

@@ -98,6 +98,9 @@ internal interface AppNavController {
     /** As after an installation: Grades List, and nothing above the lists. What was unfinished is lost. */
     fun startOver()
 
+    /** Nothing above the lists, on the tab and part where the teacher is. What was unfinished is lost. */
+    fun closeScreens()
+
     /** One level up in the lit part, then to Grades List. There it does nothing: the system leaves the app. */
     fun back()
 }
@@ -202,6 +205,10 @@ internal class AppNavControllerImpl(initialState: AppNavState) : AppNavControlle
 
     override fun startOver() {
         state = AppNavState.Start
+    }
+
+    override fun closeScreens() {
+        state = state.copy(evaluations = persistentListOf(), rubrics = persistentListOf(), classes = persistentListOf())
     }
 
     override fun back() {

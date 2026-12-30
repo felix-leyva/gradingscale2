@@ -38,6 +38,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListTopBarExtras
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 
 private const val SURFACE_ELEVATION_DP = 3
 
@@ -94,7 +96,7 @@ internal fun AppNavigationSuite(
         }
         if (showsBars) {
             // Measured together: the content must know how much of the bottom both bars cover.
-            Column(modifier = Modifier.onSizeChanged { barsHeight = it.height }) {
+            Column(modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation).onSizeChanged { barsHeight = it.height }) {
                 NavigationBars(state.tab, litPart, appNavController)
             }
         }
@@ -119,6 +121,7 @@ private fun NavigationRails(
         onSelect = appNavController::selectTab,
         containerColor = mainNavigationColor(),
         colors = compactNavigationBarColors(),
+        modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation),
         belowSelected = {
             if (litPart != null && partsRailWidth == null) {
                 val colors = if (isEditing) editingPartsColors() else neutralRailPartsColors()

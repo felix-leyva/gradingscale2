@@ -14,6 +14,7 @@ Converts between points, percentage and grade for one selected grade scale, in a
 - Text fields go through `textFieldManager` and `apply*Input` from `:core:ui`: a cleared field stays blank while focused and the last value returns on blur.
 - In the parameters card two fields share a row only while each gets 120 dp × font scale (`CalculatorFieldPair`); decide this from the width alone, or fields move while the teacher types.
 - `CalculatorContent` puts result and parameter cards side by side from 560 dp; `AdaptiveGradeScaleSelector` shows a scale list pane on wide windows, else a dropdown is used. The screen's `modifier` goes to the selector, not to a pane: it carries the insets, which the list pane needs too.
+- Help marks (#351): the total points field, the inputs (points, percentage and grade dropdown share one mark) and the quick adjust steppers are marked. The "?" is in `CalculatorHeader`, only with a selected scale: without one these elements are not there.
 
 ## Depends on / used by
 - Depends on: `:feature:calculator:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.

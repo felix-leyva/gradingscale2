@@ -67,6 +67,16 @@
     <string name="weighted_grade_list_label_title">Partial grades</string>
     <string name="calculator_quick_adjust">Quick Adjust</string>
     <string name="calculator_calculation_parameters">Calculation Parameters</string>
+    <string name="coach_mark_grade_scales_selector">Pick your grade scale here. Several are already included.</string>
+    <string name="coach_mark_grade_scales_total_points">Type your exam's points to see how many each grade needs.</string>
+    <string name="coach_mark_grade_scales_navigation">Calculators, rubrics and classes are here.</string>
+    <string name="coach_mark_calculator_total_points">Start with the exam's total points.</string>
+    <string name="coach_mark_calculator_inputs">Type points, a percentage or a grade: the rest is calculated.</string>
+    <string name="coach_mark_calculator_quick_adjust">Add or remove half a point or a whole point with one tap.</string>
+    <string name="coach_mark_skip">Skip</string>
+    <string name="coach_mark_next">Next</string>
+    <string name="coach_mark_done">Done</string>
+    <string name="coach_mark_progress">%1$d of %2$d</string>
     <string name="gradescale_list_menu_delete_grade_scale">Delete Grade Scale</string>
     <string name="gradescale_list_dialog_delete_title">Delete Grade Scale?</string>
     <string name="gradescale_list_dialog_delete_message">Are you sure you want to delete this grade scale? This action cannot be undone.</string>
@@ -953,6 +963,7 @@
     <string name="account_same_way_title">Already signed in on another device?</string>
     <string name="account_same_way_body">Choose the same way to sign in here. Another way can open a second account, without your data.</string>
     <string name="account_privacy">Student names and grades are stored in your account, on servers in the EU. Your sign-in (your email address) is handled by Google Firebase, which may store it in the US.</string>
+    <string name="account_age">An account needs you to be at least 18.</string>
     <string name="account_not_now">Not now</string>
     <string name="account_email">Email</string>
     <string name="account_password">Password</string>

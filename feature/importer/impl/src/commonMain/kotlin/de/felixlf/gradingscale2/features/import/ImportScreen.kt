@@ -29,11 +29,11 @@ import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.features.import.components.CountryFilter
 import de.felixlf.gradingscale2.features.import.components.ImportErrorContent
 import de.felixlf.gradingscale2.features.import.components.ImportGradeScalesList
-import de.felixlf.gradingscale2.features.import.components.PrivacyPolicyLink
 import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.LoadingContent
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.InternalResourceApi

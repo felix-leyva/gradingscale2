@@ -1,13 +1,8 @@
 package de.felixlf.gradingscale2.features.calculator
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,11 +12,11 @@ import de.felixlf.gradingscale2.entities.features.calculator.CalculatorUIEvent
 import de.felixlf.gradingscale2.entities.features.calculator.GradeScaleCalculatorUIState
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import de.felixlf.gradingscale2.features.calculator.components.CalculatorContent
+import de.felixlf.gradingscale2.features.calculator.components.CalculatorHeader
 import de.felixlf.gradingscale2.features.calculator.components.EmptyScalePlaceholder
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.AdaptiveGradeScaleSelector
-import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorDropdown
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.toImmutableList
 import org.koin.compose.viewmodel.koinViewModel
@@ -58,15 +53,13 @@ internal fun GradeScaleCalculatorScreen(
     onSetPercentage: (Double) -> Unit = {},
     onSelectGradeName: (String) -> Unit = {},
 ) {
+    val onSelectId: (String?) -> Unit = { id ->
+        uiState.gradeScalesNamesWithId.find { scale -> scale.gradeScaleId == id }?.gradeScaleName?.let(onSelectGradeScale)
+    }
     AdaptiveGradeScaleSelector(
         items = uiState.gradeScaleItems,
         selectedItemId = uiState.selectedGradeScaleId,
-        onSelectionChange = { id ->
-            id?.let {
-                val selectedName = uiState.gradeScalesNamesWithId.find { scale -> scale.gradeScaleId == id }?.gradeScaleName
-                selectedName?.let { onSelectGradeScale(it) }
-            }
-        },
+        onSelectionChange = onSelectId,
         // Around both panes: the modifier brings the insets, and the list pane must stay under the status bar too.
         modifier = modifier,
     ) { isListPaneVisible ->
@@ -76,23 +69,13 @@ internal fun GradeScaleCalculatorScreen(
                 .fillMaxSize()
                 .padding(16.dp),
         ) {
-            // Dropdown selector visible only on compact screens (where list pane is hidden)
-            if (!isListPaneVisible) {
-                GradeScaleSelectorDropdown(
-                    items = uiState.gradeScaleItems,
-                    selectedItemId = uiState.selectedGradeScaleId,
-                    onSelectionChange = { id ->
-                        id?.let {
-                            val selectedName = uiState.gradeScalesNamesWithId.find { scale -> scale.gradeScaleId == id }?.gradeScaleName
-                            selectedName?.let { onSelectGradeScale(it) }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                Spacer(modifier = Modifier.height(12.dp))
-            }
+            CalculatorHeader(
+                isListPaneVisible = isListPaneVisible,
+                items = uiState.gradeScaleItems,
+                selectedItemId = uiState.selectedGradeScaleId,
+                hasSelectedGradeScale = uiState.hasSelectedGradeScale,
+                onSelectionChange = onSelectId,
+            )
 
             if (!uiState.hasSelectedGradeScale) {
                 EmptyScalePlaceholder()

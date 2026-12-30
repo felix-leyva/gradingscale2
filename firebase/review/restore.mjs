@@ -4,12 +4,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, targetFrom } from './database.mjs';
+import { credentialIn } from './restoreCredential.mjs';
 import { readBackup } from './restoreFile.mjs';
 import { planOf } from './restorePlan.mjs';
 import { abandonRestore, isBeingDeleted, PUSH_ENABLED, readAccount, readNote, readRecord, readSwitch, switchName } from './restoreServer.mjs';
 import { finish, forget, giveUp, newRecord, reportSwitch, restore } from './restoreSteps.mjs';
 import { noteText, recordText, sayPlan } from './restoreText.mjs';
-import { confirmation, keyIn, Stop, terminal } from './review.mjs';
+import { confirmation, Stop, terminal } from './review.mjs';
 import { date, printable } from './show.mjs';
 
 const USAGE = `Usage: node restore.mjs check <backup file> <uid>
@@ -175,10 +176,10 @@ const isPaused = async (db) => {
 async function main(args, env) {
   const { command, options } = argumentsFrom(args);
   const target = targetOrUsage(env);
-  const key = target.emulator ? null : keyIn(target.keyPath);
+  const signIn = target.emulator ? null : credentialIn(target.keyPath);
   const io = terminal();
-  io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(key.project_id)}`})`);
-  const { db, close } = connect(target, key, { giveUp: abandonRestore });
+  io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : signIn.whose})`);
+  const { db, close } = connect(target, null, { credential: signIn?.credential, giveUp: abandonRestore });
   // No device syncs with the emulator, so there is nothing to wait for.
   const wait = (ms) => sleep(target.emulator ? Math.min(ms, 500) : ms);
   // Also when the connection is lost, which ends the process on the spot.

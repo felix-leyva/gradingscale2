@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.features.list.components.GradeScaleListHeader
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +50,7 @@ class GradeScaleListHeaderLabelsTest {
                 show(isListPaneVisible = true, width = width, fontScale = fontScale, canShare = canShare) {
                     val case = "card $width, font $fontScale, share $canShare"
                     assertWholeInsideCard(TOTAL, case)
-                    assertButtonsWhole(count = if (canShare) 7 else 6, case)
+                    assertButtonsWhole(count = if (canShare) 8 else 7, case)
                 }
             }
         }
@@ -61,6 +62,27 @@ class GradeScaleListHeaderLabelsTest {
             // "Select a grade scale" may end in an ellipsis with huge text, but it never wraps out of the card.
             assertOneLineInsideCard(SELECT, "font $fontScale")
             assertWholeInsideCard(TOTAL, "font $fontScale")
+        }
+    }
+
+    /** The card on phones of 320 and 360 dp. A button beside the dropdown cut its label there (#351). */
+    @Test
+    fun compactHeader_showsTheDropdownLabelWholeOnSmallPhones() {
+        listOf(304.dp, 344.dp).forEach { width ->
+            assertDropdownLabelWhole(Locale.ENGLISH, SELECT, width)
+            assertDropdownLabelWhole(Locale.GERMAN, "Notenschlüssel wählen", width)
+        }
+        // Not at 304 dp: there the longest label leaves no room for the wider fonts of some desktops.
+        assertDropdownLabelWhole(Locale.forLanguageTag("es"), "Elige una escala de notas", 344.dp)
+    }
+
+    private fun assertDropdownLabelWhole(locale: Locale, label: String, width: Dp) {
+        val before = Locale.getDefault()
+        Locale.setDefault(locale)
+        try {
+            show(isListPaneVisible = false, width = width, fontScale = 1f) { assertWholeInsideCard(label, "$locale, card $width") }
+        } finally {
+            Locale.setDefault(before)
         }
     }
 
