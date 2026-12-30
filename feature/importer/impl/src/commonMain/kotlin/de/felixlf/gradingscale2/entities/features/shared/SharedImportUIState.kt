@@ -11,6 +11,7 @@ internal data class SharedImportUIState(
     val search: SharedSearch? = null,
     /** The tapped item which waits for the sharing rules to be accepted; while set, the rules show. */
     val awaitingRules: ShareId? = null,
+    val moderation: ModerationLists = ModerationLists(),
 ) {
     /** The screen knows the wanted part and country a frame before the model; until then nothing old may show. */
     fun shownFor(type: SharedType, country: String?): SharedImportUIState =

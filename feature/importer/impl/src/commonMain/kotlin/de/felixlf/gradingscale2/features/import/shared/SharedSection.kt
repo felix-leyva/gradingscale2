@@ -45,6 +45,11 @@ internal fun LazyListScope.sharedSection(state: SharedScreenState, callbacks: Sh
 }
 
 private fun LazyListScope.results(list: SharedListState.Results, state: SharedScreenState, callbacks: SharedScreenCallbacks) {
+    if (list.entries.isEmpty() && list.hiddenCount > 0) {
+        // Neither "Nothing found" nor "Nothing shared yet" would be true.
+        hiddenLine(list)
+        return
+    }
     if (list.entries.isEmpty()) {
         val isSearch = state.shared.query.isNotBlank()
         // "Nothing found" only if the official scales have nothing either.
@@ -65,9 +70,12 @@ private fun LazyListScope.results(list: SharedListState.Results, state: SharedSc
             },
         )
     }
+    if (list.hiddenCount > 0) hiddenLine(list)
     // A row which waits for the sharing rules is marked as the tapped one.
     val selected = state.shared.awaitingRules ?: (state.shared.preview as? SharedPreviewState.Open)?.id
     items(list.entries, key = { it.id.value }) { entry ->
         SharedEntryRow(entry, isSelected = entry.id == selected, onClick = { callbacks.onCommand(SharedImportCommand.Open(entry.id)) })
     }
 }
+
+private fun LazyListScope.hiddenLine(list: SharedListState.Results) = item(key = "shared-hidden") { SharedHiddenLine(list.hiddenCount) }

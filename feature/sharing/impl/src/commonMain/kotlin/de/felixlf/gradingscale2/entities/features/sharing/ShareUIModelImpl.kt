@@ -56,7 +56,10 @@ internal class ShareUIModelImpl(
     }
 
     private fun acceptRules() {
-        val step = state.value as? ShareUIState.Rules ?: return
+        val shown = state.value as? ShareUIState.Rules ?: return
+        if (shown.isAccepting) return
+        val step = shown.copy(isAccepting = true, hasFailed = false)
+        state.value = step
         scope.launch {
             val passed = rules.accept(step)
             state.update { if (it == step) passed else it }

@@ -21,6 +21,8 @@ import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepository
 import de.felixlf.gradingscale2.entities.repositories.GradeScaleRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.GradesRepository
 import de.felixlf.gradingscale2.entities.repositories.GradesRepositoryImpl
+import de.felixlf.gradingscale2.entities.repositories.ModerationRepository
+import de.felixlf.gradingscale2.entities.repositories.ModerationRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepositoryImpl
 import de.felixlf.gradingscale2.entities.repositories.RemoteSyncRepository
@@ -189,6 +191,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.UuidRubricIdGenerator
 import de.felixlf.gradingscale2.entities.usecases.sharing.AcceptSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.AcceptSharingRulesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.BlockSharerUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.BlockSharerUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.DeviceClock
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCaseImpl
@@ -197,9 +201,19 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCas
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverStep
+import de.felixlf.gradingscale2.entities.usecases.sharing.HideShareUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.HideShareUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveBlockedSharersUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveBlockedSharersUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveHiddenSharesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveHiddenSharesUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sharing.ShowShareUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.ShowShareUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.SystemDeviceClock
+import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCaseImpl
 import org.koin.dsl.bind
@@ -220,6 +234,7 @@ val usecasesModule = module {
     single<StudentRepositoryImpl>() bind StudentRepository::class
     single<SchoolClassRepositoryImpl>() bind SchoolClassRepository::class
     single<SharedCopyRepositoryImpl>() bind SharedCopyRepository::class
+    single<ModerationRepositoryImpl>() bind ModerationRepository::class
 
     // Use cases
     single<BuiltInGradeScaleSeederImpl>() bind BuiltInGradeScaleSeeder::class
@@ -278,6 +293,12 @@ val usecasesModule = module {
     single<GetImportedItemsUseCaseImpl>() bind GetImportedItemsUseCase::class
     single<GetAcceptedSharingRulesUseCaseImpl>() bind GetAcceptedSharingRulesUseCase::class
     single<AcceptSharingRulesUseCaseImpl>() bind AcceptSharingRulesUseCase::class
+    single<ObserveHiddenSharesUseCaseImpl>() bind ObserveHiddenSharesUseCase::class
+    single<ObserveBlockedSharersUseCaseImpl>() bind ObserveBlockedSharersUseCase::class
+    single<HideShareUseCaseImpl>() bind HideShareUseCase::class
+    single<ShowShareUseCaseImpl>() bind ShowShareUseCase::class
+    single<BlockSharerUseCaseImpl>() bind BlockSharerUseCase::class
+    single<UnblockSharerUseCaseImpl>() bind UnblockSharerUseCase::class
     single<HandOverStep>()
     single<HandOverSharesUseCaseImpl>() bind HandOverSharesUseCase::class
 

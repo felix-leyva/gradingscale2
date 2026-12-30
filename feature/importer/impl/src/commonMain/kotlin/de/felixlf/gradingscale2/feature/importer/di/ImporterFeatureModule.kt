@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.feature.importer.di
 
 import de.felixlf.gradingscale2.entities.features.import.ImportUIModelWithEvents
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIModel
+import de.felixlf.gradingscale2.entities.features.shared.SharedModeration
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -25,6 +26,7 @@ import org.koin.plugin.module.dsl.viewModel
 val importerFeatureModule = module {
     factory<ImportUIModelWithEvents>()
     viewModel<ImportViewModelWithEvents>()
+    factory<SharedModeration>()
     factory { create(::provideSharedImportUIModel) }
     viewModel<SharedImportViewModel>()
     single { create(::provideImporterScreenEntry) }
@@ -32,14 +34,14 @@ val importerFeatureModule = module {
 
 /** Without sharing the screen is the plain list of the public grade scales. */
 private fun provideImporterScreenEntry(sharing: SharingAvailability): ImporterScreenEntry =
-    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow, rulesWindow ->
+    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy, moderation, rulesWindow ->
         if (sharing.isAvailable) {
             SharedImportScreen(
                 place = place,
                 onPlaceChange = onPlaceChange,
                 onImported = onImported,
                 onOpenCopy = onOpenCopy,
-                reportWindow = reportWindow,
+                moderation = moderation,
                 rulesWindow = rulesWindow,
                 modifier = modifier,
             )
@@ -55,6 +57,7 @@ private fun provideSharedImportUIModel(
     getImportedItems: GetImportedItemsUseCase,
     getAllGradeScales: GetAllGradeScalesUseCase,
     getAcceptedSharingRules: GetAcceptedSharingRulesUseCase,
+    moderation: SharedModeration,
 ): SharedImportUIModel = SharedImportUIModel(
     scope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob()),
     catalog = catalog,
@@ -62,4 +65,5 @@ private fun provideSharedImportUIModel(
     getImportedItems = getImportedItems,
     getAllGradeScales = getAllGradeScales,
     getAcceptedSharingRules = getAcceptedSharingRules,
+    moderation = moderation,
 )

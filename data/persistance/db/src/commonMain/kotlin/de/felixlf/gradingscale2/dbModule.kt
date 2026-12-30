@@ -16,6 +16,8 @@ import de.felixlf.gradingscale2.entities.daos.GradesDao
 import de.felixlf.gradingscale2.entities.daos.GradesDaoImpl
 import de.felixlf.gradingscale2.entities.daos.JoinGradeScaleMapper
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.daos.ModerationDao
+import de.felixlf.gradingscale2.entities.daos.ModerationDaoImpl
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
 import de.felixlf.gradingscale2.entities.daos.SharedCopyDao
@@ -162,6 +164,8 @@ private fun provideSyncNoticeQueries(database: Database): SyncNoticeQueries = da
 
 private fun provideShareOriginQueries(database: Database): ShareOriginQueries = database.shareOriginQueries
 
+private fun provideModerationQueries(database: Database): ModerationQueries = database.moderationQueries
+
 private fun provideLocalDataQueries(database: Database): LocalDataQueries = database.localDataQueries
 
 /**
@@ -238,6 +242,8 @@ internal val sqlDaoModule = module {
 
     single { create(::provideShareOriginQueries) }
     single<SharedCopyDaoImpl>() bind SharedCopyDao::class
+    single { create(::provideModerationQueries) }
+    single<ModerationDaoImpl>() bind ModerationDao::class
 
     single { create(::provideLocalDataQueries) }
     single<LocalDataSql>()

@@ -32,7 +32,12 @@ import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.feature.sharing.api.BlockQuestionEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ModerationMenuEntry
+import de.felixlf.gradingscale2.feature.sharing.api.PersonReportWindowEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
+import de.felixlf.gradingscale2.navigation.moderationSlotsFor
 import de.felixlf.gradingscale2.navigation.rulesWindowFor
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
@@ -119,6 +124,29 @@ class ReleaseSwitchTest {
 
         assertEquals(listOf(true), handedOver.distinct())
         assertFalse(isResolved)
+    }
+
+    /** Nor does it get anything to report, hide or block with (#298), and none of the windows is created. */
+    @Test
+    fun aDefaultBuildGivesTheImportTabNothingToReportOrBlock() = runComposeUiTest {
+        val resolved = mutableListOf<String>()
+        koinSetup().koin.loadModules(
+            listOf(
+                module {
+                    single<ReportWindowEntry> { ReportWindowEntry { _, _, _ -> }.also { resolved += "report" } }
+                    single<ModerationMenuEntry> { ModerationMenuEntry { _, _, _, _, _, _, _ -> }.also { resolved += "menu" } }
+                    single<PersonReportWindowEntry> { PersonReportWindowEntry { _, _ -> }.also { resolved += "person" } }
+                    single<BlockQuestionEntry> { BlockQuestionEntry { _, _, _ -> }.also { resolved += "block" } }
+                },
+            ),
+        )
+        val handedOver = mutableListOf<Boolean>()
+
+        setContent { handedOver += moderationSlotsFor() == null }
+        waitForIdle()
+
+        assertEquals(listOf(true), handedOver.distinct())
+        assertEquals(emptyList(), resolved.toList())
     }
 
     /**

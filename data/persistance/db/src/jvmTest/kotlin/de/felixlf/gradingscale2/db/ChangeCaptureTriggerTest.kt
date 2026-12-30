@@ -114,6 +114,8 @@ internal class ChangeCaptureTriggerTest {
             "weighted_grade",
             "built_in_scales_created",
             "share_origin",
+            "hidden_share",
+            "blocked_sharer",
             "syncable",
             "sync_batch",
             "sync_row",

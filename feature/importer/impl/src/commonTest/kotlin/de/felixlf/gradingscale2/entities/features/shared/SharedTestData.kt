@@ -17,10 +17,16 @@ import kotlinx.collections.immutable.persistentListOf
 internal object SharedTestData {
     fun id(number: Int): ShareId = checkNotNull(ShareId.parseOrNull("testtesttesttesttest${number.toString().padStart(2, '0')}"))
 
-    fun entry(number: Int, name: String, type: SharedType = SharedType.Rubrics, country: String = "DE") =
-        SharedEntry(id(number), type, country, name, city = null, subject = null, count = 1, levelCount = 2, createdAt = 0, by = sharer)
+    fun entry(
+        number: Int,
+        name: String,
+        type: SharedType = SharedType.Rubrics,
+        country: String = "DE",
+        by: SharerCode = sharer,
+    ) = SharedEntry(id(number), type, country, name, city = null, subject = null, count = 1, levelCount = 2, createdAt = 0, by = by)
 
-    private val sharer = checkNotNull(SharerCode.parseOrNull("sharersharersharer1234"))
+    val sharer = checkNotNull(SharerCode.parseOrNull("sharersharersharer1234"))
+    val otherSharer = checkNotNull(SharerCode.parseOrNull("othersharer12345678901"))
 
     private fun grade(name: String, percentage: Double) =
         Grade(namedGrade = name, percentage = percentage, idOfGradeScale = "s", nameOfScale = "Two grades", uuid = "g-$name")
@@ -52,8 +58,14 @@ internal object SharedTestData {
 
     val meta = ShareMeta(country = "DE", name = "Oral exam", city = "Berlin", subject = "Spanish", sharedBy = "R. K.")
 
-    fun rubricItem(number: Int) =
-        SharedItem(id(number), meta, SharedContent.RubricWithScale(rubric, scale), createdAt = 5, listed = true, by = sharer)
+    fun rubricItem(number: Int, by: SharerCode = sharer, sharedBy: String? = meta.sharedBy) = SharedItem(
+        id = id(number),
+        meta = meta.copy(sharedBy = sharedBy),
+        content = SharedContent.RubricWithScale(rubric, scale),
+        createdAt = 5,
+        listed = true,
+        by = by,
+    )
 
     fun scaleItem(number: Int) =
         SharedItem(id(number), meta, SharedContent.Scale(scale), createdAt = 5, listed = true, by = sharer)

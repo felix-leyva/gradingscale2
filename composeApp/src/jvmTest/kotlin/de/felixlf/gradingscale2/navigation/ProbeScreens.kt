@@ -28,6 +28,9 @@ import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.GradeStudentScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.RubricListScreenEntry
+import de.felixlf.gradingscale2.feature.sharing.api.BlockQuestionEntry
+import de.felixlf.gradingscale2.feature.sharing.api.ModerationMenuEntry
+import de.felixlf.gradingscale2.feature.sharing.api.PersonReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
@@ -67,6 +70,9 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
         single { SharingAvailability(isAvailable = isSharingAvailable) }
         single { ShareWindowEntry { _, _, _ -> } }
         single { ReportWindowEntry { _, _, _ -> } }
+        single { ModerationMenuEntry { _, _, _, _, _, _, _ -> } }
+        single { PersonReportWindowEntry { _, _ -> } }
+        single { BlockQuestionEntry { _, _, _ -> } }
         single { SharingRulesWindowEntry { _, _, _ -> } }
         single {
             ImporterScreenEntry { _, _, _, onImported, onOpenCopy, _, _ ->

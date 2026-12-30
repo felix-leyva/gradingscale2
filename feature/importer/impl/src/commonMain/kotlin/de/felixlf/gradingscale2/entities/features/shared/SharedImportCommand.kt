@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.shared
 
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 
 internal sealed interface SharedImportCommand {
     /** What the screen shows now. Without a change it does nothing, so the screen may send it at any time. */
@@ -23,6 +24,19 @@ internal sealed interface SharedImportCommand {
 
     /** Copies the previewed item; [countryName] tells a new scale apart from one which has its name. */
     data class Import(val countryName: String) : SharedImportCommand
+
+    /** Takes the previewed item out of search on this device. */
+    data object Hide : SharedImportCommand
+
+    /** Takes everything of whoever shared the previewed item out of search on this device. */
+    data object Block : SharedImportCommand
+
+    /** The list of what is hidden and blocked was opened. */
+    data object HiddenAndBlockedOpened : SharedImportCommand
+
+    data class ShowAgain(val id: ShareId) : SharedImportCommand
+
+    data class Unblock(val code: SharerCode) : SharedImportCommand
 
     data object OpenDescriptors : SharedImportCommand
 
