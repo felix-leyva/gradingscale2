@@ -19,7 +19,7 @@ class SharingRulesStringsTest {
     private val english = strings("values")
     private val translations = listOf("values-de", "values-es").associateWith(::strings)
 
-    /** Word for word the text of the design. A change here raises SharingRules.VERSION. */
+    /** Word for word the text of the design. A change here raises SharingRules.VERSION once sharing is released. */
     @Test
     fun theEnglishRulesAreThePublishedText() {
         val published = listOf(

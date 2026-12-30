@@ -26,20 +26,20 @@ internal fun SharingRulesButtons(
     onAccept: (() -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    val accept: (@Composable (Modifier) -> Unit)? = onAccept?.let {
-        {
-                modifier ->
-            Button(onClick = it, enabled = !isAccepting, modifier = modifier) {
-                Text(text = stringResource(Res.string.rules_accept), textAlign = TextAlign.Center)
-            }
-        }
-    }
+    val accept: (@Composable (Modifier) -> Unit)? = onAccept?.let { { modifier -> AcceptButton(it, !isAccepting, modifier) } }
     WindowButtons(
         layout = layout,
         dismissText = stringResource(if (onAccept == null) Res.string.rules_close else Res.string.rules_cancel),
         onDismiss = onDismiss,
         action = accept,
     )
+}
+
+@Composable
+private fun AcceptButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Text(text = stringResource(Res.string.rules_accept), textAlign = TextAlign.Center)
+    }
 }
 
 @Preview(widthDp = 390)

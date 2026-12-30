@@ -20,8 +20,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rules_removal
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * The sharing rules in the order of the published text, without the contact address, which closes it. A changed text
- * raises [de.felixlf.gradingscale2.entities.sharing.SharingRules.VERSION].
+ * The sharing rules in the order of the published text, without the contact address, which closes it. Once sharing is
+ * released, a changed text raises [de.felixlf.gradingscale2.entities.sharing.SharingRules.VERSION].
  */
 internal enum class SharingRule(val icon: ImageVector, val text: StringResource) {
     Public(Icons.Outlined.Public, Res.string.rules_public),

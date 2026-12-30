@@ -123,30 +123,39 @@ class ModerationDaoSqlTest {
 
     @Test
     fun an_upgrade_keeps_the_data_and_takes_both_lists() = runBlocking {
-        OldDatabase.create(12L).use { driver ->
-            driver.sql("INSERT INTO grade_scale VALUES ('mine', 'Mine', 10.0, 1, 'share')")
-            driver.sql("INSERT INTO share_origin VALUES ('share', 'DE', 'Köln', 5)")
-            val before = driver.dump()
+        EARLIER_VERSIONS.forEach { version ->
+            OldDatabase.create(version).use { driver ->
+                driver.sql("INSERT INTO grade_scale VALUES ('mine', 'Mine', 10.0, 1, 'share')")
+                driver.sql("INSERT INTO share_origin VALUES ('share', 'DE', 'Köln', 5)")
+                val before = driver.dump()
 
-            DatabaseSchemaInitializer(driver).initSchema()
+                DatabaseSchemaInitializer(driver).initSchema()
 
-            val after = driver.dump()
-            listOf("grade_scale", "share_origin").forEach { assertEquals(before[it], after[it], it) }
-            assertTrue(listOf("hidden_share", "blocked_sharer").all { after.getValue(it).isEmpty() })
-            val dao = daoOf(driver)
-            assertEquals(Some(Unit), dao.hide(newer))
-            assertEquals(Some(Unit), dao.block(unnamed))
+                val after = driver.dump()
+                listOf("grade_scale", "share_origin").forEach { assertEquals(before[it], after[it], "$it from $version") }
+                assertTrue(listOf("hidden_share", "blocked_sharer").all { after.getValue(it).isEmpty() })
+                val dao = daoOf(driver)
+                assertEquals(Some(Unit), dao.hide(newer))
+                assertEquals(Some(Unit), dao.block(unnamed))
+            }
         }
     }
 
     @Test
     fun an_upgraded_database_has_the_tables_of_a_new_one() = daoTest { new, _ ->
         val statements = "SELECT sql FROM sqlite_master WHERE name IN ('hidden_share', 'blocked_sharer') ORDER BY name"
-        OldDatabase.create(12L).use { upgraded ->
-            DatabaseSchemaInitializer(upgraded).initSchema()
+        assertEquals(2, new.rows(statements).size)
+        EARLIER_VERSIONS.forEach { version ->
+            OldDatabase.create(version).use { upgraded ->
+                DatabaseSchemaInitializer(upgraded).initSchema()
 
-            assertEquals(2, new.rows(statements).size)
-            assertEquals(new.rows(statements), upgraded.rows(statements))
+                assertEquals(new.rows(statements), upgraded.rows(statements), "from $version")
+            }
         }
+    }
+
+    private companion object {
+        /** 14 is the version right before the two tables; 12 comes through 13.sqm as well. */
+        val EARLIER_VERSIONS = listOf(12L, 14L)
     }
 }

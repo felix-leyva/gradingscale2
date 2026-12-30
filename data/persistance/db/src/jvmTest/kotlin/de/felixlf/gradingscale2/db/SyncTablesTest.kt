@@ -31,7 +31,7 @@ class SyncTablesTest {
                     DatabaseSchemaInitializer(driver).initSchema()
                     block(driver, "new, foreignKeys=$foreignKeys")
                 }
-                (1L..13L).forEach { version ->
+                (1L..14L).forEach { version ->
                     OldDatabase.create(version, foreignKeys).use { driver ->
                         storeTeacherData(driver, version)
                         DatabaseSchemaInitializer(driver).initSchema()
@@ -54,7 +54,7 @@ class SyncTablesTest {
     @Test
     fun the_upgrade_changes_no_stored_row() = listOf(false, true).forEach { foreignKeys ->
         runBlocking {
-            (8L..13L).forEach { version ->
+            (8L..14L).forEach { version ->
                 OldDatabase.create(version, foreignKeys).use { driver ->
                     storeTeacherData(driver, version)
                     if (version > 8L) storeSyncData(driver)
@@ -123,7 +123,7 @@ class SyncTablesTest {
     /** Whole statements: a lost AUTOINCREMENT, CHECK, index condition or compared column of a trigger shows nowhere else. */
     @Test
     fun an_upgraded_database_has_the_statements_of_a_new_one() = runBlocking {
-        val upgraded = (8L..13L).map { version ->
+        val upgraded = (8L..14L).map { version ->
             OldDatabase.create(version).use { driver ->
                 DatabaseSchemaInitializer(driver).initSchema()
                 driver.syncStatements()
