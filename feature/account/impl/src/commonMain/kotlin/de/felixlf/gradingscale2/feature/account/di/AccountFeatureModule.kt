@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsU
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModel
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookups
+import de.felixlf.gradingscale2.entities.features.account.panel.SignOutOffer
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModel
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModel
@@ -117,11 +118,12 @@ val accountFeatureModule = module {
     }
     single<SignInMethodsWindowEntry> { SignInMethodsWindowEntry { onDismiss -> SignInMethodsWindow(onDismiss = onDismiss) } }
     factory<PanelLookups>()
+    factory<SignOutOffer>()
     factory { create(::provideAccountPanelUIModel) } bind AccountPanelUIModel::class
     viewModel<AccountPanelViewModel>()
     single<AccountPanelEntry> {
         AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                            onMySharedItems, onUpdate,
+                            onMySharedItems, onUpdate, leaveScreens,
             ->
             AccountPanelWindow(
                 railWidth = railWidth,
@@ -134,6 +136,7 @@ val accountFeatureModule = module {
                     onMySharedItems = onMySharedItems,
                     onUpdate = onUpdate,
                 ),
+                leaveScreens = leaveScreens,
             )
         }
     }
@@ -195,6 +198,7 @@ private fun provideAccountPanelUIModel(
     syncNotices: SyncNotices,
     devices: AccountDevices,
     lookups: PanelLookups,
+    signOutOffer: SignOutOffer,
     signOut: SignOutOfDeviceUseCase,
 ): AccountPanelUIModelImpl = AccountPanelUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
@@ -207,6 +211,7 @@ private fun provideAccountPanelUIModel(
     notices = syncNotices,
     devices = devices,
     lookups = lookups,
+    signOutOffer = signOutOffer,
     signOutOfDevice = signOut,
     clock = Clock.System,
 )

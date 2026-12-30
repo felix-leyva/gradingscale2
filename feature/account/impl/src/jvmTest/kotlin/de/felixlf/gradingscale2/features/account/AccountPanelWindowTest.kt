@@ -75,6 +75,7 @@ class AccountPanelWindowTest {
                             onSignInMethods = link("methods"),
                             onMySharedItems = link("shared"),
                         ),
+                        leaveScreens = {},
                         viewModel = viewModel,
                     )
                 }
@@ -167,6 +168,7 @@ class AccountPanelWindowTest {
                             onSignInMethods = link("methods"),
                             onMySharedItems = link("shared"),
                         ),
+                        leaveScreens = {},
                         viewModel = viewModels[shown],
                     )
                 }

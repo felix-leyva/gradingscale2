@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.account.panel
 
 import arrow.core.Either
+import arrow.core.Option
+import arrow.core.Some
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
@@ -12,6 +14,8 @@ import de.felixlf.gradingscale2.entities.features.account.common.testAccount
 import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.usecases.account.DeletionOverview
+import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
@@ -43,6 +47,10 @@ internal class PanelTestRun(private val test: TestScope, session: AccountSession
     var now = panelNow
     var canDeleteAccount = true
 
+    /** Whose data is here; None = cannot be read. */
+    var overview: Option<DeletionOverview> = Some(DeletionFakes.overviewOf(LocalDataOwner.ThisAccount))
+    val overviewsAskedFor = mutableListOf<String>()
+
     /** What the sign-out was asked to do with the data. */
     val signOuts = mutableListOf<SignOutData>()
     var signOutResult: Either<SignOutProblem, SignOutResult> = SignOutResult.Done.right()
@@ -66,6 +74,14 @@ internal class PanelTestRun(private val test: TestScope, session: AccountSession
             notices = notices,
             devices = devices,
             lookups = PanelLookups(service, deletion.accountShares, deletion.check),
+            signOutOffer = SignOutOffer(
+                getOverview = { uid ->
+                    overviewsAskedFor += uid
+                    overview
+                },
+                deletionDao = record,
+                localData = localData,
+            ),
             signOutOfDevice = { data ->
                 signOuts += data
                 signOutGate?.await()

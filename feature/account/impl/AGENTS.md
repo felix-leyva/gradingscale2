@@ -37,12 +37,15 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - `AccountButtonEntry` leads here. The model waits for the first session which is not `Restoring` (the panel comes back before it after a restart) and then decides whether the panel is the right window: restoring, signed out, an unconfirmed address or an own deletion record send `OpenSignIn` and nothing is drawn. It does not wait for the server, so it opens at once offline; the shared count, the ways to sign in and the check for a deletion of another device arrive later, and a silent server just leaves them out.
 - One state card (`panelStateCardOf`), worst first: deletion not finished, expired, app too old, address not confirmed, first sync not set up, offline, paused, syncing, synced. "Synced" is never said while there is something to look at or the list cannot be read; the amber look card stands beside the state card (offline) or in place of "synced". Its sentence about another device shows only if it is true for every line.
 - Devices and changes show only while the data on this device belongs to the session's account (`PanelContents`): a sign-out which keeps the data keeps the other account's list of devices too. An expired session without an account counts as the owner's.
-- A sign-out which fails after the session has ended closes the panel; there is nothing left to show the failure on.
+- A sign-out which fails after the session has ended closes the panel; there is nothing left to show the failure on. A removal then says instead that the data is still here (`SignOutStep.DataKept`).
 - Beside a rail the buttons stand side by side and to the left (screens v1 11, 18), in the sheet stacked.
 - Expired: no ways to sign in, no "Sync now", no delete link. Deletion not finished: no "Sync now", no delete link; the card leads to the delete window.
 - Devices: this one first ("This phone · name"), also before its entry is read, always "now". Others keep the order of `AccountDevices`; a time in the future reads "now". Relative times come from `agoText`, as in the first sync.
 - "Sync now" also calls `SyncSetup.retry()` while the first sync is not set up (its question then shows once the panel closes). It spins until the round it can see has ended; where none starts, for a few seconds.
-- Signing out asks first and keeps the data (`SignOutData.Keep`, `SignOutOfDeviceUseCase`); removing it is not built yet. A dismiss during the call waits.
+- Signing out asks first (`PanelSignOutRun`, `SignOutOfDeviceUseCase`; "Keep" preselected). "Remove" is offered only where it can work (`SignOutOffer`: this account's data, no open deletion; unreadable = no). The weighted calculator is named beside the choice, always.
+- The first call of a removal already removes when nothing would be lost. So before **every** removal call the model sends `LeaveScreens` and goes on only for `ScreensLeft` (screens left, `ModalMotion.awaitRest()` true, window not dismissed). It passes an empty `SignOutLoss` first; after `MayLose` only the button of that question passes on the loss it named, and a larger one asks again.
+- A dismiss during the call hides the window until the call ends. If there is something to read (`PanelSignOut.reopensWindow`) it comes back, otherwise it closes.
+- `AccountDeleted` is only the marker: the data can be kept, and the panel's card then leads to finishing the deletion. Whether the account is gone already is not asked yet (#121, part B: v2 10).
 - Every link answers once and replaces the panel; "Update" does not.
 
 ### Ways to sign in (`methods/`, #104)
@@ -112,4 +115,4 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
 - "Sync now" and the panel's cards are not checked on a device yet (#121).
-- Open: Google on iPhone (#102); Apple (deferred); removing the data at sign-out is #121. Not checked against the real project: #100.
+- Open: Google on iPhone (#102); Apple (deferred); "Your account was deleted" on another device (v2 10) is #121. Not checked against the real project: #100.

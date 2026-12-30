@@ -16,7 +16,9 @@ internal fun panelStateOf(
     now: Instant,
     canDeleteAccount: Boolean,
 ): AccountPanelUIState {
-    val account = panelAccountOf(session)?.takeIf { local.isShown } ?: return AccountPanelUIState()
+    val account = panelAccountOf(session)?.takeIf { local.isShown }
+        // A removal goes on after the sign-out, and its answer is still to be read.
+        ?: return AccountPanelUIState(signOut = local.signOut)
     val isDeletionOpen = local.isDeletionFound || deletion != null && deletion.uid == session.knownUid
     val changes = content.changes
     val card = panelStateCardOf(
@@ -40,5 +42,6 @@ internal fun panelStateOf(
         canDeleteAccount = canDeleteAccount && !account.isExpired && card !is PanelStateCard.Expired && card != PanelStateCard.DeletionOpen,
         isSyncing = local.isSyncing,
         signOut = local.signOut,
+        waitingChanges = sync.status.waitingChanges,
     )
 }

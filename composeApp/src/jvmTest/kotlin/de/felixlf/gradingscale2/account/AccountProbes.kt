@@ -149,10 +149,11 @@ internal class AccountProbes {
         }
         single {
             AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                                onMySharedItems, onUpdate,
+                                onMySharedItems, onUpdate, leaveScreens,
                 ->
                 dismissWindow = onDismiss
                 railWidthOfPanel = railWidth
+                this@AccountProbes.leaveScreens = leaveScreens
                 panel = PanelCallbacks(onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate)
                 DisposableEffect(Unit) {
                     createdWindows++

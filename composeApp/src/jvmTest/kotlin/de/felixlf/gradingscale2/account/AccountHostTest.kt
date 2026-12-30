@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import kotlinx.coroutines.runBlocking
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -73,9 +74,11 @@ class AccountHostTest {
         waitForIdle()
     }
 
+    private var screensLeft = 0
+
     @Composable
     private fun Host() = AccountHost(
-        leaveScreens = {},
+        leaveScreens = { screensLeft++ },
         onOpenRubric = { openedRubrics += it },
         onOpenClass = { openedClasses += it },
     ) { handedOver ->
@@ -127,6 +130,18 @@ class AccountHostTest {
         // The same state does open it with the switch on, so it is the switch that keeps it closed.
         reopen { switchedOn(savedState) }
         assertWindows(1)
+    }
+
+    @Test
+    fun thePanel_canLeaveTheScreensBeforeItRemovesTheData() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        assertEquals(0, screensLeft)
+
+        runBlocking { account.leaveScreens() }
+
+        assertEquals(1, screensLeft)
+        assertOnlyWindow(AccountProbes.PANEL)
     }
 
     @Test

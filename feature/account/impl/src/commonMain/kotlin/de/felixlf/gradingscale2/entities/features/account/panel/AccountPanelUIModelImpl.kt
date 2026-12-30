@@ -11,7 +11,6 @@ import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
-import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -43,7 +42,8 @@ internal class AccountPanelUIModelImpl(
     notices: SyncNotices,
     devices: AccountDevices,
     private val lookups: PanelLookups,
-    private val signOutOfDevice: SignOutOfDeviceUseCase,
+    signOutOffer: SignOutOffer,
+    signOutOfDevice: SignOutOfDeviceUseCase,
     private val clock: Clock,
 ) : AccountPanelUIModel {
     override val events: Channel<AccountPanelUIEvent> = Channel(Channel.BUFFERED)
@@ -51,6 +51,17 @@ internal class AccountPanelUIModelImpl(
     private val local = MutableStateFlow(PanelLocal())
     private val deletionRecord = deletionDao.getOpenDeletion(localData).catch { emit(null) }
     private val contents = PanelContents(accountService.session, setup.state, notices, devices, localData)
+
+    private val signOutRun = PanelSignOutRun(
+        scope = scope,
+        local = local,
+        session = accountService.session,
+        offer = signOutOffer,
+        signOutOfDevice = signOutOfDevice,
+        askToLeaveScreens = { events.trySend(AccountPanelUIEvent.LeaveScreens) },
+        onSignedOut = { leave(AccountPanelUIEvent.Finished) },
+        onEnded = { leaveIfGone(accountService.session.value) },
+    )
 
     /** The first session which is not [AccountSession.Restoring]: the panel is about it. */
     private var openedFor: AccountSession = AccountSession.Restoring
@@ -74,9 +85,16 @@ internal class AccountPanelUIModelImpl(
         if (!local.value.isShown || isLeft) return
         when (command) {
             AccountPanelCommand.SyncNow -> syncNow()
-            AccountPanelCommand.AskSignOut -> local.update { it.copy(signOut = it.signOut ?: PanelSignOut()) }
-            AccountPanelCommand.StaySignedIn -> local.update { it.copy(signOut = it.signOut?.takeIf(PanelSignOut::isRunning)) }
-            AccountPanelCommand.SignOut -> signOut()
+            AccountPanelCommand.AskSignOut -> signOutRun.ask()
+            is AccountPanelCommand.ChooseLocalData -> signOutRun.choose(command.removes)
+            AccountPanelCommand.StaySignedIn -> signOutRun.staySignedIn()
+            AccountPanelCommand.SignOut -> signOutRun.signOut()
+            AccountPanelCommand.SignOutAndKeep -> signOutRun.signOutAndKeep()
+            is AccountPanelCommand.SignOutAndLose -> signOutRun.signOutAndLose(command.loss)
+            AccountPanelCommand.Close -> signOutRun.close()
+            AccountPanelCommand.ScreensLeft -> signOutRun.onScreensLeft(isWindowOpen = true)
+            AccountPanelCommand.MayBeClosing -> signOutRun.onScreensLeft(isWindowOpen = false)
+            AccountPanelCommand.Dismissed -> signOutRun.onDismissed()
         }
     }
 
@@ -111,7 +129,7 @@ internal class AccountPanelUIModelImpl(
 
     /** A sign-out from here ends by itself, after the whole call. */
     private fun leaveIfGone(session: AccountSession) {
-        if (session == AccountSession.Restoring || local.value.signOut?.isRunning == true) return
+        if (session == AccountSession.Restoring || signOutRun.isUnanswered) return
         val isOther = session == AccountSession.SignedOut || session.knownUid.let { it != null && it != openedFor.knownUid }
         if (isOther && local.value.isShown) leave(AccountPanelUIEvent.Finished)
     }
@@ -129,23 +147,6 @@ internal class AccountPanelUIModelImpl(
             syncNowRun()
             local.update { it.copy(isSyncing = false) }
         }
-    }
-
-    private fun signOut() {
-        if (local.value.signOut?.isRunning != false) return
-        local.update { it.copy(signOut = PanelSignOut(isRunning = true)) }
-        scope.launch {
-            signOutOfDevice(SignOutData.Keep).fold(
-                ifLeft = { signOutFailed() },
-                ifRight = { leave(AccountPanelUIEvent.Finished) },
-            )
-        }
-    }
-
-    /** The session can have ended during the call: then there is no panel left to say it on, and it closes. */
-    private fun signOutFailed() {
-        local.update { it.copy(signOut = PanelSignOut(hasFailed = true)) }
-        leaveIfGone(accountService.session.value)
     }
 
     private fun ticks() = flow {

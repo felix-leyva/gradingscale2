@@ -28,7 +28,7 @@ internal fun AccountPanelContent(
 ) {
     val signOut = uiState.signOut
     if (signOut != null) {
-        SignOutConfirmContent(signOut, onCommand)
+        PanelSignOutContent(signOut, uiState.waitingChanges, onCommand)
         return
     }
     val account = uiState.account ?: return

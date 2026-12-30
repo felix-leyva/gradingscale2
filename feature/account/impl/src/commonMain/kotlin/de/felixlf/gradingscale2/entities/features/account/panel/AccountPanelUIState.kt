@@ -5,7 +5,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
-/** [account] is null until it is clear that the panel is the right window; it draws nothing before. */
+/** [account] is null until it is clear that the panel is the right window, and again once signed out: then only [signOut] shows. */
 internal data class AccountPanelUIState(
     val account: PanelAccount? = null,
     val card: PanelStateCard? = null,
@@ -23,10 +23,13 @@ internal data class AccountPanelUIState(
     val isSyncing: Boolean = false,
     /** Null while nothing is asked about signing out. */
     val signOut: PanelSignOut? = null,
+    /** Not on the server yet. */
+    val waitingChanges: Int = 0,
 ) : CallState {
     /** By the session, or because sync found the sign-in expired. */
     val isExpired: Boolean = account?.isExpired == true || card is PanelStateCard.Expired
     val canSyncNow: Boolean = account != null && !isExpired && card != PanelStateCard.DeletionOpen
+    val isShown: Boolean = account != null || signOut != null
     override val isBusy: Boolean = signOut?.isRunning == true
     override val browserCode: String? = null
 }

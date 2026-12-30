@@ -5,7 +5,7 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 
 ## Public surface
 - `SignInWindowEntry(onDismiss, onDeleteAccount, onMySharedItems)`: sheet or dialog to sign in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the three callbacks; a null `onMySharedItems` offers no link.
-- `AccountPanelEntry(railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate)` (#121): the account sheet, or a panel beside a rail. It calls `onSignInAgain` at once where the sign-in window belongs. The host decides what a null callback hides (sharing, app stores) and replaces the panel on every other one.
+- `AccountPanelEntry(railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate, leaveScreens)` (#121): the account sheet, or a panel beside a rail. It calls `onSignInAgain` at once where the sign-in window belongs. The host decides what a null callback hides (sharing, app stores) and replaces the panel on every other one. Its sign-out removes the data on this device only after `leaveScreens` returned.
 - `SignInMethodsWindowEntry(onDismiss)` (#104): the ways to sign in as a window of its own.
 - `SyncChangesWindowEntry(railWidth, onDismiss, onOpenRubric, onOpenClass)` (#122): the list "What sync changed"; a panel beside a rail of `railWidth`, a sheet when it is null. The host closes the window before it follows one of the two `onOpen` callbacks.
 - `DeleteAccountWindowEntry(onDismiss, onSignIn, leaveScreens)` (#123): sheet or dialog to delete the account, to finish that, or to decide about the data it left. Same rule. The data goes only after `leaveScreens` returned.

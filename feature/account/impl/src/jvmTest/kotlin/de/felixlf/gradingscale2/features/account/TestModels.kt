@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.account
 
+import arrow.core.Some
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
@@ -10,9 +11,11 @@ import de.felixlf.gradingscale2.entities.features.account.delete.deletionModel
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.panel.FakeAccountDevices
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookups
+import de.felixlf.gradingscale2.entities.features.account.panel.SignOutOffer
 import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
@@ -53,6 +56,11 @@ internal fun panelViewModel(
         notices = FakeSyncNotices(),
         devices = FakeAccountDevices(),
         lookups = PanelLookups(service, deletion.accountShares, deletion.check),
+        signOutOffer = SignOutOffer(
+            getOverview = { Some(DeletionFakes.overviewOf(LocalDataOwner.ThisAccount)) },
+            deletionDao = FakeAccountDeletionDao(),
+            localData = FakeLocalDataDao(),
+        ),
         signOutOfDevice = signOut,
         clock = Clock.System,
     ),

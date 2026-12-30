@@ -293,7 +293,7 @@ class AccountPanelUIModelTest {
 
         sut.sendCommand(AccountPanelCommand.AskSignOut)
         runCurrent()
-        assertEquals(PanelSignOut(), sut.uiState.value.signOut)
+        assertEquals(PanelSignOut(SignOutStep.Choice(canRemove = true)), sut.uiState.value.signOut)
 
         sut.sendCommand(AccountPanelCommand.StaySignedIn)
         runCurrent()
@@ -331,7 +331,7 @@ class AccountPanelUIModelTest {
 
         sut.sendCommand(AccountPanelCommand.SignOut)
         runCurrent()
-        assertEquals(PanelSignOut(hasFailed = true), sut.uiState.value.signOut)
+        assertEquals(PanelSignOut(SignOutStep.Choice(canRemove = true), hasFailed = true), sut.uiState.value.signOut)
         assertEquals(emptyList(), sut.sentEvents())
 
         sut.sendCommand(AccountPanelCommand.SignOut)
