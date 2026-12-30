@@ -1,6 +1,6 @@
 // Reports about people, the shares of a sharer code, and the ban. As database.mjs, it works as the admin.
 import { answered, HOLD, isKey, read, readUnlisted, ROOT } from './database.mjs';
-import { printable, SHARE_ID, shownId } from './show.mjs';
+import { earlierShare, printable, SHARE_ID, shownId } from './show.mjs';
 
 const RETIRED = 'retired';
 
@@ -8,8 +8,8 @@ const children = async (db, node) => (await read(db, node)) ?? {};
 
 /** What became of the item a report was sent from; null while the id still holds it. */
 function fate(report, createdAt, by) {
-  if (createdAt === null) return 'the item is gone';
-  return createdAt > report?.at || by !== report?.by ? 'the item was replaced' : null;
+  const gone = createdAt === null;
+  return gone || createdAt > report?.at || by !== report?.by ? earlierShare(gone) : null;
 }
 
 const personFirstThenNewest = (a, b) => Number(b.reason === 'person') - Number(a.reason === 'person') || (b.at ?? 0) - (a.at ?? 0);

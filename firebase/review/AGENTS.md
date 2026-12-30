@@ -12,6 +12,7 @@ invariants themselves. `README.md` and
 |---|---|
 | `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
 | `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
+| `earlierWalk.mjs` | The walk of the reports about shares which are gone or replaced |
 | `prompts.mjs` | Questions and writes which both walks need, and `Stop` |
 | `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
@@ -44,6 +45,9 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 - **A takedown looks first whether the input was closed** (`decide`, `inputEnded` of `terminal()`): Ctrl-C while no
   question is open does not end the process.
 - **`/banned/retired` is never written**, from no source. `/banned` is the one node written outside `/shared/v1`.
+- **A report about an item outlives it too** (stop sharing, account deletion): one older than the item under its id,
+  or without an item, is listed and can be dismissed (`reportsAbout`). Nothing else: no takedown, no ban. Dismiss must
+  never reach a report about the current item.
 - **A report about a person outlives its item**: it is grouped by its own `by`, and is shown when the item is gone
   or replaced. The shares of a code are those whose item carries it now.
 - **Dismiss removes only what was printed**, each report on its own and only while it is unchanged.

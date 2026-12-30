@@ -74,6 +74,9 @@ export function itemText(id, item) {
   ].join('\n');
 }
 
+/** What became of the share a report is about, when the id does not hold it any more. */
+export const earlierShare = (gone) => (gone ? 'the item is gone' : 'the item was replaced');
+
 /** `rest` says what the lines past the cap are. */
 function capped(title, reports, line, rest) {
   const more = reports.length > MAX_REPORTS ? [`  ... and ${reports.length - MAX_REPORTS} ${rest}`] : [];

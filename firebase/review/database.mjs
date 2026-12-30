@@ -104,6 +104,20 @@ export async function readUnlisted(db, pending, index, owners) {
   return unlisted;
 }
 
+const newestFirst = (a, b) => (b.at ?? 0) - (a.at ?? 0);
+
+/**
+ * The reports about `id` out of `byUser`, newest first: `current` ones are about the item which is there, `earlier`
+ * ones about a share which is `gone` or was replaced. Stop sharing and the deletion of an account leave them, so only
+ * the review shows and removes them.
+ */
+export async function reportsAbout(db, id, byUser) {
+  const createdAt = await read(db, `items/${id}/createdAt`);
+  const all = Object.entries(byUser ?? {}).map(([reporter, report]) => ({ ...report, id, reporter })).sort(newestFirst);
+  const current = reportsSince(all, createdAt);
+  return { current, earlier: all.filter((report) => !current.includes(report)), gone: createdAt === null };
+}
+
 /** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
 export async function readQueue(db) {
   const [pending, index, owners, reports] = await Promise.all(
@@ -111,18 +125,21 @@ export async function readQueue(db) {
   );
   const unlisted = await readUnlisted(db, pending, index, owners);
   const reported = [];
+  const earlier = [];
   for (const [id, byUser] of Object.entries(reports)) {
-    const createdAt = await read(db, `items/${id}/createdAt`);
-    const current = reportsSince(Object.entries(byUser).map(([reporter, report]) => ({ ...report, id, reporter })), createdAt);
-    if (current.length > 0) reported.push({ id, reports: current.sort((a, b) => b.at - a.at) });
+    const about = await reportsAbout(db, id, byUser);
+    if (about.current.length > 0) reported.push({ id, reports: about.current });
+    if (about.earlier.length > 0) earlier.push({ id, reports: about.earlier, gone: about.gone });
   }
   // The app promises that reports which name a person are looked at first.
-  reported.sort((a, b) => Number(namesSomeone(b)) - Number(namesSomeone(a)));
+  const namedFirst = (a, b) => Number(namesSomeone(b)) - Number(namesSomeone(a));
+  reported.sort(namedFirst);
+  earlier.sort(namedFirst);
   const oldestFirst = Object.entries(pending)
     .map(([id, entry]) => ({ id, createdAt: entry?.createdAt ?? 0 }))
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
     .map(({ id }) => id);
-  return { pending: oldestFirst, unlisted, reported, held: held(owners) };
+  return { pending: oldestFirst, unlisted, reported, earlier, held: held(owners) };
 }
 
 const ownerOf = (db, id) => db.ref(`${ROOT}/owners/${id}`);

@@ -28,7 +28,7 @@ Set the two variables (the database URL is shown in the console under Realtime D
 |---|---|
 | `node review.mjs list` | One line per id that needs a look, then one per reported person. Writes nothing |
 | `node review.mjs review` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
-| `node review.mjs reports` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit |
+| `node review.mjs reports` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit. Then the reports about earlier shares: dismiss, skip, quit |
 | `node review.mjs takedown <shareId>` | Removes one share, or whatever is left under its id. Asks first |
 | `node review.mjs ban <code>` | Bans who is behind a sharer code. Asks for each uid |
 
@@ -49,11 +49,22 @@ Set the two variables (the database URL is shown in the console under Realtime D
 - `unlisted`: not in search and never asked to be. Only a hand-made request creates one.
 - `reported`: has a report since the share was made.
 - `person-reported`: a sharer code with reports about the person behind it.
+- `reported-earlier`: reports about a share which is gone, or was replaced under the same id.
 - `held`: a run was interrupted while deciding. Until the next `review`, `reports` or `takedown` releases it,
   the owner cannot stop sharing that item. So after a crash or a lost connection, run again soon.
 
 A run stops when the database does not answer or the connection drops. The last write may or may not have
 happened: `list` shows what is there.
+
+## Reports about earlier shares
+
+A report about an item stays on the server when its author stops sharing it, also when the account is deleted. The
+page about account deletion does not list them among what remains, so look at them and dismiss them.
+
+`reports` walks them after everything which is online, those naming a person first. There is nothing to take down and
+nobody to ban, only **dismiss**: it removes the printed reports about the earlier share, never one about the share
+which is under the id now, nor one written since. A takedown of the id removes them too, also the takedown of a share
+which is under it now, without printing them.
 
 ## Reports about a person
 

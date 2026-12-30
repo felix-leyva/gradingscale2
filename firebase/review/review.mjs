@@ -3,10 +3,11 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
+import { reportedEarlier } from './earlierWalk.mjs';
 import { readPeople } from './people.mjs';
 import { banCode, noteRemovedReports, offerBans, reportedPerson } from './peopleWalk.mjs';
 import { choose, decide, dismissShown, isYes, Stop } from './prompts.mjs';
-import { date, described, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
+import { date, described, earlierShare, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
 
 const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>';
 
@@ -28,7 +29,7 @@ async function list({ db, say }) {
   const groups = { pending: queue.pending, unlisted: queue.unlisted, reported: [...reportsOf.keys()], held: queue.held };
   const ids = new Set(Object.values(groups).flat());
   const people = await readPeople(db);
-  if (ids.size === 0 && people.length === 0) say('Nothing to look at.');
+  if (ids.size === 0 && people.length === 0 && queue.earlier.length === 0) say('Nothing to look at.');
   for (const id of ids) {
     const kinds = Object.keys(groups).filter((kind) => groups[kind].includes(id));
     const item = await read(db, `items/${id}`);
@@ -36,6 +37,7 @@ async function list({ db, say }) {
     say(`${kinds.join('+')}  ${shownId(id)}  ${about}  reports: ${reportsOf.get(id) ?? 0}`);
   }
   for (const { code, reports: aboutThem } of people) say(`person-reported  ${shownId(code)}  reports: ${aboutThem.length}`);
+  for (const { id, reports: left, gone } of queue.earlier) say(`reported-earlier  ${shownId(id)}  ${earlierShare(gone)}  reports: ${left.length}`);
 }
 
 async function releaseHeld({ db, say, confirm }) {
@@ -89,10 +91,13 @@ async function reportedItem(session, { id, reports: queued }) {
   return answer;
 }
 
-/** Reports about items and about people in one walk: the app promises that those which name a person come first. */
+/**
+ * Reports about items and about people in one walk: the app promises that those which name a person come first. The
+ * reports about earlier shares follow after all of these, again those which name a person first.
+ */
 async function reports(session) {
   await releaseHeld(session);
-  const { reported } = await readQueue(session.db);
+  const { reported, earlier } = await readQueue(session.db);
   const people = await readPeople(session.db);
   const walked = new Set();
   const walkPerson = async (code) => {
@@ -110,7 +115,8 @@ async function reports(session) {
     ...reported.map((entry) => ({ entry, step: () => walkItem(entry) })),
     ...people.map((entry) => ({ entry, step: () => walkPerson(entry.code) })),
   ].sort((a, b) => Number(namesSomeone(b.entry)) - Number(namesSomeone(a.entry)));
-  for (const { step } of steps) {
+  const earlierSteps = earlier.map(({ id }) => ({ step: () => reportedEarlier(session, id) }));
+  for (const { step } of [...steps, ...earlierSteps]) {
     if ((await step()) === 'q') return;
   }
   session.say('End of the reports.');
