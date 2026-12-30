@@ -93,31 +93,54 @@ export const heldIds = async (db) => held((await read(db, 'owners')) ?? {});
 /** An older report is about an earlier item under the same id. */
 export const reportsSince = (reports, createdAt) => (createdAt === null ? [] : reports.filter((report) => report?.at >= createdAt));
 
-const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
+export const namesSomeone = ({ reports }) => reports.some((report) => report.reason === 'person');
+
+/** Ids with an owner and a `listed: false` item which are neither waiting nor in search. */
+export async function readUnlisted(db, pending, index, owners) {
+  const indexed = new Set(Object.values(index).flatMap(Object.keys));
+  const unlisted = [];
+  for (const id of Object.keys(owners).filter((key) => !Object.hasOwn(pending, key) && !indexed.has(key))) {
+    if ((await read(db, `items/${id}/listed`)) === false) unlisted.push(id);
+  }
+  return unlisted;
+}
+
+const newestFirst = (a, b) => (b.at ?? 0) - (a.at ?? 0);
+
+/**
+ * The reports about `id` out of `byUser`, newest first: `current` ones are about the item which is there, `earlier`
+ * ones about a share which is `gone` or was replaced. Stop sharing and the deletion of an account leave them, so only
+ * the review shows and removes them.
+ */
+export async function reportsAbout(db, id, byUser) {
+  const createdAt = await read(db, `items/${id}/createdAt`);
+  const all = Object.entries(byUser ?? {}).map(([reporter, report]) => ({ ...report, id, reporter })).sort(newestFirst);
+  const current = reportsSince(all, createdAt);
+  return { current, earlier: all.filter((report) => !current.includes(report)), gone: createdAt === null };
+}
 
 /** What needs a look. `items` is never read whole: anyone can fill it with large payloads. */
 export async function readQueue(db) {
   const [pending, index, owners, reports] = await Promise.all(
     ['pending', 'index', 'owners', 'reports'].map(async (node) => (await read(db, node)) ?? {}),
   );
-  const indexed = new Set(Object.values(index).flatMap(Object.keys));
-  const unlisted = [];
-  for (const id of Object.keys(owners).filter((key) => !Object.hasOwn(pending, key) && !indexed.has(key))) {
-    if ((await read(db, `items/${id}/listed`)) === false) unlisted.push(id);
-  }
+  const unlisted = await readUnlisted(db, pending, index, owners);
   const reported = [];
+  const earlier = [];
   for (const [id, byUser] of Object.entries(reports)) {
-    const createdAt = await read(db, `items/${id}/createdAt`);
-    const current = reportsSince(Object.values(byUser), createdAt);
-    if (current.length > 0) reported.push({ id, reports: current.sort((a, b) => b.at - a.at) });
+    const about = await reportsAbout(db, id, byUser);
+    if (about.current.length > 0) reported.push({ id, reports: about.current });
+    if (about.earlier.length > 0) earlier.push({ id, reports: about.earlier, gone: about.gone });
   }
   // The app promises that reports which name a person are looked at first.
-  reported.sort((a, b) => Number(namesSomeone(b)) - Number(namesSomeone(a)));
+  const namedFirst = (a, b) => Number(namesSomeone(b)) - Number(namesSomeone(a));
+  reported.sort(namedFirst);
+  earlier.sort(namedFirst);
   const oldestFirst = Object.entries(pending)
     .map(([id, entry]) => ({ id, createdAt: entry?.createdAt ?? 0 }))
     .sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))
     .map(({ id }) => id);
-  return { pending: oldestFirst, unlisted, reported, held: held(owners) };
+  return { pending: oldestFirst, unlisted, reported, earlier, held: held(owners) };
 }
 
 const ownerOf = (db, id) => db.ref(`${ROOT}/owners/${id}`);
@@ -144,15 +167,15 @@ export async function release(db, id) {
  * and RTDB has no conditional multi-path update. Under the hold the rules refuse every client change of the item
  * and its entries, so the check and the write see the same version.
  *
- * `write(item, pending, owner)` returns the update below /shared/v1, which has to set or remove owners/{id}, or
- * null to refuse. Returns 'done', or 'changed' when nothing was written.
+ * `write(item, pending, owner)` returns or resolves to the update below /shared/v1, which has to set or remove
+ * owners/{id}, or null to refuse. Returns 'done', or 'changed' when nothing was written.
  */
 export async function underHold(db, id, shownCreatedAt, write) {
   const owner = await hold(db, id);
   let written = false;
   try {
     const [item, pending] = await Promise.all([read(db, `items/${id}`), read(db, `pending/${id}`)]);
-    const update = createdAtOf(item) === shownCreatedAt ? write(item, pending, owner) : null;
+    const update = createdAtOf(item) === shownCreatedAt ? await write(item, pending, owner) : null;
     if (update === null) return 'changed';
     await answered(db.ref(ROOT).update(update));
     written = true;
@@ -180,17 +203,28 @@ export function approve(db, id, shownCreatedAt) {
 }
 
 /** Why: the current owner can write any text into owners/{id}, and such a text in a path would refuse the update. */
-const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
+export const isKey = (text) => Boolean(text) && text.isWellFormed() && Buffer.byteLength(text) <= 768 && !/[.#$[\]/\x00-\x1f\x7f]/.test(text);
+
+/**
+ * The reports about people which go with the item under `id`. One which names another code is about an earlier share
+ * under the id, by somebody else, and stays. Without an item or its code, everything under the id goes.
+ */
+async function personReportsGoing(db, id, code) {
+  if (code === undefined) return { [`personReports/${id}`]: null };
+  const reports = Object.entries((await read(db, `personReports/${id}`)) ?? {});
+  const naming = reports.filter(([, report]) => report?.by === code);
+  return Object.fromEntries(naming.map(([reporter]) => [`personReports/${id}/${reporter}`, null]));
+}
 
 export function takeDown(db, id, shownCreatedAt) {
-  return underHold(db, id, shownCreatedAt, (_item, _pending, owner) => ({
+  return underHold(db, id, shownCreatedAt, async (item, _pending, owner) => ({
     [`items/${id}`]: null,
     [`index/gradeScales/${id}`]: null,
     [`index/rubrics/${id}`]: null,
     [`pending/${id}`]: null,
     [`owners/${id}`]: null,
     [`reports/${id}`]: null,
-    [`personReports/${id}`]: null,
+    ...(await personReportsGoing(db, id, item?.meta?.by)),
     ...(isKey(owner) ? { [`byOwner/${owner}/${id}`]: null } : {}),
   }));
 }

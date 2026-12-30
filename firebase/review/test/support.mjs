@@ -26,6 +26,7 @@ export function reviewGroup(group) {
   });
   beforeEach(async () => {
     await context.client.seed('/shared', null);
+    await context.client.seed('/banned', null);
     await context.client.seed('/config', { sharing: { enabled: true, anonymousEnabled: true } });
   });
   after(() => connection.close());
@@ -33,6 +34,7 @@ export function reviewGroup(group) {
   context.peek = (path) => context.client.peek(`${SHARED}/${path}`);
   context.seed = (path, value) => context.client.seed(`${SHARED}/${path}`, value);
   context.everything = () => context.client.peek(SHARED);
+  context.banned = () => context.client.peek('/banned');
   context.waiting = (role, options = {}) => published(context.client, role, { anonymous: true, ...options });
   context.listed = (role, options = {}) => published(context.client, role, options);
   context.createdAt = (id) => context.peek(`items/${id}/createdAt`);
