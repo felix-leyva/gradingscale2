@@ -51,7 +51,7 @@ internal fun AccountPanelWindow(
         onUpdate = links.onUpdate?.let { { currentLinks.onUpdate?.invoke() } },
     )
     val content = @Composable { contentPadding: PaddingValues ->
-        AccountPanelContent(uiState, contentPadding, once, viewModel::sendCommand)
+        AccountPanelContent(uiState, contentPadding, once, isWide = railWidth != null, onCommand = viewModel::sendCommand)
     }
     if (railWidth == null) {
         AppModalBottomSheet(onDismissRequest = dismissal::request) {

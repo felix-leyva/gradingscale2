@@ -7,6 +7,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -38,6 +39,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The account sheet, and beside a rail the panel. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
@@ -103,6 +105,30 @@ class AccountPanelWindowTest {
         onNode(isPopup()).assertExists()
         onNode(isDialog()).assertDoesNotExist()
         onNodeWithText("ana@example.com").assertExists()
+    }
+
+    private fun ComposeUiTest.boundsOf(text: String) = onNodeWithText(text).getBoundsInRoot()
+
+    @Test
+    fun besideARail_theButtonsStandSideBySideAndToTheLeft() = runComposeUiTest {
+        showPanel(railWidth = 80.dp)
+
+        val syncNow = boundsOf("Sync now")
+        val signOut = boundsOf("Sign out of this device")
+        val delete = boundsOf("Delete account and online copy…")
+
+        assertTrue(syncNow.right <= signOut.left, "$syncNow beside $signOut")
+        assertTrue(signOut.top < syncNow.bottom && syncNow.top < signOut.bottom, "$syncNow beside $signOut")
+        assertEquals(syncNow.left, delete.left)
+        assertTrue(delete.top >= syncNow.bottom)
+    }
+
+    @Test
+    fun onAPhone_theButtonsAreStacked() = runComposeUiTest {
+        showPanel()
+
+        assertTrue(boundsOf("Sign out of this device").top >= boundsOf("Sync now").bottom)
+        assertTrue(boundsOf("Delete account and online copy…").top >= boundsOf("Sign out of this device").bottom)
     }
 
     @Test

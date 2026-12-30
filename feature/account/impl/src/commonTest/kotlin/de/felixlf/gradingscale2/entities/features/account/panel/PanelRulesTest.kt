@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.features.account.panel.previewPanelExpired
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
@@ -104,6 +105,11 @@ class PanelRulesTest {
     @Test
     fun aDeletionWhichCostNothingHereIsNotAnEditOfBoth() {
         assertEquals(false, panelLookCardOf(changes(back(1), deleted(2, lostGrades = 0)), isSynced = false)?.isAboutOtherDevice)
+    }
+
+    @Test
+    fun thePreviewOfAnExpiredSignInDoesNotAlsoSayThatTheSignInIsForgotten() {
+        assertEquals(false, previewPanelExpired().account?.forgetsSignIn)
     }
 
     private fun device(id: String, name: String?, lastSeen: Long) = AccountDevice(id, name, DeviceKind.Computer, lastSeen)

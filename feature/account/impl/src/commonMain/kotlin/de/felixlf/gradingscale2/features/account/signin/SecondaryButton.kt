@@ -36,6 +36,7 @@ internal fun SecondaryButton(
     icon: Painter? = null,
     iconTint: Color? = null,
     isBusy: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val colors = MaterialTheme.colorScheme
     OutlinedButton(
@@ -43,7 +44,7 @@ internal fun SecondaryButton(
         enabled = enabled && !isBusy,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
         border = BorderStroke(1.dp, if (enabled && !isBusy) colors.outline else colors.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
         if (isBusy) {
             WorkingIndicator()

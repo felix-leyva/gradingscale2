@@ -10,6 +10,8 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
@@ -32,7 +34,6 @@ class AccountPanelUIModelTest {
     @Test
     fun `AC2_1 where the sign-in window belongs it is asked for, once, and nothing shows`() = runTest {
         listOf(
-            AccountSession.Restoring,
             AccountSession.SignedOut,
             AccountSession.SignedIn(testAccount(isEmailConfirmed = false), survivesRestart = true),
         ).forEach { session ->
@@ -61,6 +62,40 @@ class AccountPanelUIModelTest {
         assertEquals(emptyList(), otherModel.sentEvents())
         assertNotNull(otherModel.uiState.value.account)
         assertEquals(PanelStateCard.Synced(null), otherModel.uiState.value.card)
+    }
+
+    @Test
+    fun `opened while the session is restoring, it waits for it and does not send a teacher to sign in`() = runTest {
+        val run = PanelTestRun(this, AccountSession.Restoring)
+        val sut = run.open()
+        runCurrent()
+        assertEquals(emptyList(), sut.sentEvents())
+        assertNull(sut.uiState.value.account)
+
+        run.service.session.value = signedInTeacher
+        runCurrent()
+
+        assertEquals("teacher@example.com", sut.uiState.value.account?.email)
+        assertEquals(persistentListOf(AccountProvider.Password), sut.uiState.value.signInMethods)
+        assertEquals(emptyList(), sut.sentEvents())
+    }
+
+    @Test
+    fun `a restored session which is signed out goes to the sign-in window, and signing out later closes`() = runTest {
+        val signedOut = PanelTestRun(this, AccountSession.Restoring)
+        val restored = PanelTestRun(this, AccountSession.Restoring)
+        val signedOutModel = signedOut.open()
+        val restoredModel = restored.open()
+        runCurrent()
+
+        signedOut.service.session.value = AccountSession.SignedOut
+        restored.service.session.value = signedInTeacher
+        runCurrent()
+        restored.service.session.value = AccountSession.SignedOut
+        runCurrent()
+
+        assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.OpenSignIn), signedOutModel.sentEvents())
+        assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.Finished), restoredModel.sentEvents())
     }
 
     @Test
@@ -184,6 +219,67 @@ class AccountPanelUIModelTest {
         assertNull(sut.uiState.value.card)
         assertEquals(PanelLookCard(count = 1, saysSynced = true, isAboutOtherDevice = true), sut.uiState.value.look)
         assertFalse(sut.uiState.value.hasSeenChangesOnly)
+    }
+
+    @Test
+    fun `data of another account shows none of its devices and changes, until it is this account's`() = runTest {
+        val run = PanelTestRun(this, AccountSession.SignedIn(otherTeacher, survivesRestart = true)).apply {
+            localData.syncedUid = testAccount().uid
+            setup.state.value = SyncSetupState.NotNow(SetupObstacle.TryLater)
+            devices.list.value = devicesOfTheOwner
+            notices.notices.value = persistentListOf(classIsBack)
+        }
+        val sut = run.open()
+        runCurrent()
+
+        assertEquals(listOf(true), sut.uiState.value.devices.map { it.isOwn })
+        assertNull(sut.uiState.value.devices.single().name)
+        assertNull(sut.uiState.value.look)
+        assertFalse(sut.uiState.value.hasSeenChangesOnly)
+
+        run.localData.syncedUid = otherTeacher.uid
+        run.setup.state.value = SyncSetupState.Done
+        runCurrent()
+
+        assertEquals(listOf("Pixel 8", "Laptop of A"), sut.uiState.value.devices.map { it.name })
+        assertEquals(1, sut.uiState.value.look?.count)
+    }
+
+    @Test
+    fun `data which nobody owns shows no devices, an expired sign-in without its account those of the owner`() = runTest {
+        val unowned = PanelTestRun(this).apply {
+            localData.syncedUid = null
+            devices.list.value = devicesOfTheOwner
+        }
+        val lostAccount = PanelTestRun(this, AccountSession.SignInExpired(null)).apply { devices.list.value = devicesOfTheOwner }
+        val otherExpired = PanelTestRun(this, AccountSession.SignInExpired(otherTeacher)).apply {
+            devices.list.value = devicesOfTheOwner
+        }
+
+        val models = listOf(unowned, lostAccount, otherExpired).map { it.open() }
+        runCurrent()
+
+        assertEquals(listOf(1, 2, 1), models.map { it.uiState.value.devices.size })
+    }
+
+    @Test
+    fun `AC2_6 a session which ends during a sign-out which then fails closes the panel`() = runTest {
+        val run = PanelTestRun(this).apply {
+            signOutGate = CompletableDeferred()
+            signOutResult = notSignedOut.left()
+        }
+        val sut = run.open()
+        runCurrent()
+        sut.sendCommand(AccountPanelCommand.AskSignOut)
+        sut.sendCommand(AccountPanelCommand.SignOut)
+
+        run.service.session.value = AccountSession.SignedOut
+        runCurrent()
+        assertEquals(emptyList(), sut.sentEvents())
+        run.signOutGate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.Finished), sut.sentEvents())
     }
 
     @Test

@@ -38,6 +38,7 @@ internal class PanelTestRun(private val test: TestScope, session: AccountSession
     val setup = FakeSyncSetup().apply { state.value = SyncSetupState.Done }
     val notices = FakeSyncNotices()
     val devices = FakeAccountDevices()
+    val localData = FakeLocalDataDao()
 
     var now = panelNow
     var canDeleteAccount = true
@@ -59,7 +60,7 @@ internal class PanelTestRun(private val test: TestScope, session: AccountSession
             accountService = service,
             deletionServer = deletion.server(canDeleteAccount),
             deletionDao = record,
-            localData = FakeLocalDataDao(),
+            localData = localData,
             sync = sync,
             setup = setup,
             notices = notices,

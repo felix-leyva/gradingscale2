@@ -174,12 +174,14 @@ private fun provideSignInUIModel(
     deletionServer: AccountDeletionServer,
     unfinishedDeletionCheck: UnfinishedDeletionCheck,
     signOut: SignOutUseCase,
+    syncService: SyncService,
 ): SignInUIModelImpl = SignInUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     accountService = accountService,
     deletionServer = deletionServer,
     findUnfinishedDeletion = unfinishedDeletionCheck,
     signOutUseCase = signOut,
+    sync = syncService,
 )
 
 private fun provideAccountPanelUIModel(

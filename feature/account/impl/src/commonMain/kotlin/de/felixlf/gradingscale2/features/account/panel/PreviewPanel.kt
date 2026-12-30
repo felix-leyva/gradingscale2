@@ -36,7 +36,7 @@ internal fun previewPanelToLookAt() = previewPanel().copy(
 )
 
 internal fun previewPanelExpired() = AccountPanelUIState(
-    account = previewPanelAccount(isExpired = true, forgetsSignIn = true),
+    account = previewPanelAccount(isExpired = true),
     card = PanelStateCard.Expired(waitingChanges = 3),
     devices = previewPanelDevices(),
     hasSeenChangesOnly = true,

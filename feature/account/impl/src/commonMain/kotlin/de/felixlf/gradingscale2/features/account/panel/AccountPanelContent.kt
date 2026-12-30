@@ -23,6 +23,7 @@ internal fun AccountPanelContent(
     uiState: AccountPanelUIState,
     contentPadding: PaddingValues,
     links: PanelLinks = PanelLinks(),
+    isWide: Boolean = false,
     onCommand: (AccountPanelCommand) -> Unit = {},
 ) {
     val signOut = uiState.signOut
@@ -40,7 +41,7 @@ internal fun AccountPanelContent(
         uiState.look?.let { PanelLookCardView(it, onLook = links.onShowSyncChanges) }
         PanelDevices(uiState.devices)
         PanelRows(uiState, links)
-        PanelActions(uiState, links, onCommand)
+        PanelActions(uiState, links, isWide, onCommand)
     }
 }
 

@@ -58,11 +58,14 @@ class AccountPanelPreviewRenderTest {
                     val content: @Composable (PaddingValues) -> Unit = { padding ->
                         AccountPanelContent(state, padding, PanelLinks(onMySharedItems = {}, onUpdate = {}))
                     }
+                    val wide: @Composable (PaddingValues) -> Unit = { padding ->
+                        AccountPanelContent(state, padding, PanelLinks(onMySharedItems = {}, onUpdate = {}), isWide = true)
+                    }
                     render(PreviewRenderConfig("phone-$name-$theme.png", widthDp = 390, heightDp = 844, density = 1.5f)) {
                         Sheet(dark, content)
                     }
                     render(PreviewRenderConfig("desktop-$name-$theme.png", widthDp = 500, heightDp = 760, density = 1f)) {
-                        Panel(dark, content)
+                        Panel(dark, wide)
                     }
                 }
                 val small = PreviewRenderConfig("small-320-$name.png", widthDp = 320, heightDp = 640, density = 1.5f)

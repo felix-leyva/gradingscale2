@@ -2,7 +2,10 @@ package de.felixlf.gradingscale2.features.account.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -22,51 +25,74 @@ import de.felixlf.gradingscale2.features.account.signin.SecondaryButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
+/** [isWide]: side by side and to the left, as in the panel beside a rail (v1 11); else stacked, as in the sheet. */
 @Composable
 internal fun PanelActions(
     uiState: AccountPanelUIState,
     links: PanelLinks = PanelLinks(),
+    isWide: Boolean = false,
     onCommand: (AccountPanelCommand) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = if (isWide) Alignment.Start else Alignment.CenterHorizontally,
     ) {
-        if (uiState.canSyncNow) {
-            SecondaryButton(
-                text = stringResource(Res.string.account_panel_sync_now),
-                enabled = true,
-                isBusy = uiState.isSyncing,
-                onClick = { onCommand(AccountPanelCommand.SyncNow) },
-                // Quiet while offline, where it can do nothing yet (v1 06).
-                contentColor = if (uiState.card is PanelStateCard.Offline) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-            )
+        if (isWide) {
+            // It wraps where large text leaves no room for both.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (uiState.canSyncNow) SyncNowButton(uiState, Modifier.align(Alignment.CenterVertically), onCommand)
+                SignOutLink(Modifier.align(Alignment.CenterVertically), onCommand)
+            }
+        } else {
+            if (uiState.canSyncNow) SyncNowButton(uiState, Modifier.fillMaxWidth(), onCommand)
+            SignOutLink(Modifier, onCommand)
         }
-        LinkButton(
-            text = stringResource(Res.string.account_panel_sign_out),
-            enabled = true,
-            onClick = { onCommand(AccountPanelCommand.AskSignOut) },
-        )
         if (uiState.canDeleteAccount) {
             LinkButton(
                 text = stringResource(Res.string.account_delete_entry),
                 enabled = true,
                 onClick = links.onDeleteAccount,
                 color = MaterialTheme.colorScheme.error,
+                // To the left its text starts where the button above starts.
+                contentPadding = if (isWide) PaddingValues(vertical = 8.dp) else ButtonDefaults.TextButtonContentPadding,
             )
         }
     }
 }
 
 @Composable
-private fun PanelActionsPreview(darkTheme: Boolean, uiState: AccountPanelUIState) = AppTheme(darkTheme = darkTheme) {
-    Surface { PanelActions(uiState) }
+private fun SyncNowButton(uiState: AccountPanelUIState, modifier: Modifier, onCommand: (AccountPanelCommand) -> Unit) {
+    SecondaryButton(
+        text = stringResource(Res.string.account_panel_sync_now),
+        enabled = true,
+        isBusy = uiState.isSyncing,
+        onClick = { onCommand(AccountPanelCommand.SyncNow) },
+        // Quiet while offline, where it can do nothing yet (v1 06).
+        contentColor = if (uiState.card is PanelStateCard.Offline) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.primary
+        },
+        modifier = modifier,
+    )
 }
+
+@Composable
+private fun SignOutLink(modifier: Modifier, onCommand: (AccountPanelCommand) -> Unit) {
+    LinkButton(
+        text = stringResource(Res.string.account_panel_sign_out),
+        enabled = true,
+        onClick = { onCommand(AccountPanelCommand.AskSignOut) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun PanelActionsPreview(darkTheme: Boolean, uiState: AccountPanelUIState, isWide: Boolean = false) =
+    AppTheme(darkTheme = darkTheme) {
+        Surface { PanelActions(uiState, isWide = isWide) }
+    }
 
 @Preview(widthDp = 390)
 @Composable
@@ -75,3 +101,7 @@ private fun PanelActionsLightPreview() = PanelActionsPreview(darkTheme = false, 
 @Preview(widthDp = 320, fontScale = 2f)
 @Composable
 private fun PanelActionsSyncingDarkPreview() = PanelActionsPreview(darkTheme = true, previewPanel().copy(isSyncing = true))
+
+@Preview(widthDp = 420)
+@Composable
+private fun PanelActionsWideDarkPreview() = PanelActionsPreview(darkTheme = true, previewPanel(), isWide = true)

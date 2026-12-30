@@ -7,11 +7,8 @@ import de.felixlf.gradingscale2.entities.features.account.signin.needsConfirmati
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.SyncService
-import de.felixlf.gradingscale2.entities.sync.device.AccountDeviceList
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
-import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
-import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
@@ -19,7 +16,6 @@ import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +23,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -55,13 +50,16 @@ internal class AccountPanelUIModelImpl(
     private val syncNowRun = SyncNowRun(sync, setup)
     private val local = MutableStateFlow(PanelLocal())
     private val deletionRecord = deletionDao.getOpenDeletion(localData).catch { emit(null) }
-    private val openedFor = accountService.session.value
+    private val contents = PanelContents(accountService.session, setup.state, notices, devices, localData)
+
+    /** The first session which is not [AccountSession.Restoring]: the panel is about it. */
+    private var openedFor: AccountSession = AccountSession.Restoring
     private var isLeft = false
 
     override val uiState: StateFlow<AccountPanelUIState> = combine(
         combine(accountService.session, deletionRecord, ::Pair),
         combine(sync.status, sync.activity, setup.state, ::PanelSync),
-        combine(changesOf(notices), devices.observe().catch { emit(AccountDeviceList.Empty) }, ::PanelContent),
+        contents.observe(),
         local,
         ticks(),
     ) { (session, deletion), syncState, content, localState, now ->
@@ -69,8 +67,7 @@ internal class AccountPanelUIModelImpl(
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), AccountPanelUIState())
 
     init {
-        scope.launch { open() }
-        scope.launch { accountService.session.collect(::leaveIfGone) }
+        scope.launch { follow() }
     }
 
     override fun sendCommand(command: AccountPanelCommand) {
@@ -83,12 +80,19 @@ internal class AccountPanelUIModelImpl(
         }
     }
 
+    /** A restart brings the panel back before the session: deciding then would send a signed-in teacher to sign in. */
+    private suspend fun follow() {
+        open(accountService.session.first { it != AccountSession.Restoring })
+        accountService.session.collect(::leaveIfGone)
+    }
+
     /** Where the sign-in window belongs, it opens instead, as before the panel. */
-    private suspend fun open() {
-        val account = openedFor.knownAccount
-        val isForSignIn = when (openedFor) {
+    private suspend fun open(session: AccountSession) {
+        openedFor = session
+        val account = session.knownAccount
+        val isForSignIn = when (session) {
             AccountSession.Restoring, AccountSession.SignedOut -> true
-            is AccountSession.SignedIn -> openedFor.account.needsConfirmation()
+            is AccountSession.SignedIn -> session.account.needsConfirmation()
             is AccountSession.SignInExpired -> false
         }
         if (isForSignIn || account != null && deletionRecord.first()?.uid == account.uid) {
@@ -96,9 +100,7 @@ internal class AccountPanelUIModelImpl(
             return
         }
         local.update { it.copy(isShown = true) }
-        // The session can have ended while the record was read.
-        leaveIfGone(accountService.session.value)
-        if (openedFor is AccountSession.SignedIn) askServer(openedFor.account.uid)
+        if (session is AccountSession.SignedIn) askServer(session.account.uid)
     }
 
     private fun askServer(uid: String) {
@@ -134,15 +136,17 @@ internal class AccountPanelUIModelImpl(
         local.update { it.copy(signOut = PanelSignOut(isRunning = true)) }
         scope.launch {
             signOutOfDevice(SignOutData.Keep).fold(
-                ifLeft = { local.update { it.copy(signOut = PanelSignOut(hasFailed = true)) } },
+                ifLeft = { signOutFailed() },
                 ifRight = { leave(AccountPanelUIEvent.Finished) },
             )
         }
     }
 
-    private fun changesOf(notices: SyncNotices): Flow<List<SyncChange>?> = notices.observe()
-        .map<_, List<SyncChange>?> { it.toSyncChanges() }
-        .catch { emit(null) }
+    /** The session can have ended during the call: then there is no panel left to say it on, and it closes. */
+    private fun signOutFailed() {
+        local.update { it.copy(signOut = PanelSignOut(hasFailed = true)) }
+        leaveIfGone(accountService.session.value)
+    }
 
     private fun ticks() = flow {
         while (true) {

@@ -29,8 +29,9 @@ private fun uiScope() = CoroutineScope(Dispatchers.Unconfined + SupervisorJob())
 internal fun signInViewModel(
     service: FakeAccountService,
     deletion: DeletionFakes = DeletionFakes(service, calls = mutableListOf()),
+    sync: FakeSyncService = FakeSyncService(),
 ) = SignInViewModel(
-    SignInUIModelImpl(uiScope(), service, deletion.server(isConfigured = true), deletion.check, deletion.signOut),
+    SignInUIModelImpl(uiScope(), service, deletion.server(isConfigured = true), deletion.check, deletion.signOut, sync),
 )
 
 internal fun panelViewModel(
