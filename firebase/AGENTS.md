@@ -5,10 +5,11 @@ The rules are the only server-side code of the app: what they allow, any client 
 
 | Path | Content |
 |---|---|
-| `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
+| `database.rules.json` | `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
 | `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules), with their own `AGENTS.md`, npm package and tests |
+| `catalogue/exampleRubrics.v1.json` | The example rubrics (#350) as the owner uploads them to `/exampleRubrics/v1`: language, id, example. `ExampleRubricDataTest` (`composeApp`) checks it. `review/catalogue.mjs` does not copy this node; the steps are in `catalogue/README.md` |
 | `database-addresses.json` | Addresses that are a development database, a production one or neither: the cases which every implementation of the name rule (below) is tested with |
-| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
+| `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`, `exampleRubrics`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
 | `test/support/sharing.mjs` | Bodies of sharing. `publication()` claims the user's code (`codeOf`) while the server has none for them, so it is asynchronous: build a body right before it is sent |
@@ -32,9 +33,9 @@ namespaces are created at once.
   change with them.
 - The rules and their tests are used by CI only, `review/` by the owner. The app does not read this folder; what its sync code sends (row keys and shape:
   `core/domain`, package `entities/sync`) has to pass these rules.
-- The catalogue client (`data/network`, `GradeScaleApiImpl`) reads the two catalogue nodes with the anonymous token;
-  `GradeScaleApiEmulatorTest` runs it against these rules. On an instance which serves the catalogue, every deploy of
-  rules has to contain the two nodes, or import stops working.
+- The catalogue clients (`data/network`, `GradeScaleApiImpl`, `ExampleRubricApiImpl`) read the three catalogue nodes with
+  the anonymous token; their `*EmulatorTest`s run them against these rules. On an instance which serves the catalogue,
+  every deploy of rules has to contain the three nodes, or import stops working.
 - `database.rules.json` is also what the sync transport's contract tests run against (`data/network`,
   `sync-transport.yml`), and `tools/fake-sync` repeats its `/users`, `/accountState` and `/config` rules in Kotlin:
   a change to those goes into the fake and the contract in the same PR. The convergence tests of the sync engine

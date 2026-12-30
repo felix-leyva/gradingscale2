@@ -6,6 +6,9 @@
     "gradeScales": {
       ".read": "auth != null"
     },
+    "exampleRubrics": {
+      ".read": "auth != null"
+    },
     "config": {
       "sync": {
         ".read": "auth != null"

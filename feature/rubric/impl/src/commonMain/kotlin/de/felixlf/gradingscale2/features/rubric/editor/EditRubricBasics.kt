@@ -20,12 +20,14 @@ import de.felixlf.gradingscale2.features.rubric.components.ScaleDeletedMessage
 import de.felixlf.gradingscale2.features.rubric.wizard.GradeScaleField
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LabeledTextField
+import de.felixlf.gradingscale2.uicomponents.rubric.ExampleRubricNotice
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Name (marked, never blocking, when blank: screen 46) and grading scale with its lock (AC-9). Phone opens the scale
- * sheet through [EditRubricCallbacks.onScalePickerChange]; desktop shows the dropdown ([showsMenu]). Why the scale is
- * locked is said once: the message about a deleted scale says it too, and offers to restore the scale.
+ * Name (marked, never blocking, when blank: screen 46), for an example the notice that it is not official (#350), and
+ * grading scale with its lock (AC-9). Phone opens the scale sheet through [EditRubricCallbacks.onScalePickerChange]; desktop
+ * shows the dropdown ([showsMenu]). Why the scale is locked is said once: the message about a deleted scale says it too, and
+ * offers to restore the scale.
  */
 @Composable
 internal fun EditRubricBasics(
@@ -51,6 +53,7 @@ internal fun EditRubricBasics(
             label = stringResource(Res.string.rubric_wizard_name_label),
             missingPlaceholder = stringResource(Res.string.rubric_criteria_name_missing),
         )
+        if (uiState.isExample) ExampleRubricNotice()
         GradeScaleField(
             gradeScales = uiState.gradeScales,
             selected = uiState.gradeScale,
@@ -87,6 +90,16 @@ private fun EditRubricBasicsLockedLightPreview() =
 @Composable
 private fun EditRubricBasicsNameMissingDarkPreview() =
     EditRubricBasicsPreview(darkTheme = true, uiState = EditRubricPreviewData.state(name = ""), showsMenu = false)
+
+@Preview(widthDp = 390)
+@Composable
+private fun EditRubricBasicsExampleLightPreview() =
+    EditRubricBasicsPreview(darkTheme = false, uiState = EditRubricPreviewData.example(), showsMenu = false)
+
+@Preview(widthDp = 440)
+@Composable
+private fun EditRubricBasicsExampleDarkPreview() =
+    EditRubricBasicsPreview(darkTheme = true, uiState = EditRubricPreviewData.example(), showsMenu = true)
 
 @Preview(widthDp = 440)
 @Composable

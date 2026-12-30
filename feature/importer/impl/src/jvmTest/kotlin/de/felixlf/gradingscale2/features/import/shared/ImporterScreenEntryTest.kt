@@ -26,13 +26,16 @@ import app.cash.molecule.RecompositionMode
 import arrow.core.left
 import arrow.core.right
 import arrow.core.some
+import de.felixlf.gradingscale2.entities.features.examples.FakeExampleRubricApi
 import de.felixlf.gradingscale2.entities.features.shared.FakeModerationStore
 import de.felixlf.gradingscale2.entities.features.shared.FakeSharedCatalog
 import de.felixlf.gradingscale2.entities.features.shared.SharedTestData
+import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
 import de.felixlf.gradingscale2.entities.models.remote.GradeDTO
 import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.models.remote.RemoteError
+import de.felixlf.gradingscale2.entities.network.ExampleRubricApi
 import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedType
@@ -40,12 +43,14 @@ import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.sharing.SharingRules
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.ImportExampleRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.BlockSharerUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
@@ -55,6 +60,7 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveBlockedSharersU
 import de.felixlf.gradingscale2.entities.usecases.sharing.ObserveHiddenSharesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ShowShareUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCase
+import de.felixlf.gradingscale2.entities.util.AppLanguage
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
@@ -62,13 +68,13 @@ import de.felixlf.gradingscale2.feature.importer.api.ImporterScreenEntry
 import de.felixlf.gradingscale2.feature.importer.api.ModerationSlots
 import de.felixlf.gradingscale2.feature.importer.api.PreviewedShare
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
+import de.felixlf.gradingscale2.features.import.examples.ExamplePreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -90,6 +96,9 @@ class ImporterScreenEntryTest {
         entries += SharedTestData.entry(1, "Oral exam")
         items[SharedTestData.id(1)] = SharedTestData.rubricItem(1)
     }
+    private val exampleApi = FakeExampleRubricApi().apply { answer = ExamplePreviewData.examples.right() }
+    private val ownScales = MutableStateFlow(persistentListOf<GradeScale>())
+    private val exampleImports = mutableListOf<String>()
     private val host = TestScreenHost()
     private var isOpenBroken = false
     private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
@@ -139,7 +148,16 @@ class ImporterScreenEntryTest {
         single { ImportRemoteGradeScaleIntoDbUseCase { "id".some() } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { TrackErrorUseCase { _, _, _ -> } }
-        single { GetAllGradeScalesUseCase { flowOf(persistentListOf()) } }
+        single { GetAllGradeScalesUseCase { ownScales } }
+        single { GetLastSelectedGradeScaleIdUseCase { null } }
+        single<ExampleRubricApi> { exampleApi }
+        single { AppLanguage { "en" } }
+        single {
+            ImportExampleRubricUseCase { example, gradeScaleId ->
+                exampleImports += "${example.name} on $gradeScaleId"
+                "example-copy".right()
+            }
+        }
         single { GetImportedItemsUseCase { importedItems } }
         single { GetAcceptedSharingRulesUseCase { acceptedRules } }
         single { ObserveHiddenSharesUseCase { store.hidden } }
@@ -401,10 +419,14 @@ class ImporterScreenEntryTest {
         }
     }
 
+    private fun onPublicPart(part: ImportPart, block: ComposeUiTest.() -> Unit) {
+        place = ImportPlace(part, "DE")
+        screen(isSharingAvailable = false, block = block)
+    }
+
     @Test
-    fun withoutAServer_theScreenIsTheOldOne_andNothingIsAsked() = screen(isSharingAvailable = false) {
+    fun withoutAServer_theScalesAreTheOldScreen_andNothingIsAsked() = onPublicPart(ImportPart.GradeScales) {
         onNodeWithText("German grades").assertExists()
-        onNodeWithText("Rubrics").assertDoesNotExist()
         onNodeWithText("Official").assertDoesNotExist()
         onNodeWithText("Sharing rules").assertDoesNotExist()
         onNodeWithText("Hidden and blocked").assertDoesNotExist()
@@ -417,7 +439,43 @@ class ImporterScreenEntryTest {
 
         assertTrue(menus.isEmpty())
         assertTrue(catalog.searches.isEmpty())
+        assertTrue(exampleApi.requests.isEmpty())
         assertTrue(rulesWindows.isEmpty())
+    }
+
+    @Test
+    fun withoutAServer_theExamplesAreTheOtherPart_andAreReadWhenItShows() = onPublicPart(ImportPart.GradeScales) {
+        onNodeWithText("Rubrics").performClick()
+        waitForIdle()
+
+        assertEquals(ImportPlace(ImportPart.Rubrics, "DE"), place)
+        assertEquals(listOf("en"), exampleApi.requests)
+        onNodeWithText("Oral presentation").assertExists()
+        onNodeWithText("German grades").assertDoesNotExist()
+        onNodeWithText("Privacy policy").assertExists()
+
+        onNodeWithText("Grade scales").performClick()
+        waitForIdle()
+        onNodeWithText("German grades").assertExists()
+        assertTrue(catalog.searches.isEmpty())
+    }
+
+    @Test
+    fun anImportedExample_opensTheCopy_andIsNotReportedAsAShare() {
+        ownScales.value = persistentListOf(GradeScale("s1", "Points", 10.0, persistentListOf()))
+        onPublicPart(ImportPart.Rubrics) {
+            onNodeWithText("Argumentative text").performClick()
+            waitForIdle()
+            onNodeWithText("not endorsed by any school", substring = true).assertExists()
+
+            onNodeWithText("Import").performClick()
+            waitForIdle()
+
+            assertEquals(listOf("Argumentative text on s1"), exampleImports)
+            assertEquals(listOf("Rubrics example-copy"), openedCopies)
+            assertTrue(importedCopies.isEmpty())
+            onNodeWithText("Cancel").assertDoesNotExist()
+        }
     }
 
     @Test

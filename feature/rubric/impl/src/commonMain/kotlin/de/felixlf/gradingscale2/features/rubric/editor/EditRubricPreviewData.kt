@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.rubric.editor
 
+import de.felixlf.gradingscale2.entities.examples.ExampleRubricId
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricSession
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIState
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIStateBuilder
@@ -88,6 +89,9 @@ internal object EditRubricPreviewData {
 
     /** "Save as draft" in the wizard with every custom level removed. */
     fun withoutLevels(): EditRubricUIState = state(levels = LevelsDraft.StartEmpty)
+
+    /** The rubric of a new install. */
+    fun example(): EditRubricUIState = state().copy(rubricId = ExampleRubricId.PREINSTALLED)
 
     val missing: EditRubricUIState = EditRubricUIState(isLoading = false, isMissing = true, rubricId = RUBRIC_ID)
 }

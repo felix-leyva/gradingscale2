@@ -11,7 +11,7 @@ The contract through which the app shell shows the Import tab without seeing its
 ## How it works
 - `:feature:importer:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.
 - The screen is a main tab: it has no route class, and the shell's scaffold passes the padding in `modifier`.
-- The shell owns `ImportPlace` (saved with the navigation state), because the tab is disposed when the teacher leaves it. Without a sharing server the screen ignores it.
+- The shell owns `ImportPlace` (saved with the navigation state), because the tab is disposed when the teacher leaves it. Without a sharing server the screen uses only its part, and of the callbacks `onPlaceChange` and `onOpenCopy`.
 
 ## Depends on / used by
 - Depends on: no project modules. The `kmp-compose-feature-api` plugin adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.

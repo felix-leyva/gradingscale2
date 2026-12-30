@@ -67,6 +67,19 @@ class EditRubricUIStateBuilderTest {
         assertEquals(RUBRIC_ID, missing.rubricId)
     }
 
+    /** The id alone says it (#350): a duplicate gets a new one, and a scale of the app is no example. */
+    @Test
+    fun builder_onlyAnExampleIdIsAnExample() {
+        val usage = UsageInputs(notInUse, persistentMapOf())
+        fun isExample(id: String) =
+            EditRubricUIStateBuilder.build(EditorLoad.Loaded(id, session()), scales, usage, SaveStatus.Saved).isExample
+
+        assertFalse(isExample(RUBRIC_ID))
+        assertFalse(isExample("my-example-rubric"))
+        assertTrue(isExample("example-oral-presentation"))
+        assertTrue(isExample("example-0b0e"))
+    }
+
     /** MINOR 1: until usage is known the tree is not shown, so a graded criterion cannot be deleted unconfirmed. */
     @Test
     fun builder_loadedWithScalesButUsageUnknown_staysLoading() {

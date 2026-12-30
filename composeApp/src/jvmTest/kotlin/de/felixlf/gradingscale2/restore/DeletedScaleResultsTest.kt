@@ -9,8 +9,10 @@ import de.felixlf.gradingscale2.dbModule
 import de.felixlf.gradingscale2.entities.daos.CriterionGradeDao
 import de.felixlf.gradingscale2.entities.daos.EvaluationDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
+import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.SchoolClassDao
+import de.felixlf.gradingscale2.entities.examples.BundledExampleRubric
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
@@ -95,6 +97,9 @@ class DeletedScaleResultsTest {
                     single<EvaluationDao> { stored.get() }
                     single<CriterionGradeDao> { stored.get() }
                     single<SchoolClassDao> { stored.get() }
+                    single<LocalDataDao> { stored.get() }
+                    // The tests count the rubrics they store.
+                    single<BundledExampleRubric> { BundledExampleRubric { None } }
                 },
             )
         }.koin

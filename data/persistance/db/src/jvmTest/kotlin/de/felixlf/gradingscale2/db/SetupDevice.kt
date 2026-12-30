@@ -14,11 +14,13 @@ import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.GradeScaleDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataDaoImpl
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.examples.BundledExampleRubric
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
@@ -262,8 +264,11 @@ internal class SetupDevice(
         single<AccountDeletionDao> { deletions }
         single<LocalDataDao> { localData }
         single<GradeScaleDao> { world.scaleDao }
+        single<RubricDao> { world.daos.rubricDao }
+        single<DispatcherProvider> { dispatchers }
         single<PreferencesDao> { preferences }
         single<GradeScaleGenerator> { shippedScales }
+        single<BundledExampleRubric> { BundledExampleRubric { None } }
     }
 
     /** [block] beside the test, which goes on. */
