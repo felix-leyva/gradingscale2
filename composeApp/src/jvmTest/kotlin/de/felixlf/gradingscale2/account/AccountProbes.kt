@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,7 +17,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
@@ -30,6 +34,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.dsl.module
 
 /** The account entries as tagged boxes, in a build with the release switch on. */
@@ -65,6 +70,14 @@ internal class AccountProbes {
         private set
     lateinit var leaveScreens: suspend () -> Unit
         private set
+
+    /** Each one stands for a stored question about a deleted account. */
+    val questions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** What this device has stored about a deletion. */
+    var unfinishedDeletion: UnfinishedDeletion? = null
+
+    var isFirstSyncShowing by mutableStateOf(false)
 
     /** What the window of the first sync was given to run before the data changes. */
     lateinit var leaveScreensOfFirstSync: suspend () -> Unit
@@ -153,10 +166,11 @@ internal class AccountProbes {
         }
         single {
             AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                                onMySharedItems, onUpdate,
+                                onMySharedItems, onUpdate, leaveScreens,
                 ->
                 dismissWindow = onDismiss
                 railWidthOfPanel = railWidth
+                this@AccountProbes.leaveScreens = leaveScreens
                 panel = PanelCallbacks(onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate)
                 DisposableEffect(Unit) {
                     createdWindows++
@@ -179,9 +193,10 @@ internal class AccountProbes {
         }
         factory { SharingAvailability(isSharingAvailable) }
         single {
-            FirstSyncWindowEntry { isAllowed, leaveScreens ->
+            FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
                 isFirstSyncAllowed = isAllowed
                 leaveScreensOfFirstSync = leaveScreens
+                LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
             }
         }
         single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
@@ -196,6 +211,8 @@ internal class AccountProbes {
         }
         single { SignInAnnouncementEntry { startedAnnouncements++ } }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
+        single { GetUnfinishedDeletionUseCase { unfinishedDeletion } }
+        single { WatchAccountDeletedElsewhereUseCase { questions } }
         single { HandOverSharesUseCase { startedHandOvers++ } }
     }
 

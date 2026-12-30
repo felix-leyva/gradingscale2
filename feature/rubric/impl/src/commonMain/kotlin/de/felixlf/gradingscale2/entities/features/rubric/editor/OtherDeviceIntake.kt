@@ -5,7 +5,6 @@ import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.CombinedRubric
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.PersistentSet
@@ -26,8 +25,8 @@ import kotlinx.coroutines.launch
  * The working copy, the waiting copy of [saver] and the base of [writer] change together, between two writes and without a
  * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Submitted are only
  * typing that was saved already and lost its place in storage to the other device, and the texts that this editor still has of
- * a criterion that the merge brought back (#377, [IntakeRule.withOwnTexts]); anything more, and two open editors could send the
- * rubric back and forth for ever.
+ * a criterion that the merge brought back without them (#377) or with one from before an own rewording (#382,
+ * [IntakeRule.withOwnTexts]); anything more, and two open editors could send the rubric back and forth for ever.
  * Confined to the UIModel's single-threaded dispatcher.
  */
 internal class OtherDeviceIntake(
@@ -120,9 +119,11 @@ internal class OtherDeviceIntake(
 
     private fun apply(intake: Intake) {
         val (stored, merged, report) = intake.combined
-        writer.tookIn(stored, hasOtherCriteria = RubricPart.Criteria in report.taken)
+        // Before the writer moves on: afterwards the text that came back counts as the last one from elsewhere.
+        val seen = writer.seenTexts(stored.id)
+        writer.tookIn(stored, merged, hasOtherCriteria = RubricPart.Criteria in report.taken)
         val isUnchanged = merged == intake.edited
-        val draft = if (isUnchanged) intake.draft else IntakeRule.draftOf(intake.draft, intake.edited, merged)
+        val draft = if (isUnchanged) intake.draft else IntakeRule.draftOf(intake.draft, intake.edited, merged, seen)
         val copy = IntakeRule.withOwnTexts(merged, saved = asSaved(draft))
         val hasTextsToStore = !intake.hadUnsaved && copy != merged
         saver.replaceUnsaved(copy)
@@ -150,18 +151,6 @@ internal class OtherDeviceIntake(
         EditorSaveMapping.rubricForSave(draft, scales)
 
     private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
-
-    /** [edited] and [combined] belong to [draft], the working copy at the end of the read. */
-    private class Intake(
-        val draft: RubricDraft,
-        val edited: Rubric,
-        val combined: CombinedRubric,
-        val hadUnsaved: Boolean,
-        isTyping: Boolean,
-    ) {
-        /** Storage has the part of the other device now, and no write is waiting that would bring the typed one back. */
-        val keptTyping: Boolean = isTyping && !hadUnsaved && combined.report.overruled.isNotEmpty()
-    }
 
     private companion object {
         /** Longer than a slow typist needs for the next letter, shorter than it takes to go on with another device. */

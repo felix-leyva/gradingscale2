@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_delete_remove_body
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_remove_body_counts
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_remove_title
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_unreadable
+import de.felixlf.gradingscale2.core.ui.resources.account_panel_loss_old_app
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountCommand
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIState
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -41,14 +42,21 @@ internal fun LocalDataChoice(uiState: DeleteAccountUIState, saysCounts: Boolean,
         )
         RadioCard(
             title = stringResource(Res.string.account_delete_remove_title),
-            subtitle = uiState.overview.countsText()?.takeIf { saysCounts }
-                ?.let { stringResource(Res.string.account_delete_remove_body_counts, it) }
-                ?: stringResource(Res.string.account_delete_remove_body),
+            subtitle = removalText(uiState, saysCounts),
             isSelected = uiState.removesLocalData,
             onSelect = { onCommand(DeleteAccountCommand.ChooseLocalData(removes = true)) },
             enabled = !uiState.isBusy,
         )
     }
+}
+
+@Composable
+private fun removalText(uiState: DeleteAccountUIState, saysCounts: Boolean): String {
+    val removal = uiState.overview.countsText()?.takeIf { saysCounts }
+        ?.let { stringResource(Res.string.account_delete_remove_body_counts, it) }
+        ?: stringResource(Res.string.account_delete_remove_body)
+    val oldAppData = if (uiState.overview?.hasOldAppData == true) stringResource(Res.string.account_panel_loss_old_app) else null
+    return listOfNotNull(removal, oldAppData).joinToString(" ")
 }
 
 @Preview(widthDp = 390)

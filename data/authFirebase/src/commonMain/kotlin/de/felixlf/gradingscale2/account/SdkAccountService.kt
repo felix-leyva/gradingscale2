@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.models.account.SignInMethod
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.network.LoginState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -30,8 +31,9 @@ internal class SdkAccountService(
     scope: CoroutineScope,
 ) : AccountService {
     private val state = SdkAccountState(gateway, marker, scope)
-    private val calls = SdkCalls(state)
+    private val calls = SdkCalls(gateway, state)
     private val deletion = SdkAccountDeletion(gateway, state, calls)
+    private val login = SdkLoginState(gateway, state)
     private val methods = SdkSignInMethods(gateway, state, calls)
 
     init {
@@ -108,6 +110,8 @@ internal class SdkAccountService(
         uid: String,
         provider: AccountProvider,
     ): Either<ChangeSignInError, ImmutableList<SignInMethod>> = methods.remove(uid, provider)
+
+    override suspend fun loginState(uid: String): LoginState = calls.queued { login.stateOf(uid) }
 
     private suspend fun authenticate(
         email: String,

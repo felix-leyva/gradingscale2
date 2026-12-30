@@ -19,6 +19,7 @@ import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.models.account.SignInMethod
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.network.LoginState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +47,7 @@ internal class RestAccountService(
 
     private val deletion = RestAccountDeletion(api, state, idTokens::cached, renewToken = { idTokens.current(forceRefresh = true) })
 
+    private val login = RestLoginState(api, state, idTokens::cached)
     private val methods = RestSignInMethods(api, state, idTokens)
 
     override val session = state.session
@@ -166,6 +168,8 @@ internal class RestAccountService(
     }
 
     override suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> = calls.withLock { deletion.delete(uid) }
+
+    override suspend fun loginState(uid: String): LoginState = calls.withLock { login.stateOf(uid) }
 
     private suspend fun start(
         before: AccountState.Snapshot,

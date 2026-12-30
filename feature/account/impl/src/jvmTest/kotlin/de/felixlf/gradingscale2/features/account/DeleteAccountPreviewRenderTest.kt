@@ -89,6 +89,13 @@ class DeleteAccountPreviewRenderTest {
             removesLocalData = true,
             shares = twoShares,
         ),
+        "33-deleted-elsewhere" to previewDeletion.copy(step = DeleteAccountStep.DeletedElsewhere),
+        "34-deleted-elsewhere-remove-old-app" to previewDeletion.copy(
+            step = DeleteAccountStep.DeletedElsewhere,
+            overview = previewDeletion.overview?.copy(hasOldAppData = true),
+            removesLocalData = true,
+        ),
+        "35-deleted-elsewhere-unreadable" to DeleteAccountUIState(DeleteAccountStep.DeletedElsewhere),
     )
 
     private val narrowStates = listOf(
@@ -105,6 +112,7 @@ class DeleteAccountPreviewRenderTest {
         "30-shares-not-stopped",
         "31-shares-settled",
         "32-finish-shares-password",
+        "34-deleted-elsewhere-remove-old-app",
     )
 
     @Test

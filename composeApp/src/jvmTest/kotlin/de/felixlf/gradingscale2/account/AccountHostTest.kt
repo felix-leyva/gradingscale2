@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import kotlinx.coroutines.runBlocking
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
@@ -130,6 +131,18 @@ class AccountHostTest {
         // The same state does open it with the switch on, so it is the switch that keeps it closed.
         reopen { switchedOn(savedState) }
         assertWindows(1)
+    }
+
+    @Test
+    fun thePanel_canLeaveTheScreensBeforeItRemovesTheData() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        assertEquals(emptyList<String>(), leftScreens)
+
+        runBlocking { account.leaveScreens() }
+
+        assertEquals(listOf("start over"), leftScreens)
+        assertOnlyWindow(AccountProbes.PANEL)
     }
 
     @Test
@@ -382,5 +395,107 @@ class AccountHostTest {
 
         assertNull(slots)
         assertOnlyWindow("none")
+    }
+
+    private fun ComposeUiTest.askAboutDeletedAccount() {
+        account.unfinishedDeletion = UnfinishedDeletion.LocalData("teacher", isDeletedElsewhere = true)
+        account.questions.tryEmit(Unit)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.assertDeleteWindows(count: Int) =
+        onAllNodesWithTag(AccountProbes.DELETE_WINDOW).assertCountEquals(count)
+
+    @Test
+    fun anAccountDeletedElsewhere_opensTheQuestionOnceForEach() = runComposeUiTest {
+        start(switchedOn())
+        assertDeleteWindows(0)
+
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
+
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_waitsUntilTheOpenWindowIsClosed() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.NOTICE)
+        askAboutDeletedAccount()
+        assertWindows(1)
+        assertDeleteWindows(0)
+
+        runOnIdle { account.dismissWindow() }
+        assertWindows(0)
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_waitsForTheWindowOfTheFirstSync() = runComposeUiTest {
+        start(switchedOn())
+        account.isFirstSyncShowing = true
+        waitForIdle()
+        askAboutDeletedAccount()
+        assertDeleteWindows(0)
+
+        account.isFirstSyncShowing = false
+        waitForIdle()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_isNotAskedAgainAfterAWindowThatLedToIt() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        askAboutDeletedAccount()
+        runOnIdle { account.panel.onDeleteAccount() }
+        waitForIdle()
+        assertDeleteWindows(1)
+
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
+    }
+
+    @Test
+    fun thatQuestion_takenBackByASignIn_doesNotOpenAfterTheSignInWindow() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.NOTICE)
+        askAboutDeletedAccount()
+
+        account.unfinishedDeletion = null
+        runOnIdle { account.dismissWindow() }
+        assertWindows(0)
+        assertDeleteWindows(0)
+
+        // What was taken back is forgotten, but a later question is a new one.
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_answeredInTheOpenDeleteWindow_doesNotOpenItAgain() = runComposeUiTest {
+        account.isDeletionOpen = true
+        start(switchedOn())
+        tap(AccountProbes.DELETION_NOTICE)
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+
+        account.unfinishedDeletion = null
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
+    }
+
+    @Test
+    fun anotherUnfinishedDeletion_doesNotOpenByItselfInPlaceOfThatQuestion() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.NOTICE)
+        askAboutDeletedAccount()
+
+        account.unfinishedDeletion = UnfinishedDeletion.LocalData("teacher", isDeletedElsewhere = false)
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
     }
 }

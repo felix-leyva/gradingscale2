@@ -122,6 +122,24 @@ class AccountStatusUIModelTest {
     }
 
     @Test
+    fun `AC3_9 an account deleted elsewhere is gone, whatever is left of its sign-in`() = runTest {
+        listOf(
+            signedIn("ana@example.com") to "A",
+            AccountSession.SignInExpired(testAccount(email = "ana@example.com")) to "A",
+            AccountSession.SignedOut to null,
+        ).forEach { (session, initial) ->
+            assertEquals(
+                AccountStatusUIState.DeletionOpen(initial, DeletionNotice.DataLeft),
+                shownFor(session, pending(AccountDeletionStage.Local).copy(isDeletedElsewhere = true)),
+            )
+        }
+        assertEquals(
+            AccountStatusUIState.DeletionOpen("A", DeletionNotice.AccountNotDeleted),
+            shownFor(signedIn("ana@example.com"), pending(AccountDeletionStage.Local)),
+        )
+    }
+
+    @Test
     fun `AC-4 a record that only repeats the clear-up is no deletion, whoever is there`() = runTest {
         localData.removedFor.value = "earlier"
         listOf(

@@ -102,7 +102,7 @@ internal class RestAccountDeletion(
 
     /** A changed password revokes the sign-in too, so only "no such user" proves that the account is gone. */
     private suspend fun renewalRejected(before: AccountState.Snapshot, failure: AuthRestFailure): Either<DeleteAccountError, Unit> {
-        if (failure.code == NO_USER_CODE || failure.code !in AuthRestErrors.REJECTED_REFRESH_CODES) {
+        if (failure.code == AuthRestErrors.NO_USER || failure.code !in AuthRestErrors.REJECTED_REFRESH_CODES) {
             return failure.left().goneIfUnknownUser()
         }
         val expired = state.expire(before)
@@ -114,13 +114,12 @@ internal class RestAccountDeletion(
     }
 
     private fun Either<AuthRestFailure, Unit>.goneIfUnknownUser(): Either<DeleteAccountError, Unit> =
-        if (leftOrNull()?.code == NO_USER_CODE) Unit.right() else mapLeft(AuthRestErrors::deleteErrorOf)
+        if (leftOrNull()?.code == AuthRestErrors.NO_USER) Unit.right() else mapLeft(AuthRestErrors::deleteErrorOf)
 
     private companion object {
-        const val NO_USER_CODE = "USER_NOT_FOUND"
         val STALE_ID_TOKEN_CODES = setOf("INVALID_ID_TOKEN", "TOKEN_EXPIRED")
 
         /** With enumeration protection the server says INVALID_LOGIN_CREDENTIALS also for an account that is gone. */
-        val MAYBE_MISSING_ACCOUNT_CODES = setOf("EMAIL_NOT_FOUND", "USER_NOT_FOUND", "USER_DISABLED", "INVALID_LOGIN_CREDENTIALS")
+        val MAYBE_MISSING_ACCOUNT_CODES = setOf("EMAIL_NOT_FOUND", AuthRestErrors.NO_USER, "USER_DISABLED", "INVALID_LOGIN_CREDENTIALS")
     }
 }

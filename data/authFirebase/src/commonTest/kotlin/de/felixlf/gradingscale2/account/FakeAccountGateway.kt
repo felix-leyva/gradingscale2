@@ -213,9 +213,12 @@ internal class FakeAccountGateway(
 
     override suspend fun sendConfirmationEmail(): Either<SdkFailure, Unit> = serverCall("confirmation") { Unit.right() }
 
-    override suspend fun reload(): Either<SdkFailure, Unit> = serverCall("reload") {
-        currentUser = currentUser?.email?.let(::userOf)
-        Unit.right()
+    override suspend fun reload(): Either<SdkFailure, Unit> {
+        if (currentUser == null) return SdkFailure(SdkFailureCodes.NO_USER).left()
+        return serverCall("reload") {
+            // As the web SDK says it for an account that is gone
+            if (currentUser?.email !in server) SdkFailure("user-token-expired").left() else refreshUser()
+        }
     }
 
     override suspend fun idToken(forceRefresh: Boolean): Either<SdkFailure, String> {

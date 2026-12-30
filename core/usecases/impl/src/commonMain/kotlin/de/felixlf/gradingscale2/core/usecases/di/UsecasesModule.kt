@@ -89,12 +89,15 @@ import de.felixlf.gradingscale2.entities.usecases.UpsertGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.AccountDeletionSteps
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.account.DeletedElsewhereQuestion
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionRecord
 import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCaseImpl
@@ -114,6 +117,8 @@ import de.felixlf.gradingscale2.entities.usecases.account.SignOutRemoval
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.StopSharingStep
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.classes.CreateClassUseCase
@@ -334,7 +339,12 @@ val usecasesModule = module {
     single<ResumeDeletionUseCaseImpl>() bind ResumeDeletionUseCase::class
     single<SignOutUseCaseImpl>() bind SignOutUseCase::class
 
-    // Sign-out with a choice about the data (#116). Nobody asks for them before #121.
+    // An account that was deleted on another device (#121).
+    single<DeletedElsewhereQuestion>()
+    single<AskWhetherAccountIsGoneUseCaseImpl>() bind AskWhetherAccountIsGoneUseCase::class
+    single<WatchAccountDeletedElsewhereUseCaseImpl>() bind WatchAccountDeletedElsewhereUseCase::class
+
+    // Sign-out with a choice about the data (#116).
     single<SignOutRemoval>()
     single<SignOutOfDeviceUseCaseImpl>() bind SignOutOfDeviceUseCase::class
     single<GetUnsentChangesUseCaseImpl>() bind GetUnsentChangesUseCase::class

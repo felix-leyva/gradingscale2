@@ -19,7 +19,9 @@ internal class GetUnfinishedDeletionUseCaseImpl(
 ) : GetUnfinishedDeletionUseCase {
     override suspend fun invoke(markerPatience: Duration): UnfinishedDeletion? {
         val pending = record.read().getOrNull()?.takeUnless { localData.isOnlyClearUpLeft(it) }
-        if (pending?.stage == AccountDeletionStage.Local) return UnfinishedDeletion.LocalData(pending.uid)
+        if (pending?.stage == AccountDeletionStage.Local) {
+            return UnfinishedDeletion.LocalData(pending.uid, pending.isDeletedElsewhere)
+        }
         val session = accounts.session.first { it !is AccountSession.Restoring }
         val uid = session.signedInUid
         return when {
