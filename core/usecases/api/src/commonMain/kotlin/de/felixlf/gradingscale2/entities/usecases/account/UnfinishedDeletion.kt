@@ -22,6 +22,9 @@ sealed interface UnfinishedDeletion {
      */
     data class SignInLost(val uid: String) : UnfinishedDeletion
 
-    /** The account is gone; what to do with the data on this device is open. */
-    data class LocalData(val uid: String) : UnfinishedDeletion
+    /**
+     * The account is gone; what to do with the data on this device is open. [isDeletedElsewhere]: nobody has asked yet, and a
+     * sign-in of [uid] that is still here is only a sign-out that has not worked.
+     */
+    data class LocalData(val uid: String, val isDeletedElsewhere: Boolean = false) : UnfinishedDeletion
 }

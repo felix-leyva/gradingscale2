@@ -18,6 +18,9 @@ internal sealed interface DeleteAccountStep {
     /** The account is gone; keep or remove what is on this device. */
     data object LocalData : DeleteAccountStep
 
+    /** The same question, asked by the app: another device deleted the account. Keeping is chosen until the teacher says else. */
+    data object DeletedElsewhere : DeleteAccountStep
+
     data class LocalDataFailed(val removes: Boolean) : DeleteAccountStep
 
     /** [isAccountDeletedNow] is false when only the data of an earlier deletion was decided: another account may be signed in. */

@@ -68,14 +68,14 @@ internal class DeleteAccountUIModelImpl(
         DeleteAccountStep.Confirm, is DeleteAccountStep.Finish -> onDeletion(command, step)
         DeleteAccountStep.SignInLost -> if (command == DeleteAccountCommand.AccountIsGone) sayAccountIsGone() else Unit
         DeleteAccountStep.LocalData, is DeleteAccountStep.LocalDataFailed -> onLocalData(command)
+        DeleteAccountStep.DeletedElsewhere -> onDeletedElsewhere(command)
         is DeleteAccountStep.Done -> if (command == DeleteAccountCommand.ReadAgain) work { open() } else Unit
         DeleteAccountStep.Loading, DeleteAccountStep.Cancelled -> Unit
     }
 
     private fun onDeletion(command: DeleteAccountCommand, step: DeleteAccountStep) {
         when (command) {
-            is DeleteAccountCommand.ChooseLocalData ->
-                state.update { it.copy(removesLocalData = command.removes && it.canRemove) }
+            is DeleteAccountCommand.ChooseLocalData -> choose(command)
             is DeleteAccountCommand.ChooseShares -> state.update { it.copy(shares = it.shares?.copy(stops = command.stops)) }
             is DeleteAccountCommand.DeleteWithPassword ->
                 if (command.password.isEmpty()) say(DeletionMessage.MissingPassword) else delete(SignInProof.Password(command.password))
@@ -97,13 +97,30 @@ internal class DeleteAccountUIModelImpl(
         }
     }
 
+    private fun onDeletedElsewhere(command: DeleteAccountCommand) {
+        when (command) {
+            is DeleteAccountCommand.ChooseLocalData -> choose(command)
+            DeleteAccountCommand.ContinueAsChosen -> {
+                val removes = state.value.removesLocalData
+                work { finishOnDevice(removes, isAccountDeletedNow = false) }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun choose(command: DeleteAccountCommand.ChooseLocalData) =
+        state.update { it.copy(removesLocalData = command.removes && it.canRemove) }
+
     private suspend fun open() {
         val offer = offers.current() ?: return events.send(DeleteAccountUIEvent.Finished)
         show(offer)
         // Nothing to choose, so nothing to ask: this only ends the deletion.
-        val isOthersData = offer.step == DeleteAccountStep.LocalData && offer.overview != null && !offer.canRemove
+        val isOthersData = offer.step.isAboutLocalData && offer.overview != null && !offer.canRemove
         if (isOthersData) finishOnDevice(removes = false, isAccountDeletedNow = false)
     }
+
+    private val DeleteAccountStep.isAboutLocalData: Boolean
+        get() = this == DeleteAccountStep.LocalData || this == DeleteAccountStep.DeletedElsewhere
 
     /** Nothing may suspend before the use case, or a browser blocks the pop-up. */
     private fun delete(proof: SignInProof?) = work {

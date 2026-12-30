@@ -25,7 +25,7 @@ internal fun AccountWindows(
 ) {
     when (open) {
         AccountWindow.SignIn -> SignInWindow(show)
-        AccountWindow.Account -> AccountPanel(show)
+        AccountWindow.Account -> AccountPanel(show, leaveScreens)
         AccountWindow.SignInMethods -> koinInject<SignInMethodsWindowEntry>()(onDismiss = { show(null) })
         AccountWindow.MySharedItems -> koinInject<MySharedItemsWindowEntry>()(onDismiss = { show(null) })
         AccountWindow.DeleteAccount -> koinInject<DeleteAccountWindowEntry>()(
@@ -59,7 +59,7 @@ private fun SignInWindow(show: (AccountWindow?) -> Unit) {
 }
 
 @Composable
-private fun AccountPanel(show: (AccountWindow?) -> Unit) {
+private fun AccountPanel(show: (AccountWindow?) -> Unit, leaveScreens: suspend () -> Unit) {
     val entry = koinInject<AccountPanelEntry>()
     entry(
         railWidth = currentNavigationLayout().railWidth,
@@ -70,6 +70,7 @@ private fun AccountPanel(show: (AccountWindow?) -> Unit) {
         onSignInMethods = { show(AccountWindow.SignInMethods) },
         onMySharedItems = sharedItemsLink(show),
         onUpdate = rememberOpenAppUpdate(),
+        leaveScreens = leaveScreens,
     )
 }
 

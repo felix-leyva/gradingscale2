@@ -29,6 +29,11 @@ internal class WindowDismissal(requested: MutableState<Boolean>, private val onD
         isRequested = true
     }
 
+    /** The call that was waited for ended with something to read. */
+    internal fun reopen() {
+        isRequested = false
+    }
+
     /** Only the first answer counts, also when the work of the window finishes in the meantime. */
     fun answer(close: () -> Unit = onDismiss) {
         if (isAnswered) return
@@ -37,15 +42,20 @@ internal class WindowDismissal(requested: MutableState<Boolean>, private val onD
     }
 }
 
-/** A wait for the browser would keep a call open for minutes, so a dismiss ends it with [onCancelBrowser]. */
+/**
+ * A wait for the browser would keep a call open for minutes, so a dismiss ends it with [onCancelBrowser]. With [mustReopen]
+ * after the call the window shows again instead of being answered.
+ */
 @Composable
 internal fun rememberWindowDismissal(
     callState: StateFlow<CallState>,
     onCancelBrowser: () -> Unit,
     onDismiss: () -> Unit,
+    mustReopen: () -> Boolean = { false },
 ): WindowDismissal {
     val requested = rememberSaveable { mutableStateOf(false) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentMustReopen by rememberUpdatedState(mustReopen)
     val dismissal = remember { WindowDismissal(requested, onDismiss = { currentOnDismiss() }) }
     LaunchedEffect(callState, dismissal.isRequested) {
         if (dismissal.isRequested) {
@@ -53,7 +63,7 @@ internal fun rememberWindowDismissal(
             val state = callState.first { !it.isBusy || it.browserCode != null }
             if (state.browserCode != null) onCancelBrowser()
             callState.first { !it.isBusy }
-            dismissal.answer()
+            if (currentMustReopen()) dismissal.reopen() else dismissal.answer()
         }
     }
     return dismissal

@@ -16,6 +16,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_remove
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_title
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_unreadable
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_try_again
+import de.felixlf.gradingscale2.core.ui.resources.account_panel_loss_old_app
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountCommand
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIState
 import de.felixlf.gradingscale2.entities.features.account.delete.OtherSession
@@ -33,6 +34,7 @@ internal fun LocalDataStep(uiState: DeleteAccountUIState, onCommand: (DeleteAcco
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (uiState.canRemove) {
+            if (uiState.overview?.hasOldAppData == true) Text(stringResource(Res.string.account_panel_loss_old_app))
             SecondaryButton(
                 text = stringResource(Res.string.account_delete_local_remove),
                 enabled = true,

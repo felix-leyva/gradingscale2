@@ -49,6 +49,7 @@ class FirstSyncWindowTest {
     private val setup = FakeSyncSetup().apply { state.value = asksBoth }
     private val screensClosed = CompletableDeferred<Unit>()
     private var isAllowed by mutableStateOf(true)
+    private val showings = mutableListOf<Boolean>()
 
     private val viewModel = FirstSyncViewModel(
         FirstSyncUIModelImpl(
@@ -62,10 +63,26 @@ class FirstSyncWindowTest {
 
     private fun run(test: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 400, height = 800) {
         setContent {
-            AppTheme { FirstSyncWindow(isAllowed = isAllowed, leaveScreens = { screensClosed.await() }, viewModel = viewModel) }
+            AppTheme {
+                FirstSyncWindow(
+                    isAllowed = isAllowed,
+                    leaveScreens = { screensClosed.await() },
+                    onShowingChange = { showings += it },
+                    viewModel = viewModel,
+                )
+            }
         }
         waitForIdle()
         test()
+    }
+
+    /** Another window that opens by itself waits for this one. */
+    @Test
+    fun itTellsWhetherItIsOnScreen() = run {
+        assertEquals(listOf(true), showings)
+        isAllowed = false
+        waitForIdle()
+        assertEquals(listOf(true, false), showings)
     }
 
     @Test

@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** One SDK conversation at a time. Sign-out does not wait for it. */
 internal class SdkCalls(
+    private val gateway: AccountGateway,
     private val state: SdkAccountState,
 ) {
     private val calls = Mutex()
@@ -43,7 +44,19 @@ internal class SdkCalls(
     private suspend fun signedInError(since: Int, uid: String, failure: SdkFailure): AccountError = when {
         failure.code == SdkFailureCodes.NO_USER -> state.missingUserError()
         !SdkFailureCodes.endsSession(failure) -> SdkFailureCodes.errorOf(failure)
-        state.expire(since, uid) -> AccountError.SessionExpired
+        state.expire(since, uid, isGone = isGoneAfter(failure)) -> AccountError.SessionExpired
         else -> AccountError.NotSignedIn
     }
+
+    /**
+     * Whether the account is gone, asked in the last moment in which the SDK still has the user. The [failure] of a token
+     * renewal does not say it: Android answers `INVALID_REFRESH_TOKEN` for a deleted account, which can also mean "revoked".
+     * Only if the SDK has dropped the user already, as iOS does, [failure] itself is the server's word.
+     */
+    private suspend fun isGoneAfter(failure: SdkFailure): Boolean =
+        when (gateway.reload().leftOrNull()?.code) {
+            SdkFailureCodes.USER_NOT_FOUND -> true
+            SdkFailureCodes.NO_USER -> failure.code == SdkFailureCodes.USER_NOT_FOUND
+            else -> false
+        }
 }

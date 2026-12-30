@@ -11,8 +11,8 @@ import kotlinx.collections.immutable.persistentMapOf
  * evaluation) wraps the flush in [reportingFailureItself], so one tap never shows two snackbars.
  * Each write names what it is based on, so that changes stored by others meanwhile survive: the rubric as [opened], then
  * the editor's own copy of the last successful write, never what storage made of it (SaveEditedRubricUseCase), or what it
- * [tookIn] from another device. [opened] comes before any write; writes and [tookIn] are serialised by the saver, so the
- * state needs no lock.
+ * [tookIn] from another device. With each base go the [SeenTexts], because these three are the only places where texts meet
+ * storage. [opened] comes before any write; writes and [tookIn] are serialised by the saver, so the state needs no lock.
  */
 internal class EditedRubricWriter(
     private val saveEditedRubric: SaveEditedRubricUseCase,
@@ -24,19 +24,25 @@ internal class EditedRubricWriter(
 
     /** By rubric id, so that a late write of one rubric is never compared with another one. */
     private var bases = persistentMapOf<String, Rubric>()
+    private var seenTexts = persistentMapOf<String, SeenTexts>()
 
     fun opened(stored: Rubric) {
-        bases = bases.put(stored.id, stored)
+        bases = bases.putting(stored.id, stored)
+        seenTexts = seenTexts.putting(stored.id, SeenTexts.of(stored))
     }
 
     fun baseOf(rubricId: String): Rubric = bases.getValue(rubricId)
 
+    fun seenTexts(rubricId: String): SeenTexts = seenTexts.getValue(rubricId)
+
     /**
-     * The working copy now contains [stored]. With other criteria the Undo of a deletion has ended, and what was stashed for it
-     * could replace newer grades of the other device.
+     * The working copy is now [merged], which contains [stored]. With other criteria the Undo of a deletion has ended, and what was
+     * stashed for it could replace newer grades of the other device.
      */
-    fun tookIn(stored: Rubric, hasOtherCriteria: Boolean) {
-        opened(stored)
+    fun tookIn(stored: Rubric, merged: Rubric, hasOtherCriteria: Boolean) {
+        val seen = seenTexts(stored.id).tookIn(base = baseOf(stored.id), stored = stored, merged = merged)
+        seenTexts = seenTexts.putting(stored.id, seen)
+        bases = bases.putting(stored.id, stored)
         if (hasOtherCriteria) stash = RemovedGradesStash()
     }
 
@@ -50,7 +56,8 @@ internal class EditedRubricWriter(
             },
             ifSome = { save ->
                 stash = stash.afterSave(restore, save)
-                bases = bases.put(rubric.id, rubric)
+                bases = bases.putting(rubric.id, rubric)
+                seenTexts = seenTexts.putting(rubric.id, seenTexts(rubric.id).saved(rubric))
                 isFailureReported = false
                 onSaved()
                 true

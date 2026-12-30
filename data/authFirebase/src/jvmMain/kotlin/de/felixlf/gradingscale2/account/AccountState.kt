@@ -33,6 +33,10 @@ internal class AccountState(
     class CachedToken(val idToken: AccountIdToken, val expiresAt: Instant)
 
     private val lock = Mutex()
+
+    /** The account of an expired sign-in which the server does not know any more. Only for this run. */
+    @Volatile
+    private var goneUid: String? = null
     private val restored = vault.read()
 
     @Volatile
@@ -45,10 +49,13 @@ internal class AccountState(
     val missingTokenError: AccountError
         get() = if (published.value is AccountSession.SignInExpired) AccountError.SessionExpired else AccountError.NotSignedIn
 
+    fun isKnownGone(uid: String): Boolean = goneUid == uid
+
     /** Erases first, so an older file which cannot be overwritten never brings back the previous account. */
     suspend fun start(since: Snapshot, account: StoredAccount, token: CachedToken): Either<AccountError, Account> =
         changeUnlessSignedOut(since) {
             erase().map {
+                goneUid = null
                 val isStored = vault.save(account).isRight()
                 snapshot = Snapshot(since.generation, account, token)
                 published.value = AccountSession.SignedIn(account.toAccount(), survivesRestart = isStored)
@@ -67,9 +74,10 @@ internal class AccountState(
             }
         }
 
-    /** Always Left: there is no token any more. */
-    suspend fun expire(since: Snapshot): Either<AccountError, Nothing> = changeUnlessSignedOut(since) {
+    /** Always Left: there is no token any more. [isGone] only on proof. */
+    suspend fun expire(since: Snapshot, isGone: Boolean = false): Either<AccountError, Nothing> = changeUnlessSignedOut(since) {
         snapshot.account?.withRefreshToken(null)?.let { expired ->
+            if (isGone) goneUid = expired.uid
             update(expired)
             snapshot = Snapshot(since.generation, expired, idToken = null)
             published.value = sessionOf(expired)

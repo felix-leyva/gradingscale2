@@ -7,7 +7,9 @@ import de.felixlf.gradingscale2.entities.sync.RubricArrivals
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
@@ -44,6 +46,8 @@ internal val accountTripwires = module {
     single<SyncChangesWindowEntry> { error("SyncChangesWindowEntry was asked for") }
     single<SyncNotices> { error("SyncNotices was asked for") }
     single<SignInAnnouncementEntry> { error("SignInAnnouncementEntry was asked for") }
+    single<GetUnfinishedDeletionUseCase> { error("GetUnfinishedDeletionUseCase was asked for") }
+    single<WatchAccountDeletedElsewhereUseCase> { error("WatchAccountDeletedElsewhereUseCase was asked for") }
     single<RubricArrivals> { error("RubricArrivals was asked for") }
     single<AccountDevices> { error("AccountDevices was asked for") }
 }

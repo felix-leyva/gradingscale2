@@ -44,6 +44,13 @@ internal class SdkAccountState(
     @Volatile
     private var deletedUid: String? = null
 
+    /**
+     * The account of an expired sign-in for which the server said that there is no such user. The user is forgotten then, so
+     * nobody could ask again. Only for this run.
+     */
+    @Volatile
+    private var goneUid: String? = null
+
     /** The user of the SDK, unless this app has deleted it. */
     val currentUser: SdkUser? get() = gateway.currentUser?.takeUnless { it.uid == deletedUid }
 
@@ -64,12 +71,15 @@ internal class SdkAccountState(
     /** Every call which reads or changes the user waits for this: before it, "no user" means nothing. */
     suspend fun awaitRestore() = restored.await()
 
+    fun isKnownGone(uid: String): Boolean = goneUid == uid
+
     fun isSameUser(since: Int, uid: String): Boolean = since == generation && currentUser?.uid == uid
 
     /** A sign-in or create which a sign-out has overtaken is signed out again. */
     suspend fun signedIn(since: Int): Either<AccountError, Account> = change {
         if (since == generation) {
             deletedUid = null
+            goneUid = null
             publishedAccount()
         } else {
             endSession()
@@ -84,12 +94,13 @@ internal class SdkAccountState(
 
     /**
      * Ends the sign-in of [uid] as expired: the marker stays. The SDK may have dropped the user already.
-     * False, with nothing changed, after a sign-out or for another user.
+     * False, with nothing changed, after a sign-out or for another user. [isGone] only on proof.
      */
-    suspend fun expire(since: Int, uid: String): Boolean = change {
+    suspend fun expire(since: Int, uid: String, isGone: Boolean): Boolean = change {
         val current = gateway.currentUser?.uid
         val isSameSession = since == generation && (current == null || current == uid)
         if (isSameSession) {
+            if (isGone) goneUid = uid
             gateway.signOut()
             publish()
         }
