@@ -62,6 +62,10 @@ internal class AccountProbes {
     lateinit var leaveScreens: suspend () -> Unit
         private set
 
+    /** What the window of the first sync was given to run before the data changes. */
+    lateinit var leaveScreensOfFirstSync: suspend () -> Unit
+        private set
+
     /** Whether the window of the first sync may show itself. */
     var isFirstSyncAllowed: Boolean? = null
         private set
@@ -133,7 +137,12 @@ internal class AccountProbes {
                 Box(Modifier.testTag(DELETE_WINDOW))
             }
         }
-        single { FirstSyncWindowEntry { isAllowed, _ -> isFirstSyncAllowed = isAllowed } }
+        single {
+            FirstSyncWindowEntry { isAllowed, leaveScreens ->
+                isFirstSyncAllowed = isAllowed
+                leaveScreensOfFirstSync = leaveScreens
+            }
+        }
         single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
         single {
             SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
