@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.features.account.signin
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,9 +16,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,19 +51,24 @@ internal fun SecondaryButton(
         border = BorderStroke(1.dp, if (enabled && !isBusy) colors.outline else colors.onSurface.copy(alpha = DISABLED_BORDER_ALPHA)),
         modifier = modifier.heightIn(min = 48.dp),
     ) {
-        if (isBusy) {
-            WorkingIndicator()
-        } else {
-            icon?.let {
-                Icon(
-                    painter = it,
-                    contentDescription = null,
-                    tint = iconTint ?: LocalContentColor.current,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
-                Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        // The label keeps its room while busy, unseen and unread, or a button which is not full width would shrink.
+        Box(contentAlignment = Alignment.Center) {
+            Row(
+                modifier = if (isBusy) Modifier.alpha(0f).clearAndSetSemantics {} else Modifier,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon?.let {
+                    Icon(
+                        painter = it,
+                        contentDescription = null,
+                        tint = iconTint ?: LocalContentColor.current,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+                }
+                Text(text = text, textAlign = TextAlign.Center)
             }
-            Text(text = text, textAlign = TextAlign.Center)
+            if (isBusy) WorkingIndicator()
         }
     }
 }

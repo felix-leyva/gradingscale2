@@ -25,6 +25,9 @@ import de.felixlf.gradingscale2.features.account.signin.SecondaryButton
 import de.felixlf.gradingscale2.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 
+/** For a link which starts a line at the left: its text then starts where the content does. */
+private val FlushPadding = PaddingValues(vertical = 8.dp)
+
 /** [isWide]: side by side and to the left, as in the panel beside a rail (v1 11); else stacked, as in the sheet. */
 @Composable
 internal fun PanelActions(
@@ -42,11 +45,12 @@ internal fun PanelActions(
             // It wraps where large text leaves no room for both.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (uiState.canSyncNow) SyncNowButton(uiState, Modifier.align(Alignment.CenterVertically), onCommand)
-                SignOutLink(Modifier.align(Alignment.CenterVertically), onCommand)
+                val padding = if (uiState.canSyncNow) ButtonDefaults.TextButtonContentPadding else FlushPadding
+                SignOutLink(Modifier.align(Alignment.CenterVertically), padding, onCommand)
             }
         } else {
             if (uiState.canSyncNow) SyncNowButton(uiState, Modifier.fillMaxWidth(), onCommand)
-            SignOutLink(Modifier, onCommand)
+            SignOutLink(Modifier, ButtonDefaults.TextButtonContentPadding, onCommand)
         }
         if (uiState.canDeleteAccount) {
             LinkButton(
@@ -54,8 +58,7 @@ internal fun PanelActions(
                 enabled = true,
                 onClick = links.onDeleteAccount,
                 color = MaterialTheme.colorScheme.error,
-                // To the left its text starts where the button above starts.
-                contentPadding = if (isWide) PaddingValues(vertical = 8.dp) else ButtonDefaults.TextButtonContentPadding,
+                contentPadding = if (isWide) FlushPadding else ButtonDefaults.TextButtonContentPadding,
             )
         }
     }
@@ -79,12 +82,13 @@ private fun SyncNowButton(uiState: AccountPanelUIState, modifier: Modifier, onCo
 }
 
 @Composable
-private fun SignOutLink(modifier: Modifier, onCommand: (AccountPanelCommand) -> Unit) {
+private fun SignOutLink(modifier: Modifier, contentPadding: PaddingValues, onCommand: (AccountPanelCommand) -> Unit) {
     LinkButton(
         text = stringResource(Res.string.account_panel_sign_out),
         enabled = true,
         onClick = { onCommand(AccountPanelCommand.AskSignOut) },
         modifier = modifier,
+        contentPadding = contentPadding,
     )
 }
 

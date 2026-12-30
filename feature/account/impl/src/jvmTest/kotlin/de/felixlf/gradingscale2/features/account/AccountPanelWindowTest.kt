@@ -124,6 +124,27 @@ class AccountPanelWindowTest {
     }
 
     @Test
+    fun besideARail_signOutStaysWhereItIs_whileSyncNowSpins() = runComposeUiTest {
+        showPanel(railWidth = 80.dp)
+        val before = boundsOf("Sign out of this device")
+
+        tap("Sync now")
+
+        onNodeWithContentDescription("Please wait", useUnmergedTree = true).assertExists()
+        assertEquals(before, boundsOf("Sign out of this device"))
+    }
+
+    @Test
+    fun besideARail_aLinkAloneStartsWhereTheContentDoes() = runComposeUiTest {
+        service.session.value = AccountSession.SignInExpired(testAccount(email = "ana@example.com"))
+
+        showPanel(railWidth = 80.dp)
+
+        fun leftOf(text: String) = onNodeWithText(text, useUnmergedTree = true).getBoundsInRoot().left
+        assertEquals(leftOf("DEVICES IN THIS ACCOUNT"), leftOf("Sign out of this device"))
+    }
+
+    @Test
     fun onAPhone_theButtonsAreStacked() = runComposeUiTest {
         showPanel()
 
