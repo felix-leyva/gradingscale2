@@ -3,6 +3,8 @@ package de.felixlf.gradingscale2.navigation
 import androidx.navigation3.runtime.NavKey
 import de.felixlf.gradingscale2.feature.classes.api.AllStudentsRoute
 import de.felixlf.gradingscale2.feature.classes.api.ClassRoute
+import de.felixlf.gradingscale2.feature.importer.api.ImportPart
+import de.felixlf.gradingscale2.feature.importer.api.ImportPlace
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationRoute
@@ -51,6 +53,15 @@ class AppNavControllerTest {
         assertEquals(Destinations.GradeScaleList, sut.current)
         sut.selectTab(RubricsAndClasses)
         assertEquals(RubricPart.Evaluations, sut.current)
+    }
+
+    @Test
+    fun closeScreens_leavesNothingAboveTheLists_andKeepsTheRest() = Destinations.entries.forEach { tab ->
+        RubricPart.entries.forEach { part ->
+            val place = ImportPlace(ImportPart.Rubrics, country = "Spain")
+            val before = deep.copy(tab = tab, part = part, importPlace = place)
+            assertChange(before, stateOf(part).copy(tab = tab, importPlace = place)) { closeScreens() }
+        }
     }
 
     @Test

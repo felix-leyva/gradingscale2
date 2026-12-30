@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import kotlinx.coroutines.runBlocking
 import org.koin.compose.KoinIsolatedContext
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
@@ -32,6 +33,7 @@ import kotlin.test.assertNull
 class AccountHostTest {
     private val account = AccountProbes().apply { isExpired = true }
     private var slots: AccountSlots? = null
+    private val leftScreens = mutableListOf<String>()
     private val openedRubrics = mutableListOf<String>()
     private val openedClasses = mutableListOf<String>()
     private val openedUris = mutableListOf<String>()
@@ -75,7 +77,8 @@ class AccountHostTest {
 
     @Composable
     private fun Host() = AccountHost(
-        leaveScreens = {},
+        leaveScreens = { leftScreens += "start over" },
+        closeScreens = { leftScreens += "close screens" },
         onOpenRubric = { openedRubrics += it },
         onOpenClass = { openedClasses += it },
     ) { handedOver ->
@@ -144,6 +147,21 @@ class AccountHostTest {
             waitForIdle()
             assertWindows(0)
         }
+    }
+
+    @Test
+    fun withTheSwitchOn_onlyTheDeletionStartsTheAppOver() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        runOnIdle { account.askForDeletion() }
+        waitForIdle()
+
+        runBlocking {
+            account.leaveScreensOfFirstSync()
+            account.leaveScreens()
+        }
+
+        assertEquals(listOf("close screens", "start over"), leftScreens)
     }
 
     /** With the switch off the tripwire of the use case fails the first test above. */
