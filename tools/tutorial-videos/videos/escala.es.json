@@ -1,0 +1,359 @@
+{
+ "language": "es-ES",
+ "scales": [
+  "letters"
+ ],
+ "start": "Calculadora",
+ "other": "Escalas",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Mi escuela tiene su propia escala y no es lineal. Aprobar empieza en 50, pero entre letra y letra no hay la misma distancia. Calcularlo me cuesta.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "eager to help",
+   "text": "Entonces conviene meterla en la app una sola vez. ¿Cómo es?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "a bit overwhelmed",
+   "text": "Letras de la A a la E. La E va de 0 a 30, la D hasta 50, la C hasta 70, la B hasta 85 y de ahí para arriba es A.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Ve a Escalas, crea una escala nueva y ponle nombre.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Escalas"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Opciones de la escala"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Nueva escala de notas"
+    },
+    {
+     "cue": 0.7,
+     "type": "Mi escuela"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Guardar nueva"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "puzzled, surprised",
+   "text": "Me apareció una nota que yo no puse.",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Es la primera, para que la cambies. Tócala, llámala E y pon 0.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Editar nueva nota"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Nombre de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.5,
+     "select": true
+    },
+    {
+     "cue": 0.5,
+     "type": "E"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Porcentaje de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.75,
+     "select": true
+    },
+    {
+     "cue": 0.75,
+     "type": "0"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Guardar cambios"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Pongo 0 o 30?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "El mínimo: desde dónde empieza la letra. La E empieza en 0 y la D en 30.",
+   "steps": [
+    {
+     "cue": 0.4,
+     "tap": "Opciones de la escala"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Nueva nota"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Nombre de la nota"
+    },
+    {
+     "cue": 0.4,
+     "type": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Porcentaje de la nota"
+    },
+    {
+     "cue": 0.4,
+     "type": "30"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Guardar como nueva"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "getting it, excited",
+   "text": "¡Ah! Entonces C en 50, B en 70 y A en 85.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Opciones de la escala",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Nueva nota",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Nombre de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "C"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Porcentaje de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "50"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Guardar como nueva",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Eso es. La app sabe que cada letra llega hasta donde empieza la siguiente.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Opciones de la escala",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Nueva nota",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Nombre de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "B"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Porcentaje de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "70"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Guardar como nueva",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Opciones de la escala",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Nueva nota",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Nombre de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "A"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Porcentaje de la nota",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "85"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Guardar como nueva",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Entonces, cuando pongo A en 85, ¿la A es solo el 85?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "No. 85 es el límite inferior. A es todo lo que va de 85 a 100. Y B, de 70 hasta antes de 85.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "worried but curious",
+   "text": "¿Y si el año que viene la escuela sube la A a 90?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Tocas la A, cambias el número y guardas. Todo lo demás se ajusta solo.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Editar A"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Porcentaje de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "90"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Guardar cambios"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Editar A"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Porcentaje de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.8,
+     "select": true
+    },
+    {
+     "cue": 0.8,
+     "type": "85"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Guardar cambios"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡O sea, la escribo una vez y ya la tengo para calificar! ¡Gracias, de verdad!",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "¡De nada! Ya viste que era fácil.",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "Mi escuela",
+  "85 %",
+  "70 %",
+  "50 %",
+  "30 %",
+  "0 %"
+ ]
+}

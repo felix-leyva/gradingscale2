@@ -17,6 +17,16 @@ PAIRS = {"es": {
     "C": {"locale": "es-MX", "maestra": "dc8fa9b3b05d43028e8a4699389ccaa5", "amigo": "49143b926e1043c491cfe386758d09a0"},
     # Spain
     "D": {"locale": "es-ES", "maestra": "c14f0bb61ede464cad73ab2067cd7840", "amigo": "50430162ac80444da1bba4f9c4f0a75f"},
+}, "en": {
+    # Aubrey and Sean
+    "BC": {"locale": "en-US", "maestra": "4ec0561c8ccb4580927973107c7f8c73", "amigo": "4af9620de1ee4195851925f89a75bb56"},
+    "A": {"locale": "en-US", "maestra": "0b023c6e8e0545899f5989f7af04454b", "amigo": "287e785f5d0044d7a7af0a63213dbe83"},
+}, "de": {
+    # No German female voice is listed as licensed, so the teacher is a licensed English voice speaking German.
+    # Aubrey and Thomas
+    "BC": {"locale": "de-DE", "maestra": "4ec0561c8ccb4580927973107c7f8c73", "amigo": "2c96d68b356b422a8c7036e75a042112"},
+    # Luminous Expressive Female and Sven Eifler
+    "A": {"locale": "de-DE", "maestra": "57bdc0132f1d4e658a3e0f418d4d939d", "amigo": "09dec3bd3e1642ea873ea0855d09c3c1"},
 }}
 
 

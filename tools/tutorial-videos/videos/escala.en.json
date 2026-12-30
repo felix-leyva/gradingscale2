@@ -1,0 +1,359 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters"
+ ],
+ "start": "Calculator",
+ "other": "Grades List",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "My school has its own scale and it isn't linear. Passing starts at 50, but the steps between the letters aren't the same. Working it out is hard.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "eager to help",
+   "text": "Then it's worth putting it into the app once. What's it like?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "a bit overwhelmed",
+   "text": "Letters from A to E. E goes from 0 to 30, D up to 50, C up to 70, B up to 85, and from there on it's an A.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Go to the Grades List, create a new scale and give it a name.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Grades List"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Grade scale options"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Add New Grade Scale"
+    },
+    {
+     "cue": 0.7,
+     "type": "My school"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Save new"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "puzzled, surprised",
+   "text": "There's a grade here that I didn't add.",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm",
+   "text": "That's the first one, for you to change. Tap it, call it E and put 0.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Edit new grade"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Name of the grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.5,
+     "select": true
+    },
+    {
+     "cue": 0.5,
+     "type": "E"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Percentage of the grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.75,
+     "select": true
+    },
+    {
+     "cue": 0.75,
+     "type": "0"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Save changes"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Do I put 0 or 30?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "The minimum: where the letter starts. E starts at 0 and D at 30.",
+   "steps": [
+    {
+     "cue": 0.4,
+     "tap": "Grade scale options"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Add New Grade"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Name of the grade"
+    },
+    {
+     "cue": 0.4,
+     "type": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Percentage of the grade"
+    },
+    {
+     "cue": 0.4,
+     "type": "30"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Save as new"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "getting it, excited",
+   "text": "Oh! So C at 50, B at 70 and A at 85.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Grade scale options",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Add New Grade",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Name of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "C"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Percentage of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "50"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Save as new",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "That's it. The app knows that each letter reaches up to where the next one starts.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Grade scale options",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Add New Grade",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Name of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "B"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Percentage of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "70"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Save as new",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Grade scale options",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Add New Grade",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Name of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "A"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Percentage of the grade",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "85"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Save as new",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "So when I put A at 85, is an A only 85?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "No. 85 is the lower limit. A is everything from 85 to 100. And B goes from 70 to just below 85.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "worried but curious",
+   "text": "And what if next year the school raises the A to 90?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "You tap the A, change the number and save. Everything else adjusts by itself.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Edit A"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Percentage of the grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "90"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Save changes"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Edit A"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Percentage of the grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.8,
+     "select": true
+    },
+    {
+     "cue": 0.8,
+     "type": "85"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Save changes"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "So I type it in once and it's ready for grading! Thank you, really!",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "You're welcome! See? It was easy.",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "My school",
+  "85 %",
+  "70 %",
+  "50 %",
+  "30 %",
+  "0 %"
+ ]
+}

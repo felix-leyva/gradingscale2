@@ -1,4 +1,4 @@
-"""Rehearses the flow to locate every element, then records it in time with the voice lines."""
+"""Records the flow in time with the voice lines."""
 import json
 import subprocess
 import time
@@ -20,58 +20,61 @@ def tap(x, y):
     return float(ui.adb("shell", f"cat /proc/uptime; input tap {x} {y}").split()[0])
 
 
-def locate(step):
-    x, y = ui.find(step["tap"])
-    return x, y + step["dy"]
+def wake():
+    ui.adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")  # a new field may swallow the first key it gets
 
 
-def perform(step, point):
+def perform(step, point, selected):
     if "tap" in step:
-        return tap(*point)
-    if "type" in step:
+        at = tap(*point)
+        time.sleep(1.3)  # sheets, menus and keyboards need a moment before the next action
+        return at
+    if "select" in step:
+        wake()
+        ui.adb("shell", "input", "keycombination", "113", "29")  # Ctrl+A: what is typed next replaces the field
+    elif "type" in step:
+        time.sleep(1)
+        if not selected:
+            wake()
         for character in step["type"]:  # one by one: fast input can arrive reordered
-            ui.adb("shell", "input", "text", character)
+            ui.adb("shell", "input", "text", "%s" if character == " " else character)
+            time.sleep(0.15)
     else:
         ui.adb("shell", "input", "keyevent", *step["keys"])
     return None
 
 
-def rehearse(video, work):
-    """Walks the whole flow once, so that the recording rarely waits for a UI dump."""
-    device.fresh_app(video["language"], work)
-    points = {tab: ui.find(tab) for tab in (video["start"], video["other"])}
-    for number, line in enumerate(video["lines"]):
-        for index, step in enumerate(line["steps"]):
-            if "tap" in step:
-                points[number, index] = locate(step)
-            perform(step, points.get((number, index)))
-            time.sleep(1.5 if "tap" in step else 0.5)
-    return points
-
-
-def play_line(line, number, points, audio, to_device):
+def play_line(line, audio, to_device, seen):
     length = duration(audio / f"{line['id']}.wav")
+
+    def locate(step):
+        if not (step.get("again") and step["tap"] in seen):  # "again": same screen state as last time
+            seen[step["tap"]] = ui.find(step["tap"])
+        x, y = seen[step["tap"]]
+        return x, y + step.get("dy", 0)
+
+    first = line["steps"][0] if line["steps"] else {}
+    ahead = locate(first) if "tap" in first else None  # before the voice starts, so the first tap is on time
     start = time.monotonic()
     taps = []
-    for index, step in enumerate(line["steps"]):
-        # "live": the layout can differ from the rehearsal (keyboard, loading), so look again
-        point = locate(step) if step.get("live") else points.get((number, index))
+    selected = False
+    for step in line["steps"]:
+        point = None
+        if "tap" in step:  # looked up now: keyboards, sheets and loading move things around
+            point = ahead if step is first else locate(step)
         due = start + step["cue"] * length
         time.sleep(max(0.0, due - time.monotonic()))  # a step that is already late runs at once
-        at = perform(step, point)
-        if "tap" in step:
+        at = perform(step, point, selected)
+        selected = "select" in step
+        if point:
             taps.append({"element": step["tap"], "planned": due + to_device, "point": point, "at": at})
     time.sleep(max(0.0, start + length + GAP - time.monotonic()))
     return {"id": line["id"], "start": start + to_device, "length": length, "taps": taps}
 
 
-def record(video, points, audio, work):
-    device.fresh_app(video["language"], work)
-    for label in video["warm"]:  # the first opening of a popup in a fresh debug build takes about a second
-        tap(*ui.find(label))
-        time.sleep(2)
-        ui.adb("shell", "input", "keyevent", "BACK")
-        time.sleep(1.5)
+def record(video, audio, work):
+    device.fresh_app(video["language"], work, video["scales"])
+    points = {tab: ui.find(tab) for tab in (video["start"], video["other"])}
     tap(*points[video["other"]])
     time.sleep(3)
     before = time.monotonic()
@@ -79,16 +82,19 @@ def record(video, points, audio, work):
     to_device = uptime - (before + time.monotonic()) / 2
     ui.adb("shell", "rm", "-f", "/sdcard/tutorial.mp4")  # never pick up the previous video
     recorder = subprocess.Popen(["adb", "-s", ui.SERIAL, "shell", "screenrecord", "--bit-rate", "8000000",
-                                 "/sdcard/tutorial.mp4"])
+                                 "--time-limit", "0", "/sdcard/tutorial.mp4"])
     try:
         time.sleep(2)
         marker = tap(*points[video["start"]])  # first change in the video; trimmed off later
         time.sleep(1.5)
-        steps = [play_line(line, number, points, audio, to_device) for number, line in enumerate(video["lines"])]
+        seen = {}
+        steps = [play_line(line, audio, to_device, seen) for line in video["lines"]]
+        for label in video.get("expect", []):  # fails the run if the app did not end up as scripted
+            ui.find(label)
         time.sleep(2)
     finally:
-        ui.adb("shell", "pkill -INT screenrecord || true")  # it may have hit its 3 minute limit
-        recorder.wait(timeout=20)
+        ui.adb("shell", "pkill -INT screenrecord || true")
+        recorder.wait(timeout=30)
     time.sleep(1)
     ui.adb("pull", "/sdcard/tutorial.mp4", str(work / "screen.mp4"))
     timeline = {"marker": marker, "steps": steps}

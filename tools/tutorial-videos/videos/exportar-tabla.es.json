@@ -1,88 +1,171 @@
 {
  "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
  "start": "Calculadora",
  "other": "Escalas",
- "warm": [
-  "Calificación con letras",
-  "Opciones de la escala"
- ],
  "lines": [
   {
    "id": "01",
    "who": "maestra",
-   "style": "worried, a bit overwhelmed",
-   "text": "Quiero dar a mis alumnos la tabla de notas del examen, pero no sé cómo hacerla. Me cuesta muchísimo trabajo.",
+   "style": "frustrated",
+   "text": "Quiero que en el examen se vea desde cuántos puntos se saca cada nota.",
    "steps": []
   },
   {
    "id": "02",
    "who": "amigo",
-   "style": "warm and reassuring",
-   "text": "Tranquila. En la app, abre Escalas.",
-   "steps": [
-    {
-     "cue": 0.65,
-     "tap": "Escalas",
-     "dy": 0
-    }
-   ]
+   "style": "interested",
+   "text": "¿Y cómo lo haces ahora?",
+   "steps": []
   },
   {
    "id": "03",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Arriba eliges tu escala. Por ejemplo, Boleta escolar.",
-   "steps": [
-    {
-     "cue": 0.15,
-     "tap": "Calificación con letras",
-     "dy": 0
-    },
-    {
-     "cue": 0.75,
-     "tap": "Boleta escolar",
-     "dy": 0
-    }
-   ]
+   "who": "maestra",
+   "style": "fed up",
+   "text": "Convierto cada porcentaje a puntos, uno por uno. Y si cambio una pregunta, el total cambia y repito todo.",
+   "steps": []
   },
   {
    "id": "04",
    "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Ahora abre el menú de la escala.",
+   "style": "cheerful, eager to help",
+   "text": "Con la escala que guardaste, eso lo hace la app. Elígela en Escalas.",
    "steps": [
     {
      "cue": 0.55,
-     "tap": "Opciones de la escala",
-     "dy": 0
+     "tap": "Escalas"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Calificación con letras"
+    },
+    {
+     "cue": 0.9,
+     "tap": "Mi escuela"
     }
    ]
   },
   {
    "id": "05",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Elige Exportar tabla del examen, y verás los puntos que hacen falta para cada nota.",
-   "steps": [
-    {
-     "cue": 0.15,
-     "tap": "Exportar tabla del examen",
-     "dy": 0
-    }
-   ]
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y le digo cuántos puntos tiene el examen?",
+   "steps": []
   },
   {
    "id": "06",
    "who": "amigo",
-   "style": "upbeat, satisfied",
-   "text": "Por último, toca Copiar para Word, y la pegas en tu documento. ¡Listo!",
+   "style": "calm",
+   "text": "Sí, en Puntos totales. Pon 40.",
    "steps": [
     {
-     "cue": 0.3,
-     "tap": "Copiar para Word / Docs",
-     "dy": 0
+     "cue": 0.25,
+     "tap": "Puntos totales",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "select": true
+    },
+    {
+     "cue": 0.25,
+     "type": "40"
     }
    ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "¡Ah! Ya cambió la columna de puntos: A desde 34, B desde 28.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "C desde 20 y D desde 12. Ahora abre el menú y elige Exportar tabla del examen.",
+   "steps": [
+    {
+     "cue": 0.45,
+     "tap": "Opciones de la escala"
+    },
+    {
+     "cue": 0.7,
+     "tap": "Exportar tabla del examen"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Para qué son estas opciones?",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Para decidir cómo se ve: con porcentaje o sin él, como rango de puntos y con la nota más alta primero.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Incluir porcentaje"
+    },
+    {
+     "cue": 0.35,
+     "tap": "Incluir porcentaje"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Mostrar como rango"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Primero la nota más alta"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Primero la nota más alta"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y cómo la paso a mi examen?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Tocas Copiar para Word o Docs y la pegas en tu documento.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Copiar para Word / Docs"
+    }
+   ]
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Y si mañana el examen vale 45, solo cambio el número y copio otra vez! ¡Me salvaste, Leo, gracias!",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "¡Con mucho gusto!",
+   "steps": []
   }
  ]
 }

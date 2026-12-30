@@ -1,0 +1,359 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "letters"
+ ],
+ "start": "Rechner",
+ "other": "Schlüssel",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Meine Schule hat einen eigenen Notenschlüssel, und der ist nicht linear. Bestanden ist ab 50, aber die Abstände zwischen den Buchstaben sind nicht gleich. Das auszurechnen ist mühsam.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "eager to help",
+   "text": "Dann lohnt es sich, ihn einmal in die App einzutragen. Wie sieht er aus?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "a bit overwhelmed",
+   "text": "Buchstaben von A bis E. E geht von 0 bis 30, D bis 50, C bis 70, B bis 85, und darüber ist es ein A.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Geh zu Schlüssel, leg einen neuen Notenschlüssel an und gib ihm einen Namen.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Schlüssel"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Optionen des Notenschlüssels"
+    },
+    {
+     "cue": 0.55,
+     "tap": "Neuer Notenschlüssel"
+    },
+    {
+     "cue": 0.7,
+     "type": "Meine Schule"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Als neuen speichern"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "puzzled, surprised",
+   "text": "Da steht eine Note, die ich nicht angelegt habe.",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Das ist die erste, die kannst du ändern. Tippe darauf, nenne sie E und gib 0 ein.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "neue Note bearbeiten"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Name der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.5,
+     "select": true
+    },
+    {
+     "cue": 0.5,
+     "type": "E"
+    },
+    {
+     "cue": 0.75,
+     "tap": "Prozentwert der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.75,
+     "select": true
+    },
+    {
+     "cue": 0.75,
+     "type": "0"
+    },
+    {
+     "cue": 0.95,
+     "tap": "Änderungen speichern"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Gebe ich 0 oder 30 ein?",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Das Minimum: wo der Buchstabe anfängt. E beginnt bei 0 und D bei 30.",
+   "steps": [
+    {
+     "cue": 0.4,
+     "tap": "Optionen des Notenschlüssels"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Neue Note"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Name der Note"
+    },
+    {
+     "cue": 0.4,
+     "type": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Prozentwert der Note"
+    },
+    {
+     "cue": 0.4,
+     "type": "30"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Als neu speichern"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "getting it, excited",
+   "text": "Ach so! Also C bei 50, B bei 70 und A bei 85.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Optionen des Notenschlüssels",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Neue Note",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "tap": "Name der Note",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "C"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Prozentwert der Note",
+     "again": true
+    },
+    {
+     "cue": 0.3,
+     "type": "50"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Als neu speichern",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Richtig. Die App weiß, dass jeder Buchstabe bis dahin reicht, wo der nächste anfängt.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Optionen des Notenschlüssels",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Neue Note",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "tap": "Name der Note",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "B"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Prozentwert der Note",
+     "again": true
+    },
+    {
+     "cue": 0.05,
+     "type": "70"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Als neu speichern",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Optionen des Notenschlüssels",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Neue Note",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "tap": "Name der Note",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "A"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Prozentwert der Note",
+     "again": true
+    },
+    {
+     "cue": 0.5,
+     "type": "85"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Als neu speichern",
+     "again": true
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Wenn ich also A bei 85 eintrage, ist ein A dann nur 85?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Nein. 85 ist die Untergrenze. A ist alles von 85 bis 100. Und B geht von 70 bis knapp unter 85.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "worried but curious",
+   "text": "Und wenn die Schule nächstes Jahr das A auf 90 anhebt?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "reassuring",
+   "text": "Du tippst auf das A, änderst die Zahl und speicherst. Alles andere passt sich von selbst an.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "A bearbeiten"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Prozentwert der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "90"
+    },
+    {
+     "cue": 0.05,
+     "tap": "Änderungen speichern"
+    },
+    {
+     "cue": 0.8,
+     "tap": "A bearbeiten"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Prozentwert der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.8,
+     "select": true
+    },
+    {
+     "cue": 0.8,
+     "type": "85"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Änderungen speichern"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Ich trage ihn also einmal ein und habe ihn dann zum Benoten! Danke, wirklich!",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Gern geschehen! Siehst du, das war ganz einfach.",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "Meine Schule",
+  "85 %",
+  "70 %",
+  "50 %",
+  "30 %",
+  "0 %"
+ ]
+}

@@ -1,0 +1,246 @@
+{
+ "language": "en-US",
+ "scales": [
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "I have to give a final grade from three things: homework counts 30 %, exams 50 % and group work 20 %. And my scale isn't linear.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "understanding, sympathetic",
+   "text": "And you average the letters by eye?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "resigned",
+   "text": "More or less. I'm never sure.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Open the Weighted Calculator and add one grade for each part. Start with the homework.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Weighted Calculator"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Add First Grade"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "What is the weight?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "How much that part counts. For homework put 30. For the grade, choose what the student got: an A.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Weight",
+     "dy": 75
+    },
+    {
+     "cue": 0.3,
+     "select": true
+    },
+    {
+     "cue": 0.3,
+     "type": "30"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Name of grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.85,
+     "tap": "A"
+    },
+    {
+     "cue": 0.98,
+     "tap": "SAVE"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Then the exams, with weight 50?",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Add Grade"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Yes, and there the student got a C.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Name of grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "tap": "C"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Weight",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    },
+    {
+     "cue": 0.1,
+     "tap": "SAVE"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "following along",
+   "text": "And the group work, weight 20. That was a D.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Add Grade"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Name of grade",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "tap": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Weight",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "select": true
+    },
+    {
+     "cue": 0.4,
+     "type": "20"
+    },
+    {
+     "cue": 0.4,
+     "tap": "SAVE"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Look at the top: the app has already worked out the overall grade, a C with 56.5 %.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "Why a C, when there was an A?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "Because the exams are half of it. The weight decides how much each part moves the result.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And what if the homework was above the minimum for that letter?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Edit that part and type the exact score or percentage.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Edit grade"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Percentage",
+     "dy": 75
+    },
+    {
+     "cue": 0.3,
+     "select": true
+    },
+    {
+     "cue": 0.3,
+     "type": "92"
+    },
+    {
+     "cue": 0.85,
+     "tap": "SAVE"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "This is a quick example. For more detailed assessments there are rubrics, but that's for another video.",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "At last I'm sure about my grades! Thank you so much, Leo!",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "58.6 %"
+ ]
+}

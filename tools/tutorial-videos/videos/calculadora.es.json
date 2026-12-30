@@ -1,34 +1,65 @@
 {
  "language": "es-ES",
+ "scales": [
+  "letters",
+  "school"
+ ],
  "start": "Escalas",
  "other": "Calculadora",
- "warm": [],
  "lines": [
   {
    "id": "01",
    "who": "maestra",
-   "style": "tired, a bit overwhelmed",
-   "text": "Tengo treinta exámenes por calificar y estoy sacando cada nota a mano. Se me va la tarde.",
+   "style": "frustrated",
+   "text": "Doy clase a varios grupos y cada uno usa una escala distinta. Tengo que buscar la tabla correcta, encontrar el puntaje y luego poner la nota.",
    "steps": []
   },
   {
    "id": "02",
    "who": "amigo",
-   "style": "warm and reassuring",
-   "text": "Para eso está la Calculadora. La tienes aquí abajo.",
+   "style": "understanding, sympathetic",
+   "text": "Y si el examen de hoy vale otros puntos, vuelves a empezar, ¿no?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "tired, sighing",
+   "text": "Exacto. Es lentísimo.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Abre la Calculadora. Arriba eliges la escala con la que vas a trabajar.",
    "steps": [
     {
-     "cue": 0.7,
-     "tap": "Calculadora",
-     "dy": 0
+     "cue": 0.1,
+     "tap": "Calculadora"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Calificación con letras"
+    },
+    {
+     "cue": 0.8,
+     "tap": "Mi escuela"
     }
    ]
   },
   {
-   "id": "03",
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y los puntos del examen?",
+   "steps": []
+  },
+  {
+   "id": "06",
    "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Primero escribe los puntos totales del examen. Por ejemplo, cuarenta.",
+   "style": "calm, explaining",
+   "text": "Los escribes en Puntos totales. Digamos que son 40.",
    "steps": [
     {
      "cue": 0.2,
@@ -36,79 +67,150 @@
      "dy": 75
     },
     {
-     "cue": 0.55,
-     "keys": [
-      "KEYCODE_MOVE_END",
-      "DEL",
-      "DEL",
-      "DEL"
-     ]
+     "cue": 0.2,
+     "select": true
     },
     {
-     "cue": 0.75,
+     "cue": 0.2,
      "type": "40"
-    }
-   ]
-  },
-  {
-   "id": "04",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Luego, los puntos del alumno. Digamos, treinta y tres.",
-   "steps": [
-    {
-     "cue": 0.15,
-     "tap": "Puntos",
-     "dy": 75
-    },
-    {
-     "cue": 0.5,
-     "keys": [
-      "KEYCODE_MOVE_END",
-      "DEL",
-      "DEL",
-      "DEL"
-     ]
-    },
-    {
-     "cue": 0.75,
-     "type": "33"
-    }
-   ]
-  },
-  {
-   "id": "05",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Y al momento tienes la nota y el porcentaje.",
-   "steps": [
-    {
-     "cue": 0.1,
-     "keys": [
-      "BACK"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "06",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Si quieres subir medio punto, usa el ajuste rápido.",
-   "steps": [
-    {
-     "cue": 0.7,
-     "tap": "+0,5",
-     "dy": 0
     }
    ]
   },
   {
    "id": "07",
    "who": "maestra",
-   "style": "upbeat, satisfied",
-   "text": "¡Así termino en un momento!",
+   "style": "attentive",
+   "text": "Vale. Un alumno sacó 31.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Escribe 31 en Puntos. Mira: te da el porcentaje, 77,5, y la nota, B.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Puntos",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "31"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y al revés? A veces quiero saber cuántos puntos hacen falta para una A.",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Elige la nota A. Te salen el porcentaje mínimo y los puntos: 34 de 40.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "tap": "A"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Espera. ¿Entonces una A es solo 34? ¿Y el que saca 40?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "También es A. Al elegir la letra, la app pone el límite inferior: lo mínimo que se necesita para sacarla. La A va desde ahí, 85 %, hasta 100.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y si solo tengo el porcentaje?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Igual. Escribes 50 y aparecen 20 puntos y una C. Puedes empezar por cualquiera de los tres datos.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Porcentaje",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "¿Y con mi otro grupo?",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Cambias la escala y la nota se vuelve a calcular. Ya no buscas en ninguna tabla.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Mi escuela"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Calificación con letras"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Esto me ahorra toda la tarde! ¡Muchísimas gracias, Leo!",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Para eso estamos.",
    "steps": []
   }
+ ],
+ "expect": [
+  "Calificación con letras",
+  "F",
+  "20"
  ]
 }

@@ -2,7 +2,7 @@
 import subprocess
 
 FPS, WIDTH, HEIGHT = 30, 270, 600
-STILL = 0.3  # the longest stretch with no voice and nothing moving that stays in the video
+STILL = 0.5  # the longest stretch with no voice and nothing moving that stays in the video
 
 
 def screen_changes(path):

@@ -21,7 +21,13 @@ with subtitles. When the app or a text changes, run it again.
 
 The result is in `~/gradingscale-tutorials/final/`, named after the video and the voice pair (change the folder with
 `TUTORIAL_OUT`). The videos are not committed.
-`--voices BC|A|B|C|D` picks the voices; BC (Latin American, chosen for Spanish) is the default, D is from Spain.
+`--voices` picks the voice pair from `tts.PAIRS`; `BC` is the default in every language (for Spanish: Latin American,
+chosen by the owner; `D` is from Spain). German has no licensed female voice, so the teacher is a licensed English
+voice speaking German.
+
+There are four videos, each in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator),
+`escala` (creating and editing a school's scale), `exportar-tabla` (the points table for an exam) and `ponderada` (the
+weighted calculator).
 
 ## The import video
 The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only
@@ -33,4 +39,5 @@ for videos:
 4. Delete the copied manifest and restore `local.properties`.
 
 ## Status
-Spanish drafts only. The scripts wait for approval (issue #355); English and German are not written yet.
+The scripts are approved in Spanish; English and German are translations of them. Nothing is published yet. The import
+video (`importar.es.json`) is the earlier short draft and exists only in Spanish.

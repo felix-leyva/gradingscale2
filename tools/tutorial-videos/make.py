@@ -31,8 +31,7 @@ def main():
     device.require_video_emulator()
     tts.speak(video, audio, arguments.voices)
     device.setup()
-    points = record.rehearse(video, work)
-    timeline = record.record(video, points, audio, work)
+    timeline = record.record(video, audio, work)
     montage.build(video, timeline, audio, work, OUT / "final" / f"{name}.{arguments.voices}")
 
 

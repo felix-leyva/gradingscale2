@@ -1,0 +1,246 @@
+{
+ "language": "de-DE",
+ "scales": [
+  "school"
+ ],
+ "start": "Schlüssel",
+ "other": "Rechner",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "Ich muss eine Endnote aus drei Teilen bilden: Hausaufgaben zählen 30 %, Klausuren 50 % und die Gruppenarbeit 20 %. Und mein Notenschlüssel ist nicht linear.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "understanding, sympathetic",
+   "text": "Und du mittelst die Buchstaben nach Gefühl?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "resigned",
+   "text": "So ungefähr. Sicher bin ich nie.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Öffne den gewichteten Rechner und lege für jeden Teil eine Note an. Fang mit den Hausaufgaben an.",
+   "steps": [
+    {
+     "cue": 0.15,
+     "tap": "Gewichteter Rechner"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Erste Note hinzufügen"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Was ist die Gewichtung?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Wie viel dieser Teil zählt. Für die Hausaufgaben gib 30 ein. Bei der Note wählst du, was erreicht wurde: ein A.",
+   "steps": [
+    {
+     "cue": 0.3,
+     "tap": "Gewichtung",
+     "dy": 75
+    },
+    {
+     "cue": 0.3,
+     "select": true
+    },
+    {
+     "cue": 0.3,
+     "type": "30"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Name der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.85,
+     "tap": "A"
+    },
+    {
+     "cue": 0.98,
+     "tap": "SPEICHERN"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Dann die Klausuren, mit Gewichtung 50?",
+   "steps": [
+    {
+     "cue": 0.5,
+     "tap": "Note hinzufügen"
+    }
+   ]
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Ja, und da war es ein C.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Name der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "tap": "C"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Gewichtung",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    },
+    {
+     "cue": 0.1,
+     "tap": "SPEICHERN"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "following along",
+   "text": "Und die Gruppenarbeit, Gewichtung 20. Das war ein D.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Note hinzufügen"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Name der Note",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "tap": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Gewichtung",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "select": true
+    },
+    {
+     "cue": 0.4,
+     "type": "20"
+    },
+    {
+     "cue": 0.4,
+     "tap": "SPEICHERN"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Schau nach oben: Die App hat die Gesamtnote schon berechnet, ein C mit 56,5 %.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "Warum ein C, wo doch ein A dabei war?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "Weil die Klausuren die Hälfte ausmachen. Die Gewichtung bestimmt, wie stark jeder Teil das Ergebnis bewegt.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "Und wenn die Hausaufgaben über dem Minimum für den Buchstaben lagen?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Bearbeite diesen Teil und gib die genaue Punktzahl oder den Prozentwert ein.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Note bearbeiten"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Prozent",
+     "dy": 75
+    },
+    {
+     "cue": 0.3,
+     "select": true
+    },
+    {
+     "cue": 0.3,
+     "type": "92"
+    },
+    {
+     "cue": 0.85,
+     "tap": "SPEICHERN"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Das ist nur ein kurzes Beispiel. Für genauere Bewertungen gibt es die Bewertungsraster, aber das ist ein anderes Video.",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "Endlich bin ich mir bei meinen Noten sicher! Vielen Dank, Leo!",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "58,6 %"
+ ]
+}

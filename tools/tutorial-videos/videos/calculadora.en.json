@@ -1,0 +1,216 @@
+{
+ "language": "en-US",
+ "scales": [
+  "letters",
+  "school"
+ ],
+ "start": "Grades List",
+ "other": "Calculator",
+ "lines": [
+  {
+   "id": "01",
+   "who": "maestra",
+   "style": "frustrated",
+   "text": "I teach several groups and each one uses a different scale. I have to find the right table, look up the score and then write the grade.",
+   "steps": []
+  },
+  {
+   "id": "02",
+   "who": "amigo",
+   "style": "understanding, sympathetic",
+   "text": "And if today's exam is worth a different number of points, you start all over again, right?",
+   "steps": []
+  },
+  {
+   "id": "03",
+   "who": "maestra",
+   "style": "tired, sighing",
+   "text": "Exactly. It's so slow.",
+   "steps": []
+  },
+  {
+   "id": "04",
+   "who": "amigo",
+   "style": "cheerful, eager to help",
+   "text": "Open the Calculator. At the top you choose the scale you're working with.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Calculator"
+    },
+    {
+     "cue": 0.5,
+     "tap": "Letter grades"
+    },
+    {
+     "cue": 0.8,
+     "tap": "My school"
+    }
+   ]
+  },
+  {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And the points of the exam?",
+   "steps": []
+  },
+  {
+   "id": "06",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "You type them in Total points. Let's say it's 40.",
+   "steps": [
+    {
+     "cue": 0.2,
+     "tap": "Total points",
+     "dy": 75
+    },
+    {
+     "cue": 0.2,
+     "select": true
+    },
+    {
+     "cue": 0.2,
+     "type": "40"
+    }
+   ]
+  },
+  {
+   "id": "07",
+   "who": "maestra",
+   "style": "attentive",
+   "text": "Okay. A student got 31.",
+   "steps": []
+  },
+  {
+   "id": "08",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Type 31 in Points. Look: you get the percentage, 77.5, and the grade, B.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Points",
+     "dy": 75
+    },
+    {
+     "cue": 0.05,
+     "select": true
+    },
+    {
+     "cue": 0.05,
+     "type": "31"
+    }
+   ]
+  },
+  {
+   "id": "09",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And the other way round? Sometimes I want to know how many points are needed for an A.",
+   "steps": []
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "explaining",
+   "text": "Choose grade A. You see the minimum percentage and the points: 34 out of 40.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Grade Name",
+     "dy": 75
+    },
+    {
+     "cue": 0.25,
+     "tap": "A"
+    }
+   ]
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "Wait. So an A is only 34? What about a student who gets 40?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "That's an A too. When you pick the letter, the app fills in the lower limit: the minimum needed to get it. An A goes from there, 85 %, up to 100.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "And if I only have the percentage?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Same thing. Type 50 and you get 20 points and a C. You can start with any of the three.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Percentage",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "maestra",
+   "style": "doubtful",
+   "text": "And with my other group?",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Change the scale and the grade is worked out again. No more looking things up in tables.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "My school"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Letter grades"
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "This saves me the whole afternoon! Thank you so much, Leo!",
+   "steps": []
+  },
+  {
+   "id": "18",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "That's what friends are for.",
+   "steps": []
+  }
+ ],
+ "expect": [
+  "Letter grades",
+  "F",
+  "20"
+ ]
+}

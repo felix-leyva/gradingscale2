@@ -1,171 +1,246 @@
 {
  "language": "es-ES",
+ "scales": [
+  "school"
+ ],
  "start": "Escalas",
  "other": "Calculadora",
- "warm": [],
  "lines": [
   {
    "id": "01",
    "who": "maestra",
-   "style": "curious, a bit worried",
-   "text": "Al final del curso tengo exámenes y tareas que no pesan lo mismo. ¿Cómo saco la nota final?",
+   "style": "frustrated",
+   "text": "Tengo que sacar una nota final con tres cosas: las tareas valen 30 %, los exámenes 50 % y el trabajo en grupo 20 %. Y mi escala no es lineal.",
    "steps": []
   },
   {
    "id": "02",
    "who": "amigo",
-   "style": "warm and reassuring",
-   "text": "Con la Calculadora ponderada. Está aquí abajo.",
-   "steps": [
-    {
-     "cue": 0.6,
-     "tap": "Calculadora ponderada",
-     "dy": 0
-    }
-   ]
+   "style": "understanding, sympathetic",
+   "text": "¿Y promedias las letras a ojo?",
+   "steps": []
   },
   {
    "id": "03",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Toca Añadir la primera nota.",
-   "steps": [
-    {
-     "cue": 0.6,
-     "tap": "Añadir la primera nota",
-     "dy": 0,
-     "live": true
-    }
-   ]
+   "who": "maestra",
+   "style": "resigned",
+   "text": "Más o menos. Nunca estoy segura.",
+   "steps": []
   },
   {
    "id": "04",
    "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "En el examen sacó una be. Elígela y ponle un peso de seis.",
+   "style": "cheerful, eager to help",
+   "text": "Abre la Calculadora ponderada y añade una nota por cada parte. Empieza por las tareas.",
    "steps": [
     {
-     "cue": 0.05,
-     "tap": "Nombre de la nota",
-     "dy": 75,
-     "live": true
-    },
-    {
-     "cue": 0.35,
-     "tap": "B",
-     "dy": 0,
-     "live": true
+     "cue": 0.15,
+     "tap": "Calculadora ponderada"
     },
     {
      "cue": 0.6,
-     "tap": "Peso",
-     "dy": 75,
-     "live": true
-    },
-    {
-     "cue": 0.75,
-     "keys": [
-      "KEYCODE_MOVE_END"
-     ]
-    },
-    {
-     "cue": 0.8,
-     "type": "6"
-    },
-    {
-     "cue": 0.85,
-     "keys": [
-      "KEYCODE_MOVE_HOME",
-      "KEYCODE_FORWARD_DEL"
-     ]
-    }
-   ],
-   "subtitle": "En el examen sacó una B. Elígela y ponle un peso de seis."
-  },
-  {
-   "id": "05",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Toca Guardar.",
-   "steps": [
-    {
-     "cue": 0.5,
-     "tap": "GUARDAR",
-     "dy": 0,
-     "live": true
+     "tap": "Añadir la primera nota"
     }
    ]
   },
   {
+   "id": "05",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Qué es el peso?",
+   "steps": []
+  },
+  {
    "id": "06",
    "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Ahora las tareas: una a menos, con peso cuatro.",
+   "style": "explaining",
+   "text": "Cuánto cuenta esa parte. Para las tareas pon 30. En la nota, elige la que sacó el alumno: una A.",
    "steps": [
     {
-     "cue": 0.02,
-     "tap": "Añadir nota",
-     "dy": 0,
-     "live": true
+     "cue": 0.3,
+     "tap": "Peso",
+     "dy": 75
     },
     {
-     "cue": 0.2,
-     "tap": "Nombre de la nota",
-     "dy": 75,
-     "live": true
+     "cue": 0.3,
+     "select": true
     },
     {
-     "cue": 0.4,
-     "tap": "A-",
-     "dy": 0,
-     "live": true
+     "cue": 0.3,
+     "type": "30"
     },
     {
      "cue": 0.6,
-     "tap": "Peso",
-     "dy": 75,
-     "live": true
-    },
-    {
-     "cue": 0.75,
-     "keys": [
-      "KEYCODE_MOVE_END"
-     ]
-    },
-    {
-     "cue": 0.8,
-     "type": "4"
+     "tap": "Nombre de la nota",
+     "dy": 75
     },
     {
      "cue": 0.85,
-     "keys": [
-      "KEYCODE_MOVE_HOME",
-      "KEYCODE_FORWARD_DEL"
-     ]
+     "tap": "A"
+    },
+    {
+     "cue": 0.98,
+     "tap": "GUARDAR"
     }
-   ],
-   "subtitle": "Ahora las tareas: una A menos, con peso cuatro."
+   ]
   },
   {
    "id": "07",
-   "who": "amigo",
-   "style": "friendly, explaining calmly",
-   "text": "Guarda, y arriba ves la nota final, ya con los pesos.",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Luego los exámenes, con peso 50?",
    "steps": [
     {
-     "cue": 0.1,
-     "tap": "GUARDAR",
-     "dy": 0,
-     "live": true
+     "cue": 0.5,
+     "tap": "Añadir nota"
     }
    ]
   },
   {
    "id": "08",
+   "who": "amigo",
+   "style": "lively",
+   "text": "Sí, y ahí sacó una C.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Nombre de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "tap": "C"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Peso",
+     "dy": 75
+    },
+    {
+     "cue": 0.1,
+     "select": true
+    },
+    {
+     "cue": 0.1,
+     "type": "50"
+    },
+    {
+     "cue": 0.1,
+     "tap": "GUARDAR"
+    }
+   ]
+  },
+  {
+   "id": "09",
    "who": "maestra",
-   "style": "upbeat, satisfied",
-   "text": "¡Perfecto! Justo lo que necesitaba.",
+   "style": "following along",
+   "text": "Y el grupo, peso 20. Sacó una D.",
+   "steps": [
+    {
+     "cue": 0.1,
+     "tap": "Añadir nota"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Nombre de la nota",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "tap": "D"
+    },
+    {
+     "cue": 0.4,
+     "tap": "Peso",
+     "dy": 75
+    },
+    {
+     "cue": 0.4,
+     "select": true
+    },
+    {
+     "cue": 0.4,
+     "type": "20"
+    },
+    {
+     "cue": 0.4,
+     "tap": "GUARDAR"
+    }
+   ]
+  },
+  {
+   "id": "10",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Mira arriba: la app ya calculó la nota global, una C con 56,5 %.",
+   "steps": []
+  },
+  {
+   "id": "11",
+   "who": "maestra",
+   "style": "surprised",
+   "text": "¿Por qué C, si tenía una A?",
+   "steps": []
+  },
+  {
+   "id": "12",
+   "who": "amigo",
+   "style": "calm, explaining",
+   "text": "Porque los exámenes pesan la mitad. El peso decide cuánto mueve cada parte el resultado.",
+   "steps": []
+  },
+  {
+   "id": "13",
+   "who": "maestra",
+   "style": "curious",
+   "text": "¿Y si en una tarea sacó más que el mínimo de la letra?",
+   "steps": []
+  },
+  {
+   "id": "14",
+   "who": "amigo",
+   "style": "calm",
+   "text": "Edita esa parte y escribe la puntuación o el porcentaje exacto.",
+   "steps": [
+    {
+     "cue": 0.05,
+     "tap": "Editar nota"
+    },
+    {
+     "cue": 0.3,
+     "tap": "Porcentaje",
+     "dy": 75
+    },
+    {
+     "cue": 0.3,
+     "select": true
+    },
+    {
+     "cue": 0.3,
+     "type": "92"
+    },
+    {
+     "cue": 0.85,
+     "tap": "GUARDAR"
+    }
+   ]
+  },
+  {
+   "id": "15",
+   "who": "amigo",
+   "style": "cheerful",
+   "text": "Este es un ejemplo rápido. Para evaluaciones más detalladas están las rúbricas, pero eso es para otro video.",
+   "steps": []
+  },
+  {
+   "id": "16",
+   "who": "maestra",
+   "style": "very happy and grateful",
+   "text": "¡Por fin estoy segura de mis notas! ¡Muchas gracias, Leo!",
    "steps": []
   }
+ ],
+ "expect": [
+  "58,6 %"
  ]
 }

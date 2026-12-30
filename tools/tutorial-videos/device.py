@@ -34,7 +34,7 @@ def start_app():
     ui.adb("shell", "am", "start", "-W", "-n", activity)
 
 
-def fresh_app(language, work):
+def fresh_app(language, work, scales):
     """Clean install with demo data, started and settled."""
     ui.adb("install", "-r", str(APK))
     ui.adb("shell", "pm", "clear", PACKAGE)
@@ -51,7 +51,7 @@ def fresh_app(language, work):
         except subprocess.CalledProcessError:
             continue
         (data / name).write_bytes(ui.adb("exec-out", "run-as", PACKAGE, "cat", f"databases/{name}", binary=True))
-    seed_demo.seed(data / "gradingscale.db", data / "preferences.json", language.split("-")[0])
+    seed_demo.seed(data / "gradingscale.db", data / "preferences.json", language.split("-")[0], scales)
     ui.adb("push", str(data / "gradingscale.db"), "/data/local/tmp/gs.db")
     ui.adb("push", str(data / "preferences.json"), "/data/local/tmp/prefs.json")
     ui.adb("shell", f"run-as {PACKAGE} rm -f databases/gradingscale.db-wal databases/gradingscale.db-shm")
