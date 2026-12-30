@@ -17,7 +17,7 @@
    "id": "02",
    "who": "amigo",
    "style": "understanding, sympathetic",
-   "text": "Und du mittelst die Buchstaben nach Gefühl?",
+   "text": "Und du mittelst die Noten nach Gefühl?",
    "steps": []
   },
   {
@@ -54,7 +54,7 @@
    "id": "06",
    "who": "amigo",
    "style": "explaining",
-   "text": "Wie viel dieser Teil zählt. Für die Hausaufgaben gib 30 ein. Bei der Note wählst du, was erreicht wurde: ein A.",
+   "text": "Wie viel dieser Teil zählt. Für die Hausaufgaben gib 30 ein. Bei der Note wählst du, was erreicht wurde: eine 1.",
    "steps": [
     {
      "cue": 0.3,
@@ -76,7 +76,7 @@
     },
     {
      "cue": 0.85,
-     "tap": "A"
+     "tap": "1"
     },
     {
      "cue": 0.98,
@@ -100,7 +100,7 @@
    "id": "08",
    "who": "amigo",
    "style": "lively",
-   "text": "Ja, und da war es ein C.",
+   "text": "Ja, und da war es eine 3.",
    "steps": [
     {
      "cue": 0.1,
@@ -109,7 +109,7 @@
     },
     {
      "cue": 0.1,
-     "tap": "C"
+     "tap": "3"
     },
     {
      "cue": 0.1,
@@ -134,7 +134,7 @@
    "id": "09",
    "who": "maestra",
    "style": "following along",
-   "text": "Und die Gruppenarbeit, Gewichtung 20. Das war ein D.",
+   "text": "Und die Gruppenarbeit, Gewichtung 20. Das war eine 4.",
    "steps": [
     {
      "cue": 0.1,
@@ -147,7 +147,7 @@
     },
     {
      "cue": 0.4,
-     "tap": "D"
+     "tap": "4"
     },
     {
      "cue": 0.4,
@@ -172,14 +172,14 @@
    "id": "10",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Schau nach oben: Die App hat die Gesamtnote schon berechnet, ein C mit 56,5 %.",
+   "text": "Schau nach oben: Die App hat die Gesamtnote schon berechnet, eine 3 mit 56,5 %.",
    "steps": []
   },
   {
    "id": "11",
    "who": "maestra",
    "style": "surprised",
-   "text": "Warum ein C, wo doch ein A dabei war?",
+   "text": "Warum eine 3, wo doch eine 1 dabei war?",
    "steps": []
   },
   {
@@ -193,7 +193,7 @@
    "id": "13",
    "who": "maestra",
    "style": "curious",
-   "text": "Und wenn die Hausaufgaben über dem Minimum für den Buchstaben lagen?",
+   "text": "Und wenn die Hausaufgaben über dem Minimum für die Note lagen?",
    "steps": []
   },
   {

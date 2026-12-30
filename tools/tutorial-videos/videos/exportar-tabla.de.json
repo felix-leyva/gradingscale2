@@ -40,7 +40,7 @@
     },
     {
      "cue": 0.75,
-     "tap": "Buchstabennoten"
+     "tap": "IHK-Schlüssel"
     },
     {
      "cue": 0.9,
@@ -80,14 +80,14 @@
    "id": "07",
    "who": "maestra",
    "style": "surprised",
-   "text": "Oh! Die Punktespalte hat sich schon geändert: A ab 34, B ab 28.",
+   "text": "Oh! Die Punktespalte hat sich schon geändert: die 1 ab 34, die 2 ab 28.",
    "steps": []
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "lively",
-   "text": "C ab 20 und D ab 12. Jetzt öffne das Menü und wähle Notentabelle exportieren.",
+   "text": "Die 3 ab 20, die 4 ab 12, die 5 ab 8 und die 6 ab 0. Jetzt öffne das Menü und wähle Notentabelle exportieren.",
    "steps": [
     {
      "cue": 0.45,

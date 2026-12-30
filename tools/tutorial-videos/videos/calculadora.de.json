@@ -40,7 +40,7 @@
     },
     {
      "cue": 0.5,
-     "tap": "Buchstabennoten"
+     "tap": "IHK-Schlüssel"
     },
     {
      "cue": 0.8,
@@ -87,7 +87,7 @@
    "id": "08",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Gib 31 bei Punkte ein. Schau: Du bekommst den Prozentwert, 77,5, und die Note, B.",
+   "text": "Gib 31 bei Punkte ein. Schau: Du bekommst den Prozentwert, 77,5, und die Note, eine 2.",
    "steps": [
     {
      "cue": 0.05,
@@ -108,14 +108,14 @@
    "id": "09",
    "who": "maestra",
    "style": "curious",
-   "text": "Und andersherum? Manchmal will ich wissen, wie viele Punkte man für ein A braucht.",
+   "text": "Und andersherum? Manchmal will ich wissen, wie viele Punkte man für eine 1 braucht.",
    "steps": []
   },
   {
    "id": "10",
    "who": "amigo",
    "style": "explaining",
-   "text": "Wähle die Note A. Dann siehst du den Mindestprozentwert und die Punkte: 34 von 40.",
+   "text": "Wähle die Note 1. Dann siehst du den Mindestprozentwert und die Punkte: 34 von 40.",
    "steps": [
     {
      "cue": 0.05,
@@ -124,7 +124,7 @@
     },
     {
      "cue": 0.25,
-     "tap": "A"
+     "tap": "1"
     }
    ]
   },
@@ -132,14 +132,14 @@
    "id": "11",
    "who": "maestra",
    "style": "doubtful",
-   "text": "Moment. Ein A sind also nur 34? Und wer 40 hat?",
+   "text": "Moment. Eine 1 sind also nur 34? Und wer 40 hat?",
    "steps": []
   },
   {
    "id": "12",
    "who": "amigo",
    "style": "calm, explaining",
-   "text": "Das ist auch ein A. Wenn du den Buchstaben wählst, trägt die App die Untergrenze ein: das Minimum, das man dafür braucht. Das A reicht von dort, 85 %, bis 100.",
+   "text": "Das ist auch eine 1. Wenn du die Note wählst, trägt die App die Untergrenze ein: das Minimum, das man dafür braucht. Die 1 reicht von dort, 85 %, bis 100.",
    "steps": []
   },
   {
@@ -153,7 +153,7 @@
    "id": "14",
    "who": "amigo",
    "style": "lively",
-   "text": "Genauso. Gib 50 ein, und es erscheinen 20 Punkte und ein C. Du kannst mit jeder der drei Angaben anfangen.",
+   "text": "Genauso. Gib 50 ein, und es erscheinen 20 Punkte und eine 3. Du kannst mit jeder der drei Angaben anfangen.",
    "steps": [
     {
      "cue": 0.1,
@@ -189,7 +189,7 @@
     },
     {
      "cue": 0.3,
-     "tap": "Buchstabennoten"
+     "tap": "IHK-Schlüssel"
     }
    ]
   },
@@ -209,8 +209,8 @@
   }
  ],
  "expect": [
-  "Buchstabennoten",
-  "F",
+  "IHK-Schlüssel",
+  "4",
   "20"
  ]
 }

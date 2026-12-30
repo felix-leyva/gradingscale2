@@ -27,7 +27,8 @@ voice speaking German.
 
 There are four videos, each in `es`, `en` and `de` (`videos/NAME.LANGUAGE.json`): `calculadora` (the calculator),
 `escala` (creating and editing a school's scale), `exportar-tabla` (the points table for an exam) and `ponderada` (the
-weighted calculator).
+weighted calculator). The German ones grade from 1 (best) to 6, as German schools do, with their own demo scales
+(`seed_demo.GERMAN_SCALES`).
 
 ## The import video
 The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only

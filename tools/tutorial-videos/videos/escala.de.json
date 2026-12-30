@@ -10,7 +10,7 @@
    "id": "01",
    "who": "maestra",
    "style": "frustrated",
-   "text": "Meine Schule hat einen eigenen Notenschlüssel, und der ist nicht linear. Bestanden ist ab 50, aber die Abstände zwischen den Buchstaben sind nicht gleich. Das auszurechnen ist mühsam.",
+   "text": "Meine Schule hat einen eigenen Notenschlüssel, und der ist nicht linear. Eine 3 gibt es ab 50 Prozent, aber die Abstände zwischen den Noten sind nicht gleich. Das auszurechnen ist mühsam.",
    "steps": []
   },
   {
@@ -24,7 +24,7 @@
    "id": "03",
    "who": "maestra",
    "style": "a bit overwhelmed",
-   "text": "Buchstaben von A bis E. E geht von 0 bis 30, D bis 50, C bis 70, B bis 85, und darüber ist es ein A.",
+   "text": "Noten von 1 bis 6. Die 6 geht von 0 bis 20, die 5 bis 30, die 4 bis 50, die 3 bis 70, die 2 bis 85, und darüber ist es eine 1.",
    "steps": []
   },
   {
@@ -66,7 +66,7 @@
    "id": "06",
    "who": "amigo",
    "style": "calm",
-   "text": "Das ist die erste, die kannst du ändern. Tippe darauf, nenne sie E und gib 0 ein.",
+   "text": "Das ist die erste, die kannst du ändern. Tippe darauf, nenne sie 6 und gib 0 ein.",
    "steps": [
     {
      "cue": 0.3,
@@ -83,7 +83,7 @@
     },
     {
      "cue": 0.5,
-     "type": "E"
+     "type": "6"
     },
     {
      "cue": 0.75,
@@ -108,14 +108,14 @@
    "id": "07",
    "who": "maestra",
    "style": "curious",
-   "text": "Gebe ich 0 oder 30 ein?",
+   "text": "Gebe ich 0 oder 20 ein?",
    "steps": []
   },
   {
    "id": "08",
    "who": "amigo",
    "style": "explaining",
-   "text": "Das Minimum: wo der Buchstabe anfängt. E beginnt bei 0 und D bei 30.",
+   "text": "Das Minimum: wo die Note anfängt. Die 6 beginnt bei 0 und die 5 bei 20.",
    "steps": [
     {
      "cue": 0.4,
@@ -131,7 +131,7 @@
     },
     {
      "cue": 0.4,
-     "type": "D"
+     "type": "5"
     },
     {
      "cue": 0.4,
@@ -139,7 +139,7 @@
     },
     {
      "cue": 0.4,
-     "type": "30"
+     "type": "20"
     },
     {
      "cue": 0.4,
@@ -151,38 +151,71 @@
    "id": "09",
    "who": "maestra",
    "style": "getting it, excited",
-   "text": "Ach so! Also C bei 50, B bei 70 und A bei 85.",
+   "text": "Ach so! Also die 4 bei 30, die 3 bei 50, die 2 bei 70 und die 1 bei 85.",
    "steps": [
     {
-     "cue": 0.3,
+     "cue": 0.1,
      "tap": "Optionen des Notenschlüssels",
      "again": true
     },
     {
-     "cue": 0.3,
+     "cue": 0.1,
      "tap": "Neue Note",
      "again": true
     },
     {
-     "cue": 0.3,
+     "cue": 0.1,
      "tap": "Name der Note",
      "again": true
     },
     {
-     "cue": 0.3,
-     "type": "C"
+     "cue": 0.1,
+     "type": "4"
     },
     {
-     "cue": 0.3,
+     "cue": 0.1,
      "tap": "Prozentwert der Note",
      "again": true
     },
     {
-     "cue": 0.3,
+     "cue": 0.1,
+     "type": "30"
+    },
+    {
+     "cue": 0.1,
+     "tap": "Als neu speichern",
+     "again": true
+    },
+    {
+     "cue": 0.6,
+     "tap": "Optionen des Notenschlüssels",
+     "again": true
+    },
+    {
+     "cue": 0.6,
+     "tap": "Neue Note",
+     "again": true
+    },
+    {
+     "cue": 0.6,
+     "tap": "Name der Note",
+     "again": true
+    },
+    {
+     "cue": 0.6,
+     "type": "3"
+    },
+    {
+     "cue": 0.6,
+     "tap": "Prozentwert der Note",
+     "again": true
+    },
+    {
+     "cue": 0.6,
      "type": "50"
     },
     {
-     "cue": 0.3,
+     "cue": 0.6,
      "tap": "Als neu speichern",
      "again": true
     }
@@ -192,7 +225,7 @@
    "id": "10",
    "who": "amigo",
    "style": "cheerful",
-   "text": "Richtig. Die App weiß, dass jeder Buchstabe bis dahin reicht, wo der nächste anfängt.",
+   "text": "Richtig. Die App weiß, dass jede Note bis dahin reicht, wo die nächste anfängt.",
    "steps": [
     {
      "cue": 0.05,
@@ -211,7 +244,7 @@
     },
     {
      "cue": 0.05,
-     "type": "B"
+     "type": "2"
     },
     {
      "cue": 0.05,
@@ -244,7 +277,7 @@
     },
     {
      "cue": 0.5,
-     "type": "A"
+     "type": "1"
     },
     {
      "cue": 0.5,
@@ -266,32 +299,32 @@
    "id": "11",
    "who": "maestra",
    "style": "curious",
-   "text": "Wenn ich also A bei 85 eintrage, ist ein A dann nur 85?",
+   "text": "Wenn ich also die 1 bei 85 eintrage, ist eine 1 dann nur 85?",
    "steps": []
   },
   {
    "id": "12",
    "who": "amigo",
    "style": "explaining",
-   "text": "Nein. 85 ist die Untergrenze. A ist alles von 85 bis 100. Und B geht von 70 bis knapp unter 85.",
+   "text": "Nein. 85 ist die Untergrenze. Eine 1 ist alles von 85 bis 100. Und die 2 geht von 70 bis knapp unter 85.",
    "steps": []
   },
   {
    "id": "13",
    "who": "maestra",
    "style": "worried but curious",
-   "text": "Und wenn die Schule nächstes Jahr das A auf 90 anhebt?",
+   "text": "Und wenn die Schule nächstes Jahr die 1 auf 90 anhebt?",
    "steps": []
   },
   {
    "id": "14",
    "who": "amigo",
    "style": "reassuring",
-   "text": "Du tippst auf das A, änderst die Zahl und speicherst. Alles andere passt sich von selbst an.",
+   "text": "Du tippst auf die 1, änderst die Zahl und speicherst. Alles andere passt sich von selbst an.",
    "steps": [
     {
      "cue": 0.05,
-     "tap": "A bearbeiten"
+     "tap": "1 bearbeiten"
     },
     {
      "cue": 0.05,
@@ -312,7 +345,7 @@
     },
     {
      "cue": 0.8,
-     "tap": "A bearbeiten"
+     "tap": "1 bearbeiten"
     },
     {
      "cue": 0.8,
@@ -354,6 +387,7 @@
   "70 %",
   "50 %",
   "30 %",
+  "20 %",
   "0 %"
  ]
 }
