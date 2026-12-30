@@ -22,8 +22,8 @@ import de.felixlf.gradingscale2.entities.features.import.ImportCommand
 import de.felixlf.gradingscale2.entities.features.import.ImportUIState
 import de.felixlf.gradingscale2.entities.models.remote.Country
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
-import de.felixlf.gradingscale2.features.import.components.PRIVACY_POLICY_URL
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PRIVACY_POLICY_URL
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
 import kotlin.test.Test
