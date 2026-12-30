@@ -2,10 +2,12 @@ package de.felixlf.gradingscale2.uicomponents.coachmark
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -97,7 +99,8 @@ class CoachMarkLayerTest {
         onNext = { step = step?.plus(1) },
         onClose = { step = null },
     ) {
-        Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+        // Not imePadding(): on a desktop it does not ask LocalPlatformWindowInsets, so the keyboard would cover nothing.
+        Column(Modifier.windowInsetsPadding(WindowInsets.ime).verticalScroll(rememberScrollState())) {
             var text by remember { mutableStateOf("before") }
             TextField(
                 value = text,
@@ -213,6 +216,9 @@ class CoachMarkLayerTest {
     fun anElementThatLosesItsPlace_isScrolledBackOnceTheWindowRests() = show {
         start()
         onNodeWithText("Next").performClick()
+        // The first scroll must be over: one that still runs would make up for the keyboard itself.
+        waitForIdle()
+        assertWholeAbove(HEIGHT)
 
         keyboardHeight = 100
         mainClock.advanceTimeBy(SETTLED_MILLIS)

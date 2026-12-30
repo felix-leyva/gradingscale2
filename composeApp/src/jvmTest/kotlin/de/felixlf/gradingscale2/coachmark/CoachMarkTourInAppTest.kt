@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -22,6 +23,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen.GradeScaleList
 import de.felixlf.gradingscale2.navigation.Destinations
@@ -32,6 +36,7 @@ import de.felixlf.gradingscale2.navigation.walk
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 private const val LIST_MARK = "Pick your grade scale here. Several are already included."
 private const val CALCULATOR_MARK = "Start with the exam's total points."
@@ -150,8 +155,15 @@ class CoachMarkTourInAppTest {
         tapText("Next")
         listOf(1280 to 800, 800 to 360, 400 to 900).forEach { (width, height) ->
             resizeWindow(width, height)
-            test.onNodeWithText("2 of 3").assertIsDisplayed()
+            listOf("2 of 3", "Next").forEach { test.assertWholeInWindow(it, width, height) }
         }
+    }
+
+    /** Not assertIsDisplayed: after a resize it still measures with the first size of the window. */
+    private fun ComposeUiTest.assertWholeInWindow(text: String, width: Int, height: Int) {
+        val bounds = onNodeWithText(text).getUnclippedBoundsInRoot()
+        val isInside = bounds.left >= 0.dp && bounds.top >= 0.dp && bounds.right <= width.dp && bounds.bottom <= height.dp
+        assertTrue(isInside && bounds.width > 0.dp && bounds.height > 0.dp, "$text at $bounds in $width x $height")
     }
 
     @Test

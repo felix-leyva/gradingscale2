@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -97,8 +98,8 @@ class CoachMarkOverlayTest {
 
     @Test
     fun withoutACutOut_theBubbleIsInTheMiddle() = show(cutOut = null) {
-        val cutOut = onNodeWithTag(COACH_MARK_CUT_OUT_TAG).getUnclippedBoundsInRoot()
-        assertEquals(0.dp, cutOut.width)
+        // It has no place, so it has no bounds either, only a size.
+        assertEquals(IntSize.Zero, onNodeWithTag(COACH_MARK_CUT_OUT_TAG).fetchSemanticsNode().size)
         val sentence = onNodeWithText(SENTENCE).getUnclippedBoundsInRoot()
         val next = button("Next").getUnclippedBoundsInRoot()
         // The same padding above the sentence and below the buttons, up to the touch room of a button.

@@ -122,7 +122,10 @@ internal class NavTestApp(
         waitForIdle()
     }
 
-    /** Turning the phone: Android only gives the running activity another window, see configChanges in its manifest. */
+    /**
+     * Turning the phone: Android only gives the running activity another window, see configChanges in its manifest.
+     * Afterwards assertIsDisplayed still measures with the first size, so compare the bounds yourself.
+     */
     fun ComposeUiTest.resizeWindow(widthDp: Int, heightDp: Int) {
         runOnIdle {
             windowSize = IntSize(widthDp, heightDp)
