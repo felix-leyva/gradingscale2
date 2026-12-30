@@ -2,21 +2,18 @@ package de.felixlf.gradingscale2.features.weightedgradecalculator.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightCalculatorUIState
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorDropdown
+import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorRow
+import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
 import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
 import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
@@ -31,20 +28,18 @@ internal fun WeightedPhoneTop(
     uiState: WeightCalculatorUIState,
     onSelectGradeScale: (String?) -> Unit,
     onAddGrade: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GradeScaleSelectorDropdown(
-                items = uiState.gradeScaleNameAndIds.toPersistentList(),
-                selectedItemId = uiState.selectedGradeScale?.id,
-                onSelectionChange = onSelectGradeScale,
-                modifier = Modifier
-                    .weight(1f)
-                    .coachMarkAnchor(CoachMarkTarget.WeightedGradeScale),
-            )
-            Spacer(modifier = Modifier.width(4.dp))
+        GradeScaleSelectorRow(
+            items = uiState.gradeScaleNameAndIds.toPersistentList(),
+            selectedItemId = uiState.selectedGradeScale?.id,
+            onSelectionChange = onSelectGradeScale,
+            selectorModifier = Modifier.coachMarkAnchor(CoachMarkTarget.WeightedGradeScale),
+        ) {
             CoachMarkHelpButton(CoachMarkScreen.WeightedGradeCalculator)
+            onOpenSettings?.let { SettingsButton(onClick = it) }
         }
         WeightedSummarySection(
             uiState = uiState,
@@ -59,6 +54,11 @@ internal fun WeightedPhoneTop(
 @Composable
 private fun WeightedPhoneTopPreview() = AppTheme {
     Surface(color = MaterialTheme.colorScheme.background) {
-        WeightedPhoneTop(uiState = weightedCalculatorPreviewState(), onSelectGradeScale = {}, onAddGrade = {})
+        WeightedPhoneTop(
+            uiState = weightedCalculatorPreviewState(),
+            onSelectGradeScale = {},
+            onAddGrade = {},
+            onOpenSettings = {},
+        )
     }
 }

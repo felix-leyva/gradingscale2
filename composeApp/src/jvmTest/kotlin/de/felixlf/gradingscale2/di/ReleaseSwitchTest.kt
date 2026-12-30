@@ -1,7 +1,9 @@
 package de.felixlf.gradingscale2.di
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.account.AccountHost
 import de.felixlf.gradingscale2.account.AccountSlots
 import de.felixlf.gradingscale2.account.accountTripwires
@@ -39,10 +41,12 @@ import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
 import de.felixlf.gradingscale2.navigation.moderationSlotsFor
 import de.felixlf.gradingscale2.navigation.rulesWindowFor
+import de.felixlf.gradingscale2.settings.SettingsHost
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import de.felixlf.gradingscale2.synchost.SyncTripwires
+import de.felixlf.gradingscale2.theme.AppTheme
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -97,10 +101,34 @@ class ReleaseSwitchTest {
         koinSetup().koin.loadModules(listOf(accountTripwires))
         val handedOver = mutableListOf<AccountSlots?>()
 
-        setContent { AccountHost(leaveScreens = {}, closeScreens = {}, onOpenRubric = {}, onOpenClass = {}) { handedOver += it } }
+        setContent {
+            AccountHost(
+                leaveScreens = {},
+                closeScreens = {},
+                onOpenRubric = {},
+                onOpenClass = {},
+                onOpenSettings = {},
+                isSettingsOpen = false,
+            ) { handedOver += it }
+        }
         waitForIdle()
 
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
+    }
+
+    /** The settings are in every build (#396), so their window must not reach for an account or for sync. */
+    @Test
+    fun aDefaultBuildOpensTheSettings_andTouchesNothingOfAccountsOrSync() = runComposeUiTest {
+        val tripwires = SyncTripwires()
+        koinSetup().koin.loadModules(listOf(accountTripwires, tripwires.module))
+        lateinit var openSettings: () -> Unit
+
+        setContent { AppTheme { SettingsHost { _, onOpen -> openSettings = onOpen } } }
+        runOnIdle { openSettings() }
+        waitForIdle()
+
+        onNodeWithText("Version ${BuildConfigs.VERSION_NAME}").assertExists()
+        assertEquals(emptySet(), tripwires.touched)
     }
 
     /** The Import tab gets no sharing rules (#298), so it has no link to them, and their window is not created. */

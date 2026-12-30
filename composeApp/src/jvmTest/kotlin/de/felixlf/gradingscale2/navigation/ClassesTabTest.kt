@@ -53,7 +53,7 @@ class ClassesTabTest {
                 single { SnackbarHostState() }
                 single<DispatcherProvider> { MainDispatchers }
                 single { ClassExportWindowEntry { _, _ -> } }
-                single { GradeScalesScreenEntry { _, _, _, _ -> } }
+                single { GradeScalesScreenEntry { _, _, _, _, _ -> } }
                 single { GetClassesUseCase { flowOf(classes.map { ClassSummary(it, persistentListOf(), 0) }.toImmutableList()) } }
                 single {
                     GetClassUseCase { id ->

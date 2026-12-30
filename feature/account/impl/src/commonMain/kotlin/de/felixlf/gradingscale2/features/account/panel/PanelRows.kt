@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.account.panel
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.Key
@@ -11,9 +12,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.account_methods_title
 import de.felixlf.gradingscale2.core.ui.resources.mine_title
+import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.core.ui.resources.sync_changes_title
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import org.jetbrains.compose.resources.stringResource
 
 /** The ways on. "What sync changed" has a row of its own only while no card leads there. */
@@ -21,15 +24,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PanelRows(uiState: AccountPanelUIState, links: PanelLinks = PanelLinks()) {
     Column {
         links.onMySharedItems?.let {
-            PanelRow(Icons.Outlined.IosShare, stringResource(Res.string.mine_title), sharedValue(uiState), onClick = it)
+            WindowLinkRow(Icons.Outlined.IosShare, stringResource(Res.string.mine_title), sharedValue(uiState), onClick = it)
         }
         if (!uiState.isExpired) {
             val names = uiState.signInMethods.map { providerName(it) }.joinToString().takeIf(String::isNotEmpty)
-            PanelRow(Icons.Outlined.Key, stringResource(Res.string.account_methods_title), names, onClick = links.onSignInMethods)
+            WindowLinkRow(Icons.Outlined.Key, stringResource(Res.string.account_methods_title), names, onClick = links.onSignInMethods)
         }
         if (uiState.hasSeenChangesOnly) {
-            PanelRow(Icons.Outlined.History, stringResource(Res.string.sync_changes_title), onClick = links.onShowSyncChanges)
+            WindowLinkRow(Icons.Outlined.History, stringResource(Res.string.sync_changes_title), onClick = links.onShowSyncChanges)
         }
+        WindowLinkRow(Icons.Filled.Settings, stringResource(Res.string.settings_title), onClick = links.onSettings)
     }
 }
 

@@ -29,7 +29,8 @@ import kotlin.time.Duration
  * because drawing one creates the AccountService. On: it also hosts the account windows, above the navigation, so that a
  * running call survives a change of tab or window size. [leaveScreens] (before the data is removed) and
  * [closeScreens] (before the first sync) return when no screen can write any more.
- * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed.
+ * [onOpenRubric] and [onOpenClass] lead from "What sync changed" to a screen, after its window has closed, and
+ * [onOpenSettings] from the account to the settings. While [isSettingsOpen], no window opens by itself over them.
  */
 @Composable
 internal fun AccountHost(
@@ -37,10 +38,12 @@ internal fun AccountHost(
     closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
+    onOpenSettings: () -> Unit,
+    isSettingsOpen: Boolean,
     content: @Composable (AccountSlots?) -> Unit,
 ) {
     if (koinInject<AccountFeatures>().isEnabled) {
-        AccountHostSwitchedOn(leaveScreens, closeScreens, onOpenRubric, onOpenClass, content)
+        AccountHostSwitchedOn(leaveScreens, closeScreens, onOpenRubric, onOpenClass, onOpenSettings, isSettingsOpen, content)
     } else {
         content(null)
     }
@@ -52,6 +55,8 @@ private fun AccountHostSwitchedOn(
     closeScreens: suspend () -> Unit,
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenClass: (classId: String) -> Unit,
+    onOpenSettings: () -> Unit,
+    isSettingsOpen: Boolean,
     content: @Composable (AccountSlots?) -> Unit,
 ) {
     val firstSyncWindow = koinInject<FirstSyncWindowEntry>()
@@ -77,8 +82,8 @@ private fun AccountHostSwitchedOn(
     LaunchedEffect(announceSignIn) { announceSignIn() }
     // Never ends either. A question from an earlier start does not open by itself again: the badge and the notice lead to it.
     LaunchedEffect(watchDeletedElsewhere) { watchDeletedElsewhere().collect { isQuestionWaiting = true } }
-    LaunchedEffect(isQuestionWaiting, openWindow, isFirstSyncShowing) {
-        if (!isQuestionWaiting || openWindow != null || isFirstSyncShowing) return@LaunchedEffect
+    LaunchedEffect(isQuestionWaiting, openWindow, isFirstSyncShowing, isSettingsOpen) {
+        if (!isQuestionWaiting || openWindow != null || isFirstSyncShowing || isSettingsOpen) return@LaunchedEffect
         // While another window was open the question can have been answered there, or taken back by a sign-in.
         val isStillOpen = getUnfinishedDeletion.isDeletedElsewhere()
         // Reading takes a moment, in which a window can have opened: then this runs again once it has closed.
@@ -94,9 +99,13 @@ private fun AccountHostSwitchedOn(
         ),
     )
 
-    AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass)
+    AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass, onOpenSettings)
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
-    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = closeScreens, onShowingChange = { isFirstSyncShowing = it })
+    firstSyncWindow(
+        isAllowed = openWindow == null && !isSettingsOpen,
+        leaveScreens = closeScreens,
+        onShowingChange = { isFirstSyncShowing = it },
+    )
 }
 
 /** Without patience for the server: this question is only in the record on this device. */

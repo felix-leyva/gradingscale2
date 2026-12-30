@@ -327,9 +327,9 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { SharingAvailability(isAvailable = false) }
         single { snackbarHostState }
         single<DispatcherProvider> { MainDispatchers }
-        single { GradeScalesScreenEntry { _, _, _, _ -> } }
-        single { CalculatorScreenEntry {} }
-        single { WeightedCalculatorScreenEntry {} }
+        single { GradeScalesScreenEntry { _, _, _, _, _ -> } }
+        single { CalculatorScreenEntry { _, _ -> } }
+        single { WeightedCalculatorScreenEntry { _, _ -> } }
         single { ImporterScreenEntry { _, _, _, _, _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { message, _ -> shownMessages += message } }

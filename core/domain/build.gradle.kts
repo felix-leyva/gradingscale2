@@ -26,6 +26,7 @@ buildConfig {
     buildConfigField("String", "DATA_NAME", "\"${buildEnvironment().nameOf(packageName)}\"")
     buildConfigField("Boolean", "IS_DEVELOPMENT", "${buildEnvironment() == BuildEnvironment.Development}")
     buildConfigField("String", "VERSION_CODE", "\"${libs2.versions.versionCode.get()}\"")
+    buildConfigField("String", "VERSION_NAME", "\"${libs2.versions.versionName.get()}\"")
     buildConfigField("String", "ORGANIZATION", "\"${libs2.versions.organization.get()}\"")
 }
 

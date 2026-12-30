@@ -38,6 +38,8 @@ class AccountHostTest {
     private val openedRubrics = mutableListOf<String>()
     private val openedClasses = mutableListOf<String>()
     private val openedUris = mutableListOf<String>()
+    private var openedSettings = 0
+    private var isSettingsOpen by mutableStateOf(false)
 
     /** Instead of the real one, which would open a browser. */
     private val uriHandler = object : UriHandler {
@@ -82,6 +84,8 @@ class AccountHostTest {
         closeScreens = { leftScreens += "close screens" },
         onOpenRubric = { openedRubrics += it },
         onOpenClass = { openedClasses += it },
+        onOpenSettings = { openedSettings++ },
+        isSettingsOpen = isSettingsOpen,
     ) { handedOver ->
         slots = handedOver
         Column {
@@ -208,6 +212,24 @@ class AccountHostTest {
         waitForIdle()
 
         assertOnlyWindow(AccountProbes.SHARED)
+    }
+
+    @Test
+    fun thePanelAndTheSignInWindow_closeBeforeTheSettingsOpen() = runComposeUiTest {
+        start(switchedOn())
+        listOf<Pair<String, () -> Unit>>(
+            AccountProbes.BUTTON to { account.panel.onSettings() },
+            AccountProbes.NOTICE to { account.openSettingsFromSignIn() },
+        ).forEachIndexed { index, (entry, way) ->
+            tap(entry)
+            assertEquals(index, openedSettings)
+
+            runOnIdle(way)
+            waitForIdle()
+
+            assertOnlyWindow("none")
+            assertEquals(index + 1, openedSettings)
+        }
     }
 
     /** The desktop can always lead to its download page. */
@@ -338,6 +360,20 @@ class AccountHostTest {
     }
 
     @Test
+    fun theWindowOfTheFirstSyncWaitsWhileTheSettingsAreOpen() = runComposeUiTest {
+        start(switchedOn())
+        assertEquals(true, account.isFirstSyncAllowed)
+
+        isSettingsOpen = true
+        waitForIdle()
+        assertEquals(false, account.isFirstSyncAllowed)
+
+        isSettingsOpen = false
+        waitForIdle()
+        assertEquals(true, account.isFirstSyncAllowed)
+    }
+
+    @Test
     fun theDeletionNoticeOpensTheDeleteWindow_whichComesBackAfterTheProcessEnded() = runComposeUiTest {
         account.isExpired = false
         account.isDeletionOpen = true
@@ -442,6 +478,19 @@ class AccountHostTest {
         assertDeleteWindows(0)
 
         account.isFirstSyncShowing = false
+        waitForIdle()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_waitsUntilTheSettingsAreClosed() = runComposeUiTest {
+        start(switchedOn())
+        isSettingsOpen = true
+        waitForIdle()
+        askAboutDeletedAccount()
+        assertDeleteWindows(0)
+
+        isSettingsOpen = false
         waitForIdle()
         assertDeleteWindows(1)
     }

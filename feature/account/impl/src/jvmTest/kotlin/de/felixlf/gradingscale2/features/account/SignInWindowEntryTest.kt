@@ -74,6 +74,7 @@ class SignInWindowEntryTest {
                                 isOpen = false
                             },
                             onDeleteAccount = {},
+                            onSettings = {},
                             onMySharedItems = null,
                         )
                     }

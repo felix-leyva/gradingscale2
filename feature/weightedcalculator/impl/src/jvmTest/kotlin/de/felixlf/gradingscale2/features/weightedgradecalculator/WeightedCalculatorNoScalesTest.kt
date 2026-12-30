@@ -4,13 +4,16 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightCalculatorUIState
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class WeightedCalculatorNoScalesTest {
@@ -35,6 +38,27 @@ class WeightedCalculatorNoScalesTest {
 
         onNode(progress).assertExists()
         onNodeWithText("No grade scales").assertDoesNotExist()
+    }
+
+    /** Every tab of a phone leads to the settings, this one too (#396). */
+    @Test
+    fun withoutScalesTheGearIsStillThere_whereNoRailHasIt() {
+        var opened = 0
+        runComposeUiTest {
+            setContent {
+                AppTheme {
+                    WeightedGradeCalculatorScreen(uiState = state(isLoading = false), onSendCommand = {}, onOpenSettings = { opened++ })
+                }
+            }
+            onNodeWithContentDescription("Settings").performClick()
+        }
+        assertEquals(1, opened)
+
+        runComposeUiTest {
+            setContent { AppTheme { WeightedGradeCalculatorScreen(uiState = state(isLoading = false), onSendCommand = {}) } }
+            onNodeWithText("No grade scales").assertIsDisplayed()
+            onNodeWithContentDescription("Settings").assertDoesNotExist()
+        }
     }
 
     private fun state(isLoading: Boolean) = WeightCalculatorUIState(

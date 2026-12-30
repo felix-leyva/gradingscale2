@@ -1,0 +1,58 @@
+package de.felixlf.gradingscale2.features.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import de.felixlf.gradingscale2.BuildConfigs
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
+import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
+import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import java.util.Locale
+import kotlin.test.Test
+
+/** PNGs of the settings for the pull request (#396); renders only when PREVIEW_OUTPUT_DIR is set. */
+class SettingsPreviewRenderTest {
+    private data class Render(
+        val layout: AdaptiveLayout,
+        val widthDp: Int,
+        val language: String = "en",
+        val dark: Boolean = false,
+        val fontScale: Float = 1f,
+    ) {
+        private val theme = if (dark) "dark" else "light"
+        val name = "settings-${layout.name.lowercase()}-$widthDp-$language-${(fontScale * 100).toInt()}-$theme.png"
+    }
+
+    private val renders = listOf(false, true).flatMap { dark ->
+        listOf(Render(AdaptiveLayout.Phone, 390, dark = dark), Render(AdaptiveLayout.Desktop, 440, dark = dark))
+    } + Render(AdaptiveLayout.Phone, 320, language = "de", fontScale = 2f) + Render(AdaptiveLayout.Phone, 390, language = "es")
+
+    @Test
+    fun renderPreviews() {
+        val before = Locale.getDefault()
+        try {
+            ComposePreviewRenderer.renderIfEnabled(subdir = "issue-396") {
+                renders.forEach { render ->
+                    Locale.setDefault(Locale.forLanguageTag(render.language))
+                    val heightDp = if (render.fontScale > 1f) 480 else 280
+                    render(PreviewRenderConfig(render.name, render.widthDp, heightDp, density = 1.5f, fontScale = render.fontScale)) {
+                        AppTheme(darkTheme = render.dark) {
+                            // The colours that sheet and dialog give it.
+                            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                    SettingsContent(render.layout, BuildConfigs.VERSION_NAME, onOpenPrivacyPolicy = {}, onClose = {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+}

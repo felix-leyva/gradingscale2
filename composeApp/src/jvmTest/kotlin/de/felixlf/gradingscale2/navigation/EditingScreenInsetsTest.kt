@@ -97,7 +97,7 @@ class EditingScreenInsetsTest {
     private fun App(route: NavKey) = SharedTransitionLayout {
         val appState = remember(this) { AppState(sharedTransitionScope = this) }
         CompositionLocalProvider(LocalAppState provides appState) {
-            MainNavHost(appNavController = remember { AppNavControllerImpl(stateWith(route)) })
+            MainNavHost(appNavController = remember { AppNavControllerImpl(stateWith(route)) }, onOpenSettings = {})
         }
     }
 

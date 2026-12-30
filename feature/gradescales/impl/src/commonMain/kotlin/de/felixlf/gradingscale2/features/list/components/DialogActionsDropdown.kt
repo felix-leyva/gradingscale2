@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.DropdownMenu
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.features.list.GradeScaleListDialogCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -50,6 +52,7 @@ internal fun DialogActionsDropdown(
     onAction: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
     canShare: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -112,6 +115,17 @@ internal fun DialogActionsDropdown(
                 },
                 isDestructive = true,
             )
+            onOpenSettings?.let {
+                HorizontalDivider()
+                DropdownItem(
+                    icon = Icons.Default.Settings,
+                    titleRes = Res.string.settings_title,
+                    onClick = {
+                        expanded = false
+                        it()
+                    },
+                )
+            }
         }
     }
 }
@@ -146,5 +160,5 @@ private fun DropdownItem(
 @Preview
 @Composable
 private fun DialogActionsDropdownPreview() = AppTheme {
-    DialogActionsDropdown(gradeScaleId = "test-id", onAction = {})
+    DialogActionsDropdown(gradeScaleId = "test-id", onAction = {}, onOpenSettings = {})
 }

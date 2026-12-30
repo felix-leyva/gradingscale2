@@ -55,7 +55,7 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
     val module = module {
         single { SnackbarHostState() }
         single {
-            GradeScalesScreenEntry { _, _, scaleToShow, onScaleShown ->
+            GradeScalesScreenEntry { _, _, scaleToShow, onScaleShown, _ ->
                 Probe(GRADES_LIST)
                 LaunchedEffect(scaleToShow) {
                     scaleToShow?.let {
@@ -65,8 +65,8 @@ internal class ProbeScreens(private val isSharingAvailable: Boolean = true) {
                 }
             }
         }
-        single { CalculatorScreenEntry { Probe(CALCULATOR) } }
-        single { WeightedCalculatorScreenEntry { Probe(WEIGHTED_CALCULATOR) } }
+        single { CalculatorScreenEntry { _, _ -> Probe(CALCULATOR) } }
+        single { WeightedCalculatorScreenEntry { _, _ -> Probe(WEIGHTED_CALCULATOR) } }
         single { SharingAvailability(isAvailable = isSharingAvailable) }
         single { ShareWindowEntry { _, _, _ -> } }
         single { ReportWindowEntry { _, _, _ -> } }

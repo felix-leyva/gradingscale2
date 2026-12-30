@@ -33,6 +33,8 @@ dependencies {
     kover(project(":feature:sharing:impl"))
     kover(project(":feature:export:api"))
     kover(project(":feature:export:impl"))
+    kover(project(":feature:settings:api"))
+    kover(project(":feature:settings:impl"))
     kover(project(":data:network"))
     kover(project(":data:persistance:db"))
     kover(project(":composeApp"))

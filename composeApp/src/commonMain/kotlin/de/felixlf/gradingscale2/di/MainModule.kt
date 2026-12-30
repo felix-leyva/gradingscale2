@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.feature.export.di.exportFeatureModule
 import de.felixlf.gradingscale2.feature.gradescales.di.gradeScalesFeatureModule
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.di.rubricFeatureModule
+import de.felixlf.gradingscale2.feature.settings.di.settingsFeatureModule
 import de.felixlf.gradingscale2.feature.sharing.di.sharingFeatureModule
 import de.felixlf.gradingscale2.feature.weightedcalculator.di.weightedCalculatorFeatureModule
 import de.felixlf.gradingscale2.network.di.networkModule
@@ -36,6 +37,7 @@ val mainModule = module {
         accountFeatureModule,
         sharingFeatureModule,
         exportFeatureModule,
+        settingsFeatureModule,
         // In every build too: with the release switch off it makes a service that does nothing.
         syncModule,
         preferencesModule,

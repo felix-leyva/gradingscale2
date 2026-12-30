@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.theme.AppTheme
 /**
  * Layout coordinator for grade scale dialog actions.
  * Automatically adapts between an extended row and a compact dropdown menu.
+ * [onOpenSettings] is null where the navigation rail has the button; then nothing here leads to the settings.
  */
 @Composable
 internal fun DialogActionsMenu(
@@ -16,12 +17,14 @@ internal fun DialogActionsMenu(
     modifier: Modifier = Modifier,
     isExtended: Boolean = false,
     canShare: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null,
     onAction: (GradeScaleListDialogCommand) -> Unit = {},
 ) {
     if (isExtended) {
         DialogActionsRow(
             gradeScaleId = gradeScaleId,
             canShare = canShare,
+            onOpenSettings = onOpenSettings,
             onAction = onAction,
             modifier = modifier,
         )
@@ -29,6 +32,7 @@ internal fun DialogActionsMenu(
         DialogActionsDropdown(
             gradeScaleId = gradeScaleId,
             canShare = canShare,
+            onOpenSettings = onOpenSettings,
             onAction = onAction,
             modifier = modifier,
         )
@@ -38,7 +42,7 @@ internal fun DialogActionsMenu(
 @Preview
 @Composable
 private fun DialogActionsMenuExtendedPreview() = AppTheme {
-    DialogActionsMenu(gradeScaleId = "test-id", isExtended = true)
+    DialogActionsMenu(gradeScaleId = "test-id", isExtended = true, onOpenSettings = {})
 }
 
 @Preview

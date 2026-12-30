@@ -95,6 +95,10 @@ internal class AccountProbes {
     var railWidthOfPanel: Dp? = null
         private set
 
+    /** Of the sign-in window that is open. */
+    lateinit var openSettingsFromSignIn: () -> Unit
+        private set
+
     /** Of the sign-in window that is open; null without sharing. */
     var showSharedFromSignIn: (() -> Unit)? = null
         private set
@@ -145,9 +149,10 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInWindowEntry { onDismiss, onDeleteAccount, onMySharedItems ->
+            SignInWindowEntry { onDismiss, onDeleteAccount, onSettings, onMySharedItems ->
                 dismissWindow = onDismiss
                 askForDeletion = onDeleteAccount
+                openSettingsFromSignIn = onSettings
                 showSharedFromSignIn = onMySharedItems
                 DisposableEffect(Unit) {
                     createdWindows++
@@ -166,12 +171,14 @@ internal class AccountProbes {
         }
         single {
             AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                                onMySharedItems, onUpdate, leaveScreens,
+                                onSettings, onMySharedItems, onUpdate, leaveScreens,
                 ->
                 dismissWindow = onDismiss
                 railWidthOfPanel = railWidth
                 this@AccountProbes.leaveScreens = leaveScreens
-                panel = PanelCallbacks(onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate)
+                panel = PanelCallbacks(
+                    onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onSettings, onMySharedItems, onUpdate,
+                )
                 DisposableEffect(Unit) {
                     createdWindows++
                     onDispose {}

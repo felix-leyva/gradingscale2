@@ -4,8 +4,8 @@
 The contract `composeApp` uses for accounts (#103), only in a build with the release switch on (#225). No routes: signing in is a window, not a destination.
 
 ## Public surface
-- `SignInWindowEntry(onDismiss, onDeleteAccount, onMySharedItems)`: sheet or dialog to sign in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the three callbacks; a null `onMySharedItems` offers no link.
-- `AccountPanelEntry(railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate, leaveScreens)` (#121): the account sheet, or a panel beside a rail. It calls `onSignInAgain` at once where the sign-in window belongs. The host decides what a null callback hides (sharing, app stores) and replaces the panel on every other one. Its sign-out removes the data on this device only after `leaveScreens` returned.
+- `SignInWindowEntry(onDismiss, onDeleteAccount, onSettings, onMySharedItems)`: sheet or dialog to sign in. Keep it composed until `onDismiss`: a running call finishes first. It ends with exactly one of the four callbacks; a null `onMySharedItems` offers no link.
+- `AccountPanelEntry(railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onSettings, onMySharedItems, onUpdate, leaveScreens)` (#121): the account sheet, or a panel beside a rail. It calls `onSignInAgain` at once where the sign-in window belongs. The host decides what a null callback hides (sharing, app stores) and replaces the panel on every other one. Its sign-out removes the data on this device only after `leaveScreens` returned.
 - `SignInMethodsWindowEntry(onDismiss)` (#104): the ways to sign in as a window of its own.
 - `SyncChangesWindowEntry(railWidth, onDismiss, onOpenRubric, onOpenClass)` (#122): the list "What sync changed"; a panel beside a rail of `railWidth`, a sheet when it is null. The host closes the window before it follows one of the two `onOpen` callbacks.
 - `DeleteAccountWindowEntry(onDismiss, onSignIn, leaveScreens)` (#123): sheet or dialog to delete the account, to finish that, or to decide about the data it left. Same rule. The data goes only after `leaveScreens` returned.
@@ -20,6 +20,7 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session and sync by themselves.
 
 ## Gotchas and open work
+- `onSettings` (#396) is never null: with accounts on, the account button stands where the gear of the settings would, so its windows are the way there. The delete window has no such row.
 - While a dismissed window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. A Google pop-up on web can keep the call open for long. Accepted for now.
 
 ## Depends on / used by

@@ -56,6 +56,7 @@ import kotlin.uuid.Uuid
 
 @Composable
 internal fun WeightedGradeCalculatorScreen(
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: WeightedCalculatorViewModelWithEvents = koinViewModel<WeightedCalculatorViewModelWithEvents>(),
 ) {
@@ -65,6 +66,7 @@ internal fun WeightedGradeCalculatorScreen(
         modifier = modifier,
         uiState = uiState,
         onSendCommand = viewModel::sendCommand,
+        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -73,6 +75,7 @@ internal fun WeightedGradeCalculatorScreen(
     modifier: Modifier = Modifier,
     uiState: WeightCalculatorUIState,
     onSendCommand: (WeightedCalculatorCommand) -> Unit,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val dialogCoordinator = remember { WeightedGradeDialogCoordinator() }
     val onAddGrade: () -> Unit = { dialogCoordinator.startAddGrade(uiState) }
@@ -80,11 +83,12 @@ internal fun WeightedGradeCalculatorScreen(
     Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
         when {
             uiState.isLoading -> LoadingContent()
-            uiState.hasNoGradeScales -> NoGradeScalesPlaceholder()
+            uiState.hasNoGradeScales -> NoGradeScalesPlaceholder(onOpenSettings = onOpenSettings)
             else -> MainContent(
                 uiState = uiState,
                 onSendCommand = onSendCommand,
                 onAddGrade = onAddGrade,
+                onOpenSettings = onOpenSettings,
             )
         }
     }
@@ -177,6 +181,7 @@ private fun MainContent(
     uiState: WeightCalculatorUIState,
     onSendCommand: (WeightedCalculatorCommand) -> Unit,
     onAddGrade: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
 ) {
     val gradeScaleItems = uiState.gradeScaleNameAndIds.toPersistentList()
 
@@ -195,6 +200,7 @@ private fun MainContent(
                     uiState = uiState,
                     onSendCommand = onSendCommand,
                     onAddGrade = onAddGrade,
+                    onOpenSettings = onOpenSettings,
                 )
 
                 if (uiState.selectedGradeScale != null) {
@@ -210,6 +216,7 @@ private fun MainContent(
                     uiState = uiState,
                     onSendCommand = onSendCommand,
                     onAddGrade = onAddGrade,
+                    onOpenSettings = onOpenSettings,
                 )
             }
         }
@@ -237,6 +244,7 @@ private fun MobileWeightedCalculatorContent(
     uiState: WeightCalculatorUIState,
     onSendCommand: (WeightedCalculatorCommand) -> Unit,
     onAddGrade: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -255,6 +263,7 @@ private fun MobileWeightedCalculatorContent(
                     uiState = uiState,
                     onSelectGradeScale = { id -> onSendCommand(WeightedCalculatorCommand.SelectGradeScale(id)) },
                     onAddGrade = onAddGrade,
+                    onOpenSettings = onOpenSettings,
                 )
             }
             items(
@@ -272,6 +281,7 @@ private fun ExpandedWeightedCalculatorContent(
     uiState: WeightCalculatorUIState,
     onSendCommand: (WeightedCalculatorCommand) -> Unit,
     onAddGrade: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     LazyVerticalGrid(
@@ -282,7 +292,7 @@ private fun ExpandedWeightedCalculatorContent(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "expanded_top") {
-            WeightedWideTop(uiState = uiState, onAddGrade = onAddGrade)
+            WeightedWideTop(uiState = uiState, onAddGrade = onAddGrade, onOpenSettings = onOpenSettings)
         }
         items(
             items = uiState.weightedGrades,

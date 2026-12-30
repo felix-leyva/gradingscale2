@@ -1,0 +1,98 @@
+package de.felixlf.gradingscale2.uicomponents
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_select_grade_scale
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
+import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
+import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.stringResource
+
+private val ButtonGap = 4.dp
+
+/** What an outlined field keeps free on both sides of its label, both of a floating one and of one inside the field. */
+private val LabelPadding = 32.dp
+
+/**
+ * The [GradeScaleSelectorDropdown] with the [buttons] of its screen: beside it while that leaves room for its whole label,
+ * else below it, at the end. Until a scale is chosen the label stands inside the field and is larger, so the first choice may
+ * move the buttons up beside the dropdown. The name of the scale has no say, or they would jump with every other choice too.
+ * [selectorModifier] is for the dropdown alone, for example its help mark.
+ */
+@Composable
+fun GradeScaleSelectorRow(
+    items: PersistentList<GradeScaleNameAndId>,
+    selectedItemId: String?,
+    onSelectionChange: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+    selectorModifier: Modifier = Modifier,
+    buttons: @Composable () -> Unit,
+) {
+    val label = stringResource(Res.string.gradescale_list_select_grade_scale)
+    val hasSelection = items.any { it.id == selectedItemId }
+    val labelStyle = if (hasSelection) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
+    val textMeasurer = rememberTextMeasurer()
+    Layout(
+        contents = listOf(
+            { GradeScaleSelectorDropdown(items, selectedItemId, onSelectionChange, selectorModifier) },
+            { Row { buttons() } },
+        ),
+        modifier = modifier.fillMaxWidth(),
+    ) { (selectors, buttonRows), constraints ->
+        val rowWidth = constraints.maxWidth
+        val buttonRow = buttonRows.single().measure(Constraints(maxWidth = rowWidth))
+        val besideButtons = rowWidth - buttonRow.width - if (buttonRow.width > 0) ButtonGap.roundToPx() else 0
+        val labelWidth = textMeasurer.measure(label, labelStyle, maxLines = 1, softWrap = false, density = this).size.width
+        val isOneRow = buttonRow.width == 0 || besideButtons >= labelWidth + LabelPadding.roundToPx()
+        val selector = selectors.single().measure(Constraints.fixedWidth(if (isOneRow) besideButtons else rowWidth))
+        val height = if (isOneRow) maxOf(selector.height, buttonRow.height) else selector.height + buttonRow.height
+        layout(rowWidth, height) {
+            val rowHeight = if (isOneRow) height else selector.height
+            selector.placeRelative(0, Alignment.CenterVertically.align(selector.height, rowHeight))
+            val buttonsTop = if (isOneRow) Alignment.CenterVertically.align(buttonRow.height, height) else selector.height
+            buttonRow.placeRelative(rowWidth - buttonRow.width, buttonsTop)
+        }
+    }
+}
+
+@Composable
+private fun GradeScaleSelectorRowPreview(darkTheme: Boolean, selectedItemId: String? = "1") = AppTheme(darkTheme = darkTheme) {
+    Surface {
+        GradeScaleSelectorRow(
+            items = persistentListOf(GradeScaleNameAndId(name = "Grades 1 to 6", id = "1")),
+            selectedItemId = selectedItemId,
+            onSelectionChange = {},
+        ) {
+            CoachMarkHelpButton(CoachMarkScreen.GradeScaleCalculator)
+            SettingsButton(onClick = {})
+        }
+    }
+}
+
+@Preview(widthDp = 358)
+@Composable
+private fun GradeScaleSelectorRowLightPreview() = GradeScaleSelectorRowPreview(darkTheme = false)
+
+/** The buttons in a row of their own. */
+@Preview(widthDp = 288, fontScale = 2f, locale = "de")
+@Composable
+private fun GradeScaleSelectorRowHugeFontDarkPreview() = GradeScaleSelectorRowPreview(darkTheme = true)
+
+/** Nothing is chosen on a new device: the larger label needs the whole row here. */
+@Preview(widthDp = 328, locale = "es")
+@Composable
+private fun GradeScaleSelectorRowNoneChosenPreview() = GradeScaleSelectorRowPreview(darkTheme = false, selectedItemId = null)

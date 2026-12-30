@@ -50,6 +50,7 @@ class CalculatorHeaderPreviewRenderTest {
                 selectedItemId = "1",
                 hasSelectedGradeScale = true,
                 onSelectionChange = {},
+                onOpenSettings = null,
             )
         }
     }

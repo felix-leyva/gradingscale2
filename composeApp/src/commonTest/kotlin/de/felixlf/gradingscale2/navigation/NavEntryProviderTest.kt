@@ -15,7 +15,7 @@ class NavEntryProviderTest {
     fun everyTabPartAndRoute_hasAScreenWithItsOwnKey() {
         val controller = AppNavControllerImpl(AppNavState.Start)
         val copies = ImportedCopies(controller, SnackbarHostState(), CoroutineScope(EmptyCoroutineContext))
-        val provider = navEntryProvider(controller, copies)
+        val provider = navEntryProvider(controller, copies, onOpenSettings = {})
         val keys = Destinations.entries + RubricPart.entries + allRoutes
         assertEquals(keys.size, keys.map { provider(it).contentKey }.toSet().size)
         assertEquals(keys.size, keys.map { it.toString() }.toSet().size)

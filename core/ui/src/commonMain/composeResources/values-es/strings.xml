@@ -976,4 +976,8 @@
         <item quantity="one">%1$d criterio</item>
         <item quantity="other">%1$d criterios</item>
     </plurals>
+
+    <string name="settings_title">Configuración</string>
+    <string name="settings_version">Versión %1$s</string>
+    <string name="settings_close">Cerrar</string>
 </resources>

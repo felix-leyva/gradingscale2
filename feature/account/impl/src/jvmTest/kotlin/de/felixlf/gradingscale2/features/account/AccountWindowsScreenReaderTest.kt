@@ -79,7 +79,7 @@ class AccountWindowsScreenReaderTest {
     @Test
     fun signingIn_everyStepStartsAtItsTitle() = onPhoneAndDesktop {
         val viewModel = signInViewModel(FakeAccountService())
-        show { SignInWindow(onDismiss = {}, onDeleteAccount = {}, onMySharedItems = null, viewModel = viewModel) }
+        show { SignInWindow(onDismiss = {}, onDeleteAccount = {}, onSettings = {}, onMySharedItems = null, viewModel = viewModel) }
         onNodeWithText("Sync your devices").assertIsFocused()
 
         tap("Continue with email")
@@ -93,7 +93,7 @@ class AccountWindowsScreenReaderTest {
     fun aRefusedSignIn_isAnnounced() = onPhoneAndDesktop {
         val service = FakeAccountService().apply { signInResult = AccountError.WrongCredentials.left() }
         val viewModel = signInViewModel(service)
-        show { SignInWindow(onDismiss = {}, onDeleteAccount = {}, onMySharedItems = null, viewModel = viewModel) }
+        show { SignInWindow(onDismiss = {}, onDeleteAccount = {}, onSettings = {}, onMySharedItems = null, viewModel = viewModel) }
         tap("Continue with email")
         onAllNodes(hasSetTextAction())[0].performTextInput("who@example.com")
         onAllNodes(hasSetTextAction())[1].performTextInput("secret123")
