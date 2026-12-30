@@ -1,25 +1,17 @@
 package de.felixlf.gradingscale2.entities.features.rubric.editor
 
-import arrow.core.None
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.RUBRIC_ID
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.customLevels
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.grundschule
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.kmk
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.nds
-import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.notInUse
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withoutGrammar
-import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
-import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
-import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
-import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
-import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -27,8 +19,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -42,60 +32,6 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class OtherDeviceChangesTest {
     private val opened = storedRubric()
-
-    /** One device: what it has stored, its sync and its open editor. */
-    private inner class Device(
-        scope: TestScope,
-        rubric: Rubric = opened,
-        val sync: FakeEditorSync = FakeEditorSync(),
-        val storedScales: MutableStateFlow<ImmutableList<GradeScale>> = MutableStateFlow(scales),
-    ) {
-        val storage = FakeRubricStorage(rubric)
-        val events = mutableListOf<EditRubricUIEvent>()
-        val editor = EditRubricUIModelImpl(
-            scope = scope.backgroundScope,
-            getRubric = { storage.stored },
-            getAllGradeScales = { storedScales },
-            getRubricUsage = { flowOf(notInUse) },
-            getCriteriaGradeCount = { flowOf(CriterionGradeCount(gradeCount = 0, studentCount = 0, evaluationCount = 0)) },
-            saveEditedRubric = { base, edited, _ -> storage.save(base, edited) },
-            duplicateRubric = { _, _ -> None },
-            canRestoreDeletedScale = { flowOf(false) },
-            restoreDeletedScale = { _, _ -> error("not used") },
-            combineWithStoredRubric = storage::combine,
-            editorSync = sync,
-            getSyncWord = { flowOf(SyncWord.Unsaid) },
-            showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
-        )
-        val notes: List<OtherDeviceNote> get() = events.filterIsInstance<EditRubricUIEvent.OtherDeviceChanged>().map { it.note }
-        val state get() = editor.uiState.value
-
-        init {
-            scope.backgroundScope.launch { editor.uiState.collect {} }
-            scope.backgroundScope.launch { editor.eventFlow().collect { events += it } }
-        }
-
-        fun type(name: String) = editor.sendCommand(EditRubricCommand.SetName(name))
-
-        /** A pull stores the change and then reports it. */
-        fun pull(deviceId: String = "windows", change: (Rubric) -> Rubric) {
-            storage.stored.value = change(storage.stored.value)
-            sync.report(deviceId)
-        }
-    }
-
-    private fun TestScope.openEditor(
-        rubric: Rubric = opened,
-        sync: FakeEditorSync = FakeEditorSync(),
-    ) = Device(this, rubric, sync).also {
-        it.editor.sendCommand(EditRubricCommand.Load(RUBRIC_ID))
-        runCurrent()
-    }
-
-    private fun TestScope.pauseInTyping() {
-        advanceTimeBy(EditRubricUIModelImpl.SAVE_DEBOUNCE_MILLIS + 1)
-        runCurrent()
-    }
 
     /** Slower than the auto-save, so that nothing is unsaved after each letter. */
     private fun TestScope.saveEachOf(vararg names: String, type: (String) -> Unit) = names.forEach { name ->
@@ -569,7 +505,7 @@ class OtherDeviceChangesTest {
     /** Subscribed before the first read, so a change that comes while the rubric is read is not missed. */
     @Test
     fun aChangeWhileTheRubricIsRead_isNotMissed() = runTest {
-        val device = Device(this)
+        val device = EditorDevice(this)
         device.editor.sendCommand(EditRubricCommand.Load(RUBRIC_ID))
 
         device.pull { it.copy(criteria = withoutGrammar) }
@@ -687,7 +623,7 @@ class OtherDeviceChangesTest {
     fun withADeletedScale_undoAfterTheChange_bringsTheTextsOfTheDeletedCriterionBack() = runTest {
         val withCopy = opened.copy(deletedScaleLevels = Levels.copyOf(grundschule))
         val withoutScale = MutableStateFlow(scales.filterNot { it.id == grundschule.id }.toImmutableList())
-        val device = Device(this, withCopy, storedScales = withoutScale)
+        val device = EditorDevice(this, withCopy, storedScales = withoutScale)
         device.editor.sendCommand(EditRubricCommand.Load(RUBRIC_ID))
         runCurrent()
         device.editor.sendCommand(EditRubricCommand.UpdateCriteria(withoutGrammar))
