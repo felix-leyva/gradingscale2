@@ -21,7 +21,6 @@ import de.felixlf.gradingscale2.core.ui.resources.example_part_rubrics
 import de.felixlf.gradingscale2.core.ui.resources.example_part_scales
 import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.adaptive.AppSegmentedButtonRow
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
@@ -58,7 +57,7 @@ private fun PartSelector(part: ImportPart, onSelectPart: (ImportPart) -> Unit) {
     } else {
         PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp)
     }
-    AppSegmentedButtonRow(
+    ImportPartSelector(
         labels = remember(scales, rubrics) { persistentListOf(scales, rubrics) },
         selectedIndex = part.ordinal,
         onSelect = { onSelectPart(ImportPart.entries[it]) },

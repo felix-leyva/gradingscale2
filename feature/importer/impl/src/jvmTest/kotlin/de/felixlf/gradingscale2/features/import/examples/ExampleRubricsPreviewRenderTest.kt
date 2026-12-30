@@ -64,6 +64,7 @@ class ExampleRubricsPreviewRenderTest {
                 render(PreviewRenderConfig("desktop-preview-$theme.png", 640, 752, 1f)) { Preview(ready, dark) }
             }
             render(PreviewRenderConfig("phone-landscape-list.png", 800, 360, 2f)) { Screen(lists.getValue("list"), false) }
+            render(PreviewRenderConfig("phone-landscape-preview.png", 640, 312, 2f)) { Preview(ready, false) }
         }
     }
 

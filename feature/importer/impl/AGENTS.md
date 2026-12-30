@@ -25,7 +25,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 
 ### Example rubrics (#350)
-- Screen in `features/import/examples/`, state in `entities/features/examples/`. `PublicImportScreen` is stateless: it composes only the part of `ImportPlace` in view, so the examples are asked for when that part first shows. `SharedImportScreen` does not show them yet.
+- Screen in `features/import/examples/`, state in `entities/features/examples/`. `PublicImportScreen` is stateless: it composes only the part of `ImportPlace` in view, so the examples are asked for when that part first shows. `SharedImportScreen` does not show them yet. Its part selector (`ImportPartSelector`) stacks the parts where a word would break in a segment (German, large text).
 - `ExampleRubricsUIModel` (plain flows) asks `ExampleRubricApi` in the language of `AppLanguage`. Nothing stored on the server is `Empty`, any error is `Failed`; both offer Retry.
 - The preview names the scale of the copy: the last selected one, else the first. The import takes the one shown (`ImportExampleRubricUseCase` refuses it when it is gone). One import runs at a time.
 - An import has no snackbar: `Imported` goes to `onOpenCopy`, and the editor with the new rubric is the confirmation. It is not sent when the preview was closed meanwhile; the copy is then in the list.
