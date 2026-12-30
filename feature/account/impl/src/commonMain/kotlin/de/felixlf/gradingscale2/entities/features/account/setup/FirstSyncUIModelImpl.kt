@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.account.setup
 
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
@@ -26,6 +27,7 @@ private val PROGRESS_AFTER = 1.seconds
 internal class FirstSyncUIModelImpl(
     override val scope: CoroutineScope,
     private val setup: SyncSetup,
+    sync: SyncService,
     private val signOut: SignOutUseCase,
     private val clock: Clock,
 ) : FirstSyncUIModel {
@@ -36,11 +38,18 @@ internal class FirstSyncUIModelImpl(
     private var memory = FirstSyncMemory()
     private var state: SyncSetupState = SyncSetupState.Off
     private var isAllowed = true
+    private var hasPauseCard = false
     private var presentation = 0
     private var progressDelay: Job? = null
 
     init {
         scope.launch { setup.state.collect(::follow) }
+        scope.launch {
+            sync.hasPauseCard().collect {
+                hasPauseCard = it
+                render()
+            }
+        }
     }
 
     override fun sendCommand(command: FirstSyncCommand) {
@@ -166,10 +175,15 @@ internal class FirstSyncUIModelImpl(
         render()
     }
 
+    private fun stepAfter(shown: FirstSyncStep): FirstSyncStep {
+        val step = firstSyncStep(state, memory, shown, clock.now().toEpochMilliseconds())
+        return if (hasPauseCard && step is FirstSyncStep.Progress) FirstSyncStep.Hidden else step
+    }
+
     private fun render() {
         mutableState.update { previous ->
             FirstSyncUIState(
-                step = firstSyncStep(state, memory, previous.step, clock.now().toEpochMilliseconds()),
+                step = stepAfter(previous.step),
                 isBusy = memory.answer != AnswerStage.None || memory.isSigningOut ||
                     memory.isRetrying && state == SyncSetupState.Looking,
                 hasSignOutFailed = memory.hasSignOutFailed,

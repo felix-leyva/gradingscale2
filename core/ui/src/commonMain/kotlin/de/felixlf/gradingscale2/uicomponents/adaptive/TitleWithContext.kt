@@ -3,18 +3,29 @@ package de.felixlf.gradingscale2.uicomponents.adaptive
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +34,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.title_status
@@ -44,7 +56,8 @@ private const val TITLE_MAX_FONT_SCALE = 1.5f
  * A blank [title] reads "Name missing"; null shows none (loading, or the item is gone), then [context] is the heading.
  * A name longer than two lines (three above 130 % text) is cut, because the title stays while its screen scrolls;
  * screen readers get all of it. [titleMaxLines] sets another limit, where the room is scarce. [status] is the save state
- * behind the context, spoken when it changes.
+ * behind the context, spoken when it changes, with [statusIcon] before it. Screen readers get [spokenStatus] instead, so that
+ * words which change by themselves are not announced over what the user is doing.
  */
 @Composable
 fun TitleWithContext(
@@ -54,6 +67,8 @@ fun TitleWithContext(
     modifier: Modifier = Modifier,
     status: String? = null,
     isStatusUrgent: Boolean = false,
+    statusIcon: ImageVector? = null,
+    spokenStatus: String? = status,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     missingTitleColor: Color = MaterialTheme.colorScheme.error,
     contextColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -65,17 +80,44 @@ fun TitleWithContext(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 ContextText(context, contextColor, if (title == null) Modifier.semantics { heading() } else Modifier)
                 if (status != null) {
-                    ContextText(
-                        text = stringResource(Res.string.title_status, status),
-                        color = contextColor,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        fontWeight = if (isStatusUrgent) FontWeight.Bold else null,
-                    )
+                    StatusText(status, spokenStatus ?: status, statusIcon, contextColor, isStatusUrgent)
                 }
             }
         }
     }
 }
+
+/** "· Synced", the icon between the dot and the word. */
+@Composable
+private fun StatusText(status: String, spoken: String, icon: ImageVector?, color: Color, isUrgent: Boolean) {
+    val spokenText = stringResource(Res.string.title_status, spoken)
+    val shown = buildAnnotatedString {
+        val withIcon = stringResource(Res.string.title_status, if (icon == null) status else "$ICON_PLACE $status")
+        append(withIcon.substringBefore(ICON_PLACE))
+        if (icon != null) {
+            appendInlineContent(ICON_PLACE, alternateText = " ")
+            append(withIcon.substringAfter(ICON_PLACE))
+        }
+    }
+    Text(
+        text = shown,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+        fontWeight = if (isUrgent) FontWeight.Bold else null,
+        inlineContent = icon?.let { mapOf(ICON_PLACE to inlineIcon(it)) }.orEmpty(),
+        modifier = Modifier.clearAndSetSemantics {
+            liveRegion = LiveRegionMode.Polite
+            text = AnnotatedString(spokenText)
+        },
+    )
+}
+
+private const val ICON_PLACE = "\u0001"
+
+private fun inlineIcon(icon: ImageVector): InlineTextContent =
+    InlineTextContent(Placeholder(1.2.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
+        Icon(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+    }
 
 @Composable
 internal fun defaultTitleMaxLines(): Int =

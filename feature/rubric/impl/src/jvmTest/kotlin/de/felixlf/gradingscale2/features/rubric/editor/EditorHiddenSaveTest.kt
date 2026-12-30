@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.evaluations.FakeNewEvaluationUIModel
 import de.felixlf.gradingscale2.features.rubric.evaluations.NewEvaluationViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
@@ -168,6 +169,7 @@ class EditorHiddenSaveTest {
         combineWithStoredRubric = { _, _ -> None },
         editorSync = EditorSyncOff,
         showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
+        getSyncWord = { flowOf(SyncWord.Unsaid) },
     )
 
     private class TestLifecycleOwner : LifecycleOwner {

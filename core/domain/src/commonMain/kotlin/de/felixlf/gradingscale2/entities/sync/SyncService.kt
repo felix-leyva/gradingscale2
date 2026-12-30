@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.StateFlow
 interface SyncService {
     val status: StateFlow<SyncStatus>
 
+    /** Apart from [status], because it moves with every round and nothing that shows a state may flicker with it. */
+    val activity: StateFlow<SyncActivity>
+
     /** Once the database may be used (web opens it late). Calling it again changes nothing. */
     fun start()
 

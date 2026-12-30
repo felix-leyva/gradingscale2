@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -32,6 +33,16 @@ internal class AccountProbes {
     var isExpired by mutableStateOf(false)
 
     var isDeletionOpen by mutableStateOf(false)
+
+    var isUpdateNeeded by mutableStateOf(false)
+
+    /** Taps on the button of the update notice which reached the app. */
+    var updates = 0
+        private set
+
+    /** How often the start began to watch for a sign-in to announce. */
+    var startedAnnouncements = 0
+        private set
 
     /** How often the start asked for an unfinished deletion. */
     var resumedDeletions = 0
@@ -87,7 +98,15 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion ->
+            SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion, onUpdate ->
+                if (isUpdateNeeded && onUpdate != null) {
+                    Box(
+                        modifier.fillMaxWidth().height(48.dp).testTag(UPDATE_NOTICE).clickable {
+                            updates++
+                            onUpdate()
+                        },
+                    )
+                }
                 if (isExpired) Box(modifier.fillMaxWidth().height(48.dp).testTag(NOTICE).clickable(onClick = onSignInAgain))
                 if (isDeletionOpen) {
                     Box(modifier.fillMaxWidth().height(48.dp).testTag(DELETION_NOTICE).clickable(onClick = onFinishDeletion))
@@ -125,6 +144,7 @@ internal class AccountProbes {
                 Box(Modifier.testTag(SYNC_CHANGES))
             }
         }
+        single { SignInAnnouncementEntry { startedAnnouncements++ } }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
         single { HandOverSharesUseCase { startedHandOvers++ } }
     }
@@ -136,6 +156,7 @@ internal class AccountProbes {
         const val RAIL_ITEM = "account rail item"
         const val NOTICE = "expired notice"
         const val DELETION_NOTICE = "deletion notice"
+        const val UPDATE_NOTICE = "update notice"
         const val WINDOW = "sign-in window"
         const val DELETE_WINDOW = "delete window"
         const val SYNC_CHANGES = "what sync changed"

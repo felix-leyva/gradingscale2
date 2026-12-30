@@ -4,6 +4,7 @@ import arrow.core.getOrElse
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncProgress
 import de.felixlf.gradingscale2.entities.sync.setup.SetupDirection
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
@@ -21,14 +22,16 @@ internal class FirstSyncNoticeUIModelImpl(
     override val scope: CoroutineScope,
     accounts: AccountService,
     setup: SyncSetup,
+    sync: SyncService,
     private val server: SyncServer,
     private val localData: LocalDataDao,
 ) : FirstSyncNoticeUIModel {
     private val shown = MutableStateFlow(0)
 
-    override val uiState: StateFlow<FirstSyncNotice> = combine(accounts.session, setup.state, shown) { session, state, _ ->
-        notice(session, state)
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), FirstSyncNotice.None)
+    override val uiState: StateFlow<FirstSyncNotice> =
+        combine(accounts.session, setup.state, sync.hasPauseCard(), shown) { session, state, hasPauseCard, _ ->
+            notice(session, state, hasPauseCard)
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), FirstSyncNotice.None)
 
     override fun sendCommand(command: FirstSyncNoticeCommand) {
         when (command) {
@@ -36,8 +39,8 @@ internal class FirstSyncNoticeUIModelImpl(
         }
     }
 
-    private suspend fun notice(session: AccountSession, state: SyncSetupState): FirstSyncNotice = when {
-        state is SyncSetupState.SettingUp -> getting(state.progress)
+    private suspend fun notice(session: AccountSession, state: SyncSetupState, hasPauseCard: Boolean): FirstSyncNotice = when {
+        state is SyncSetupState.SettingUp -> if (hasPauseCard) FirstSyncNotice.None else getting(state.progress)
         session is AccountSession.SignedOut && server.isConfigured && hasNothing() -> FirstSyncNotice.SignInOffer
         else -> FirstSyncNotice.None
     }

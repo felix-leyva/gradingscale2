@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -48,6 +49,7 @@ class AccountFeatureModuleTest {
         koin.get<AccountRailItemEntry>()
         koin.get<SignInExpiredNoticeEntry>()
         koin.get<SyncChangesWindowEntry>()
+        koin.get<SignInAnnouncementEntry>()
         val syncChanges = koin.get<SyncChangesUIModel>()
         val first = koin.get<SignInUIModel>()
         val second = koin.get<SignInUIModel>()

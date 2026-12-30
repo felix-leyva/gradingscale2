@@ -17,6 +17,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationResultsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -40,7 +43,7 @@ import kotlinx.coroutines.flow.update
  * written at once through [GradeWriter]); rules live in GradingSheetTransitions, PendingGrades, StudentCycle and
  * GradeStudentUIStateBuilder. Stored evaluation and results are stateIn flows shared with uiState, so sendCommand reads
  * them synchronously (#21 pattern). Switching students happens in place (OQ-7): the route's student is only the start.
- * Auto-advance and "Swap axes" are RememberedToggles. The size (~185 lines) is accepted as in #22: what remains is
+ * Auto-advance and "Swap axes" are RememberedToggles. The size (~190 lines) is accepted as in #22: what remains is
  * command routing over the three MutableStateFlows that the write and student commands share.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,6 +60,7 @@ internal class GradeStudentUIModelImpl(
     showSnackbar: ShowSnackbarUseCase,
     accountFeatures: AccountFeatures,
     getAllGradeScales: GetAllGradeScalesUseCase,
+    getSyncWord: GetSyncWordUseCase,
     /** The student on screen when Android ended the app; null = start with the route's student. */
     private val restoredStudentId: String?,
     /** Called for every student that is shown, while the screen is still visible. */
@@ -102,6 +106,8 @@ internal class GradeStudentUIModelImpl(
 
     override val uiState: StateFlow<GradeStudentUIState> = inputs
         .map(GradeStudentUIStateBuilder::build)
+        // The screen does not wait for the word.
+        .combine(getSyncWord().onStart { emit(SyncWord.Unsaid) }) { state, syncWord -> state.copy(syncWord = syncWord) }
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), GradeStudentUIState.Loading)
 
     override fun sendCommand(command: GradeStudentCommand) {
