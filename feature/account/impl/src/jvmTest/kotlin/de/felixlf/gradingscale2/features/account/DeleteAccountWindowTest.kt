@@ -121,6 +121,32 @@ class DeleteAccountWindowTest {
         }
     }
 
+    /** The scales come first, also when the teacher made nothing else. */
+    @Test
+    fun theTeachersOwnGradeScales_areNamedWithWhatARemovalTakes() = listOf(
+        DeletionFakes.overviewOf(LocalDataOwner.ThisAccount, ownScales = 5) to "5 grade scales, 3 rubrics, 1 class, 25 students.",
+        DeletionFakes.overviewOf(LocalDataOwner.NoAccount, rubrics = 0, classes = 0, students = 0, ownScales = 1) to
+            "This also deletes: 1 grade scale. Nothing is left.",
+    ).forEach { (overview, text) ->
+        deletion.overview = Some(overview)
+        runComposeUiTest {
+            showWindow()
+
+            onNodeWithText(text, substring = true).assertExists()
+        }
+    }
+
+    @Test
+    fun dataLeftByADeletedAccount_namesTheGradeScales() = runComposeUiTest {
+        deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+        deletion.overview = Some(
+            DeletionFakes.overviewOf(LocalDataOwner.NoAccount, rubrics = 0, classes = 0, students = 0, ownScales = 2),
+        )
+        showWindow()
+
+        onNodeWithText("there are still 2 grade scales", substring = true).assertExists()
+    }
+
     @Test
     fun removing_closesTheScreensFirst_thenSaysWhatHappened() = runComposeUiTest {
         showWindow()
@@ -293,6 +319,15 @@ class DeleteAccountWindowTest {
         tap("Continue")
 
         assertEquals(listOf("screens left", "local removes=true"), service.calls)
+    }
+
+    @Test
+    fun anAccountDeletedElsewhere_namesTheGradeScales() = runComposeUiTest {
+        deletedElsewhere()
+        deletion.overview = Some(DeletionFakes.overviewOf(LocalDataOwner.ThisAccount, ownScales = 5))
+        showWindow()
+
+        onNodeWithText("Nothing is left: 5 grade scales, 3 rubrics, 1 class, 25 students.", substring = true).assertExists()
     }
 
     /** The way out if the account does exist. */

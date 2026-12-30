@@ -93,7 +93,7 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         }
         single {
             GetDeletionOverviewUseCase {
-                Some(DeletionOverview(LocalDataOverview(1, 1, 0, 0, syncedUid = null), LocalDataOwner.NoAccount))
+                Some(DeletionOverview(LocalDataOverview(1, 1, 0, 0, syncedUid = null), ownScales = 0, LocalDataOwner.NoAccount))
             }
         }
         single {

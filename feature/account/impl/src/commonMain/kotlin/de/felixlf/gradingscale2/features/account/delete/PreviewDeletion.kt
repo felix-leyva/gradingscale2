@@ -11,6 +11,7 @@ internal val previewDeletion = DeleteAccountUIState(
     step = DeleteAccountStep.Confirm,
     overview = DeletionOverview(
         counts = LocalDataOverview(rubrics = 3, classes = 3, students = 25, evaluations = 6, syncedUid = "uid"),
+        ownScales = 2,
         belongsTo = LocalDataOwner.ThisAccount,
     ),
 )
