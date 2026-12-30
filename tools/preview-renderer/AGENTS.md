@@ -7,7 +7,7 @@ Test-only JVM library that renders composables to PNG with Skiko, so UI can be i
 - `ComposePreviewRenderer.renderIfEnabled(subdir) { render(...) }` — the normal entry; `renderToPng(file, config, content)` renders unconditionally.
 - `PreviewRenderScope.render(filename, formFactor)` or `render(config)`.
 - `PreviewFormFactor`: `Phone` 411×891, `Foldable` 673×841, `Tablet` 1280×800, `Desktop` 1920×1080 dp.
-- `assertFixedTestFonts()` (#385): fails unless the test JVM draws with `/gradle/test-fonts` only (Linux; does nothing elsewhere). `FixedTestFontsTest` calls it in modules with UI tests.
+- `assertFixedTestFonts()` (#385): fails unless the test JVM draws with `/gradle/test-fonts` only (Linux; does nothing elsewhere). `FixedTestFontsTest` calls it in `:core:ui`, `:composeApp` and the `:impl` modules of calculator, classes and rubric; the other modules have the same fonts but no check.
 - `PreviewRenderConfig` (size, density, `fontScale`, frame timing); `PreviewOutputResolver`.
 
 ## How it works

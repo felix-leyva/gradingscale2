@@ -7,6 +7,7 @@ import java.io.File
 
 private const val FONT_FOLDER = "gradle/test-fonts"
 private val fixedFamilies = setOf("DejaVu Sans", "DejaVu Serif")
+private val fontStyles = listOf(FontStyle.NORMAL, FontStyle.BOLD)
 private val fontExtensions = setOf("ttf", "otf", "ttc")
 
 /** Fails unless this JVM draws text with the fonts of `gradle/test-fonts` only. Does nothing outside Linux. */
@@ -17,7 +18,7 @@ fun assertFixedTestFonts() {
     check(families == fixedFamilies) { "Expected only the fonts $fixedFamilies, but this JVM has $families" }
 
     val fontFolder = fixedFontFolder()
-    fixedFamilies.forEach(::loadFontFile)
+    fixedFamilies.forEach { family -> fontStyles.forEach { style -> loadFontFile(family, style) } }
     // The names are not enough: a computer may have DejaVu installed and nothing else, as CI does.
     val fontFiles = mappedFontFiles()
     check(fontFiles.isNotEmpty()) { "No font file is loaded" }
@@ -33,8 +34,8 @@ private fun fixedFontFolder(): File {
 }
 
 /** Skia opens the file of a font only when it needs its glyphs. */
-private fun loadFontFile(family: String) {
-    val typeface = checkNotNull(FontMgr.default.matchFamilyStyle(family, FontStyle.NORMAL)) { "$family is missing" }
+private fun loadFontFile(family: String, style: FontStyle) {
+    val typeface = checkNotNull(FontMgr.default.matchFamilyStyle(family, style)) { "$family is missing" }
     Font(typeface, 16f).measureTextWidth("a")
 }
 
