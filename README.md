@@ -400,6 +400,7 @@ cd gradingscale2
 ```
 
 ### Build & Run
+Every build is a development build. What makes something to hand out (release, installer, web distribution) needs `-Pgradingscale.env=production` on the command line and is refused without it. Where each environment takes its addresses from is described in [AGENTS.md](AGENTS.md).
 
 #### 🤖 Android
 ```bash
@@ -425,7 +426,7 @@ open iosApp/iosApp.xcodeproj
 ./gradlew :composeApp:run
 
 # Create distribution
-./gradlew :composeApp:packageDistributionForCurrentOS
+./gradlew :composeApp:packageDistributionForCurrentOS -Pgradingscale.env=production
 ```
 
 #### Web
@@ -436,7 +437,7 @@ The web application (WasmJS) is live and available at **[https://gradingscale2.w
 ./gradlew :composeApp:wasmJsBrowserRun
 
 # Build production distribution
-./gradlew :composeApp:wasmJsBrowserDistribution
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production
 
 # Deploy to Firebase Hosting
 firebase deploy --only hosting
@@ -479,7 +480,7 @@ Alternatively, the WebWasm version can be deployed using a Docker container. Ins
 
 # Or manually
 ./gradlew clean
-./gradlew build
+./gradlew build -Pgradingscale.env=production
 ```
 
 ## Testing Strategy

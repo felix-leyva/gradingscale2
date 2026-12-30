@@ -100,9 +100,9 @@ jobs:
           INPUT_UPLOAD_SENTRY: ${{ inputs.upload_sentry_mapping }}
         run: |
           if [ "$INPUT_PUBLISH" = "true" ]; then
-            ./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
+            ./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.env=production -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
           else
-            ./gradlew clean :androidApp:bundleRelease -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
+            ./gradlew clean :androidApp:bundleRelease -Pgradingscale.env=production -Pgradingscale.uploadSentryMapping="$INPUT_UPLOAD_SENTRY"
           fi
 
       - name: Back up signed AAB

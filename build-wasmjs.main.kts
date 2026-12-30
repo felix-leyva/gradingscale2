@@ -56,6 +56,7 @@ class WasmBuilder : SuspendingCliktCommand() {
     private val gradleCommand = ProcessBuilder(
         "./gradlew",
         ":composeApp:wasmJsBrowserDistribution",
+        "-Pgradingscale.env=production",
         "--no-daemon",
     ).redirectErrorStream(true)
 

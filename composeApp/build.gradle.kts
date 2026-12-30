@@ -20,6 +20,8 @@ plugins {
     alias(libs2.plugins.conveyor)
     // Compose 1.11+ puts hot-reload on the plugin classpath transitively, so apply without a version
     id(libs2.plugins.hot.reload.get().pluginId)
+    id("production-only-releases")
+    id("web-environment")
 }
 
 version = libs2.versions.appVersion.get()
@@ -209,6 +211,19 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
     ).withPropertyName("localeDeclarations")
     inputs.dir("../core/ui/src/commonMain/composeResources").withPropertyName("composeStrings")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
+    // What EnvironmentFilesTest reads.
+    inputs.files(
+        "../.github/workflows/android-release.yml",
+        "../.github/workflows/gradle.yml",
+        "../androidApp/RELEASING.md",
+        "../build-wasmjs.sh",
+        "../build-wasmjs.main.kts",
+        "../conveyor.conf",
+        "../docker/Dockerfile",
+        "../iosApp/Configuration",
+        "../iosApp/copy-firebase-file.sh",
+        "../iosApp/iosApp.xcodeproj/project.pbxproj",
+    ).withPropertyName("environmentFiles")
     systemProperty("gradingscale.accountFeatures", providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean())
 }
 
@@ -236,7 +251,9 @@ compose.desktop {
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = libs2.versions.desktopPackageName.get()
+            // Only the uber jar can be made in development, and it must not be taken for the real one.
+            val devMark = if (buildEnvironment() == BuildEnvironment.Development) "-dev" else ""
+            packageName = libs2.versions.desktopPackageName.get() + devMark
             packageVersion = libs2.versions.appVersion.get()
             // jdk.localedata: without it the runtime knows only US number formats, so copied tables and
             // ranges in saved ones (#134) are wrong for every comma country. Conveyor picks its modules on its own: conveyor.conf adds it there too.

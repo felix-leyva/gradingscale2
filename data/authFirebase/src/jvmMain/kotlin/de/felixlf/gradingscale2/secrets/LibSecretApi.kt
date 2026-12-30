@@ -18,7 +18,7 @@ import com.sun.jna.ptr.PointerByReference
  */
 @Suppress("ktlint:standard:function-naming")
 internal class LibSecretApi(
-    private val application: String,
+    val application: String,
     val account: String,
 ) : SecretServiceApi {
     private val secret by lazy { Native.load("libsecret-1.so.0", Secret::class.java) }

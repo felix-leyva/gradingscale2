@@ -1,4 +1,5 @@
 """Prepares the video emulator. Everything here wipes app data, so it only accepts an AVD made for videos."""
+import os
 import pathlib
 import subprocess
 import time
@@ -6,7 +7,7 @@ import time
 import seed_demo
 import ui
 
-PACKAGE = "de.felixlf.gradingscale"
+PACKAGE = os.environ.get("APP_PACKAGE", "de.felixlf.gradingscale")
 REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
 APK = REPOSITORY / "androidApp/build/outputs/apk/debug/androidApp-debug.apk"
 

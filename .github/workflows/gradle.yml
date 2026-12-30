@@ -46,10 +46,23 @@ jobs:
     - name: Read Maven Central through its mirror
       run: mkdir -p ~/.gradle/init.d && cp .github/gradle/central-mirror.init.gradle.kts ~/.gradle/init.d/
 
+    # An included build: `:build-logic:test` from the root fails with a class loader error.
+    - name: Test the build logic
+      run: ./gradlew -p build-logic test
+
     - name: Build with Gradle Wrapper
       # AGP 9 KMP modules expose unit tests as jvmTest/testAndroidHostTest; the plain "test"
       # lifecycle task only covers :androidApp
       run: ./gradlew clean jvmTest testAndroidHostTest assembleDebug
+
+    # The guard finds release tasks by name. This reads the real task graph (-m runs nothing), so a task that a plugin
+    # update renamed fails here instead of going unguarded.
+    - name: Release tasks are refused in development
+      run: |
+        for t in :androidApp:bundleRelease :androidApp:promoteReleaseArtifact :composeApp:packageDeb :composeApp:wasmJsBrowserDistribution :composeApp:linkReleaseFrameworkIosArm64; do
+          tasks=$(./gradlew "$t" -m) || { echo "$t cannot be planned"; exit 1; }
+          grep -q ":requireProductionEnvironment SKIPPED" <<< "$tasks" || { echo "$t is not guarded"; exit 1; }
+        done
 
     # NOTE: The Gradle Wrapper is the default and recommended way to run Gradle (https://docs.gradle.org/current/userguide/gradle_wrapper.html).
     # If your project does not have the Gradle Wrapper configured, you can use the following configuration to run Gradle with a specified version.

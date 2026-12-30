@@ -6,6 +6,7 @@ The rules are the only server-side code of the app: what they allow, any client 
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
+| `database-addresses.json` | Addresses that are a development database, a production one or neither (#374): the cases that the app's build (`build-logic`, `DatabaseAddressTest`) is tested with |
 | `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account), with their own `AGENTS.md`, npm package and tests |
 | `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |

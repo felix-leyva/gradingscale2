@@ -6,7 +6,7 @@ package de.felixlf.gradingscale2.secrets
  */
 internal class MacosKeychainKeyProtector(
     private val runner: CommandRunner,
-    private val service: String,
+    val service: String,
     val account: String,
 ) : KeyProtector {
     override val protection = KeyProtection.MacosKeychain

@@ -21,4 +21,12 @@ dependencies {
     implementation(libs.gradle.sentry)
     implementation(libs.gradle.sentryandroid)
     implementation(libs.gradle.koinCompiler)
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    // The cases that the scripts in firebase/review share, so that both rules cannot drift apart.
+    val databaseAddresses = layout.projectDirectory.file("../firebase/database-addresses.json").asFile
+    inputs.file(databaseAddresses).withPropertyName("databaseAddresses").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("gradingscale.databaseAddresses", databaseAddresses.path)
 }

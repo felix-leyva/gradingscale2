@@ -9,6 +9,8 @@ plugins {
     id("android-release-hygiene")
     id("android-release-publishing")
     id("sentry-android")
+    id("production-only-releases")
+    id("android-environment")
 }
 
 android {
@@ -97,6 +99,9 @@ tasks.register("checkAndCreateIosGoogleServices") {
     }
 }
 
-tasks.named("preBuild") {
-    dependsOn("checkAndCreateGoogleServices", "checkAndCreateIosGoogleServices")
+// Both write production files. A development build must not leave one behind: the next production build would take it.
+if (buildEnvironment() == BuildEnvironment.Production) {
+    tasks.named("preBuild") {
+        dependsOn("checkAndCreateGoogleServices", "checkAndCreateIosGoogleServices")
+    }
 }

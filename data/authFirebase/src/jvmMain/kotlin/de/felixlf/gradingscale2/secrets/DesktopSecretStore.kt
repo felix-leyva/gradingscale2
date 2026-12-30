@@ -1,13 +1,15 @@
 package de.felixlf.gradingscale2.secrets
 
+import de.felixlf.gradingscale2.BuildConfigs.DATA_NAME
 import de.felixlf.gradingscale2.BuildConfigs.ORGANIZATION
-import de.felixlf.gradingscale2.BuildConfigs.PACKAGE_NAME
 import net.harawata.appdirs.AppDirsFactory
 import java.nio.file.Path
 
+internal fun desktopDataDir(): Path = Path.of(AppDirsFactory.getInstance().getUserDataDir(DATA_NAME, null, ORGANIZATION))
+
 /** Next to the database and preferences. Nothing is touched before the first read or write. */
 internal fun desktopSecretStore(
-    dataDir: Path = Path.of(AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, null, ORGANIZATION)),
+    dataDir: Path = desktopDataDir(),
     osName: String = System.getProperty("os.name"),
 ): SecretStore = EncryptedFileSecretStore(
     sessionFile = dataDir.resolve("session.bin"),
@@ -16,7 +18,7 @@ internal fun desktopSecretStore(
 
 /** The teacher's account. Its own file and OS key, so the two stores never race on one key or DPAPI blob. */
 internal fun desktopAccountSecretStore(
-    dataDir: Path = Path.of(AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, null, ORGANIZATION)),
+    dataDir: Path = desktopDataDir(),
     osName: String = System.getProperty("os.name"),
 ): SecretStore = EncryptedFileSecretStore(
     sessionFile = dataDir.resolve("account.bin"),
@@ -35,7 +37,7 @@ internal fun accountKeyProtectors(dataDir: Path, osName: String): List<KeyProtec
 
 private fun osKeyProtector(dataDir: Path, osName: String, keyName: String): KeyProtector? = when {
     osName.startsWith("Windows") -> DpapiKeyProtector(dataDir.resolve("$keyName.dpapi"), Crypt32DpapiApi)
-    osName.startsWith("Mac") -> MacosKeychainKeyProtector(ProcessCommandRunner(), PACKAGE_NAME, "$keyName-key")
-    osName.startsWith("Linux") -> SecretServiceKeyProtector(LibSecretApi(PACKAGE_NAME, "$keyName-key"))
+    osName.startsWith("Mac") -> MacosKeychainKeyProtector(ProcessCommandRunner(), DATA_NAME, "$keyName-key")
+    osName.startsWith("Linux") -> SecretServiceKeyProtector(LibSecretApi(DATA_NAME, "$keyName-key"))
     else -> null
 }

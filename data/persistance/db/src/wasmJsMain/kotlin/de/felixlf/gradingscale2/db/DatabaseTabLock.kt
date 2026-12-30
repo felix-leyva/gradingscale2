@@ -2,6 +2,7 @@
 
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.BuildConfigs
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -12,19 +13,19 @@ import kotlin.coroutines.resume
  */
 internal suspend fun acquireDatabaseTabLock(onBusy: () -> Unit): Boolean =
     suspendCancellableCoroutine { continuation ->
-        requestTabLock(onBusy) { isHeld -> continuation.resume(isHeld) }
+        requestTabLock(WebDatabaseNames(BuildConfigs.IS_DEVELOPMENT).lock, onBusy) { isHeld -> continuation.resume(isHeld) }
     }
 
-private fun requestTabLock(onBusy: () -> Unit, onResult: (Boolean) -> Unit): Unit =
+private fun requestTabLock(lockName: String, onBusy: () -> Unit, onResult: (Boolean) -> Unit): Unit =
     js(
         """{
             const hold = () => { onResult(true); return new Promise(() => {}); };
             const refused = () => onResult(false);
             try {
-                navigator.locks.request('gradingscale-db', { ifAvailable: true }, lock => {
+                navigator.locks.request(lockName, { ifAvailable: true }, lock => {
                     if (lock) return hold();
                     onBusy();
-                    navigator.locks.request('gradingscale-db', hold).catch(refused);
+                    navigator.locks.request(lockName, hold).catch(refused);
                 }).catch(refused);
             } catch (error) {
                 refused();

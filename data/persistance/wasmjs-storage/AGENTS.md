@@ -10,6 +10,7 @@ Lets KStore persist `@Serializable` documents in the browser's `localStorage`.
 - `StorageUtils.Keys`: `GRADE_SCALES`, `WEIGHTED_GRADES`, `PREFERENCES`, `RUBRICS`, and `INSTALLATION_ID` (plain text, no KStore document). `StorageUtils.replacedKeys`: the keys of the old data and their backups, without the preferences and the installation id.
 
 ## How it works
+- `WasmJsStorage` names every key to the browser through `StorageUtils.browserKey`: unchanged in production, `dev_…` in development (#374), so callers use `StorageUtils.Keys` only. `clear()` empties both.
 - One JSON string per key; `encode(null)` removes the key.
 - `encode` rethrows storage or serialization errors (callers turn them into `None`).
 - `decode` never fails on bad data: missing, empty or unreadable storage → `null` (KStore then uses the default).

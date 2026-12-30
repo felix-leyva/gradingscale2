@@ -1,0 +1,4 @@
+// Release builds (#374). Id and name are those of Config.xcconfig and must not change: the data lies under the id.
+#include "Config.xcconfig"
+
+GRADINGSCALE_ENV=production

@@ -1,10 +1,12 @@
 package de.felixlf.gradingscale2.secrets
 
+import de.felixlf.gradingscale2.BuildConfigs
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
 import kotlin.io.path.name
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
@@ -50,6 +52,23 @@ class DesktopSecretStoreTest {
             listOf("account.dpapi", "account-key", "account-key"),
             systems.map { osKeyName(accountKeyProtectors(folder, it).single()) },
         )
+    }
+
+    /** Literal: what the released app stored lies under it. Run it with `-Pgradingscale.env=production` too. */
+    @Test
+    fun theFolderAndTheKeychainEntriesAreThoseOfThisEnvironment() {
+        val name = if (BuildConfigs.IS_DEVELOPMENT) "de.felixlf.gradingscale2.dev" else "de.felixlf.gradingscale2"
+        val protectors = listOf("Mac OS X", "Linux")
+            .flatMap { listOf(keyProtectors(folder, it).first(), accountKeyProtectors(folder, it).single()) }
+
+        assertEquals(List(4) { name }, protectors.map(::osEntryOwner))
+        assertContains(desktopDataDir().map { it.name }, name)
+    }
+
+    private fun osEntryOwner(protector: KeyProtector): String = when (protector) {
+        is MacosKeychainKeyProtector -> protector.service
+        is SecretServiceKeyProtector -> (protector.secretService as LibSecretApi).application
+        else -> error("No named entry: ${protector.protection}")
     }
 
     private fun osKeyName(protector: KeyProtector): String = when (protector) {

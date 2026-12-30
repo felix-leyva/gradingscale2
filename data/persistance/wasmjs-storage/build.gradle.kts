@@ -3,6 +3,7 @@
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id(libs2.plugins.kotlinxSerialization.get().pluginId)
+    id(libs2.plugins.gmazzoBuildConfig.get().pluginId)
 }
 
 kotlin {
@@ -33,4 +34,12 @@ kotlin {
             implementation(libs2.coroutines.test)
         }
     }
+}
+
+// Its own field, because this module depends on no other and so cannot see that of :core:domain.
+buildConfig {
+    className("StorageBuildConfig")
+    packageName("de.felixlf.gradingscale2.storage")
+    useKotlinOutput { internalVisibility = true }
+    buildConfigField("Boolean", "IS_DEVELOPMENT", "${buildEnvironment() == BuildEnvironment.Development}")
 }
