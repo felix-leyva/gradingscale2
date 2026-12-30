@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sync
 
 import de.felixlf.gradingscale2.entities.sync.ServerCopy
+import de.felixlf.gradingscale2.entities.sync.SyncActivity
 import de.felixlf.gradingscale2.entities.sync.SyncPause
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
@@ -44,12 +45,15 @@ internal class SyncServiceImpl(
     private val confirmation = EmailConfirmation(parts.accounts, parts.visibility)
     private val entryWithdrawal = OwnEntryWithdrawal(parts.feed, parts.server, ownEntry)
     private val serverCopyCheck = ServerCopyCheck(parts)
+    private val record = ActivityRecord(parts.clock)
     private val syncNowRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Lazy, because a job can be started only once, by whichever thread. */
     private val job = scope.launch(start = CoroutineStart.LAZY) { keepFollowing() }
 
     override val status: StateFlow<SyncStatus> = mutableStatus.asStateFlow()
+
+    override val activity: StateFlow<SyncActivity> = record.activity
 
     override fun start() {
         job.start()
@@ -69,6 +73,7 @@ internal class SyncServiceImpl(
         while (true) {
             val start = parts.timeSource.markNow()
             attempt("Sync") { followPermit() }
+            record.onRunning(false)
             failuresInARow = if (start.elapsedNow() >= STEADY) 1 else failuresInARow + 1
             mutableStatus.update { if (it.phase == SyncPhase.Off) it else it.copy(phase = SyncPhase.Syncing) }
             val wait = waitAfter(RoundResult.TryLater, failuresInARow, StreamHealth.Down, isVisible = true)
@@ -79,6 +84,7 @@ internal class SyncServiceImpl(
     private suspend fun followPermit() = combine(isDeletionPending(), owner(), parts.accounts.session, SyncPermit::of)
         .distinctUntilChanged()
         .collectLatest { permit ->
+            record.onPermit(permit)
             when (permit) {
                 SyncPermit.Off -> mutableStatus.value = OFF
                 is SyncPermit.Blocked -> showBlocked(permit.reason)
@@ -100,10 +106,12 @@ internal class SyncServiceImpl(
             newestEntry = queue.map { it.newestEntry }.stateIn(this),
             visibility = parts.visibility,
         )
-        val worker = SyncWorker(line.round, signals, parts.backgroundTime, parts.timeSource)
+        val round = ReportingRound(line.round, record::onRoundDone)
+        val worker = SyncWorker(round, signals, parts.backgroundTime, parts.timeSource)
         launch {
             combine(worker.progress, queue) { progress, changes ->
-                SyncStatus(syncPhaseOf(progress.last, progress.isRunning, changes.waiting), changes.waiting)
+                record.onRunning(progress.isRunning)
+                SyncStatus(syncPhaseOf(progress.last, changes.waiting), changes.waiting)
             }.collect { mutableStatus.value = it }
         }
         worker.run()

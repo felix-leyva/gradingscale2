@@ -196,6 +196,8 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverStep
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.SystemDeviceClock
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCaseImpl
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -309,6 +311,9 @@ val usecasesModule = module {
     single<SignOutRemoval>()
     single<SignOutOfDeviceUseCaseImpl>() bind SignOutOfDeviceUseCase::class
     single<GetUnsentChangesUseCaseImpl>() bind GetUnsentChangesUseCase::class
+
+    // What a screen may say about sync (#121).
+    single<GetSyncWordUseCaseImpl>() bind GetSyncWordUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class

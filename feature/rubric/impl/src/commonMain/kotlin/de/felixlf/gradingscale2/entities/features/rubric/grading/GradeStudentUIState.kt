@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.grading
 
 import de.felixlf.gradingscale2.entities.features.rubric.students.StudentStatusItem
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -34,6 +35,8 @@ internal data class GradeStudentUIState(
     val levelSheet: GradingLevelSheet? = null,
     val autoAdvance: Boolean = true,
     val saveStatus: GradingSaveStatus = GradingSaveStatus.Saved,
+    /** What the save state may add about sync; [saveStatus] wins over it unless everything is saved. */
+    val syncWord: SyncWord = SyncWord.Unsaid,
     /** Effective "Swap axes" (#23): levels in rows instead of criteria. */
     val axesSwapped: Boolean = false,
     /** The desktop grid; null in every state that shows no grading, and for a rubric without leaves. */
@@ -41,6 +44,9 @@ internal data class GradeStudentUIState(
     /** The footnote under the cards while the open student has a grade whose level is gone. */
     val levelGoneNote: GradingLevelGoneNote? = null,
 ) {
+    /** "Saving…" and "Not saved" always win over a sync word. */
+    val shownSyncWord: SyncWord = if (saveStatus == GradingSaveStatus.Saved) syncWord else SyncWord.Unsaid
+
     val isEvaluationNameMissing: Boolean = evaluationName.isBlank()
     val studentCount: Int = students.size
     private val hasResults: Boolean = !isLoading && !isMissing && !isUnavailable

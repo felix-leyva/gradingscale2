@@ -2,11 +2,9 @@ package de.felixlf.gradingscale2.uicomponents.account
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -21,14 +19,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 
-/** The circle of the account button: person or initial, with a red mark when the teacher has to act. */
+/** The circle of the account button: person or initial, with the [AccountMark] of its state. */
 @Composable
 internal fun AccountAvatar(indicator: AccountIndicator, initial: String?, modifier: Modifier = Modifier) {
     Box(modifier = modifier.size(40.dp), contentAlignment = Alignment.Center) {
-        val needsTeacher = indicator == AccountIndicator.Expired || indicator == AccountIndicator.DeletionOpen
-        val shownInitial = initial?.takeIf { indicator == AccountIndicator.SignedIn || needsTeacher }
-        AvatarCircle(shownInitial)
-        if (needsTeacher) ProblemMark(Modifier.align(Alignment.BottomEnd))
+        val isAccountKnown = indicator != AccountIndicator.Unknown && indicator != AccountIndicator.SignedOut
+        AvatarCircle(initial?.takeIf { isAccountKnown })
+        AccountMark(indicator, Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -55,13 +52,6 @@ private fun AvatarCircle(initial: String?) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ProblemMark(modifier: Modifier) {
-    Surface(modifier = modifier.size(18.dp), shape = CircleShape, color = MaterialTheme.colorScheme.error) {
-        Icon(Icons.Filled.PriorityHigh, contentDescription = null, modifier = Modifier.padding(2.dp))
     }
 }
 

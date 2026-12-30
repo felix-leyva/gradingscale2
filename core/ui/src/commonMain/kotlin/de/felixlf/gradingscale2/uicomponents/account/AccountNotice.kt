@@ -31,10 +31,11 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 
 /**
  * What the teacher has to do about the account, above a list. Work goes on meanwhile. In a window with little room for its
- * [body] ([isRoomForWholeNotice]) it leaves that out: the title it stands under does not scroll.
+ * [body] ([isRoomForWholeNotice]) it leaves that out: the title it stands under does not scroll. [action] is null where the
+ * app can offer nothing to tap.
  */
 @Composable
-fun AccountNotice(title: String, body: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+fun AccountNotice(title: String, body: String, action: String?, onAction: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -47,30 +48,30 @@ fun AccountNotice(title: String, body: String, action: String, onAction: () -> U
 }
 
 @Composable
-private fun WholeNotice(title: String, body: String, action: String, onAction: () -> Unit) {
+private fun WholeNotice(title: String, body: String, action: String?, onAction: () -> Unit) {
     Row(
-        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (action == null) 16.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(Icons.Outlined.ErrorOutline, contentDescription = null)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Title(title, MaterialTheme.typography.titleMedium)
             Text(text = body, style = MaterialTheme.typography.bodyMedium)
-            ActionButton(action, onAction, Modifier.align(Alignment.End))
+            if (action != null) ActionButton(action, onAction, Modifier.align(Alignment.End))
         }
     }
 }
 
 /** One line; the button wraps below the title where both do not fit. */
 @Composable
-private fun CompactNotice(title: String, action: String, onAction: () -> Unit) {
+private fun CompactNotice(title: String, action: String?, onAction: () -> Unit) {
     FlowRow(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Title(title, MaterialTheme.typography.bodyMedium, Modifier.weight(1f))
-        ActionButton(action, onAction)
+        if (action != null) ActionButton(action, onAction)
     }
 }
 

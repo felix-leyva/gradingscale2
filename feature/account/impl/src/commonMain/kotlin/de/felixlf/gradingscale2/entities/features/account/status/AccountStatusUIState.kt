@@ -7,10 +7,15 @@ internal sealed interface AccountStatusUIState {
 
     data object SignedOut : AccountStatusUIState
 
-    data class SignedIn(val initial: String?) : AccountStatusUIState
+    data class SignedIn(
+        val initial: String?,
+        val mark: SyncMark = SyncMark.None,
+        /** For the notice which asks to update. */
+        val waitingChanges: Int = 0,
+    ) : AccountStatusUIState
 
     /** [initial] is null if the stored account cannot be opened. */
-    data class Expired(val initial: String?) : AccountStatusUIState
+    data class Expired(val initial: String?, val waitingChanges: Int = 0) : AccountStatusUIState
 
     /** Comes before the others, because it also explains them. [initial] is null when nobody is signed in. */
     data class DeletionOpen(val initial: String?, val notice: DeletionNotice) : AccountStatusUIState

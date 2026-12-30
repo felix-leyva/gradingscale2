@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.rubric.Levels
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -62,6 +63,7 @@ class OtherDeviceChangesTest {
             restoreDeletedScale = { _, _ -> error("not used") },
             combineWithStoredRubric = storage::combine,
             editorSync = sync,
+            getSyncWord = { flowOf(SyncWord.Unsaid) },
             showSnackbar = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
         )
         val notes: List<OtherDeviceNote> get() = events.filterIsInstance<EditRubricUIEvent.OtherDeviceChanged>().map { it.note }

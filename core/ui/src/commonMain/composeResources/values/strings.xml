@@ -917,6 +917,35 @@
     <string name="account_sign_in">Sign in</string>
     <string name="account_label">Account</string>
     <string name="account_expired_description">Account, sign-in expired</string>
+    <string name="account_synced_description">Account, synced</string>
+    <string name="account_syncing_description">Account, syncing</string>
+    <string name="account_offline_description">Account, offline</string>
+    <string name="account_paused_description">Account, sync paused</string>
+    <string name="account_to_check_description">Account, something to look at</string>
+    <string name="account_update_description">Account, update the app</string>
+    <string name="account_confirm_email_description">Account, confirm your email</string>
+    <string name="account_synced_label">Synced</string>
+    <string name="account_syncing_label">Syncing</string>
+    <string name="account_offline_label">Offline</string>
+    <string name="account_paused_label">Paused</string>
+    <string name="account_to_check_label">To check</string>
+    <string name="account_attention_label">Attention</string>
+    <string name="account_sync_update_title">Update the app to keep syncing</string>
+    <string name="account_sync_update_body">This version is too old for your account. You can keep working: your data is safe on this device.</string>
+    <plurals name="account_sync_update_body_waiting">
+        <item quantity="one">This version is too old for your account. You can keep working: %1$d change is safe on this device and syncs after the update.</item>
+        <item quantity="other">This version is too old for your account. You can keep working: %1$d changes are safe on this device and sync after the update.</item>
+    </plurals>
+    <string name="account_sync_update_button">Update</string>
+    <string name="account_sync_signed_in_snackbar">Signed in. This device is now in sync.</string>
+    <string name="account_sync_word_synced">Synced</string>
+    <string name="account_sync_word_synced_lowercase">synced</string>
+    <string name="account_sync_word_only_here">Saved on this device</string>
+    <string name="account_sync_word_only_here_lowercase">saved on this device</string>
+    <plurals name="account_sync_word_only_here_waiting">
+        <item quantity="one">Saved on this device · %1$d change waiting</item>
+        <item quantity="other">Saved on this device · %1$d changes waiting</item>
+    </plurals>
     <string name="account_sync_title">Sync your devices</string>
     <string name="account_sync_body">Sign in once on each device. Your grade scales, rubrics, classes, students and grades then stay the same everywhere. Everything keeps working without internet.</string>
     <string name="account_continue_google">Continue with Google</string>
@@ -1020,7 +1049,11 @@
     <string name="account_methods_error_gone">You are no longer signed in to this account.</string>
     <string name="account_methods_error_unconfirmed">Confirm your email address first.</string>
     <string name="account_expired_title">Sync is paused</string>
-    <string name="account_expired_body">Your sign-in has expired. Your changes are safe on this device.</string>
+    <string name="account_expired_body">Your sign-in has expired. Your data is safe on this device.</string>
+    <plurals name="account_expired_body_waiting">
+        <item quantity="one">Your sign-in has expired. Your changes are safe on this device: %1$d is waiting to sync.</item>
+        <item quantity="other">Your sign-in has expired. Your changes are safe on this device: %1$d are waiting to sync.</item>
+    </plurals>
     <string name="account_sign_in_again">Sign in again</string>
     <string name="account_deletion_description">Account, deletion not finished</string>
     <string name="account_delete_entry">Delete account and online copy…</string>

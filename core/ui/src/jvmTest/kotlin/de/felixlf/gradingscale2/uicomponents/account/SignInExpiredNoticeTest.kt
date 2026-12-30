@@ -95,6 +95,6 @@ class SignInExpiredNoticeTest {
 
     private companion object {
         const val NOTICE = "notice"
-        const val BODY = "Your sign-in has expired. Your changes are safe on this device."
+        const val BODY = "Your sign-in has expired. Your data is safe on this device."
     }
 }

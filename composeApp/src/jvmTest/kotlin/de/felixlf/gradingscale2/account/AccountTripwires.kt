@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
@@ -36,6 +37,7 @@ internal val accountTripwires = module {
     single<FirstSyncNoticeEntry> { error("FirstSyncNoticeEntry was asked for") }
     single<SyncChangesWindowEntry> { error("SyncChangesWindowEntry was asked for") }
     single<SyncNotices> { error("SyncNotices was asked for") }
+    single<SignInAnnouncementEntry> { error("SignInAnnouncementEntry was asked for") }
     single<RubricArrivals> { error("RubricArrivals was asked for") }
     single<AccountDevices> { error("AccountDevices was asked for") }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -19,9 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -39,6 +43,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_provisional
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_see_calculation
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingResultSummary
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
@@ -48,7 +53,7 @@ import org.jetbrains.compose.resources.stringResource
  * "See calculation", then the percent ("91%", "–"), the grade in big serif and a chevron. The whole bar opens the
  * calculation sheet. No inset padding: the entry's scaffold padding already ends above the navigation bar. A FlowRow
  * (spec §11): at 320 dp the values wrap right-aligned under the labels instead of squeezing them; a polite live
- * region so a screen reader hears the new result after each grade.
+ * region so a screen reader hears the new result after each grade. The sync word is shown, never spoken.
  */
 @Composable
 internal fun GradingResultBar(
@@ -56,6 +61,7 @@ internal fun GradingResultBar(
     saveStatus: GradingSaveStatus,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    syncWord: SyncWord = SyncWord.Unsaid,
 ) {
     val sizes = gradingResultSizes(result)
     Surface(
@@ -75,13 +81,33 @@ internal fun GradingResultBar(
         ) {
             Column(modifier = Modifier.weight(1f).widthIn(min = sizes.labelMinWidth)) {
                 Text(text = resultLabel(result.isFinal), style = resultLabelStyle())
-                Text(text = gradingProgressText(result.gradedCount, result.totalCount, saveStatus), style = smallStyle())
+                ProgressLine(result, saveStatus, syncWord)
                 Text(
                     text = stringResource(Res.string.rubric_grading_see_calculation),
                     style = smallStyle().merge(TextStyle(fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
                 )
             }
             ResultValues(result, sizes)
+        }
+    }
+}
+
+/** A crossed cloud follows "saved on this device". The spoken line keeps "saved" (see [gradingProgressText]). */
+@Composable
+private fun ProgressLine(result: GradingResultSummary, saveStatus: GradingSaveStatus, syncWord: SyncWord) {
+    val spoken = gradingProgressText(result.gradedCount, result.totalCount, saveStatus)
+    Row(
+        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = gradingProgressText(result.gradedCount, result.totalCount, saveStatus, syncWord),
+            style = smallStyle(),
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (saveStatus == GradingSaveStatus.Saved && syncWord is SyncWord.OnlyHere) {
+            Icon(imageVector = Icons.Rounded.CloudOff, contentDescription = null, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -145,6 +171,11 @@ private fun GradingResultBarsPreview(darkTheme: Boolean) = AppTheme(darkTheme = 
         }
         GradingPreviewData.lena.result?.let { GradingResultBar(result = it, saveStatus = GradingSaveStatus.Saving, onOpen = {}) }
         GradingPreviewData.lena.result?.let { GradingResultBar(result = it, saveStatus = GradingSaveStatus.Failed, onOpen = {}) }
+        listOf(SyncWord.Synced, SyncWord.OnlyHere(waitingChanges = 3)).forEach { word ->
+            GradingPreviewData.lena.result?.let {
+                GradingResultBar(result = it, saveStatus = GradingSaveStatus.Saved, onOpen = {}, syncWord = word)
+            }
+        }
     }
 }
 

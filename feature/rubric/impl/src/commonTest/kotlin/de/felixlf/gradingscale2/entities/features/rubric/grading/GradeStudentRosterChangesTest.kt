@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,6 +60,7 @@ class GradeStudentRosterChangesTest {
             },
             restoredStudentId = restoredStudentId,
             saveStudentId = {},
+            getSyncWord = { flowOf(SyncWord.Unsaid) },
         )
         backgroundScope.launch { sut.uiState.collect { if (!it.isLoading) shownStudentIds += it.studentId } }
         send(GradeStudentCommand.Load(evaluation.id, studentId))
