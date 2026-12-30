@@ -59,6 +59,11 @@ def movements(changes):
             yield first - 0.15, last + 0.2
 
 
+def frame(time):
+    """The nearest frame: the picture can only be cut between frames, and the voices must move by as much."""
+    return round(time * FPS) / FPS
+
+
 def still_parts(voices, rings, changes, begin, end):
     """Stretches to cut out: nobody speaks, nothing is tapped and nothing worth watching moves."""
     taps = [(shown - 0.35, shown + 0.15) for shown, *_ in rings]
@@ -66,7 +71,7 @@ def still_parts(voices, rings, changes, begin, end):
     cuts, free_from = [], begin
     for start, stop in [*busy, (end, end)]:
         if min(start, end) - free_from > STILL:
-            cuts.append((free_from + STILL / 2, min(start, end) - STILL / 2))
+            cuts.append((frame(free_from + STILL / 2), frame(min(start, end) - STILL / 2)))
         free_from = max(free_from, stop)
     return cuts
 
@@ -103,9 +108,10 @@ def filter_graph(offsets, rings, cuts, begin, end):
     for k, (shown, x, y) in enumerate(rings):
         video += (f";[v{k}][r{k}]overlay={x - 70}:{y - 70}:"
                   f"enable='between(t,{shown - 0.3:.3f},{shown + 0.12:.3f})'[v{k + 1}]")
-    dropped = "+".join(f"between(t,{start:.3f},{stop:.3f})" for start, stop in cuts) or "0"
+    half = 0.5 / FPS  # keeps the rounding of a frame's time from adding or dropping a frame
+    dropped = "+".join(f"gte(t,{start - half:.4f})*lt(t,{stop - half:.4f})" for start, stop in cuts) or "0"
     return (audio + video +
-            f";[v{len(rings)}]trim=start={begin}:end={end},select='not({dropped})',setpts=N/{FPS}/TB[v]")
+            f";[v{len(rings)}]trim=start={begin - half:.4f}:end={end},select='not({dropped})',setpts=N/{FPS}/TB[v]")
 
 
 def build(video, timeline, audio, work, target):
@@ -113,7 +119,7 @@ def build(video, timeline, audio, work, target):
     movie, subtitle_file = (target.parent / f"{target.name}{suffix}" for suffix in (".mp4", ".srt"))
     changes = screen_changes(work / "screen.mp4")
     starts, rings, drifts = align(timeline, changes)
-    begin = starts[0] - 0.5
+    begin = frame(starts[0] - 0.5)
     end = starts[-1] + timeline["steps"][-1]["length"] + 1.5
     voices = [(start, start + step["length"]) for start, step in zip(starts, timeline["steps"])]
     cuts = still_parts(voices, rings, changes, begin, end - 1.5)  # the last picture stays
