@@ -953,6 +953,7 @@
     <string name="account_same_way_title">Already signed in on another device?</string>
     <string name="account_same_way_body">Choose the same way to sign in here. Another way can open a second account, without your data.</string>
     <string name="account_privacy">Student names and grades are stored in your account, on servers in the EU. Your sign-in (your email address) is handled by Google Firebase, which may store it in the US.</string>
+    <string name="account_age">An account needs you to be at least 18.</string>
     <string name="account_not_now">Not now</string>
     <string name="account_email">Email</string>
     <string name="account_password">Password</string>

@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,7 +58,9 @@ internal fun ProvidersStep(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        AgeNotice()
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            PrivacyPolicyLink()
             // Also while busy: the window then waits for the call by itself.
             LinkButton(text = stringResource(Res.string.account_not_now), enabled = true, onClick = onNotNow)
         }

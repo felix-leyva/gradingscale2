@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import de.felixlf.gradingscale2.uicomponents.account.EmailField
 import de.felixlf.gradingscale2.uicomponents.account.PasswordField
 import org.jetbrains.compose.resources.stringResource
@@ -42,6 +43,8 @@ internal fun CreateAccountStep(uiState: SignInUIState, password: TextFieldState,
             onDone = submit,
         )
         NoteCard(icon = Icons.Outlined.Email, text = stringResource(Res.string.account_create_note))
+        // The window can open past the first step, so it stands here too.
+        AgeNotice()
         uiState.error.formText(SignInErrorPlace.Email, SignInErrorPlace.Password)?.let { FormMessage(it, isError = true) }
         PrimaryButton(text = stringResource(Res.string.account_create_button), isBusy = uiState.isBusy, onClick = submit)
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -50,6 +53,7 @@ internal fun CreateAccountStep(uiState: SignInUIState, password: TextFieldState,
                 enabled = !uiState.isBusy,
                 onClick = { onCommand(SignInCommand.ShowSignIn) },
             )
+            PrivacyPolicyLink()
         }
         OtherWaysLink(uiState, onCommand)
     }
