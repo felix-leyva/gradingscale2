@@ -14,7 +14,12 @@ internal class FakeSyncService(phase: SyncPhase = SyncPhase.Synced) : SyncServic
 
     override fun start() = Unit
 
-    override fun syncNow() = Unit
+    var requestedRounds = 0
+        private set
+
+    override fun syncNow() {
+        requestedRounds++
+    }
 
     override suspend fun checkServerCopy(): ServerCopy = error("not used")
 

@@ -10,13 +10,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
-/** Only the mark of a removal: with it a record at the last stage is one that only repeats the clear-up. */
+/**
+ * The mark of a removal (with it a record at the last stage is one that only repeats the clear-up), and data which belongs to
+ * the teacher of the in-app tests, so that the account panel shows its devices and changes.
+ */
 internal class RemovalMarkFake : LocalDataDao {
     val removedFor = MutableStateFlow<String?>(null)
 
     override fun observeRemoval(uid: String): Flow<Option<Boolean>> = removedFor.map { Some(it == uid) }
 
-    override suspend fun getOverview(): Option<LocalDataOverview> = error("Only the use cases count")
+    override suspend fun getOverview(): Option<LocalDataOverview> =
+        Some(LocalDataOverview(rubrics = 1, classes = 1, students = 1, evaluations = 1, syncedUid = "uid"))
 
     override suspend fun leaveAccount(uid: String): Option<LocalDataResult> = error("Only the use cases write")
 

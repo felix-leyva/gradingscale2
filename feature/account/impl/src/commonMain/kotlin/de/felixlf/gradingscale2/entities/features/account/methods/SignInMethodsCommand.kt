@@ -8,6 +8,13 @@ internal sealed interface SignInMethodsCommand {
     /** Sent by the window when it appears; only the first one does something. */
     data class Open(val entry: SignInMethodsEntry) : SignInMethodsCommand
 
+    /** About the running confirmation in the browser, so also taken while busy. */
+    sealed interface Browser : SignInMethodsCommand
+
+    data object OpenBrowserAgain : Browser
+
+    data object CancelBrowserSignIn : Browser
+
     data object Retry : SignInMethodsCommand
 
     data object ShowAddPassword : SignInMethodsCommand

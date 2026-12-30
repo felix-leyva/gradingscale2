@@ -36,6 +36,7 @@ internal class EditorSyncImpl(
     override suspend fun deviceName(deviceId: String): String? = devices.observe()
         .catch { }
         .firstOrNull()
+        ?.others
         .orEmpty()
         .firstOrNull { it.id == deviceId }
         ?.name

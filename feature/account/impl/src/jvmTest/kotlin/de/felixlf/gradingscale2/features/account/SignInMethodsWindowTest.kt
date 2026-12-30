@@ -24,6 +24,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ChangeSignInError
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
+import de.felixlf.gradingscale2.features.account.methods.SignInMethodsWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
@@ -40,7 +41,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The sign-in window going on to the ways to sign in (#104). */
+/** The ways to sign in (#104), as their own window and as where a sign-in goes on to. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class SignInMethodsWindowTest {
     @BeforeTest
@@ -57,22 +58,26 @@ class SignInMethodsWindowTest {
     ).apply { methods = persistentListOf(googleMethod) }
     private var dismissals = 0
 
+    private fun methodsViewModel() = SignInMethodsViewModel(
+        SignInMethodsUIModelImpl(CoroutineScope(Dispatchers.Unconfined + SupervisorJob()), accountService),
+    )
+
+    /** The window the account panel opens. */
     private fun ComposeUiTest.showWays() {
-        showWindow()
-        click("Ways to sign in")
+        val methods = methodsViewModel()
+        setContent { AppTheme { SignInMethodsWindow(onDismiss = { dismissals++ }, viewModel = methods) } }
+        waitForIdle()
     }
 
     private fun ComposeUiTest.showWindow() {
         val signIn = signInViewModel(accountService)
-        val methods = SignInMethodsViewModel(
-            SignInMethodsUIModelImpl(CoroutineScope(Dispatchers.Unconfined + SupervisorJob()), accountService),
-        )
+        val methods = methodsViewModel()
         setContent {
             AppTheme {
                 SignInWindow(
                     onDismiss = { dismissals++ },
                     onDeleteAccount = {},
-                    onShowSyncChanges = {},
+                    onMySharedItems = null,
                     viewModel = signIn,
                     methodsViewModel = { methods },
                 )
@@ -163,6 +168,26 @@ class SignInMethodsWindowTest {
         call.complete(Unit)
         waitForIdle()
         assertEquals(1, dismissals)
+    }
+
+    @Test
+    fun whileTheBrowserWaits_thePageCanBeOpenedAgainAndTheWaitGivenUp() = runComposeUiTest {
+        accountService.changeError = ChangeSignInError.NeedsFreshSignIn
+        showWays()
+        clickDescribed("Add Email and password")
+        onNode(hasSetTextAction()).performTextInput("password1")
+        click("Add password")
+        val call = CompletableDeferred<Unit>().also { accountService.gate = it }
+        click("Confirm with Google")
+        accountService.browserSignIn.value = BrowserSignIn("47 82")
+        waitForIdle()
+
+        click("Open the page again")
+        click("Cancel")
+
+        assertEquals(listOf("openBrowserAgain", "cancelBrowserSignIn"), accountService.calls.takeLast(2))
+        accountService.browserSignIn.value = null
+        call.complete(Unit)
     }
 
     /** This device offers only the proofs that work on it: here the account's own Google, and no password it lacks. */

@@ -19,6 +19,9 @@ internal sealed interface SignInStep {
     /** The address has an account already; signing in the way it has leads to adding the other one to it (v2 05). */
     data class AlreadyHasAccount(val way: ExistingWay, val address: String) : SignInStep
 
-    /** Opened while already signed in. Interim: the account panel of #121 replaces it. */
+    /**
+     * Signed in and confirmed: only for what there is to say about the sign-in. The account panel (#121) has the rest, and
+     * the button leads there instead of here.
+     */
     data object SignedIn : SignInStep
 }

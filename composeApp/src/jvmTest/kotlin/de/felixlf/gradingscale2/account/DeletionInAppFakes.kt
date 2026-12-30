@@ -28,6 +28,9 @@ import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionU
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionResult
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
@@ -99,5 +102,6 @@ internal class DeletionInAppFakes(private val accounts: AccountService) {
         single { CancelDeletionUseCase { CancelDeletionResult.Unknown } }
         single { ConfirmAccountGoneUseCase { Some(Unit) } }
         single { SignOutUseCase { accounts.signOut() } }
+        single { SignOutOfDeviceUseCase { accounts.signOut().map { SignOutResult.Done }.mapLeft(SignOutProblem::NotSignedOut) } }
     }
 }

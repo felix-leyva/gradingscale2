@@ -15,17 +15,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
+import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
 import org.koin.dsl.module
 
 /** The account entries as tagged boxes, in a build with the release switch on. */
@@ -70,9 +74,19 @@ internal class AccountProbes {
     var isFirstSyncAllowed: Boolean? = null
         private set
 
-    /** Of the sign-in window that is open. */
-    lateinit var askForSyncChanges: () -> Unit
+    /** Of the panel that is open. */
+    lateinit var panel: PanelCallbacks
         private set
+
+    /** The rail that the panel was told of; null in a window without one. */
+    var railWidthOfPanel: Dp? = null
+        private set
+
+    /** Of the sign-in window that is open; null without sharing. */
+    var showSharedFromSignIn: (() -> Unit)? = null
+        private set
+
+    var isSharingAvailable = false
 
     /** Of the list "What sync changed" that is open. */
     lateinit var openRubric: (String) -> Unit
@@ -118,10 +132,10 @@ internal class AccountProbes {
             }
         }
         single {
-            SignInWindowEntry { onDismiss, onDeleteAccount, onShowSyncChanges ->
+            SignInWindowEntry { onDismiss, onDeleteAccount, onMySharedItems ->
                 dismissWindow = onDismiss
                 askForDeletion = onDeleteAccount
-                askForSyncChanges = onShowSyncChanges
+                showSharedFromSignIn = onMySharedItems
                 DisposableEffect(Unit) {
                     createdWindows++
                     onDispose {}
@@ -137,6 +151,33 @@ internal class AccountProbes {
                 Box(Modifier.testTag(DELETE_WINDOW))
             }
         }
+        single {
+            AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
+                                onMySharedItems, onUpdate,
+                ->
+                dismissWindow = onDismiss
+                railWidthOfPanel = railWidth
+                panel = PanelCallbacks(onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods, onMySharedItems, onUpdate)
+                DisposableEffect(Unit) {
+                    createdWindows++
+                    onDispose {}
+                }
+                Box(Modifier.testTag(PANEL))
+            }
+        }
+        single {
+            SignInMethodsWindowEntry { onDismiss ->
+                dismissWindow = onDismiss
+                Box(Modifier.testTag(METHODS))
+            }
+        }
+        single {
+            MySharedItemsWindowEntry { onDismiss ->
+                dismissWindow = onDismiss
+                Box(Modifier.testTag(SHARED))
+            }
+        }
+        factory { SharingAvailability(isSharingAvailable) }
         single {
             FirstSyncWindowEntry { isAllowed, leaveScreens ->
                 isFirstSyncAllowed = isAllowed
@@ -169,6 +210,10 @@ internal class AccountProbes {
         const val WINDOW = "sign-in window"
         const val DELETE_WINDOW = "delete window"
         const val SYNC_CHANGES = "what sync changed"
+        const val PANEL = "account panel"
+        const val METHODS = "ways to sign in"
+        const val SHARED = "my shared items"
+        val WINDOWS = listOf(WINDOW, PANEL, METHODS, SHARED, DELETE_WINDOW, SYNC_CHANGES)
         const val LABEL = "Probe account"
     }
 }

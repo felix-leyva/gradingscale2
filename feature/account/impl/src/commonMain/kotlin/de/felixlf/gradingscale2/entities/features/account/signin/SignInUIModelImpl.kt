@@ -2,13 +2,13 @@ package de.felixlf.gradingscale2.entities.features.account.signin
 
 import arrow.core.Either
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
-import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsEntry
+import de.felixlf.gradingscale2.entities.features.account.status.PauseCard
 import de.felixlf.gradingscale2.entities.models.account.Account
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
 import de.felixlf.gradingscale2.entities.network.AccountService
-import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
@@ -34,7 +34,7 @@ internal class SignInUIModelImpl(
     deletionServer: AccountDeletionServer,
     private val findUnfinishedDeletion: UnfinishedDeletionCheck,
     private val signOutUseCase: SignOutUseCase,
-    syncNotices: SyncNotices,
+    private val sync: SyncService,
 ) : SignInUIModel {
     override val events: Channel<SignInUIEvent> = Channel(Channel.BUFFERED)
 
@@ -48,11 +48,11 @@ internal class SignInUIModelImpl(
     override val uiState: StateFlow<SignInUIState> = state.asStateFlow()
 
     private var isFinished = false
+    private var isExpiredForSync = false
 
     init {
         scope.launch { open(accountService.session.first { it != AccountSession.Restoring }) }
         scope.launch { accountService.browserSignIn.collect { waiting -> state.update { it.copy(browserCode = waiting?.code) } } }
-        scope.launch { syncNotices.observe().collect { notices -> state.update { it.copy(hasSyncChanges = notices.isNotEmpty()) } } }
     }
 
     override fun sendCommand(command: SignInCommand) {
@@ -73,9 +73,6 @@ internal class SignInUIModelImpl(
             SignInCommand.ResendConfirmation -> resendConfirmation()
             SignInCommand.UseAnotherAddress -> useAnotherAddress()
             SignInCommand.DeleteAccount -> if (current.canDeleteAccount) openDeletion(current.step)
-            SignInCommand.ShowSignInMethods -> if (current.step == SignInStep.SignedIn) showSignInMethods()
-            SignInCommand.SignOut -> if (current.step == SignInStep.SignedIn) signOut()
-            SignInCommand.ShowSyncChanges -> openSyncChanges(current)
             is SignInCommand.Browser -> Unit
         }
     }
@@ -86,7 +83,8 @@ internal class SignInUIModelImpl(
         SignInCommand.CancelBrowserSignIn -> accountService.cancelBrowserSignIn()
     }
 
-    private suspend fun open(session: AccountSession) {
+    private suspend fun open(restored: AccountSession) {
+        val session = asSyncSeesIt(restored)
         if (session is AccountSession.SignedIn && isHalfDeleted()) return finish(SignInUIEvent.DeleteAccount)
         when (val start = SignInStart.of(session)) {
             is SignInStart.Show -> state.update { it.copy(step = start.step, email = start.email) }
@@ -94,15 +92,21 @@ internal class SignInUIModelImpl(
         }
     }
 
+    /**
+     * Sync can find the sign-in expired while the session still counts as signed in. The panel then says "Sign in again", so
+     * the window has to offer just that, and not say that the teacher is signed in.
+     */
+    private fun asSyncSeesIt(session: AccountSession): AccountSession {
+        isExpiredForSync = session is AccountSession.SignedIn && PauseCard.of(sync.status.value.phase) == PauseCard.SignInAgain
+        return if (isExpiredForSync) AccountSession.SignInExpired((session as AccountSession.SignedIn).account) else session
+    }
+
     /** An account in this state only waits for the rest: it can neither sync nor be used on. */
     private suspend fun isHalfDeleted(): Boolean = findUnfinishedDeletion() is UnfinishedDeletion.Account
 
+    /** Only from there: a signed-in teacher deletes from the account panel (#121). */
     private fun openDeletion(step: SignInStep) {
-        if (step == SignInStep.SignedIn || step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
-    }
-
-    private fun openSyncChanges(current: SignInUIState) {
-        if (current.step == SignInStep.SignedIn && current.hasSyncChanges) work { finish(SignInUIEvent.ShowSyncChanges) }
+        if (step is SignInStep.CheckInbox) work { finish(SignInUIEvent.DeleteAccount) }
     }
 
     /** Nothing may suspend before the call, or a browser blocks the pop-up. Errors stay here: this is where Google is. */
@@ -213,13 +217,6 @@ internal class SignInUIModelImpl(
         }
     }
 
-    private fun showSignInMethods() = work { finish(SignInUIEvent.ShowSignInMethods(SignInMethodsEntry.List)) }
-
-    /** Every error stays here, also one that says the sign-in is over: the way on is to try again, not to sign in. */
-    private fun signOut() = work {
-        signOutUseCase().fold(ifLeft = { reject(SignInError.Account(it)) }, ifRight = { finish() })
-    }
-
     private fun show(step: SignInStep) = state.update { it.copy(step = step, error = null, notice = null) }
 
     private fun reject(error: SignInError) = state.update { it.copy(error = error, notice = null) }
@@ -252,6 +249,8 @@ internal class SignInUIModelImpl(
 
     private suspend fun finish(event: SignInUIEvent = SignInUIEvent.Finished) {
         isFinished = true
+        // A new sign-in of the same account does not change the session, so nothing else ends the pause before its time.
+        if (isExpiredForSync) sync.syncNow()
         events.send(event)
     }
 

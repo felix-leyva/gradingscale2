@@ -45,6 +45,7 @@ internal class SignInMethodsUIModelImpl(
     }
 
     override fun sendCommand(command: SignInMethodsCommand) {
+        if (command is SignInMethodsCommand.Browser) return onBrowser(command)
         val current = state.value
         if (current.isBusy) return
         when (command) {
@@ -58,7 +59,14 @@ internal class SignInMethodsUIModelImpl(
             SignInMethodsCommand.BackToList -> if (current.step.leadsBack()) show(SignInMethodsStep.List)
             is SignInMethodsCommand.ConfirmWithPassword -> confirmWithPassword(command.password)
             SignInMethodsCommand.ConfirmWithGoogle -> confirm(SignInProof.Google)
+            is SignInMethodsCommand.Browser -> Unit
         }
+    }
+
+    /** The port ignores both when nothing waits. */
+    private fun onBrowser(command: SignInMethodsCommand.Browser) = when (command) {
+        SignInMethodsCommand.OpenBrowserAgain -> accountService.openBrowserAgain()
+        SignInMethodsCommand.CancelBrowserSignIn -> accountService.cancelBrowserSignIn()
     }
 
     private fun SignInMethodsUIState.offersToAdd(provider: AccountProvider): Boolean =

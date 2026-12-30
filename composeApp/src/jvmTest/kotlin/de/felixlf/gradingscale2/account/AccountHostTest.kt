@@ -117,7 +117,7 @@ class AccountHostTest {
     @Test
     fun withTheSwitchOff_aSavedOpenWindowStaysClosed() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.NOTICE)
         var savedState: Map<String, List<Any?>> = emptyMap()
 
         reopen {
@@ -133,27 +133,88 @@ class AccountHostTest {
     }
 
     @Test
-    fun withTheSwitchOn_theWindowOpensFromEveryEntryAndClosesOnDismiss() = runComposeUiTest {
+    fun withTheSwitchOn_theButtonsOpenThePanelAndTheNoticeTheSignInWindow() = runComposeUiTest {
         start(switchedOn())
         assertNotNull(slots)
-        assertWindows(0)
+        assertOnlyWindow("none")
 
-        listOf(AccountProbes.BUTTON, AccountProbes.RAIL_ITEM, AccountProbes.NOTICE).forEachIndexed { index, entry ->
+        listOf(
+            AccountProbes.BUTTON to AccountProbes.PANEL,
+            AccountProbes.RAIL_ITEM to AccountProbes.PANEL,
+            AccountProbes.NOTICE to AccountProbes.WINDOW,
+        ).forEachIndexed { index, (entry, window) ->
             tap(entry)
-            assertWindows(1)
+            assertOnlyWindow(window)
             assertEquals(index + 1, account.createdWindows)
 
-            runOnIdle { account.dismissWindow() }
-            waitForIdle()
-            assertWindows(0)
+            dismiss()
+            assertOnlyWindow("none")
         }
+    }
+
+    @Test
+    fun eachWayOfThePanel_replacesItByOneWindow() = runComposeUiTest {
+        account.isSharingAvailable = true
+        start(switchedOn())
+        listOf<Pair<PanelCallbacks.() -> Unit, String>>(
+            Pair({ onSignInAgain() }, AccountProbes.WINDOW),
+            Pair({ onDeleteAccount() }, AccountProbes.DELETE_WINDOW),
+            Pair({ onShowSyncChanges() }, AccountProbes.SYNC_CHANGES),
+            Pair({ onSignInMethods() }, AccountProbes.METHODS),
+            Pair({ checkNotNull(onMySharedItems)() }, AccountProbes.SHARED),
+        ).forEach { (way, window) ->
+            tap(AccountProbes.BUTTON)
+            assertOnlyWindow(AccountProbes.PANEL)
+
+            runOnIdle { account.panel.way() }
+            waitForIdle()
+            assertOnlyWindow(window)
+
+            dismiss()
+            assertOnlyWindow("none")
+        }
+    }
+
+    @Test
+    fun theSharedItems_areOfferedOnlyWithSharing_byThePanelAndTheSignInWindow() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        assertNull(account.panel.onMySharedItems)
+        dismiss()
+        tap(AccountProbes.NOTICE)
+        assertNull(account.showSharedFromSignIn)
+    }
+
+    @Test
+    fun withSharing_theSignInWindowLeadsToTheSharedItems() = runComposeUiTest {
+        account.isSharingAvailable = true
+        start(switchedOn())
+        tap(AccountProbes.NOTICE)
+
+        runOnIdle { checkNotNull(account.showSharedFromSignIn)() }
+        waitForIdle()
+
+        assertOnlyWindow(AccountProbes.SHARED)
+    }
+
+    /** The desktop can always lead to its download page. */
+    @Test
+    fun thePanelIsHandedAWayToUpdate() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+
+        runOnIdle { checkNotNull(account.panel.onUpdate)() }
+        waitForIdle()
+
+        assertEquals(listOf("https://felix-leyva.github.io/gradingscale2/download"), openedUris)
+        assertOnlyWindow(AccountProbes.PANEL)
     }
 
     @Test
     fun withTheSwitchOn_onlyTheDeletionStartsTheAppOver() = runComposeUiTest {
         start(switchedOn())
         tap(AccountProbes.BUTTON)
-        runOnIdle { account.askForDeletion() }
+        runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()
 
         runBlocking {
@@ -184,8 +245,9 @@ class AccountHostTest {
 
         tap(AccountProbes.BUTTON)
         tap(AccountProbes.RAIL_ITEM)
+        tap(AccountProbes.NOTICE)
 
-        assertWindows(1)
+        assertOnlyWindow(AccountProbes.PANEL)
         assertEquals(1, account.createdWindows)
     }
 
@@ -214,21 +276,25 @@ class AccountHostTest {
         assertEquals(listOf("https://felix-leyva.github.io/gradingscale2/download"), openedUris)
     }
 
-    private fun ComposeUiTest.assertOnlyWindow(tag: String) =
-        listOf(AccountProbes.WINDOW, AccountProbes.DELETE_WINDOW, AccountProbes.SYNC_CHANGES).forEach {
-            onAllNodesWithTag(it).assertCountEquals(if (it == tag) 1 else 0)
-        }
+    private fun ComposeUiTest.assertOnlyWindow(tag: String) = AccountProbes.WINDOWS.forEach {
+        onAllNodesWithTag(it).assertCountEquals(if (it == tag) 1 else 0)
+    }
+
+    private fun ComposeUiTest.dismiss() {
+        runOnIdle { account.dismissWindow() }
+        waitForIdle()
+    }
 
     private fun ComposeUiTest.openSyncChanges() {
         tap(AccountProbes.BUTTON)
-        runOnIdle { account.askForSyncChanges() }
+        runOnIdle { account.panel.onShowSyncChanges() }
         waitForIdle()
     }
 
     @Test
     fun oneWindowIsOpenAtATime_andEachCanLeadToTheOther() = runComposeUiTest {
         start(switchedOn())
-        tap(AccountProbes.BUTTON)
+        tap(AccountProbes.NOTICE)
 
         runOnIdle { account.askForDeletion() }
         waitForIdle()
@@ -249,7 +315,7 @@ class AccountHostTest {
 
         tap(AccountProbes.BUTTON)
         assertEquals(false, account.isFirstSyncAllowed)
-        runOnIdle { account.askForDeletion() }
+        runOnIdle { account.panel.onDeleteAccount() }
         waitForIdle()
         assertEquals(false, account.isFirstSyncAllowed)
 
@@ -277,7 +343,7 @@ class AccountHostTest {
     }
 
     @Test
-    fun theListOfWhatSyncChanged_takesThePlaceOfTheSignInWindow_andComesBack() = runComposeUiTest {
+    fun theListOfWhatSyncChanged_takesThePlaceOfThePanel_andComesBack() = runComposeUiTest {
         start(switchedOn())
 
         openSyncChanges()

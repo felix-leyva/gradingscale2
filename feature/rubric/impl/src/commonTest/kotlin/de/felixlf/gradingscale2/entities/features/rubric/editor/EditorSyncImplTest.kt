@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.RubricArrival
 import de.felixlf.gradingscale2.entities.sync.RubricArrivals
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
+import de.felixlf.gradingscale2.entities.sync.device.AccountDeviceList
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
@@ -39,7 +40,7 @@ class EditorSyncImplTest {
 
     private fun sut(
         notices: Flow<ImmutableList<SyncNotice>> = flowOf(persistentListOf()),
-        devices: Flow<ImmutableList<AccountDevice>> = flowOf(persistentListOf()),
+        devices: Flow<AccountDeviceList> = flowOf(AccountDeviceList.Empty),
         vararg arrivals: RubricArrival,
     ) = EditorSyncImpl(
         arrivals = object : RubricArrivals {
@@ -85,7 +86,8 @@ class EditorSyncImplTest {
     @Test
     fun aDeviceWithoutAName_andAnUnknownOne_haveNone() = runTest {
         fun device(id: String, name: String?) = AccountDevice(id, name, kind = null, lastSeen = 0)
-        val sut = sut(devices = flowOf(persistentListOf(device("a", null), device("b", " "), device("c", "Windows"))))
+        val others = persistentListOf(device("a", null), device("b", " "), device("c", "Windows"))
+        val sut = sut(devices = flowOf(AccountDeviceList(own = device("own", "Pixel 8"), others = others)))
 
         assertEquals(listOf(null, null, "Windows", null), listOf("a", "b", "c", "d").map { sut.deviceName(it) })
     }
