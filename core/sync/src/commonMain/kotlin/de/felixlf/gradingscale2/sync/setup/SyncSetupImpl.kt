@@ -43,6 +43,7 @@ internal class SyncSetupImpl(
     private val waits: SetupWaits,
     private val setup: SetupRun,
     private val otherData: OtherData,
+    private val look: AccountLook,
     private val firstSync: FirstSyncWatch,
     private val scope: CoroutineScope,
 ) : SyncSetup {
@@ -104,23 +105,25 @@ internal class SyncSetupImpl(
             }
             SetupSituation.Resumes -> firstSync.follow(checkNotNull(episode.signIn.ownerUid)) { show(episode, it) }
             is SetupSituation.LooksAtAccount -> untilSettled(episode) { lookAt(situation.uid, episode) }
-            SetupSituation.DataOfOtherAccount -> untilSettled(episode) { askAboutOtherData() }
+            SetupSituation.DataOfOtherAccount -> untilSettled(episode) { askAboutOtherData(it, episode) }
         }
     }
 
     /**
-     * [open] returns null when the data was taken over. While a question is open, nobody is asked anything. What throws is
-     * tried again with growing waits: the screen must not show a look which has stopped.
+     * [open] returns null when the data was taken over; it gets what stood in the way before. While a question is open,
+     * nobody is asked anything. What throws is tried again with growing waits: the screen must not show a look which has
+     * stopped.
      */
-    private suspend fun untilSettled(episode: SetupEpisode, open: suspend () -> SyncSetupState?) {
-        suspend fun openAndShow() = mutex.withLock {
-            attempt("The first sign-in") { open() }.getOrElse { TRY_LATER }?.also { show(episode, it) }
+    private suspend fun untilSettled(episode: SetupEpisode, open: suspend (SetupObstacle?) -> SyncSetupState?) {
+        suspend fun openAndShow(before: SetupObstacle?) = mutex.withLock {
+            attempt("The first sign-in") { open(before) }.getOrElse { TRY_LATER }?.also { show(episode, it) }
         }
         var failuresInARow = 0
-        var next = openAndShow()
+        var next = openAndShow(null)
         while (next != null) {
             next = when (val reached = next) {
-                is SyncSetupState.NotNow -> waits.await(episode, reached.reason, ++failuresInARow) ?: openAndShow()
+                is SyncSetupState.NotNow ->
+                    waits.await(episode, reached.reason, ++failuresInARow) ?: openAndShow(reached.reason)
                 else -> episode.answered.receive()
             }
         }
@@ -136,7 +139,16 @@ internal class SyncSetupImpl(
         }
     }
 
-    private suspend fun askAboutOtherData(): SyncSetupState {
+    /**
+     * The question needs no server. After an answer which could not reach it, it comes back only once the server does:
+     * otherwise "try again" would offer an answer which cannot be carried out.
+     */
+    private suspend fun askAboutOtherData(before: SetupObstacle?, episode: SetupEpisode): SyncSetupState {
+        if (before == SetupObstacle.Offline) {
+            show(episode, SyncSetupState.Looking)
+            val uid = episode.signIn.accountUid
+            if (uid != null && !look.canReach(uid)) return SyncSetupState.NotNow(SetupObstacle.Offline)
+        }
         val account = SetupSignIn.accountOf(accounts.session.value)
         val question = account?.let { otherData.question(it) }
         return question?.let { SyncSetupState.Asks(it) } ?: TRY_LATER
