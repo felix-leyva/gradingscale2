@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsU
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModel
 import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookups
+import de.felixlf.gradingscale2.entities.features.account.panel.SignOutOffer
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModel
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModel
@@ -29,6 +30,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
@@ -96,7 +98,9 @@ val accountFeatureModule = module {
     viewModel<FirstSyncViewModel>()
     viewModel<FirstSyncNoticeViewModel>()
     single<FirstSyncWindowEntry> {
-        FirstSyncWindowEntry { isAllowed, leaveScreens -> FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens) }
+        FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
+            FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens, onShowingChange = onShowingChange)
+        }
     }
     single<FirstSyncNoticeEntry> {
         FirstSyncNoticeEntry { modifier, hasNoRubric, isListEmpty, onSignIn, content ->
@@ -117,11 +121,12 @@ val accountFeatureModule = module {
     }
     single<SignInMethodsWindowEntry> { SignInMethodsWindowEntry { onDismiss -> SignInMethodsWindow(onDismiss = onDismiss) } }
     factory<PanelLookups>()
+    factory<SignOutOffer>()
     factory { create(::provideAccountPanelUIModel) } bind AccountPanelUIModel::class
     viewModel<AccountPanelViewModel>()
     single<AccountPanelEntry> {
         AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                            onMySharedItems, onUpdate,
+                            onMySharedItems, onUpdate, leaveScreens,
             ->
             AccountPanelWindow(
                 railWidth = railWidth,
@@ -134,6 +139,7 @@ val accountFeatureModule = module {
                     onMySharedItems = onMySharedItems,
                     onUpdate = onUpdate,
                 ),
+                leaveScreens = leaveScreens,
             )
         }
     }
@@ -195,7 +201,9 @@ private fun provideAccountPanelUIModel(
     syncNotices: SyncNotices,
     devices: AccountDevices,
     lookups: PanelLookups,
+    signOutOffer: SignOutOffer,
     signOut: SignOutOfDeviceUseCase,
+    askWhetherAccountIsGone: AskWhetherAccountIsGoneUseCase,
 ): AccountPanelUIModelImpl = AccountPanelUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     accountService = accountService,
@@ -207,7 +215,9 @@ private fun provideAccountPanelUIModel(
     notices = syncNotices,
     devices = devices,
     lookups = lookups,
+    signOutOffer = signOutOffer,
     signOutOfDevice = signOut,
+    askWhetherAccountIsGone = askWhetherAccountIsGone,
     clock = Clock.System,
 )
 

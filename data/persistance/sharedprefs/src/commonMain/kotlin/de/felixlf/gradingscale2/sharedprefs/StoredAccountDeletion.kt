@@ -18,12 +18,15 @@ data class StoredAccountDeletion(
     val stage: String,
     val keepsShares: Boolean = false,
     val sharesToStop: List<String> = emptyList(),
+    /** Missing in a record from before #121: there it was never so. */
+    val isDeletedElsewhere: Boolean = false,
 ) {
     fun toPendingDeletion(): PendingAccountDeletion = PendingAccountDeletion(
         uid = uid,
         removesLocalData = removesLocalData,
         stage = AccountDeletionStage.entries.firstOrNull { it.name == stage } ?: AccountDeletionStage.Online,
         shares = if (keepsShares) SharesChoice.Keep else SharesChoice.Stop(shownShares()),
+        isDeletedElsewhere = isDeletedElsewhere,
     )
 
     private fun shownShares() = sharesToStop.mapNotNull(ShareId::parseOrNull).toImmutableSet()

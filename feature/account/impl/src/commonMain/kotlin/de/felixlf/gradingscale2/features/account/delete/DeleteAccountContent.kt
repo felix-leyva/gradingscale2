@@ -35,6 +35,7 @@ internal fun DeleteAccountContent(
         is DeleteAccountStep.Finish -> FinishDeletionStep(uiState, step, password, onCommand, onClose, onSignIn)
         DeleteAccountStep.SignInLost -> SignInLostStep(uiState, onCommand, onClose, onSignIn)
         DeleteAccountStep.LocalData -> LocalDataStep(uiState, onCommand)
+        DeleteAccountStep.DeletedElsewhere -> DeletedElsewhereStep(uiState, onCommand, onSignIn)
         is DeleteAccountStep.LocalDataFailed -> LocalDataFailedStep(
             step = step,
             isBusy = uiState.isBusy,

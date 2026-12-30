@@ -14,9 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.entities.features.account.panel.OnlyKeepReason
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelLookCard
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelSignOut
 import de.felixlf.gradingscale2.entities.features.account.panel.PanelStateCard
+import de.felixlf.gradingscale2.entities.features.account.panel.SignOutStep
+import de.felixlf.gradingscale2.entities.usecases.account.SignOutLoss
 import de.felixlf.gradingscale2.features.account.panel.AccountPanelContent
 import de.felixlf.gradingscale2.features.account.panel.PanelLinks
 import de.felixlf.gradingscale2.features.account.panel.previewPanel
@@ -27,7 +30,6 @@ import de.felixlf.gradingscale2.tools.preview.ComposePreviewRenderer
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.uicomponents.adaptive.SidePanelSurface
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.minutes
 
 /** PNGs of the account panel; renders only when PREVIEW_OUTPUT_DIR is set. */
 class AccountPanelPreviewRenderTest {
@@ -45,9 +47,23 @@ class AccountPanelPreviewRenderTest {
         "offline-look" to previewPanel(PanelStateCard.Offline(waitingChanges = 1)).copy(
             look = PanelLookCard(count = 4, saysSynced = false, isAboutOtherDevice = true),
         ),
-        "sign-out" to previewPanel().copy(signOut = PanelSignOut()),
-        "sign-out-failed" to previewPanel(PanelStateCard.Synced(3.minutes)).copy(signOut = PanelSignOut(hasFailed = true)),
+    ) + signOutStates()
+
+    private fun signOutStates() = mapOf(
+        "sign-out" to signingOut(SignOutStep.Choice(canRemove = true), waitingChanges = 5),
+        "sign-out-remove" to signingOut(SignOutStep.Choice(canRemove = true, removes = true), waitingChanges = 1),
+        "sign-out-synced" to signingOut(SignOutStep.Choice(canRemove = true)),
+        "sign-out-no-choice" to signingOut(SignOutStep.Choice(canRemove = false)),
+        "sign-out-failed" to previewPanel().copy(signOut = PanelSignOut(SignOutStep.Choice(canRemove = true), hasFailed = true)),
+        "sign-out-loss" to signingOut(SignOutStep.MayLose(SignOutLoss(unsentChanges = 5, isServerUnchecked = true, hasOldAppData = true))),
+        "sign-out-loss-offline" to signingOut(SignOutStep.MayLose(SignOutLoss(isServerUnchecked = true))),
+        "sign-out-not-on-server" to signingOut(SignOutStep.OnlyKeep(OnlyKeepReason.NotOnServer)),
+        "sign-out-being-deleted" to signingOut(SignOutStep.OnlyKeep(OnlyKeepReason.AccountBeingDeleted)),
+        "sign-out-kept" to signingOut(SignOutStep.DataKept),
     )
+
+    private fun signingOut(step: SignOutStep, waitingChanges: Int = 0) =
+        previewPanel().copy(signOut = PanelSignOut(step), waitingChanges = waitingChanges)
 
     @Test
     fun renderPanel() {

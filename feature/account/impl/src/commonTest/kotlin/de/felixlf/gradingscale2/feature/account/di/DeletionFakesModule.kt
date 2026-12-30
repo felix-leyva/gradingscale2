@@ -6,8 +6,10 @@ import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountDeletionDao
 import de.felixlf.gradingscale2.entities.features.account.common.FakeLocalDataDao
+import de.felixlf.gradingscale2.entities.network.LoginState
 import de.felixlf.gradingscale2.entities.sharing.AccountShares
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
@@ -33,5 +35,6 @@ internal fun deletionFakesModule(fakes: DeletionFakes) = module {
     single<CancelDeletionUseCase> { fakes.cancel }
     single<ConfirmAccountGoneUseCase> { fakes.confirmGone }
     single<SignOutUseCase> { fakes.signOut }
+    single<AskWhetherAccountIsGoneUseCase> { AskWhetherAccountIsGoneUseCase { LoginState.Unclear } }
     single<SignOutOfDeviceUseCase> { SignOutOfDeviceUseCase { SignOutResult.Done.right() } }
 }

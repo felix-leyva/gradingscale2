@@ -11,8 +11,11 @@ internal object AuthRestErrors {
     private val json = Json { ignoreUnknownKeys = true }
     private val serverCode = Regex("^[A-Z0-9_]+$")
 
+    /** The only code which proves that the account is gone: the others also come for a sign-in that was revoked. */
+    const val NO_USER = "USER_NOT_FOUND"
+
     /** The only refresh answers which prove that the stored refresh token is useless. */
-    val REJECTED_REFRESH_CODES = setOf("TOKEN_EXPIRED", "USER_DISABLED", "USER_NOT_FOUND", "INVALID_REFRESH_TOKEN")
+    val REJECTED_REFRESH_CODES = setOf("TOKEN_EXPIRED", "USER_DISABLED", NO_USER, "INVALID_REFRESH_TOKEN")
 
     /** A 429 or 5xx says nothing about the account, whatever its body claims. */
     fun rejected(status: Int, body: String): AuthRestFailure {

@@ -15,7 +15,7 @@ internal class LocalDeletionSteps(
 ) {
     /** The teacher's answer. It is stored first, or a later start could carry out the earlier choice. */
     suspend fun finish(pending: PendingAccountDeletion, removesLocalData: Boolean): LocalDeletionResult {
-        val answered = pending.copy(removesLocalData = removesLocalData)
+        val answered = pending.copy(removesLocalData = removesLocalData, isDeletedElsewhere = false)
         return when {
             answered != pending && !record.store(answered) -> LocalDeletionResult.Failed
             removesLocalData -> remove(pending.uid)
@@ -23,8 +23,12 @@ internal class LocalDeletionSteps(
         }
     }
 
-    /** Never removes: a removal that was not committed is a question again, because there can be new data since. */
+    /**
+     * Never removes: a removal that was not committed is a question again, because there can be new data since. A question which
+     * nobody has answered stays, or its "keep" would be the app's choice.
+     */
     suspend fun finishUnasked(pending: PendingAccountDeletion) {
+        if (pending.isDeletedElsewhere) return
         val wasRemoved = localData.wasRemoved(pending.uid).getOrElse { return }
         when {
             wasRemoved -> clearUpAfterRemoval(pending.uid)

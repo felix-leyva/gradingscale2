@@ -1081,6 +1081,33 @@
     <string name="account_panel_sign_out_title">Sign out of this device?</string>
     <string name="account_panel_sign_out_keep_body">You can keep working here without sync.</string>
     <string name="account_panel_stay_signed_in">Stay signed in</string>
+    <plurals name="account_panel_sign_out_waiting">
+        <item quantity="one">%1$d change has not synced yet. If you sign out now, it stays only on this device.</item>
+        <item quantity="other">%1$d changes have not synced yet. If you sign out now, they stay only on this device.</item>
+    </plurals>
+    <plurals name="account_panel_sign_out_waiting_remove">
+        <item quantity="one">%1$d change has not synced yet. If it cannot be sent now, you are asked again before anything is removed.</item>
+        <item quantity="other">%1$d changes have not synced yet. If they cannot be sent now, you are asked again before anything is removed.</item>
+    </plurals>
+    <string name="account_panel_sign_out_calculator">The weighted calculator is not synced. If you remove the data, it does not come back.</string>
+    <string name="account_panel_sign_out_remove_title">Remove it from this device</string>
+    <string name="account_panel_sign_out_remove_body">It stays in your account and comes back when you sign in again.</string>
+    <string name="account_panel_sign_out_stays">The data on this device stays here. You can keep working without sync.</string>
+    <string name="account_panel_sign_out_and_keep">Sign out and keep the data</string>
+    <string name="account_panel_sign_out_and_remove">Sign out and remove it anyway</string>
+    <string name="account_panel_loss_title">Some data may be lost for good</string>
+    <string name="account_panel_loss_body">You are still signed in and nothing has been removed yet. If you remove the data on this device now:</string>
+    <plurals name="account_panel_loss_changes">
+        <item quantity="one">%1$d change exists only on this device and is lost.</item>
+        <item quantity="other">%1$d changes exist only on this device and are lost.</item>
+    </plurals>
+    <string name="account_panel_loss_unchecked">Your online copy could not be checked. The data on this device may be the last copy.</string>
+    <string name="account_panel_loss_old_app">Grade scales and weighted grades of the previous app have not been taken over yet. They exist only on this device and are lost.</string>
+    <string name="account_panel_only_keep_title">The data cannot be removed</string>
+    <string name="account_panel_only_keep_not_on_server">Your account no longer has this data online. What is on this device may be the only copy, so you can only sign out and keep it.</string>
+    <string name="account_panel_only_keep_deleted">This account is being deleted. What is on this device may be the only copy, so you can only sign out and keep it.</string>
+    <string name="account_panel_kept_title">You are signed out, but the data is still here</string>
+    <string name="account_panel_kept_body">The data on this device could not be removed. You can keep working without sync. To try again, sign in and sign out again.</string>
     <string name="account_exists_title">You already have an account</string>
     <string name="account_exists_either">There is already an account for %1$s. Sign in the way you did before. If that was Google, we then add email and password to the same account.</string>
     <string name="account_exists_password">%1$s signs in with email and password. Sign in with your password once, and we add Google to the same account. After that both work.</string>
@@ -1173,6 +1200,12 @@
     <string name="account_delete_local_earlier_body">An account used here earlier was deleted. The data on this device is still here.</string>
     <string name="account_delete_local_earlier_body_counts">An account used here earlier was deleted. On this device there are still %1$s, also those added since.</string>
     <string name="account_delete_local_earlier_unreadable">An account used here earlier was deleted. The data on this device cannot be read right now.</string>
+    <string name="account_delete_elsewhere_body">It was deleted on another device. This device no longer syncs. What is on it is still here.</string>
+    <string name="account_delete_elsewhere_keep">You go on without an account.</string>
+    <string name="account_delete_elsewhere_remove">Nothing is left.</string>
+    <string name="account_delete_elsewhere_remove_counts">Nothing is left: %1$s.</string>
+    <string name="account_delete_elsewhere_calculator">The weighted calculator is emptied too.</string>
+    <string name="account_delete_elsewhere_continue">Continue</string>
     <string name="account_delete_earlier_title">An account used here earlier was deleted</string>
     <string name="account_delete_local_remove">Remove from this device</string>
     <string name="account_delete_local_keep">Keep the data</string>
