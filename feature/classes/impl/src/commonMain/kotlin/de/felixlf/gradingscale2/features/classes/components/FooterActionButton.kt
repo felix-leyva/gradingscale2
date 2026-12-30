@@ -23,7 +23,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 
-/** The phone screens' bottom bar: one full-width 48 dp pill with "+" above a divider ("New class", "Add students"). */
+/**
+ * The phone screens' bottom bar: one full-width 48 dp pill with "+" above a divider ("New class", "Add students").
+ * [buttonModifier] is for the pill alone.
+ */
 @Composable
 internal fun FooterActionButton(
     text: String,
@@ -31,6 +34,7 @@ internal fun FooterActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contentDescription: String? = null,
+    buttonModifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.background) {
         Column {
@@ -42,6 +46,7 @@ internal fun FooterActionButton(
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
+                    .then(buttonModifier)
                     .semantics { contentDescription?.let { this.contentDescription = it } },
             ) {
                 Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))

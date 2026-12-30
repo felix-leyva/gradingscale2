@@ -71,6 +71,16 @@
     <string name="coach_mark_calculator_total_points">Empieza por los puntos totales del examen.</string>
     <string name="coach_mark_calculator_inputs">Escribe puntos, porcentaje o nota: lo demás se calcula solo.</string>
     <string name="coach_mark_calculator_quick_adjust">Sube o baja medio punto o un punto con un toque.</string>
+    <string name="coach_mark_weighted_scale">La nota final sale en la escala que elijas aquí.</string>
+    <string name="coach_mark_weighted_add">Añade cada examen o trabajo con su nota y su peso.</string>
+    <string name="coach_mark_weighted_result">Aquí ves la nota final según el peso de cada parte.</string>
+    <string name="coach_mark_evaluations_parts">Aquí cambias entre evaluaciones, rúbricas y clases.</string>
+    <string name="coach_mark_evaluations_start">Empieza aquí: para evaluar necesitas una rúbrica y una clase.</string>
+    <string name="coach_mark_rubrics_new">Crea tu rúbrica con sus criterios y niveles.</string>
+    <string name="coach_mark_classes_new">Crea una clase y añade a tus alumnos.</string>
+    <string name="coach_mark_classes_all_students">Cada alumno se guarda una sola vez, aunque esté en varias clases.</string>
+    <string name="coach_mark_import_country">Filtra por tu país.</string>
+    <string name="coach_mark_import_list">Toca una escala para copiarla a tus escalas.</string>
     <string name="coach_mark_skip">Saltar</string>
     <string name="coach_mark_next">Siguiente</string>
     <string name="coach_mark_done">Listo</string>
