@@ -27,6 +27,19 @@ internal object IntakeRule {
     }
 
     /**
+     * [merged] with the texts that only this device still has: those of a criterion that it removed and the other device's tree
+     * brought back. The merge no longer knows them, but the screen shows them (#377). Only cells without an entry in [merged] are
+     * filled: a text that was cleared elsewhere has an empty one. [saved] is the new working copy as it would be saved; with a
+     * deleted scale it still has texts of criteria that are not graded, which do not count.
+     * Returns [merged] itself if nothing is missing.
+     */
+    fun withOwnTexts(merged: Rubric, saved: Rubric): Rubric {
+        val filledCells = merged.descriptors.map { it.cell() }.toSet()
+        val missing = saved.descriptors.filter { it.criterionId in merged.leafCriterionIds && it.cell() !in filledCells }
+        return if (missing.isEmpty()) merged else merged.copy(descriptors = merged.descriptors.addingAll(missing))
+    }
+
+    /**
      * What the teacher is told. The copy that a deleted scale leaves in the rubric is no news about the levels: they are the
      * same, and the editor says by itself that the scale is gone.
      */
