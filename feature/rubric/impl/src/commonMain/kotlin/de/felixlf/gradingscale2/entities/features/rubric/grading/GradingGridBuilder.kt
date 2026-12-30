@@ -60,6 +60,7 @@ internal object GradingGridBuilder {
             canClear = leaf.canClear,
             isDamaged = leaf.isDamaged,
             isLevelGone = leaf.isLevelGone,
+            quickPercent = leaf.quickPercent,
         ),
         cells = leaf.options.map { option -> cell(leaf.criterionId, option) }.toImmutableList(),
     )

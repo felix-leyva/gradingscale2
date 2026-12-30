@@ -123,6 +123,7 @@ internal class GradeStudentUIModelImpl(
             is GradeStudentCommand.ChooseLevel -> chooseLevel(command)
             is GradeStudentCommand.SetExactPercentText -> setExactPercentText(command.text)
             GradeStudentCommand.ApplyExactPercent -> applyExactPercent()
+            is GradeStudentCommand.SetQuickPercent -> setQuickPercent(command)
             is GradeStudentCommand.ClearGrade -> currentTarget(command.criterionId)?.let(writeCommands::clear)
             is GradeStudentCommand.SetAutoAdvance -> autoAdvance.set(command.enabled)
             is GradeStudentCommand.SetAxesSwapped -> axes.set(command.swapped)
@@ -183,6 +184,10 @@ internal class GradeStudentUIModelImpl(
     private fun applyExactPercent() {
         val open = sheet.value as? GradingSheet.Level ?: return
         currentTarget(open.criterionId)?.let { writeCommands.applyExactPercent(it, open.percentText) }
+    }
+
+    private fun setQuickPercent(command: GradeStudentCommand.SetQuickPercent) {
+        currentTarget(command.criterionId)?.let { writeCommands.setQuickPercent(it, command.percent) }
     }
 
     /** Loaded results of the requested evaluation, else null (loading, unavailable, or the previous evaluation's). */

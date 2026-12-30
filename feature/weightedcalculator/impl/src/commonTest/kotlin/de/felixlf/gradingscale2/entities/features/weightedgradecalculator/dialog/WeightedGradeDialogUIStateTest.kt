@@ -2,9 +2,11 @@ package de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialo
 
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WeightedGradeDialogUIStateTest {
@@ -203,7 +205,44 @@ class WeightedGradeDialogUIStateTest {
         assertEquals("69.99", state.relativeWeightString)
     }
 
+    @Test
+    fun `the quick button of the percentage is selected`() {
+        fun quickPercentOf(percentage: Double?) = WeightedGradeDialogUIState(testGradeScale, percentage, weight = 1.0).quickPercent
+
+        assertEquals(QuickPercent.Full, quickPercentOf(1.0))
+        assertEquals(QuickPercent.Zero, quickPercentOf(0.0))
+        assertNull(quickPercentOf(0.85))
+        assertNull(quickPercentOf(null))
+    }
+
+    @Test
+    fun `the range belongs to the grade of the percentage`() {
+        assertEquals(WeightedGradeRange("A", "90", "100"), rangeOf(1.0))
+        assertEquals(WeightedGradeRange("B", "80", "89.99"), rangeOf(0.85))
+        assertEquals(WeightedGradeRange("F", "0", "59.99"), rangeOf(0.2))
+    }
+
+    @Test
+    fun `a range of one number says it once`() {
+        val scale = testGradeScale.copy(
+            grades = testGrades.adding(Grade(namedGrade = "A+", percentage = 1.0, nameOfScale = testGradeScaleName, uuid = "UUID-A+")),
+        )
+
+        assertEquals(WeightedGradeRange("A+", "100", null), rangeOf(1.0, scale))
+        assertEquals(WeightedGradeRange("A", "90", "99.99"), rangeOf(0.95, scale))
+    }
+
+    @Test
+    fun `without a scale, a grade or a percentage there is no range`() {
+        assertNull(rangeOf(0.85, scale = null))
+        assertNull(rangeOf(0.85, testGradeScale.copy(grades = persistentListOf())))
+        assertNull(rangeOf(null))
+    }
+
     // Helper methods for testing
+    private fun rangeOf(percentage: Double?, scale: GradeScale? = testGradeScale) =
+        WeightedGradeDialogUIState(gradeScale = scale, percentage = percentage, weight = 1.0).gradeRange
+
     private fun assertGradeNameForPercentage(percentage: Double, expectedGradeName: String) {
         val uiState = WeightedGradeDialogUIState(
             gradeScale = testGradeScale,

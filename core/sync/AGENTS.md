@@ -299,7 +299,7 @@ Gives the data of a device its owner, which starts sync. Plan and reasons: `plan
 
 The pure rules:
 - `SetupSituation.of` and `needsAnswer` — whether to look at the account and whether to ask the teacher. A record of a deletion that cannot be read counts as pending, and is read again every 30 s (`watchDeletionPending`, for the service too).
-- `OwnData` — whether a side has work of a teacher (`isIn`) and how much (`countsOf`, `DataCounts` of `:core:domain`). A row of the account that cannot be read counts as data. `lastSeenDevice` names the other device.
+- `OwnData` — whether a side has work of a teacher (`isIn`) and how much (`countsOf`, `DataCounts` of `:core:domain`). A row of the account that cannot be read counts as data. `lastSeenDevice` names the other device. `OwnScalesCounter` of `:core:usecases:impl` uses the same "untouched" rule as `BuiltInScales` for the removal warnings (#379): change both together.
 - `CombinePlanner.plan(LocalContent, AccountContent, builtInScales, newId)` — what to do to the rows **here** so that the engine's merge table does the rest: `CombineStep.Write`, then `Remove`, then `Know` (`sync_row`), in the order given.
 
 ### What must stay true

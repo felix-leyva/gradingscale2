@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingTestFixt
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
@@ -106,8 +107,10 @@ class GradeStudentUIModelTest {
         runCurrent()
     }
 
-    private fun GradeStudentUIState.choiceOf(criterionId: String) =
-        criteria.flatMap { it.leaves }.first { it.criterionId == criterionId }.choice
+    private fun GradeStudentUIState.leafOf(criterionId: String) =
+        criteria.flatMap { it.leaves }.first { it.criterionId == criterionId }
+
+    private fun GradeStudentUIState.choiceOf(criterionId: String) = leafOf(criterionId).choice
 
     @Test
     fun uiModel_load_showsLena() = runTest {
@@ -409,6 +412,94 @@ class GradeStudentUIModelTest {
         send(GradeStudentCommand.ApplyExactPercent)
         assertEquals(listOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-3", 0.725)), store.setCalls)
         assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+    }
+
+    @Test
+    fun uiModel_quickPercent_isStoredUnderTheBestOrLowestLevel_andAdvances() = runTest {
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.SetQuickPercent("conj", QuickPercent.Full))
+        assertEquals(GradingSheet.Level("structure", ""), state.sheet)
+        send(GradeStudentCommand.SetQuickPercent("structure", QuickPercent.Zero))
+        assertEquals(GradingSheet.Level("exec", ""), state.sheet)
+
+        assertEquals(
+            listOf(
+                CriterionGrade(EVALUATION_ID, LENA, "conj", "de-1", 1.0),
+                CriterionGrade(EVALUATION_ID, LENA, "structure", "de-6", 0.0),
+            ),
+            store.setCalls,
+        )
+        assertEquals(QuickPercent.Full, state.leafOf("conj").quickPercent)
+        assertEquals(QuickPercent.Zero, state.leafOf("structure").quickPercent)
+        assertEquals(5, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_quickPercent_withAutoAdvanceOff_closesTheSheet() = runTest {
+        autoAdvancePreference.value = false
+        start()
+        send(GradeStudentCommand.OpenLevelSheet("conj"))
+        send(GradeStudentCommand.SetQuickPercent("conj", QuickPercent.Zero))
+        assertNull(state.sheet)
+        assertEquals("0", state.choiceOf("conj")?.exactPercentText)
+    }
+
+    @Test
+    fun uiModel_quickPercent_withoutSheet_replacesALevelAndADamagedGrade() = runTest {
+        store = FakeGradingStore(GradingTestFixtures.lenaGrades + grade(LENA, "conj", "de-2", exact = 1.5))
+        start()
+        send(GradeStudentCommand.SetQuickPercent("range", QuickPercent.Zero))
+        send(GradeStudentCommand.SetQuickPercent("conj", QuickPercent.Full))
+        assertNull(state.sheet)
+        assertEquals("de-6", state.choiceOf("range")?.levelKey)
+        assertEquals("100", state.choiceOf("conj")?.exactPercentText)
+        assertFalse(state.leafOf("conj").isDamaged)
+        assertEquals(4, state.result?.gradedCount)
+    }
+
+    /** A double click: the second one is sent before the results show the first. */
+    @Test
+    fun uiModel_quickPercentTwice_beforeTheResults_staysSet() = runTest {
+        start()
+        val first = store.gate()
+        send(quickPercentCommand("conj", state.leafOf("conj").quickPercent, QuickPercent.Full))
+        send(quickPercentCommand("conj", state.leafOf("conj").quickPercent, QuickPercent.Full))
+        first.complete(Some(Unit))
+        runCurrent()
+        assertTrue(store.clearCalls.isEmpty())
+        assertEquals(setOf(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-1", 1.0)), store.setCalls.toSet())
+        assertEquals(QuickPercent.Full, state.leafOf("conj").quickPercent)
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
+    }
+
+    @Test
+    fun uiModel_selectedQuickPercentAgain_removesTheGrade() = runTest {
+        start()
+        send(quickPercentCommand("range", state.leafOf("range").quickPercent, QuickPercent.Full))
+        send(quickPercentCommand("range", state.leafOf("range").quickPercent, QuickPercent.Full))
+        assertEquals(listOf(GradeTarget(LENA, "range")), store.clearCalls)
+        assertNull(state.choiceOf("range"))
+        assertNull(state.leafOf("range").quickPercent)
+        assertEquals(2, state.result?.gradedCount)
+    }
+
+    @Test
+    fun uiModel_levelAfterQuickPercent_dropsTheExactValue() = runTest {
+        start()
+        send(GradeStudentCommand.SetQuickPercent("conj", QuickPercent.Full))
+        send(GradeStudentCommand.ChooseLevel("conj", "de-1"))
+        assertEquals(CriterionGrade(EVALUATION_ID, LENA, "conj", "de-1", null), store.setCalls.last())
+        assertNull(state.leafOf("conj").quickPercent)
+    }
+
+    @Test
+    fun uiModel_quickPercent_ofANonLeafOrUnknownCriterion_writesNothing() = runTest {
+        start()
+        send(GradeStudentCommand.SetQuickPercent("vocab", QuickPercent.Full))
+        send(GradeStudentCommand.SetQuickPercent("gone", QuickPercent.Zero))
+        assertTrue(store.setCalls.isEmpty())
+        assertEquals(GradingSaveStatus.Saved, state.saveStatus)
     }
 
     @Test

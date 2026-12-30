@@ -108,6 +108,7 @@ import de.felixlf.gradingscale2.entities.usecases.account.GetUnfinishedDeletionU
 import de.felixlf.gradingscale2.entities.usecases.account.GetUnsentChangesUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.GetUnsentChangesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionSteps
+import de.felixlf.gradingscale2.entities.usecases.account.OwnScalesCounter
 import de.felixlf.gradingscale2.entities.usecases.account.RemovalClearUp
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCaseImpl
@@ -334,6 +335,7 @@ val usecasesModule = module {
     single<ConfirmAccountGoneUseCaseImpl>() bind ConfirmAccountGoneUseCase::class
     single<DeleteAccountUseCaseImpl>() bind DeleteAccountUseCase::class
     single<FinishLocalDeletionUseCaseImpl>() bind FinishLocalDeletionUseCase::class
+    single<OwnScalesCounter>()
     single<GetDeletionOverviewUseCaseImpl>() bind GetDeletionOverviewUseCase::class
     single<GetUnfinishedDeletionUseCaseImpl>() bind GetUnfinishedDeletionUseCase::class
     single<ResumeDeletionUseCaseImpl>() bind ResumeDeletionUseCase::class

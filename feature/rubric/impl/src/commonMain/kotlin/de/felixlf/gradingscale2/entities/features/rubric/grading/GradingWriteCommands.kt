@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentParser
 import de.felixlf.gradingscale2.entities.rubric.GradingLevelLookup
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -27,17 +28,24 @@ internal class GradingWriteCommands(
         write(target, target.grade(levelKey, exactPercent = null))
     }
 
-    /** Stored under the level GradingLevelLookup gives the value; ignored unless [percentText] parses. */
+    /** Ignored unless [percentText] parses. */
     fun applyExactPercent(target: GradingCommandTarget, percentText: String) {
         val fraction = (ExactPercentParser.parse(percentText) as? ExactPercentInput.Valid)?.fraction ?: return
-        val level = GradingLevelLookup.levelFor(fraction, target.levels, target.results.gradeScale) ?: return
-        write(target, target.grade(level.key, exactPercent = fraction))
+        writeExact(target, fraction)
     }
+
+    fun setQuickPercent(target: GradingCommandTarget, percent: QuickPercent) = writeExact(target, percent.fraction)
 
     fun clear(target: GradingCommandTarget) {
         val write = writer.begin(target.results.evaluation.id, target.gradeTarget, expected = null)
         sheet.update { GradingSheetTransitions.afterClear(it, target.criterionId) }
         scope.launch { writer.commit(write) }
+    }
+
+    /** Stored under the level GradingLevelLookup gives the value; ignored for a rubric without levels. */
+    private fun writeExact(target: GradingCommandTarget, fraction: Double) {
+        val level = GradingLevelLookup.levelFor(fraction, target.levels, target.results.gradeScale) ?: return
+        write(target, target.grade(level.key, exactPercent = fraction))
     }
 
     private fun write(target: GradingCommandTarget, grade: CriterionGrade) {

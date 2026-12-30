@@ -62,6 +62,8 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
             recordDao.stored.value = value
         }
 
+    fun ownScalesCounter() = OwnScalesCounter(scales, MockGradeScalesGenerator())
+
     fun has(stage: AccountDeletionStage, removes: Boolean = false, uid: String = TEACHER) = apply {
         record = PendingAccountDeletion(uid, removes, stage)
     }

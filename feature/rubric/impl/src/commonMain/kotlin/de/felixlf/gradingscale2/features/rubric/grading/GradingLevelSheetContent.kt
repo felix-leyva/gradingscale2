@@ -28,19 +28,25 @@ import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_auto_advance
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_clear
+import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_quick_cd
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_share
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentUIState
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLeafItem
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
+import de.felixlf.gradingscale2.entities.features.rubric.grading.quickPercentCommand
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.QuickPercentButtons
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Body of the level sheet (board lines 105–144): leaf name and share, one row per level, the exact percentage, the
- * remembered "Go to the next criterion after choosing" checkbox and, for a leaf with a stored grade (also a damaged
- * one or one whose level is gone), "Clear grade". Scrolls, so Clear grade and the field stay reachable with six levels, a large font or the keyboard open.
+ * Body of the level sheet (board lines 105–144): leaf name and share, "100%" and "0%", one row per level, the exact
+ * percentage, the remembered "Go to the next criterion after choosing" checkbox and, for a leaf with a stored grade
+ * (also a damaged one or one whose level is gone), "Clear grade". Scrolls, so Clear grade and the field stay reachable
+ * with six levels, a large font or the keyboard open.
  */
 @Composable
 internal fun GradingLevelSheetContent(
@@ -59,6 +65,7 @@ internal fun GradingLevelSheetContent(
             meta = stringResource(Res.string.rubric_grading_share, leaf.shareText.localizedDecimals()),
             onClose = { onCommand(GradeStudentCommand.CloseSheet) },
         )
+        LeafQuickPercentButtons(leaf, onCommand)
         leaf.options.forEach { option ->
             GradingLevelOptionRow(
                 option = option,
@@ -69,6 +76,18 @@ internal fun GradingLevelSheetContent(
         ExactPercentSection(levelSheet = levelSheet, onCommand = onCommand)
         SheetFooter(levelSheet, autoAdvance, onCommand)
     }
+}
+
+/** Above the levels, so that they are in view when the sheet opens, however many levels there are. */
+@Composable
+private fun LeafQuickPercentButtons(leaf: GradingLeafItem, onCommand: (GradeStudentCommand) -> Unit) {
+    val criterionName = nameOrMissing(leaf.name)
+    QuickPercentButtons(
+        selected = leaf.quickPercent,
+        contentDescription = { percentText -> stringResource(Res.string.rubric_grading_quick_cd, criterionName, percentText) },
+        onClick = { tapped -> onCommand(quickPercentCommand(leaf.criterionId, leaf.quickPercent, tapped)) },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -140,6 +159,21 @@ private fun GradingLevelSheetFallbackPreview() =
 @Composable
 private fun GradingLevelSheetExactPreview() =
     GradingLevelSheetPreview(darkTheme = false, uiState = GradingPreviewData.levelSheet("accents", "88"), autoAdvance = false)
+
+@Preview(widthDp = 390, heightDp = 760)
+@Composable
+private fun GradingLevelSheetFullPreview() =
+    GradingLevelSheetPreview(darkTheme = false, uiState = GradingPreviewData.quickPercentSheet(QuickPercent.Full))
+
+@Preview(widthDp = 390, heightDp = 760)
+@Composable
+private fun GradingLevelSheetZeroDarkPreview() =
+    GradingLevelSheetPreview(darkTheme = true, uiState = GradingPreviewData.quickPercentSheet(QuickPercent.Zero))
+
+@Preview(widthDp = 320, heightDp = 760, fontScale = 2f)
+@Composable
+private fun GradingLevelSheetFullHugeFontPreview() =
+    GradingLevelSheetPreview(darkTheme = false, uiState = GradingPreviewData.quickPercentSheet(QuickPercent.Full))
 
 @Preview(widthDp = 390, heightDp = 760)
 @Composable

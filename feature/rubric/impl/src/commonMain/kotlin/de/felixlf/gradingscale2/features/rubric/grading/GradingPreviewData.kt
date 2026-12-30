@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationResults
 import de.felixlf.gradingscale2.entities.usecases.rubric.StudentEvaluationResult
@@ -253,6 +254,18 @@ internal object GradingPreviewData {
     }
 
     fun levelSheet(criterionId: String, percentText: String = "") = state("s3", GradingSheet.Level(criterionId, percentText))
+
+    /** Lena with "Accents" at exactly 100% or 0%, as one of the quick buttons stores it. */
+    fun quickPercent(percent: QuickPercent, sheet: GradingSheet? = null): GradeStudentUIState {
+        val levelKey = if (percent == QuickPercent.Full) "de-1" else "de-6"
+        val exactGrades = grades().map {
+            if (it.studentId == "s3" && it.criterionId == "accents") it.copy(levelKey = levelKey, exactPercent = percent.fraction) else it
+        }
+        return state("s3", sheet, GradingResults.Loaded(results(grades = exactGrades)))
+    }
+
+    fun quickPercentSheet(percent: QuickPercent) =
+        quickPercent(percent, GradingSheet.Level("accents", if (percent == QuickPercent.Full) "100" else "0"))
 
     /** Custom levels (Levels.preset FOUR on German); Lena has Range on L1 and Execution on L2. */
     val customLevels: GradeStudentUIState = run {

@@ -17,12 +17,19 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runComposeUiTest
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCommand
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridCell
+import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridHeader
 import de.felixlf.gradingscale2.entities.features.rubric.weights.WeightCriterionItem
+import de.felixlf.gradingscale2.entities.rubric.QuickPercent
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorPreviewData
 import de.felixlf.gradingscale2.features.rubric.components.descriptors.DescriptorTableCell
+import de.felixlf.gradingscale2.features.rubric.grading.GradingLevelSheetContent
+import de.felixlf.gradingscale2.features.rubric.grading.GradingPreviewData
 import de.felixlf.gradingscale2.features.rubric.grading.desktop.GradingGridCellButton
+import de.felixlf.gradingscale2.features.rubric.grading.desktop.GradingGridHeaderCell
 import de.felixlf.gradingscale2.features.rubric.weights.WeightCriterionRow
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlin.test.Test
@@ -63,6 +70,37 @@ class CellLabelsTest {
     fun `A grading cell without a note keeps its label`() {
         assertGradingLabel(gradingCell(), expected = "Accents: Some slight errors")
         assertGradingLabel(gradingCell(text = "Good", isFallback = true, isGradeLevel = false), expected = "Accents: Good")
+    }
+
+    @Test
+    fun `The quick buttons of a grid header name the criterion and say which one is chosen`() {
+        val header = GradingGridHeader.Leaf("accents", "Accents", "Grammar", "25", "10", canClear = true, quickPercent = QuickPercent.Full)
+        listOf(true, false).forEach { isColumn ->
+            val commands = mutableListOf<GradeStudentCommand>()
+            runWith({ GradingGridHeaderCell(header, isColumn = isColumn, onCommand = commands::add) }) {
+                assertQuickButtons(commands)
+            }
+        }
+    }
+
+    @Test
+    fun `The quick buttons of the level sheet name the criterion and say which one is chosen`() {
+        val sheet = checkNotNull(GradingPreviewData.quickPercentSheet(QuickPercent.Full).levelSheet)
+        val commands = mutableListOf<GradeStudentCommand>()
+        runWith({ GradingLevelSheetContent(levelSheet = sheet, autoAdvance = true, onCommand = commands::add) }) {
+            onNodeWithContentDescription("Accents: exactly 100%").performScrollTo()
+            assertQuickButtons(commands)
+        }
+    }
+
+    private fun ComposeUiTest.assertQuickButtons(commands: List<GradeStudentCommand>) {
+        onNodeWithContentDescription("Accents: exactly 100%").assert(isButton).assertIsSelected().performClick()
+        onNodeWithContentDescription("Accents: exactly 0%").assert(isButton).assertIsNotSelected().performClick()
+        waitForIdle()
+        assertEquals(
+            listOf(GradeStudentCommand.ClearGrade("accents"), GradeStudentCommand.SetQuickPercent("accents", QuickPercent.Zero)),
+            commands,
+        )
     }
 
     @Test

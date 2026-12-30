@@ -251,7 +251,7 @@ class LocalDeletionTest {
 
     @Test
     fun `the overview says whose data it is`() = runTest {
-        val overview = GetDeletionOverviewUseCaseImpl(device.localData)
+        val overview = GetDeletionOverviewUseCaseImpl(device.localData, device.ownScalesCounter())
         val owners = listOf(TEACHER, null, OTHER).map { owner ->
             device.localData.syncedUid = owner
             overview(TEACHER).getOrNull()?.belongsTo
