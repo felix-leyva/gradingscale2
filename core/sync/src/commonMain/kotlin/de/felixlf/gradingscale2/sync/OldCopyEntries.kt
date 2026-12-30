@@ -1,6 +1,5 @@
 package de.felixlf.gradingscale2.sync
 
-import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.OldCopyEntry
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
@@ -24,9 +23,8 @@ internal class OldCopyEntries(private val transaction: SyncTransaction) {
     private suspend fun settle(entry: OldCopyEntry) {
         val row = transaction.localRows.read(entry.key)
         val change = RowChange.between(row, transaction.knownRows.find(entry.key))
-        // It went with its parent. The teacher has not deleted it, so ServerOrphans decides about the server's row
-        val isGoneSince = row == LocalRow.Gone && entry.hash != null
-        if (change == RowChange.Nothing || isGoneSince) {
+        // If the teacher deleted it, its PENDING entry says so. Else it went with its parent, and ServerOrphans decides
+        if (change == RowChange.Nothing || entry.isGoneSince(row)) {
             transaction.changes.dropOldCopy(entry.key)
         } else {
             transaction.changes.settleOldCopy(entry.key)

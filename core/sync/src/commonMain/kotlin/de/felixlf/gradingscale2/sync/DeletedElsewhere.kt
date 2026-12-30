@@ -24,10 +24,11 @@ internal class DeletedElsewhere(private val transaction: SyncTransaction, due: L
 
     /**
      * Ends the entries of [rows]. Call it in the savepoint of the deletion, before it or with it as [delete]: names and parents
-     * can only be read while the rows are stored. Without lost work there is no notice.
+     * can only be read while the rows are stored. Without lost work there is no notice. An entry that only repeats an old copy (#117)
+     * goes too, or it would be sent as a deletion of the teacher.
      */
     suspend fun settle(rows: List<UnsentRow>, delete: suspend () -> Unit = {}) {
-        val (lost, others) = rows.filter { it.version.hasEntry }.partition { it.isLostWork }
+        val (lost, others) = rows.partition { it.isLostWork }
         val lostBySubject = lost.groupBy { subjectOf(it) }
         val notices = lostBySubject.keys.map { NewNotice.DeletedElsewhere(it, names.nameOf(it), names.evaluationNameOf(it)) }
         delete()

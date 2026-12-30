@@ -14,7 +14,7 @@ Persists the few user preferences, the signed-in account's marker and an unfinis
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
 - Android, iOS and desktop wrap the file codec in `ResilientCodec`: an undecodable file is cleared and the defaults are used, so a corrupt file cannot stop the app.
 - iOS marks preferences.json as excluded from backup (#91) when the store is provided and, through `AfterWriteCodec`, after every write: KStore replaces the file on save, which drops the mark.
-- **Installation id** (`StoredInstallationId` over a platform's `InstallationIdPlace`): a random id, made once when it is first asked for, by which the sync engine tells this installation from a copy of its database. Only the engine asks, so a default build never makes one. It answers what is stored (read back after writing), and `None` if the place cannot be read or written: never "missing", or a locked device would lose its id.
+- **Installation id** (`StoredInstallationId` over a platform's `InstallationIdPlace`): a random id, made once when it is first asked for, by which the sync engine tells this installation from a copy of its database. Only the engine asks, so a default build never makes one. It answers what is stored (read back after writing), and `None` if the place cannot be read or written: never "missing", or a locked device would lose its id. `InstallationIdPlace.create` leaves what is there: two desktop processes can look at the same moment, and both end with the first id. Known limit: if the file holds text that is no id, two processes that replace it at the same moment can still get two.
 
 | Platform | Place |
 |---|---|

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.db.oldcopy
 
 import arrow.core.getOrElse
 import de.felixlf.gradingscale2.db.StoppableTransport
+import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.db.SyncWorld
 import de.felixlf.gradingscale2.db.ownDeviceEntry
 import de.felixlf.gradingscale2.db.restore.newBatchId
@@ -12,6 +13,7 @@ import de.felixlf.gradingscale2.sync.SyncRound
 import de.felixlf.gradingscale2.sync.fake.FakeSyncTransport
 import de.felixlf.gradingscale2.sync.syncRound
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /** The rounds of an app whose database can get a new device id. Each one is a new worker for the id that is stored then. */
@@ -36,11 +38,20 @@ internal class CopyRounds(val world: SyncWorld, private val pageLimit: Int = Int
     /** What the start of the app does with a copy whose installation id is another one. */
     suspend fun findOut() {
         val installation = world.installation.getOrElse { fail("The marker cannot be read") }
-        world.inStore {
-            if (state.read().installationId == installation) fail("Not a copy")
-            changes.setAsOldCopy()
-            state.beginOldCopy(world.nextDeviceId(), installation)
-        }
+        if (world.inStore { state.read() }.installationId == installation) fail("Not a copy")
+        world.takeForOldCopy()
+    }
+
+    /** Freezes and sends what waits; the answer is lost, and with [isOnServer] false the request too. */
+    suspend fun loseBatch(isOnServer: Boolean) {
+        val cutLine: suspend (String) -> Unit = { if (it == PUSH) world.network.setOnline(false) }
+        if (isOnServer) after = cutLine else before = cutLine
+        assertTrue(run() != RoundResult.Done)
+        before = {}
+        after = {}
+        world.network.setOnline(true)
+        assertTrue(world.inStore { outbox.batch() } != null)
+        sent.clear()
     }
 
     private suspend fun withRound(ask: suspend SyncRound.() -> RoundResult): RoundResult {

@@ -22,11 +22,15 @@ class StoredInstallationIdTest {
             return text
         }
 
-        override suspend fun write(id: String) {
+        override suspend fun create(id: String) = write { text ?: id }
+
+        override suspend fun replace(id: String) = write { id }
+
+        private suspend fun write(newText: () -> String) {
             yield()
             writes++
             check(!refusesWrites) { "disk full" }
-            if (!losesWrites) text = id
+            if (!losesWrites) text = newText()
         }
     }
 
@@ -53,6 +57,16 @@ class StoredInstallationIdTest {
         val sut = sut(place)
         assertEquals(List(2) { Some(ids[0]) }, List(2) { async { sut.read() } }.awaitAll())
         assertEquals(1, place.writes)
+    }
+
+    /** Two windows of the desktop app that start together: each has its own instance, and only the place is shared. */
+    @Test
+    fun two_processes_that_find_nothing_at_once_end_with_one_id() = runTest {
+        val place = FakePlace()
+        val processes = ids.take(2).map { id -> StoredInstallationId(place) { id } }
+        val answers = processes.map { async { it.read() } }.awaitAll()
+        assertEquals(2, place.writes, "both have found nothing")
+        assertEquals(List(2) { Some(ids[0]) }, answers)
     }
 
     @Test

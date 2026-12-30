@@ -9,7 +9,7 @@ internal class FakeConvergenceServer : ConvergenceServer {
     override val fake = FakeSyncServer()
     override val admin = FakeAccountAdmin(fake)
 
-    override fun transport(world: SyncWorld): SyncTransport = world.transport
+    override fun transport(world: SyncWorld): SyncTransport = world.transportAs(world.currentDeviceId)
 
     override fun advanceTime(milliseconds: Long) = fake.advanceTime(milliseconds)
 }

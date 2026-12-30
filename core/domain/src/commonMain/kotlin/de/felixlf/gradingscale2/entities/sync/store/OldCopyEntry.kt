@@ -18,4 +18,10 @@ class OldCopyEntry(
 ) {
     /** Whether the server's version is the one that this device sent itself. [hash]: null for a deletion. */
     fun isVersionSent(rev: Long, hash: String?): Boolean = sentRev == rev && sentHash == hash
+
+    /**
+     * Whether the row, now [row], was still there when the copy was found. The teacher has deleted it since if it has a `PENDING`
+     * entry too, else it went with its parent.
+     */
+    fun isGoneSince(row: LocalRow): Boolean = row == LocalRow.Gone && hash != null
 }

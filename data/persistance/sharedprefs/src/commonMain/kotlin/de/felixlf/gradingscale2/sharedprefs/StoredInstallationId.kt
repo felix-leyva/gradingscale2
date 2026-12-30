@@ -16,15 +16,21 @@ internal class StoredInstallationId(
 
     /** One at a time: two first reads would make two ids. */
     override suspend fun read(): Option<String> = mutex.withLock {
-        Option.catch { stored() ?: make() }
+        Option.catch {
+            val text = place.read()
+            idIn(text) ?: make(isReplacing = text != null)
+        }
     }
 
     /** Text that is no id counts as missing: it would never become readable again, and a new id costs no more than one download. */
-    private suspend fun stored(): String? = place.read()?.trim()?.takeIf { Uuid.parseOrNull(it) != null }
+    private fun idIn(text: String?): String? = text?.trim()?.takeIf { Uuid.parseOrNull(it) != null }
 
-    /** Read back: an id that was not really stored would make the data look like a copy at the next start. */
-    private suspend fun make(): String {
-        place.write(newId())
-        return checkNotNull(stored()) { "The installation id was not stored" }
+    /**
+     * Read back: another process can have stored its id first, and one that was not really stored would make the data look like a
+     * copy at the next start.
+     */
+    private suspend fun make(isReplacing: Boolean): String {
+        if (isReplacing) place.replace(newId()) else place.create(newId())
+        return checkNotNull(idIn(place.read())) { "The installation id was not stored" }
     }
 }

@@ -47,7 +47,7 @@ internal object EmulatorConvergenceServer : ConvergenceServer {
     }
 
     override fun transport(world: SyncWorld): SyncTransport =
-        rtdbSyncTransport("$origin/?ns=$namespace", world.uid, world.deviceId, world.accounts)
+        rtdbSyncTransport("$origin/?ns=$namespace", world.uid, world.currentDeviceId, world.accounts)
 
     override fun advanceTime(milliseconds: Long) = Unit
 

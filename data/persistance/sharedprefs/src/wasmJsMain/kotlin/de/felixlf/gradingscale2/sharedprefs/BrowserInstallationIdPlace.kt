@@ -7,5 +7,10 @@ import de.felixlf.gradingscale2.storage.WasmJsStorage
 internal class BrowserInstallationIdPlace : InstallationIdPlace {
     override suspend fun read(): String? = WasmJsStorage.getItem(StorageUtils.Keys.INSTALLATION_ID)
 
-    override suspend fun write(id: String) = WasmJsStorage.setItem(StorageUtils.Keys.INSTALLATION_ID, id)
+    /** No other tab comes in between: nothing here suspends, and only one tab at a time has the database open. */
+    override suspend fun create(id: String) {
+        if (read() == null) replace(id)
+    }
+
+    override suspend fun replace(id: String) = WasmJsStorage.setItem(StorageUtils.Keys.INSTALLATION_ID, id)
 }

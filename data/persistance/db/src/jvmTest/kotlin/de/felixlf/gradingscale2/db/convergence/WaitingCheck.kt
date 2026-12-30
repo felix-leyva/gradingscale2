@@ -36,7 +36,7 @@ internal object WaitingCheck {
         world.driver.rows("SELECT row_key, rev, reason FROM sync_parked WHERE reason <> '${ParkReason.LOST_CRITERION}' ORDER BY row_key")
 
     private suspend fun badState(world: SyncWorld) = world.driver.rows("SELECT capture, uid, device_id FROM sync_state")
-        .filter { it != mapOf("capture" to "1", "uid" to world.uid, "device_id" to world.deviceId) }
+        .filter { it != mapOf("capture" to "1", "uid" to world.uid, "device_id" to world.currentDeviceId) }
 
     private fun found(world: SyncWorld, check: Check, rows: List<Map<String, String?>>) =
         rows.map { ConvergenceProblem(check, "${world.deviceId} $it") }

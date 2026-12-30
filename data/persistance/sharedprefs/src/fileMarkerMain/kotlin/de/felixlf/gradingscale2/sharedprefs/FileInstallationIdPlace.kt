@@ -2,9 +2,11 @@ package de.felixlf.gradingscale2.sharedprefs
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
@@ -24,14 +26,46 @@ internal class FileInstallationIdPlace(private val folder: () -> Path) : Install
         }
     }
 
+    override suspend fun create(id: String) = store(id) { temporary, target ->
+        try {
+            createFrom(temporary, target)
+        } catch (_: FileAlreadyExistsException) {
+            // The other process was faster, and its id counts
+        }
+    }
+
+    override suspend fun replace(id: String) = store(id) { temporary, target ->
+        try {
+            Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(temporary, target, REPLACE_EXISTING)
+        }
+    }
+
+    /**
+     * A link appears whole and only where nothing is. Where there are no links (Android, some disks), a move looks first and moves
+     * then, which leaves a tiny gap.
+     */
+    private fun createFrom(temporary: Path, target: Path) {
+        try {
+            Files.createLink(target, temporary)
+        } catch (exists: FileAlreadyExistsException) {
+            throw exists
+        } catch (_: IOException) {
+            Files.move(temporary, target)
+        } catch (_: UnsupportedOperationException) {
+            Files.move(temporary, target)
+        }
+    }
+
     /** Through another file and flushed: half an id after a power cut would make sound data look like a copy. */
-    override suspend fun write(id: String) = withContext(Dispatchers.IO) {
+    private suspend fun store(id: String, put: (temporary: Path, target: Path) -> Unit) = withContext(Dispatchers.IO) {
         val target = file()
         Files.createDirectories(target.parent)
         val temporary = Files.createTempFile(target.parent, "$INSTALLATION_ID_FILE_NAME.", ".tmp")
         try {
             writeThrough(temporary, id.encodeToByteArray())
-            replace(temporary, target)
+            put(temporary, target)
         } finally {
             Files.deleteIfExists(temporary)
         }
@@ -45,14 +79,6 @@ internal class FileInstallationIdPlace(private val folder: () -> Path) : Install
             val buffer = ByteBuffer.wrap(bytes)
             while (buffer.hasRemaining()) channel.write(buffer)
             channel.force(true)
-        }
-    }
-
-    private fun replace(source: Path, target: Path) {
-        try {
-            Files.move(source, target, ATOMIC_MOVE, REPLACE_EXISTING)
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(source, target, REPLACE_EXISTING)
         }
     }
 }

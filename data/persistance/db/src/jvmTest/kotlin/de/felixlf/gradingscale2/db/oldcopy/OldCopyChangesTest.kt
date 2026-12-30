@@ -8,7 +8,6 @@ import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
-import de.felixlf.gradingscale2.db.StoppableTransport.Companion.PUSH
 import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncRowVariants
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
@@ -191,7 +190,7 @@ class OldCopyChangesTest {
         ).forEachIndexed { case, again ->
             copyTest { rounds ->
                 edit(version(facts, 1))
-                loseBatch(rounds, isOnServer = false)
+                rounds.loseBatch(isOnServer = false)
                 again()
                 rounds.findOut()
                 assertEquals(1, oldEntries(), "$case")
@@ -208,7 +207,7 @@ class OldCopyChangesTest {
     fun a_change_on_top_of_the_own_version_that_landed_survives() = listOf(facts, SyncRowSamples.rubric).forEach { item ->
         copyTest { rounds ->
             edit(version(item, 1))
-            loseBatch(rounds, isOnServer = true)
+            rounds.loseBatch(isOnServer = true)
             edit(version(item, 2))
             rounds.findOut()
 
@@ -223,7 +222,7 @@ class OldCopyChangesTest {
     @Test
     fun a_grade_made_again_after_its_own_deletion_landed_survives() = copyTest { rounds ->
         delete(facts.key)
-        loseBatch(rounds, isOnServer = true)
+        rounds.loseBatch(isOnServer = true)
         edit(version(facts, 2))
         rounds.findOut()
 
@@ -237,7 +236,7 @@ class OldCopyChangesTest {
     @Test
     fun another_devices_version_with_the_same_revision_wins() = copyTest { rounds ->
         edit(version(facts, 1))
-        loseBatch(rounds, isOnServer = false)
+        rounds.loseBatch(isOnServer = false)
         edit(version(facts, 2))
         rounds.findOut()
         account.put(version(facts, 9), rev = 4)
@@ -284,21 +283,5 @@ class OldCopyChangesTest {
         assertEquals("NEWER_SCHEMA 4", end[parked(facts.key)])
         assertTrue(end.getValue(known(facts.key)).startsWith("4 alive"))
         assertEquals(emptyList(), rounds.sent.toList())
-    }
-
-    /** Freezes and sends what waits; the answer is lost, and with [isOnServer] false the request too. */
-    private suspend fun PullTestDevice.loseBatch(rounds: CopyRounds, isOnServer: Boolean) {
-        val cutLine: suspend (String) -> Unit = { if (it == PUSH) world.network.setOnline(false) }
-        if (isOnServer) {
-            rounds.after = cutLine
-        } else {
-            rounds.before = cutLine
-        }
-        assertTrue(rounds.run() != RoundResult.Done)
-        rounds.before = {}
-        rounds.after = {}
-        world.network.setOnline(true)
-        assertTrue(world.inStore { outbox.batch() } != null)
-        rounds.sent.clear()
     }
 }

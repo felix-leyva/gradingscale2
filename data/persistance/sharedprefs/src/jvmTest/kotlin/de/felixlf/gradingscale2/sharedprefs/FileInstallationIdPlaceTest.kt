@@ -1,6 +1,9 @@
 package de.felixlf.gradingscale2.sharedprefs
 
 import arrow.core.None
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
 import java.nio.file.Path
@@ -38,6 +41,26 @@ class FileInstallationIdPlaceTest {
         assertEquals(id, file.readText())
         assertEquals(id, sut().read().getOrNull())
         assertEquals(listOf("installation-id"), folder.listDirectoryEntries().map { it.name }, "no temporary file is left")
+    }
+
+    /** Each with its own instance, as in two processes. */
+    @Test
+    fun first_reads_at_once_end_with_one_id() = runTest {
+        repeat(50) { round ->
+            val at = root.resolve("round-$round")
+            val ids = List(8) { async(Dispatchers.IO) { sut(at).read() } }.awaitAll()
+            assertEquals(1, ids.toSet().size, "$ids")
+            assertEquals(ids.first().getOrNull(), at.resolve("installation-id").readText())
+            assertEquals(listOf("installation-id"), at.listDirectoryEntries().map { it.name })
+        }
+    }
+
+    @Test
+    fun what_another_process_has_stored_meanwhile_stays() = runTest {
+        val place = FileInstallationIdPlace { folder }
+        place.create("first")
+        place.create("second")
+        assertEquals("first", place.read())
     }
 
     @Test

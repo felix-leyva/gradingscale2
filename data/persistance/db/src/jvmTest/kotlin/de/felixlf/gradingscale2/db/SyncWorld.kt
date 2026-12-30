@@ -94,9 +94,15 @@ internal class SyncWorld private constructor(
     val marker = InstallationId { installation }
     private var deviceIds = 0
 
-    fun nextDeviceId(): String = "$deviceId-copy-${++deviceIds}"
+    /** Another one than [deviceId], the name of the device in a test, once its data was taken for an old copy. */
+    var currentDeviceId: String = deviceId
+        private set
+
+    fun nextDeviceId(): String = "$deviceId-copy-${++deviceIds}".also { currentDeviceId = it }
     val accounts: FakeAccountService = FakeAccountService.signedIn(uid)
-    val transport: SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
+    val transport: SyncTransport = transportAs(deviceId)
+
+    fun transportAs(deviceId: String): SyncTransport = FakeSyncTransport(server, uid, deviceId, accounts, network)
 
     /** A transaction that must succeed. */
     suspend fun <T> inStore(block: suspend SyncTransaction.() -> T): T =

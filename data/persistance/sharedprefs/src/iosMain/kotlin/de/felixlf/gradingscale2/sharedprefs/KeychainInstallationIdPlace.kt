@@ -28,6 +28,7 @@ import platform.Foundation.dataUsingEncoding
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.errSecDuplicateItem
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
@@ -56,16 +57,26 @@ internal class KeychainInstallationIdPlace : InstallationIdPlace {
         }
     }
 
-    /** Deleted first: adding an item that is there fails, and one that is no id must go. */
-    override suspend fun write(id: String) = withContext(Dispatchers.Default) {
+    override suspend fun create(id: String) = withContext(Dispatchers.Default) {
+        val status = add(id)
+        check(status == errSecSuccess || status == errSecDuplicateItem) { "The Keychain cannot be written: $status" }
+    }
+
+    /** Deleted first, because adding an item that is there fails. */
+    override suspend fun replace(id: String) = withContext(Dispatchers.Default) {
         withItem { SecItemDelete(it) }
+        val status = add(id)
+        check(status == errSecSuccess) { "The Keychain cannot be written: $status" }
+    }
+
+    private fun add(id: String): Int {
         val data = CFBridgingRetain(NSString.create(string = id).dataUsingEncoding(NSUTF8StringEncoding))
         val status = withItem({
             add(kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
             add(kSecValueData, data)
         }) { SecItemAdd(it, null) }
         data?.let(::CFRelease)
-        check(status == errSecSuccess) { "The Keychain cannot be written: $status" }
+        return status
     }
 
     /** The dictionary keeps what is added to it, so what was retained for it is released here. */
