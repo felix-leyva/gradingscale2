@@ -20,18 +20,20 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_meta_
 import de.felixlf.gradingscale2.core.ui.resources.rubric_descriptors_table_meta_level
 import de.felixlf.gradingscale2.features.rubric.components.share.formatSharePercent
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** "40% of the final grade" (group header, list and table). */
 @Composable
 internal fun descriptorGroupShareText(shareOfTotal: Double): String =
-    stringResource(Res.string.rubric_descriptors_group_share, formatSharePercent(shareOfTotal))
+    stringResource(Res.string.rubric_descriptors_group_share, formatSharePercent(shareOfTotal).localizedDecimals())
 
 /** "10% of the final grade · 4 of 6 written" (phone leaf row). */
 @Composable
 internal fun descriptorLeafMetaText(row: DescriptorLeafRow): String = stringResource(
     Res.string.rubric_descriptors_leaf_meta,
-    formatSharePercent(row.shareOfTotal),
+    formatSharePercent(row.shareOfTotal).localizedDecimals(),
     row.writtenCount,
     row.levelCount,
 )
@@ -40,14 +42,14 @@ internal fun descriptorLeafMetaText(row: DescriptorLeafRow): String = stringReso
 @Composable
 internal fun descriptorTableLeafMetaText(row: DescriptorLeafRow): String = stringResource(
     Res.string.rubric_descriptors_table_leaf_meta,
-    formatSharePercent(row.shareOfTotal),
+    formatSharePercent(row.shareOfTotal).localizedDecimals(),
     row.writtenCount,
     row.levelCount,
 )
 
 @Composable
 internal fun descriptorListTotalText(model: DescriptorEditorModel): String =
-    stringResource(Res.string.rubric_descriptors_list_total, model.writtenTotal, model.cellTotal)
+    pluralStringResource(Res.plurals.rubric_descriptors_list_total, model.cellTotal, model.writtenTotal, model.cellTotal)
 
 @Composable
 internal fun descriptorOpenContentDescription(row: DescriptorLeafRow): String = stringResource(
@@ -60,7 +62,7 @@ internal fun descriptorOpenContentDescription(row: DescriptorLeafRow): String = 
 @Composable
 internal fun descriptorSheetMetaText(row: DescriptorLeafRow, isGradeMode: Boolean): String = stringResource(
     if (isGradeMode) Res.string.rubric_descriptors_sheet_meta_grade else Res.string.rubric_descriptors_sheet_meta_level,
-    formatSharePercent(row.shareOfTotal),
+    formatSharePercent(row.shareOfTotal).localizedDecimals(),
 )
 
 @Composable

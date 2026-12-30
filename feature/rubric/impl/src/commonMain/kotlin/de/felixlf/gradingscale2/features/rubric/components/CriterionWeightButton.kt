@@ -32,6 +32,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_weight_percent
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.utils.fractionToPercentText
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -46,7 +47,7 @@ internal fun CriterionWeightButton(
     val rubricColors = MaterialTheme.rubricColors
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val scaledMinWidth = baseMinWidth * fontScale
-    val weightPercentText = weight.fractionToPercentText()
+    val weightPercentText = weight.fractionToPercentText().localizedDecimals()
     val weightDescription = stringResource(Res.string.rubric_criteria_weight_cd, criterionName, weightPercentText)
 
     Surface(

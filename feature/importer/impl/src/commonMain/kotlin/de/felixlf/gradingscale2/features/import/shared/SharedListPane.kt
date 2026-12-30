@@ -45,5 +45,6 @@ internal fun SharedListPane(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        item(key = "links") { SharedLinks(callbacks.onSharingRules) }
     }
 }

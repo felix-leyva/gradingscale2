@@ -178,6 +178,8 @@ internal class SetupDevice(
         override suspend fun setGradingAutoAdvance(enabled: Boolean) = Unit.some()
         override fun getGradingAxesSwapped() = MutableStateFlow(false)
         override suspend fun setGradingAxesSwapped(swapped: Boolean) = Unit.some()
+        override fun getAcceptedSharingRules() = MutableStateFlow<Int?>(null)
+        override suspend fun setAcceptedSharingRules(version: Int) = Unit.some()
     }
 
     private val shippedScales = object : GradeScaleGenerator {

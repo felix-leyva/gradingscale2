@@ -25,10 +25,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeWithName
 import de.felixlf.gradingscale2.theme.SemanticGradeColor
 import de.felixlf.gradingscale2.theme.gradeColors
 import kotlinx.collections.immutable.ImmutableList
+
+private const val BADGE_MAX_LINES = 2
+private val BADGE_MIN_FONT_SIZE = 10.sp
+private val BADGE_LINE_HEIGHT = 1.2.em
 
 /**
  * A donut chart representing weighted grade contribution:
@@ -100,6 +106,11 @@ internal fun WeightedDonutChart(
         }
 
         // Inner circular badge with the resulting grade
+        val gradeNameStyle = when {
+            resultingGradeName.length <= 2 -> MaterialTheme.typography.headlineSmall
+            resultingGradeName.length <= 5 -> MaterialTheme.typography.titleMedium
+            else -> MaterialTheme.typography.labelLarge
+        }
         Surface(
             shape = CircleShape,
             color = if (weightedGrades.isEmpty()) MaterialTheme.colorScheme.surfaceVariant else resultingGradeColor.badgeColor,
@@ -112,15 +123,13 @@ internal fun WeightedDonutChart(
             ) {
                 Text(
                     text = resultingGradeName.ifEmpty { "-" },
-                    style = when {
-                        resultingGradeName.length <= 2 -> MaterialTheme.typography.headlineSmall
-                        resultingGradeName.length <= 5 -> MaterialTheme.typography.titleMedium
-                        else -> MaterialTheme.typography.labelLarge
-                    }.copy(fontWeight = FontWeight.Bold),
+                    // In em, so that two lines stay together when the font shrinks.
+                    style = gradeNameStyle.copy(fontWeight = FontWeight.Bold, lineHeight = BADGE_LINE_HEIGHT),
                     color = if (weightedGrades.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else resultingGradeColor.onBadgeColor,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = BADGE_MAX_LINES,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = BadgeTextAutoSize(minSize = BADGE_MIN_FONT_SIZE, maxSize = gradeNameStyle.fontSize),
                 )
             }
         }

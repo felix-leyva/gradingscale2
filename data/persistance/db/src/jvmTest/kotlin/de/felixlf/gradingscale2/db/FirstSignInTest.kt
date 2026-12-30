@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.db.SetupData.saveCalculator
 import de.felixlf.gradingscale2.db.SetupData.serverData
 import de.felixlf.gradingscale2.db.SetupData.storeOtherData
 import de.felixlf.gradingscale2.db.SetupDevice.Companion.setupTest
+import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupAnswer
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
@@ -223,6 +224,34 @@ class FirstSignInTest {
         assertEquals(1, question.unsentChanges)
         assertEquals(emptyList(), requests)
         assertTrue("uid-1@example.org" !in "$question" && "uid-2@example.org" !in "$question")
+    }
+
+    /** The question needs no server, but "try again" without one must not offer an answer which cannot be carried out. */
+    @Test
+    fun a_replacement_which_found_no_server_is_asked_again_only_once_the_server_answers() = setupTest {
+        world.storeTeacherData()
+        openApp()
+        settle()
+        accounts.signOut()
+        pass()
+        accounts.signInAs("uid-2")
+        pass()
+        val asked = question<SyncSetupQuestion.DataOfOtherAccount>()
+        noticesConnection = false
+        world.network.setOnline(false)
+        answer { replaceOtherData(asked) }
+        pass()
+        assertEquals(SyncSetupState.NotNow(SetupObstacle.Offline), state)
+
+        setup.retry()
+        pass()
+        assertEquals(SyncSetupState.NotNow(SetupObstacle.Offline), state)
+        assertEquals("uid-1", ownerUid())
+
+        world.network.setOnline(true)
+        setup.retry()
+        pass()
+        assertEquals(asked.ownerUid, question<SyncSetupQuestion.DataOfOtherAccount>().ownerUid)
     }
 
     @Test

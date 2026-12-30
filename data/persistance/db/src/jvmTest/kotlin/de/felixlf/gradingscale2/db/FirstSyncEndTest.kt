@@ -199,6 +199,23 @@ class FirstSyncEndTest {
         assertIs<SyncSetupState.SettingUp>(state)
     }
 
+    /** Without an epoch as well, but the account is not new: a refused row says nothing about what is still to come. */
+    @Test
+    fun a_full_download_beside_a_refused_row_holds_setting_up_back() = listOf(false, true).forEach { runs ->
+        setupTest {
+            withoutBuiltInScales()
+            world.saveStudents(listOf("ada"))
+            openApp(withSync = false)
+            killApp()
+            world.driver.sql("UPDATE syncable SET status = 'FAILED', last_error = 'REFUSED_UPSERT'")
+            if (runs) world.inStore { state.beginOtherEpoch(1) }
+            world.network.setOnline(false)
+            openApp()
+
+            if (runs) assertIs<SyncSetupState.SettingUp>(state) else assertEquals(SyncSetupState.Done, state)
+        }
+    }
+
     /** Another device has made the epoch meanwhile, and its rows are coming: a refused row says nothing about them. */
     @Test
     fun a_download_that_has_begun_goes_on_beside_a_refused_row() = setupTest {

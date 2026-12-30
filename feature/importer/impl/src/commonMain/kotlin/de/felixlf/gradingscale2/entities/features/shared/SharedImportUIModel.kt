@@ -3,29 +3,36 @@ package de.felixlf.gradingscale2.entities.features.shared
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedEntry
+import de.felixlf.gradingscale2.entities.sharing.SharingRules
 import de.felixlf.gradingscale2.entities.uimodel.UIModelWithEvents
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /**
  * Searching and previewing shared items. Lists are kept per type and country while the model lives, so switching parts
- * does not ask again; an answer for something which is no longer wanted is cancelled.
+ * does not ask again; an answer for something which is no longer wanted is cancelled. No item opens before the sharing
+ * rules are accepted (#298).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class SharedImportUIModel(
@@ -34,11 +41,14 @@ internal class SharedImportUIModel(
     importSharedItem: ImportSharedItemUseCase,
     getImportedItems: GetImportedItemsUseCase,
     getAllGradeScales: GetAllGradeScalesUseCase,
+    private val getAcceptedSharingRules: GetAcceptedSharingRulesUseCase,
 ) : UIModelWithEvents<SharedImportUIState, SharedImportCommand, SharedImportEvent> {
     private val search = MutableStateFlow<SharedSearch?>(null)
     private val opened = MutableStateFlow<SharedOpening?>(null)
     private val query = MutableStateFlow("")
     private val showsDescriptors = MutableStateFlow(false)
+    private val awaitingRules = MutableStateFlow<ShareId?>(null)
+    private var opening: Job? = null
     private val lists = mutableMapOf<SharedSearch, ImmutableList<SharedEntry>>()
     private val importer = SharedImporter(scope, importSharedItem)
 
@@ -55,13 +65,15 @@ internal class SharedImportUIModel(
         combine(opened.flatMapLatest(::previewOf), ownItems, importer.progress, ::withCopy),
         query,
         showsDescriptors,
-    ) { listing, preview, typed, descriptors ->
+        awaitingRules,
+    ) { listing, preview, typed, descriptors, awaiting ->
         val list = listing.state
         SharedImportUIState(
             search = listing.search,
             query = typed,
             list = if (list is SharedListState.Results) SharedListState.Results(list.entries.matching(typed)) else list,
             preview = if (preview is SharedPreviewState.Shown) preview.copy(showsDescriptors = descriptors) else preview,
+            awaitingRules = awaiting,
         )
     }.stateIn(scope, SharingStarted.Lazily, SharedImportUIState())
 
@@ -70,7 +82,9 @@ internal class SharedImportUIModel(
             is SharedImportCommand.Show -> show(command)
             is SharedImportCommand.Search -> query.value = command.query
             SharedImportCommand.RetryList -> search.update { it?.copy(attempt = it.attempt + 1) }
-            is SharedImportCommand.Open -> open(command.id)
+            is SharedImportCommand.Open -> openOnceAccepted(command.id)
+            SharedImportCommand.RulesAccepted -> awaitingRules.getAndUpdate { null }?.let(::open)
+            SharedImportCommand.RulesDismissed -> awaitingRules.value = null
             SharedImportCommand.RetryPreview -> opened.update { it?.copy(attempt = it.attempt + 1) }
             SharedImportCommand.OpenDescriptors -> showsDescriptors.value = true
             is SharedImportCommand.Import -> import(command.countryName)
@@ -81,9 +95,23 @@ internal class SharedImportUIModel(
     private fun show(command: SharedImportCommand.Show) {
         val current = search.value
         if (current != null && current.type == command.type && current.country == command.country) return
+        forgetWaiting()
         opened.value = null
         showsDescriptors.value = false
         search.value = SharedSearch(command.type, command.country)
+    }
+
+    private fun openOnceAccepted(id: ShareId) {
+        forgetWaiting()
+        opening = scope.launch {
+            if (SharingRules.isAccepted(getAcceptedSharingRules().first())) open(id) else awaitingRules.value = id
+        }
+    }
+
+    /** A tap which has not opened anything yet counts no longer. */
+    private fun forgetWaiting() {
+        opening?.cancel()
+        awaitingRules.value = null
     }
 
     private fun open(id: ShareId) {

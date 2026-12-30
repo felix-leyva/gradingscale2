@@ -33,5 +33,5 @@ jobs:
       - name: Rules and review script tests against the database emulator
         working-directory: firebase
         run: >-
-          npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale
+          npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale
           "bash test/run.sh && bash test/run.sh review/test"

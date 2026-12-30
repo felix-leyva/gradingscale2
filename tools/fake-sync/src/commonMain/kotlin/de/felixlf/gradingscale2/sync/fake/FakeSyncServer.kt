@@ -96,6 +96,14 @@ class FakeSyncServer {
         database.update { FakePaths.set(it, path.split('/'), value) }
     }
 
+    /** The admin's multi-path update from the root: one commit with one server time and without rules, as a restore makes it. */
+    fun update(values: Map<String, JsonElement>) {
+        val now = clock.updateAndGet { it + 1 }
+        database.update { root ->
+            values.entries.fold(root) { changed, (path, value) -> FakePaths.set(changed, path.split('/'), resolve(value, now)) }
+        }
+    }
+
     fun read(path: String): JsonElement = database.value.at(path)
 
     /** Applies [change] as a whole; null refuses it. */

@@ -81,6 +81,14 @@ internal class ReadingTransaction(
         override suspend fun failed(error: String, collection: SyncCollectionType) = error("not read")
 
         override suspend fun hasFailed() = error("not read")
+
+        override suspend fun setAsOldCopy() = error("not read")
+
+        override suspend fun ofOldCopy() = error("not read")
+
+        override suspend fun dropOldCopy(key: RowKey) = error("not read")
+
+        override suspend fun settleOldCopy(key: RowKey) = error("not read")
     }
 
     override val knownRows = object : KnownRows {
@@ -90,6 +98,12 @@ internal class ReadingTransaction(
         }
 
         override suspend fun put(row: KnownRow) = error("not read")
+
+        override suspend fun forgetRevisions() = error("not read")
+
+        override suspend fun withoutRevision() = error("not read")
+
+        override suspend fun remove(key: RowKey) = error("not read")
     }
 
     override val parkedRows = object : ParkedRows {
@@ -98,6 +112,8 @@ internal class ReadingTransaction(
         override suspend fun park(row: ParkedRow) = error("not read")
 
         override suspend fun remove(rowKey: String) = error("not read")
+
+        override suspend fun removeAll() = error("not read")
 
         override suspend fun heldKeys(): ImmutableSet<String> = heldKeys.toImmutableSet()
 

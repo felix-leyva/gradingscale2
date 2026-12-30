@@ -45,12 +45,14 @@ internal class ServerCopyCheck(private val parts: SyncParts) {
 
     /**
      * A device without an epoch has not finished its first sync, so nobody can say what of its rows the account had. Except in
-     * an account without rows, where this device has sent nothing either: all it has counts as unsent.
+     * an account without rows, where this device has sent nothing either: all it has counts as unsent. A full download that
+     * still runs is the same: only its last page tells which rows the account no longer has.
      */
     private fun copyOf(known: SyncState, server: ServerMeta): ServerCopy = when {
-        known.epoch == null -> if (server.epoch == null && known.isFirstSyncDone) ServerCopy.Present else ServerCopy.Unknown
-        known.epoch == server.epoch -> ServerCopy.Present
-        else -> ServerCopy.Missing
+        !known.isOfEpoch(server.epoch) -> if (known.knowsNoEpoch) ServerCopy.Unknown else ServerCopy.Missing
+        known.resync != null -> ServerCopy.Unknown
+        known.knowsNoEpoch && !known.isFirstSyncDone -> ServerCopy.Unknown
+        else -> ServerCopy.Present
     }
 
     private fun <T> Either<PushResult, T>.orCopy(): Either<ServerCopy, T> = fold(

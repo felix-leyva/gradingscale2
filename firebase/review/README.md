@@ -58,8 +58,9 @@ happened: `list` shows what is there.
 
 ## Reports about earlier shares
 
-A report about an item stays on the server when its author stops sharing it, also when the account is deleted. The
-page about account deletion does not list them among what remains, so look at them and dismiss them.
+A report about an item stays on the server when its author stops sharing it, also when the account is deleted in the
+app (`account.mjs delete --remove-shares` removes them with the share). The page about account deletion does not list
+them among what remains, so look at them and dismiss them.
 
 `reports` walks them after everything which is online, those naming a person first. There is nothing to take down and
 nobody to ban, only **dismiss**: it removes the printed reports about the earlier share, never one about the share
@@ -122,6 +123,35 @@ run `ban <code>`, then `takedown` again.
 - To lift a ban, delete `banned/<uid>` in the console. Any value there bans, also `false`.
 - A new anonymous session or a new account has a new uid and a new code.
 
+## Copy or delete one account, on a request by email
+
+`account.mjs` answers a person who writes to ask for their data or for its deletion, and a school which asks for a
+teacher's account. **Check first that the request comes from the address of the account** (or, for a school, from the
+contact named in its agreement): the script cannot know that. It takes the same key as above.
+
+    export ACCOUNT_DATABASE_URL='https://<new>.europe-west1.firebasedatabase.app'
+    export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
+
+| Command | What it does |
+|---|---|
+| `node account.mjs copy <email\|uid> <new file>` | Writes what is stored for the account to a new file that only you can read. Writes nothing to the server |
+| `node account.mjs delete <email\|uid> --remove-shares` | Deletes the account, also what it shared |
+| `node account.mjs delete <email\|uid> --keep-shares` | Deletes the account; what it shared stays online |
+
+Both commands take only the database in `europe-west1`, which holds the accounts. The older one of the same project
+holds the catalogue alone, and deleting a sign-in there would leave the data behind.
+
+- `delete` shows counts of what is there, then asks for the database name and the uid. Without both, nothing changes.
+- The order is the app's: the mark "being deleted" (the account can write nothing more), the shares and the sharer
+  code, the synchronised data, the sign-in. After a stop, run the same command again.
+- What stays is what the privacy policy lists: the mark, the time of the last publication, a ban, the retired sharer
+  code and the backups. With `--keep-shares` also the shared items, which keep the account's uid and sharer code and,
+  if the teacher filled it in, the name under "Shared by".
+- What was stored under the anonymous ID of an installation is not found by address. Take such a share down with
+  `review.mjs takedown`.
+- The copy holds names and grades of pupils. It may not lie inside the repository. Send it over a secure channel,
+  not by ordinary email, and delete it afterwards.
+
 ## Restore one teacher
 
 `restore.mjs` restores one account from a database backup: see `RESTORE.md`.
@@ -168,4 +198,4 @@ Unset `FIREBASE_DATABASE_EMULATOR_HOST` before you work on the real database aga
 
 The tests run like the rules tests, from `firebase/`:
 
-    npx --yes firebase-tools@15.11.0 emulators:exec --only database --project demo-gradingscale "bash test/run.sh review/test"
+    npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale "bash test/run.sh review/test"

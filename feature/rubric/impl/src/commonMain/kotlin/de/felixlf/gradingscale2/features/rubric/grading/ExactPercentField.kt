@@ -45,6 +45,7 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_placehold
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.rubric.fontScaledSize
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import de.felixlf.gradingscale2.utils.rememberSyncedTextFieldState
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,7 +68,8 @@ internal fun ExactPercentField(
     modifier: Modifier = Modifier,
 ) {
     val colorScheme = MaterialTheme.colorScheme
-    val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+    // Only the shown value is localized: the parser takes both separators, and both count as the same edit.
+    val textFieldState = rememberSyncedTextFieldState(value.localizedDecimals(), onValueChange) { it.replace(',', '.') }
     val interactionSource = remember { MutableInteractionSource() }
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val isFocused by interactionSource.collectIsFocusedAsState()

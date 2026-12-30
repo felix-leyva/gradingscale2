@@ -5,7 +5,6 @@ import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
-import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -33,12 +32,6 @@ internal data class ExportExamTableUIState(
     val includePercentage: Boolean = options.includePercentage
     val showAsRange: Boolean = options.showAsRange
     val sortDescending: Boolean = options.sortDescending
-
-    val subtitleText: String = if (gradeScale != null) {
-        "$scaleName • ${totalPoints.stringWithDecimals()} pts"
-    } else {
-        ""
-    }
 
     val isEmpty: Boolean = rows.isEmpty()
     val canExport: Boolean = !isEmpty && hasScale && !isSaving

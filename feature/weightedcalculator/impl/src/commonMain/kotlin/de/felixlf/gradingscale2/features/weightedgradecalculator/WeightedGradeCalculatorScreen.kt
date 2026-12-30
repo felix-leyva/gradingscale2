@@ -68,6 +68,9 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_count_and_weight
+import de.felixlf.gradingscale2.features.weightedgradecalculator.components.gradeCountText
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 @Composable
 internal fun WeightedGradeCalculatorScreen(
@@ -296,7 +299,7 @@ private fun MobileWeightedCalculatorContent(
                     )
                     if (uiState.weightedGrades.isNotEmpty()) {
                         Text(
-                            text = "${uiState.weightedGrades.size} items",
+                            text = gradeCountText(uiState.weightedGrades.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                         )
@@ -412,7 +415,11 @@ private fun ExpandedWeightedCalculatorContent(
                 )
                 if (uiState.weightedGrades.isNotEmpty()) {
                     Text(
-                        text = "${uiState.weightedGrades.size} items • Total weight: ${uiState.totalWeightText}",
+                        text = stringResource(
+                            Res.string.weighted_calculator_count_and_weight,
+                            gradeCountText(uiState.weightedGrades.size),
+                            uiState.totalWeightText.localizedDecimals(),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline,
                     )

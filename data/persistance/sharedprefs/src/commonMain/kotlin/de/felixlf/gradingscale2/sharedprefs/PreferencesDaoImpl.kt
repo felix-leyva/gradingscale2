@@ -27,4 +27,10 @@ class PreferencesDaoImpl(
     override suspend fun setGradingAxesSwapped(swapped: Boolean): Option<Unit> = Option.catch {
         preferencesStore.update { (it ?: AppPreferences.default).copy(gradingAxesSwapped = swapped) }
     }
+
+    override fun getAcceptedSharingRules(): Flow<Int?> = preferencesStore.updates.map { it?.acceptedSharingRules }
+
+    override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> = Option.catch {
+        preferencesStore.update { (it ?: AppPreferences.default).copy(acceptedSharingRules = version) }
+    }
 }

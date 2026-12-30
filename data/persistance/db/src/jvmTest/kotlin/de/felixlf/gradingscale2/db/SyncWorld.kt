@@ -134,7 +134,7 @@ internal class SyncWorld private constructor(
                 transaction = SqlSyncTransaction(
                     localRows = localRows(database, rubricMapper),
                     rowWriter = rowWriter(database, rubricMapper),
-                    changes = SqlLocalChanges(queries),
+                    changes = SqlLocalChanges(queries, localRows(database, rubricMapper)),
                     knownRows = SqlKnownRows(queries),
                     outbox = SqlOutbox(queries),
                     parkedRows = SqlParkedRows(queries, database.syncApplyQueries),
@@ -174,7 +174,7 @@ internal class SyncWorld private constructor(
                     deletedScaleUse(database),
                 ),
                 setAsideGrades = setAsideGrades,
-                changes = SqlLocalChanges(database.syncStoreQueries),
+                changes = SqlLocalChanges(database.syncStoreQueries, localRows(database, RubricDbMapper { _, _, _ -> })),
                 dispatcherProvider = dispatcherProvider,
             )
         }

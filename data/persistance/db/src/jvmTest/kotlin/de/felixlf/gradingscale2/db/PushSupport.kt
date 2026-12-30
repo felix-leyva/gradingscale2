@@ -6,7 +6,6 @@ import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
-import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
@@ -15,7 +14,6 @@ import de.felixlf.gradingscale2.sync.PullChanges
 import de.felixlf.gradingscale2.sync.PushChanges
 import de.felixlf.gradingscale2.sync.pullChanges
 import de.felixlf.gradingscale2.sync.pushChanges
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -113,14 +111,8 @@ internal object PushSupport {
     }
 
     private suspend fun SyncWorld.localHashes(): Map<RowKey, String> {
-        val keys = SyncedTable.entries.flatMap { synced -> driver.rows("SELECT * FROM ${synced.table}").map(synced::markOf) }.toSet()
-        return inStore { keys.map { assertIs<LocalRow.Present>(localRows.read(keyOf(it)), it).item } }
+        val keys = SyncedTable.entries.flatMap { synced -> driver.rows("SELECT * FROM ${synced.table}").map(synced::keyOf) }.toSet()
+        return inStore { keys.map { assertIs<LocalRow.Present>(localRows.read(it), "$it").item } }
             .associate { it.key to ContentHash.of(it) }
-    }
-
-    /** No id of these tests has a `~`. */
-    private fun keyOf(mark: String): RowKey {
-        val parts = mark.split("~")
-        return RowKey(SyncCollectionType.entries.first { it.wireName == parts.first() }, parts.drop(1).toImmutableList())
     }
 }

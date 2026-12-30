@@ -226,7 +226,8 @@ class SignOutTest {
     @Test
     fun an_account_that_is_empty_or_another_one_without_a_mark_removes_nothing_here() = setupTest {
         setUp()
-        world.server.write("users/uid-1/meta/epoch", JsonPrimitive(7))
+        // Lower than the known one. A higher one is a restored account, which has the data
+        world.server.write("users/uid-1/meta/epoch", JsonPrimitive(0))
         assertRefused(SignOutProblem.NotOnServer, yesToAll)
 
         world.server.write("users/uid-1", JsonNull)
@@ -263,6 +264,20 @@ class SignOutTest {
         val problem = useSignOut(SignOutData.Remove()).leftOrNull()
 
         assertTrue(assertIs<SignOutProblem.MayLose>(problem).loss.isServerUnchecked)
+    }
+
+    /** Which rows the account no longer has is only known at its end. An emptied account is no new one meanwhile. */
+    @Test
+    fun a_full_download_that_has_not_ended_cannot_tell_either() = setupTest {
+        setUp()
+        before = { if (it == StoppableTransport.PULL) awaitCancellation() }
+        world.inStore { state.beginOtherEpoch(1) }
+
+        val problem = useSignOut(SignOutData.Remove()).leftOrNull()
+        assertTrue(assertIs<SignOutProblem.MayLose>(problem).loss.isServerUnchecked)
+
+        world.server.write("users/uid-1", JsonNull)
+        assertRefused(SignOutProblem.NotOnServer, yesToAll)
     }
 
     /** The server refuses every row, so there is no epoch on either side, and nothing here has ever counted as sent. */

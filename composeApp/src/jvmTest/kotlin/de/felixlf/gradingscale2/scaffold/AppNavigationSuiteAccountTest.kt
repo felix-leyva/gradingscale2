@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
 import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
+import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -44,6 +45,7 @@ class AppNavigationSuiteAccountTest {
         button = {},
         railItem = { showLabel -> AccountRailItem(AccountIndicator.SignedOut, initial = null, showLabel = showLabel, onClick = {}) },
         expiredNotice = {},
+        listNotice = ListNotice { _, _, content -> content() },
     )
 
     /** Every tab, and every part of the one that has some. */

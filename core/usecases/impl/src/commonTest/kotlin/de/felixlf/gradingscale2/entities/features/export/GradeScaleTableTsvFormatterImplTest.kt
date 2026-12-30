@@ -40,6 +40,7 @@ class GradeScaleTableTsvFormatterImplTest {
             rows = emptyList(),
             options = TableExportOptions(),
             headers = defaultHeaders,
+            decimalSeparator = '.',
         )
         assertEquals("", result)
     }
@@ -51,7 +52,7 @@ class GradeScaleTableTsvFormatterImplTest {
             showAsRange = true,
         )
 
-        val result = formatter.format(sampleRows, options, defaultHeaders)
+        val result = formatter.format(sampleRows, options, defaultHeaders, '.')
         val lines = result.lines()
 
         assertEquals(3, lines.size)
@@ -67,7 +68,7 @@ class GradeScaleTableTsvFormatterImplTest {
             showAsRange = false,
         )
 
-        val result = formatter.format(sampleRows, options, defaultHeaders)
+        val result = formatter.format(sampleRows, options, defaultHeaders, '.')
         val lines = result.lines()
 
         assertEquals(3, lines.size)
@@ -83,7 +84,7 @@ class GradeScaleTableTsvFormatterImplTest {
             showAsRange = false,
         )
 
-        val result = formatter.format(sampleRows, options, defaultHeaders)
+        val result = formatter.format(sampleRows, options, defaultHeaders, '.')
         val lines = result.lines()
 
         assertEquals(3, lines.size)
@@ -99,7 +100,7 @@ class GradeScaleTableTsvFormatterImplTest {
             showAsRange = true,
         )
 
-        val result = formatter.format(sampleRows, options, defaultHeaders)
+        val result = formatter.format(sampleRows, options, defaultHeaders, '.')
         val lines = result.lines()
 
         assertEquals(3, lines.size)
@@ -126,7 +127,7 @@ class GradeScaleTableTsvFormatterImplTest {
         )
         val options = TableExportOptions(includePercentage = true, showAsRange = false)
 
-        val result = formatter.format(rowsWithTabsAndNewlines, options, headersWithTabsAndNewlines)
+        val result = formatter.format(rowsWithTabsAndNewlines, options, headersWithTabsAndNewlines, '.')
         val lines = result.lines()
 
         assertEquals(2, lines.size)
@@ -155,6 +156,7 @@ class GradeScaleTableTsvFormatterImplTest {
             rows = maliciousRows,
             options = TableExportOptions(includePercentage = true, showAsRange = false),
             headers = headers,
+            decimalSeparator = '.',
         )
         val lines = result.lines()
 

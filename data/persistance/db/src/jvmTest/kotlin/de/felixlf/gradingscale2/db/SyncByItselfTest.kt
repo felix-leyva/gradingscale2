@@ -508,7 +508,7 @@ class SyncByItselfTest {
 
     /**
      * Each has data of its own and finds an account that nobody has written to. The first batch of the slower one is refused, and
-     * it takes over the account only with the fallback, because the round ended as `FullResyncNeeded`.
+     * the second look of the same round finds the account that the other one has made. Neither waits for the fallback.
      */
     @Test
     fun two_new_devices_that_start_together_end_equal() = twoNewDevices {
@@ -516,7 +516,7 @@ class SyncByItselfTest {
         laptop.world.saveStudent("cem", "Cem")
         both.forEach { it.openApp() }
 
-        pass(11.minutes)
+        pass(1.minutes)
 
         assertAllArrived()
         assertRests()

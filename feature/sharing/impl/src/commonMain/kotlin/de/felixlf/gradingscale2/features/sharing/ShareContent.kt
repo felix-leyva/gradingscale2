@@ -24,6 +24,7 @@ internal fun ShareContent(
     onSignIn: (() -> Unit)? = null,
     onClose: () -> Unit = {},
     onMySharedItems: () -> Unit = {},
+    onReadRules: () -> Unit = {},
 ) {
     when (uiState) {
         ShareUIState.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
@@ -34,6 +35,12 @@ internal fun ShareContent(
             onClose = onClose,
             onMySharedItems = onMySharedItems,
         )
+        is ShareUIState.Rules -> SharingRulesContent(
+            layout = layout,
+            onDismiss = onClose,
+            onAccept = { onCommand(ShareCommand.AcceptRules) },
+            hasChanged = uiState.hasChanged,
+        )
         is ShareUIState.Form -> ShareFormContent(
             form = uiState,
             layout = layout,
@@ -41,6 +48,7 @@ internal fun ShareContent(
             onSignIn = onSignIn,
             onCancel = onClose,
             onMySharedItems = onMySharedItems,
+            onReadRules = onReadRules,
         )
         is ShareUIState.Done -> ShareDoneContent(done = uiState, onDone = onClose, onMySharedItems = onMySharedItems)
     }

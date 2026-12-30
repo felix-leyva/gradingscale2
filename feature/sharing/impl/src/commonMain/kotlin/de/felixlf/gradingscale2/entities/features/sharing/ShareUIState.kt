@@ -7,6 +7,9 @@ internal sealed interface ShareUIState {
 
     data class Blocked(val blocker: ShareBlocker) : ShareUIState
 
+    /** The sharing rules have to be accepted before [form] shows. */
+    data class Rules(val hasChanged: Boolean, val form: Form) : ShareUIState
+
     data class Form(
         /** The local name, for the title. */
         val itemName: String,

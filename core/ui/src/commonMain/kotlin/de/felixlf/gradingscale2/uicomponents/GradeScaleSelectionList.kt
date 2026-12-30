@@ -29,9 +29,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_selection_title
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import dev.chrisbanes.haze.HazeDefaults.style
 import kotlinx.collections.immutable.PersistentList
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun GradeScaleSelectionList(
@@ -52,14 +55,13 @@ fun GradeScaleSelectionList(
                 modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
             ) {
                 stickyHeader {
-                        Text(
-                            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceColorAtElevation(4.dp))
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            text = "Grade Scales",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-
+                    Text(
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceColorAtElevation(4.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        text = stringResource(Res.string.gradescale_selection_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
                 items(items) { gradeScale ->
                     GradeScaleListItem(

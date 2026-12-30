@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_criteria_undo
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricCommand
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditRubricUIEvent
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.features.rubric.components.PendingUndos
 import de.felixlf.gradingscale2.features.rubric.components.RouteBackHandler
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
@@ -15,14 +16,15 @@ import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Route-level effects in one place so the screen stays thin: UIModel events (scale snackbar, the "New evaluation"
- * form, navigation through the entry callbacks) and the always-on back handler, routed through EditorBackResolver, so
- * back never pops the editor before its last write is flushed.
+ * Route-level effects in one place so the screen stays thin: UIModel events (scale snackbar, the note about another device,
+ * the "New evaluation" form, navigation through the entry callbacks) and the always-on back handler, routed through
+ * EditorBackResolver, so back never pops the editor before its last write is flushed.
  */
 @Composable
 internal fun EditRubricEffects(
     events: Flow<EditRubricUIEvent>,
     scaleSnackbar: ScaleUndoSnackbar,
+    noteSnackbar: OtherDeviceNoteSnackbar,
     pendingUndos: PendingUndos,
     canUndoScaleChange: Boolean,
     onCommand: (EditRubricCommand) -> Unit,
@@ -56,10 +58,16 @@ internal fun EditRubricEffects(
     // While the screen was hidden, the previous scale can have been deleted, or the scale locked by a first grade.
     LaunchedEffect(canUndoScaleChange) { if (!canUndoScaleChange && pendingUndos.gradeScale != null) scaleSnackbar.clear() }
     LaunchedEffect(pendingUndos) { pendingUndos.gradeScale?.let { showScaleChange(it, true) } }
+    LaunchedEffect(noteSnackbar) { noteSnackbar.offer() }
 
     ObserveAsEvents(events) { event ->
         when (event) {
             is EditRubricUIEvent.ScaleChanged -> showScaleChange(event, false)
+            is EditRubricUIEvent.OtherDeviceChanged -> {
+                // Undo would put a scale back that the other device has replaced.
+                if (RubricPart.Levels in event.note.parts) scaleSnackbar.clear()
+                noteSnackbar.add(event.note)
+            }
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
             EditRubricUIEvent.OpenNewEvaluation -> currentOnOpenNewEvaluation()
             EditRubricUIEvent.OpenShare -> currentOnOpenShare()

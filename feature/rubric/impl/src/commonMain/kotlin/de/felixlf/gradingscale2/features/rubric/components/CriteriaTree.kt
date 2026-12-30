@@ -112,6 +112,9 @@ internal fun CriteriaTree(
     // After those above, so only what is still valid is offered again.
     LaunchedEffect(undoController) { undoController.offerAgain() }
     LaunchedEffect(visibleRows) { state.clearStaleDragIfRemoved(visibleRows) }
+    // A drag knows places, not criteria: in a tree that another device has rearranged it would move the wrong one.
+    val placesOfCriteria = remember(criteria) { criteria.map { main -> listOf(main.id) + main.subCriteria.map { it.id } } }
+    LaunchedEffect(placesOfCriteria) { state.cancelDrag() }
 
     Box(modifier = modifier) {
         CriteriaTreeContent(

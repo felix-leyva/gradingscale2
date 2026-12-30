@@ -1,13 +1,14 @@
-# :feature:sharing:impl — "Share a copy", "My shared items", "Report" (#130, #131)
+# :feature:sharing:impl — "Share a copy", "My shared items", "Report", sharing rules (#130, #131, #298)
 
 ## Purpose
-The form that publishes a copy of one grade scale or rubric to `SharedCatalog`, the list of what was shared with "Stop sharing", and the report sheet for an item of someone else.
+The form that publishes a copy of one grade scale or rubric to `SharedCatalog`, the list of what was shared with "Stop sharing", the report sheet for an item of someone else, and the sharing rules.
 
 ## Public surface
-- `sharingFeatureModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/feature/sharing/di/`): the only public symbol. Needs a `SharedCatalog` and an `AccountService` from the app, and the use cases for one rubric and one scale.
+- `sharingFeatureModule` (`src/commonMain/kotlin/de/felixlf/gradingscale2/feature/sharing/di/`): the only public symbol. Needs a `SharedCatalog` and an `AccountService` from the app, the use cases for one rubric and one scale, and those for the accepted sharing rules.
 
 ## How it works
 Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `src/commonMain/kotlin/de/felixlf/gradingscale2/`).
+- Sharing rules (#298, `sync/sharing-moderation.md`): `ShareRulesGate` puts the step before the form (`ShareUIState.Rules` holds the form, so nothing can be sent from it) until the rules of this build are accepted; something which cannot be shared says so without asking. The form says "By sharing you accept the sharing rules"; its link, like the one on the Import tab, shows the same `SharingRulesContent` with "Close" only. `SharingRule` lists the points in the order of the published text. The titles of the rules and of the share form have `screenReaderTitle()`, so TalkBack reads them when they appear, also the form after "Accept and continue" (#294, `SharingWindowsScreenReaderTest`); the other `ShareColumn` titles are headings only.
 - `ShareContentRule` decides what goes public: the form's name and subject replace the local ones, descriptor texts only of leaf criteria on current levels (the others are invisible in the editor), no `deletedScaleLevels`. The rubric's grade scale goes along under its own name: the form says so. It refuses drafts, rubrics without their scale and what `SharedContentValidator` refuses (`ShareBlocker`).
 - `ShareUIModelImpl` (plain flows): the item is read at opening, to pre-fill and to block, and again at "Share", so the latest stored state is sent. The author is never pre-filled.
 - `SharePublisher` (`single`, app-lived scope) runs the second read and the publish. It outlives the window: a closed window (`ShareCommand.Leave` on dispose) gets a snackbar, an identical share in flight is joined, and the last failed attempt per item keeps its `ShareId`, so trying again cannot make a second copy. A changed candidate gets a new id, and so does the try after `Rejected` (a kept id can belong to an earlier sign-in once accounts are linked, #100; that earlier copy then stays).
@@ -20,11 +21,11 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 - "My shared items" opens from the share form, done and blocked screens. The design puts it in the sign-in sheet, which has no such link yet.
 
 ## Depends on / used by
-- `:feature:sharing:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui` (strings `share_*`, `mine_*`, `report_*` and a few `shared_*`, `CountrySelector`, `SharingContactLine`).
+- `:feature:sharing:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui` (strings `share_*`, `mine_*`, `report_*`, `rules_*` and a few `shared_*`, `CountrySelector`, `SharingContactLine`).
 - Used only by `:composeApp`.
 
 ## Verify
-- `./gradlew :feature:sharing:impl:jvmTest` (`commonTest` + window tests in `src/jvmTest`). `SentDataTest` checks the request as it would leave the device: extend it when the payload or the form gains a field.
+- `./gradlew :feature:sharing:impl:jvmTest` (`commonTest` + window tests in `src/jvmTest`). A test which opens the share window accepts the rules in `FakeAcceptedRules`, or gets the step. `SentDataTest` checks the request as it would leave the device: extend it when the payload or the form gains a field.
 - Renders: `SharePreviewRenderTest`, only with `PREVIEW_OUTPUT_DIR` (`/tools/preview-renderer`).
 
 ## Gotchas and open work

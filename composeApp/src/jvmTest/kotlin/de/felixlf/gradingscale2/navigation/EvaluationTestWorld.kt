@@ -28,6 +28,8 @@ import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.models.rubric.StudentWithClasses
 import de.felixlf.gradingscale2.entities.rubric.RubricCalculator
+import de.felixlf.gradingscale2.entities.rubric.RubricMergeReport
+import de.felixlf.gradingscale2.entities.rubric.RubricThreeWayMerge
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.uimodel.UiText
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
@@ -60,6 +62,8 @@ import de.felixlf.gradingscale2.entities.usecases.classes.SetClassArchivedUseCas
 import de.felixlf.gradingscale2.entities.usecases.classes.UndoAddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombinedRubric
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
@@ -234,6 +238,12 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         return Some(EditedRubricSave(removed = removed.toImmutableList(), notRestored = persistentListOf()))
     }
 
+    private fun combine(base: Rubric, edited: Rubric): Option<CombinedRubric> {
+        val stored = rubrics.value.firstOrNull { it.id == base.id } ?: return None
+        val merged = RubricThreeWayMerge.merge(base, edited, stored, gradeScales.value)
+        return Some(CombinedRubric(stored, merged, RubricMergeReport.of(base, edited, stored, merged, gradeScales.value)))
+    }
+
     private suspend fun create(rubric: Rubric): Option<String> {
         createdRubrics += rubric
         slowSave?.await()
@@ -316,7 +326,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GradeScalesScreenEntry { _, _, _, _ -> } }
         single { CalculatorScreenEntry {} }
         single { WeightedCalculatorScreenEntry {} }
-        single { ImporterScreenEntry { _, _, _, _, _, _ -> } }
+        single { ImporterScreenEntry { _, _, _, _, _, _, _ -> } }
         single { ShowSnackbarUseCase { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed } }
         single { ShowTextSnackbarUseCase { message, _ -> shownMessages += message } }
 
@@ -365,6 +375,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         }
         single { GetCriteriaGradeCountUseCase(::gradeCount) }
         single { SaveEditedRubricUseCase { _, rubric, restore -> save(rubric, restore) } }
+        single { CombineWithStoredRubricUseCase(::combine) }
         single { DuplicateRubricUseCase { _, _ -> None } }
         single { CanRestoreDeletedScaleUseCase { flowOf(false) } }
         single { RestoreDeletedScaleUseCase { _, _ -> RestoreScaleError.NothingToRestore.left() } }
