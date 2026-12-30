@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.sharedprefs
 
 import de.felixlf.gradingscale2.BuildConfigs.ORGANIZATION
 import de.felixlf.gradingscale2.BuildConfigs.PACKAGE_NAME
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import io.github.xxfast.kstore.file.FileCodec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.io.files.Path
@@ -11,6 +12,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.create
 import java.io.File
+import java.nio.file.Path as NioPath
 
 private const val PREFERENCES_FILE_NAME = "preferences.json"
 
@@ -48,6 +50,13 @@ internal fun createJvmPreferenceStore(filesDir: String = resolveJvmPreferencesDi
 
 private fun providePreferenceStore(): PreferenceStore = createJvmPreferenceStore()
 
+/** Not beside the database: who copies the data folder must not take the id along. On Windows both can be in one folder. */
+internal fun jvmInstallationIdDir(): NioPath =
+    NioPath.of(AppDirsFactory.getInstance().getUserConfigDir(PACKAGE_NAME, null, ORGANIZATION))
+
+private fun provideInstallationId(): InstallationId = StoredInstallationId(FileInstallationIdPlace(::jvmInstallationIdDir))
+
 actual fun getPlatformPreferencesModule(): Module = module {
     single { create(::providePreferenceStore) }
+    single { create(::provideInstallationId) }
 }

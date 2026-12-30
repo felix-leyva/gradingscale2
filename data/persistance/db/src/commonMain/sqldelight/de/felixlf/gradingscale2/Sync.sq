@@ -14,7 +14,7 @@ CREATE TABLE syncable (
     sent_hash TEXT, -- set while frozen; copied to sync_row when confirmed. An OLD_COPY entry keeps it
     last_error TEXT,
     created_at INTEGER NOT NULL, -- device clock in ms, for display only
-    old_base TEXT -- SyncBase of the local rubric when the data was found to be an old copy; only for OLD_COPY
+    old_base TEXT -- the local content when the data was found to be an old copy; only for OLD_COPY. SqlLocalChanges knows its form
 );
 
 CREATE INDEX idx_syncable_key ON syncable(collection, k1, k2, k3);

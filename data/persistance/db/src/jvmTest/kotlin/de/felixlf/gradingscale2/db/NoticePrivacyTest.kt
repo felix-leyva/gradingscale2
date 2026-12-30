@@ -55,6 +55,8 @@ class NoticePrivacyTest {
             onParked = { collection, reason -> outgoing += "$collection $reason" },
             rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
+            installationId = marker,
+            newDeviceId = ::nextDeviceId,
             newId = { "$deviceId-${++batchCount}" },
         )
         assertEquals(RoundResult.Done, round.run(), deviceId)

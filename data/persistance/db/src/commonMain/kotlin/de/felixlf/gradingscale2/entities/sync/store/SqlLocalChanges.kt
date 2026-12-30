@@ -4,9 +4,11 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import de.felixlf.gradingscale2.SyncStoreQueries
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -57,20 +59,22 @@ internal class SqlLocalChanges(
     }
 
     override suspend fun setAsOldCopy() {
+        queries.deleteOldCopyBesideFrozen()
         queries.deleteUnsentBesideSent()
         queries.setAsOldCopy()
         queries.deleteAnyBatch()
-        ofOldCopy().map { it.key }.filter { it.collection == SyncCollectionType.Rubrics }.forEach { keepAsBase(it) }
+        ofOldCopy().forEach { keepContent(it.key) }
     }
 
     override suspend fun ofOldCopy(): ImmutableList<OldCopyEntry> = queries.selectOldCopies().awaitAsList().map {
-        OldCopyEntry(
-            key = StoredRowKey(it.collection, it.k1, it.k2, it.k3).toRowKey(),
-            sentRev = it.sent_rev,
-            sentHash = it.sent_hash,
-            base = it.old_base,
-        )
+        entryOf(StoredRowKey(it.collection, it.k1, it.k2, it.k3).toRowKey(), it.sent_rev, it.sent_hash, it.old_base)
     }.toImmutableList()
+
+    override suspend fun oldCopy(key: RowKey): OldCopyEntry? {
+        val stored = StoredRowKey.of(key)
+        return queries.selectOldCopy(stored.collection, stored.k1, stored.k2, stored.k3).awaitAsOneOrNull()
+            ?.let { entryOf(key, it.sent_rev, it.sent_hash, it.old_base) }
+    }
 
     override suspend fun dropOldCopy(key: RowKey) {
         val stored = StoredRowKey.of(key)
@@ -83,9 +87,17 @@ internal class SqlLocalChanges(
         queries.settleOldCopy(stored.collection, stored.k1, stored.k2, stored.k3)
     }
 
-    private suspend fun keepAsBase(rubric: RowKey) {
-        val content = (localRows.read(rubric) as? LocalRow.Present)?.item ?: return
-        val stored = StoredRowKey.of(rubric)
-        queries.setOldBase(base = SyncBase.of(content), collection = stored.collection, k1 = stored.k1, k2 = stored.k2, k3 = stored.k3)
+    /** A rubric is kept whole, because a merge needs it. Of all other rows the hash is enough to tell whether they were changed since. */
+    private suspend fun keepContent(key: RowKey) {
+        val item = (localRows.read(key) as? LocalRow.Present)?.item ?: return
+        val content = if (item is SyncItem.Rubric) SyncBase.of(item) else ContentHash.of(item)
+        val stored = StoredRowKey.of(key)
+        queries.setOldBase(base = content, collection = stored.collection, k1 = stored.k1, k2 = stored.k2, k3 = stored.k3)
+    }
+
+    private fun entryOf(key: RowKey, sentRev: Long?, sentHash: String?, content: String?): OldCopyEntry {
+        val base = content.takeIf { key.collection == SyncCollectionType.Rubrics }
+        val hash = if (base == null) content else SyncBase.read(key, base).getOrNull()?.let { ContentHash.of(it) }
+        return OldCopyEntry(key, sentRev, sentHash, hash, base)
     }
 }

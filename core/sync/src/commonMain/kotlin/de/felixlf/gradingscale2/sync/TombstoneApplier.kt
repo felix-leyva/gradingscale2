@@ -24,6 +24,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  *
  * A row of [madeAgain] stays too, see [madeAgainKeys].
  *
+ * The unsent change of an old copy (#117) does not count: its row goes without a notice, and [OldCopyEntries] drops the entry.
+ *
  * Children that go with their parent keep their [KnownRow] alive with its old `rev`: that is what the server still has, and
  * [ServerOrphans] finds them by it. The unsent ones end in [DeletedElsewhere]. A row with a tombstone of its own goes before its
  * parent, except for the grades of a scale.

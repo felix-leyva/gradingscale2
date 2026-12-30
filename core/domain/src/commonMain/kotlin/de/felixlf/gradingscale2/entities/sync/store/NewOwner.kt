@@ -5,10 +5,10 @@ import de.felixlf.gradingscale2.entities.sync.requireSyncDeviceId
 
 /**
  * The account that the data of this device belongs to from now on. [deviceId] is new for every take-over, never one used
- * before: the sequence starts at 1 again, and the server refuses a number it has seen from this device. [installationId]: see
- * [InstallationId]. Null until the app has one: a made-up id would later say that this data is an old copy.
+ * before: the sequence starts at 1 again, and the server refuses a number it has seen from this device. [installationId] is what
+ * [InstallationId] has stored: a made-up one would say at the next start that this data is an old copy.
  */
-data class NewOwner(val uid: String, val email: String?, val deviceId: String, val installationId: String?) {
+data class NewOwner(val uid: String, val email: String?, val deviceId: String, val installationId: String) {
     init {
         requireSyncDeviceId(deviceId)
     }

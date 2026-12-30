@@ -11,7 +11,10 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
  * criterion would be taken there for one that lost it, and be deleted for everyone. For one transaction only.
  */
 internal class GradePlaces(private val transaction: SyncTransaction) {
-    /** The leaves of the server's version, for each rubric with an unsent change. Null for the others: they hold no grade back. */
+    /**
+     * The leaves of the server's version, for each rubric with an unsent change, also one of an old copy. Null for the others:
+     * they hold no grade back.
+     */
     private val leavesOnServer = mutableMapOf<RowKey, Set<String>?>()
 
     suspend fun hasPlace(grade: SyncItem.CriterionGrade, inBatch: Set<RowKey>): Boolean {
@@ -24,8 +27,9 @@ internal class GradePlaces(private val transaction: SyncTransaction) {
 
     private suspend fun readLeaves(rubricKey: RowKey): Set<String>? {
         val known = transaction.knownRows.find(rubricKey)
-        val local = LocalVersion.read(transaction, rubricKey, known)
-        return if (local.hasEntry && local.change != RowChange.Nothing) leavesOf(known) else null
+        val hasEntry = transaction.changes.unsent(rubricKey) != null || transaction.changes.oldCopy(rubricKey) != null
+        val isChanged = hasEntry && RowChange.between(transaction.localRows.read(rubricKey), known) != RowChange.Nothing
+        return if (isChanged) leavesOf(known) else null
     }
 
     /** None if nobody can tell, so that the grade waits. */

@@ -47,10 +47,13 @@ object SyncBatchEncoder {
      */
     fun burn(deviceId: String, batch: FrozenBatch, epoch: Long?): FrozenBatch {
         requireSyncDeviceId(deviceId)
-        val id = "burn-${batch.id}"
+        val id = burnIdOf(batch)
         val body = buildJsonObject { putAck(deviceId, id, batch.seq, epoch) }
         return FrozenBatch(id = id, seq = batch.seq, body = body.toString())
     }
+
+    /** What the ack names after the [burn] of [batch]. */
+    fun burnIdOf(batch: FrozenBatch): String = "burn-${batch.id}"
 
     /** The most that [row] adds to a body, in bytes. The paths of an upsert repeat its key for every field. */
     fun sizeOf(row: RowWrite, deviceId: String): Int =

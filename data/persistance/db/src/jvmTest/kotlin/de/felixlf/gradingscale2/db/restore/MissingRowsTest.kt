@@ -197,15 +197,18 @@ class MissingRowsTest {
 
     /** They come from before the database was copied, and somebody else decides about them (#117). */
     @Test
-    fun a_row_with_an_entry_of_an_old_copy_is_neither_deleted_nor_sent() = missingTest(facts.key, style.key) {
+    fun a_row_with_an_entry_of_an_old_copy_is_not_deleted_but_sent() = missingTest(facts.key, ofBen.key, style.key) {
         mark(facts.key)
+        edit(version(ofBen, 1))
         world.inStore { changes.setAsOldCopy() }
 
         assertRound()
 
-        assertEquals(listOf(true, false), listOf(facts, style).map { isStored(it.key) })
-        assertFalse(isAliveOnServer(facts.key))
-        assertEquals(listOf("OLD_COPY"), world.driver.rows("SELECT status FROM syncable").map { it["status"] })
+        listOf(true, true, false).let { expected ->
+            assertEquals(expected, listOf(facts, ofBen, style).map { isStored(it.key) })
+            assertEquals(expected, listOf(facts, ofBen, style).map { isAliveOnServer(it.key) })
+        }
+        assertAllIn()
     }
 
     /** An account with an epoch and no rows was not restored by the script. What is here is all there is, so it goes up again. */

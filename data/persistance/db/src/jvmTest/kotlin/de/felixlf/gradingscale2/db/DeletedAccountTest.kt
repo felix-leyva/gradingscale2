@@ -45,6 +45,8 @@ class DeletedAccountTest {
             onParked = { _, _ -> },
             rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
+            installationId = marker,
+            newDeviceId = ::nextDeviceId,
         ) { "$deviceId-${++batchCount}" }
 
     private suspend fun SyncWorld.names(): List<String?> = driver.rows("SELECT name FROM student ORDER BY name").map { it["name"] }

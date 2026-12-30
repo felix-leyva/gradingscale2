@@ -11,6 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 private val batchNumber = AtomicInteger()
 
+/** Never one twice, over all devices of all tests. */
+internal fun newBatchId(): String = "batch-${batchNumber.incrementAndGet()}"
+
 /** What the worker calls, new each time as after a restart of the app. */
 internal fun SyncWorld.newRound(
     transport: SyncTransport = this.transport,
@@ -26,7 +29,9 @@ internal fun SyncWorld.newRound(
     onParked = { _, _ -> },
     rubricArrivals = rubricArrivals,
     ownEntry = ownDeviceEntry(),
-) { "$deviceId-restore-${batchNumber.incrementAndGet()}" }
+    installationId = marker,
+    newDeviceId = ::nextDeviceId,
+) { newBatchId() }
 
 internal suspend fun SyncWorld.roundWith(
     transport: SyncTransport = this.transport,

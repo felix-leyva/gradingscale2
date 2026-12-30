@@ -28,7 +28,16 @@ selectHasFailed:
 SELECT EXISTS (SELECT 1 FROM syncable WHERE status = 'FAILED');
 
 -- An old copy (#117). A row can have a frozen entry and an unsent one, and a copy that was copied again also an OLD_COPY one with
--- an unsent one. The one that knows what was sent stays. These three run in this order, in one transaction.
+-- an unsent one. The one that knows what was sent stays, and of two such ones the frozen one, which is newer. These four run in
+-- this order, in one transaction.
+deleteOldCopyBesideFrozen:
+DELETE FROM syncable
+WHERE status = 'OLD_COPY' AND EXISTS (
+    SELECT 1 FROM syncable AS frozen
+    WHERE frozen.collection = syncable.collection AND frozen.k1 = syncable.k1 AND frozen.k2 = syncable.k2
+      AND frozen.k3 = syncable.k3 AND frozen.status IN ('SENDING', 'SENT', 'UNKNOWN')
+);
+
 deleteUnsentBesideSent:
 DELETE FROM syncable
 WHERE status IN ('PENDING', 'FAILED') AND EXISTS (
@@ -50,6 +59,10 @@ WHERE collection = :collection AND k1 = :k1 AND k2 = :k2 AND k3 = :k3 AND status
 
 selectOldCopies:
 SELECT collection, k1, k2, k3, sent_rev, sent_hash, old_base FROM syncable WHERE status = 'OLD_COPY' ORDER BY id;
+
+selectOldCopy:
+SELECT sent_rev, sent_hash, old_base FROM syncable
+WHERE collection = ? AND k1 = ? AND k2 = ? AND k3 = ? AND status = 'OLD_COPY';
 
 deleteOldCopy:
 DELETE FROM syncable

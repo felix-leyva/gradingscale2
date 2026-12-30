@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.flow
  * The bad line of one device, over any transport. Every method is written out instead of delegated, so that a new one cannot
  * slip past [isOffline]. Without an answer a push is `Unclear` and a read `Unreachable`, as with the real one.
  */
-internal class UnreliableTransport(private val delegate: SyncTransport) : SyncTransport {
+internal class UnreliableTransport(delegate: SyncTransport) : SyncTransport {
+    /** A new one with a new device id. What is held was sent before that and still arrives. */
+    var delegate: SyncTransport = delegate
+
     var isOffline = false
 
     /** Rows per page instead of what the engine asks for. */

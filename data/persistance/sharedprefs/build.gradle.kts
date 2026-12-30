@@ -20,9 +20,17 @@ kotlin {
             implementation(libs2.kotlinx.serialization)
             implementation(libs2.kotlinx.collections.immutable)
         }
-        androidMain.dependencies {
-            implementation(libs2.kstore.file)
+        // Both keep the installation id in a file of java.nio
+        val fileMarkerMain by creating {
+            dependsOn(commonMain.get())
         }
+        androidMain {
+            dependsOn(fileMarkerMain)
+            dependencies {
+                implementation(libs2.kstore.file)
+            }
+        }
+        jvmMain.get().dependsOn(fileMarkerMain)
         iosMain.dependencies {
             implementation(libs2.kstore.file)
         }

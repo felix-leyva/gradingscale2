@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.sharedprefs
 
 import android.content.Context
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import io.github.xxfast.kstore.file.FileCodec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.io.files.Path
@@ -17,6 +18,11 @@ private fun providePreferenceStore(context: Context): PreferenceStore {
     )
 }
 
+/** The system leaves this folder out of every backup and device transfer. */
+private fun provideInstallationId(context: Context): InstallationId =
+    StoredInstallationId(FileInstallationIdPlace { context.noBackupFilesDir.toPath() })
+
 actual fun getPlatformPreferencesModule(): Module = module {
     single { create(::providePreferenceStore) }
+    single { create(::provideInstallationId) }
 }
