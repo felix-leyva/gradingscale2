@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withLock
 internal class BuiltInGradeScaleSeederImpl(
     private val gradeScaleRepository: GradeScaleRepository,
     private val generator: GradeScaleGenerator,
+    private val exampleRubricSeeder: ExampleRubricSeeder,
 ) : BuiltInGradeScaleSeeder {
     private val seedMutex = Mutex()
 
@@ -34,7 +35,9 @@ internal class BuiltInGradeScaleSeederImpl(
     }
 
     private suspend fun create(storedIds: ImmutableSet<String>): Boolean {
-        val missingScales = generator.getGradeScales().filterNot { it.id in storedIds }.toImmutableList()
+        val newInstallScales = generator.getGradeScales().toImmutableList()
+        exampleRubricSeeder.seed(newInstallScales)
+        val missingScales = newInstallScales.filterNot { it.id in storedIds }.toImmutableList()
         return gradeScaleRepository.createBuiltInGradeScales(missingScales)
             .onNone { Napier.w { "Failed to create the built-in grade scales" } }
             .isSome()

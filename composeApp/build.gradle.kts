@@ -210,6 +210,8 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
         "../iosApp/iosApp/Info.plist",
     ).withPropertyName("localeDeclarations")
     inputs.dir("../core/ui/src/commonMain/composeResources").withPropertyName("composeStrings")
+    // What ExampleRubricDataTest checks besides the strings and the bundled example.
+    inputs.file("../firebase/catalogue/exampleRubrics.v1.json").withPropertyName("exampleRubrics")
     systemProperty("gradingscale.wasmResources", webFolders.joinToString(File.pathSeparator))
     // What EnvironmentFilesTest reads.
     inputs.files(

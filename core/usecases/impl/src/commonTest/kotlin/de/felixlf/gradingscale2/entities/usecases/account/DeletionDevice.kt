@@ -18,6 +18,7 @@ import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.TransportError
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
+import de.felixlf.gradingscale2.entities.usecases.ExampleRubricFixtures
 import de.felixlf.gradingscale2.entities.usecases.FakePreferencesRepository
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
 import de.felixlf.gradingscale2.sync.fake.FakeAccountDeletionServer
@@ -84,7 +85,7 @@ internal class DeletionDevice(val online: OnlineWorld, uid: String? = TEACHER) {
         private val localDao = InterruptedLocalData(localData, interruption)
         val deletions = DeletionRecord(InterruptedRecord(interruption))
         private val clearUp = RemovalClearUp(
-            BuiltInGradeScaleSeederImpl(scales, MockGradeScalesGenerator(size = 2)),
+            BuiltInGradeScaleSeederImpl(scales, MockGradeScalesGenerator(size = 2), ExampleRubricFixtures.noExample(localDao)),
             preferences,
             scales,
         )

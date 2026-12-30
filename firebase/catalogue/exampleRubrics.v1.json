@@ -1,0 +1,1268 @@
+{
+  "de": {
+    "oral-presentation": {
+      "order": 1,
+      "name": "Mündliche Präsentation",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Inhalt und Richtigkeit",
+          "weight": 30,
+          "texts": [
+            "Richtig, vollständig und gut ausgewählt; erklärt Zusammenhänge",
+            "Richtig und ausreichend, mit kleinen Lücken",
+            "Hauptgedanken, mit Fehlern oder wenig Tiefe",
+            "Schwere Fehler oder am Thema vorbei"
+          ]
+        },
+        {
+          "name": "Mündlicher Ausdruck",
+          "weight": 20,
+          "texts": [
+            "Spricht klar und flüssig, fast ohne abzulesen; präziser Wortschatz",
+            "Klar; liest zeitweise ab; passender Wortschatz",
+            "Mit Mühe verständlich; liest viel ab",
+            "Schwer verständlich oder liest nur ab"
+          ]
+        },
+        {
+          "name": "Aufbau",
+          "weight": 15,
+          "texts": [
+            "Klare Einleitung, Hauptteil und Schluss, gute Übergänge und Zeiteinteilung",
+            "Klare Reihenfolge; einzelne schwache Übergänge",
+            "Unklare Reihenfolge oder schlechte Zeiteinteilung",
+            "Keine Gliederung erkennbar"
+          ]
+        },
+        {
+          "name": "Visualisierung",
+          "weight": 15,
+          "texts": [
+            "Klar, gut lesbar und hilfreich; Quellen genannt",
+            "Nützlich, teils zu viel Text oder eine Quelle fehlt",
+            "Schwer lesbar oder kaum passend",
+            "Fehlt oder verwirrt"
+          ]
+        },
+        {
+          "name": "Kontakt zum Publikum",
+          "weight": 10,
+          "texts": [
+            "Blickkontakt, hält die Aufmerksamkeit und reagiert",
+            "Häufiger Blickkontakt",
+            "Wenig Blickkontakt",
+            "Spricht das Publikum nicht an"
+          ]
+        },
+        {
+          "name": "Beantwortung von Fragen",
+          "weight": 10,
+          "texts": [
+            "Antwortet sicher und führt weiter aus",
+            "Beantwortet die meisten Fragen gut",
+            "Kurze oder unsichere Antworten",
+            "Kann nicht antworten"
+          ]
+        }
+      ]
+    },
+    "argumentative-text": {
+      "order": 2,
+      "name": "Argumentierender Text",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Argumente und Beispiele",
+          "weight": 30,
+          "texts": [
+            "Mehrere starke, ausgeführte Argumente mit passenden Beispielen",
+            "Klare Argumente; einige wenig ausgeführt",
+            "Wenige oder wiederholte; schwache Beispiele",
+            "Meinungen ohne Begründung"
+          ]
+        },
+        {
+          "name": "These und Ausrichtung",
+          "weight": 15,
+          "texts": [
+            "Präzise These, die die Aufgabe beantwortet und den Text leitet",
+            "Klare These; leichte Abschweifungen",
+            "Vage These",
+            "Keine These oder am Thema vorbei"
+          ]
+        },
+        {
+          "name": "Gegenargumente und Schluss",
+          "weight": 15,
+          "texts": [
+            "Entkräftet Einwände und schließt überzeugend",
+            "Nennt Einwände; klarer Schluss",
+            "Schluss wiederholt nur",
+            "Weder Einwände noch Schluss"
+          ]
+        },
+        {
+          "name": "Aufbau und Zusammenhang",
+          "weight": 15,
+          "texts": [
+            "Gut geordnete und verknüpfte Absätze",
+            "Klare Reihenfolge; einfache Verknüpfungen",
+            "Gedankensprünge",
+            "Keine Gliederung"
+          ]
+        },
+        {
+          "name": "Sprachliche Richtigkeit",
+          "weight": 15,
+          "texts": [
+            "Fast fehlerfrei",
+            "Wenige Fehler, die nicht stören",
+            "Häufige Fehler",
+            "Fehler verhindern das Verständnis"
+          ]
+        },
+        {
+          "name": "Ausdruck und Stil",
+          "weight": 10,
+          "texts": [
+            "Präzise, abwechslungsreich und sachlich",
+            "Angemessen, wenig Abwechslung",
+            "Einfach oder teils umgangssprachlich",
+            "Unangemessen"
+          ]
+        }
+      ]
+    },
+    "teamwork": {
+      "order": 3,
+      "name": "Teamarbeit",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Beitrag",
+          "weight": 25,
+          "texts": [
+            "Bringt Ideen und Arbeit ein, die das Ergebnis verbessern",
+            "Erledigt den eigenen Teil gut",
+            "Leistet das Minimum",
+            "Trägt kaum bei"
+          ]
+        },
+        {
+          "name": "Verantwortung und Termine",
+          "weight": 20,
+          "texts": [
+            "Pünktlich und hilft der Gruppe, Termine zu halten",
+            "Fast immer pünktlich",
+            "Braucht Erinnerungen",
+            "Liefert nicht"
+          ]
+        },
+        {
+          "name": "Zusammenarbeit und Zuhören",
+          "weight": 20,
+          "texts": [
+            "Hört zu, bezieht alle ein und klärt Konflikte",
+            "Hört zu und arbeitet mit",
+            "Arbeitet nur manchmal mit",
+            "Arbeitet nicht mit oder stört"
+          ]
+        },
+        {
+          "name": "Planung und Aufgabenverteilung",
+          "weight": 15,
+          "texts": [
+            "Schlägt Plan und faire Verteilung vor und passt sie an",
+            "Wirkt an der Planung mit",
+            "Folgt den Entscheidungen anderer",
+            "Wirkt nicht an der Planung mit"
+          ]
+        },
+        {
+          "name": "Probleme lösen",
+          "weight": 10,
+          "texts": [
+            "Erkennt Probleme und schlägt Lösungen vor",
+            "Hilft, sie zu lösen",
+            "Wartet, bis andere sie lösen",
+            "Ignoriert sie"
+          ]
+        },
+        {
+          "name": "Reflexion",
+          "weight": 10,
+          "texts": [
+            "Bewertet die eigene Arbeit mit Beispielen und nennt Verbesserungen",
+            "Nennt Stärken und Schwächen",
+            "Sehr allgemeine Reflexion",
+            "Keine Reflexion"
+          ]
+        }
+      ]
+    },
+    "project-or-poster": {
+      "order": 4,
+      "name": "Projekt oder Plakat",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Inhalt",
+          "weight": 30,
+          "texts": [
+            "Richtig, vollständig, mit eigenen Ideen",
+            "Richtig und ausreichend",
+            "Oberflächlich oder fehlerhaft",
+            "Sehr lückenhaft oder falsch"
+          ]
+        },
+        {
+          "name": "Recherche und Quellen",
+          "weight": 15,
+          "texts": [
+            "Vielfältige, verlässliche, belegte Quellen",
+            "Passende, belegte Quellen",
+            "Wenige oder schlecht belegte Quellen",
+            "Keine Quellen"
+          ]
+        },
+        {
+          "name": "Aufbau",
+          "weight": 15,
+          "texts": [
+            "Klare Führung, auf einen Blick verständlich",
+            "Geordnet",
+            "Stellenweise verwirrend",
+            "Ungeordnet"
+          ]
+        },
+        {
+          "name": "Gestaltung",
+          "weight": 15,
+          "texts": [
+            "Gut lesbar und ansprechend; erklärende Bilder",
+            "Lesbar und sorgfältig",
+            "Überladen oder schwer lesbar",
+            "Unlesbar oder nachlässig"
+          ]
+        },
+        {
+          "name": "Sprache",
+          "weight": 15,
+          "texts": [
+            "Präzise, ohne nennenswerte Fehler",
+            "Klar, wenige Fehler",
+            "Häufige Fehler",
+            "Schwer verständlich"
+          ]
+        },
+        {
+          "name": "Eigenen Beitrag erklären",
+          "weight": 10,
+          "texts": [
+            "Erklärt den eigenen Teil und Entscheidungen sicher",
+            "Erklärt den eigenen Teil gut",
+            "Vage Erklärung",
+            "Kann ihn nicht erklären"
+          ]
+        }
+      ]
+    },
+    "foreign-language-writing": {
+      "order": 5,
+      "name": "Schreiben in der Fremdsprache",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Inhalt und Aufgabe",
+          "weight": 40,
+          "texts": [
+            "Erfüllt alle Punkte ausführlich",
+            "Erfüllt die wichtigsten Punkte",
+            "Erfüllt die Aufgabe nur teilweise",
+            "Verfehlt die Aufgabe"
+          ]
+        },
+        {
+          "name": "Wortschatz",
+          "weight": 20,
+          "texts": [
+            "Breit und treffend",
+            "Angemessen, einige Fehler",
+            "Begrenzt und wiederholend",
+            "Völlig unzureichend"
+          ]
+        },
+        {
+          "name": "Grammatik",
+          "weight": 15,
+          "texts": [
+            "Vielfältige Strukturen, fast fehlerfrei",
+            "Sichere Grundlagen; Fehler bei Komplexem",
+            "Häufige, teils störende Fehler",
+            "Fehler verhindern das Verständnis"
+          ]
+        },
+        {
+          "name": "Textsorte und Register",
+          "weight": 10,
+          "texts": [
+            "Format und Adressat voll getroffen",
+            "Meist angemessen",
+            "Format nur teilweise beachtet",
+            "Format nicht beachtet"
+          ]
+        },
+        {
+          "name": "Aufbau und Verknüpfung",
+          "weight": 10,
+          "texts": [
+            "Gut gegliedert, vielfältige Konnektoren",
+            "Geordnet, einfache Konnektoren",
+            "Wenig verknüpft",
+            "Unverbundene Sätze"
+          ]
+        },
+        {
+          "name": "Rechtschreibung",
+          "weight": 5,
+          "texts": [
+            "Fast fehlerfrei",
+            "Wenige Fehler",
+            "Häufige Fehler",
+            "Ständige Fehler"
+          ]
+        }
+      ]
+    }
+  },
+  "en": {
+    "oral-presentation": {
+      "order": 1,
+      "name": "Oral presentation",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Content and accuracy",
+          "weight": 30,
+          "texts": [
+            "Correct, complete and well chosen; explains connections",
+            "Correct and sufficient, with small gaps",
+            "Main ideas, with errors or little depth",
+            "Serious errors or off topic"
+          ]
+        },
+        {
+          "name": "Speaking",
+          "weight": 20,
+          "texts": [
+            "Speaks clearly and fluently, hardly reading; precise vocabulary",
+            "Clear; reads at times; suitable vocabulary",
+            "Understandable with effort; reads a lot",
+            "Hard to understand or only reads"
+          ]
+        },
+        {
+          "name": "Structure",
+          "weight": 15,
+          "texts": [
+            "Clear opening, body and ending, good transitions and timing",
+            "Clear order; some weak transitions",
+            "Unclear order or poor timing",
+            "No recognisable order"
+          ]
+        },
+        {
+          "name": "Visual aids",
+          "weight": 15,
+          "texts": [
+            "Clear, readable and helpful; sources given",
+            "Useful, with some excess text or a missing source",
+            "Hard to read or barely related",
+            "Missing or confusing"
+          ]
+        },
+        {
+          "name": "Contact with the audience",
+          "weight": 10,
+          "texts": [
+            "Looks at the audience, holds attention and responds",
+            "Looks at the audience often",
+            "Looks at the audience little",
+            "Does not address the audience"
+          ]
+        },
+        {
+          "name": "Answering questions",
+          "weight": 10,
+          "texts": [
+            "Answers confidently and adds detail",
+            "Answers most questions well",
+            "Short or unsure answers",
+            "Cannot answer"
+          ]
+        }
+      ]
+    },
+    "argumentative-text": {
+      "order": 2,
+      "name": "Argumentative text",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Arguments and examples",
+          "weight": 30,
+          "texts": [
+            "Several strong, developed arguments with fitting examples",
+            "Clear arguments; some underdeveloped",
+            "Few or repeated; weak examples",
+            "Opinions without reasons"
+          ]
+        },
+        {
+          "name": "Thesis and focus",
+          "weight": 15,
+          "texts": [
+            "Precise thesis that answers the task and guides the whole text",
+            "Clear thesis; some drifting",
+            "Vague thesis",
+            "No thesis or off topic"
+          ]
+        },
+        {
+          "name": "Counterarguments and conclusion",
+          "weight": 15,
+          "texts": [
+            "Refutes objections and concludes convincingly",
+            "Mentions objections; clear conclusion",
+            "Conclusion only repeats",
+            "No objections or conclusion"
+          ]
+        },
+        {
+          "name": "Structure and cohesion",
+          "weight": 15,
+          "texts": [
+            "Well ordered and linked paragraphs",
+            "Clear order; simple links",
+            "Jumps between ideas",
+            "No organisation"
+          ]
+        },
+        {
+          "name": "Accuracy",
+          "weight": 15,
+          "texts": [
+            "Hardly any errors",
+            "Few errors that do not disturb",
+            "Frequent errors",
+            "Errors prevent understanding"
+          ]
+        },
+        {
+          "name": "Language and register",
+          "weight": 10,
+          "texts": [
+            "Precise, varied and formal",
+            "Suitable, little variety",
+            "Simple or sometimes informal",
+            "Unsuitable"
+          ]
+        }
+      ]
+    },
+    "teamwork": {
+      "order": 3,
+      "name": "Teamwork",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Contribution",
+          "weight": 25,
+          "texts": [
+            "Contributes ideas and work that improve the result",
+            "Does own part well",
+            "Contributes the minimum",
+            "Hardly contributes"
+          ]
+        },
+        {
+          "name": "Responsibility and deadlines",
+          "weight": 20,
+          "texts": [
+            "On time and helps the group to be on time",
+            "Almost always on time",
+            "Needs reminders",
+            "Does not deliver"
+          ]
+        },
+        {
+          "name": "Cooperation and listening",
+          "weight": 20,
+          "texts": [
+            "Listens, includes everyone and settles disagreements",
+            "Listens and cooperates",
+            "Cooperates only sometimes",
+            "Does not cooperate or disrupts"
+          ]
+        },
+        {
+          "name": "Planning and sharing tasks",
+          "weight": 15,
+          "texts": [
+            "Proposes a plan and fair roles, and adjusts them",
+            "Takes part in planning",
+            "Follows what others decide",
+            "Takes no part in planning"
+          ]
+        },
+        {
+          "name": "Solving problems",
+          "weight": 10,
+          "texts": [
+            "Spots problems and proposes solutions",
+            "Helps to solve them",
+            "Waits for others to solve them",
+            "Ignores them"
+          ]
+        },
+        {
+          "name": "Reflection",
+          "weight": 10,
+          "texts": [
+            "Assesses own work and how to improve, with examples",
+            "Names strengths and weaknesses",
+            "Very general reflection",
+            "No reflection"
+          ]
+        }
+      ]
+    },
+    "project-or-poster": {
+      "order": 4,
+      "name": "Project or poster",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Content",
+          "weight": 30,
+          "texts": [
+            "Correct, complete, with own ideas",
+            "Correct and sufficient",
+            "Superficial or with errors",
+            "Very incomplete or wrong"
+          ]
+        },
+        {
+          "name": "Research and sources",
+          "weight": 15,
+          "texts": [
+            "Varied, reliable, cited sources",
+            "Suitable, cited sources",
+            "Few or badly cited sources",
+            "No sources"
+          ]
+        },
+        {
+          "name": "Structure",
+          "weight": 15,
+          "texts": [
+            "Clear path, understood at a glance",
+            "Well ordered",
+            "Partly confusing",
+            "No order"
+          ]
+        },
+        {
+          "name": "Visual design",
+          "weight": 15,
+          "texts": [
+            "Readable and attractive; images that explain",
+            "Readable and careful",
+            "Crowded or hard to read",
+            "Unreadable or careless"
+          ]
+        },
+        {
+          "name": "Language",
+          "weight": 15,
+          "texts": [
+            "Precise, no noticeable errors",
+            "Clear, few errors",
+            "Frequent errors",
+            "Hard to understand"
+          ]
+        },
+        {
+          "name": "Explaining own part",
+          "weight": 10,
+          "texts": [
+            "Explains own part and decisions confidently",
+            "Explains own part well",
+            "Vague explanation",
+            "Cannot explain it"
+          ]
+        }
+      ]
+    },
+    "foreign-language-writing": {
+      "order": 5,
+      "name": "Writing in a foreign language",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Content and task",
+          "weight": 40,
+          "texts": [
+            "Covers all points in detail",
+            "Covers the main points",
+            "Covers the task only partly",
+            "Does not answer the task"
+          ]
+        },
+        {
+          "name": "Vocabulary",
+          "weight": 20,
+          "texts": [
+            "Wide and precise",
+            "Suitable, some errors",
+            "Limited and repetitive",
+            "Very insufficient"
+          ]
+        },
+        {
+          "name": "Grammar",
+          "weight": 15,
+          "texts": [
+            "Varied structures, hardly any errors",
+            "Good control of basics; errors in complex forms",
+            "Frequent errors that sometimes disturb",
+            "Errors prevent understanding"
+          ]
+        },
+        {
+          "name": "Text type and register",
+          "weight": 10,
+          "texts": [
+            "Fully fits format and reader",
+            "Mostly suitable",
+            "Format only partly followed",
+            "Format not followed"
+          ]
+        },
+        {
+          "name": "Organisation and cohesion",
+          "weight": 10,
+          "texts": [
+            "Well organised, varied connectors",
+            "Ordered, simple connectors",
+            "Weakly linked",
+            "Loose sentences"
+          ]
+        },
+        {
+          "name": "Spelling",
+          "weight": 5,
+          "texts": [
+            "Hardly any errors",
+            "Few errors",
+            "Frequent errors",
+            "Constant errors"
+          ]
+        }
+      ]
+    }
+  },
+  "es": {
+    "oral-presentation": {
+      "order": 1,
+      "name": "Presentación oral",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Contenido y exactitud",
+          "weight": 30,
+          "texts": [
+            "Correcto, completo y bien elegido; explica las relaciones",
+            "Correcto y suficiente, con pequeños huecos",
+            "Ideas principales, con errores o poca profundidad",
+            "Errores graves o fuera del tema"
+          ]
+        },
+        {
+          "name": "Expresión oral",
+          "weight": 20,
+          "texts": [
+            "Habla con claridad y fluidez, casi sin leer; vocabulario preciso",
+            "Clara; lee a ratos; vocabulario adecuado",
+            "Se entiende con esfuerzo; lee mucho",
+            "Cuesta entender o solo lee"
+          ]
+        },
+        {
+          "name": "Estructura",
+          "weight": 15,
+          "texts": [
+            "Inicio, desarrollo y cierre claros, con buenas transiciones y buen uso del tiempo",
+            "Orden claro; alguna transición floja",
+            "Orden poco claro o tiempo mal repartido",
+            "No se reconoce un orden"
+          ]
+        },
+        {
+          "name": "Apoyo visual",
+          "weight": 15,
+          "texts": [
+            "Claro, legible y ayuda a entender; cita las fuentes",
+            "Útil, con algún exceso de texto o fuente que falta",
+            "Poco legible o casi sin relación",
+            "No hay o confunde"
+          ]
+        },
+        {
+          "name": "Contacto con el público",
+          "weight": 10,
+          "texts": [
+            "Mira al público, mantiene su atención y reacciona",
+            "Mira con frecuencia",
+            "Mira poco",
+            "No se dirige al público"
+          ]
+        },
+        {
+          "name": "Respuesta a preguntas",
+          "weight": 10,
+          "texts": [
+            "Responde con seguridad y amplía",
+            "Responde bien a la mayoría",
+            "Respuestas cortas o dudosas",
+            "No logra responder"
+          ]
+        }
+      ]
+    },
+    "argumentative-text": {
+      "order": 2,
+      "name": "Texto argumentativo",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Argumentos y ejemplos",
+          "weight": 30,
+          "texts": [
+            "Varios argumentos sólidos, desarrollados y con ejemplos pertinentes",
+            "Argumentos claros; algunos poco desarrollados",
+            "Pocos o repetidos; ejemplos débiles",
+            "Opiniones sin razones"
+          ]
+        },
+        {
+          "name": "Tesis y enfoque",
+          "weight": 15,
+          "texts": [
+            "Tesis precisa que responde a la tarea y guía todo el texto",
+            "Tesis clara; alguna desviación",
+            "Tesis vaga",
+            "Sin tesis o fuera del tema"
+          ]
+        },
+        {
+          "name": "Contraargumentos y conclusión",
+          "weight": 15,
+          "texts": [
+            "Rebate objeciones y concluye de forma convincente",
+            "Menciona objeciones; conclusión clara",
+            "Conclusión que solo repite",
+            "Sin objeciones ni conclusión"
+          ]
+        },
+        {
+          "name": "Estructura y cohesión",
+          "weight": 15,
+          "texts": [
+            "Párrafos bien ordenados y enlazados",
+            "Orden claro; enlaces sencillos",
+            "Saltos entre ideas",
+            "Sin organización"
+          ]
+        },
+        {
+          "name": "Corrección",
+          "weight": 15,
+          "texts": [
+            "Casi sin errores",
+            "Pocos errores que no estorban",
+            "Errores frecuentes",
+            "Los errores impiden entender"
+          ]
+        },
+        {
+          "name": "Lenguaje y registro",
+          "weight": 10,
+          "texts": [
+            "Preciso, variado y formal",
+            "Adecuado, con poca variedad",
+            "Sencillo o a veces coloquial",
+            "Inadecuado"
+          ]
+        }
+      ]
+    },
+    "teamwork": {
+      "order": 3,
+      "name": "Trabajo en equipo",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Aportación",
+          "weight": 25,
+          "texts": [
+            "Aporta ideas y trabajo que mejoran el resultado",
+            "Cumple su parte con buena calidad",
+            "Aporta lo mínimo",
+            "Casi no aporta"
+          ]
+        },
+        {
+          "name": "Responsabilidad y plazos",
+          "weight": 20,
+          "texts": [
+            "Cumple a tiempo y ayuda a que el grupo cumpla",
+            "Cumple casi siempre",
+            "Necesita recordatorios",
+            "No cumple"
+          ]
+        },
+        {
+          "name": "Cooperación y escucha",
+          "weight": 20,
+          "texts": [
+            "Escucha, incluye a todos y resuelve desacuerdos",
+            "Escucha y colabora",
+            "Colabora solo a veces",
+            "No colabora o estorba"
+          ]
+        },
+        {
+          "name": "Planificación y reparto",
+          "weight": 15,
+          "texts": [
+            "Propone plan y reparto justo, y los ajusta",
+            "Participa en el plan",
+            "Sigue lo que deciden otros",
+            "No participa en el plan"
+          ]
+        },
+        {
+          "name": "Resolver problemas",
+          "weight": 10,
+          "texts": [
+            "Detecta problemas y propone soluciones",
+            "Ayuda a resolverlos",
+            "Espera a que otros los resuelvan",
+            "Los ignora"
+          ]
+        },
+        {
+          "name": "Reflexión",
+          "weight": 10,
+          "texts": [
+            "Valora con ejemplos su trabajo y cómo mejorarlo",
+            "Reconoce aciertos y fallos",
+            "Reflexión muy general",
+            "No reflexiona"
+          ]
+        }
+      ]
+    },
+    "project-or-poster": {
+      "order": 4,
+      "name": "Proyecto o póster",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Contenido",
+          "weight": 30,
+          "texts": [
+            "Correcto, completo y con ideas propias",
+            "Correcto y suficiente",
+            "Superficial o con errores",
+            "Muy incompleto o erróneo"
+          ]
+        },
+        {
+          "name": "Investigación y fuentes",
+          "weight": 15,
+          "texts": [
+            "Fuentes variadas, fiables y citadas",
+            "Fuentes adecuadas y citadas",
+            "Pocas fuentes o mal citadas",
+            "Sin fuentes"
+          ]
+        },
+        {
+          "name": "Estructura",
+          "weight": 15,
+          "texts": [
+            "Recorrido claro que se entiende de un vistazo",
+            "Ordenado",
+            "Orden confuso en partes",
+            "Sin orden"
+          ]
+        },
+        {
+          "name": "Diseño visual",
+          "weight": 15,
+          "texts": [
+            "Legible y atractivo; imágenes que explican",
+            "Legible y cuidado",
+            "Recargado o poco legible",
+            "Ilegible o sin cuidado"
+          ]
+        },
+        {
+          "name": "Lenguaje",
+          "weight": 15,
+          "texts": [
+            "Preciso y sin errores apreciables",
+            "Claro, con pocos errores",
+            "Errores frecuentes",
+            "Cuesta entender"
+          ]
+        },
+        {
+          "name": "Explicar el propio aporte",
+          "weight": 10,
+          "texts": [
+            "Explica con seguridad su parte y sus decisiones",
+            "Explica bien su parte",
+            "Explicación vaga",
+            "No puede explicarla"
+          ]
+        }
+      ]
+    },
+    "foreign-language-writing": {
+      "order": 5,
+      "name": "Redacción en lengua extranjera",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Contenido y tarea",
+          "weight": 40,
+          "texts": [
+            "Cumple todos los puntos con detalle",
+            "Cumple los puntos principales",
+            "Cumple solo en parte",
+            "No responde a la tarea"
+          ]
+        },
+        {
+          "name": "Vocabulario",
+          "weight": 20,
+          "texts": [
+            "Amplio y preciso",
+            "Adecuado, con algunos errores",
+            "Limitado y repetitivo",
+            "Muy insuficiente"
+          ]
+        },
+        {
+          "name": "Gramática",
+          "weight": 15,
+          "texts": [
+            "Estructuras variadas y casi sin errores",
+            "Buen control de lo básico; errores en lo complejo",
+            "Errores frecuentes que a veces estorban",
+            "Los errores impiden entender"
+          ]
+        },
+        {
+          "name": "Tipo de texto y registro",
+          "weight": 10,
+          "texts": [
+            "Respeta por completo el formato y el destinatario",
+            "Casi siempre adecuado",
+            "Rasgos del formato a medias",
+            "No respeta el formato"
+          ]
+        },
+        {
+          "name": "Organización y cohesión",
+          "weight": 10,
+          "texts": [
+            "Bien organizado y con conectores variados",
+            "Ordenado, con conectores sencillos",
+            "Poco enlazado",
+            "Frases sueltas"
+          ]
+        },
+        {
+          "name": "Ortografía",
+          "weight": 5,
+          "texts": [
+            "Casi sin errores",
+            "Pocos errores",
+            "Errores frecuentes",
+            "Errores constantes"
+          ]
+        }
+      ]
+    }
+  }
+}

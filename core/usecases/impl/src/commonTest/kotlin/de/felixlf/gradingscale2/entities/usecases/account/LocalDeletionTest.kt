@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage.Loc
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.usecases.BuiltInGradeScaleSeederImpl
+import de.felixlf.gradingscale2.entities.usecases.ExampleRubricFixtures
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.OTHER
 import de.felixlf.gradingscale2.entities.usecases.account.DeletionDevice.Companion.TEACHER
@@ -65,7 +66,7 @@ class LocalDeletionTest {
     @Test
     fun `an open list gets the built-in scales back once`() = runTest {
         val app = device.has(Local, removes = true).start()
-        val seeder = BuiltInGradeScaleSeederImpl(device.scales, MockGradeScalesGenerator(size = 2))
+        val seeder = BuiltInGradeScaleSeederImpl(device.scales, MockGradeScalesGenerator(size = 2), ExampleRubricFixtures.noExample())
         GetAllGradeScalesUseCaseImpl(device.scales, seeder)().test {
             assertEquals(0, awaitItem().size)
             app.finish(true)

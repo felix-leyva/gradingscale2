@@ -44,6 +44,7 @@ import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.DeleteWeightedGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.ExampleRubricSeeder
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
@@ -181,6 +182,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUsingScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUsingScaleUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.ImportExampleRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.ImportExampleRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
@@ -243,6 +246,7 @@ val usecasesModule = module {
     single<ModerationRepositoryImpl>() bind ModerationRepository::class
 
     // Use cases
+    single<ExampleRubricSeeder>()
     single<BuiltInGradeScaleSeederImpl>() bind BuiltInGradeScaleSeeder::class
     single<GetAllGradeScalesUseCaseImpl>() bind GetAllGradeScalesUseCase::class
     single<GetGradeScaleByIdUseCaseImpl>() bind GetGradeScaleByIdUseCase::class
@@ -277,6 +281,7 @@ val usecasesModule = module {
     single<CombineWithStoredRubricUseCaseImpl>() bind CombineWithStoredRubricUseCase::class
     single<DeleteRubricUseCaseImpl>() bind DeleteRubricUseCase::class
     single<DuplicateRubricUseCaseImpl>() bind DuplicateRubricUseCase::class
+    single<ImportExampleRubricUseCaseImpl>() bind ImportExampleRubricUseCase::class
     single<GetRubricUsageUseCaseImpl>() bind GetRubricUsageUseCase::class
     single<GetCriteriaGradeCountUseCaseImpl>() bind GetCriteriaGradeCountUseCase::class
     single<GetCriterionGradeCountUseCaseImpl>() bind GetCriterionGradeCountUseCase::class

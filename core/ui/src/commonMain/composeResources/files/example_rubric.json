@@ -1,0 +1,263 @@
+{
+  "de": {
+    "gradeScaleId": "builtin-1",
+    "rubric": {
+      "order": 1,
+      "name": "Mündliche Präsentation",
+      "levels": [
+        {
+          "name": "Ausgezeichnet",
+          "start": 85
+        },
+        {
+          "name": "Gut",
+          "start": 65
+        },
+        {
+          "name": "Grundlegend",
+          "start": 45
+        },
+        {
+          "name": "Noch nicht",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Inhalt und Richtigkeit",
+          "weight": 30,
+          "texts": [
+            "Richtig, vollständig und gut ausgewählt; erklärt Zusammenhänge",
+            "Richtig und ausreichend, mit kleinen Lücken",
+            "Hauptgedanken, mit Fehlern oder wenig Tiefe",
+            "Schwere Fehler oder am Thema vorbei"
+          ]
+        },
+        {
+          "name": "Mündlicher Ausdruck",
+          "weight": 20,
+          "texts": [
+            "Spricht klar und flüssig, fast ohne abzulesen; präziser Wortschatz",
+            "Klar; liest zeitweise ab; passender Wortschatz",
+            "Mit Mühe verständlich; liest viel ab",
+            "Schwer verständlich oder liest nur ab"
+          ]
+        },
+        {
+          "name": "Aufbau",
+          "weight": 15,
+          "texts": [
+            "Klare Einleitung, Hauptteil und Schluss, gute Übergänge und Zeiteinteilung",
+            "Klare Reihenfolge; einzelne schwache Übergänge",
+            "Unklare Reihenfolge oder schlechte Zeiteinteilung",
+            "Keine Gliederung erkennbar"
+          ]
+        },
+        {
+          "name": "Visualisierung",
+          "weight": 15,
+          "texts": [
+            "Klar, gut lesbar und hilfreich; Quellen genannt",
+            "Nützlich, teils zu viel Text oder eine Quelle fehlt",
+            "Schwer lesbar oder kaum passend",
+            "Fehlt oder verwirrt"
+          ]
+        },
+        {
+          "name": "Kontakt zum Publikum",
+          "weight": 10,
+          "texts": [
+            "Blickkontakt, hält die Aufmerksamkeit und reagiert",
+            "Häufiger Blickkontakt",
+            "Wenig Blickkontakt",
+            "Spricht das Publikum nicht an"
+          ]
+        },
+        {
+          "name": "Beantwortung von Fragen",
+          "weight": 10,
+          "texts": [
+            "Antwortet sicher und führt weiter aus",
+            "Beantwortet die meisten Fragen gut",
+            "Kurze oder unsichere Antworten",
+            "Kann nicht antworten"
+          ]
+        }
+      ]
+    }
+  },
+  "en": {
+    "gradeScaleId": "builtin-8",
+    "rubric": {
+      "order": 1,
+      "name": "Oral presentation",
+      "levels": [
+        {
+          "name": "Excellent",
+          "start": 85
+        },
+        {
+          "name": "Good",
+          "start": 65
+        },
+        {
+          "name": "Basic",
+          "start": 45
+        },
+        {
+          "name": "Not yet",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Content and accuracy",
+          "weight": 30,
+          "texts": [
+            "Correct, complete and well chosen; explains connections",
+            "Correct and sufficient, with small gaps",
+            "Main ideas, with errors or little depth",
+            "Serious errors or off topic"
+          ]
+        },
+        {
+          "name": "Speaking",
+          "weight": 20,
+          "texts": [
+            "Speaks clearly and fluently, hardly reading; precise vocabulary",
+            "Clear; reads at times; suitable vocabulary",
+            "Understandable with effort; reads a lot",
+            "Hard to understand or only reads"
+          ]
+        },
+        {
+          "name": "Structure",
+          "weight": 15,
+          "texts": [
+            "Clear opening, body and ending, good transitions and timing",
+            "Clear order; some weak transitions",
+            "Unclear order or poor timing",
+            "No recognisable order"
+          ]
+        },
+        {
+          "name": "Visual aids",
+          "weight": 15,
+          "texts": [
+            "Clear, readable and helpful; sources given",
+            "Useful, with some excess text or a missing source",
+            "Hard to read or barely related",
+            "Missing or confusing"
+          ]
+        },
+        {
+          "name": "Contact with the audience",
+          "weight": 10,
+          "texts": [
+            "Looks at the audience, holds attention and responds",
+            "Looks at the audience often",
+            "Looks at the audience little",
+            "Does not address the audience"
+          ]
+        },
+        {
+          "name": "Answering questions",
+          "weight": 10,
+          "texts": [
+            "Answers confidently and adds detail",
+            "Answers most questions well",
+            "Short or unsure answers",
+            "Cannot answer"
+          ]
+        }
+      ]
+    }
+  },
+  "es": {
+    "gradeScaleId": "builtin-8",
+    "rubric": {
+      "order": 1,
+      "name": "Presentación oral",
+      "levels": [
+        {
+          "name": "Excelente",
+          "start": 85
+        },
+        {
+          "name": "Bien",
+          "start": 65
+        },
+        {
+          "name": "Básico",
+          "start": 45
+        },
+        {
+          "name": "Todavía no",
+          "start": 0
+        }
+      ],
+      "criteria": [
+        {
+          "name": "Contenido y exactitud",
+          "weight": 30,
+          "texts": [
+            "Correcto, completo y bien elegido; explica las relaciones",
+            "Correcto y suficiente, con pequeños huecos",
+            "Ideas principales, con errores o poca profundidad",
+            "Errores graves o fuera del tema"
+          ]
+        },
+        {
+          "name": "Expresión oral",
+          "weight": 20,
+          "texts": [
+            "Habla con claridad y fluidez, casi sin leer; vocabulario preciso",
+            "Clara; lee a ratos; vocabulario adecuado",
+            "Se entiende con esfuerzo; lee mucho",
+            "Cuesta entender o solo lee"
+          ]
+        },
+        {
+          "name": "Estructura",
+          "weight": 15,
+          "texts": [
+            "Inicio, desarrollo y cierre claros, con buenas transiciones y buen uso del tiempo",
+            "Orden claro; alguna transición floja",
+            "Orden poco claro o tiempo mal repartido",
+            "No se reconoce un orden"
+          ]
+        },
+        {
+          "name": "Apoyo visual",
+          "weight": 15,
+          "texts": [
+            "Claro, legible y ayuda a entender; cita las fuentes",
+            "Útil, con algún exceso de texto o fuente que falta",
+            "Poco legible o casi sin relación",
+            "No hay o confunde"
+          ]
+        },
+        {
+          "name": "Contacto con el público",
+          "weight": 10,
+          "texts": [
+            "Mira al público, mantiene su atención y reacciona",
+            "Mira con frecuencia",
+            "Mira poco",
+            "No se dirige al público"
+          ]
+        },
+        {
+          "name": "Respuesta a preguntas",
+          "weight": 10,
+          "texts": [
+            "Responde con seguridad y amplía",
+            "Responde bien a la mayoría",
+            "Respuestas cortas o dudosas",
+            "No logra responder"
+          ]
+        }
+      ]
+    }
+  }
+}

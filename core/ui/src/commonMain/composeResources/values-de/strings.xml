@@ -953,4 +953,7 @@
     <string name="rules_cancel">Abbrechen</string>
     <string name="rules_close">Schließen</string>
     <string name="rules_not_saved">Das konnte nicht gespeichert werden. Versuchen Sie es noch einmal.</string>
+
+    <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
+    <string name="content_language">de</string>
 </resources>

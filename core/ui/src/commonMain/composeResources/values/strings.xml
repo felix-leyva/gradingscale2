@@ -1741,4 +1741,7 @@
         <item quantity="other">Deleted grades cannot be brought back.</item>
     </plurals>
     <string name="sync_set_aside_delete_confirm">Delete</string>
+
+    <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
+    <string name="content_language">en</string>
 </resources>

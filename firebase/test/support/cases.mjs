@@ -26,6 +26,7 @@ import { bypass } from './cases/bypass.mjs';
 import { entries } from './cases/entries.mjs';
 import { queries } from './cases/queries.mjs';
 import { catalogue } from './cases/catalogue.mjs';
+import { exampleRubrics } from './cases/exampleRubrics.mjs';
 import { bannedCases } from './cases/banned.mjs';
 import { maintenance } from './cases/maintenance.mjs';
 import { sharer } from './cases/sharer.mjs';
@@ -52,6 +53,7 @@ export const cases = [
   ...entries,
   ...queries,
   ...catalogue,
+  ...exampleRubrics,
   ...bannedCases,
   ...maintenance,
   ...sharer,
