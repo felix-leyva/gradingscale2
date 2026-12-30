@@ -9,6 +9,7 @@ SELECT epoch IS NOT NULL, first_sync_done FROM sync_state;
 -- waiting counts a row once, also when it was edited again while it is being sent. newest_entry: an id is given only to a new
 -- entry (AUTOINCREMENT), so the way of an entry through a batch never raises it. A mark does, also one of the engine: a refused
 -- row that is tried again or goes to the end of the queue, and a failed rubric that got new content from a merge.
+-- An OLD_COPY entry is not waiting: nobody knows yet whether it will ever be sent.
 -- GROUP BY, not DISTINCT: SQLite before 3.36 (Android 13 and older) takes the partial unique index idx_syncable_one_pending as
 -- proof that rows are unique, and drops the DISTINCT.
 selectQueue:
@@ -30,7 +31,8 @@ SELECT
   EXISTS (SELECT 1 FROM sync_row);
 
 -- For the progress of a first sync (#116), collected only while it runs. done: rows which the server is known to have alive
--- and which have no change on its way; waiting: rows with such a change. A FAILED entry is not on its way.
+-- and which have no change on its way; waiting: rows with such a change. A FAILED entry is not on its way. An OLD_COPY one is: it
+-- was waiting before the data was found to be an old copy, and is dropped or waits again after the download.
 -- GROUP BY, not DISTINCT: see selectQueue.
 selectSetupCounts:
 SELECT collection, SUM(done) AS done, SUM(waiting) AS waiting FROM (
@@ -38,11 +40,11 @@ SELECT collection, SUM(done) AS done, SUM(waiting) AS waiting FROM (
   WHERE deleted = 0 AND NOT EXISTS (
     SELECT 1 FROM syncable
     WHERE syncable.collection = sync_row.collection AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2
-      AND syncable.k3 = sync_row.k3 AND syncable.status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN')
+      AND syncable.k3 = sync_row.k3 AND syncable.status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN', 'OLD_COPY')
   )
   UNION ALL
   SELECT collection, 0, 1 FROM (
-    SELECT collection, k1, k2, k3 FROM syncable WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN')
+    SELECT collection, k1, k2, k3 FROM syncable WHERE status IN ('PENDING', 'SENDING', 'SENT', 'UNKNOWN', 'OLD_COPY')
     GROUP BY collection, k1, k2, k3
   )
 )

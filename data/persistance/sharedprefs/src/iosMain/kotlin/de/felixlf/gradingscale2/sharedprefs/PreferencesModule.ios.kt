@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sharedprefs
 
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import io.github.xxfast.kstore.file.FileCodec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -48,6 +49,9 @@ private fun excludeFromBackup(filePath: String) {
     if (!excluded) NSLog("GradingScale: could not exclude the settings from backup")
 }
 
+private fun provideInstallationId(): InstallationId = StoredInstallationId(KeychainInstallationIdPlace())
+
 actual fun getPlatformPreferencesModule(): Module = module {
     single { create(::providePreferenceStore) }
+    single { create(::provideInstallationId) }
 }

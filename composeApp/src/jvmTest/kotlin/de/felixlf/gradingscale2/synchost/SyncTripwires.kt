@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
 import de.felixlf.gradingscale2.entities.sync.store.SyncStore
@@ -40,6 +41,7 @@ internal class SyncTripwires(private val isServerConfigured: Boolean = true) {
         tripwire<AppVisibility> { unusable() }
         tripwire<BackgroundTime> { unusable() }
         tripwire<OwnDevice> { unusable() }
+        tripwire<InstallationId> { unusable() }
         tripwire<RubricArrivalReport> { unusable() }
         tripwire<GradeScaleGenerator> { unusable() }
         tripwire<PreferencesDao> { unusable() }

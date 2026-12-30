@@ -15,8 +15,11 @@ internal class RefusalCheck(
     suspend fun check(batch: FrozenBatch): Either<PushResult, RefusalFinding> = either {
         val hadRefreshedToken = server.hasRefreshedToken
         val meta = server.meta().bind()
+        val verdict = AckVerdict.of(meta.ack, batch)
         when {
-            meta.names(batch) -> RefusalFinding.Arrived(meta)
+            verdict == AckVerdict.ARRIVED -> RefusalFinding.Arrived(meta)
+            // Refused because another copy took the number, and no burn can take it any more
+            verdict == AckVerdict.OLD_COPY -> raise(meta.oldCopy())
             server.hasRefreshedToken != hadRefreshedToken -> RefusalFinding.TokenWasOld(meta)
             server.isAccountDeleting().bind() -> raise(PushResult.Paused(SyncPause.ACCOUNT_DELETED))
             else -> RefusalFinding.NotWanted(meta, reasonOutsideTheBatch(meta).bind())

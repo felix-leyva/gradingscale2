@@ -1,10 +1,10 @@
 # :data:persistance:sharedprefs — user preferences
 
 ## Purpose
-Persists the few user preferences, the signed-in account's marker and an unfinished account deletion as one JSON document with KStore, on every platform. (Not Android `SharedPreferences`.)
+Persists the few user preferences, the signed-in account's marker and an unfinished account deletion as one JSON document with KStore, on every platform. Beside it, and on purpose not in it, the installation id (#117). (Not Android `SharedPreferences`.)
 
 ## Public surface
-- `preferencesModule` — binds `PreferencesDao`, `SignedInAccountDao` and `AccountDeletionDao` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
+- `preferencesModule` — binds `PreferencesDao`, `SignedInAccountDao`, `AccountDeletionDao` and `InstallationId` (interfaces in `:core:domain`); platform part via `getPlatformPreferencesModule()`.
 - `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`, `AccountDeletionDaoImpl`.
 
 ## How it works
@@ -14,6 +14,16 @@ Persists the few user preferences, the signed-in account's marker and an unfinis
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.
 - Android, iOS and desktop wrap the file codec in `ResilientCodec`: an undecodable file is cleared and the defaults are used, so a corrupt file cannot stop the app.
 - iOS marks preferences.json as excluded from backup (#91) when the store is provided and, through `AfterWriteCodec`, after every write: KStore replaces the file on save, which drops the mark.
+- **Installation id** (`StoredInstallationId` over a platform's `InstallationIdPlace`): a random id, made once when it is first asked for, by which the sync engine tells this installation from a copy of its database. Only the engine asks, so a default build never makes one. It answers what is stored (read back after writing), and `None` if the place cannot be read or written: never "missing", or a locked device would lose its id. `InstallationIdPlace.create` leaves what is there: two desktop processes can look at the same moment, and both end with the first id. Known limit: if the file holds text that is no id, two processes that replace it at the same moment can still get two.
+
+| Platform | Place |
+|---|---|
+| Android | `installation-id` in `noBackupFilesDir`, which no backup and no device transfer takes |
+| Desktop | `installation-id` in the AppDirs **config** directory, not beside the database (on Windows both can be in one folder) |
+| iOS | Keychain, `AfterFirstUnlockThisDeviceOnly`: in no iCloud backup of another device, and it survives an uninstall |
+| Web | `localStorage` key `StorageUtils.Keys.INSTALLATION_ID`; the database is in OPFS |
+
+- `src/fileMarkerMain` is shared by Android and desktop (`java.nio`).
 - `preferencesJson` encodes defaults and ignores unknown keys, so files from older and newer versions still decode.
 
 ## Depends on / used by
@@ -27,4 +37,5 @@ Persists the few user preferences, the signed-in account's marker and an unfinis
 ## Gotchas and open work
 - Adding a preference: give the field a default in `AppPreferences` (old files have no key), add the methods to `PreferencesDao` in `:core:domain`, then to the repository in `:core:usecases:impl` and the fake DAO in its tests.
 - `ResilientCodec` keeps no backup of a cleared file, unlike the web codec.
-- The iOS provider is separate code from Android/desktop and has no test.
+- The iOS provider is separate code from Android/desktop and has no test; neither has the Keychain place, which was only compiled.
+- Never move the installation id into the data folder, `preferences.json` or a backup, and never delete it with the data of the teacher: the next start would take what is left for an old copy.

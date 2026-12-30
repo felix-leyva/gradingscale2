@@ -84,6 +84,8 @@ class DeviceEntryTest {
                 onParked = { _, _ -> },
                 rubricArrivals = {},
                 ownEntry = ownEntry,
+                installationId = marker,
+                newDeviceId = ::nextDeviceId,
             ) { "$deviceId-${++batchCount}" }
         }
 

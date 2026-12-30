@@ -22,6 +22,9 @@ internal class UpsertApplier(
     private val unsentRows = UnsentRowKeeper(transaction, writer)
 
     /**
+     * An unsent change of an old copy (#117) counts for nothing here, so the server's version wins, except over what this device
+     * has sent itself.
+     *
      * Call it in a savepoint. Left: nothing was written and the row waits. The rule goes first: a row deleted here is not
      * parked for a missing parent, or its tombstone would never be sent. What is known afterwards is the server's row, never a
      * merged one: that is what both devices agree on until the push is confirmed.
@@ -30,10 +33,21 @@ internal class UpsertApplier(
         val item = upsert.item
         val local = LocalVersion.read(transaction, item.key, row.known)
         val hash = ContentHash.of(item)
-        when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
-            RemoteRowAction.WRITE -> write(upsert, local)
-            RemoteRowAction.KEEP_LOCAL -> unsentRows.keep(row.known, local.change as RowChange.Upsert, upsert, hash).bind()
-            else -> if (item is SyncItem.CriterionGrade) keepLost(item, upsert.by)
+        val oldCopy = transaction.changes.oldCopy(item.key)
+        if (oldCopy?.isVersionSent(upsert.rev, hash) == true) {
+            // What was changed here since was based on it. One entry is enough for that
+            if (transaction.changes.unsent(item.key) != null) transaction.changes.dropOldCopy(item.key)
+        } else {
+            when (RemoteRowRule.decide(isTombstone = false, isUnsent = local.isUnsent, isStored = local.isStored)) {
+                RemoteRowAction.WRITE -> write(upsert, local)
+                RemoteRowAction.KEEP_LOCAL -> {
+                    // Else what was old when the copy was found would count as a change of today
+                    val base = oldCopy?.base ?: row.known?.base
+                    unsentRows.keep(base, local.change as RowChange.Upsert, upsert, hash).bind()
+                }
+                else -> if (item is SyncItem.CriterionGrade) keepLost(item, upsert.by)
+            }
+            if (oldCopy != null) transaction.changes.dropOldCopy(item.key)
         }
         transaction.knownRows.put(upsert.asKnown())
     }
@@ -43,7 +57,7 @@ internal class UpsertApplier(
         ensure(item.parents.all { isStored(it) }) { ParkReason.MISSING_PARENT }
         writer.write(item, upsert.by).bind()
         if (item is SyncItem.SchoolClass && !local.isStored) ClassReturn(transaction).forgetDeletedMembers(item.key)
-        if (local.hasEntry) transaction.changes.drop(item.key)
+        transaction.changes.drop(item.key)
     }
 
     /**

@@ -23,8 +23,10 @@ internal class BatchFreezer(
 ) {
     /** [server] as it was just read. Null: nothing in [scope] can be sent. */
     suspend fun freeze(server: ServerMeta, scope: BatchScope): Either<PushResult, NextBatch?> = store.transaction { state ->
+        val ack = server.ack
         when {
             outbox.batch() != null -> PushResult.TryLater.left()
+            ack != null && AckVerdict.isOldCopy(ack, state.nextSeq) -> PushResult.OldCopy(ack).left()
             // Until a full download has ended, nobody knows what the rows here are based on
             state.resync != null || !state.isOfEpoch(server.epoch) -> PushResult.FullResyncNeeded.left()
             else -> freezeNext(state, server, scope).right()
@@ -38,7 +40,7 @@ internal class BatchFreezer(
     private suspend fun SyncTransaction.freezeNext(state: SyncState, server: ServerMeta, scope: BatchScope): NextBatch? {
         val rows = builder.build(this, scope)
         if (rows.isEmpty()) return null
-        val batch = batchOf(rows, nextSeq(state, server), server.epoch)
+        val batch = batchOf(rows, state.nextSeq, server.epoch)
         val frozenRows = rows.map { it.frozen }.toImmutableList()
         outbox.freeze(batch, frozenRows)
         this.state.setNextSeq(batch.seq + 1)
@@ -53,9 +55,6 @@ internal class BatchFreezer(
         createsEpoch = epoch == null,
         rows = rows.map { it.write }.toImmutableList(),
     )
-
-    /** The server takes only rising numbers, so a lost local counter must not make it refuse everything. */
-    private fun nextSeq(state: SyncState, server: ServerMeta): Long = maxOf(state.nextSeq, (server.ack?.seq ?: 0) + 1)
 
     companion object {
         /** The only epoch a device may create; the server rules check it. */

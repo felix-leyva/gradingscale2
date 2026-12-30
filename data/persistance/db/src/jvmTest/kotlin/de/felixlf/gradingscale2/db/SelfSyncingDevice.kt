@@ -143,11 +143,13 @@ internal class SelfSyncingDevice(
         connection = ConnectionReturns { world.network.isOnline.drop(1).filter { it && noticesConnection }.map { } },
         visibility = visibility,
         backgroundTime = BackgroundTime { it() },
+        installationId = world.marker,
         ownDevice = { DeviceDescription("Model of ${world.deviceId}", DeviceKind.Computer) },
         appVersion = "7",
         onParked = { _, _ -> },
         rubricArrivals = { arrivals += it },
         newId = { "${world.deviceId}-${++batchCount}" },
+        newDeviceId = world::nextDeviceId,
         timeSource = scope.testScheduler.timeSource,
         clock = wallClock,
     )

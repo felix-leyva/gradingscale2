@@ -41,20 +41,27 @@ internal class PushRun(
 
     private suspend fun settle(batch: FrozenBatch): Either<PushResult, BatchEnd.GivenUp?> = either {
         val meta = server.meta().bind()
-        when {
-            meta.names(batch) -> {
+        when (AckVerdict.of(meta.ack, batch)) {
+            AckVerdict.ARRIVED -> {
                 confirmer.confirm(batch).bind()
                 null
             }
-            meta.hasPassed(batch) -> {
+            AckVerdict.SPENT -> {
                 store.transaction { outbox.release(batch.id) }.bind()
                 null
             }
-            isUnreadable(batch) -> {
-                batchGiveUp.giveUp(batch, meta, reason = null).bind()
-                null
-            }
-            else -> resend(batch, meta).bind() as? BatchEnd.GivenUp
+            // Released here, the rows would be sent again over newer ones
+            AckVerdict.OLD_COPY -> raise(meta.oldCopy())
+            AckVerdict.OPEN -> stillOpen(batch, meta).bind()
+        }
+    }
+
+    private suspend fun stillOpen(batch: FrozenBatch, meta: ServerMeta): Either<PushResult, BatchEnd.GivenUp?> = either {
+        if (isUnreadable(batch)) {
+            batchGiveUp.giveUp(batch, meta, reason = null).bind()
+            null
+        } else {
+            resend(batch, meta).bind() as? BatchEnd.GivenUp
         }
     }
 

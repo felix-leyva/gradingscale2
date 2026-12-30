@@ -6,6 +6,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
@@ -51,6 +52,7 @@ class SyncSignalsTest {
             AppVisibility::class,
             BackgroundTime::class,
             OwnDevice::class,
+            InstallationId::class,
         )
 
         assertEquals(emptyList(), parts.filter { koin.isCreated(it) })

@@ -1,5 +1,8 @@
 package de.felixlf.gradingscale2.sync
 
+import arrow.core.None
+import arrow.core.Option
+import arrow.core.some
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.sync.SyncActivity
@@ -45,8 +48,10 @@ class SyncServiceTest {
         val rounds = mutableListOf<ScriptedRound>()
         val permits = mutableListOf<SyncPermit.Run>()
         private val doorbell = MutableSharedFlow<DoorbellSignal>()
+        val store = StartStore(StartStore.OWNED)
+        var installation: Option<String> = "here".some()
         val parts = SyncParts(
-            store = NoSyncStore,
+            store = store,
             feed = feed,
             server = OfflineSyncServer,
             accounts = accounts,
@@ -55,11 +60,13 @@ class SyncServiceTest {
             connection = ConnectionReturns { connection },
             visibility = visibility,
             backgroundTime = BackgroundTime { it() },
+            installationId = { installation },
             ownDevice = { error("Only a real round asks") },
             appVersion = "1",
             onParked = { _, _ -> },
             rubricArrivals = {},
             newId = { "id" },
+            newDeviceId = { "new-device" },
             timeSource = scope.testScheduler.timeSource,
             clock = object : Clock {
                 override fun now() = Instant.fromEpochMilliseconds(scope.currentTime)
@@ -111,6 +118,39 @@ class SyncServiceTest {
         assertEquals(listOf(SyncPermit.Run("a", "device-a")), permits)
         assertEquals(listOf(1.minutes), rounds.single().runs)
         assertEquals(SyncStatus(SyncPhase.Synced, waitingChanges = 0), status)
+    }
+
+    /** A copied folder usually arrives signed out. An edit made before the sign-in must count as new, so the check cannot wait. */
+    @Test
+    fun an_old_copy_is_found_without_a_sign_in_or_with_an_expired_one() = listOf(false, true).forEach { isExpired ->
+        runTest {
+            ServiceRun(this).apply {
+                own("a")
+                if (isExpired) accounts.session.value = AccountSession.SignInExpired(null)
+                store.stored = StartStore.OWNED.copy(installationId = "elsewhere")
+                begin()
+                assertEquals(listOf("changes", "reset"), store.log)
+                assertEquals("new-device", store.stored.deviceId)
+                assertEquals(0, rounds.size)
+            }
+        }
+    }
+
+    /** The Keychain of a locked device. The data is this installation's, so nothing may be written either. */
+    @Test
+    fun while_the_installation_id_cannot_be_read_nothing_syncs_and_it_is_asked_again() = runSignedIn {
+        installation = None
+        begin()
+        pass(1.minutes)
+        assertEquals(0, rounds.size)
+        assertEquals(OFF, status)
+        assertEquals(emptyList(), store.log)
+        installation = "here".some()
+        sut.syncNow()
+        pass(1.seconds)
+        assertEquals(1, rounds.size)
+        assertEquals(SyncPhase.Synced, status.phase)
+        assertEquals(emptyList(), store.log)
     }
 
     @Test
