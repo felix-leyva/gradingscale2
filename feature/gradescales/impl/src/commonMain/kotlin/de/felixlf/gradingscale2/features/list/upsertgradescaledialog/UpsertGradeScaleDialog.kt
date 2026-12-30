@@ -2,8 +2,8 @@ package de.felixlf.gradingscale2.features.list.upsertgradescaledialog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -109,9 +109,10 @@ internal fun UpsertGradeScaleDialogContent(
                         Text(stringResource(it))
                     }
                     if (uiState.saveFailed) SaveFailedSentence()
-                    Row(
+                    // Wraps: in some languages the two labels do not fit side by side.
+                    FlowRow(
                         modifier = Modifier.padding(8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
                         Button(
                             onClick = {
