@@ -56,8 +56,8 @@ def play_line(line, number, points, audio, to_device):
     for index, step in enumerate(line["steps"]):
         # "live": the layout can differ from the rehearsal (keyboard, loading), so look again
         point = locate(step) if step.get("live") else points.get((number, index))
-        due = max(start + step["cue"] * length, time.monotonic())
-        time.sleep(max(0.0, due - time.monotonic()))
+        due = start + step["cue"] * length
+        time.sleep(max(0.0, due - time.monotonic()))  # a step that is already late runs at once
         at = perform(step, point)
         if "tap" in step:
             taps.append({"element": step["tap"], "planned": due + to_device, "point": point, "at": at})
@@ -86,7 +86,7 @@ def record(video, points, audio, work):
         steps = [play_line(line, number, points, audio, to_device) for number, line in enumerate(video["lines"])]
         time.sleep(2)
     finally:
-        ui.adb("shell", "pkill", "-INT", "screenrecord")
+        ui.adb("shell", "pkill -INT screenrecord || true")  # it may have hit its 3 minute limit
         recorder.wait(timeout=20)
     time.sleep(1)
     ui.adb("pull", "/sdcard/tutorial.mp4", str(work / "screen.mp4"))

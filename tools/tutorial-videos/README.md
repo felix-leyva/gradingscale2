@@ -7,6 +7,8 @@ with subtitles. When the app or a text changes, run it again.
 ## Needs
 - Android SDK with `adb`, Python 3.11 or newer, `ffmpeg`.
 - A Fish Audio API key with credit, in the environment variable `FISH_API_KEY`. Never put it in a file of this repository.
+- What the app's debug build needs: `androidApp/google-services.json` (a dummy project works, the emulator is offline)
+  and the environment variable `SENTRY_DSN` (a dummy value works).
 - An emulator of its own, whose AVD name starts with `video`: the scripts wipe the app's data. A Pixel 7 profile
   (1080×2400) with an Android 16 Google APIs image was used.
 
@@ -17,14 +19,16 @@ with subtitles. When the app or a text changes, run it again.
 3. From this folder:
    `SERIAL=emulator-5590 python3 make.py videos/calculadora.es.json`
 
-The result is in `~/gradingscale-tutorials/final/` (change it with `TUTORIAL_OUT`). The videos are not committed.
+The result is in `~/gradingscale-tutorials/final/`, named after the video and the voice pair (change the folder with
+`TUTORIAL_OUT`). The videos are not committed.
 `--voices A|B|C|D` picks the voice pair; C (Latin American) is the default, D is from Spain.
 
 ## The import video
 The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only
 for videos:
-1. In `local.properties`: `GRADINGSCALE_BASE_URL=http://127.0.0.1:8099/`
-2. Copy `import-demo/AndroidManifest.xml` to `androidApp/src/debug/AndroidManifest.xml`.
+1. In `local.properties`: `GRADINGSCALE_BASE_URL=http://127.0.0.1:8099/`. Unset the environment variable of that name,
+   which would win over the file.
+2. From the repository root: `mkdir -p androidApp/src/debug && cp tools/tutorial-videos/import-demo/AndroidManifest.xml androidApp/src/debug/`
 3. Build, run `python3 catalogue.py` in a second terminal, then make `videos/importar.es.json`.
 4. Delete the copied manifest and restore `local.properties`.
 

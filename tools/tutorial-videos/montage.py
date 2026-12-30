@@ -48,7 +48,7 @@ def stamp(seconds):
 
 
 def subtitles(video, steps, offsets):
-    texts = {line["id"]: line["text"] for line in video["lines"]}
+    texts = {line["id"]: line.get("subtitle", line["text"]) for line in video["lines"]}
     return "".join(f"{i}\n{stamp(o)} --> {stamp(o + s['length'])}\n{texts[s['id']]}\n\n"
                    for i, (o, s) in enumerate(zip(offsets, steps), 1))
 
