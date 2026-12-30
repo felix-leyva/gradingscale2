@@ -20,7 +20,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 - The accepted sharing rules (#298) are one preference for the device: a sign-out, a removal of all data and the deletion of an account leave it. Screens ask through the two use cases; only the sharing windows and the Import tab do.
 - Hidden items and blocked people (#298, `ModerationRepository`) belong to the device in the same way. A failed write is `None`.
 - `DeleteGradeScaleUseCaseImpl` first copies the levels into affected `OnePerGrade` rubrics (`DeletedScaleLevels` in `:core:domain`, shared with the sync engine; it replaces an older copy). If a read times out or a copy cannot be written the scale stays, because nothing else can bring the grades back (#328). A missing or damaged scale has no levels to copy and is deleted.
-- `RestoreDeletedScaleUseCaseImpl` and `CanRestoreDeletedScaleUseCaseImpl` read the same `DeletedScaleSources`, so the offer and the act agree. The scale is inserted, never overwritten, with a number behind a name that is taken.
+- `RestoreDeletedScaleUseCaseImpl` and `CanRestoreDeletedScaleUseCaseImpl` read the same `DeletedScaleSources`, so the offer and the act agree. `DeletedScaleSourcesReader` adds the `RetiredGradeScales` to the shipped ones; nothing else may read them: the seeder would bring them back, and `OwnScalesCounter` would call them untouched. The scale is inserted, never overwritten, with a number behind a name that is taken.
 - `EvaluationResultsBuilder` is the only path from stored grades to results, shared by the detail and progress use cases; it returns null when rubric or scale is missing or out of step.
 - `GetEvaluationProgressUseCaseImpl` computes many evaluations with one grade query, on `DispatcherProvider.io`.
 - `SetCriterionGradeUseCaseImpl` refuses a damaged grade. Student restore and rubric-edit moves write through the repository and copy stored values unchanged.
@@ -69,7 +69,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`: subpa
 
 ## Depends on / used by
 - Depends on `:core:domain`, `:core:usecases:api`, Koin, Napier; its tests also on `:tools:fake-sync`. Used only by `:composeApp`.
-- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService`, `AccountDeletionServer`, `AccountShares`, `AnonymousShares`, `SyncFeed`, `ConnectionReturns` (`:data:*`), `AppVisibility` (`:composeApp`), `GradeScaleGenerator` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
+- Needs from outside at runtime: DAOs, `GradeScaleApi`, `SharedCatalog`, `SharingAvailability`, `AccountService`, `AccountDeletionServer`, `AccountShares`, `AnonymousShares`, `SyncFeed`, `ConnectionReturns` (`:data:*`), `AppVisibility` (`:composeApp`), `GradeScaleGenerator` and `RetiredGradeScales` (`:core:ui`), `DispatcherProvider` (`:composeApp`).
 
 ## Verify
 - `./gradlew :core:usecases:impl:jvmTest :core:usecases:impl:testAndroidHostTest` (tests and `Fake*` DAOs in `src/commonTest`).

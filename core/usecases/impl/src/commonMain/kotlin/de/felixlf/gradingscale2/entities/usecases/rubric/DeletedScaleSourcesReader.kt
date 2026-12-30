@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.repositories.CriterionGradeRepository
 import de.felixlf.gradingscale2.entities.repositories.RubricRepository
 import de.felixlf.gradingscale2.entities.repositories.retryTransientErrors
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.entities.util.RetiredGradeScales
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
@@ -21,6 +22,7 @@ internal class DeletedScaleSourcesReader(
     private val rubricRepository: RubricRepository,
     private val criterionGradeRepository: CriterionGradeRepository,
     private val generator: GradeScaleGenerator,
+    private val retiredScales: RetiredGradeScales,
 ) {
     /** Null = no readable rubric with this id. */
     fun observe(rubricId: String): Flow<DeletedScaleSources?> = rubricRepository.rubrics.flatMapLatest { rubrics ->
@@ -30,6 +32,8 @@ internal class DeletedScaleSourcesReader(
         }
     }
 
+    /** With the retired ones: the deleted scale may be from a version that still shipped it. */
     private fun shippedScales(): Flow<ImmutableList<GradeScale>> =
-        flow { emit(generator.getGradeScales().toImmutableList()) }.retryTransientErrors("shipped grade scales")
+        flow { emit((generator.getGradeScales() + retiredScales.getRetiredGradeScales()).toImmutableList()) }
+            .retryTransientErrors("shipped grade scales")
 }

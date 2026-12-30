@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -68,6 +69,7 @@ internal fun ImportDialogContent(
     saveFailed: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val source = remember(gradeScale) { gradeScale.catalogueSource() }
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -85,6 +87,8 @@ internal fun ImportDialogContent(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
+            // Before the grades: after a table of 51 rows nobody would see it.
+            source?.let { CatalogueSourceLine(it) }
             Spacer(modifier = Modifier.height(8.dp))
             gradeScale.grades.forEach { grade -> GradeRow(grade) }
         }
@@ -129,6 +133,21 @@ private fun SaveFailedMessage() {
 private fun ImportDialogPreview() = AppTheme {
     ImportDialog(
         gradeScale = previewGradeScale,
+        saveFailed = false,
+        onConfirm = {},
+        onDismiss = {},
+    )
+}
+
+@FormFactorPreviews
+@Composable
+private fun ImportDialogWithSourcePreview() = AppTheme {
+    ImportDialog(
+        gradeScale = previewGradeScale.copy(
+            grades = (0..50).map { GradeDTO("Grade ${it + 1}", 1.0 - it / 50.0) },
+            source = "https://www.ihk.de/heilbronn-franken/pruefungen",
+            checked = "2026-12-30",
+        ),
         saveFailed = false,
         onConfirm = {},
         onDismiss = {},

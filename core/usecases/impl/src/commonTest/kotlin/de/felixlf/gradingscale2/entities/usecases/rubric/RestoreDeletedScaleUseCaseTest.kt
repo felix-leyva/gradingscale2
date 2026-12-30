@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.entities.repositories.RepositoryScopeFactory
 import de.felixlf.gradingscale2.entities.repositories.RubricRepositoryImpl
 import de.felixlf.gradingscale2.entities.rubric.RestorableScale
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.entities.util.RetiredGradeScales
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +43,10 @@ class RestoreDeletedScaleUseCaseTest {
     private val rubricState = FakeRubricStateHolder()
     private var generator = GradeScaleGenerator {
         listOf(scale("builtin-1", "Other", "o" to 0.5), scale("builtin-3", "NDS", "n1" to 0.625, "n2" to 0.0))
+    }
+
+    private var retiredScales = RetiredGradeScales {
+        listOf(scale("builtin-0", "Primary", "p1" to 0.4), scale("builtin-2", "Old", "e1" to 0.625, "e2" to 0.05))
     }
 
     private val copy = persistentListOf(CustomLevel("g1", "1", 0.625), CustomLevel("g2", "2", 0.0))
@@ -77,6 +82,7 @@ class RestoreDeletedScaleUseCaseTest {
         RubricRepositoryImpl(FakeRubricDao(rubricState), RepositoryScopeFactory { backgroundScope }),
         CriterionGradeRepositoryImpl(gradeDao),
         generator,
+        retiredScales,
     )
 
     private suspend fun TestScope.restore(
@@ -122,6 +128,19 @@ class RestoreDeletedScaleUseCaseTest {
         store(rubric("r", "builtin-3"))
 
         assertEquals(RestorableScale(scale("builtin-3", "NDS", "n1" to 0.625, "n2" to 0.0), isExact = false), restore().getOrNull())
+    }
+
+    @Test
+    fun `a scale that is not shipped any more comes back like a shipped one`() = runTest {
+        val old = scale("builtin-2", "Old", "e1" to 0.625, "e2" to 0.05)
+        store(rubric("r", "builtin-2"))
+        assertEquals(true, canRestore().first())
+        assertEquals(RestorableScale(old, isExact = false), restore().getOrNull())
+
+        scaleRepository.reset()
+        val roundedCopy = persistentListOf(CustomLevel("e1", "e1", 0.63), CustomLevel("e2", "e2", 0.0))
+        store(rubric("r", "builtin-2").copy(deletedScaleLevels = roundedCopy))
+        assertEquals(RestorableScale(old, isExact = false), restore().getOrNull())
     }
 
     @Test
@@ -196,6 +215,10 @@ class RestoreDeletedScaleUseCaseTest {
 
         generator = GradeScaleGenerator { error("No resources") }
         assertEquals(RestoreScaleError.ReadFailed.left(), restore())
+
+        generator = GradeScaleGenerator { emptyList() }
+        retiredScales = RetiredGradeScales { error("No resources") }
+        assertEquals(RestoreScaleError.ReadFailed.left(), restore())
         assertEquals(emptyList(), storedScales())
     }
 
@@ -225,6 +248,16 @@ class RestoreDeletedScaleUseCaseTest {
         store(rubric)
 
         assertEquals(true, flow { emit(canRestore().first()) }.first())
+        assertEquals(2, reads)
+    }
+
+    @Test
+    fun `retired scales are read again after a failure`() = runTest {
+        var reads = 0
+        retiredScales = RetiredGradeScales { if (reads++ == 0) error("Not yet") else listOf(scale("builtin-2", "Old", "e1" to 0.625)) }
+        store(rubric("r", "builtin-2"))
+
+        assertEquals("Old", restore().getOrNull()?.scale?.gradeScaleName)
         assertEquals(2, reads)
     }
 }

@@ -68,7 +68,7 @@ class BuiltInScaleIdMigrationTest {
     fun released_scales_have_the_ids_the_scheme_says() {
         assertEquals(10, released.size)
         assertEquals(158, released.sumOf { it.grades.size })
-        assertEquals(released.map { it.withNewIds() }, ReleasedGradeScales.shipped)
+        assertEquals(released.map { it.withNewIds() }, ReleasedGradeScales.withFixedIds)
     }
 
     @Test
@@ -162,12 +162,12 @@ class BuiltInScaleIdMigrationTest {
         }
     }
 
-    /** Guards the copy in 6.sqm against the shipped file, umlauts included. */
+    /** Guards the copy in 6.sqm, umlauts included. The fresh install is one of the versions up to 2.0.1: later ones ship other scales. */
     @Test
     fun an_untouched_upgraded_database_equals_a_fresh_install() = runBlocking {
         val fresh = SqlClassesDaosFactory.inMemoryDriver().use { driver ->
             DatabaseSchemaInitializer(driver).initSchema()
-            val scales = ReleasedGradeScales.shipped.map { it.toModel() }.toImmutableList()
+            val scales = ReleasedGradeScales.withFixedIds.map { it.toModel() }.toImmutableList()
             assertTrue(scaleDao(driver).createBuiltInGradeScales(scales).isSome())
             driver.dump()
         }
