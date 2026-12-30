@@ -19,7 +19,10 @@ internal class StoredNoticeReader(
     private val refusedChanges: RefusedChangeReader,
     private val gradesWithoutLevel: GradesWithoutLevel,
     private val deletedScaleUse: DeletedScaleUse,
+    localRows: LocalRows,
 ) {
+    private val names = RowNames(localRows)
+
     suspend fun read() = StoredNotices(notices = notices(), refused = refusedChanges.read())
 
     /** Without the damaged ones, and without those that have nothing to tell about any more. */
@@ -48,6 +51,7 @@ internal class StoredNoticeReader(
             body = body,
             isSeen = row.is_seen != 0L,
             device = deviceOf(row),
+            rubricNameNow = if (subject.collection == SyncCollectionType.Rubrics) names.nameOf(subject) else null,
             grades = if (body is NoticeBody.GradesSetAside) gradesOf(subject, gradesByRubric) else persistentListOf(),
             lostGrades = lostGrades.sumOf { it.rowCount }.toInt(),
             otherLostChanges = otherChanges.sumOf { it.rowCount }.toInt(),

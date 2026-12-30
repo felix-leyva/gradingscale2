@@ -21,7 +21,7 @@ Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the n
 ## How it works
 - Use cases are `fun interface`s with `operator fun invoke`. The export contracts are plain interfaces (`buildRows`, `format`).
 - Observing use cases return `Flow`; writes are `suspend` and return `Option` (no reason needed) or `Either` with a typed error (`DeleteClassError`, `DeleteStudentError`, `RemoveClassMemberError`, `InsertGradeUseCaseError`, `RemoteError`).
-- `SaveEditedRubric` takes `base`, the rubric as the editor last agreed on it with storage (as opened, then its last written copy), so that changes stored by others survive. `CombineWithStoredRubric` (#122) shows an open editor what such a save would store, without writing: `stored` (the next `base`), `merged` and the `RubricMergeReport`.
+- `SaveEditedRubric` takes `base`, the rubric as the editor last agreed on it with storage (as opened, then its last written copy), so that changes stored by others survive. `CombineWithStoredRubric` (#122) shows an open editor what such a save would store, without writing: `stored` (the next `base`), `merged` and the `RubricMergeReport`. Its `beforeTyping` makes parts that are being typed win although they were saved already (#372); a part the report then calls overruled has to be saved again.
 - Destructive class and student actions return what they removed (`DeletedStudent`, `RemovedClassMember`, `AddedClassMembers`); passing it back to the matching use case is Undo.
 - `RemoveClassMemberError` separates "already gone" (`NotMember`, the UI stays silent) from `Failed` (the UI says so).
 - `DeleteStudentUseCase` takes the number of graded evaluations the user already confirmed: call with 0, then with the count from `NeedsConfirmation`.
