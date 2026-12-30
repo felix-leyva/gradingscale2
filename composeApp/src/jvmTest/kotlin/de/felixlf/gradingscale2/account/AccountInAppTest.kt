@@ -80,6 +80,28 @@ class AccountInAppTest {
         assertEquals(AccountSession.SignedOut, service.session.value)
     }
 
+    /** The cards of the first sync are on a list of the tab where the teacher was (#363). */
+    @Test
+    fun answeringTheFirstSync_closesTheScreens_andStaysOnTheTab() = app.run {
+        with(app) {
+            navigate {
+                selectTab(Destinations.RubricsAndClasses)
+                open(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID))
+                selectPart(RubricPart.Evaluations)
+            }
+        }
+        firstSync.state.value = SyncSetupState.Asks(firstSync.question)
+        waitForIdle()
+
+        onNodeWithText("Continue").performScrollTo().performClick()
+        waitForIdle()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+
+        assertEquals(1, firstSync.combined)
+        assertEquals(AppNavState.Start.copy(tab = Destinations.RubricsAndClasses), app.controller.state)
+    }
+
     @Test
     fun signingOut_closesTheWindowAndLeavesTheData() = app.run {
         with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
