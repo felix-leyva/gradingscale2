@@ -18,18 +18,23 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_new_class
 import de.felixlf.gradingscale2.core.ui.resources.classes_title
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import org.jetbrains.compose.resources.stringResource
 
-/** Desktop header (board 61): serif "Classes" 24/32 and the filled "+ New class" pill; wraps instead of clipping. */
+/** Desktop header (board 61): serif "Classes" 24/32, the "?" and the filled "+ New class" pill; wraps instead of clipping. */
 @Composable
-internal fun ClassesDesktopHeader(onNewClass: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ClassesDesktopHeader(isLoading: Boolean, onNewClass: () -> Unit, modifier: Modifier = Modifier) {
     ListTopBar(title = stringResource(Res.string.classes_title), layout = AdaptiveLayout.Desktop, modifier = modifier) {
+        if (!isLoading) CoachMarkHelpButton(CoachMarkScreen.Classes)
         Button(
             onClick = onNewClass,
-            modifier = Modifier.heightIn(min = 40.dp),
+            modifier = Modifier.heightIn(min = 40.dp).coachMarkAnchor(CoachMarkTarget.NewClass, isReady = !isLoading),
             contentPadding = PaddingValues(start = 14.dp, end = 20.dp),
         ) {
             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -40,7 +45,7 @@ internal fun ClassesDesktopHeader(onNewClass: () -> Unit, modifier: Modifier = M
 
 @Composable
 private fun ClassesDesktopHeaderPreview(darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
-    Surface(color = MaterialTheme.colorScheme.background) { ClassesDesktopHeader(onNewClass = {}) }
+    Surface(color = MaterialTheme.colorScheme.background) { ClassesDesktopHeader(isLoading = false, onNewClass = {}) }
 }
 
 @Preview(widthDp = 840)

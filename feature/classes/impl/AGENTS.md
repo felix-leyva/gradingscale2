@@ -20,6 +20,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Classes are archived, never deleted (#269): no screen offers it, only the Undo of "New class" takes one back. Delete student first asks with 0; grades turn it into a confirmation with their count.
 - Texts: UIModels emit `UiText` through `ClassesTexts`; `ComposeClassesTexts` maps them to resources (some are `rubric_*` strings).
 - Layout: `currentAdaptiveLayout()` picks Phone or Desktop. Window choice (`ClassesOverlay`, `ClassOverlay`) is view state, not UIState.
+- Help marks (#352): marked are "New class" (the pill of the footer, or the button in the desktop header) and "All students" (`AllStudentsCard`, or its item in `ClassesDesktopNav`), once the list is loaded; the "?" stands in the `ListTopBar`, on desktop before "New class". The phone list is a scrolling `Column` and must not become lazy: "All students" is below all classes, and the marks would not start while it is scrolled away.
 - Snackbars: screens and Edit class host `AppSnackbarHost` themselves, panes never, so `composeApp` passes none for these routes. On the phone, the open student sheet hides the screen's host: `AllStudentsScreen` then omits it and `StudentWindows` draws one over the student in the sheet (none over the delete confirmation, whose buttons it would cover).
 
 ## Depends on / used by

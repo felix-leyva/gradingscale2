@@ -33,6 +33,7 @@ import de.felixlf.gradingscale2.navigation.NavTestApp
 import de.felixlf.gradingscale2.navigation.PathSteps
 import de.felixlf.gradingscale2.navigation.TestGradeScales
 import de.felixlf.gradingscale2.navigation.walk
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarksOf
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,7 +45,8 @@ private const val CALCULATOR_MARK = "Start with the exam's total points."
 /** The help marks as a teacher meets them in the real app: once by themselves, and with the "?". */
 @OptIn(ExperimentalTestApi::class)
 class CoachMarkTourInAppTest {
-    private val bothSeen = CoachMarkScreen.entries.toSet()
+    private val allScreens = CoachMarkScreen.entries.toSet()
+    private val bothSeen = setOf(GradeScaleList, CoachMarkScreen.GradeScaleCalculator)
 
     private fun CoachMarkTestWorld.walk(widthDp: Int = 400, heightDp: Int = 900, steps: PathSteps.(ComposeUiTest) -> Unit) =
         NavTestApp(modules).walk(widthDp, heightDp, steps = steps)
@@ -66,14 +68,16 @@ class CoachMarkTourInAppTest {
     }
 
     @Test
-    fun `A quick double tap on Next skips no mark`() = CoachMarkScreen.entries.forEach { screen ->
+    fun `A quick double tap on Next skips no mark`() = allScreens.filter { coachMarksOf(it).size > 1 }.forEach { screen ->
         listOf(400 to 900, 1280 to 800, 400 to 420, 800 to 360).forEach { (width, height) ->
-            CoachMarkTestWorld(seenAtStart = bothSeen - screen).walk(width, height) { test ->
-                if (screen == CoachMarkScreen.GradeScaleCalculator) tapTab("Calculator")
+            val seen = allScreens - screen
+            val modules = if (screen.isOfAPart) CoachMarkPartsWorld(seen).modules else CoachMarkTestWorld(seen).modules
+            NavTestApp(modules).walk(width, height) { test ->
+                showScreen(screen)
 
                 test.onNodeWithText("Next").performTouchInput { repeat(2) { click() } }
 
-                test.onNodeWithText("2 of 3").assertIsDisplayed()
+                test.onNodeWithText("2 of ${coachMarksOf(screen).size}").assertIsDisplayed()
             }
         }
     }

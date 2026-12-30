@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_new
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_title
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.features.rubric.evaluations.EvaluationListUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.features.rubric.students.EvaluationPreviewData
@@ -29,6 +30,9 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -47,7 +51,11 @@ internal fun EvaluationListContent(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { ListTopBar(title = stringResource(Res.string.rubric_evaluations_title), layout = layout) },
+        topBar = {
+            ListTopBar(title = stringResource(Res.string.rubric_evaluations_title), layout = layout) {
+                if (!uiState.isLoading) CoachMarkHelpButton(CoachMarkScreen.Evaluations)
+            }
+        },
         floatingActionButton = {
             if (!uiState.isLoading && !uiState.needsRubricFirst) {
                 ExtendedFloatingActionButton(
@@ -55,6 +63,7 @@ internal fun EvaluationListContent(
                     // The button hides its text from screen readers, so the icon carries the name.
                     icon = { Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.rubric_evaluations_new)) },
                     text = { Text(stringResource(Res.string.rubric_evaluations_new)) },
+                    modifier = Modifier.coachMarkAnchor(CoachMarkTarget.NewEvaluation),
                 )
             }
         },
