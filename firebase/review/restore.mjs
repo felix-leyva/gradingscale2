@@ -4,6 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { connect, targetFrom } from './database.mjs';
+import { environmentFrom, shownDatabase } from './environment.mjs';
 import { credentialIn } from './restoreCredential.mjs';
 import { readBackup } from './restoreFile.mjs';
 import { planOf } from './restorePlan.mjs';
@@ -15,7 +16,8 @@ import { date, printable } from './show.mjs';
 
 const USAGE = `Usage: node restore.mjs check <backup file> <uid>
        node restore.mjs run <backup file> <uid> [--min-epoch <number>] [--again]
-       node restore.mjs resume [--incomplete]`;
+       node restore.mjs resume [--incomplete]
+       Each with --env development|production`;
 const UID = /^[^.#$[\]/\x00-\x1f\x7f]{1,128}$/;
 
 async function planNow({ db, say }, uid, backup, minEpoch) {
@@ -146,9 +148,9 @@ export function argumentsFrom([command, ...rest]) {
   return { command, options: { file, uid, ...runFlags(flags) } };
 }
 
-function targetOrUsage(env) {
+function targetOrUsage(env, environment) {
   try {
-    return targetFrom(env, 'RESTORE_DATABASE_URL');
+    return targetFrom(env, 'RESTORE_DATABASE_URL', environment);
   } catch (error) {
     throw new Stop(`${error.message}\n${USAGE}`);
   }
@@ -166,7 +168,7 @@ const failure = (error) => (error instanceof Stop ? error.message : `Failed: ${e
 const STILL_OFF = 'Writes of ALL teachers can still be off. Do not leave it so:';
 const SEE = 'see "After a stop" in RESTORE.md.';
 /** After a stop of unknown cause; a `Stop` has said itself what to do. */
-const RESUME_FIRST = `${STILL_OFF} start with "node restore.mjs resume", and ${SEE}\n`;
+const RESUME_FIRST = `${STILL_OFF} start with "node restore.mjs resume" and the same --env, and ${SEE}\n`;
 
 const isPaused = async (db) => {
   const record = await readRecord(db).catch(() => ({ phase: 'unknown' }));
@@ -174,11 +176,12 @@ const isPaused = async (db) => {
 };
 
 async function main(args, env) {
-  const { command, options } = argumentsFrom(args);
-  const target = targetOrUsage(env);
+  const { environment, rest } = environmentFrom(args);
+  const { command, options } = argumentsFrom(rest);
+  const target = targetOrUsage(env, environment);
   const signIn = target.emulator ? null : credentialIn(target.keyPath);
   const io = terminal();
-  io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : signIn.whose})`);
+  io.say(`Target: ${shownDatabase(target.url)} (${target.emulator ? `EMULATOR ${target.emulator}` : signIn.whose})`);
   const { db, close } = connect(target, null, { credential: signIn?.credential, giveUp: abandonRestore });
   // No device syncs with the emulator, so there is nothing to wait for.
   const wait = (ms) => sleep(target.emulator ? Math.min(ms, 500) : ms);

@@ -5,18 +5,30 @@ import { sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cert, deleteApp, initializeApp } from 'firebase-admin/app';
 import { getDatabase } from 'firebase-admin/database';
+import { instanceNameOf, requireDatabaseOf } from './environment.mjs';
 
 export const ROOT = 'shared/v1';
 export const HOLD = '!review!';
 const TIME_LIMIT_MS = 30_000;
-const DATABASE_HOSTS = ['.firebasedatabase.app', '.firebaseio.com'];
 let connections = 0;
 
 /**
- * Why: the access token of the key or login must only ever go to a Firebase database, and the target comes only
- * from the caller, so the public repository names no instance. `name` is what the person types before the first write.
+ * Why: a database of the other environment than `--env` says is refused before it is opened. With an emulator the
+ * flag may be left out, and production is no emulator.
  */
-export function targetFrom(env, variable = 'REVIEW_DATABASE_URL') {
+export function targetFrom(env, variable = 'REVIEW_DATABASE_URL', environment = undefined) {
+  const target = databaseFrom(env, variable);
+  if (!target.emulator) requireDatabaseOf(environment, target.url, variable);
+  else if (environment === 'production') throw new Error('FIREBASE_DATABASE_EMULATOR_HOST is set: "--env production" needs the real database');
+  return target;
+}
+
+/**
+ * Of either environment: only for a database that is not written. The access token of the key or login must only ever
+ * go to a Firebase database, and the address comes only from the caller, so the public repository names no instance.
+ * `name` is what the person types before the first write.
+ */
+export function databaseFrom(env, variable) {
   const url = URL.parse(env[variable] ?? '');
   if (!url) throw new Error(`${variable} is missing or not a URL`);
   const emulator = env.FIREBASE_DATABASE_EMULATOR_HOST || null;
@@ -26,11 +38,11 @@ export function targetFrom(env, variable = 'REVIEW_DATABASE_URL') {
     if (!name) throw new Error(`FIREBASE_DATABASE_EMULATOR_HOST is set, but ${variable} has no ?ns= (unset it for a real database)`);
     return { url: `${url.origin}/?ns=${encodeURIComponent(name)}`, name, keyPath: null, emulator };
   }
-  const plain = url.href === `${url.origin}/`;
-  if (url.protocol !== 'https:' || !plain || url.port || !DATABASE_HOSTS.some((host) => url.hostname.endsWith(host))) {
-    throw new Error(`${variable} has to be https://<name>...${DATABASE_HOSTS.join(' or ...')}, without a path`);
+  const name = instanceNameOf(url.href);
+  if (name === null) {
+    throw new Error(`${variable} has to be https://<name>.<region>.firebasedatabase.app or https://<name>.firebaseio.com, without a path`);
   }
-  return { url: url.origin, name: url.hostname.split('.')[0], keyPath: keyOutsideRepository(env), emulator: null };
+  return { url: url.origin, name, keyPath: keyOutsideRepository(env), emulator: null };
 }
 
 function keyOutsideRepository(env) {

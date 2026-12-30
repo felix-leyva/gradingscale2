@@ -6,7 +6,8 @@ The rules are the only server-side code of the app: what they allow, any client 
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/countriesAndGrades` and `/gradeScales` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account), with their own `AGENTS.md`, npm package and tests |
+| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules), with their own `AGENTS.md`, npm package and tests |
+| `database-addresses.json` | Addresses that are a development database, a production one or neither: the cases which every implementation of the name rule (below) is tested with |
 | `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
 | `test/*.test.mjs` | One group per file; `test/support/harness.mjs` gives every group its own namespace and fails if a case's group has no file |
 | `test/support/sync.mjs` | Bodies of a push. `upsert()` sends full content (`contents`); `family()` builds one row per collection, each under the others |
@@ -112,8 +113,14 @@ namespaces are created at once.
   writes with a `.priority`, and what `.length` and `.val()` do with a number or an object. So a type check stays in
   front of them even where the emulator does not need it.
 
+## Development and production
+
+A database whose name ends in `-test` or `-dev` is a development database, every other one is production (#374).
+Addresses of this computer and `*.invalid` count as development too. **Never give a production instance such a name.** `review/environment.mjs`
+decides by it. A change of the rule goes into `database-addresses.json` first.
+
 ## Never
 
 - No instance URL, instance name, API key or token in this folder: the repository is public.
-- No `firebase deploy` from this folder. `firebase.json` configures the emulator only and names no instance,
-  so a deploy has to name its target on purpose.
+- No `firebase deploy` from this folder. `firebase.json` configures the emulator only and names no instance, so it would
+  publish no rules. `review/deployRules.mjs` publishes them, to the one database it is given.

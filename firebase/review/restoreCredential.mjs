@@ -1,5 +1,5 @@
-// What `restore.mjs` signs in with: a service-account key, or the person's own Google login. The other scripts take a
-// key only (`keyIn`).
+// What `restore.mjs` and `catalogue.mjs` sign in with: a service-account key, or the person's own Google login. The
+// other scripts take a key only (`keyIn`).
 import { cert, refreshToken } from 'firebase-admin/app';
 import { jsonOfCredentials, keyIn, Stop } from './review.mjs';
 import { printable } from './show.mjs';

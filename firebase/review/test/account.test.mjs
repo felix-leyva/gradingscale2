@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, describe, test } from 'node:test';
@@ -114,13 +114,18 @@ describe('account copy and deletion', () => {
   });
 
   test('a real database has to be the one of the accounts', () => {
-    const real = (url) => targetsFrom({ ACCOUNT_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: outside });
+    const real = (url) => targetsFrom({ ACCOUNT_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: outside }, 'production');
     const outside = join(files, 'key.json');
     writeFileSync(outside, '{}');
     assert.equal(real('https://demo-new.europe-west1.firebasedatabase.app').name, 'demo-new');
     for (const url of ['https://demo-old.firebaseio.com', 'https://demo-new.asia-southeast1.firebasedatabase.app']) {
       assert.throws(() => real(url), /has to end in \.europe-west1/, url);
     }
+    const development = 'https://demo-new-test.europe-west1.firebasedatabase.app';
+    const inDevelopment = (url) => targetsFrom({ ACCOUNT_DATABASE_URL: url, GOOGLE_APPLICATION_CREDENTIALS: outside }, 'development');
+    assert.equal(inDevelopment(development).name, 'demo-new-test');
+    assert.throws(() => real(development), /names a development database/);
+    assert.throws(() => inDevelopment('https://demo-new.europe-west1.firebasedatabase.app'), /names a production database/);
   });
 
   test('a copy holds the account and nothing of another', async () => {
@@ -258,26 +263,82 @@ describe('account copy and deletion', () => {
     assert.deepEqual(await everything(), before);
   });
 
-  test('the program asks and then deletes', async () => {
-    const answers = [namespace, uid];
-    const { code, out, err } = await new Promise((resolve) => {
-      const child = spawn(process.execPath, [script, 'delete', email, '--remove-shares'], { env: { PATH: process.env.PATH, ...env }, timeout: 20_000 });
-      let out = '';
-      let err = '';
-      child.stdout.on('data', (chunk) => {
-        out += chunk;
-        if (!out.endsWith('> ')) return;
-        if (answers.length > 0) child.stdin.write(`${answers.shift()}\n`);
-        else child.stdin.end();
-      });
-      child.stderr.on('data', (chunk) => (err += chunk));
-      child.on('close', (code) => resolve({ code, out, err }));
+  /** The real program; each answer is typed when a question is there, then the input ends. */
+  const cli = (args, answers = [], variables = env) => new Promise((resolve) => {
+    const left = [...answers];
+    const child = spawn(process.execPath, [script, ...args], { env: { PATH: process.env.PATH, ...variables }, timeout: 20_000 });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      if (!out.endsWith('> ')) return;
+      if (left.length > 0) child.stdin.write(`${left.shift()}\n`);
+      else child.stdin.end();
     });
+    child.stderr.on('data', (chunk) => (err += chunk));
+    child.on('close', (code) => resolve({ code, out, err }));
+  });
+
+  test('the program asks and then deletes', async () => {
+    const { code, out, err } = await cli(['delete', email, '--remove-shares'], [namespace, uid]);
 
     assert.equal(code, 0, err);
     assert.match(out, /EMULATOR/);
     assert.match(out, /Done\./);
     assert.doesNotMatch(out + err, NAMES);
     assert.equal(await signIn(), false);
+  });
+
+  test('a production run does not take an emulator', async () => {
+    const before = await everything();
+
+    const { code, err } = await cli(['delete', email, '--remove-shares', '--env', 'production'], [namespace, uid]);
+
+    assert.equal(code, 1);
+    assert.match(err, /needs the real database/);
+    assert.deepEqual(await everything(), before);
+  });
+
+  describe('a development run', () => {
+    const deletion = (who, list) => {
+      const folder = mkdtempSync(join(files, 'config-'));
+      mkdirSync(join(folder, 'development'));
+      if (list !== undefined) writeFileSync(join(folder, 'development', 'environment.properties'), `GRADINGSCALE_TEST_ACCOUNTS=${list}\n`);
+      const variables = { ...env, GRADINGSCALE_CONFIG_DIR: folder };
+      return cli(['delete', who, '--remove-shares', '--env', 'development'], [namespace, uid], variables);
+    };
+
+    test('deletes no sign-in that is not on the list, found by address or by uid', async () => {
+      await shares();
+      const before = await everything();
+
+      for (const [who, list] of [[email, undefined], [email, ''], [uid, `colleague@example.com,${other}`], [email, `other-${email}`]]) {
+        const { code, out, err } = await deletion(who, list);
+        assert.equal(code, 1);
+        assert.match(err, /deletes only test accounts.*Nothing was written/);
+        assert.doesNotMatch(err, /half done/);
+        assert.doesNotMatch(out + err, NAMES);
+      }
+      assert.deepEqual(await everything(), before);
+    });
+
+    for (const [how, list] of [['its address', ` colleague@example.com , ${email.toUpperCase()} `], ['its uid', `colleague@example.com,${uid}`]]) {
+      test(`deletes a sign-in listed by ${how}`, async () => {
+        const { code, err } = await deletion(email, list);
+
+        assert.equal(code, 0, err);
+        assert.equal(await signIn(), false);
+        assert.equal(await peek(`/users/${uid}`), null);
+      });
+    }
+
+    test('clears data without a sign-in, which nobody can lose', async () => {
+      await auth.deleteUser(uid);
+
+      const { code, err } = await deletion(uid, '');
+
+      assert.equal(code, 0, err);
+      assert.equal(await peek(`/users/${uid}`), null);
+    });
   });
 });
