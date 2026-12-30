@@ -25,7 +25,9 @@ import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
+import de.felixlf.gradingscale2.entities.sync.store.StoredNotice
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
@@ -211,6 +213,28 @@ class SqlSyncNoticesTest {
         val next = shown().first() as SyncNotice.RubricCombined
         assertEquals(persistentSetOf(RubricPart.Subject), next.taken)
         assertEquals(persistentSetOf(), next.overruled)
+    }
+
+    /** #372: the merge is an old one that nobody has read, and the rubric was renamed since. It is found by the name of now. */
+    @Test
+    fun a_notice_about_a_rubric_has_its_name_of_now_and_the_old_one_only_when_it_is_gone() = syncTest {
+        suspend fun namesOf() = shown().map { notice ->
+            when (notice) {
+                is SyncNotice.RubricCombined -> notice.rubricName
+                is SyncNotice.GradesSetAside -> notice.rubricName
+                else -> error("Not put here: $notice")
+            }
+        }
+        takeOver()
+        put(combined(setOf(RubricPart.Name), name = "Draft"))
+        daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = "Essay, year 9")).assertWritten()
+        putAside(setAside("c9"))
+
+        assertEquals(listOf<String?>("Essay, year 9", "Essay, year 9"), namesOf())
+        assertEquals(setOf(RubricPart.Name), shown().filterIsInstance<SyncNotice.RubricCombined>().single().taken)
+
+        put(combined(setOf(RubricPart.Name), rubric = key(SyncCollectionType.Rubrics, "gone"), name = "Draft"))
+        assertEquals("Draft", namesOf().first())
     }
 
     @Test
@@ -662,5 +686,9 @@ class SqlSyncNoticesTest {
             printed,
         )
         assertFalse(printed.any { text -> names.any { it in text } })
+        val body = NoticeBody.ClassIsBack("9b", "Exam", wasDeletedHere = true)
+        val windows = AccountDevice("laptop", "Windows", DeviceKind.Computer, lastSeen = 7)
+        val stored = StoredNotice(1, essay, body, false, windows, "Essay", persistentListOf(), 0, 0, 0, null)
+        assertEquals("StoredNotice(1, CLASS_IS_BACK)", stored.toString())
     }
 }

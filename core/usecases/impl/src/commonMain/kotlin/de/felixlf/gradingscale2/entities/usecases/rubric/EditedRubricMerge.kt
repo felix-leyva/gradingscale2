@@ -30,25 +30,36 @@ internal object EditedRubricMerge {
         scales: ImmutableList<GradeScale>,
     ): Rubric = combineAndReport(base, edited, stored, scales).merged
 
-    /** [combine] with what it took from [stored]. The report compares what was merged, so an old copy of levels is no news. */
+    /**
+     * [combine] with what it took from [stored]. The report compares what was merged, so an old copy of levels is no news.
+     * [beforeTyping]: see [CombineWithStoredRubricUseCase]. A save needs none, what it writes is unsaved.
+     */
     fun combineAndReport(
         base: Rubric,
         edited: Rubric,
         stored: Rubric,
         scales: ImmutableList<GradeScale>,
+        beforeTyping: Rubric = base,
     ): CombinedRubric {
         if (stored.holdsSameContentAs(base)) return CombinedRubric(stored, merged = edited, report = NOTHING_NEW)
-        val baseScale = existingScaleOf(base, scales)
         val storedScale = existingScaleOf(stored, scales)
-        val comparableBase = if (baseScale != null) base.withoutLevelsCopy() else base
+        val comparableBase = base.asMeantByEditor(scales)
         val comparableStored = if (storedScale != null && !stored.hasLevelsCopyOf(storedScale)) stored.withoutLevelsCopy() else stored
-        val merged = RubricThreeWayMerge.merge(comparableBase, local = edited, server = comparableStored, gradeScales = scales)
+        val merged = RubricThreeWayMerge.merge(
+            base = beforeTyping.asMeantByEditor(scales),
+            local = edited,
+            server = comparableStored,
+            gradeScales = scales,
+        )
         return CombinedRubric(
             stored = stored,
             merged = merged,
             report = RubricMergeReport.of(comparableBase, local = edited, server = comparableStored, merged = merged, gradeScales = scales),
         )
     }
+
+    private fun Rubric.asMeantByEditor(scales: ImmutableList<GradeScale>): Rubric =
+        if (existingScaleOf(this, scales) != null) withoutLevelsCopy() else this
 
     /** The order of the descriptors says nothing, and texts of criteria that are not graded are never stored. */
     private fun Rubric.holdsSameContentAs(other: Rubric): Boolean =
