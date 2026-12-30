@@ -10,7 +10,10 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 internal class AccountSlots(
     val button: @Composable () -> Unit,
     val railItem: @Composable (showLabel: Boolean) -> Unit,
-    /** Draws nothing, not even the space of its modifier, unless the sign-in is expired or a deletion is not finished. */
+    /**
+     * The one card of the lists: a deletion which is not finished, an expired sign-in or a too old app. Otherwise it draws
+     * nothing, not even the space of its modifier.
+     */
     val expiredNotice: @Composable (modifier: Modifier) -> Unit,
     /** The cards of a new device, around the body of a list. */
     val listNotice: ListNotice,

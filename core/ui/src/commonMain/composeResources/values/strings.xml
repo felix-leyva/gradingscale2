@@ -917,6 +917,35 @@
     <string name="account_sign_in">Sign in</string>
     <string name="account_label">Account</string>
     <string name="account_expired_description">Account, sign-in expired</string>
+    <string name="account_synced_description">Account, synced</string>
+    <string name="account_syncing_description">Account, syncing</string>
+    <string name="account_offline_description">Account, offline</string>
+    <string name="account_paused_description">Account, sync paused</string>
+    <string name="account_to_check_description">Account, something to look at</string>
+    <string name="account_update_description">Account, update the app</string>
+    <string name="account_confirm_email_description">Account, confirm your email</string>
+    <string name="account_synced_label">Synced</string>
+    <string name="account_syncing_label">Syncing</string>
+    <string name="account_offline_label">Offline</string>
+    <string name="account_paused_label">Paused</string>
+    <string name="account_to_check_label">To check</string>
+    <string name="account_attention_label">Attention</string>
+    <string name="account_sync_update_title">Update the app to keep syncing</string>
+    <string name="account_sync_update_body">This version is too old for your account. You can keep working: your data is safe on this device.</string>
+    <plurals name="account_sync_update_body_waiting">
+        <item quantity="one">This version is too old for your account. You can keep working: %1$d change is safe on this device and syncs after the update.</item>
+        <item quantity="other">This version is too old for your account. You can keep working: %1$d changes are safe on this device and sync after the update.</item>
+    </plurals>
+    <string name="account_sync_update_button">Update</string>
+    <string name="account_sync_signed_in_snackbar">Signed in. This device is now in sync.</string>
+    <string name="account_sync_word_synced">Synced</string>
+    <string name="account_sync_word_synced_lowercase">synced</string>
+    <string name="account_sync_word_only_here">Saved on this device</string>
+    <string name="account_sync_word_only_here_lowercase">saved on this device</string>
+    <plurals name="account_sync_word_only_here_waiting">
+        <item quantity="one">Saved on this device · %1$d change waiting</item>
+        <item quantity="other">Saved on this device · %1$d changes waiting</item>
+    </plurals>
     <string name="account_sync_title">Sync your devices</string>
     <string name="account_sync_body">Sign in once on each device. Your grade scales, rubrics, classes, students and grades then stay the same everywhere. Everything keeps working without internet.</string>
     <string name="account_continue_google">Continue with Google</string>
@@ -1019,7 +1048,11 @@
     <string name="account_methods_error_gone">You are no longer signed in to this account.</string>
     <string name="account_methods_error_unconfirmed">Confirm your email address first.</string>
     <string name="account_expired_title">Sync is paused</string>
-    <string name="account_expired_body">Your sign-in has expired. Your changes are safe on this device.</string>
+    <string name="account_expired_body">Your sign-in has expired. Your data is safe on this device.</string>
+    <plurals name="account_expired_body_waiting">
+        <item quantity="one">Your sign-in has expired. Your changes are safe on this device: %1$d is waiting to sync.</item>
+        <item quantity="other">Your sign-in has expired. Your changes are safe on this device: %1$d are waiting to sync.</item>
+    </plurals>
     <string name="account_sign_in_again">Sign in again</string>
     <string name="account_deletion_description">Account, deletion not finished</string>
     <string name="account_delete_entry">Delete account and online copy…</string>
@@ -1157,6 +1190,21 @@
     <string name="share_error_blocked_word_rubric">“%1$s” in the rubric can’t be shared. Change it there and try again.</string>
     <string name="share_error_blocked_word_scale">“%1$s” in the grade scale can’t be shared. Change it there and try again.</string>
     <string name="share_contact">Questions, or something to remove? Write to</string>
+    <string name="share_rules_line">By sharing you accept the %1$s.</string>
+    <string name="share_rules_line_link">sharing rules</string>
+    <!-- The sharing rules step (#298). Every "rules_" string is also in values-de and values-es. A changed text raises SharingRules.VERSION. -->
+    <string name="rules_title">Sharing rules</string>
+    <string name="rules_changed">The rules have changed</string>
+    <string name="rules_public">Everything you share is public. Others may copy it and change their copy, free of charge, for their teaching. Their copies stay after you stop sharing.</string>
+    <string name="rules_linked">Your shares are linked by a random code, so that others can block you. A name under “Shared by” on one of them also says who shared the others.</string>
+    <string name="rules_own_work">Share only what you wrote yourself or are allowed to pass on.</string>
+    <string name="rules_no_people">No names or details of students or other people.</string>
+    <string name="rules_no_abuse">No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.</string>
+    <string name="rules_removal">We remove what breaks these rules and can stop that person from sharing. You can report and block others.</string>
+    <string name="rules_contact">Questions or complaints:</string>
+    <string name="rules_accept">Accept and continue</string>
+    <string name="rules_cancel">Cancel</string>
+    <string name="rules_close">Close</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
@@ -1201,6 +1249,7 @@
 
     <!-- Shared grade scales and rubrics: find and preview (#128) -->
     <string name="shared_import_title">Import</string>
+    <string name="shared_rules_link">Sharing rules</string>
     <string name="shared_part_group">What to import</string>
     <string name="shared_part_scales">Grade scales</string>
     <string name="shared_part_rubrics">Rubrics</string>

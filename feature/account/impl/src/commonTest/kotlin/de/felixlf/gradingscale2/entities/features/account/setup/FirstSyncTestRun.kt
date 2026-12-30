@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.features.account.setup
 
 import arrow.core.Either
 import arrow.core.right
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.sync.setup.DataCounts
 import de.felixlf.gradingscale2.entities.sync.setup.FirstSyncPart
@@ -48,6 +49,7 @@ internal fun settingUp(direction: SetupDirection, done: Int = 1, total: Int? = 1
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class FirstSyncTestRun(test: TestScope) {
     val setup = FakeSyncSetup()
+    val sync = FakeSyncService()
     var signOutResult: Either<AccountError, Unit> = Unit.right()
     var signOuts = 0
     var signOutGate: CompletableDeferred<Unit>? = null
@@ -65,6 +67,7 @@ internal class FirstSyncTestRun(test: TestScope) {
     val sut = FirstSyncUIModelImpl(
         scope = CoroutineScope(test.backgroundScope.coroutineContext + UnconfinedTestDispatcher(test.testScheduler)),
         setup = setup,
+        sync = sync,
         signOut = signOut,
         clock = clock,
     )

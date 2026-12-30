@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.test.swipeDown
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
 import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.setup.asksBoth
@@ -53,6 +54,7 @@ class FirstSyncWindowTest {
         FirstSyncUIModelImpl(
             CoroutineScope(Dispatchers.Unconfined + SupervisorJob()),
             setup,
+            FakeSyncService(),
             SignOutUseCase { error("Stays in") },
             Clock.System,
         ),

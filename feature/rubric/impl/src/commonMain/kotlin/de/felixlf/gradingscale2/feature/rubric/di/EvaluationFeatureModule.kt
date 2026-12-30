@@ -29,6 +29,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricsUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RenameEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SetCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationListScreenEntry
 import de.felixlf.gradingscale2.feature.rubric.api.EvaluationScreenEntry
@@ -177,6 +178,7 @@ private fun provideGradeStudentUIModel(
     showSnackbar: ShowSnackbarUseCase,
     accountFeatures: AccountFeatures,
     getAllGradeScales: GetAllGradeScalesUseCase,
+    getSyncWord: GetSyncWordUseCase,
 ): GradeStudentUIModelImpl = GradeStudentUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     getEvaluation = getEvaluation,
@@ -190,6 +192,7 @@ private fun provideGradeStudentUIModel(
     showSnackbar = showSnackbar,
     accountFeatures = accountFeatures,
     getAllGradeScales = getAllGradeScales,
+    getSyncWord = getSyncWord,
     restoredStudentId = savedStateHandle[GRADED_STUDENT_KEY],
     saveStudentId = { savedStateHandle[GRADED_STUDENT_KEY] = it },
 )

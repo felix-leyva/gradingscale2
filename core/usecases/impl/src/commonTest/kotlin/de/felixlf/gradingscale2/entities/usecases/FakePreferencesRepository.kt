@@ -12,6 +12,7 @@ internal class FakePreferencesRepository : PreferencesRepository {
     val flow = MutableStateFlow<String?>(null)
     val autoAdvance = MutableStateFlow(true)
     val axesSwapped = MutableStateFlow(false)
+    val sharingRules = MutableStateFlow<Int?>(null)
     var shouldFail = false
     var savedId: String? = null
 
@@ -42,6 +43,15 @@ internal class FakePreferencesRepository : PreferencesRepository {
         None
     } else {
         axesSwapped.value = swapped
+        Some(Unit)
+    }
+
+    override fun getAcceptedSharingRules(): Flow<Int?> = sharingRules
+
+    override suspend fun setAcceptedSharingRules(version: Int): Option<Unit> = if (shouldFail) {
+        None
+    } else {
+        sharingRules.value = version
         Some(Unit)
     }
 }

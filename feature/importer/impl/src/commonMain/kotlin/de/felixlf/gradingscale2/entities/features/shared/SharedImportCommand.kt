@@ -13,6 +13,12 @@ internal sealed interface SharedImportCommand {
 
     data class Open(val id: ShareId) : SharedImportCommand
 
+    /** The sharing rules were accepted: the item which waited for that opens. */
+    data object RulesAccepted : SharedImportCommand
+
+    /** Left the sharing rules without accepting: nothing opens. */
+    data object RulesDismissed : SharedImportCommand
+
     data object RetryPreview : SharedImportCommand
 
     /** Copies the previewed item; [countryName] tells a new scale apart from one which has its name. */

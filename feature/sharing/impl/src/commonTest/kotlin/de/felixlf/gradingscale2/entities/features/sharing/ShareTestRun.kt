@@ -28,6 +28,7 @@ internal class ShareTestRun(private val testScope: TestScope) {
     var readGate: CompletableDeferred<Unit>? = null
     val catalog = FakeSharedCatalog()
     val accounts = FakeSessionAccountService()
+    val rules = FakeAcceptedRules()
     val snackbars = mutableListOf<UiText>()
     private val dispatcher = UnconfinedTestDispatcher(testScope.testScheduler)
     private val publisher = SharePublisher(
@@ -47,6 +48,7 @@ internal class ShareTestRun(private val testScope: TestScope) {
                 getGradeScale = GetGradeScaleByIdUseCase { id -> MutableStateFlow(scale.value?.takeIf { it.id == id }) },
             ),
             publisher = publisher,
+            rules = ShareRulesGate(rules.get, rules.accept),
             accountService = accounts,
             defaultCountry = defaultCountry,
         )

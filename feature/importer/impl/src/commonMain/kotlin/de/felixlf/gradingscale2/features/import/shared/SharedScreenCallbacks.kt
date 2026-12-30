@@ -14,4 +14,6 @@ internal data class SharedScreenCallbacks(
     val onOpenMine: (itemId: String) -> Unit = {},
     /** Null offers no "Report". */
     val onReport: ((ShareId) -> Unit)? = null,
+    /** Null offers no "Sharing rules" link. */
+    val onSharingRules: (() -> Unit)? = null,
 )

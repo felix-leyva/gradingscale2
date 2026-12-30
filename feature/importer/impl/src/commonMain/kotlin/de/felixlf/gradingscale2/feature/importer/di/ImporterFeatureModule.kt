@@ -5,6 +5,7 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedImportUIModel
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -31,7 +32,7 @@ val importerFeatureModule = module {
 
 /** Without sharing the screen is the plain list of the public grade scales. */
 private fun provideImporterScreenEntry(sharing: SharingAvailability): ImporterScreenEntry =
-    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow ->
+    ImporterScreenEntry { modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow, rulesWindow ->
         if (sharing.isAvailable) {
             SharedImportScreen(
                 place = place,
@@ -39,6 +40,7 @@ private fun provideImporterScreenEntry(sharing: SharingAvailability): ImporterSc
                 onImported = onImported,
                 onOpenCopy = onOpenCopy,
                 reportWindow = reportWindow,
+                rulesWindow = rulesWindow,
                 modifier = modifier,
             )
         } else {
@@ -52,10 +54,12 @@ private fun provideSharedImportUIModel(
     importSharedItem: ImportSharedItemUseCase,
     getImportedItems: GetImportedItemsUseCase,
     getAllGradeScales: GetAllGradeScalesUseCase,
+    getAcceptedSharingRules: GetAcceptedSharingRulesUseCase,
 ): SharedImportUIModel = SharedImportUIModel(
     scope = CoroutineScope(dispatcherProvider.immediate + SupervisorJob()),
     catalog = catalog,
     importSharedItem = importSharedItem,
     getImportedItems = getImportedItems,
     getAllGradeScales = getAllGradeScales,
+    getAcceptedSharingRules = getAcceptedSharingRules,
 )

@@ -11,7 +11,7 @@ describe('queue', () => {
   const context = reviewGroup('queue');
 
   test('an empty database', async () => {
-    assert.deepEqual(await readQueue(context.db), { pending: [], unlisted: [], reported: [], held: [] });
+    assert.deepEqual(await readQueue(context.db), { pending: [], unlisted: [], reported: [], earlier: [], held: [] });
     assert.match((await run(context, 'list')).said, /Nothing to look at/);
     assert.match((await run(context, 'review')).said, /End of the queue/);
   });

@@ -79,7 +79,7 @@ private fun ResultBar(uiState: GradeStudentUIState, form: PhoneForm, onOpen: () 
     if (form.isCompact) {
         GradingCompactResultBar(result, uiState.saveStatus, isLowWindow = form == PhoneForm.CompactLow, onOpen = onOpen)
     } else {
-        GradingResultBar(result, uiState.saveStatus, onOpen = onOpen)
+        GradingResultBar(result, uiState.saveStatus, onOpen = onOpen, syncWord = uiState.shownSyncWord)
     }
 }
 

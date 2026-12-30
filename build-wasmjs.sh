@@ -18,7 +18,7 @@ DEPLOY_DIR="docker/wasmjs-app"
 mkdir -p "$DEPLOY_DIR"
 
 # Pages of builds with accounts must not stay behind from an earlier build
-rm -f "$DEPLOY_DIR"/desktop-signin*
+rm -f "$DEPLOY_DIR"/desktop-signin* "$DEPLOY_DIR"/delete-account.html
 
 # Copy distribution files
 echo "Copying distribution files to $DEPLOY_DIR..."

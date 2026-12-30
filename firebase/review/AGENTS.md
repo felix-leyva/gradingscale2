@@ -1,6 +1,7 @@
 # firebase/review/: the owner's scripts
 
-Three Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4),
+Four Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for
+shares that wait for review, reports about items and people, takedown and bans (sharing 4, sharing-moderation 6),
 `catalogue.mjs`, which copies the public catalogue to another instance and compares the two, and `restore.mjs`, which
 restores one teacher's account from a database backup (sync architecture 15, #117). They use the Admin
 SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
@@ -9,7 +10,12 @@ invariants themselves. `README.md` and
 
 | Path | Content |
 |---|---|
-| `review.mjs` | Arguments, prompts, confirmation and the four commands; `catalogue.mjs` uses its terminal and confirmation |
+| `account.mjs`, `accountData.mjs` | `copy` and `delete`: arguments and questions; what an account has and the steps of its deletion |
+| `review.mjs` | Arguments, confirmation, the five commands and the walk of reported items; `catalogue.mjs` uses its terminal and confirmation |
+| `peopleWalk.mjs` | The walk of one sharer code and the questions of a ban |
+| `earlierWalk.mjs` | The walk of the reports about shares which are gone or replaced |
+| `prompts.mjs` | Questions and writes which both walks need, and `Stop` |
+| `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
@@ -23,8 +29,35 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
 
 ## Rules for changing it
 
+- **`account.mjs` deletes like the app** (marker, shares and sharer code, data, sign-in; `AccountDeletionSteps`). A new
+  path which holds something of an account goes into `accountData.mjs`, into both the copy and the deletion, with a test.
+- Its database and sign-in are either both real or both emulators, and a real database is the one in `europe-west1`:
+  the sign-in is the project's, the data is that database's. Print counts and ids, never a value.
+- Rows go in parts (`ROWS_PER_WRITE`), because the server refuses one write which removes a very large tree.
+
 - **A new path under `/shared/v1` that belongs to an item goes into `takeDown`** and into the places `takedown` names, with a test.
-- Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).
+- Reports that name a person come first, about items and about people in one walk: the app's report sheet promises it
+  (`person`, `ReportReason`).
+- **A takedown removes `owners/{id}`**, the only path to the account of a handed-over share, so the walks offer the
+  bans before it. Ask for each uid alone, with the places which name it: an owner can plant another teacher's uid.
+- **The end of the input at a ban question ends the run** (`answersBan`). `isYes` counts it as no, and a takedown
+  follows a declined ban.
+- **A takedown removes only the reports about a person which name the item's code.** Others are about an earlier
+  share under the id. (`account.mjs delete --remove-shares` removes all of them, with all `reports` under the id.)
+- **Take all down does the shares with a report about the person last**, and keeps them after one which was not
+  done: the code is listed only while a report names it.
+- The ids of a code are collected before they are shown: check `meta.by` again on the item which is shown.
+- **A reported share and a reported sharer**: the walk takes the person first. Every takedown of a single share
+  prints the reports about its sharer which it removes (`noteRemovedReports`), before its question.
+- **A takedown looks first whether the input was closed** (`decide`, `inputEnded` of `terminal()`): Ctrl-C while no
+  question is open does not end the process.
+- **`/banned/retired` is never written**, from no source. `/banned` is the one node the review writes outside `/shared/v1`.
+- **A report about an item outlives it too** (stop sharing, account deletion in the app): one older than the item under its id,
+  or without an item, is listed and can be dismissed (`reportsAbout`). Nothing else: no takedown, no ban. Dismiss must
+  never reach a report about the current item.
+- **A report about a person outlives its item**: it is grouped by its own `by`, and is shown when the item is gone
+  or replaced. The shares of a code are those whose item carries it now.
+- **Dismiss removes only what was printed**, each report on its own and only while it is unchanged.
 - **The hold depends on the rules.** It moves `owners/{id}` to `!review!<uid>`, which freezes a share only while
   every client write to an item or its entries checks `owners/{id}` or `!data.exists()`. A rule that allows a
   write on another ground breaks approve.

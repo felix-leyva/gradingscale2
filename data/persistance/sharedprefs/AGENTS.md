@@ -8,7 +8,7 @@ Persists the few user preferences, the signed-in account's marker and an unfinis
 - `AppPreferences`, `PreferenceStore` (= `KStore<AppPreferences>`), `PreferencesDaoImpl`, `SignedInAccountDaoImpl`, `AccountDeletionDaoImpl`.
 
 ## How it works
-- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token), `pendingAccountDeletion` (default null; uid, choice, stage as text; an unknown stage is read as `Online`, #123; `keepsShares` and `sharesToStop` (#138), missing = stop none that was not shown).
+- `AppPreferences`: `lastSelectedGradeScaleId`, `gradingAutoAdvance` (default true), `gradingAxesSwapped` (default false), `acceptedSharingRules` (default null = the sharing rules were never accepted here, #298; nothing clears it), `signedInAccount` (default null; uid, email, provider as text, confirmed; no token), `pendingAccountDeletion` (default null; uid, choice, stage as text; an unknown stage is read as `Online`, #123; `keepsShares` and `sharesToStop` (#138), missing = stop none that was not shown).
 - `PreferencesDaoImpl`: getters are flows over `store.updates`; setters do a read-modify-write and return `Option` (`None` when storing fails).
 - Location of preferences.json: Android `filesDir`; iOS the app's Documents directory; desktop the unversioned AppDirs user-data directory (copied once from the older versioned directory `1` if only that one exists; that name is fixed and does not follow `versionCode`).
 - Web: `localStorage` key `StorageUtils.Keys.PREFERENCES` through `PersistentStoreFactory` of `:data:persistance:wasmjs-storage`.

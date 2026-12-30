@@ -13,6 +13,7 @@ import de.felixlf.gradingscale2.entities.rubric.LevelsDraft
 import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
 import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import de.felixlf.gradingscale2.features.rubric.components.levels.LevelsPreviewData
@@ -49,6 +50,7 @@ internal object EditRubricPreviewData {
         gradeScaleId: String = LevelsPreviewData.grundschule.id,
         levels: LevelsDraft = LevelsDraft(modeChoice = LevelModeChoice.OnePerGrade),
         saveStatus: SaveStatus = SaveStatus.Saved,
+        syncWord: SyncWord = SyncWord.Unsaid,
         isScaleRestorable: Boolean = false,
     ): EditRubricUIState {
         val wizardState = WizardPreviewData.state(WizardStep.Descriptors)
@@ -76,7 +78,7 @@ internal object EditRubricPreviewData {
             usageInputs = usageInputs,
             saveStatus = saveStatus,
             isScaleRestorable = isScaleRestorable,
-        )
+        ).copy(syncWord = syncWord)
     }
 
     fun customLevelsInUse(): EditRubricUIState = state(isInUse = true, levels = LevelsPreviewData.customDraft(80, 60, 40, 0))

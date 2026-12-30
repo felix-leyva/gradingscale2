@@ -94,7 +94,7 @@ private fun TitleRow(uiState: GradeStudentUIState, onBack: () -> Unit) {
             layout = CriteriaTreeLayout.Desktop,
             modifier = Modifier.weight(1f),
         )
-        if (uiState.shownResult != null) GradingSaveStatusLabel(uiState.saveStatus)
+        if (uiState.shownResult != null) GradingSaveStatusLabel(uiState.saveStatus, syncWord = uiState.shownSyncWord)
     }
 }
 
