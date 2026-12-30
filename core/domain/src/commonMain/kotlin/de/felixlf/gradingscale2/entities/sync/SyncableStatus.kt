@@ -25,4 +25,10 @@ enum class SyncableStatus {
 
     /** Lost against a delete on another device; kept until the user has seen the notice. */
     DISCARDED,
+
+    /**
+     * Unsent when the data turned out to be an old copy (#117). It counts for the teacher, but is not sent before a complete
+     * download has shown whether the server has something newer.
+     */
+    OLD_COPY,
 }

@@ -74,6 +74,11 @@ subprojects {
             freeCompilerArgs.addAll("-opt-in=kotlin.uuid.ExperimentalUuidApi", "-Xexpect-actual-classes")
         }
     }
+    // Tests look texts up in English, which is what the string resources give only on an English JVM.
+    tasks.withType<Test>().configureEach {
+        systemProperty("user.language", "en")
+        systemProperty("user.country", "US")
+    }
 }
 
 // The web database driver pins sqlite-wasm 3.53.0, whose opfs-sahpool VFS never rolls back a hot journal (a tab closed

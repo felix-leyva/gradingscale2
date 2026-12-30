@@ -152,3 +152,6 @@ INSERT INTO sync_parked (row_key, rev, body, reason, app_version) VALUES (?, ?, 
 
 deleteParkedRow:
 DELETE FROM sync_parked WHERE row_key = ?;
+
+deleteParkedServerRows:
+DELETE FROM sync_parked WHERE reason <> 'LOST_CRITERION';

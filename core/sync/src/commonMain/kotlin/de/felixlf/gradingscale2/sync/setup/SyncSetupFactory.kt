@@ -31,6 +31,7 @@ fun syncSetup(
         waits = SetupWaits(parts.visibility, parts.connection),
         setup = SetupRun(look, takeOver, builtInScales, preferences, deletion),
         otherData = OtherData(parts.store),
+        look = look,
         firstSync = FirstSyncWatch(parts.store, parts.feed, outlines),
         scope = scope,
     )

@@ -34,12 +34,16 @@ import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_total_weight_label
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_total_weight
 import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_summary_title
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_points_of_total
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_add_below
+import de.felixlf.gradingscale2.entities.util.stringWithDecimals
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 @Composable
 internal fun WeightedHeroSummaryCard(
@@ -90,7 +94,10 @@ internal fun WeightedHeroSummaryCard(
                         color = MaterialTheme.colorScheme.surfaceVariant,
                     ) {
                         Text(
-                            text = "${stringResource(Res.string.weighted_calculator_total_weight_label)}: ${weightedGradeSummary?.totalPoints ?: totalWeight}",
+                            text = stringResource(
+                                Res.string.weighted_calculator_total_weight,
+                                (weightedGradeSummary?.totalPoints ?: totalWeight.stringWithDecimals()).localizedDecimals(),
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -123,7 +130,7 @@ internal fun WeightedHeroSummaryCard(
                 ) {
                     if (weightedGradeSummary != null && weightedGrades.isNotEmpty()) {
                         Text(
-                            text = weightedGradeSummary.weightedPercentage,
+                            text = weightedGradeSummary.weightedPercentage.localizedDecimals(),
                             style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -132,7 +139,11 @@ internal fun WeightedHeroSummaryCard(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = "${weightedGradeSummary.earnedPoints} / ${weightedGradeSummary.totalPoints} pts",
+                            text = stringResource(
+                                Res.string.weighted_calculator_points_of_total,
+                                weightedGradeSummary.earnedPoints.localizedDecimals(),
+                                weightedGradeSummary.totalPoints.localizedDecimals(),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -155,7 +166,7 @@ internal fun WeightedHeroSummaryCard(
                         Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
-                            text = "${weightedGrades.size} ${if (weightedGrades.size == 1) "grade" else "grades"}",
+                            text = gradeCountText(weightedGrades.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                         )
@@ -167,7 +178,7 @@ internal fun WeightedHeroSummaryCard(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Add partial grades below",
+                            text = stringResource(Res.string.weighted_calculator_add_below),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.outline,
                         )

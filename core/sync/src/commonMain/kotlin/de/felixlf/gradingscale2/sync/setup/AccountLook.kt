@@ -38,6 +38,10 @@ internal class AccountLook(
         )
     }
 
+    /** One small read: whether an answer about this account could get through at all. */
+    suspend fun canReach(uid: String): Boolean =
+        server.transport(uid, newDeviceId()).config() != TransportError.Unreachable.left()
+
     /**
      * The marker goes first, because an account that is being deleted looks like a new or an emptied one (§13.3), and once
      * more at the end. The epoch must be the same before and after the pages, or they are of two states of the account.

@@ -15,6 +15,8 @@ interface GradeScaleTableHtmlFormatter {
     fun format(
         rows: List<ExamTableRow>,
         options: TableExportOptions,
-        headers: TableHeaders = TableHeaders(),
+        headers: TableHeaders,
+        /** As in the saved file (#134): ',' stays, anything else gives a point. */
+        decimalSeparator: Char,
     ): String
 }

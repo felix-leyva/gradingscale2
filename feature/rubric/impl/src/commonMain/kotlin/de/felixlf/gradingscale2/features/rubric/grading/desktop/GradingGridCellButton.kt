@@ -36,6 +36,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradeStudentCom
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingGridCell
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 private val CELL_SHAPE = RoundedCornerShape(8.dp)
@@ -83,7 +84,7 @@ internal fun GradingGridCellButton(
 private fun cellNote(cell: GradingGridCell): String? {
     val entered = cell.enteredPercentText
     return when {
-        entered != null -> stringResource(Res.string.rubric_grading_desktop_cell_entered, entered)
+        entered != null -> stringResource(Res.string.rubric_grading_desktop_cell_entered, entered.localizedDecimals())
         cell.isFallback && cell.isGradeLevel -> stringResource(Res.string.rubric_grading_desktop_cell_fallback)
         else -> null
     }

@@ -2,6 +2,8 @@ package de.felixlf.gradingscale2.features.rubric.grading
 
 import androidx.compose.runtime.Composable
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_sync_word_only_here_lowercase
+import de.felixlf.gradingscale2.core.ui.resources.account_sync_word_synced_lowercase
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_hint
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_invalid
 import de.felixlf.gradingscale2.core.ui.resources.rubric_grading_exact_preview_grade
@@ -40,8 +42,10 @@ import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelOpt
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingLevelSheet
 import de.felixlf.gradingscale2.entities.features.rubric.grading.GradingSaveStatus
 import de.felixlf.gradingscale2.entities.rubric.ExactPercentInput
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.evaluations.unreadableGradesText
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,11 +67,19 @@ private fun positionText(uiState: GradeStudentUIState): String =
 
 private fun joinParts(vararg parts: String): String = parts.filter { it.isNotBlank() }.joinToString(SEPARATOR)
 
-/** "3 of 6 graded · saved" in the result bar. */
+/**
+ * "3 of 6 graded · saved" in the result bar. [syncWord] replaces "saved" with "synced" or "saved on this device"; without
+ * it this is also what screen readers hear, so that uploads announce nothing during grading.
+ */
 @Composable
-internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: GradingSaveStatus): String {
+internal fun gradingProgressText(
+    gradedCount: Int,
+    totalCount: Int,
+    saveStatus: GradingSaveStatus,
+    syncWord: SyncWord = SyncWord.Unsaid,
+): String {
     val saveText = when (saveStatus) {
-        GradingSaveStatus.Saved -> stringResource(Res.string.rubric_grading_saved)
+        GradingSaveStatus.Saved -> savedText(syncWord)
         GradingSaveStatus.Saving -> stringResource(Res.string.rubric_grading_saving)
         GradingSaveStatus.Failed -> stringResource(Res.string.rubric_grading_not_saved)
     }
@@ -75,10 +87,22 @@ internal fun gradingProgressText(gradedCount: Int, totalCount: Int, saveStatus: 
     return stringResource(Res.string.rubric_grading_progress, graded, saveText)
 }
 
+@Composable
+private fun savedText(syncWord: SyncWord): String = stringResource(
+    when (syncWord) {
+        SyncWord.Unsaid -> Res.string.rubric_grading_saved
+        SyncWord.Synced -> Res.string.account_sync_word_synced_lowercase
+        is SyncWord.OnlyHere -> Res.string.account_sync_word_only_here_lowercase
+    },
+)
+
 /** "Grade 1 · 92%"; the grade part is "–" when the scale has no band for the subtotal. */
 @Composable
-internal fun gradingSubtotalText(gradeName: String?, percentText: String): String =
-    stringResource(Res.string.rubric_grading_subtotal, gradeName ?: stringResource(Res.string.rubric_grading_no_value), percentText)
+internal fun gradingSubtotalText(gradeName: String?, percentText: String): String = stringResource(
+    Res.string.rubric_grading_subtotal,
+    gradeName ?: stringResource(Res.string.rubric_grading_no_value),
+    percentText.localizedDecimals(),
+)
 
 /**
  * A main criterion's result, shared by the phone calculation sheet and the desktop group rows / calculation table:
@@ -107,12 +131,13 @@ internal fun gradingMainResultText(
 /** Descriptor of the choice, with " · 88%" when graded with an exact value. */
 @Composable
 internal fun choiceText(choice: GradingLeafChoice): String =
-    choice.exactPercentText?.let { stringResource(Res.string.rubric_grading_exact_suffix, choice.text, it) } ?: choice.text
+    choice.exactPercentText?.let { stringResource(Res.string.rubric_grading_exact_suffix, choice.text, it.localizedDecimals()) }
+        ?: choice.text
 
 /** Second line of a sub-criterion card: the choice, or "20% of final grade" while ungraded. */
 @Composable
 internal fun leafSummaryText(leaf: GradingLeafItem): String =
-    leaf.choice?.let { choiceText(it) } ?: stringResource(Res.string.rubric_grading_share, leaf.shareText)
+    leaf.choice?.let { choiceText(it) } ?: stringResource(Res.string.rubric_grading_share, leaf.shareText.localizedDecimals())
 
 /** Second line of a directly graded main: "Grade 1" (custom levels: the level name) or "Not graded yet". */
 @Composable
@@ -155,7 +180,7 @@ internal fun optionLineText(option: GradingLevelOption): String {
         option.isFallback -> stringResource(Res.string.rubric_grading_option_range, option.startPercent, option.endPercent)
         else -> stringResource(Res.string.rubric_grading_option_level, option.levelName, option.startPercent, option.endPercent)
     }
-    return option.enteredPercentText?.let { stringResource(Res.string.rubric_grading_option_entered, line, it) } ?: line
+    return option.enteredPercentText?.let { stringResource(Res.string.rubric_grading_option_entered, line, it.localizedDecimals()) } ?: line
 }
 
 /** Hint under the exact field: explanation, the red range error, or the level the value maps to ("= grade 3"). */

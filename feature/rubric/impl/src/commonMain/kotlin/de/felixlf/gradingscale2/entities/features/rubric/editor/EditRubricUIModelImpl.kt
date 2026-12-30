@@ -9,17 +9,21 @@ import de.felixlf.gradingscale2.entities.rubric.RubricDraft
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.SaveEditedRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,14 +36,17 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 /**
  * Pure-Kotlin editor UIModel (wizard pattern: injected scope, no Molecule). The working copy is seeded once from the
- * database and never replaced by later emissions (echoes of our own saves would revert newer typing). Scales and usage
+ * database and never replaced by later emissions (echoes of our own saves would revert newer typing); what another device
+ * changed is merged into it by [OtherDeviceIntake]. Scales and usage
  * are stateIn flows shared with uiState, so sendCommand reads them synchronously instead of the lagging uiState.
  * Snackbars go through the app-lived ShowSnackbarUseCase and start before any navigation event.
  */
@@ -54,7 +61,10 @@ internal class EditRubricUIModelImpl(
     private val duplicateRubric: DuplicateRubricUseCase,
     private val canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
     private val restoreDeletedScale: RestoreDeletedScaleUseCase,
+    combineWithStoredRubric: CombineWithStoredRubricUseCase,
+    editorSync: EditorSync,
     private val showSnackbar: ShowSnackbarUseCase,
+    getSyncWord: GetSyncWordUseCase,
 ) : EditRubricUIModel {
     override val events: Channel<EditRubricUIEvent> = Channel(Channel.BUFFERED)
 
@@ -70,6 +80,19 @@ internal class EditRubricUIModelImpl(
     private val scales: StateFlow<ImmutableList<GradeScale>?> = getAllGradeScales()
         .onEach(::onScales)
         .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initialValue = null)
+
+    private val intake = OtherDeviceIntake(
+        scope = scope,
+        sync = editorSync,
+        combineWithStored = combineWithStoredRubric,
+        saver = saver,
+        writer = writer,
+        loadState = loadState,
+        currentScales = { scales.value },
+        // Other levels can come from another scale, or from one that is gone here.
+        onTakenIn = { scales.value?.let(::onScales) },
+        onNote = { events.trySend(EditRubricUIEvent.OtherDeviceChanged(it)) },
+    )
 
     private val loadedRubricId: Flow<String?> = loadState.map { (it as? EditorLoad.Loaded)?.rubricId }.distinctUntilChanged()
 
@@ -89,20 +112,26 @@ internal class EditRubricUIModelImpl(
         saver.status,
         isScaleRestorable,
         EditRubricUIStateBuilder::build,
-    ).stateIn(
-        scope = scope,
-        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = EditRubricUIStateBuilder.build(EditorLoad.Loading, null, UsageInputs.Unknown, SaveStatus.Saved),
     )
+        // The editor does not wait for the word.
+        .combine(getSyncWord().onStart { emit(SyncWord.Unsaid) }) { state, syncWord -> state.copy(syncWord = syncWord) }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = EditRubricUIStateBuilder.build(EditorLoad.Loading, null, UsageInputs.Unknown, SaveStatus.Saved),
+        )
 
     override fun sendCommand(command: EditRubricCommand) {
         if (command is EditRubricCommand.Load) return load(command.rubricId)
+        if (command is EditRubricCommand.ConfirmNote) return confirm(command.note)
         val loaded = loadState.value as? EditorLoad.Loaded
         if (loaded == null) {
             // Missing or still loading: nothing to flush, and the always-on back handler must never trap the teacher.
             if (command == EditRubricCommand.Back) events.trySend(EditRubricUIEvent.Closed)
             return
         }
+        // Also while busy: the look then waits until that is over.
+        if (command == EditRubricCommand.Shown) intake.check()
         val context = EditContext(scales = scales.value ?: persistentListOf(), usage = usageInputs.value.usage)
         val result = EditRubricSessionReducer.reduce(loaded.session, command, context)
         loadState.value = loaded.copy(session = result.session)
@@ -112,6 +141,7 @@ internal class EditRubricUIModelImpl(
     private fun load(rubricId: String) {
         if (requestedRubricId == rubricId) return
         requestedRubricId = rubricId
+        intake.start(rubricId)
         scope.launch {
             val stored = getRubric(rubricId).first()
             stored?.let(writer::opened)
@@ -120,6 +150,11 @@ internal class EditRubricUIModelImpl(
                 ?: EditorLoad.Missing(rubricId)
             scales.value?.let(::onScales)
         }
+    }
+
+    /** Not cancelled when the editor closes right after the tap. */
+    private fun confirm(note: OtherDeviceNote) {
+        scope.launch { withContext(NonCancellable) { intake.confirm(note) } }
     }
 
     /** Saves with [emitted], because `scales` still has the list before it: there a deleted scale would look alive. */

@@ -30,11 +30,17 @@ import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import de.felixlf.gradingscale2.AppShell
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sync.SyncService
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.scaffold.testKeyboard
 import de.felixlf.gradingscale2.synchost.SyncOff
+import de.felixlf.gradingscale2.synchost.SyncSetupOff
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -50,12 +56,20 @@ import org.koin.dsl.module
     ExperimentalCoroutinesApi::class,
     InternalComposeUiApi::class,
 )
-internal class NavTestApp(modules: List<Module>, private val systemBars: TestSystemBars = TestSystemBars.None) {
+internal class NavTestApp(
+    modules: List<Module>,
+    private val systemBars: TestSystemBars = TestSystemBars.None,
+    /** What App() reads from the device. */
+    private val decimalSeparator: Char = '.',
+) {
     /** The release switch is off and nothing syncs, as in a release, unless a test brings its own. */
     private val modules = listOf(
         module {
             single { AccountFeatures(isEnabled = false) }
             single<SyncService> { SyncOff }
+            single<SyncSetup> { SyncSetupOff }
+            // The rubric screens ask for it in every build; without sync it says nothing.
+            single<GetSyncWordUseCase> { GetSyncWordUseCase { flowOf(SyncWord.Unsaid) } }
         },
     ) + modules
 
@@ -147,6 +161,7 @@ internal class NavTestApp(modules: List<Module>, private val systemBars: TestSys
             LocalSaveableStateRegistry provides process.saveableStateRegistry,
             LocalNavigationEventDispatcherOwner provides systemKeys,
             LocalPlatformWindowInsets provides insets,
+            LocalDecimalSeparator provides decimalSeparator,
         ) {
             val appNavController = rememberAppNavController()
             controller = appNavController

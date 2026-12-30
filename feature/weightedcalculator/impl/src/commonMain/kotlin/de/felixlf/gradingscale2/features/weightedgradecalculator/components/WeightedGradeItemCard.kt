@@ -36,10 +36,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_delete_grade_cd
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_edit_grade_cd
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_percent_and_points
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_weight
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_weight_share
+import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_weight_with_share
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeWithName
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.theme.gradeColors
 import de.felixlf.gradingscale2.utils.gradedPercentText
+import de.felixlf.gradingscale2.utils.localizedDecimals
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun WeightedGradeItemCard(
@@ -51,10 +60,14 @@ internal fun WeightedGradeItemCard(
 ) {
     val gradeColor = MaterialTheme.gradeColors.forPercentage(item.percentage)
     val weightSharePercent = if (totalWeight > 0.0) {
-        (item.grade.weight / totalWeight * 100).stringWithDecimals() + " %"
+        stringResource(
+            Res.string.weighted_calculator_weight_share,
+            (item.grade.weight / totalWeight * 100).stringWithDecimals().localizedDecimals(),
+        )
     } else {
         ""
     }
+    val weightText = item.grade.weight.stringWithDecimals().localizedDecimals()
 
     Card(
         modifier = modifier
@@ -107,7 +120,11 @@ internal fun WeightedGradeItemCard(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    text = "${item.percentage.gradedPercentText()} % • ${item.pointsText} pts",
+                    text = stringResource(
+                        Res.string.weighted_calculator_percent_and_points,
+                        item.percentage.gradedPercentText().localizedDecimals(),
+                        item.pointsText.localizedDecimals(),
+                    ),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -117,7 +134,11 @@ internal fun WeightedGradeItemCard(
                 Spacer(modifier = Modifier.height(2.dp))
 
                 Text(
-                    text = "Weight: ${item.grade.weight.stringWithDecimals()}${if (weightSharePercent.isNotEmpty()) " ($weightSharePercent)" else ""}",
+                    text = if (weightSharePercent.isEmpty()) {
+                        stringResource(Res.string.weighted_calculator_weight, weightText)
+                    } else {
+                        stringResource(Res.string.weighted_calculator_weight_with_share, weightText, weightSharePercent)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 1,
@@ -150,7 +171,7 @@ internal fun WeightedGradeItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit grade",
+                        contentDescription = stringResource(Res.string.weighted_calculator_edit_grade_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -162,7 +183,7 @@ internal fun WeightedGradeItemCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Delete grade",
+                        contentDescription = stringResource(Res.string.weighted_calculator_delete_grade_cd),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(18.dp),
                     )

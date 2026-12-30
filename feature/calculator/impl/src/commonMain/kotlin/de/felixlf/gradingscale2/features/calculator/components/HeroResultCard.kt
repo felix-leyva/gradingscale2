@@ -30,8 +30,9 @@ import de.felixlf.gradingscale2.entities.features.calculator.GradeScaleCalculato
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 import de.felixlf.gradingscale2.core.ui.resources.Res
-import de.felixlf.gradingscale2.core.ui.resources.calculator_screen_points_input
+import de.felixlf.gradingscale2.core.ui.resources.calculator_points_of_total
 import org.jetbrains.compose.resources.stringResource
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 /**
  * Prominent card showcasing the calculated grade result:
@@ -144,18 +145,17 @@ internal fun HeroResultCard(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = percentageFormattedWithSymbol,
+                        text = percentageFormattedWithSymbol.localizedDecimals(),
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
-                    val pointsLabel = stringResource(Res.string.calculator_screen_points_input)
                     Text(
-                        text = if (hasGradeResult) {
-                            "$earnedPointsString / $totalPointsString $pointsLabel"
-                        } else {
-                            "- / $totalPointsString $pointsLabel"
-                        },
+                        text = stringResource(
+                            Res.string.calculator_points_of_total,
+                            if (hasGradeResult) earnedPointsString.localizedDecimals() else "-",
+                            totalPointsString.localizedDecimals(),
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

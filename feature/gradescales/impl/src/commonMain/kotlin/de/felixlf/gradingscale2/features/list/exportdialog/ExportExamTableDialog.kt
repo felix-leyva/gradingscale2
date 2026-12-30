@@ -20,6 +20,8 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.utils.deviceDecimalSeparator
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
+import de.felixlf.gradingscale2.utils.normalizedDecimalSeparator
+import de.felixlf.gradingscale2.utils.withDecimalSeparator
 import org.jetbrains.compose.resources.stringResource
 
 /** As on the board: the four buttons fit in one row. */
@@ -55,9 +57,12 @@ internal fun ExportExamTableDialog(
         }
     }
 
+    // A file name belongs to the export, so it takes the device's separator and not the one of the screen.
+    val pointsInName = uiState.totalPoints.stringWithDecimals()
+        .withDecimalSeparator(normalizedDecimalSeparator(deviceDecimalSeparator()))
     val fileName = exportFileName(
         uiState.scaleName,
-        stringResource(Res.string.export_file_points, uiState.totalPoints.stringWithDecimals()),
+        stringResource(Res.string.export_file_points, pointsInName),
         fallback = stringResource(Res.string.export_file_grades),
     )
     val layout = currentAdaptiveLayout()
@@ -68,8 +73,8 @@ internal fun ExportExamTableDialog(
             onTogglePercentage = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleIncludePercentage) },
             onToggleRange = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleShowAsRange) },
             onToggleSortDescending = { viewModel.sendCommand(ExportExamTableUIEvent.ToggleSortDescending) },
-            onCopyWord = { viewModel.sendCommand(ExportExamTableUIEvent.CopyWordTable) },
-            onCopyTsv = { viewModel.sendCommand(ExportExamTableUIEvent.CopyTsvTable) },
+            onCopyWord = { viewModel.sendCommand(ExportExamTableUIEvent.CopyWordTable(deviceDecimalSeparator())) },
+            onCopyTsv = { viewModel.sendCommand(ExportExamTableUIEvent.CopyTsvTable(deviceDecimalSeparator())) },
             onSaveFile = { viewModel.sendCommand(ExportExamTableUIEvent.SaveFile(fileName, deviceDecimalSeparator())) },
             onDismiss = onDismiss,
         )

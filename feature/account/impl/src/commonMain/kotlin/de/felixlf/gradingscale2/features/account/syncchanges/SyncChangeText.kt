@@ -47,7 +47,10 @@ private fun SyncNotice.GradesSetAside.sentence(): String =
 private fun SyncNotice.LevelsGone.sentence(): String =
     pluralStringResource(Res.plurals.sync_changes_levels_gone_text, gradeCount, gradeCount)
 
-/** A locked rubric keeps the deleted scale, so it says the way to grade again instead. */
+/**
+ * What brings the results back. A locked rubric cannot take another scale, but it has the levels to restore its own (#328).
+ * One with own levels has none, and says "if the rubric offers it".
+ */
 @Composable
 private fun SyncNotice.ScaleGone.text(): String = stringResource(
     if (isScaleLocked) Res.string.sync_changes_scale_gone_locked_text else Res.string.sync_changes_scale_gone_text,

@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.features.export.ExamTableTexts
 import de.felixlf.gradingscale2.entities.models.ExamTableRow
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
+import de.felixlf.gradingscale2.utils.localizedDecimals
 
 /**
  * Single data row inside the exam table preview.
@@ -60,7 +61,7 @@ internal fun ExportTableRowItem(
         }
 
         Text(
-            text = ExamTableTexts.points(row, showAsRange),
+            text = ExamTableTexts.points(row, showAsRange).localizedDecimals(),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1.5f),
             textAlign = TextAlign.Center,
@@ -68,7 +69,7 @@ internal fun ExportTableRowItem(
 
         if (includePercentage) {
             Text(
-                text = ExamTableTexts.percentage(row, showAsRange),
+                text = ExamTableTexts.percentage(row, showAsRange).localizedDecimals(),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1.2f),
                 textAlign = TextAlign.Center,

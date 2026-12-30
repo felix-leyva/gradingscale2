@@ -1,6 +1,6 @@
 # firebase/review/: the owner's scripts
 
-Three Node command lines: `review.mjs` for shares that wait for review, reports and takedown (sharing 4),
+Four Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for shares that wait for review, reports and takedown (sharing 4),
 `catalogue.mjs`, which copies the public catalogue to another instance and compares the two, and `restore.mjs`, which
 restores one teacher's account from a database backup (sync architecture 15, #117). They use the Admin
 SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
@@ -9,6 +9,7 @@ invariants themselves. `README.md` and
 
 | Path | Content |
 |---|---|
+| `account.mjs`, `accountData.mjs` | `copy` and `delete`: arguments and questions; what an account has and the steps of its deletion |
 | `review.mjs` | Arguments, prompts, confirmation and the four commands; `catalogue.mjs` uses its terminal and confirmation |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades` and `/gradeScales`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
@@ -22,6 +23,12 @@ invariants themselves. `README.md` and
 Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.github/workflows/rules.yml`.
 
 ## Rules for changing it
+
+- **`account.mjs` deletes like the app** (marker, shares and sharer code, data, sign-in; `AccountDeletionSteps`). A new
+  path which holds something of an account goes into `accountData.mjs`, into both the copy and the deletion, with a test.
+- Its database and sign-in are either both real or both emulators, and a real database is the one in `europe-west1`:
+  the sign-in is the project's, the data is that database's. Print counts and ids, never a value.
+- Rows go in parts (`ROWS_PER_WRITE`), because the server refuses one write which removes a very large tree.
 
 - **A new path under `/shared/v1` that belongs to an item goes into `takeDown`** and into the places `takedown` names, with a test.
 - Reports that name a person come first in the queue: the app's report sheet promises it (`person`, `ReportReason`).

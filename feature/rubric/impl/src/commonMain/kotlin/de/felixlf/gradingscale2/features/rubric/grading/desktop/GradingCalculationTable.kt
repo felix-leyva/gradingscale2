@@ -44,6 +44,7 @@ import de.felixlf.gradingscale2.features.rubric.grading.gradingMainResultText
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.rubricColors
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
+import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
 private val FRAME_SHAPE = RoundedCornerShape(12.dp)
@@ -112,9 +113,14 @@ private fun CriterionRow(row: GradingCalculationRow) {
             style = desktopTextStyle(14, 20),
             color = if (row.damagedCount > 0 || row.levelGoneCount > 0) MaterialTheme.colorScheme.error else secondary,
         )
-        ValueCell(stringResource(Res.string.rubric_grading_weight_times, row.weightText), VALUE_WIDTH, desktopTextStyle(14, 20), secondary)
         ValueCell(
-            text = row.pointsText?.let { stringResource(Res.string.rubric_grading_points, it) }
+            stringResource(Res.string.rubric_grading_weight_times, row.weightText.localizedDecimals()),
+            VALUE_WIDTH,
+            desktopTextStyle(14, 20),
+            secondary,
+        )
+        ValueCell(
+            text = row.pointsText?.let { stringResource(Res.string.rubric_grading_points, it.localizedDecimals()) }
                 ?: stringResource(Res.string.rubric_grading_no_value),
             width = VALUE_WIDTH,
             style = desktopTextStyle(16, 24, FontWeight.Medium),
@@ -135,13 +141,13 @@ private fun TotalRow(result: GradingResultSummary) {
         )
         ValueCell("", RESULT_WIDTH, desktopTextStyle(14, 20), MaterialTheme.colorScheme.onSurfaceVariant)
         ValueCell(
-            text = stringResource(Res.string.rubric_criteria_weight_percent, result.totalWeightText),
+            text = stringResource(Res.string.rubric_criteria_weight_percent, result.totalWeightText.localizedDecimals()),
             width = VALUE_WIDTH,
             style = desktopTextStyle(14, 20),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         ValueCell(
-            text = percent?.let { stringResource(Res.string.rubric_grading_desktop_total_points, it) }
+            text = percent?.let { stringResource(Res.string.rubric_grading_desktop_total_points, it.localizedDecimals()) }
                 ?: stringResource(Res.string.rubric_grading_no_value),
             width = VALUE_WIDTH,
             style = desktopTextStyle(16, 24, FontWeight.Medium),

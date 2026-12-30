@@ -25,6 +25,8 @@ internal class Tally {
         const val SET_ASIDE = "outcome: grades set aside"
         const val CLASS_BACK = "outcome: class came back"
         const val COMBINED = "outcome: rubric combined"
+        const val RESTORE_DELETED = "seeds whose restore deleted rows"
+        const val RESTORE_REVIVED = "seeds whose restore brought deleted rows back"
         const val KEPT_LEVELS = "outcome: rubric with the levels of a deleted scale"
 
         fun nameOf(fault: Fault) = "fault: $fault"

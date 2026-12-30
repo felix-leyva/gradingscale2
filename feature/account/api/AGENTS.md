@@ -9,10 +9,13 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 - `DeleteAccountWindowEntry(onDismiss, onSignIn, leaveScreens)` (#123): sheet or dialog to delete the account, to finish that, or to decide about the data it left. Same rule. The data goes only after `leaveScreens` returned.
 - `AccountButtonEntry(modifier, onClick)`: the button of a title bar.
 - `AccountRailItemEntry(modifier, showLabel, onClick)`: the same for a navigation rail; only the label rail shows labels.
-- `SignInExpiredNoticeEntry(modifier, onSignInAgain, onFinishDeletion)`: draws nothing, not even the space of `modifier`, unless the sign-in is expired or a deletion is not finished; that comes first.
+- `SignInExpiredNoticeEntry(modifier, onSignInAgain, onFinishDeletion, onUpdate)`: the one card of the lists. A deletion that is not finished comes before an expired sign-in, that before a too old app (#121); otherwise it draws nothing, not even the space of `modifier`. `onUpdate` is null where the app cannot lead to an update; the card then has no button.
+- `SignInAnnouncementEntry()` (#121): suspends for ever; says once per sign-in made in this run, with a snackbar, that the device is in sync. The host runs it as long as the app is on screen.
+- `FirstSyncWindowEntry(isAllowed, leaveScreens)` (#120): keep it composed all the time, its model must see the sign-in happen. It shows the question, the other account's data and the progress on its own, only while `isAllowed`. An answer goes to the engine only after `leaveScreens` returned.
+- `FirstSyncNoticeEntry(modifier, hasNoRubric, isListEmpty, onSignIn, content)`: the cards of a new device above `content`, which it always draws; skeleton cards replace `content` while data comes and the list is empty.
 
 ## How it works
-All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session by themselves.
+All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session and sync by themselves.
 
 ## Gotchas and open work
 - While a dismissed window waits for its call, the host still counts it as open: a tap on the account button does nothing until the call ends, and a failure of that call is not shown. A Google pop-up on web can keep the call open for long. Accepted for now.

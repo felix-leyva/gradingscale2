@@ -144,6 +144,8 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleU
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.ClearCriterionGradeUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
@@ -208,6 +210,8 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.ShowShareUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.SystemDeviceClock
 import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.UnblockSharerUseCaseImpl
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
+import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCaseImpl
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -258,6 +262,7 @@ val usecasesModule = module {
     single<GetRubricUseCaseImpl>() bind GetRubricUseCase::class
     single<UpsertRubricUseCaseImpl>() bind UpsertRubricUseCase::class
     single<SaveEditedRubricUseCaseImpl>() bind SaveEditedRubricUseCase::class
+    single<CombineWithStoredRubricUseCaseImpl>() bind CombineWithStoredRubricUseCase::class
     single<DeleteRubricUseCaseImpl>() bind DeleteRubricUseCase::class
     single<DuplicateRubricUseCaseImpl>() bind DuplicateRubricUseCase::class
     single<GetRubricUsageUseCaseImpl>() bind GetRubricUsageUseCase::class
@@ -327,6 +332,9 @@ val usecasesModule = module {
     single<SignOutRemoval>()
     single<SignOutOfDeviceUseCaseImpl>() bind SignOutOfDeviceUseCase::class
     single<GetUnsentChangesUseCaseImpl>() bind GetUnsentChangesUseCase::class
+
+    // What a screen may say about sync (#121).
+    single<GetSyncWordUseCaseImpl>() bind GetSyncWordUseCase::class
 
     // Export services
     single<ExamTableDataBuilderImpl>() bind ExamTableDataBuilder::class

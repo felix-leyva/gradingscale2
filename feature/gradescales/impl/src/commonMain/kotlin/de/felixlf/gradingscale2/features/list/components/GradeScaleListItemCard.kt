@@ -33,6 +33,11 @@ import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIState.Gra
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.gradeColors
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_edit_grade_cd
+import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_points
+import de.felixlf.gradingscale2.utils.localizedDecimals
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Compact list item card for grade scale list view.
@@ -95,7 +100,7 @@ internal fun GradeScaleListItemCard(
                     .widthIn(min = 72.dp, max = 104.dp),
             ) {
                 Text(
-                    text = item.percentageFormatted,
+                    text = item.percentageFormatted.localizedDecimals(),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -116,7 +121,7 @@ internal fun GradeScaleListItemCard(
 
             // Points needed
             Text(
-                text = "${item.pointsFormatted} pts",
+                text = stringResource(Res.string.gradescale_list_points, item.pointsFormatted.localizedDecimals()),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -131,7 +136,7 @@ internal fun GradeScaleListItemCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit ${item.namedGrade}",
+                    contentDescription = stringResource(Res.string.gradescale_list_edit_grade_cd, item.namedGrade),
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

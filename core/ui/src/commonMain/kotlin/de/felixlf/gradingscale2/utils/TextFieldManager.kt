@@ -26,7 +26,9 @@ private const val ECHO_FLOAT_EPSILON = 1e-9
 
 /**
  * Manages the text field state and updates the external field value after a debounce [delay].
- * @param externalFieldValue The external field value synced into this text field when modified externally.
+ * @param externalFieldValue The external field value synced into this text field when modified externally. With
+ * [isNumeric] it is shown with [LocalDecimalSeparator]; a caller which writes a fallback text into the field itself has to
+ * localize that too ([localizedDecimals]).
  * @param delay The delay in milliseconds before invoking [onChangeExternalFieldValue]. Zero skips delaying.
  * @param isNumeric When true, formatting echoes that represent the same numeric value (such as `"85."` or `"85.0"` vs `"85"`) do not overwrite user input.
  * @param selectAllOnSettle When true, a genuine external value change selects the whole field while [isFocused] so the next keystroke replaces it.
@@ -46,9 +48,11 @@ fun textFieldManager(
     settleOnBlur: Boolean = false,
     onChangeExternalFieldValue: TextFieldState.(String) -> Unit,
 ): TextFieldState {
-    val textFieldState = rememberTextFieldState(externalFieldValue)
+    val decimalSeparator = LocalDecimalSeparator.current
+    val shownValue = if (isNumeric) externalFieldValue.withDecimalSeparator(decimalSeparator) else externalFieldValue
+    val textFieldState = rememberTextFieldState(shownValue)
     val latestOnChange by rememberUpdatedState(onChangeExternalFieldValue)
-    val latestExternalValue by rememberUpdatedState(externalFieldValue)
+    val latestExternalValue by rememberUpdatedState(shownValue)
     val latestIsFocused by rememberUpdatedState(isFocused)
     val lastCommit = remember { LastCommitTracker() }
 
@@ -61,7 +65,7 @@ fun textFieldManager(
         val fieldText = textFieldState.text.toString()
         // A blur may have committed the same text already while the timer was still pending.
         val alreadyCommittedAfterBlur = lastCommit.matches(fieldText) && !latestIsFocused
-        if (fieldText != latestExternalValue && !alreadyCommittedAfterBlur) {
+        if (!isSameInput(fieldText, latestExternalValue, isNumeric) && !alreadyCommittedAfterBlur) {
             lastCommit.record(fieldText, latestExternalValue)
             textFieldState.latestOnChange(fieldText)
         }
@@ -70,12 +74,12 @@ fun textFieldManager(
     // Only a genuine external value change may rewrite the field or select all text. While this
     // field is focused, values that merely format/round the value this field itself committed are
     // echoes, not external changes. Once blurred, the external value is always authoritative.
-    LaunchedEffect(externalFieldValue, isNumeric) {
+    LaunchedEffect(shownValue, isNumeric) {
         val currentText = textFieldState.text.toString()
         if (
             shouldSyncExternalText(
                 currentText = currentText,
-                externalFieldValue = externalFieldValue,
+                externalFieldValue = shownValue,
                 isNumeric = isNumeric,
                 ownCommittedText = lastCommit.text,
                 isFocused = latestIsFocused,
@@ -84,13 +88,13 @@ fun textFieldManager(
             // The external value has genuinely moved on: any own-commit marker is stale now and
             // must not classify a later external change as an echo of an older commit.
             lastCommit.clear()
-            if (latestIsFocused && selectAllOnSettle && externalFieldValue.isNotEmpty()) {
+            if (latestIsFocused && selectAllOnSettle && shownValue.isNotEmpty()) {
                 textFieldState.edit {
-                    replace(0, length, externalFieldValue)
+                    replace(0, length, shownValue)
                     selectAll()
                 }
             } else {
-                textFieldState.setTextAndPlaceCursorAtEnd(externalFieldValue)
+                textFieldState.setTextAndPlaceCursorAtEnd(shownValue)
             }
         }
     }
@@ -102,7 +106,7 @@ fun textFieldManager(
             val fieldText = textFieldState.text.toString()
             // Skip when this exact text was already committed and the domain has since responded.
             val alreadySettled = lastCommit.matches(fieldText) && latestExternalValue != lastCommit.externalValue
-            if (fieldText != latestExternalValue && !alreadySettled) {
+            if (!isSameInput(fieldText, latestExternalValue, isNumeric) && !alreadySettled) {
                 lastCommit.record(fieldText, latestExternalValue)
                 textFieldState.latestOnChange(fieldText)
             }
@@ -111,18 +115,22 @@ fun textFieldManager(
 
     // Cutting can leave the external text unchanged when a third decimal is typed, so no change of it would ever
     // rewrite the field: after it is left, compare the texts instead.
-    LaunchedEffect(isFocused, externalFieldValue, textFieldState.text, settleOnBlur) {
+    LaunchedEffect(isFocused, shownValue, textFieldState.text, settleOnBlur) {
         if (!settleOnBlur || !isNumeric || isFocused) return@LaunchedEffect
         // Lets the commit made on blur reach the external value first; a change of it restarts this effect.
         delay(SETTLE_AFTER_BLUR_MILLIS)
         val fieldText = textFieldState.text.toString()
-        if (lastCommit.matches(fieldText) && isEchoOfOwnCommit(fieldText, fieldText, externalFieldValue)) {
-            textFieldState.setTextAndPlaceCursorAtEnd(externalFieldValue)
+        if (lastCommit.matches(fieldText) && isEchoOfOwnCommit(fieldText, fieldText, shownValue)) {
+            textFieldState.setTextAndPlaceCursorAtEnd(shownValue)
         }
     }
 
     return textFieldState
 }
+
+/** Which separator a number text is written with says nothing about whether it was edited. */
+private fun isSameInput(first: String, second: String, isNumeric: Boolean): Boolean =
+    if (isNumeric) first.replace(',', '.') == second.replace(',', '.') else first == second
 
 /**
  * Remembers the last text this field committed so its own formatting/rounding echo, or a

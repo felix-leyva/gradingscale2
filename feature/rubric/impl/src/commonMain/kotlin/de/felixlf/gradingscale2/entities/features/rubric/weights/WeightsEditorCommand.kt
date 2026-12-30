@@ -8,7 +8,10 @@ import kotlinx.collections.immutable.PersistentList
  * User and lifecycle intents handled by [WeightsEditorUIModel].
  */
 internal sealed interface WeightsEditorCommand {
-    /** Seeds an isolated editing session, cancelling any prior timers before rebuilding draft state. */
+    /**
+     * Seeds an isolated editing session, cancelling any prior timers before rebuilding draft state. Sent again when the tree
+     * changes under the open editor: then the weights set here stay if they still fit ([WeightsEditorReducer.moveTo]).
+     */
     data class Open(
         val criteria: PersistentList<Criterion>,
         val request: WeightEditRequest,

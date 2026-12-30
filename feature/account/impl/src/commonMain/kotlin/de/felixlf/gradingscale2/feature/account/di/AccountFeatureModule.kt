@@ -2,12 +2,17 @@ package de.felixlf.gradingscale2.feature.account.di
 
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
+import de.felixlf.gradingscale2.entities.features.account.announcement.SignInAnnouncement
 import de.felixlf.gradingscale2.entities.features.account.common.UnfinishedDeletionCheck
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.delete.DeletionOffers
 import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModel
 import de.felixlf.gradingscale2.entities.features.account.methods.SignInMethodsUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModel
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncNoticeUIModelImpl
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModel
+import de.felixlf.gradingscale2.entities.features.account.setup.FirstSyncUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
@@ -17,7 +22,9 @@ import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChange
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
+import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
@@ -27,12 +34,19 @@ import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.FirstSyncWindowEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncCard
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncNoticeViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
+import de.felixlf.gradingscale2.features.account.setup.FirstSyncWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.features.account.status.AccountButton
@@ -49,6 +63,7 @@ import org.koin.plugin.module.dsl.create
 import org.koin.plugin.module.dsl.factory
 import org.koin.plugin.module.dsl.single
 import org.koin.plugin.module.dsl.viewModel
+import kotlin.time.Clock
 
 /**
  * Account screens (#103) and "What sync changed" (#122). Needs an [AccountService] from the platform. Part of every build,
@@ -65,6 +80,18 @@ val accountFeatureModule = module {
     viewModel<SignInMethodsViewModel>()
     viewModel<DeleteAccountViewModel>()
     viewModel<AccountStatusViewModel>()
+    factory { create(::provideFirstSyncUIModel) } bind FirstSyncUIModel::class
+    factory { create(::provideFirstSyncNoticeUIModel) } bind FirstSyncNoticeUIModel::class
+    viewModel<FirstSyncViewModel>()
+    viewModel<FirstSyncNoticeViewModel>()
+    single<FirstSyncWindowEntry> {
+        FirstSyncWindowEntry { isAllowed, leaveScreens -> FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens) }
+    }
+    single<FirstSyncNoticeEntry> {
+        FirstSyncNoticeEntry { modifier, hasNoRubric, isListEmpty, onSignIn, content ->
+            FirstSyncCard(modifier, hasNoRubric, isListEmpty, onSignIn, content)
+        }
+    }
     factory { create(::provideSyncChangesUIModel) } bind SyncChangesUIModel::class
     viewModel<SyncChangesViewModel>()
     single<SyncChangesWindowEntry> {
@@ -91,10 +118,16 @@ val accountFeatureModule = module {
         }
     }
     single<SignInExpiredNoticeEntry> {
-        SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion ->
-            StatusNotice(modifier = modifier, onSignInAgain = onSignInAgain, onFinishDeletion = onFinishDeletion)
+        SignInExpiredNoticeEntry { modifier, onSignInAgain, onFinishDeletion, onUpdate ->
+            StatusNotice(
+                modifier = modifier,
+                onSignInAgain = onSignInAgain,
+                onFinishDeletion = onFinishDeletion,
+                onUpdate = onUpdate,
+            )
         }
     }
+    single<SignInAnnouncement>() bind SignInAnnouncementEntry::class
 }
 
 /** Each UIModel owns a main-immediate scope that its ViewModel cancels. */
@@ -155,9 +188,30 @@ private fun provideAccountStatusUIModel(
     accountService: AccountService,
     deletionDao: AccountDeletionDao,
     localData: LocalDataDao,
+    syncService: SyncService,
+    syncNotices: SyncNotices,
 ): AccountStatusUIModelImpl = AccountStatusUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     accountService = accountService,
     deletionDao = deletionDao,
     localData = localData,
+    syncService = syncService,
+    syncNotices = syncNotices,
 )
+
+private fun provideFirstSyncUIModel(
+    dispatcherProvider: DispatcherProvider,
+    setup: SyncSetup,
+    syncService: SyncService,
+    signOut: SignOutUseCase,
+): FirstSyncUIModelImpl = FirstSyncUIModelImpl(uiModelScope(dispatcherProvider), setup, syncService, signOut, Clock.System)
+
+private fun provideFirstSyncNoticeUIModel(
+    dispatcherProvider: DispatcherProvider,
+    accountService: AccountService,
+    setup: SyncSetup,
+    syncService: SyncService,
+    server: SyncServer,
+    localData: LocalDataDao,
+): FirstSyncNoticeUIModelImpl =
+    FirstSyncNoticeUIModelImpl(uiModelScope(dispatcherProvider), accountService, setup, syncService, server, localData)

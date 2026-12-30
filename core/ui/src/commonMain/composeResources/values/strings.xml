@@ -20,6 +20,7 @@
     <string name="destinations_menu_classes">Classes</string>
     <string name="calculator_screen_total_points_input">Total points</string>
     <string name="calculator_screen_points_input">Points</string>
+    <string name="calculator_points_of_total">%1$s / %2$s Points</string>
     <string name="calculator_screen_percentage_input">Percentage</string>
     <string name="calculator_screen_grade_name_dropbox_label">Grade Name</string>
     <string name="calculator_screen_grade_name_dropbox_default">Select Grade</string>
@@ -49,6 +50,8 @@
     <string name="import_dialog_no_button">No</string>
     <string name="import_dialog_yes_button">Yes</string>
     <string name="import_dialog_title">Import the selected grade scale?</string>
+    <string name="import_dialog_country_scale">%1$s: %2$s</string>
+    <string name="import_dialog_percent">%1$s%</string>
 
 
     <string name="weighted_grade_dialog_title">Grade</string>
@@ -87,12 +90,30 @@
     <string name="gradescale_list_column_points_needed">Points Needed</string>
     <string name="gradescale_list_view_mode_grid">Grid View</string>
     <string name="gradescale_list_view_mode_list">List View</string>
+    <string name="gradescale_list_points">%1$s pts</string>
+    <string name="gradescale_list_edit_grade_cd">Edit %1$s</string>
+    <string name="gradescale_list_options_cd">Grade scale options</string>
+    <string name="gradescale_selection_title">Grade Scales</string>
     <string name="weighted_calculator_add_grade">Add Grade</string>
     <string name="weighted_calculator_empty_title">No partial grades yet</string>
     <string name="weighted_calculator_empty_desc">Add exams, assignments, or coursework with their weights to compute your final grade.</string>
     <string name="weighted_calculator_no_grade_scales_desc">Create a grade scale in the Grades List first. Partial grades you have added are kept.</string>
     <string name="weighted_calculator_add_first_grade">Add First Grade</string>
-    <string name="weighted_calculator_total_weight_label">Total weight</string>
+    <string name="weighted_calculator_total_weight">Total weight: %1$s</string>
+    <string name="weighted_calculator_count_and_weight">%1$s • Total weight: %2$s</string>
+    <plurals name="weighted_calculator_grade_count">
+        <item quantity="one">%1$d grade</item>
+        <item quantity="other">%1$d grades</item>
+    </plurals>
+    <string name="weighted_calculator_points_of_total">%1$s / %2$s pts</string>
+    <string name="weighted_calculator_add_below">Add partial grades below</string>
+    <string name="weighted_calculator_percent_and_points">%1$s % • %2$s pts</string>
+    <string name="weighted_calculator_weight_share">%1$s %</string>
+    <string name="weighted_calculator_weight">Weight: %1$s</string>
+    <string name="weighted_calculator_weight_with_share">Weight: %1$s (%2$s)</string>
+    <string name="weighted_calculator_edit_grade_cd">Edit grade</string>
+    <string name="weighted_calculator_delete_grade_cd">Delete grade</string>
+
 
     <!-- Exam Table Export -->
     <string name="gradescale_list_menu_export_exam_table">Export Exam Table</string>
@@ -106,6 +127,8 @@
     <string name="gradescale_export_success_table_copied">Table copied to clipboard! Ready to paste into Word or Docs.</string>
     <string name="gradescale_export_success_text_copied">Text copied to clipboard.</string>
     <string name="gradescale_export_error_copying">Failed to copy to clipboard.</string>
+    <string name="gradescale_export_subtitle">%1$s • %2$s pts</string>
+    <string name="gradescale_export_clip_label">Exam Grading Scale</string>
 
     <!-- Rubric Colour Roles & Preview -->
     <string name="rubric_color_hue_blue">Blue</string>
@@ -195,7 +218,10 @@
     <string name="rubric_descriptors_title">Level descriptors</string>
     <string name="rubric_descriptors_group_share">%1$s% of the final grade</string>
     <string name="rubric_descriptors_leaf_meta">%1$s% of the final grade · %2$d of %3$d written</string>
-    <string name="rubric_descriptors_list_total">%1$d of %2$d descriptors written</string>
+    <plurals name="rubric_descriptors_list_total">
+        <item quantity="one">%1$d of %2$d descriptor written</item>
+        <item quantity="other">%1$d of %2$d descriptors written</item>
+    </plurals>
     <string name="rubric_descriptors_open_cd">Edit level descriptors of %1$s, %2$d of %3$d written</string>
     <string name="rubric_descriptors_sheet_meta_grade">%1$s% of the final grade · one text per grade</string>
     <string name="rubric_descriptors_sheet_meta_level">%1$s% of the final grade · one text per level</string>
@@ -222,8 +248,14 @@
     <string name="rubric_levels_mode_group_cd">How to set the levels</string>
     <string name="rubric_levels_mode_one_per_grade">One per grade</string>
     <string name="rubric_levels_mode_custom">Custom levels</string>
-    <string name="rubric_levels_help_grade">%1$d levels, one for each grade of %2$s. You write %1$d descriptors per criterion.</string>
-    <string name="rubric_levels_help_custom">Group grades into your own levels, for example 4 levels instead of %1$d grades. You write one descriptor per level.</string>
+    <plurals name="rubric_levels_help_grade">
+        <item quantity="one">%1$d level, one for each grade of %2$s. You write %1$d descriptor per criterion.</item>
+        <item quantity="other">%1$d levels, one for each grade of %2$s. You write %1$d descriptors per criterion.</item>
+    </plurals>
+    <plurals name="rubric_levels_help_custom">
+        <item quantity="one">Group grades into your own levels, for example 4 levels instead of %1$d grade. You write one descriptor per level.</item>
+        <item quantity="other">Group grades into your own levels, for example 4 levels instead of %1$d grades. You write one descriptor per level.</item>
+    </plurals>
     <string name="rubric_levels_many_grades">%1$d descriptors per criterion is a lot to write. Custom levels let you group grades.</string>
     <string name="rubric_levels_use_custom">Use custom levels</string>
     <string name="rubric_levels_empty_title">No levels yet</string>
@@ -424,6 +456,15 @@
         <item quantity="one">%1$d student</item>
         <item quantity="other">%1$d students</item>
     </plurals>
+    <!-- The same counts after "of", "for" and "in", where languages with cases differ. -->
+    <plurals name="rubric_editor_evaluations_after_preposition">
+        <item quantity="one">%1$d evaluation</item>
+        <item quantity="other">%1$d evaluations</item>
+    </plurals>
+    <plurals name="rubric_editor_students_after_preposition">
+        <item quantity="one">%1$d student</item>
+        <item quantity="other">%1$d students</item>
+    </plurals>
     <string name="rubric_editor_in_use_body">Changing weights or deleting criteria recalculates their grades. You are asked before anything changes.</string>
     <string name="rubric_editor_weights_in_use">In use: applying recalculates the final grades of %1$s in %2$s.</string>
     <string name="rubric_editor_scale_locked">Locked: the levels come from this scale and grades already use them. To use another scale, duplicate the rubric.</string>
@@ -465,6 +506,14 @@
     <string name="rubric_editor_use_scale_deleted">Its grading scale was deleted, so this rubric cannot be used for an evaluation.</string>
     <string name="rubric_editor_use_without_levels">This rubric has no valid levels, so it cannot be used for an evaluation.</string>
     <string name="rubric_editor_copy_name">%1$s (copy)</string>
+    <!-- The open editor took over changes of another device: %1$s = device, %2$s = one or more of the parts below -->
+    <string name="rubric_editor_note_updated">Updated from %1$s: %2$s.</string>
+    <string name="rubric_editor_note_combined">Combined with changes from %1$s: %2$s.</string>
+    <string name="rubric_editor_note_name">name</string>
+    <string name="rubric_editor_note_subject">subject</string>
+    <string name="rubric_editor_note_levels">levels</string>
+    <string name="rubric_editor_note_criteria">criteria</string>
+    <string name="rubric_editor_note_descriptors">descriptors</string>
     <string name="rubric_editor_duplicated_snackbar">You are now editing the copy.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">Couldn't duplicate the rubric. Try again.</string>
     <string name="rubric_editor_not_found">This rubric no longer exists.</string>
@@ -620,8 +669,14 @@
     <string name="rubric_grading_desktop_saving">Saving…</string>
     <string name="rubric_grading_desktop_not_saved">Not saved</string>
     <string name="rubric_grading_desktop_chip_final_cd">Final result %1$s%, grade %2$s</string>
-    <string name="rubric_grading_desktop_chip_provisional_cd">Provisional: %1$d of %2$d criteria graded</string>
-    <string name="rubric_grading_desktop_chip_provisional_grade_cd">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</string>
+    <plurals name="rubric_grading_desktop_chip_provisional_cd">
+        <item quantity="one">Provisional: %1$d of %2$d criterion graded</item>
+        <item quantity="other">Provisional: %1$d of %2$d criteria graded</item>
+    </plurals>
+    <plurals name="rubric_grading_desktop_chip_provisional_grade_cd">
+        <item quantity="one">Provisional: %1$d of %2$d criterion graded, currently grade %3$s</item>
+        <item quantity="other">Provisional: %1$d of %2$d criteria graded, currently grade %3$s</item>
+    </plurals>
     <string name="rubric_grading_desktop_swap_axes">Swap axes</string>
     <string name="rubric_grading_desktop_export">Export</string>
     <string name="rubric_grading_desktop_corner_criteria_rows">CRITERION / LEVEL</string>
@@ -641,7 +696,10 @@
     <string name="rubric_grading_desktop_result">RESULT</string>
     <string name="rubric_grading_desktop_total">Total</string>
     <string name="rubric_grading_desktop_total_points">= %1$s%</string>
-    <string name="rubric_grading_desktop_criteria_graded">%1$d of %2$d criteria graded</string>
+    <plurals name="rubric_grading_desktop_criteria_graded">
+        <item quantity="one">%1$d of %2$d criterion graded</item>
+        <item quantity="other">%1$d of %2$d criteria graded</item>
+    </plurals>
     <string name="rubric_grading_desktop_weighted_result">Weighted result</string>
     <!-- Classes (#46) -->
     <string name="classes_title">Classes</string>
@@ -655,6 +713,15 @@
         <item quantity="other">%1$d evaluations</item>
     </plurals>
     <plurals name="classes_class_count">
+        <item quantity="one">%1$d class</item>
+        <item quantity="other">%1$d classes</item>
+    </plurals>
+    <!-- The same counts after a preposition ("used by", "in"), where languages with cases differ. -->
+    <plurals name="classes_evaluation_count_after_preposition">
+        <item quantity="one">%1$d evaluation</item>
+        <item quantity="other">%1$d evaluations</item>
+    </plurals>
+    <plurals name="classes_class_count_after_preposition">
         <item quantity="one">%1$d class</item>
         <item quantity="other">%1$d classes</item>
     </plurals>
@@ -771,8 +838,14 @@
         <item quantity="one">The grades of %1$s in %2$d evaluation are deleted. To keep the grades, keep the student.</item>
         <item quantity="other">The grades of %1$s in %2$d evaluations are deleted. To keep the grades, keep the student.</item>
     </plurals>
-    <string name="classes_unnamed_student">The student</string>
-    <string name="classes_unnamed_student_lower">the student</string>
+    <plurals name="classes_delete_student_body_unnamed">
+        <item quantity="one">The student is removed from %1$s, and their grades in %2$d evaluation are deleted. To keep the grades, only remove them from a class.</item>
+        <item quantity="other">The student is removed from %1$s, and their grades in %2$d evaluations are deleted. To keep the grades, only remove them from a class.</item>
+    </plurals>
+    <plurals name="classes_delete_student_body_no_class_unnamed">
+        <item quantity="one">The grades of the student in %1$d evaluation are deleted. To keep the grades, keep the student.</item>
+        <item quantity="other">The grades of the student in %1$d evaluations are deleted. To keep the grades, keep the student.</item>
+    </plurals>
     <string name="classes_list_and">%1$s and %2$s</string>
     <string name="classes_student_removed_from">%1$s removed from %2$s. Their grades stay.</string>
     <string name="classes_student_deleted">%1$s deleted.</string>
@@ -844,6 +917,35 @@
     <string name="account_sign_in">Sign in</string>
     <string name="account_label">Account</string>
     <string name="account_expired_description">Account, sign-in expired</string>
+    <string name="account_synced_description">Account, synced</string>
+    <string name="account_syncing_description">Account, syncing</string>
+    <string name="account_offline_description">Account, offline</string>
+    <string name="account_paused_description">Account, sync paused</string>
+    <string name="account_to_check_description">Account, something to look at</string>
+    <string name="account_update_description">Account, update the app</string>
+    <string name="account_confirm_email_description">Account, confirm your email</string>
+    <string name="account_synced_label">Synced</string>
+    <string name="account_syncing_label">Syncing</string>
+    <string name="account_offline_label">Offline</string>
+    <string name="account_paused_label">Paused</string>
+    <string name="account_to_check_label">To check</string>
+    <string name="account_attention_label">Attention</string>
+    <string name="account_sync_update_title">Update the app to keep syncing</string>
+    <string name="account_sync_update_body">This version is too old for your account. You can keep working: your data is safe on this device.</string>
+    <plurals name="account_sync_update_body_waiting">
+        <item quantity="one">This version is too old for your account. You can keep working: %1$d change is safe on this device and syncs after the update.</item>
+        <item quantity="other">This version is too old for your account. You can keep working: %1$d changes are safe on this device and sync after the update.</item>
+    </plurals>
+    <string name="account_sync_update_button">Update</string>
+    <string name="account_sync_signed_in_snackbar">Signed in. This device is now in sync.</string>
+    <string name="account_sync_word_synced">Synced</string>
+    <string name="account_sync_word_synced_lowercase">synced</string>
+    <string name="account_sync_word_only_here">Saved on this device</string>
+    <string name="account_sync_word_only_here_lowercase">saved on this device</string>
+    <plurals name="account_sync_word_only_here_waiting">
+        <item quantity="one">Saved on this device · %1$d change waiting</item>
+        <item quantity="other">Saved on this device · %1$d changes waiting</item>
+    </plurals>
     <string name="account_sync_title">Sync your devices</string>
     <string name="account_sync_body">Sign in once on each device. Your grade scales, rubrics, classes, students and grades then stay the same everywhere. Everything keeps working without internet.</string>
     <string name="account_continue_google">Continue with Google</string>
@@ -946,7 +1048,11 @@
     <string name="account_methods_error_gone">You are no longer signed in to this account.</string>
     <string name="account_methods_error_unconfirmed">Confirm your email address first.</string>
     <string name="account_expired_title">Sync is paused</string>
-    <string name="account_expired_body">Your sign-in has expired. Your changes are safe on this device.</string>
+    <string name="account_expired_body">Your sign-in has expired. Your data is safe on this device.</string>
+    <plurals name="account_expired_body_waiting">
+        <item quantity="one">Your sign-in has expired. Your changes are safe on this device: %1$d is waiting to sync.</item>
+        <item quantity="other">Your sign-in has expired. Your changes are safe on this device: %1$d are waiting to sync.</item>
+    </plurals>
     <string name="account_sign_in_again">Sign in again</string>
     <string name="account_deletion_description">Account, deletion not finished</string>
     <string name="account_delete_entry">Delete account and online copy…</string>
@@ -1291,7 +1397,10 @@
     <string name="export_class_deselect_all">Deselect all</string>
     <string name="export_class_continue">Continue</string>
     <string name="export_class_back">Back</string>
-    <string name="export_class_chosen">%1$s · %2$d of %3$d evaluations</string>
+    <plurals name="export_class_chosen">
+        <item quantity="one">%1$s · %2$d of %3$d evaluation</item>
+        <item quantity="other">%1$s · %2$d of %3$d evaluations</item>
+    </plurals>
     <string name="export_class_table">One row per student. Each evaluation has two columns: grade and percentage.</string>
     <!-- Part of a file name: "9b grades.xlsx" -->
     <string name="export_file_grades">grades</string>
@@ -1310,6 +1419,78 @@
     <string name="export_error_not_copied">The table could not be copied.</string>
     <string name="export_error_not_read">Your data could not be read.</string>
     <string name="export_error_retry">Try again</string>
+
+    <string name="first_sync_both_title">Your account already has data</string>
+    <string name="first_sync_on_device">On this device</string>
+    <string name="first_sync_in_account">In your account</string>
+    <plurals name="first_sync_scales">
+        <item quantity="one">%1$d grade scale</item>
+        <item quantity="other">%1$d grade scales</item>
+    </plurals>
+    <string name="first_sync_from_device">From %1$s</string>
+    <string name="first_sync_another_device">another device</string>
+    <string name="first_sync_last_change">Last change %1$s</string>
+    <string name="first_sync_moments_ago">moments ago</string>
+    <plurals name="first_sync_minutes_ago">
+        <item quantity="one">%1$d minute ago</item>
+        <item quantity="other">%1$d minutes ago</item>
+    </plurals>
+    <plurals name="first_sync_hours_ago">
+        <item quantity="one">%1$d hour ago</item>
+        <item quantity="other">%1$d hours ago</item>
+    </plurals>
+    <plurals name="first_sync_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="first_sync_combine_title">Combine both</string>
+    <string name="first_sync_combine_body">Recommended. Nothing is lost. Things you made on both devices can show up twice.</string>
+    <string name="first_sync_account_title">Use only the account’s data</string>
+    <string name="first_sync_account_body">What is on this device is replaced by your account.</string>
+    <string name="first_sync_continue">Continue</string>
+    <string name="first_sync_cancel">Cancel and stay signed out</string>
+    <string name="first_sync_asked_again">Something changed in the meantime. Check again.</string>
+    <string name="first_sync_sign_out_failed">Signing out did not work. Try again.</string>
+    <string name="first_sync_other_title">This device has data of another account</string>
+    <string name="first_sync_other_body">The data here belongs to %1$s. You are signing in as %2$s. The two are never mixed.</string>
+    <string name="first_sync_other_owner">another account</string>
+    <string name="first_sync_other_signed_in">this account</string>
+    <plurals name="first_sync_unsent_title">
+        <item quantity="one">%1$d change was never synced</item>
+        <item quantity="other">%1$d changes were never synced</item>
+    </plurals>
+    <string name="first_sync_unsent_body">What was never synced exists only on this device. If you replace the data, it is deleted.</string>
+    <string name="first_sync_go_back_title">Go back</string>
+    <string name="first_sync_go_back_body">Keep that data on this device and do not sign in.</string>
+    <string name="first_sync_replace_title">Replace it with my account</string>
+    <string name="first_sync_replace_body">That data is removed from this device. The other account keeps everything that was synced. The weighted calculator is not synced and is deleted.</string>
+    <string name="first_sync_progress_title">Setting up sync</string>
+    <string name="first_sync_progress_items">%1$d of %2$d items · %3$s</string>
+    <string name="first_sync_combining">combining this device with your account</string>
+    <string name="first_sync_uploading">sending to your account</string>
+    <string name="first_sync_downloading">getting your data</string>
+    <string name="first_sync_group_scales">Grade scales</string>
+    <string name="first_sync_group_rubrics">Rubrics</string>
+    <string name="first_sync_group_classes">Classes and students</string>
+    <string name="first_sync_group_evaluations">Evaluations and grades</string>
+    <string name="first_sync_status_done">Done</string>
+    <string name="first_sync_status_syncing">Syncing</string>
+    <string name="first_sync_status_waiting">Waiting</string>
+    <string name="first_sync_keep_working">You can keep working. Sync continues while the app is open.</string>
+    <string name="first_sync_background">Continue in the background</string>
+    <string name="first_sync_nothing_title">Nothing was changed</string>
+    <string name="first_sync_nothing_offline">There is no connection. You can choose again when you are back online.</string>
+    <string name="first_sync_nothing_try_later">The server could not be reached. You can choose again in a moment.</string>
+    <string name="first_sync_nothing_paused">Sync is paused for this account, so your data cannot be set up now.</string>
+    <string name="first_sync_try_again">Try again</string>
+    <string name="first_sync_close">Close</string>
+    <string name="first_sync_offer_title">Already use GradingScale on another device?</string>
+    <string name="first_sync_offer_body">Sign in to get your rubrics, classes and grades. They do not move to a new device by themselves.</string>
+    <string name="first_sync_offer_sign_in">Sign in</string>
+    <string name="first_sync_getting_title">Getting your data</string>
+    <string name="first_sync_getting_items">%1$d of %2$d items. %3$s</string>
+    <string name="first_sync_getting_body">Keep the app open until it is done.</string>
+
     <!-- "What sync changed" (#122). The phrases for things start small: a title starts them with a capital letter. -->
     <string name="sync_changes_title">What sync changed</string>
     <string name="sync_changes_intro">For your information. OK removes an entry. Grades set aside stay until you delete them.</string>
@@ -1401,8 +1582,8 @@
         <item quantity="other">%1$d grades have no level any more. Choose them again in grading.</item>
     </plurals>
     <string name="sync_changes_scale_gone_title">The grade scale of %1$s was deleted on %2$s</string>
-    <string name="sync_changes_scale_gone_text">Its evaluations show no results until you choose another grade scale for the rubric.</string>
-    <string name="sync_changes_scale_gone_locked_text">Its evaluations show no results any more. Their grades are kept, but this rubric cannot get another scale. To grade again, duplicate it, choose a grade scale for the copy and make a new evaluation.</string>
+    <string name="sync_changes_scale_gone_text">Its evaluations show no results until you choose another scale for the rubric or, if the rubric offers it, restore the old one.</string>
+    <string name="sync_changes_scale_gone_locked_text">Its evaluations show no results for now. Their grades are kept. Open the rubric to restore the scale, or duplicate the rubric to use another one.</string>
     <string name="sync_changes_class_back_title">%1$s is back</string>
     <string name="sync_changes_class_back_unnamed">A class is back</string>
     <string name="sync_changes_class_deleted_here">It was deleted on this device, but %1$s on %2$s uses it.</string>

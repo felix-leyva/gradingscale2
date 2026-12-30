@@ -40,6 +40,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
 import de.felixlf.gradingscale2.entities.usecases.rubric.RestoreScaleError
 import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
+import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeOperations
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -78,6 +79,7 @@ class EditRubricUIModelTest {
     private val db = MutableStateFlow<Rubric?>(storedRubric(isDraft = true))
     private val usage = MutableStateFlow<RubricUsage>(notInUse)
     private val storedScales = MutableStateFlow(scales)
+    private val syncWord = MutableStateFlow<SyncWord>(SyncWord.Unsaid)
 
     /** Simulates an asynchronous database read of the usage. */
     private var usageDelayMillis = 0L
@@ -136,11 +138,14 @@ class EditRubricUIModelTest {
                 log += "restore:$id:$name"
                 restoreResult.onRight { storedScales.value = scales }
             },
+            combineWithStoredRubric = { _, _ -> error("Nothing arrives here, see OtherDeviceChangesTest") },
+            editorSync = EditorSyncOff,
             showSnackbar = { message, _, _ ->
                 snackbars += message
                 log += "snackbar"
                 ShowSnackbarUseCase.SnackbarResult.Dismissed
             },
+            getSyncWord = { syncWord },
         )
         if (keepSubscribed) backgroundScope.launch { sut.uiState.collect {} }
         backgroundScope.launch {
@@ -246,6 +251,30 @@ class EditRubricUIModelTest {
         val (first, failed, retried) = saves.map { it.rubric }
         assertEquals("B", failed.name)
         assertEquals(listOf(opened, first, first, retried), saves.map { it.base })
+    }
+
+    @Test
+    fun uiModel_syncWord_showsOnlyWhenEverythingIsSaved() = runTest {
+        val sut = createSut()
+        listOf(SyncWord.OnlyHere(waitingChanges = 2), SyncWord.Synced).forEach { word ->
+            syncWord.value = word
+            runCurrent()
+            assertEquals(word, sut.uiState.value.shownSyncWord)
+        }
+
+        sut.sendCommand(EditRubricCommand.SetName("A"))
+        runCurrent()
+        assertEquals(SyncWord.Unsaid, sut.uiState.value.shownSyncWord, "Saving… wins")
+        settle()
+        assertEquals(SyncWord.Synced, sut.uiState.value.shownSyncWord)
+
+        saveResults.addAll(listOf(None, None))
+        sut.sendCommand(EditRubricCommand.SetName("B"))
+        settle()
+        sut.sendCommand(EditRubricCommand.SetName("C"))
+        settle()
+        assertEquals(SaveStatus.Failed, sut.uiState.value.saveStatus)
+        assertEquals(SyncWord.Unsaid, sut.uiState.value.shownSyncWord, "Not saved wins")
     }
 
     @Test

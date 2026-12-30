@@ -24,7 +24,7 @@ internal class DeletionOffers(
 ) {
     /** Null = nothing: no deletion is open and nobody is signed in. */
     suspend fun current(): DeleteAccountUIState? {
-        val unfinished = findUnfinishedDeletion()
+        val unfinished = findUnfinishedDeletion(MARKER_PATIENCE)
         val session = accountService.session.first { it != AccountSession.Restoring }
         val account = (session as? AccountSession.SignedIn)?.account
         return when {
@@ -84,6 +84,13 @@ internal class DeletionOffers(
         }
 
     private companion object {
+        /**
+         * The window shows only a spinner while it waits, one wait after the other, so a silent server gets 8 seconds in all.
+         * The list gets longer than the marker: it takes three reads, maybe on a new connection, which is too much for 3 seconds
+         * on a slow mobile one. What is not known then is shown as such, and every tap which needs the server asks it again with
+         * the limits of the requests.
+         */
+        val MARKER_PATIENCE = 3.seconds
         val SHARES_PATIENCE = 5.seconds
     }
 }

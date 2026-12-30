@@ -15,6 +15,7 @@ The installable Android app: `Application`, `Activity`, manifest and launcher re
 - A release needs a `versionCode` above every one already uploaded to Play; the published 0.17 is below 100.
 - The google-services plugin configures Firebase from the gitignored google-services.json in this folder.
 - App data is in no system backup and no phone-to-phone transfer (#91): `allowBackup="false"`, `backup_rules.xml` (Android up to 11) and `data_extraction_rules.xml` (12+). `allowBackup` alone does not stop device transfer on 12+.
+- `src/main/res/xml/locales_config.xml` (`android:localeConfig`) lists the languages offered for the app in the system settings; it must match the string folders of `:core:ui` (`DeclaredLocalesTest` in `:composeApp`).
 - `verify<Variant>BackupExclusion` (plugin `android-backup-exclusion`) runs with `assemble`/`bundle` and fails if the merged manifest or a rule file loses that protection.
 - Release builds enable R8 code/resource optimization via AGP 9.5's `optimization { enable = true }` (full mode, `proguard-android-optimize.txt` defaults; no custom keep rules needed so far—library consumer rules cover Koin compiler plugin, `kotlinx.serialization`, SQLDelight, Firebase, Ktor, and Sentry).
 - `verify<Variant>NoDevTools` (plugin `android-release-hygiene`) runs with `assemble`/`bundle` on release variants and fails if `PreviewActivity` or any `ui.tooling` component leaks into the merged release manifest (`compose-preview-tooling` is `debugImplementation` here only).

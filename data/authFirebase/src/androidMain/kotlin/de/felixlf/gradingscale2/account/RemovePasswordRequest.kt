@@ -20,15 +20,19 @@ import java.io.IOException
  */
 internal class RemovePasswordRequest(
     private val apiKey: String,
+    emulator: AuthEmulator?,
     /** A seam, because the tests have no network. */
     private val post: suspend (url: String, body: String) -> HttpAnswer,
 ) {
+    /** The emulator serves every Google API below its own address, with the host of that API as the first segment. */
+    private val server: String = emulator?.let { "http://${it.host}:${it.port}/" } ?: "https://"
+
     suspend operator fun invoke(idToken: String): Either<SdkFailure, Unit> {
         val body = buildJsonObject {
             put("idToken", idToken)
             putJsonArray("deleteProvider") { add(PASSWORD_PROVIDER) }
         }
-        return Either.catch { post("$ADDRESS?key=$apiKey", body.toString()) }
+        return Either.catch { post("$server$ADDRESS?key=$apiKey", body.toString()) }
             .mapLeft { SdkFailure(if (it is IOException) "network-request-failed" else "unknown") }
             .flatMap { if (it.status in SUCCESS) Unit.right() else failureOf(it).left() }
     }
@@ -46,7 +50,7 @@ internal class RemovePasswordRequest(
     }.getOrNull()?.substringBefore(':')?.trim()?.takeIf(SERVER_CODE::matches)
 
     private companion object {
-        const val ADDRESS = "https://identitytoolkit.googleapis.com/v1/accounts:update"
+        const val ADDRESS = "identitytoolkit.googleapis.com/v1/accounts:update"
         const val PASSWORD_PROVIDER = "password"
         const val TOO_MANY_REQUESTS = 429
         val SUCCESS = 200..299

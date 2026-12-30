@@ -15,7 +15,7 @@ internal fun Grade.percentageInputText(): String = percentage.fractionToPercentT
  * fraction is kept, because the text cannot carry every bit of a value such as 1/3.
  */
 internal fun String.toFraction(prefilledGrade: Grade?): Double? =
-    if (prefilledGrade != null && this == prefilledGrade.percentageInputText()) {
+    if (prefilledGrade != null && replace(',', '.') == prefilledGrade.percentageInputText()) {
         prefilledGrade.percentage
     } else {
         toLocaleDoubleOrNull()?.div(100)
