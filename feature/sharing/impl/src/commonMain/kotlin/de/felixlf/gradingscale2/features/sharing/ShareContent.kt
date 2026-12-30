@@ -40,6 +40,8 @@ internal fun ShareContent(
             onDismiss = onClose,
             onAccept = { onCommand(ShareCommand.AcceptRules) },
             hasChanged = uiState.hasChanged,
+            isAccepting = uiState.isAccepting,
+            hasFailed = uiState.hasFailed,
         )
         is ShareUIState.Form -> ShareFormContent(
             form = uiState,

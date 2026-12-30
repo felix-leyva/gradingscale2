@@ -56,19 +56,20 @@ class SharingRulesUIModelTest {
     }
 
     @Test
-    fun aFailedStoreSaysNothing_andCanBeTriedAgain() = runTest {
+    fun aFailedStoreIsSaidInTheStep_andCanBeTriedAgain() = runTest {
         val model = model()
         rules.isStoreBroken = true
 
         model.eventFlow().test {
             model.sendCommand(SharingRulesCommand.Accept)
             expectNoEvents()
-            assertEquals(false, model.uiState.value.isAccepting)
+            assertEquals(SharingRulesUIState(hasFailed = true), model.uiState.value)
 
             rules.isStoreBroken = false
             model.sendCommand(SharingRulesCommand.Accept)
 
             assertEquals(SharingRulesEvent.Accepted, awaitItem())
+            assertEquals(false, model.uiState.value.hasFailed)
         }
     }
 }

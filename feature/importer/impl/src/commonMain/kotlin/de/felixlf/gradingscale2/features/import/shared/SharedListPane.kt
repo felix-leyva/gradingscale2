@@ -45,6 +45,6 @@ internal fun SharedListPane(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        item(key = "links") { SharedLinks(callbacks.onSharingRules) }
+        item(key = "links") { SharedLinks(callbacks.onSharingRules, callbacks.onHiddenAndBlocked, state.shared.moderation.size) }
     }
 }

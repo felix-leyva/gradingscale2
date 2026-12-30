@@ -4,7 +4,8 @@
 The contract through which the app shell shows the Import tab without seeing its implementation.
 
 ## Public surface
-- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, place, onPlaceChange, onImported, onOpenCopy, reportWindow, rulesWindow)`, the whole screen; `onImported` / `onOpenCopy` name the own grade scale or rubric (`ImportPart`, id) which the app has to show. `reportWindow` (part, share code, `onDismiss`) is the app's window to report a shared item; null offers no "Report". `rulesWindow` (`isReading`, `onAccepted`, `onDismiss`) is the app's window with the sharing rules (#298); null offers no link to them and, where sharing is available, opens no shared item. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+- `ImporterScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, place, onPlaceChange, onImported, onOpenCopy, moderation, rulesWindow)`, the whole screen; `onImported` / `onOpenCopy` name the own grade scale or rubric (`ImportPart`, id) which the app has to show. `moderation` is what the app draws to report, hide and block; null offers no "Report or block" and no "Hidden and blocked". `rulesWindow` (`isReading`, `onAccepted`, `onDismiss`) is the app's window with the sharing rules (#298); null offers no link to them and, where sharing is available, opens no shared item. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/importer/api/ImporterFeatureApi.kt`.
+- `ModerationSlots` (#298): the menu, the two report windows and the question before a block, as composable lambdas about a `PreviewedShare` (plain strings, as this module depends on no project module).
 - `ImportPlace` (`@Serializable`): which `ImportPart` is shown (grade scales or rubrics) and for which country (`null`: the device's).
 
 ## How it works
@@ -24,4 +25,4 @@ No test source sets here. A signature change breaks `impl` and `composeApp`, so 
 ```
 
 ## Gotchas and open work
-- UIState, commands and the UIModel are not here: they are `internal` in `impl`. This module holds only the entry, and it needs Compose for it.
+- UIState, commands and the UIModel are not here: they are `internal` in `impl`. This module holds only the entry and what it takes, and it needs Compose for it.

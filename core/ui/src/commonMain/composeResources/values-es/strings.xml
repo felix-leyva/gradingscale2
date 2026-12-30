@@ -937,6 +937,7 @@
     <string name="rules_changed">Las normas han cambiado</string>
     <string name="rules_public">Todo lo que compartes es público. Otras personas pueden copiarlo y modificar su copia, de forma gratuita, para sus clases. Sus copias se mantienen aunque dejes de compartir.</string>
     <string name="rules_linked">Lo que compartes queda vinculado por un código aleatorio, para que otras personas puedan bloquearte. Un nombre en “Shared by” en una de esas publicaciones indica también quién compartió las demás.</string>
+    <string name="rules_adult">Para compartir debes tener al menos 18 años.</string>
     <string name="rules_own_work">Comparte solo lo que hayas escrito tú o lo que tengas permiso para difundir.</string>
     <string name="rules_no_people">Sin nombres ni datos de estudiantes u otras personas.</string>
     <string name="rules_no_abuse">Sin insultos, odio, amenazas ni acoso. Nada sexual, violento o ilegal. Sin publicidad.</string>
@@ -945,4 +946,5 @@
     <string name="rules_accept">Aceptar y continuar</string>
     <string name="rules_cancel">Cancelar</string>
     <string name="rules_close">Cerrar</string>
+    <string name="rules_not_saved">No se ha podido guardar. Inténtalo de nuevo.</string>
 </resources>

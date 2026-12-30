@@ -31,6 +31,7 @@ internal class FakeSharedCatalog : SharedCatalog {
     val shares = mutableListOf<OwnShare>()
     val removed = mutableListOf<ShareId>()
     val reports = mutableListOf<Pair<ShareId, ReportReason>>()
+    val personReports = mutableListOf<Triple<ShareId, SharerCode, ReportReason>>()
 
     override suspend fun publish(share: NewShare): Either<SharingError, PublishedShare> {
         published += share
@@ -62,7 +63,11 @@ internal class FakeSharedCatalog : SharedCatalog {
         return failure?.let { Either.Left(it) } ?: receipt.right()
     }
 
-    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason) = error("Not used")
+    override suspend fun reportPerson(id: ShareId, by: SharerCode, reason: ReportReason): Either<SharingError, ReportReceipt> {
+        personReports += Triple(id, by, reason)
+        gate?.await()
+        return failure?.let { Either.Left(it) } ?: receipt.right()
+    }
 
     override suspend fun search(type: SharedType, country: String) = error("Not used")
 

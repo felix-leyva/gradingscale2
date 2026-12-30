@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.shared
 
 import de.felixlf.gradingscale2.entities.sharing.ShareId
+import de.felixlf.gradingscale2.entities.sharing.SharerCode
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 
 internal sealed interface SharedPreviewState {
@@ -16,6 +17,8 @@ internal sealed interface SharedPreviewState {
     data class Shown(
         override val id: ShareId,
         val preview: SharedPreview,
+        /** Who shared it, to report or block. */
+        val by: SharerCode,
         val showsDescriptors: Boolean = false,
         /** Null until the stored items are read: no button may show before. */
         val copy: SharedCopyState? = null,
