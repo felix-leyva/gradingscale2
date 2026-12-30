@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.account.AccountHost
+import de.felixlf.gradingscale2.coachmark.CoachMarkHost
 import de.felixlf.gradingscale2.export.ExportSaverHost
 import de.felixlf.gradingscale2.navigation.AppNavController
 import de.felixlf.gradingscale2.navigation.MainNavHost
@@ -31,8 +32,10 @@ internal fun AppShell(appNavController: AppNavController, modifier: Modifier = M
                 onOpenRubric = appNavController::openCopy,
                 onOpenClass = appNavController::openClass,
             ) { account ->
-                AppNavigationSuite(appNavController = appNavController, account = account) {
-                    MainNavHost(appNavController = appNavController)
+                CoachMarkHost(appNavController = appNavController) {
+                    AppNavigationSuite(appNavController = appNavController, account = account) {
+                        MainNavHost(appNavController = appNavController)
+                    }
                 }
             }
         }

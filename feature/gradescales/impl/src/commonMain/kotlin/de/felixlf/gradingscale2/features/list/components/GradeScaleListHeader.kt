@@ -44,6 +44,10 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 
 /** 115 dp at the default text size, in multiples of the floating label's 12 sp font. */
 private const val TOTAL_POINTS_WIDTH_IN_LABEL_FONTS = 115f / 12f
@@ -55,10 +59,10 @@ private val SCALE_NAME_MIN_WIDTH = 96.dp
  *
  * Adaptive layout:
  * - Wide/Landscape/Desktop (isListPaneVisible == true):
- *   Scale title, Total Points input, view mode toggle and actions menu in one row; the buttons wrap below when they do
+ *   Scale title, Total Points input, view mode toggle, "?" and actions menu in one row; the buttons wrap below when they do
  *   not fit.
  * - Compact/Portrait (isListPaneVisible == false):
- *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu; Row 2 has the Total Points input.
+ *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu; Row 2 has the Total Points input + "?".
  */
 @Composable
 internal fun GradeScaleListHeader(
@@ -109,7 +113,7 @@ internal fun GradeScaleListHeader(
                 )
 
                 CalculatorTextField(
-                    modifier = Modifier.width(totalPointsWidth),
+                    modifier = Modifier.coachMarkAnchor(CoachMarkTarget.GradeScaleTotalPoints).width(totalPointsWidth),
                     state = totalPointsState,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurface,
@@ -131,6 +135,8 @@ internal fun GradeScaleListHeader(
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
+
+                    CoachMarkHelpButton(CoachMarkScreen.GradeScaleList)
 
                     selectedGradeScaleId?.let { id ->
                         DialogActionsMenu(
@@ -157,7 +163,9 @@ internal fun GradeScaleListHeader(
                         items = gradeScaleItems,
                         selectedItemId = selectedGradeScaleId,
                         onSelectionChange = onSelectGradeScaleId,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .coachMarkAnchor(CoachMarkTarget.GradeScaleSelector, isReady = gradeScaleItems.isNotEmpty()),
                     )
 
                     Spacer(modifier = Modifier.width(4.dp))
@@ -183,16 +191,23 @@ internal fun GradeScaleListHeader(
 
                 Spacer(modifier = Modifier.height(labelRoom + 2.dp))
 
-                CalculatorTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    state = totalPointsState,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    label = stringResource(Res.string.gradescale_list_total_points),
-                    interactionSource = totalPointsInteractionSource,
-                    labelMaxLines = 1,
-                )
+                // The "?" stands here: beside the dropdown it cut the dropdown's label on small phones.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CalculatorTextField(
+                        modifier = Modifier.coachMarkAnchor(CoachMarkTarget.GradeScaleTotalPoints).weight(1f),
+                        state = totalPointsState,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        label = stringResource(Res.string.gradescale_list_total_points),
+                        interactionSource = totalPointsInteractionSource,
+                        labelMaxLines = 1,
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    CoachMarkHelpButton(CoachMarkScreen.GradeScaleList)
+                }
             }
         }
     }
