@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { loadRules, rtdb, seed } from '../../test/support/emulator.mjs';
 import { commands, differences, NODES, openSession, targetsFrom } from '../catalogue.mjs';
 import { connect } from '../database.mjs';
+import { credentialIn } from '../restoreCredential.mjs';
 import { confirmation } from '../review.mjs';
+import { KEY, LOGIN } from './credentials.mjs';
 import { emulator } from './support.mjs';
 
 const SOURCE = 'demo-gradingscale-review-catalogue-source';
@@ -96,6 +98,11 @@ describe('catalogue', () => {
   const folder = mkdtempSync(join(tmpdir(), 'catalogue-test-'));
   const key = join(folder, 'key.json');
   writeFileSync(key, '{}');
+  const fileOf = (content) => {
+    const path = join(folder, 'credentials.json');
+    writeFileSync(path, JSON.stringify(content));
+    return path;
+  };
   after(() => rmSync(folder, { recursive: true, force: true }));
   before(async () => {
     // One after the other: the emulator can spin for ever when several namespaces are created at once.
@@ -214,6 +221,49 @@ describe('catalogue', () => {
     }
   });
 
+  test('the source is opened as a reader, with a key and with a login', () => {
+    const source = { url: 'https://demo-old.firebaseio.com' };
+    const target = { url: 'https://demo-new-test.europe-west1.firebasedatabase.app' };
+    const READER = { uid: 'catalogue-reader' };
+    for (const credential of [credentialIn(fileOf(KEY)).credential, credentialIn(fileOf(LOGIN)).credential]) {
+      for (const [command, expected] of [
+        ['copy', [[source.url, READER], [target.url, undefined]]],
+        ['compare', [[source.url, READER], [source.url, null], [target.url, READER], [target.url, null]]],
+      ]) {
+        const opened = [];
+        const connect = (side, sideKey, options) => {
+          opened.push({ url: side.url, sideKey, ...options });
+          return { db: {}, close: () => {} };
+        };
+
+        openSession(command, { source, target }, credential, connect);
+
+        assert.deepEqual(opened.map(({ url, as }) => [url, as]), expected, command);
+        assert.ok(opened.every((connection) => connection.credential === credential && connection.sideKey === null));
+      }
+    }
+  });
+
+  test('a refused source is not opened a second time and nothing is written', async (t) => {
+    await fill(SOURCE, catalogue());
+    await otherRules(t, SOURCE, false);
+    const opened = [];
+    const connectAndNote = (side, ...rest) => (opened.push(side.name), connect(side, ...rest));
+
+    for (const command of ['copy', 'compare']) {
+      opened.length = 0;
+      const { session, close } = openSession(command, targetsFrom(env), null, connectAndNote);
+      const before = [...opened];
+      try {
+        await assert.rejects(commands[command]({ ...session, say: () => {}, confirm: () => assert.fail('asked') }), /the source refused a signed-in read/);
+      } finally {
+        await close();
+      }
+      assert.deepEqual(opened, before, command);
+      assert.equal(await peek(TARGET), null);
+    }
+  });
+
   test('copy reads the source as a client, so its rules apply', async (t) => {
     await fill(SOURCE, catalogue());
     await otherRules(t, SOURCE, false);
@@ -309,11 +359,16 @@ describe('catalogue', () => {
   test('targets are checked', () => {
     const old = 'https://demo-old.firebaseio.com';
     const eu = 'https://demo-new.europe-west1.firebasedatabase.app';
-    const targets = (source, target) =>
-      targetsFrom({ CATALOGUE_SOURCE_URL: source, CATALOGUE_TARGET_URL: target, GOOGLE_APPLICATION_CREDENTIALS: key });
+    const targets = (source, target, environment = 'production') =>
+      targetsFrom({ CATALOGUE_SOURCE_URL: source, CATALOGUE_TARGET_URL: target, GOOGLE_APPLICATION_CREDENTIALS: key }, environment);
+    const development = 'https://demo-new-test.europe-west1.firebasedatabase.app';
 
     assert.equal(targets(old, eu).source.name, 'demo-old');
     assert.equal(targets(old, eu).target.name, 'demo-new');
+    assert.equal(targets(old, development, 'development').source.name, 'demo-old');
+    assert.throws(() => targets(old, eu, 'development'), /CATALOGUE_TARGET_URL names a production database/);
+    assert.throws(() => targets(old, development), /CATALOGUE_TARGET_URL names a development database/);
+    assert.throws(() => targets(old, development, null), /A real database needs "--env/);
     assert.throws(() => targets(eu, old), /swapped/);
     assert.throws(() => targets(eu, eu), /same database/);
     assert.throws(() => targets(eu, `${eu}/`), /same database/);
@@ -325,17 +380,36 @@ describe('catalogue', () => {
     assert.throws(() => targets(old, `${eu}/gradeScales`), /CATALOGUE_TARGET_URL.*without a path/);
   });
 
+  test('copy refuses a development source for production, compare does not', async () => {
+    const real = {
+      CATALOGUE_SOURCE_URL: 'https://demo-old-test.europe-west1.firebasedatabase.app',
+      CATALOGUE_TARGET_URL: 'https://demo-new.europe-west1.firebasedatabase.app',
+      GOOGLE_APPLICATION_CREDENTIALS: key,
+    };
+
+    // No "Source" or "Target" line: it stops before a database is opened.
+    const { code, out, err } = await cli(['copy', '--env', 'production'], real);
+
+    assert.equal(code, 1, err);
+    assert.equal(out, '');
+    assert.match(err, /^CATALOGUE_SOURCE_URL names a development database: it is never copied to production\. Nothing was written\./);
+    assert.equal(targetsFrom(real, 'production', 'compare').source.name, 'demo-old-test');
+  });
+
   test('the program names both targets first and refuses anything but its two commands', async () => {
     await fill(SOURCE, catalogue());
 
     const { out } = await cli(['compare']);
-    assert.ok(out.startsWith(`Source: http://${emulator}/?ns=${SOURCE} (EMULATOR ${emulator})\nTarget: http://${emulator}/?ns=${TARGET}`), out);
+    assert.ok(out.startsWith(`Source: development http://${emulator}/?ns=${SOURCE} (EMULATOR ${emulator})\nTarget: development http://${emulator}/?ns=${TARGET}`), out);
     for (const [args, variables] of [[[], env], [['wipe'], env], [['toString'], env], [['copy', 'extra'], env], [['copy'], {}]]) {
       const { code, err } = await cli(args, variables);
       assert.equal(code, 1, args.join(' '));
       assert.match(err, /Usage: node catalogue\.mjs/);
     }
-    const ended = await cli(['copy']);
+    const production = await cli(['copy', '--env', 'production']);
+    assert.equal(production.code, 1);
+    assert.match(production.err, /needs the real database/);
+    const ended = await cli(['copy', '--env', 'development']);
     assert.equal(ended.code, 1);
     assert.match(ended.err, /^Nothing was written\./);
     assert.equal(await peek(TARGET), null);

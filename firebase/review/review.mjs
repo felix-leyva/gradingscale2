@@ -4,12 +4,14 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
 import { reportedEarlier } from './earlierWalk.mjs';
+import { environmentFrom, shownDatabase } from './environment.mjs';
 import { readPeople } from './people.mjs';
 import { banCode, noteRemovedReports, offerBans, reportedPerson } from './peopleWalk.mjs';
-import { choose, decide, dismissShown, isYes, Stop } from './prompts.mjs';
+import { choose, decide, dismissShown, isYes } from './prompts.mjs';
 import { date, described, earlierShare, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
+import { Stop } from './stop.mjs';
 
-const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>';
+const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>, and --env development|production';
 
 export { Stop };
 
@@ -180,24 +182,25 @@ export function keyIn(path) {
   return key;
 }
 
-function targetOrUsage(env) {
+function targetOrUsage(env, environment) {
   try {
-    return targetFrom(env);
+    return targetFrom(env, 'REVIEW_DATABASE_URL', environment);
   } catch (error) {
     throw new Stop(`${error.message}\n${USAGE}`);
   }
 }
 
-async function main([command, id, ...rest], env) {
+async function main(args, env) {
+  const { environment, rest: [command, id, ...rest] } = environmentFrom(args);
   // A share id and a sharer code have the same form.
   const takesId = command === 'takedown' || command === 'ban';
   if (!Object.hasOwn(commands, command ?? '') || rest.length > 0 || (takesId ? !SHARE_ID.test(id ?? '') : id !== undefined)) {
     throw new Stop(USAGE);
   }
-  const target = targetOrUsage(env);
+  const target = targetOrUsage(env, environment);
   const key = target.emulator ? null : keyIn(target.keyPath);
   const io = terminal();
-  io.say(`Target: ${target.url} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(key.project_id)}`})`);
+  io.say(`Target: ${shownDatabase(target.url)} (${target.emulator ? `EMULATOR ${target.emulator}` : `project ${printable(key.project_id)}`})`);
   const { db, close } = connect(target, key);
   try {
     await commands[command]({ db, ...io, confirm: confirmation(target.name, io.ask) }, id);

@@ -1,9 +1,7 @@
 // The questions and writes which more than one walk of the review needs.
 import { dismiss } from './people.mjs';
 import { printable } from './show.mjs';
-
-/** A reason to end the run which is the script's own text, so it is printed as it is. */
-export class Stop extends Error {}
+import { Stop } from './stop.mjs';
 
 export async function choose(ask, prompt, choices) {
   let answer;

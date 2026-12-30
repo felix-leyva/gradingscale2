@@ -30,7 +30,8 @@ for another sign-in on this computer. It takes one of two kinds, and the "Target
 
 **A service-account key**, as in `README.md`, "Set up, once". "Target" names its project.
 
-**Your own Google login**, without a key to make and delete. Only `restore.mjs` takes it, the other scripts need a key.
+**Your own Google login**, without a key to make and delete. Only `restore.mjs` and
+`catalogue.mjs` take it, the other scripts need a key.
 
 1. `gcloud auth application-default login --disable-quota-project`, with a Google account which may **write** to the
    database: Owner, Editor or Firebase Realtime Database Admin of the project. A `check` that works proves reading only.
@@ -42,9 +43,12 @@ for another sign-in on this computer. It takes one of two kinds, and the "Target
 
 **This login reaches everything your Google account can in Google Cloud**, in all its projects, not this database alone.
 Do not copy the file, and do not leave it: revoke it. "Target" says "your own Google login" and names no project, so the
-database URL alone decides where the script writes: check it.
+database URL alone decides where the script writes: check it, and the word `PRODUCTION` or `development` before it.
 
 ## Steps
+
+Every command below also needs `--env production`, or `--env development` for a database whose name ends in `-test` or
+`-dev` (`README.md`, "Development or production"). The script stops if the database is of the other kind.
 
 1. `node restore.mjs check <file> <uid>` writes nothing. Look at the last write of the account in the backup and at the
    numbers for each collection: how many rows are alive now, how many in the backup, how many will be deleted.
@@ -63,7 +67,7 @@ not have, are deleted: `check` counts them.
 
 **Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
 
-1. `node restore.mjs resume`. It is safe in every state: it finishes a run that had written everything, and writes
+1. `node restore.mjs resume`, with the same `--env` as the run. It is safe in every state: it finishes a run that had written everything, and writes
    nothing otherwise.
 2. Unless it ended with "The account is restored": `run` again with the same file and uid, **and the same `--min-epoch`**
    if you gave one. This is safe too. A half restore goes on or begins again, and a complete one is refused with "This

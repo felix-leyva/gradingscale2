@@ -6,7 +6,7 @@ person is banned. It uses the Admin SDK, so it runs on your own computer with a 
 
 ## Twice a week
 
-Reports reach nobody by themselves. Run `node review.mjs list` **twice a week** (set a calendar reminder), then
+Reports reach nobody by themselves. Run `node review.mjs list --env production` **twice a week** (set a calendar reminder), then
 `review` for what waits and `reports` for what was reported.
 
 ## Set up, once
@@ -17,20 +17,36 @@ Reports reach nobody by themselves. Run `node review.mjs list` **twice a week** 
    including every user's synced data under `/users`. Do not copy it around; delete it in the console if it
    may have leaked.
 
+## Development or production: `--env`
+
+Every script needs `--env development` or `--env production` for a real database, and there is no default. A database
+whose name ends in `-test` or `-dev` is a development database, every other one is production. A script stops before it
+opens a database of the other kind, and its "Target" line begins with `development` or `PRODUCTION`. With the emulator
+the flag may be left out.
+
+Both kinds share the sign-ins of the project. So `account.mjs delete --env development` deletes only a sign-in which is
+on the list of test accounts, by address or uid, separated by commas:
+
+    # ~/.config/gradingscale2/development/environment.properties
+    GRADINGSCALE_TEST_ACCOUNTS=first@example.com,second@example.com
+
+If `GRADINGSCALE_CONFIG_DIR` is set, the folder it names takes the place of `~/.config/gradingscale2`. Without the file
+or the line, no sign-in can be deleted in development.
+
 ## Run
 
-Set the two variables (the database URL is shown in the console under Realtime Database):
+Below, `--env …` stands for one of the two. Set the two variables (the database URL is shown in the console under Realtime Database):
 
     export REVIEW_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
     export GOOGLE_APPLICATION_CREDENTIALS='/path/outside/the/repo/key.json'
 
 | Command | What it does |
 |---|---|
-| `node review.mjs list` | One line per id that needs a look, then one per reported person. Writes nothing |
-| `node review.mjs review` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
-| `node review.mjs reports` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit. Then the reports about earlier shares: dismiss, skip, quit |
-| `node review.mjs takedown <shareId>` | Removes one share, or whatever is left under its id. Asks first |
-| `node review.mjs ban <code>` | Bans who is behind a sharer code. Asks for each uid |
+| `node review.mjs list --env …` | One line per id that needs a look, then one per reported person. Writes nothing |
+| `node review.mjs review --env …` | Walks the waiting shares, then the unlisted ones: approve, reject, skip, quit |
+| `node review.mjs reports --env …` | Walks the reported shares and people, those naming a person first: take down, dismiss, skip, quit. Then the reports about earlier shares: dismiss, skip, quit |
+| `node review.mjs takedown <shareId> --env …` | Removes one share, or whatever is left under its id. Asks first |
+| `node review.mjs ban <code> --env …` | Bans who is behind a sharer code. Asks for each uid |
 
 - Each run prints its target first. Before the first write it asks you to type the database name.
 - **Reject and take down are the same**: the share, its entries and its reports are removed for good. A report
@@ -134,9 +150,9 @@ contact named in its agreement): the script cannot know that. It takes the same 
 
 | Command | What it does |
 |---|---|
-| `node account.mjs copy <email\|uid> <new file>` | Writes what is stored for the account to a new file that only you can read. Writes nothing to the server |
-| `node account.mjs delete <email\|uid> --remove-shares` | Deletes the account, also what it shared |
-| `node account.mjs delete <email\|uid> --keep-shares` | Deletes the account; what it shared stays online |
+| `node account.mjs copy <email\|uid> <new file> --env …` | Writes what is stored for the account to a new file that only you can read. Writes nothing to the server |
+| `node account.mjs delete <email\|uid> --remove-shares --env …` | Deletes the account, also what it shared |
+| `node account.mjs delete <email\|uid> --keep-shares --env …` | Deletes the account; what it shared stays online |
 
 Both commands take only the database in `europe-west1`, which holds the accounts. The older one of the same project
 holds the catalogue alone, and deleting a sign-in there would leave the data behind.
@@ -160,8 +176,10 @@ holds the catalogue alone, and deleting a sign-in there would leave the data beh
 ## Copy the public catalogue to another instance
 
 `catalogue.mjs` copies `countriesAndGrades` and `gradeScales`, and nothing else, from the source to the target
-(an instance in `europe-west1`) and compares them. It takes the same key as above; both instances are in the
-same project.
+(an instance in `europe-west1`) and compares them. It takes the same key as above, or your own Google login
+(`RESTORE.md`, "Sign in"); both instances are in the same project. `--env` is about the **target**: the source is only
+read, so it may be production in both cases. `copy --env production` refuses a development source, because nothing done
+in development may reach production.
 
     export CATALOGUE_SOURCE_URL='https://<old>.firebaseio.com'
     export CATALOGUE_TARGET_URL='https://<new>.europe-west1.firebasedatabase.app'
@@ -169,14 +187,32 @@ same project.
 
 | Command | What it does |
 |---|---|
-| `node catalogue.mjs copy` | Lists the differences, asks for the target's database name, replaces the two nodes of the target and reads them back |
-| `node catalogue.mjs compare` | Reads both sides as a signed-in client, lists the differences and says who may read signed out. Writes nothing |
+| `node catalogue.mjs copy --env …` | Lists the differences, asks for the target's database name, replaces the two nodes of the target and reads them back |
+| `node catalogue.mjs compare --env …` | Reads both sides as a signed-in client, lists the differences and says who may read signed out. Writes nothing |
 
 - Each run prints both targets first. It ends with code 1 when the two sides differ.
-- The source is only read, as a signed-in client, so its rules apply.
+- The source is only read, as a signed-in client, so its rules apply. If it refuses, the script stops and has written
+  nothing. That a real database accepts this with your own Google login has not been tried: if it does not, ask the
+  owner before you use a key instead.
 - Both commands stop when a node of the source has no entries: missing, empty, or not an object.
 - `missing` is in the source and not in the target; `extra` is only in the target, and `copy` removes it.
 - `compare` needs the two read rules of `../database.rules.json` on the target.
+
+## Publish the rules
+
+`deployRules.mjs` publishes `../database.rules.json` to one database, and to no other of the project. It uses the
+sign-in of the Firebase command line (`npx firebase-tools@15.11.0 login`), not the key. Before a deploy firebase-tools
+reads which is the project's default instance (metadata only; its rules and data are not touched).
+
+    export RULES_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
+    export RULES_PROJECT='<id of the project>'
+
+| Command | What it does |
+|---|---|
+| `node deployRules.mjs --env … --check` | Shows the target and what would run. Deploys nothing |
+| `node deployRules.mjs --env …` | Publishes the rules. Production asks for the database name first |
+
+A plain `firebase deploy` in `firebase/` publishes no rules, because `firebase.json` names no database.
 
 ## Try it on the emulator
 
