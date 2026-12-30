@@ -11,7 +11,7 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
-- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has no link yet: #135 adds it before a release with sharing.
+- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has it at the end of the shared list, beside "Sharing rules" (`SharedLinks`).
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
 - `isImporting` blocks a double submit, `isOpening` a second tap on a row while one scale is being fetched. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.
@@ -29,6 +29,10 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 - `SharedPreviewBuilder` turns a `SharedItem` into rows, with the same level and descriptor rules as the rubric screens.
 - The part and country come from `ImportPlace`, the preview is ViewModel state. Back closes the descriptors, then the preview.
 - "Report" in the preview header (a flag on a phone, with its word on a wide window) opens the window `composeApp` passes to `ImporterScreenEntry`; without one there is no button. The window shows only while its preview does: the preview is not saved across process death. This module knows nothing of `:feature:sharing`.
+
+### Sharing rules (#298)
+- No shared item opens before the rules are accepted: `Open` reads the stored version (`GetAcceptedSharingRulesUseCase`) and, if it does not count, holds the id in `awaitingRules` without fetching; `SharingRulesStep` then shows the app's `rulesWindow`. `RulesAccepted` opens that item, `RulesDismissed` none, and another part or country forgets it. "Official" rows are not gated: they are not what teachers shared.
+- The "Sharing rules" link opens the same window to read only.
 
 ### Importing a copy (#129)
 - `SharedImportBar` sends `Import`; `SharedImporter` runs `ImportSharedItemUseCase` on the ViewModel scope, one import at a time, and the import buttons are off meanwhile. Leaving the tab clears the ViewModel and cancels it (the write is one transaction: all or nothing). The use case fetches again, so a removed share cannot be imported.

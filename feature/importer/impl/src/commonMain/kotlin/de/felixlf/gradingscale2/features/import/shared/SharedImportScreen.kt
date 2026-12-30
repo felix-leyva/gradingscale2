@@ -43,6 +43,7 @@ internal fun SharedImportScreen(
     onOpenCopy: (part: ImportPart, itemId: String) -> Unit,
     modifier: Modifier = Modifier,
     reportWindow: (@Composable (part: ImportPart, shareId: String, onDismiss: () -> Unit) -> Unit)? = null,
+    rulesWindow: (@Composable (isReading: Boolean, onAccepted: () -> Unit, onDismiss: () -> Unit) -> Unit)? = null,
     importViewModel: ImportViewModelWithEvents = koinViewModel(),
     sharedViewModel: SharedImportViewModel = koinViewModel(),
 ) {
@@ -55,6 +56,7 @@ internal fun SharedImportScreen(
     // it belongs to, the window is dropped, as nothing would show what is being reported.
     var reportedShare by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(previewed) { if (reportedShare != previewed) reportedShare = null }
+    var isReadingRules by rememberSaveable { mutableStateOf(false) }
     ObserveAsEvents(sharedViewModel.eventFlow()) { event ->
         when (event) {
             is SharedImportEvent.Imported -> onImported(event.item.type.part, event.item.itemId)
@@ -92,6 +94,7 @@ internal fun SharedImportScreen(
                 onRetryOfficial = { importViewModel.sendCommand(ImportCommand.Refresh) },
                 onOpenMine = { onOpenCopy(place.part, it) },
                 onReport = reportWindow?.let { { id: ShareId -> reportedShare = id.value } },
+                onSharingRules = rulesWindow?.let { { isReadingRules = true } },
             ),
         )
         // Over the whole screen, as the tapped row can be anywhere in the list.
@@ -105,6 +108,13 @@ internal fun SharedImportScreen(
     reportedShare?.takeIf { it == previewed }?.let { shareId ->
         reportWindow?.invoke(place.part, shareId) { reportedShare = null }
     }
+    SharingRulesStep(
+        rulesWindow = rulesWindow,
+        isAwaited = shared.awaitingRules != null,
+        isReading = isReadingRules,
+        onCommand = sharedViewModel::sendCommand,
+        onCloseReading = { isReadingRules = false },
+    )
     imported.displayedGradeScaleDTO?.let { scale ->
         ImportDialog(
             gradeScale = scale,

@@ -183,7 +183,11 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertEvaluationUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.UpsertRubricUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.rubric.UuidRubricIdGenerator
+import de.felixlf.gradingscale2.entities.usecases.sharing.AcceptSharingRulesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.AcceptSharingRulesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.DeviceClock
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCaseImpl
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
@@ -264,6 +268,8 @@ val usecasesModule = module {
     single<SystemDeviceClock>() bind DeviceClock::class
     single<ImportSharedItemUseCaseImpl>() bind ImportSharedItemUseCase::class
     single<GetImportedItemsUseCaseImpl>() bind GetImportedItemsUseCase::class
+    single<GetAcceptedSharingRulesUseCaseImpl>() bind GetAcceptedSharingRulesUseCase::class
+    single<AcceptSharingRulesUseCaseImpl>() bind AcceptSharingRulesUseCase::class
     single<HandOverStep>()
     single<HandOverSharesUseCaseImpl>() bind HandOverSharesUseCase::class
 

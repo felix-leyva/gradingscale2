@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.import.shared
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -32,6 +33,7 @@ import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedCatalog
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
+import de.felixlf.gradingscale2.entities.sharing.SharingRules
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScaleUseCase
@@ -39,6 +41,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetRemoteGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ImportRemoteGradeScaleIntoDbUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.TrackErrorUseCase
+import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRulesUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedItemUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
@@ -81,6 +84,8 @@ class ImporterScreenEntryTest {
     private val openedCopies = mutableListOf<String>()
     private val reports = mutableListOf<String>()
     private var offersReport = true
+    private val acceptedRules = MutableStateFlow<Int?>(SharingRules.VERSION)
+    private val rulesWindows = mutableListOf<String>()
     private var place by mutableStateOf(ImportPlace(ImportPart.Rubrics, "DE"))
     private val deviceLocale = Locale.getDefault()
 
@@ -121,6 +126,7 @@ class ImporterScreenEntryTest {
         single { TrackErrorUseCase { _, _, _ -> } }
         single { GetAllGradeScalesUseCase { flowOf(persistentListOf()) } }
         single { GetImportedItemsUseCase { importedItems } }
+        single { GetAcceptedSharingRulesUseCase { acceptedRules } }
         single {
             ImportSharedItemUseCase { id, _ ->
                 val item = ImportedItem(SharedType.Rubrics, "copy", id.value, "DE", null, 0)
@@ -152,6 +158,7 @@ class ImporterScreenEntryTest {
                                 { part, itemId -> importedCopies += "$part $itemId" },
                                 { part, itemId -> openedCopies += "$part $itemId" },
                                 reportWindow(),
+                                rulesWindow(),
                             )
                         }
                     }
@@ -171,6 +178,65 @@ class ImporterScreenEntryTest {
             LaunchedEffect(shareId) { reports += "$part $shareId" }
             Text("Close the report", Modifier.clickable(onClick = onDismiss))
         }
+    }
+
+    /** Stands for the sharing rules of the sharing feature. */
+    private fun rulesWindow(): @Composable (Boolean, () -> Unit, () -> Unit) -> Unit = { isReading, onAccepted, onDismiss ->
+        LaunchedEffect(isReading) { rulesWindows += if (isReading) "to read" else "to accept" }
+        Column {
+            if (!isReading) Text("Accept the rules", Modifier.clickable(onClick = onAccepted))
+            Text("Leave the rules", Modifier.clickable(onClick = onDismiss))
+        }
+    }
+
+    @Test
+    fun theFirstSharedItemOpens_onlyAfterTheRulesAreAccepted() {
+        acceptedRules.value = null
+
+        screen(isSharingAvailable = true) {
+            onNodeWithText("Oral exam").performClick()
+            waitForIdle()
+            onNodeWithText("Leave the rules").performClick()
+            waitForIdle()
+            onNodeWithText("Import a copy").assertDoesNotExist()
+            assertTrue(catalog.asked.isEmpty())
+
+            onNodeWithText("Oral exam").performClick()
+            waitForIdle()
+            onNodeWithText("Accept the rules").performClick()
+            waitForIdle()
+
+            onNodeWithText("Import a copy").assertExists()
+            onNodeWithText("Accept the rules").assertDoesNotExist()
+            assertEquals(listOf("to accept", "to accept"), rulesWindows)
+        }
+    }
+
+    @Test
+    fun officialScalesAskForNoRules() {
+        acceptedRules.value = null
+        place = ImportPlace(ImportPart.GradeScales, "DE")
+
+        screen(isSharingAvailable = true) {
+            onNodeWithText("German grades").performClick()
+            waitForIdle()
+
+            onNodeWithText("sehr gut", substring = true).assertExists()
+            assertTrue(rulesWindows.isEmpty())
+        }
+    }
+
+    @Test
+    fun theRulesAreReadAgain_fromTheLinkAtTheEndOfTheList() = screen(isSharingAvailable = true) {
+        onNodeWithText("Privacy policy").assertExists()
+        onNodeWithText("Sharing rules").performClick()
+        waitForIdle()
+
+        assertEquals(listOf("to read"), rulesWindows)
+        onNodeWithText("Accept the rules").assertDoesNotExist()
+        onNodeWithText("Leave the rules").performClick()
+        waitForIdle()
+        onNodeWithText("Leave the rules").assertDoesNotExist()
     }
 
     @Test
@@ -223,8 +289,10 @@ class ImporterScreenEntryTest {
         onNodeWithText("German grades").assertExists()
         onNodeWithText("Rubrics").assertDoesNotExist()
         onNodeWithText("Official").assertDoesNotExist()
+        onNodeWithText("Sharing rules").assertDoesNotExist()
 
         assertTrue(catalog.searches.isEmpty())
+        assertTrue(rulesWindows.isEmpty())
     }
 
     @Test

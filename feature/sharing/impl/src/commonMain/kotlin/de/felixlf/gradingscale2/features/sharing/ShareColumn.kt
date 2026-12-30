@@ -21,9 +21,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 
-/** Title and content of a state. It scrolls by itself, as sheet bodies must. */
+/**
+ * Title and content of a state. It scrolls by itself, as sheet bodies must. [titleModifier] keeps the title a heading; a
+ * state whose title TalkBack has to read when it appears passes `screenReaderTitle()`, which is one.
+ */
 @Composable
-internal fun ShareColumn(title: String, icon: ImageVector? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun ShareColumn(
+    title: String,
+    icon: ImageVector? = null,
+    titleModifier: Modifier = Modifier.semantics { heading() },
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -34,7 +42,7 @@ internal fun ShareColumn(title: String, icon: ImageVector? = null, content: @Com
         icon?.let {
             Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
         }
-        Text(text = title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        Text(text = title, style = MaterialTheme.typography.headlineSmall, modifier = titleModifier)
         content()
     }
 }

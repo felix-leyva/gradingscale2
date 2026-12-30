@@ -7,6 +7,7 @@ import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.ShareId
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.entities.sharing.SharingRules
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedError
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +17,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -37,6 +39,7 @@ class SharedImportUIModelTest {
     private val importedItems = MutableStateFlow(persistentListOf<ImportedItem>())
     private val ownScales = MutableStateFlow(persistentListOf<GradeScale>())
     private var importResult = CompletableDeferred<Either<ImportSharedError, ImportedItem>>()
+    private val acceptedRules = MutableSharedFlow<Int?>(replay = 1).apply { tryEmit(SharingRules.VERSION) }
 
     private fun TestScope.model(): SharedImportUIModel {
         val model = SharedImportUIModel(
@@ -48,6 +51,7 @@ class SharedImportUIModelTest {
             },
             getImportedItems = { importedItems },
             getAllGradeScales = { ownScales },
+            getAcceptedSharingRules = { acceptedRules },
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { model.uiState.collect {} }
         return model
@@ -282,5 +286,106 @@ class SharedImportUIModelTest {
             expectNoEvents()
         }
         assertEquals(SharedTestData.id(2), assertIs<SharedPreviewState.Shown>(model.uiState.value.preview).id)
+    }
+
+    private fun SharedImportUIModel.awaited(): ShareId? = uiState.value.awaitingRules
+
+    @Test
+    fun beforeTheFirstItem_theRulesAreAskedFor_andNothingIsFetched() = runTest {
+        acceptedRules.emit(null)
+        val model = model()
+        model.show("DE")
+
+        model.open(2)
+
+        assertEquals(SharedTestData.id(2), model.awaited())
+        assertEquals(SharedPreviewState.None, model.uiState.value.preview)
+        assertEquals(emptyList(), catalog.asked)
+    }
+
+    @Test
+    fun acceptingOpensTheItemWhichWasTapped() = runTest {
+        acceptedRules.emit(null)
+        val model = model()
+        model.show("DE")
+        model.open(2)
+
+        model.sendCommand(SharedImportCommand.RulesAccepted)
+
+        assertEquals(SharedTestData.id(2), assertIs<SharedPreviewState.Shown>(model.uiState.value.preview).id)
+        assertNull(model.awaited())
+        assertEquals(listOf(SharedTestData.id(2)), catalog.asked)
+    }
+
+    @Test
+    fun leavingTheRulesOpensNothing_andTheNextTapAsksAgain() = runTest {
+        acceptedRules.emit(null)
+        val model = model()
+        model.show("DE")
+        model.open(1)
+
+        model.sendCommand(SharedImportCommand.RulesDismissed)
+        model.sendCommand(SharedImportCommand.RulesAccepted)
+
+        assertNull(model.awaited())
+        assertEquals(SharedPreviewState.None, model.uiState.value.preview)
+        assertEquals(emptyList(), catalog.asked)
+
+        model.open(1)
+        assertEquals(SharedTestData.id(1), model.awaited())
+    }
+
+    @Test
+    fun anOlderVersionIsAskedForAgain() = runTest {
+        acceptedRules.emit(SharingRules.VERSION - 1)
+        val model = model()
+        model.show("DE")
+
+        model.open(1)
+
+        assertEquals(SharedTestData.id(1), model.awaited())
+        assertEquals(emptyList(), catalog.asked)
+    }
+
+    @Test
+    fun aNewerVersionIsNotAskedForAgain() = runTest {
+        acceptedRules.emit(SharingRules.VERSION + 1)
+        val model = model()
+        model.show("DE")
+
+        model.open(1)
+
+        assertNull(model.awaited())
+        assertEquals(listOf(SharedTestData.id(1)), catalog.asked)
+    }
+
+    @Test
+    fun anotherCountry_dropsTheTapWhichWaits() = runTest {
+        acceptedRules.emit(null)
+        val model = model()
+        model.show("DE")
+        model.open(1)
+
+        model.show("ES")
+        model.sendCommand(SharedImportCommand.RulesAccepted)
+
+        assertNull(model.awaited())
+        assertEquals(emptyList(), catalog.asked)
+    }
+
+    /** The stored version is read from a file: a teacher can have gone elsewhere before it is there. */
+    @Test
+    fun aTapWhoseRulesAreStillBeingRead_opensNothingInAnotherCountry() = runTest {
+        acceptedRules.resetReplayCache()
+        val model = model()
+        model.show("DE")
+        model.open(1)
+
+        model.show("ES")
+        acceptedRules.emit(SharingRules.VERSION)
+
+        assertEquals(SharedPreviewState.None, model.uiState.value.preview)
+        assertNull(model.awaited())
+        assertEquals(emptyList(), catalog.asked)
     }
 }

@@ -33,7 +33,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
   - Web: a download. It cannot tell whether the file arrived.
   - iOS: a share sheet with a copy in a temporary folder. `TemporaryExports` deletes copies before the next export and, for an ended process, once at the first appearance of `ExportSaverHost` in a process, never when it appears again. Not when a sheet which took them closes: that app may still read. After a cancelled or failed sheet, or a failed write, they go at once.
 - `shareWindowFor` (`navigation`) gives the grade scale list and the rubric editor the share window of `:feature:sharing`, or null when `SharingAvailability` says no: then nothing about sharing shows. It passes no sign-in window yet (a window over a window needs its own tests).
-- `reportWindowFor` does the same for the report window, which the Import tab opens over the preview of a shared item.
+- `reportWindowFor` does the same for the report window, which the Import tab opens over the preview of a shared item, and `rulesWindowFor` for the sharing rules it shows before the first one (#298).
 - `AppNavState` (tab, part, one route stack per `RubricPart`, `ImportPlace`) is one value; only `AppNavController` changes it. `partOf(route)` alone decides which stack owns a route.
 - `open`/`openGrading` do nothing outside the Rubrics & Classes tab, and callbacks use `whileOnTop`: late answers and double taps must not pull the user away. `close`/`replace` name their route for the same reason.
 - In Rubrics, `open` keeps an already open wizard/editor (unfinished work).

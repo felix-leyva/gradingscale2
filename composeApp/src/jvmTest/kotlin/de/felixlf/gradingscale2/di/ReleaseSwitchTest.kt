@@ -29,6 +29,8 @@ import de.felixlf.gradingscale2.entities.sync.store.SyncStore
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
+import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
+import de.felixlf.gradingscale2.navigation.rulesWindowFor
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
@@ -90,6 +92,29 @@ class ReleaseSwitchTest {
         waitForIdle()
 
         assertEquals(listOf<AccountSlots?>(null), handedOver.distinct())
+    }
+
+    /** The Import tab gets no sharing rules (#298), so it has no link to them, and their window is not created. */
+    @Test
+    fun aDefaultBuildGivesTheImportTabNoSharingRules() = runComposeUiTest {
+        var isResolved = false
+        koinSetup().koin.loadModules(
+            listOf(
+                module {
+                    single<SharingRulesWindowEntry> {
+                        isResolved = true
+                        SharingRulesWindowEntry { _, _, _ -> }
+                    }
+                },
+            ),
+        )
+        val handedOver = mutableListOf<Boolean>()
+
+        setContent { handedOver += rulesWindowFor() == null }
+        waitForIdle()
+
+        assertEquals(listOf(true), handedOver.distinct())
+        assertFalse(isResolved)
     }
 
     /**

@@ -1157,6 +1157,21 @@
     <string name="share_error_blocked_word_rubric">“%1$s” in the rubric can’t be shared. Change it there and try again.</string>
     <string name="share_error_blocked_word_scale">“%1$s” in the grade scale can’t be shared. Change it there and try again.</string>
     <string name="share_contact">Questions, or something to remove? Write to</string>
+    <string name="share_rules_line">By sharing you accept the %1$s.</string>
+    <string name="share_rules_line_link">sharing rules</string>
+    <!-- The sharing rules step (#298). Every "rules_" string is also in values-de and values-es. A changed text raises SharingRules.VERSION. -->
+    <string name="rules_title">Sharing rules</string>
+    <string name="rules_changed">The rules have changed</string>
+    <string name="rules_public">Everything you share is public. Others may copy it and change their copy, free of charge, for their teaching. Their copies stay after you stop sharing.</string>
+    <string name="rules_linked">Your shares are linked by a random code, so that others can block you. A name under “Shared by” on one of them also says who shared the others.</string>
+    <string name="rules_own_work">Share only what you wrote yourself or are allowed to pass on.</string>
+    <string name="rules_no_people">No names or details of students or other people.</string>
+    <string name="rules_no_abuse">No insults, hate, threats or harassment. Nothing sexual, violent or illegal. No advertising.</string>
+    <string name="rules_removal">We remove what breaks these rules and can stop that person from sharing. You can report and block others.</string>
+    <string name="rules_contact">Questions or complaints:</string>
+    <string name="rules_accept">Accept and continue</string>
+    <string name="rules_cancel">Cancel</string>
+    <string name="rules_close">Close</string>
     <string name="share_snackbar_online">“%1$s” is online.</string>
     <string name="share_snackbar_review">“%1$s” is uploaded and waits for review.</string>
     <string name="share_snackbar_failed">“%1$s” could not be shared.</string>
@@ -1201,6 +1216,7 @@
 
     <!-- Shared grade scales and rubrics: find and preview (#128) -->
     <string name="shared_import_title">Import</string>
+    <string name="shared_rules_link">Sharing rules</string>
     <string name="shared_part_group">What to import</string>
     <string name="shared_part_scales">Grade scales</string>
     <string name="shared_part_rubrics">Rubrics</string>
