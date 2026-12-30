@@ -25,8 +25,9 @@ Depends on the app's visible texts (`core/ui` string resources), its database ta
 No tests. Run the video that a change affects and watch it: `python3 -m py_compile *.py` only checks syntax.
 
 ## Gotchas
-- A `live` step looks the screen up while recording, which takes seconds: the voice pauses while the app is still being
-  operated. `ponderada` and `importar` have such pauses; the printed drift shows how late the taps ran.
+- A `live` step looks the screen up while recording, which takes seconds. The montage cuts the stretches with no voice,
+  no tap and no movement, and the middle of a long spinner. What stays silent in `ponderada` and `importar` is the app
+  being operated after its line has ended. The printed drift is about the recording, not the finished video.
 - A new language needs its voices in `tts.PAIRS`, its scale names in `seed_demo.SCALE_NAMES` and its own video files.
 - Every video needs at least one `tap` step.
 - A renamed button or label fails the rehearsal with `element not found`: update the video's JSON.
