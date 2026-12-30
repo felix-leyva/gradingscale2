@@ -13,8 +13,8 @@ const DATABASE_HOSTS = ['.firebasedatabase.app', '.firebaseio.com'];
 let connections = 0;
 
 /**
- * Why: the service-account token must only ever go to a Firebase database, and the target comes only from the
- * caller, so the public repository names no instance. `name` is what the person types before the first write.
+ * Why: the access token of the key or login must only ever go to a Firebase database, and the target comes only
+ * from the caller, so the public repository names no instance. `name` is what the person types before the first write.
  */
 export function targetFrom(env, variable = 'REVIEW_DATABASE_URL') {
   const url = URL.parse(env[variable] ?? '');
@@ -39,9 +39,9 @@ function keyOutsideRepository(env) {
   try {
     path = realpathSync(env.GOOGLE_APPLICATION_CREDENTIALS);
   } catch {
-    throw new Error('The key file does not exist');
+    throw new Error('The file that GOOGLE_APPLICATION_CREDENTIALS names does not exist');
   }
-  if (isInRepository(path)) throw new Error('The key file is inside the repository: move it out');
+  if (isInRepository(path)) throw new Error('The file that GOOGLE_APPLICATION_CREDENTIALS names is inside the repository: move it out');
   return path;
 }
 
@@ -50,7 +50,7 @@ export const isInRepository = (path) => path.startsWith(realpathSync(fileURLToPa
 
 /** Why: the SDK sends an unacknowledged write again after reconnecting, so a run that waits could write late. */
 export function abandon(why, next = 'check what is there, then run again') {
-  process.stderr.write(`\n${why}. Check the URL, the key and the network. A write may or may not have happened: ${next}.\n`);
+  process.stderr.write(`\n${why}. Check the URL, the key or login file and the network. A write may or may not have happened: ${next}.\n`);
   process.exit(1);
 }
 
@@ -60,11 +60,11 @@ export function answered(operation, limit = TIME_LIMIT_MS, giveUp = abandon) {
 }
 
 /** `as` is the `auth` the rules see; without it the connection is the admin's, past the rules. */
-export function connect(target, key, { as, projectId, giveUp = abandon } = {}) {
+export function connect(target, key, { as, projectId, credential = key ? cert(key) : undefined, giveUp = abandon } = {}) {
   const options = {
     databaseURL: target.url,
     ...(projectId === undefined ? {} : { projectId }),
-    ...(key ? { credential: cert(key) } : {}),
+    ...(credential ? { credential } : {}),
     ...(as === undefined ? {} : { databaseAuthVariableOverride: as }),
   };
   // A name of its own, so that two connections can be open at once.
