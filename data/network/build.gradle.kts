@@ -1,7 +1,5 @@
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 
-import java.util.Properties
-
 plugins {
     id("multiplatform-plugin")
     id(libs2.plugins.kotlinxSerialization.get().pluginId)
@@ -67,26 +65,11 @@ buildConfig {
     forClass("BuildBaseUrls") {
         packageName("de.felixlf.gradingscale2")
 
-        // Read the property at configuration time, not task execution time
-        // (plain Properties instead of AGP's internal gradleLocalProperties, removed in AGP 9)
-        val localProperties = Properties().apply {
-            val localPropertiesFile = rootDir.resolve("local.properties")
-            if (localPropertiesFile.exists()) {
-                localPropertiesFile.inputStream().use { load(it) }
-            }
-        }
-        val baseUrl = providers.environmentVariable("GRADINGSCALE_BASE_URL").orNull?.takeIf { it.isNotBlank() }
-            ?: localProperties.getProperty("GRADINGSCALE_BASE_URL")?.takeIf { it.isNotBlank() }
-            ?: ""
-
-        buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+        val environmentValues = environmentValues()
+        buildConfigField("String", "BASE_URL", "\"${environmentValues.baseUrl}\"")
 
         // Root of the database with the public shares (#115). Empty: the app offers no sharing.
-        val sharedUrl = providers.environmentVariable("GRADINGSCALE_SHARED_URL").orNull?.takeIf { it.isNotBlank() }
-            ?: localProperties.getProperty("GRADINGSCALE_SHARED_URL")?.takeIf { it.isNotBlank() }
-            ?: ""
-
-        buildConfigField("String", "SHARED_URL", "\"$sharedUrl\"")
+        buildConfigField("String", "SHARED_URL", "\"${environmentValues.sharedUrl}\"")
 
         // Release switch for accounts, sync and sharing (#225). A Gradle property, not local.properties, and meant for the
         // command line: in a gradle.properties file it would reach the release builds of that machine too.

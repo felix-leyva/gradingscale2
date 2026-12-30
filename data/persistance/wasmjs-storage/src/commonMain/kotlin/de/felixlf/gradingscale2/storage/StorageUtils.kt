@@ -25,6 +25,13 @@ object StorageUtils {
     val replacedKeys: List<String> = listOf(Keys.GRADE_SCALES, Keys.WEIGHTED_GRADES, Keys.RUBRICS)
         .flatMap { listOf(it, firstBackupKey(it), secondBackupKey(it)) }
 
+    /**
+     * The name in the browser. Development and production can run at one address, so development has its own (#374).
+     * The production names must never change: the data of the web app lies there.
+     */
+    internal fun browserKey(key: String, isDevelopment: Boolean = StorageBuildConfig.IS_DEVELOPMENT) =
+        if (isDevelopment) "dev_$key" else key
+
     internal fun firstBackupKey(key: String) = "${key}_corrupt"
 
     internal fun secondBackupKey(key: String) = "${key}_corrupt_2"

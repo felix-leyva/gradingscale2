@@ -15,7 +15,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 ## How it works
 - Schema and queries in `src/commonMain/sqldelight`; DAOs in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/daos`; wired by `sqlDaoModule`. `ClassesDaosContract` is their behaviour contract.
 - Schema version 15 (migrations 1.sqm–14.sqm beside the `.sq` files). Android/iOS drivers create and migrate by themselves; desktop uses `PRAGMA user_version` in `DatabaseSchemaInitializer`.
-- Database file `gradingscale.db`; desktop directory is AppDirs, or system property `gradingscale.db.dir`.
+- Database file `gradingscale.db`; desktop directory is AppDirs with `BuildConfigs.DATA_NAME` (`JvmDatabaseDirTest`), or system property `gradingscale.db.dir`.
 - iOS marks the whole `databases` directory as excluded from backup before the driver opens (#91): a mark on the file would not cover `-wal`/`-shm`, which SQLite recreates. Keep the database in that directory.
 - The KStore DAOs that the web app used until #96 are removed; `store/` and `webmigration/` only read what they wrote.
 - Damaged data (a value a model's `require` refuses, an unknown level mode) is left out, never thrown or deleted; only its kind, id and a text-free reason are logged (`damaged/`). One bad grade leaves out its whole scale.
@@ -91,7 +91,7 @@ Implements the DAO interfaces of `:core:domain` with SQLDelight on every platfor
 - `OldDefaultScales` is frozen: a shipped scale of the old app that was never edited is skipped, because the built-in ones hold it. Grades without a scale are left out; values out of range are clamped and counted.
 
 ## Web (`src/wasmJsMain`, `webmigration/`)
-- Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.
+- Driver: `WasmJsDriverFactory`, SQLite in a worker on OPFS (`gradingscale.db`; the names of file and lock come from `WebDatabaseNames`, others in development, #374), foreign keys on, rollback journal. It creates and migrates the schema itself; `DatabaseSchemaInitializer` does not run on web.
 - One tab at a time: `WebDatabaseOpenerImpl` takes the Web Lock `gradingscale-db` before the driver exists and never releases it. A second tab waits and continues when the first closes; `open` reports both the wait and the lock, so its screen goes back to loading.
 - No OPFS, Web Locks or secure origin (private windows, plain http): `CannotStore`.
 - **Never write, rename or delete the keys `grading_scale_grade_scales`, `grading_scale_weighted_grades`, `grading_scale_rubrics`** (one exception: `endRemoval` and `endSignOutRemoval`, above, through `LegacyWebCopies`, with their `_corrupt` backups). They are the user's only fallback. Read them with raw `getItem` (the KStore codec moves unreadable text).

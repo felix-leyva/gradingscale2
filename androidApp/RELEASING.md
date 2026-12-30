@@ -3,10 +3,12 @@
 The same Gradle command works locally, in GitHub Actions, and in GitLab CI:
 
 ```bash
-./gradlew clean :androidApp:publishReleaseBundle
+./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.env=production
 ```
 
-It builds the release `.aab`, runs backup-exclusion and (once `#297` merges) release-manifest/R8 checks, signs the bundle, uploads the R8 mapping file to Sentry (once `#297` merges), refuses `gradingscale.accountFeatures=true`, and publishes to Google Play's **internal testing** track. Promoting to production stays a manual step in Play Console.
+Without `-Pgradingscale.env=production` a build is a development one and every release task is refused (#374). It counts only on the command line, not in a `gradle.properties` or a variable.
+
+It builds the release `.aab`, runs backup-exclusion and (once `#297` merges) release-manifest/R8 checks, signs the bundle, uploads the R8 mapping file to Sentry (once `#297` merges), refuses `gradingscale.accountFeatures=true` and a development database, and publishes to Google Play's **internal testing** track. Promoting to production stays a manual step in Play Console.
 
 ## Where R8 mappings go
 - **Google Play Console (Android Vitals)**: embedded automatically inside the `.aab` at `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`.
@@ -49,7 +51,7 @@ Signing resolves in priority order: `-Pgradingscale.signingFile`, `ANDROID_*` en
 
 To build and sign locally without uploading to Play:
 ```bash
-./gradlew :androidApp:bundleRelease
+./gradlew :androidApp:bundleRelease -Pgradingscale.env=production
 ```
 
 ## GitHub Actions (`Android Release` workflow)
@@ -78,7 +80,7 @@ android_release:
   image: eclipse-temurin:17-jdk
   when: manual
   script:
-    - ./gradlew clean :androidApp:publishReleaseBundle
+    - ./gradlew clean :androidApp:publishReleaseBundle -Pgradingscale.env=production
   artifacts:
     expire_in: 90 days
     paths:

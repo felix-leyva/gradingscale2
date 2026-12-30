@@ -1,7 +1,5 @@
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
 
-import java.util.Properties
-
 plugins {
     id("multiplatform-plugin")
     id(libs2.plugins.kotlinxSerialization.get().pluginId)
@@ -84,15 +82,9 @@ tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
 
 // Generate Firebase constants for the JVM build which does not has a plugin to generate the configuration
 // Using the extension function from build-logic for better encapsulation
-configureFirebaseBuildConfig()
+configureFirebaseBuildConfig(libs2.versions.androidApplicationId.get())
 
 // Address of our web deployment, whose sign-in page desktop uses for Google (#105). Empty: no Google button there.
 buildConfig {
-    val localProperties = Properties().apply {
-        val file = rootDir.resolve("local.properties")
-        if (file.exists()) file.inputStream().use { load(it) }
-    }
-    val webAppUrl = localProperties.getProperty("GRADINGSCALE_WEB_APP_URL") ?: ""
-
-    buildConfigField("String", "WEB_APP_URL", "\"$webAppUrl\"")
+    buildConfigField("String", "WEB_APP_URL", "\"${environmentValues().webAppUrl}\"")
 }

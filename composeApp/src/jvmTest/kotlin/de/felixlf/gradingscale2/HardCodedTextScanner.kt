@@ -2,12 +2,6 @@ package de.felixlf.gradingscale2
 
 /** Finds texts written into the UI as literals; see [HardCodedTextTest] for what it cannot see. */
 internal object HardCodedTextScanner {
-    /** Not to be translated. */
-    private val ALLOWED = setOf(
-        // The name of the product, as the title of the desktop window.
-        "Grading Scale",
-    )
-
     private val LITERAL_FOR_THE_USER = Regex(
         """(\bText\(|\b(?:text|contentDescription|title|label|placeholder|tooltipText)\s*=(?!=))\s*"((?:\\.|\$\{[^}]*\}|[^"\\\n])*)"""",
     )
@@ -22,7 +16,7 @@ internal object HardCodedTextScanner {
         .findAll(withoutPreviews(source))
         .filterNot { it.groupValues[1].startsWith("label") && ANIMATION_LABEL.matches(it.groupValues[2]) }
         .map { it.groupValues[2] }
-        .filter { it !in ALLOWED && WORD.containsMatchIn(TEMPLATE.replace(it, "")) }
+        .filter { WORD.containsMatchIn(TEMPLATE.replace(it, "")) }
         .toList()
 
     private fun withoutPreviews(source: String): String {

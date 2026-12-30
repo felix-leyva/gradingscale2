@@ -14,7 +14,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Both: the flow is `null` until a real token exists (never a placeholder), `refreshToken()` forces a server refresh and returns `Result`, cancellation is rethrown.
 - Rules of `FirebaseAuthTokenProvider` worth keeping: only the newest fetch for the still-current user may publish (sequence numbers), sign-out clears the token before signing in again, and it catches `Throwable` because `JsException` is not an `Exception`.
 - Firebase initialisation per platform: Android by the google-services plugin in `/androidApp`; iOS by `FirebaseApp.configure()` in Swift; web by firebase-config.js. Desktop has no Firebase SDK, so nothing to initialise.
-- The desktop API key comes from generated `BuildResources`, set by `configureFirebaseBuildConfig()` in `/build-logic` from google-services.json of `/androidApp`, or from env `GOOGLE_SERVICES` if that file is missing.
+- The desktop API key comes from generated `BuildResources`, set by `configureFirebaseBuildConfig()` in `/build-logic` from the client of our app in google-services.json. Production: the file of `/androidApp`, or env `GOOGLE_SERVICES` if it is missing. Development: that variable, or the file of the development folder (#374).
 
 ## Account on Android, iOS and web (`…/account`)
 - One state machine (`SdkAccountService` + `SdkAccountState`, `commonMain`) over `AccountGateway`: GitLive in `firebaseAvailable` (Android, iOS), `js()` externals in `wasmJsMain`. Tests fake that seam.
@@ -81,7 +81,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 
 ## Google sign-in on desktop (`src/jvmMain/…/account/browser`, #105)
 - There is no SDK: `BrowserHandOff` listens on 127.0.0.1, opens `<web app>/desktop-signin#port&state&key` (`composeApp/src/accountWebResources`; plus `confirm=1` for a confirmation, in which the page deletes a user which its own popup has just created and sends nothing), and the page sends the Firebase refresh token back. `RestAccountService` then refreshes, looks the account up and stores it like a password sign-in. Change the page and these classes together; the code and the encryption have vectors on both sides (`HandOffKeyTest`, `composeApp/web-tests`).
-- The address is `GRADINGSCALE_WEB_APP_URL` in `local.properties` → `BuildResources.WEB_APP_URL`; `https`, or `http` to this computer. Without it there is no Google button.
+- The address is `GRADINGSCALE_WEB_APP_URL` (environment variable, else `local.properties`; in development the variable, else `environment.properties`, and only an address of this computer, which production refuses, #374) → `BuildResources.WEB_APP_URL`; `https`, or `http` to this computer. Without it there is no Google button.
 - The wait is outside the queue of server calls; the session snapshot is taken before it, so a sign-out or a deletion drops a late answer. It ends after 5 minutes. Whoever claims `PendingHandOff` first wins: the page's answer, `cancelBrowserSignIn` or the timeout.
 - The listener takes `POST /complete` only with its own `Host` and `Origin`, the `state` of this attempt and a token which opens with this attempt's key. Wrong answers are refused and the wait goes on. Never log the address, the `state` or a body.
 - Threat model: a web page cannot answer, it does not know `state`. A local process which can read the opened address (process list, browser history) can answer first with its own token and sign the app in to its account: accepted, such a process can act as the user anyway. A link from somebody else carries their key; only the teacher stops it, because no app shows that code. The four digits are no secret.
@@ -103,7 +103,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Developer installs from before the REST client may still hold the SDK's `…FIREBASE_USER` entry; it is neither read nor removed.
 
 ## Desktop secret storage (`src/jvmMain/…/secrets`)
-- `secrets/` has no Firebase imports; both desktop clients use it. `EncryptedFileSecretStore` keeps an AES-256-GCM JSON map in the app data folder: `session.bin` here, `account.bin` for the account.
+- `secrets/` has no Firebase imports; both desktop clients use it. `EncryptedFileSecretStore` keeps an AES-256-GCM JSON map in the app data folder (its name and that of the keychain entries is `BuildConfigs.DATA_NAME`, another one in development, #374): `session.bin` here, `account.bin` for the account.
 - Only the random file key goes to the OS: DPAPI on Windows (`session.dpapi`), the login keychain through `/usr/bin/security` on macOS, Secret Service (libsecret via JNA) on Linux. Without one, an owner-only `session.key` file, which is weaker: copying the folder is then enough.
 - The file header names where its key is; an existing file is only opened there.
 - Only a missing file, bad content or a confirmed missing key starts a new session. Any other failure keeps that run in memory and leaves the file untouched; the decision is made once per process.

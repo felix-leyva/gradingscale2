@@ -27,13 +27,15 @@ On your development machine:
 
 This script simply runs:
 ```bash
-./gradlew :composeApp:wasmJsBrowserDistribution
+./gradlew :composeApp:wasmJsBrowserDistribution -Pgradingscale.env=production
 ```
 
 The build will:
 - Generate production-ready WasmJS artifacts in `composeApp/build/dist/wasmJs/productionExecutable/`
 - Copy files to `docker/wasmjs-app/`
 - Prepare everything for Docker deployment
+
+Without `-Pgradingscale.env=production` Gradle refuses the build (#374). `environment.txt` in the result names its environment, and the Docker image is only built from a production one. A `wasmjs-app` folder made before that file existed is refused too: build it again.
 
 **Reference:** [Kotlin WasmJS Documentation](https://kotlinlang.org/docs/wasm-get-started.html#generate-artifacts)
 
@@ -161,7 +163,7 @@ The desktop app signs in with Google on a page of this site, which hands the sig
 
 - The page reads `firebase-config.js`, which must be there; it needs the sign-in settings above.
 - If the web API key is restricted to websites, allow this site and the `authDomain`.
-- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` in `local.properties` (`https://…`). Without it the desktop app shows no Google button.
+- The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build, which refuses an address of this computer. A development build accepts only an address of this computer. Without it the desktop app shows no Google button.
 
 ## Security Considerations
 

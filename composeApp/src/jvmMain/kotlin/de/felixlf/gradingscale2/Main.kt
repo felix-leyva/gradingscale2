@@ -28,7 +28,7 @@ fun main() {
             // Off while the teacher signs in in the browser, which the window would cover.
             alwaysOnTop = signInInBrowser == null,
             onCloseRequest = ::exitApplication,
-            title = "Grading Scale",
+            title = appTitle(),
             icon = icon,
         ) {
             App()

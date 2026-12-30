@@ -19,6 +19,7 @@ import kotlinx.browser.document
  */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    document.title = appTitle()
     val isStarted = Either.catch { koinSetup() }
         .onLeft { Napier.e { "The app could not start: ${it::class.simpleName}" } }
         .isRight()

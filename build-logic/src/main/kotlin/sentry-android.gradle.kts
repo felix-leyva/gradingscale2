@@ -19,7 +19,8 @@ sentry {
     }
     telemetry.set(false)
     includeProguardMapping.set(true)
-    autoUploadProguardMapping.set(uploadOverride ?: hasCredentials)
+    // Nobody outside sees a crash of a development build.
+    autoUploadProguardMapping.set(buildEnvironment() == BuildEnvironment.Production && (uploadOverride ?: hasCredentials))
 
     sentryOrg?.let { org.set(it) }
     sentryProject?.let { projectName.set(it) }

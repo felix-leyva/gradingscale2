@@ -22,7 +22,9 @@ buildConfig {
     val packageName = libs2.versions.applicationId.get()
     useKotlinOutput { internalVisibility = false }
     packageName(packageName)
-    buildConfigField("String", "PACKAGE_NAME", "\"$packageName\"")
+    // Names the folders and keychain entries on the desktop. The production name must never change: the data lies there.
+    buildConfigField("String", "DATA_NAME", "\"${buildEnvironment().nameOf(packageName)}\"")
+    buildConfigField("Boolean", "IS_DEVELOPMENT", "${buildEnvironment() == BuildEnvironment.Development}")
     buildConfigField("String", "VERSION_CODE", "\"${libs2.versions.versionCode.get()}\"")
     buildConfigField("String", "ORGANIZATION", "\"${libs2.versions.organization.get()}\"")
 }

@@ -1,0 +1,6 @@
+// Debug builds (#374). An app of its own: the id gives it its own data and keychain.
+#include "Config.xcconfig"
+
+GRADINGSCALE_ENV=development
+BUNDLE_ID=de.felixlf.gradingscale2.GradingScale2.dev
+APP_NAME=GradingScale2Dev

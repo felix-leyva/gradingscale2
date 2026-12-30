@@ -76,17 +76,6 @@ if (resolvedSigning != null) {
     }
 }
 
-val localBaseUrl = run {
-    val file = rootProject.file("local.properties")
-    if (!file.isFile) {
-        null
-    } else {
-        Properties().apply { file.inputStream().use { load(it) } }.getProperty("GRADINGSCALE_BASE_URL")
-    }
-}
-val resolvedBaseUrl = providers.environmentVariable("GRADINGSCALE_BASE_URL").orNull?.takeIf { it.isNotBlank() }
-    ?: localBaseUrl?.takeIf { it.isNotBlank() }
-
 play {
     // Internal testing only: taking a release further is a decision made in Play Console.
     track.set("internal")
@@ -106,7 +95,7 @@ play {
 // Version 2.0 goes to Play without accounts, sync and sharing (#225), and publishing must be signed with a base URL.
 val hasAccountFeatures = providers.gradleProperty("gradingscale.accountFeatures").orNull.toBoolean()
 val missingReleaseSigning = resolvedSigning == null
-val missingBaseUrl = resolvedBaseUrl == null
+val missingBaseUrl = environmentValues().baseUrl.isEmpty()
 // `upload…Private…` are the tasks of internal app sharing.
 tasks.matching { it.name.startsWith("publish") || (it.name.startsWith("upload") && "Private" in it.name) }.configureEach {
     val refused = hasAccountFeatures
@@ -117,6 +106,6 @@ tasks.matching { it.name.startsWith("publish") || (it.name.startsWith("upload") 
         require(!unsigned) {
             "Not published: release signing is not configured (set -Pgradingscale.signingFile, ANDROID_KEYSTORE_* env vars, or ~/.config/gradingscale2/release/signing.properties)"
         }
-        require(!noBaseUrl) { "Not published: GRADINGSCALE_BASE_URL is not set in environment or local.properties" }
+        require(!noBaseUrl) { "Not published: GRADINGSCALE_BASE_URL is not set in the environment or in local.properties" }
     }
 }

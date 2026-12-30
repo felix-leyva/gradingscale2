@@ -1,7 +1,7 @@
 package de.felixlf.gradingscale2.sharedprefs
 
+import de.felixlf.gradingscale2.BuildConfigs.DATA_NAME
 import de.felixlf.gradingscale2.BuildConfigs.ORGANIZATION
-import de.felixlf.gradingscale2.BuildConfigs.PACKAGE_NAME
 import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import io.github.xxfast.kstore.file.FileCodec
 import io.github.xxfast.kstore.storeOf
@@ -20,10 +20,10 @@ private const val PREFERENCES_FILE_NAME = "preferences.json"
 private const val LEGACY_PREFERENCES_VERSION = "1"
 
 internal fun legacyJvmPreferencesDir(): String =
-    AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, LEGACY_PREFERENCES_VERSION, ORGANIZATION)
+    AppDirsFactory.getInstance().getUserDataDir(DATA_NAME, LEGACY_PREFERENCES_VERSION, ORGANIZATION)
 
 internal fun resolveJvmPreferencesDir(
-    unversionedDir: String = AppDirsFactory.getInstance().getUserDataDir(PACKAGE_NAME, null, ORGANIZATION),
+    unversionedDir: String = AppDirsFactory.getInstance().getUserDataDir(DATA_NAME, null, ORGANIZATION),
     legacyVersionedDir: String = legacyJvmPreferencesDir(),
 ): String {
     val targetDir = File(unversionedDir)
@@ -52,7 +52,7 @@ private fun providePreferenceStore(): PreferenceStore = createJvmPreferenceStore
 
 /** Not beside the database: who copies the data folder must not take the id along. On Windows both can be in one folder. */
 internal fun jvmInstallationIdDir(): NioPath =
-    NioPath.of(AppDirsFactory.getInstance().getUserConfigDir(PACKAGE_NAME, null, ORGANIZATION))
+    NioPath.of(AppDirsFactory.getInstance().getUserConfigDir(DATA_NAME, null, ORGANIZATION))
 
 private fun provideInstallationId(): InstallationId = StoredInstallationId(FileInstallationIdPlace(::jvmInstallationIdDir))
 

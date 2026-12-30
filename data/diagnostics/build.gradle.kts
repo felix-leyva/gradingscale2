@@ -53,7 +53,10 @@ kotlin {
 buildConfig {
     buildConfigField(
         "SENTRY_DSN",
-        System.getenv("SENTRY_DSN") ?: throw NullPointerException("SENTRY_DSN environmental variable not set yet"),
+        // Development runs without crash reports; a release without them would go unnoticed.
+        providers.environmentVariable("SENTRY_DSN").orNull
+            ?: "".takeIf { buildEnvironment() == BuildEnvironment.Development }
+            ?: throw NullPointerException("SENTRY_DSN environmental variable not set yet"),
     )
     // The release each platform reports to Sentry; iOS reads its own from the app bundle.
     val androidVersion = "${libs2.versions.versionName.get()}+${libs2.versions.versionCode.get()}"
