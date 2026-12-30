@@ -17,7 +17,7 @@ Included build (`pluginManagement { includeBuild }` in `/settings.gradle.kts`) h
 - `production-only-releases` (with `RequireProductionEnvironmentTask`) — makes the tasks of `isReleaseTask` depend on `requireProductionEnvironment`, which fails in a development build. `:androidApp`, `:composeApp`.
 - `web-environment` (with `WriteEnvironmentTask`) — `environment.txt` in the web build and, in development, `firebase-config.js` from the development folder instead of the source folder. `:composeApp`.
 - `sonarqube-base` — root `/build.gradle.kts`. `sentry-android` — `:androidApp` (embeds ProGuard UUID, disables auto-install & tracing instrumentation, uploads mapping, in production builds only, when `SENTRY_ORG`/`SENTRY_PROJECT_NAME`/`SENTRY_AUTH_TOKEN` are set or controlled via `-Pgradingscale.uploadSentryMapping`).
-- Helpers in `src/main/kotlin/extensions`: `buildEnvironment()`, `environmentValues()` (the addresses, checked), `developmentFile()`, `googleServicesJson()`, `configureFirebaseBuildConfig()` (used by `/data/authFirebase`), `sonarQubeBaseConfig()`, `skipSonarqube()` (unused), `gitBranch()`.
+- Helpers in `src/main/kotlin/extensions`: `buildEnvironment()`, `environmentValues()` (the addresses, checked, and the test accounts), `developmentFile()`, `googleServicesJson()`, `configureFirebaseBuildConfig()` (used by `/data/authFirebase`), `sonarQubeBaseConfig()`, `skipSonarqube()` (unused), `gitBranch()`.
 
 ## How it works
 - All library plugins target `androidLibrary` (AGP 9 KMP), `jvm`, `iosArm64`, `iosSimulatorArm64`, `wasmJs`, with SDK and Java levels from the catalog. Android host tests return default values (Molecule's clock).
@@ -31,6 +31,7 @@ Included build (`pluginManagement { includeBuild }` in `/settings.gradle.kts`) h
 - `buildEnvironmentOf` takes production from the start parameters (`-P`) only, and reads the property from any source just to refuse it. Do not read `gradingscale.env` anywhere else.
 - `BuildEnvironment.nameOf` gives every name that differs its `.dev`; production keeps the text it is given.
 - `DatabaseAddress` decides by the name of the database, as `firebase/review` does; both are tested with `firebase/database-addresses.json`. Its errors name the variable, never the address: CI logs are public.
+- `EnvironmentValues.testAccounts` is always empty in production: real addresses must not get into a released app.
 - Read variables and files through `providers`, so that the configuration cache notices a change.
 - `googleServicesFor`: development loses `firebase_url` and, until `….dev` is registered at Firebase, gets a copy of the published client without `oauth_client` (no Google button). Null means nothing usable; each caller decides what that is (Android: `placeholderGoogleServices`, desktop: an empty key).
 - `isReleaseTask` goes by names. After an update of AGP, Compose, Play Publisher or Conveyor look at the CI step "Release tasks are refused in development", and check by hand what it does not cover: the installer formats of macOS and Windows, `publish*`, `upload*`, Conveyor. That step also needs `-m` to succeed, because an error message can name the guard too.

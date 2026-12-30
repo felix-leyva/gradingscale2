@@ -26,5 +26,6 @@ private fun transportError(error: AccountError): TransportError = when (error) {
     AccountError.EmailInUse,
     AccountError.InvalidEmail,
     AccountError.WeakPassword,
+    AccountError.NotATestAccount,
     -> TransportError.SignInNeeded
 }

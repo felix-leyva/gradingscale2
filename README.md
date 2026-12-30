@@ -400,7 +400,7 @@ cd gradingscale2
 ```
 
 ### Build & Run
-Every build is a development build. What makes something to hand out (release, installer, web distribution) needs `-Pgradingscale.env=production` on the command line and is refused without it. Where each environment takes its addresses from is described in [AGENTS.md](AGENTS.md).
+Every build is a development build. What makes something to hand out (release, installer, web distribution) needs `-Pgradingscale.env=production` on the command line and is refused without it: see [Environments](#environments).
 
 #### 🤖 Android
 ```bash
@@ -472,6 +472,34 @@ Alternatively, the WebWasm version can be deployed using a Docker container. Ins
 # Run PITest targeting a specific class or package
 ./gradlew :core:usecases:impl:pitestJvm -Ppitest.targetClasses="de.felixlf.gradingscale2.entities.usecases.*"
 ```
+
+### Environments
+| | Development (default) | Production |
+|---|---|---|
+| Chosen by | nothing | `-Pgradingscale.env=production`, on the command line only |
+| Database | only one whose name ends in `-test` or `-dev`, or an emulator | every other one |
+| App | "Grading Scale Dev", beside the released app and with its own data; the word "Development" on every screen | the released app |
+| Values from | environment variables, then the folder `~/.config/gradingscale2/development/` | environment variables, then `local.properties`; `androidApp/google-services.json` |
+
+A build with an address of the other environment fails. The development folder is optional and stays outside the repository (`GRADINGSCALE_CONFIG_DIR` names another folder instead of `~/.config/gradingscale2`):
+
+- `environment.properties`:
+
+  ```properties
+  # The development database
+  GRADINGSCALE_BASE_URL=https://<name>-test.<region>.firebasedatabase.app
+  GRADINGSCALE_SHARED_URL=https://<name>-test.<region>.firebasedatabase.app
+  # Google sign-in on desktop: the web app on this computer
+  GRADINGSCALE_WEB_APP_URL=http://localhost:8099
+  # The sign-ins that a development app may make, change or delete: addresses or uids, separated by commas
+  GRADINGSCALE_TEST_ACCOUNTS=first@example.com,second@example.com
+  ```
+
+- `google-services.json` (Android and desktop), `firebase-config.js` (web, without a `databaseURL`) and `GoogleService-Info.plist` (iOS).
+
+**Both environments share the sign-ins of the Firebase project.** So a development app refuses to create an account with a password, send a password reset, delete an account, or add or remove a way to sign in, unless the account is in `GRADINGSCALE_TEST_ACCOUNTS`; without the list it refuses all of them, also with an emulator. Not refused are signing in and sending the confirmation mail to the signed-in account. The first Google sign-in with a new address creates a sign-in. Signing in also changes an existing one: like in the released app it removes name and picture from the sign-in, and signing in with Google may drop a password that was never confirmed. So sign in with test accounts only. The list is compiled into the app: do not pass a development build on.
+
+Scripts, security rules and what production needs beforehand: [firebase/review/README.md](firebase/review/README.md#development-or-production---env).
 
 ### Clean & Rebuild
 ```bash

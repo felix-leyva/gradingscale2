@@ -71,6 +71,13 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - The Auth emulator of older firebase-tools removes the account's email when the password is removed with `deleteProvider` (firebase-tools issue 10517); the real server keeps it.
 - Adding and removing a password are not checked against the real project (#100), also not whether a removal revokes the stored sign-in.
 
+## Development builds change only test accounts (#374)
+- `TestAccountsOnly` stands in front of both services in a development build: every `provideAccountService` ends with `onlyTestAccounts()` (`AccountServiceGuardTest` reads the sources), and production gets the service itself. The sign-ins are shared with production, the database is not.
+- Refused with `NotATestAccount` unless the account is on the list (`BuildResources.TEST_ACCOUNTS`, from `GRADINGSCALE_TEST_ACCOUNTS`): `createAccount` and `sendPasswordReset` by the typed address, `confirmSignIn`, `deleteAccount`, `addPassword`, `addGoogle` and `removeSignInMethod` by the signed-in account. Addresses ignore capitals, uids do not, as in `firebase/review/environment.mjs`. An empty list refuses all. **A new call that changes a sign-in needs its check there**: the class passes on what it does not override.
+- The deletion use case confirms the sign-in before anything else, so a refused deletion changes nothing. One that another device began removes the development data and then stops at the sign-in, which stays.
+- Not refused, whatever the list says: signing in, and `sendConfirmationEmail` for whichever account is signed in. The first Google sign-in with a new address creates a sign-in (on web a confirmation in which another Google account is chosen may leave an empty one too, see above). Signing in removes name and picture (below), and Google may drop a password that was never confirmed.
+- The checks must not suspend: on web they stand between the click and the pop-up.
+
 ## Only the email is kept (#279)
 - An account stores the email and nothing else about the person (Felix, 2026-12-27). Never add name or picture to `Account`, `SdkUser`, `StoredAccount` or the database.
 - Web and the desktop sign-in page ask with `OAuthProvider('google.com')` and the `email` scope; `GoogleAuthProvider` would add `profile` (`GoogleScopeTest` in `:composeApp`). What Firebase's server then asks Google for is not checked (#100). Android asks the same way through the SDK's browser page.
@@ -114,7 +121,7 @@ Signs the user in to Firebase anonymously and publishes the ID token that `:data
 - Used by `:composeApp`. The token is consumed by `:data:network` through `AuthTokenProvider`.
 
 ## Verify
-- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine with its deletion; `src/androidHostTest` the GitLive token machine, its failure mapping and the browser sign-in without Google; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
+- `./gradlew :data:authFirebase:jvmTest :data:authFirebase:testAndroidHostTest` (`src/commonTest` tests `FirebaseAuthTokenProvider` and the SDK account state machine with its deletion; `src/androidHostTest` the GitLive token machine, its failure mapping and the browser sign-in without Google; `src/commonTest` also tests the guard of the test accounts; `src/jvmTest` the secret store and both desktop clients against `FakeAuthServer`). No test may call the real project.
 - `LibSecretRoundTripTest` is skipped by default (CI has no keyring); its KDoc says how to run it against a throwaway `gnome-keyring`. Run it after touching the libsecret code.
 - `./gradlew :data:authFirebase:compileKotlinWasmJs` — CI does not compile Wasm, and the Wasm test task is disabled.
 

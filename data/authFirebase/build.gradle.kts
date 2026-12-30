@@ -73,9 +73,9 @@ kotlin {
     }
 }
 
-// NativeAuthAccessorTest reads them: without this a change there leaves the test up to date.
+// NativeAuthAccessorTest and AccountServiceGuardTest read them: without this a change there leaves the test up to date.
 tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
-    inputs.files(fileTree("src/androidMain"), fileTree("src/iosMain"))
+    inputs.files(fileTree("src/androidMain"), fileTree("src/iosMain"), fileTree("src/wasmJsMain"))
         .withPropertyName("nativeAuthSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
@@ -86,5 +86,8 @@ configureFirebaseBuildConfig(libs2.versions.androidApplicationId.get())
 
 // Address of our web deployment, whose sign-in page desktop uses for Google (#105). Empty: no Google button there.
 buildConfig {
-    buildConfigField("String", "WEB_APP_URL", "\"${environmentValues().webAppUrl}\"")
+    val values = environmentValues()
+    buildConfigField("String", "WEB_APP_URL", "\"${values.webAppUrl}\"")
+    // Without an explicit type the plugin escapes the text: an address may contain a "$".
+    buildConfigField("TEST_ACCOUNTS", values.testAccounts)
 }

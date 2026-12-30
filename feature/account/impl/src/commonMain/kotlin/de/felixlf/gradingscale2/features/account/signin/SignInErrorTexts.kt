@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_error_expired
 import de.felixlf.gradingscale2.core.ui.resources.account_error_invalid_email
 import de.felixlf.gradingscale2.core.ui.resources.account_error_missing_email
 import de.felixlf.gradingscale2.core.ui.resources.account_error_missing_password
+import de.felixlf.gradingscale2.core.ui.resources.account_error_not_a_test_account
 import de.felixlf.gradingscale2.core.ui.resources.account_error_offline
 import de.felixlf.gradingscale2.core.ui.resources.account_error_popup_blocked
 import de.felixlf.gradingscale2.core.ui.resources.account_error_short_password
@@ -45,7 +46,7 @@ private fun AccountError.place(): SignInErrorPlace = when (this) {
     AccountError.InvalidEmail, AccountError.EmailInUse -> SignInErrorPlace.Email
     AccountError.WrongCredentials, AccountError.WeakPassword -> SignInErrorPlace.Password
     AccountError.UserDisabled, AccountError.TooManyAttempts, AccountError.Offline,
-    AccountError.NotSignedIn, AccountError.SessionExpired, is AccountError.Unexpected,
+    AccountError.NotSignedIn, AccountError.SessionExpired, AccountError.NotATestAccount, is AccountError.Unexpected,
     -> SignInErrorPlace.Form
 }
 
@@ -69,5 +70,6 @@ internal fun AccountError.resource(): StringResource = when (this) {
     AccountError.TooManyAttempts -> Res.string.account_error_too_many_attempts
     AccountError.Offline -> Res.string.account_error_offline
     AccountError.NotSignedIn, AccountError.SessionExpired -> Res.string.account_error_expired
+    AccountError.NotATestAccount -> Res.string.account_error_not_a_test_account
     is AccountError.Unexpected -> Res.string.account_error_unexpected
 }

@@ -1028,6 +1028,7 @@
     <string name="account_error_offline">No internet connection. Check it and try again.</string>
     <string name="account_error_expired">Your sign-in has expired. Sign in again.</string>
     <string name="account_error_popup_blocked">The sign-in window did not open. Try again. If it still does not open, allow pop-ups for this page.</string>
+    <string name="account_error_not_a_test_account">This development version can only change test accounts.</string>
     <string name="account_error_unexpected">Something went wrong. Try again.</string>
     <string name="account_error_browser_not_opened">Your browser could not be opened. Set a default browser, then try again.</string>
     <string name="account_error_browser_timed_out">The browser did not answer in time. Try again.</string>

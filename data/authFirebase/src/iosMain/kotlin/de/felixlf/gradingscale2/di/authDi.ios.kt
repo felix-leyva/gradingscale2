@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.account.GitLiveAccountGateway
 import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountAuth
 import de.felixlf.gradingscale2.account.accountScope
+import de.felixlf.gradingscale2.account.onlyTestAccounts
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
@@ -35,6 +36,7 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
 /** No Google yet: it needs the GoogleSignIn package in the Xcode project (#102). */
 private fun provideAccountService(marker: SignedInAccountDao): AccountService =
     SdkAccountService(GitLiveAccountGateway(accountAuth(), google = null, passwordRemoval = null), marker, accountScope())
+        .onlyTestAccounts()
 
 internal actual fun authPlatformModule(): Module =
     module {

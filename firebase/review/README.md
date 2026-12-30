@@ -31,7 +31,34 @@ on the list of test accounts, by address or uid, separated by commas:
     GRADINGSCALE_TEST_ACCOUNTS=first@example.com,second@example.com
 
 If `GRADINGSCALE_CONFIG_DIR` is set, the folder it names takes the place of `~/.config/gradingscale2`. Without the file
-or the line, no sign-in can be deleted in development.
+or the line, no sign-in can be deleted in development. The development app reads the same line; a variable of that name
+counts for the app only, not for the scripts.
+
+| | Development | Production |
+|---|---|---|
+| When | Any time | **Only with the owner's OK for this run** |
+| Addresses | The `…-test` database, for every `…_DATABASE_URL` and `CATALOGUE_TARGET_URL` | The database that is meant |
+| Sign-in | The key or the login below. Both reach **every** database of the project: only the address and `--env` choose | The same |
+| Shares, reports, bans | `node review.mjs <command> --env development` | `node review.mjs <command> --env production` |
+| One account | `node account.mjs copy\|delete … --env development` | `node account.mjs copy\|delete … --env production` |
+| Restore | `node restore.mjs check\|run\|resume … --env development` | `node restore.mjs check\|run\|resume … --env production` |
+| Catalogue | `node catalogue.mjs copy\|compare --env development` | `node catalogue.mjs copy\|compare --env production` |
+| Rules | `node deployRules.mjs --env development` | `node deployRules.mjs --env production` |
+
+The owner's regular review of shares (above) needs no extra OK. A raw `firebase` or `curl` command checks nothing: name
+the project **and** the instance in it, because without an instance it means the default database, which the published
+app reads.
+
+Two rules for the app's builds:
+
+- **The address of the `-eu` database never goes into a `local.properties`.** Branches from before #374 build it into
+  every app. Pass it as a variable of the one production command:
+  `GRADINGSCALE_SHARED_URL=… ./gradlew … -Pgradingscale.env=production`.
+- **Before the first production build with accounts on a computer that ran development builds** from before #374
+  (desktop, Android emulators): what they stored lies where production keeps its data, and the app could sync it to
+  production. List it, names and dates only: the data and config folders and the keychain entries named
+  `de.felixlf.gradingscale2`, the browser data of `localhost`, the emulators with `de.felixlf.gradingscale`. The owner
+  decides for each whether it is moved, deleted or kept, and the build waits for that.
 
 ## Run
 

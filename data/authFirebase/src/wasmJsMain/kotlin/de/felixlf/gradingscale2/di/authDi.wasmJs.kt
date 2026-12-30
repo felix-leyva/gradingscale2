@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.account.JsAccountGateway
 import de.felixlf.gradingscale2.account.SdkAccountService
 import de.felixlf.gradingscale2.account.accountJsAuth
 import de.felixlf.gradingscale2.account.accountScope
+import de.felixlf.gradingscale2.account.onlyTestAccounts
 import de.felixlf.gradingscale2.entities.daos.SignedInAccountDao
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.network.AuthInitializer
@@ -31,7 +32,7 @@ private fun provideAuthTokenProvider(): AuthTokenProvider =
     )
 
 private fun provideAccountService(marker: SignedInAccountDao): AccountService =
-    SdkAccountService(JsAccountGateway(accountJsAuth(ACCOUNT_APP_NAME)), marker, accountScope())
+    SdkAccountService(JsAccountGateway(accountJsAuth(ACCOUNT_APP_NAME)), marker, accountScope()).onlyTestAccounts()
 
 internal actual fun authPlatformModule(): Module =
     module {
