@@ -1,14 +1,17 @@
-// The owner's command line for shares that need a look. See README.md.
+// The owner's command line for shares and people that need a look. See README.md.
 import { readFileSync, realpathSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { approve, connect, createdAtOf, heldIds, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
-import { date, itemText, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
+import { approve, connect, createdAtOf, heldIds, namesSomeone, read, readQueue, release, reportsSince, takeDown, targetFrom } from './database.mjs';
+import { reportedEarlier } from './earlierWalk.mjs';
+import { readPeople } from './people.mjs';
+import { banCode, noteRemovedReports, offerBans, reportedPerson } from './peopleWalk.mjs';
+import { choose, decide, dismissShown, isYes, Stop } from './prompts.mjs';
+import { date, described, earlierShare, MAX_REPORTS, printable, reportsText, SHARE_ID, shownId, summary } from './show.mjs';
 
-const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId>';
+const USAGE = 'Usage: node review.mjs list | review | reports | takedown <shareId> | ban <code>';
 
-/** A reason to end the run which is the script's own text, so it is printed as it is. */
-export class Stop extends Error {}
+export { Stop };
 
 /** `ask` resolves to the typed line, or null at the end of the input. */
 export function confirmation(name, ask) {
@@ -25,13 +28,16 @@ async function list({ db, say }) {
   const reportsOf = new Map(queue.reported.map(({ id, reports }) => [id, reports.length]));
   const groups = { pending: queue.pending, unlisted: queue.unlisted, reported: [...reportsOf.keys()], held: queue.held };
   const ids = new Set(Object.values(groups).flat());
-  if (ids.size === 0) say('Nothing to look at.');
+  const people = await readPeople(db);
+  if (ids.size === 0 && people.length === 0 && queue.earlier.length === 0) say('Nothing to look at.');
   for (const id of ids) {
     const kinds = Object.keys(groups).filter((kind) => groups[kind].includes(id));
     const item = await read(db, `items/${id}`);
     const about = item ? `${printable(item.type)} ${printable(item.meta?.country)} ${printable(item.meta?.name)} ${date(item.createdAt)}` : 'no item';
     say(`${kinds.join('+')}  ${shownId(id)}  ${about}  reports: ${reportsOf.get(id) ?? 0}`);
   }
+  for (const { code, reports: aboutThem } of people) say(`person-reported  ${shownId(code)}  reports: ${aboutThem.length}`);
+  for (const { id, reports: left, gone } of queue.earlier) say(`reported-earlier  ${shownId(id)}  ${earlierShare(gone)}  reports: ${left.length}`);
 }
 
 async function releaseHeld({ db, say, confirm }) {
@@ -42,34 +48,9 @@ async function releaseHeld({ db, say, confirm }) {
   for (const id of held) await release(db, id);
 }
 
-/** Text that cannot be built must not end the walk: the item can still be rejected, but not approved. */
-function described(id, item) {
-  try {
-    return { text: itemText(id, item), readable: Boolean(item) };
-  } catch (error) {
-    return { text: `Cannot show ${shownId(id)}: ${printable(error.message)}`, readable: false };
-  }
-}
-
-async function choose(ask, prompt, choices) {
-  let answer;
-  do answer = await ask(prompt);
-  while (answer !== null && !choices.includes(answer));
-  return answer ?? 'q';
-}
-
-async function decide({ db, say, confirm }, action, id, createdAt) {
-  await confirm();
-  try {
-    const result = await action(db, id, createdAt);
-    say(result === 'done' ? 'Done.' : 'Changed meanwhile: nothing was written. Run again to see it.');
-  } catch (error) {
-    say(`Failed: ${printable(error.message)}. "list" shows what is there now.`);
-  }
-}
-
 async function reject(session, id, item) {
-  if ((await session.ask(`Take down ${summary(id, item)}? [y/N]> `)) === 'y') await decide(session, takeDown, id, createdAtOf(item));
+  await noteRemovedReports(session, id, item?.meta?.by);
+  if (await isYes(session.ask, `Take down ${summary(id, item)}?`)) await decide(session, takeDown, id, createdAtOf(item));
 }
 
 async function review(session) {
@@ -90,18 +71,53 @@ async function review(session) {
   session.say('End of the queue.');
 }
 
+/** As `reject`, with the bans offered first: a takedown removes owners/{id}, which names whom to ban. */
+async function rejectReported(session, id, item) {
+  await noteRemovedReports(session, id, item?.meta?.by);
+  if (!(await isYes(session.ask, `Take down ${summary(id, item)}?`))) return;
+  await offerBans(session, item?.meta?.by, [id]);
+  await decide(session, takeDown, id, createdAtOf(item));
+}
+
+async function reportedItem(session, { id, reports: queued }) {
+  const item = await read(session.db, `items/${id}`);
+  // The walk waits for a person, so the item may have been replaced since the queue was read.
+  const current = reportsSince(queued, createdAtOf(item));
+  if (current.length === 0) return 's';
+  session.say(`${described(id, item).text}\n${reportsText(current)}`);
+  const answer = await choose(session.ask, `${summary(id, item)}\n[t]ake down [d]ismiss [s]kip [q]uit> `, ['t', 'd', 's', 'q']);
+  if (answer === 't') await rejectReported(session, id, item);
+  if (answer === 'd') await dismissShown(session, 'reports', current.slice(0, MAX_REPORTS));
+  return answer;
+}
+
+/**
+ * Reports about items and about people in one walk: the app promises that those which name a person come first. The
+ * reports about earlier shares follow after all of these, again those which name a person first.
+ */
 async function reports(session) {
   await releaseHeld(session);
-  const { reported } = await readQueue(session.db);
-  for (const { id, reports: queued } of reported) {
-    const item = await read(session.db, `items/${id}`);
-    // The walk waits for a person, so the item may have been replaced since the queue was read.
-    const current = reportsSince(queued, createdAtOf(item));
-    if (current.length === 0) continue;
-    session.say(`${described(id, item).text}\n${reportsText(current)}`);
-    const answer = await choose(session.ask, `${summary(id, item)}\n[t]ake down [s]kip [q]uit> `, ['t', 's', 'q']);
-    if (answer === 'q') return;
-    if (answer === 't') await reject(session, id, item);
+  const { reported, earlier } = await readQueue(session.db);
+  const people = await readPeople(session.db);
+  const walked = new Set();
+  const walkPerson = async (code) => {
+    if (walked.has(code)) return 's';
+    walked.add(code);
+    return reportedPerson(session, code);
+  };
+  // A takedown of a share removes the reports about its sharer sent from it, so the person is walked before the share.
+  const walkItem = async (entry) => {
+    const code = await read(session.db, `items/${entry.id}/meta/by`);
+    if (people.some((person) => person.code === code) && (await walkPerson(code)) === 'q') return 'q';
+    return reportedItem(session, entry);
+  };
+  const steps = [
+    ...reported.map((entry) => ({ entry, step: () => walkItem(entry) })),
+    ...people.map((entry) => ({ entry, step: () => walkPerson(entry.code) })),
+  ].sort((a, b) => Number(namesSomeone(b.entry)) - Number(namesSomeone(a.entry)));
+  const earlierSteps = earlier.map(({ id }) => ({ step: () => reportedEarlier(session, id) }));
+  for (const { step } of [...steps, ...earlierSteps]) {
+    if ((await step()) === 'q') return;
   }
   session.say('End of the reports.');
 }
@@ -116,11 +132,19 @@ async function takedown(session, id) {
     if ((await read(session.db, `${place}/${id}`)) !== null) left.push(place);
   }
   if (!item && left.length === 0) return session.say('Nothing is stored under this id.');
-  session.say(`${described(id, item).text}\nalso under: ${left.join(', ') || 'nothing'}`);
+  // Both go with the takedown, and a ban needs one of them: `ban` has to run before it.
+  const code = item?.meta?.by === undefined ? 'none' : shownId(item.meta.by);
+  const owner = await read(session.db, `owners/${id}`);
+  const aboutPeople = Object.values((await read(session.db, `personReports/${id}`)) ?? {});
+  const named = [...new Set(aboutPeople.map((report) => String(report?.by)))].sort().map(shownId);
+  const reportedCodes = named.length > 0 ? `\nreports about people name: ${named.join(' ')}` : '';
+  const others = item?.meta?.by === undefined ? '' : `\n"ban ${code}" lists the code's other shares.`;
+  const about = `sharer code: ${code}\nowner: ${owner === null ? 'none' : printable(owner)}${reportedCodes}${others}`;
+  session.say(`${described(id, item).text}\n${about}\nalso under: ${left.join(', ') || 'nothing'}`);
   await reject(session, id, item);
 }
 
-export const commands = { list, review, reports, takedown };
+export const commands = { list, review, reports, takedown, ban: banCode };
 
 export function terminal() {
   let lines = null;
@@ -136,7 +160,8 @@ export function terminal() {
       resolve(answer);
     });
   });
-  return { ask, say: (text) => process.stdout.write(`${text}\n`), close: () => lines?.close() };
+  const say = (text) => process.stdout.write(`${text}\n`);
+  return { ask, say, inputEnded: () => closed, close: () => lines?.close() };
 }
 
 export function keyIn(path) {
@@ -161,7 +186,8 @@ function targetOrUsage(env) {
 }
 
 async function main([command, id, ...rest], env) {
-  const takesId = command === 'takedown';
+  // A share id and a sharer code have the same form.
+  const takesId = command === 'takedown' || command === 'ban';
   if (!Object.hasOwn(commands, command ?? '') || rest.length > 0 || (takesId ? !SHARE_ID.test(id ?? '') : id !== undefined)) {
     throw new Stop(USAGE);
   }
