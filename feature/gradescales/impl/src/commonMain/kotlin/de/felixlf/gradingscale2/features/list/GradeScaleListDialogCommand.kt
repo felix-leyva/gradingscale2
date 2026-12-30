@@ -26,7 +26,4 @@ internal sealed class GradeScaleListDialogCommand(val menuText: StringResource? 
 
     data class DeleteGradeScale(val gradeScaleId: String) :
         GradeScaleListDialogCommand(Res.string.gradescale_list_menu_delete_grade_scale)
-
-    // data object Help : GradeScaleListDialogCommand(Res.string.gradescale_list_menu_help)
-    // TODO: add a Help Menu and Feature
 }

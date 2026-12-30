@@ -34,14 +34,14 @@ class RestorePlanTest {
     /** One device had synced, the other one is new. Neither has anything to say about the restored rows. */
     @Test
     fun devices_have_exactly_the_restored_rows_afterwards() = runBlocking {
-        SyncWorld.open(deviceId = "d1").use { phone ->
+        SyncWorld.open(deviceId = "phone").use { phone ->
             phone.server.write("users/${phone.uid}", fixture("current"))
             assertEquals(RoundResult.Done, phone.roundWith())
             phone.assertInSync()
 
             AccountRestore(FakeAccountAdmin(phone.server), phone.uid).run(fixture("backup"))
 
-            SyncWorld.open(phone.server, phone.uid, deviceId = "d3").use { laptop ->
+            SyncWorld.open(phone.server, phone.uid, deviceId = "laptop").use { laptop ->
                 listOf(phone, laptop).forEach { device ->
                     assertEquals(RoundResult.Done, device.roundWith(), device.deviceId)
                     device.assertInSync(device.deviceId)

@@ -4,13 +4,16 @@ import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.OldDatabase.value
+import de.felixlf.gradingscale2.db.PushSupport.saveStudent
 import de.felixlf.gradingscale2.db.SyncWorld.Companion.syncTest
+import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
+import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
@@ -207,6 +210,40 @@ class SqlOldCopyTest {
         val expected = listOf("r1 OLD_COPY 3 h-r", "ana OLD_COPY 2 h", "ben OLD_COPY null null")
         assertEquals(expected, entries().filterNot { it.startsWith("scale") })
         assertEquals("Second", nameIn(assertNotNull(baseOfRubric())))
+    }
+
+    /** The content of the moment, or null if there is none to come back to. */
+    @Test
+    fun each_entry_knows_what_the_row_was() = syncTest {
+        saveStudent("ana", "Ana")
+        saveRubric("First")
+        mark(ben)
+        inStore { changes.setAsOldCopy() }
+        val hashes = listOf(ana, rubric).associateWith { key ->
+            ContentHash.of(assertIs<LocalRow.Present>(inStore { localRows.read(key) }).item)
+        }
+        saveStudent("ana", "Anna")
+        saveRubric("Second")
+
+        listOf(ana, rubric).forEach { key -> assertEquals(hashes[key], inStore { changes.oldCopy(key) }?.hash, "$key") }
+        assertNull(assertNotNull(inStore { changes.oldCopy(ben) }).hash)
+        assertNull(inStore { changes.oldCopy(cem) })
+        assertEquals(hashes[ana], inStore { changes.ofOldCopy() }.single { it.key == ana }.hash)
+    }
+
+    /** Only a copy of a copy could have both. The frozen one is newer, and the server can have it. */
+    @Test
+    fun beside_a_frozen_entry_the_old_one_goes() = syncTest {
+        mark(ana, ben)
+        inStore { outbox.freeze(batch, persistentListOf(FrozenRow(ana, 2, "h2"))) }
+        inStore { changes.setAsOldCopy() }
+        mark(ana)
+        inStore { outbox.freeze(FrozenBatch("b2", 5, "{}"), persistentListOf(FrozenRow(ana, 3, "h3"))) }
+
+        inStore { changes.setAsOldCopy() }
+
+        assertEquals(listOf("ben OLD_COPY null null", "ana OLD_COPY 3 h3"), entries())
+        assertNoTraceOfTheBatch()
     }
 
     /** Without its scale: only the rubric matters here. */

@@ -14,8 +14,8 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.moderation_list_link_count
 import de.felixlf.gradingscale2.core.ui.resources.moderation_list_title
 import de.felixlf.gradingscale2.core.ui.resources.shared_rules_link
-import de.felixlf.gradingscale2.features.import.components.PrivacyPolicyLink
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
 import org.jetbrains.compose.resources.stringResource
 
 /**

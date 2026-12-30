@@ -21,7 +21,7 @@ Logic in `entities/features/sharing/`, UI in `features/sharing/` (both under `sr
 - `SharingCalls` (`single`, app-lived scope) runs stop and report, which therefore end even when their window is gone (a snackbar then tells). It joins a second stop of the same item and remembers the stopped versions (id and `createdAt`: an id can be published again), which `MySharedUIModelImpl` hides in open windows too. An account change hands a running stop to a snackbar.
 - `MySharedUIModelImpl` reloads when the signed-in account changes: the list belongs to whoever shares now. Anonymous shares are in an account's list only after the hand-over (#138, `HandOverSharesUseCase`), and an open list is not reloaded for it: they show at its next opening.
 - Closing "My shared items" while a stop runs closes the share window under it too (`onDismissWhileStopping`): a modal would hide the snackbar.
-- "My shared items" opens from the share form, done and blocked screens. The design puts it in the sign-in sheet, which has no such link yet.
+- "My shared items" opens from the share form, done and blocked screens, and through `MySharedItemsWindowEntry` from the account panel and the sign-in window (#121).
 
 ## Depends on / used by
 - `:feature:sharing:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui` (strings `share_*`, `mine_*`, `report_*`, `moderation_*`, `rules_*` and a few `shared_*`, `CountrySelector`, `SharingContactLine`).

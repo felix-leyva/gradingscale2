@@ -25,17 +25,27 @@ internal class SeedSuite(private val style: RunStyle) {
         val problems = problemsOf {
             when (style) {
                 RunStyle.ROUNDS -> rounds(seed, FakeConvergenceServer(), ledger)
+                RunStyle.OLD_COPY -> rounds(seed, FakeConvergenceServer(), ledger, hasFalseResets = true)
                 RunStyle.EMULATOR -> rounds(seed, EmulatorConvergenceServer, ledger)
                 RunStyle.RESTORE -> restore(seed, FakeConvergenceServer(), ledger)
                 RunStyle.RESTORE_EMULATOR -> restore(seed, EmulatorConvergenceServer, ledger)
+                RunStyle.OLD_COPY_EMULATOR -> rounds(seed, EmulatorConvergenceServer, ledger, hasFalseResets = true)
                 RunStyle.WORKER -> withWorker(seed, ledger)
             }
         }
         return SeedReport(style, seed, devicesOf(seed), ledger.steps, problems)
     }
 
-    private fun rounds(seed: Int, server: ConvergenceServer, ledger: TeacherLedger): List<ConvergenceProblem> = limited {
-        DeviceGroup.open(server, uid = "seed-$seed", size = devicesOf(seed)).use { RoundsRun(it, ledger, tally, seed).problems() }
+    private fun rounds(
+        seed: Int,
+        server: ConvergenceServer,
+        ledger: TeacherLedger,
+        hasFalseResets: Boolean = false,
+    ): List<ConvergenceProblem> = limited {
+        val uid = if (hasFalseResets) "old-copy-$seed" else "seed-$seed"
+        DeviceGroup.open(server, uid, size = devicesOf(seed)).use {
+            RoundsRun(it, ledger, tally, seed, hasFalseResets).problems()
+        }
     }
 
     private fun restore(seed: Int, server: ConvergenceServer, ledger: TeacherLedger): List<ConvergenceProblem> = limited {
@@ -49,7 +59,11 @@ internal class SeedSuite(private val style: RunStyle) {
         return problems
     }
 
-    private fun devicesOf(seed: Int): Int = if (style == RunStyle.WORKER || seed % 2 == 0) 2 else 3
+    private fun devicesOf(seed: Int): Int = when {
+        style == RunStyle.OLD_COPY || style == RunStyle.OLD_COPY_EMULATOR -> seed % 3 + 1
+        style == RunStyle.WORKER || seed % 2 == 0 -> 2
+        else -> 3
+    }
 
     /** Whether the seeds really did what they are for. Only the default ones: their numbers are known. */
     fun assertAtLeast(minimums: Map<String, Int>) {

@@ -138,7 +138,7 @@ class EditRubricUIModelTest {
                 log += "restore:$id:$name"
                 restoreResult.onRight { storedScales.value = scales }
             },
-            combineWithStoredRubric = { _, _ -> error("Nothing arrives here, see OtherDeviceChangesTest") },
+            combineWithStoredRubric = { _, _, _ -> error("Nothing arrives here, see OtherDeviceChangesTest") },
             editorSync = EditorSyncOff,
             showSnackbar = { message, _, _ ->
                 snackbars += message

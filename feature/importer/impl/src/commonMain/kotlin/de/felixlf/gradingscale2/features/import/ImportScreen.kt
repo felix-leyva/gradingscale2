@@ -2,9 +2,12 @@ package de.felixlf.gradingscale2.features.import
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.import_country_and_scale_name
 import de.felixlf.gradingscale2.core.ui.resources.import_grade_get_remote_grades_error
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.features.import.ImportCommand
 import de.felixlf.gradingscale2.entities.features.import.ImportUIState
 import de.felixlf.gradingscale2.entities.models.remote.CountryAndName
@@ -29,11 +33,14 @@ import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.features.import.components.CountryFilter
 import de.felixlf.gradingscale2.features.import.components.ImportErrorContent
 import de.felixlf.gradingscale2.features.import.components.ImportGradeScalesList
-import de.felixlf.gradingscale2.features.import.components.PrivacyPolicyLink
 import de.felixlf.gradingscale2.features.import.dialogs.ImportDialog
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.LoadingContent
+import de.felixlf.gradingscale2.uicomponents.PrivacyPolicyLink
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.InternalResourceApi
@@ -97,6 +104,7 @@ private fun MainContent(
     uiState: ImportUIState,
     onSendCommand: (ImportCommand) -> Unit,
 ) {
+    val hasScales = uiState.shownCountryGradingScales.isNotEmpty()
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -106,12 +114,18 @@ private fun MainContent(
                 .fillMaxSize()
                 .widthIn(max = 760.dp),
         ) {
-            CountryFilter(
-                countries = uiState.uniqueCountryNames,
-                selectedCountry = uiState.selectedCountry,
-                onSelectCountry = { onSendCommand(ImportCommand.SelectCountry(it)) },
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            )
+            Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CountryFilter(
+                    countries = uiState.uniqueCountryNames,
+                    selectedCountry = uiState.selectedCountry,
+                    onSelectCountry = { onSendCommand(ImportCommand.SelectCountry(it)) },
+                    modifier = Modifier.weight(1f).coachMarkAnchor(CoachMarkTarget.ImportCountry),
+                )
+                if (hasScales) {
+                    Spacer(modifier = Modifier.width(4.dp))
+                    CoachMarkHelpButton(CoachMarkScreen.Import)
+                }
+            }
 
             Text(
                 text = stringResource(Res.string.import_country_and_scale_name),
@@ -126,6 +140,7 @@ private fun MainContent(
                 onGradeScaleClick = { country, name ->
                     onSendCommand(ImportCommand.OpenImportDialog(CountryAndName(country, name)))
                 },
+                modifier = Modifier.coachMarkAnchor(CoachMarkTarget.ImportList, isReady = hasScales),
             )
         }
         if (uiState.isLoading && uiState.countryGradingScales.isNotEmpty()) {

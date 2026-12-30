@@ -11,12 +11,13 @@ Lists ready-made grade scales from the remote API, previews one and copies it in
 
 ### The old screen, and the "Official" rows of the new one
 - Flow: `ImportScreen` → `ImportViewModelWithEvents` → `ImportUIModelWithEvents.sendCommand(ImportCommand)` → `ImportUIState`. UIModel in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/import/`.
-- `PrivacyPolicyLink` sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). Its URL is the one registered for the Play listing. The new screen (below) has it at the end of the shared list, beside "Sharing rules" and "Hidden and blocked" (`SharedLinks`).
+- `PrivacyPolicyLink` (`:core:ui`) sits below the screen in every state: Google Play requires the policy to be reachable in the app (#262). The new screen (below) has it at the end of the shared list, beside "Sharing rules" and "Hidden and blocked" (`SharedLinks`).
 - The list (`GetRemoteGradeScalesUseCase`) loads once when the state is first produced; `Refresh` retries. `OpenImportDialog` fetches one `GradeScaleDTO`, `ImportGradeScale` saves it and shows a snackbar.
 - Saving is `ImportRemoteGradeScaleIntoDbUseCase` (`:core:usecases:impl`): new random ids, `totalPoints` 10, a taken name gets " - <country>" then " (n)"; empty or out-of-0..1 grades are refused.
 - `isImporting` blocks a double submit, `isOpening` a second tap on a row while one scale is being fetched. The country filter is applied in the state (`shownCountryGradingScales`), not by a new request.
 - A refused or failed save (`None`) sets `ImportUIState.saveFailed`: the dialog stays open with a message (a polite live region), and "Yes" retries. It is set only while the dialog still shows the scale that was saved.
 - `CountryFilter` lists "All countries" first (sends `SelectCountry(null)`) and always passes `DropboxSelector` a selection, so restored text never outlives the UIModel's filter.
+- Help marks (#352): `CountryFilter` and the list (`ImportGradeScalesList`) are marked and the "?" stands beside the filter, only while the list has scales: not while it loads, after an error or with an empty catalogue. `SharedImportScreen` has no marks.
 - The preview formats thresholds with `fractionToPercentText()` (half up), as the Grade Scales list does.
 - `ImportDialogContent` holds the dialog title and scrolls it with the grades, so buttons and the failure message stay on screen with large text on a phone held sideways.
 - Load errors go to `TrackErrorUseCase` and into `ImportUIState.error`. The old screen replaces itself with a retry view (also when only opening the dialog failed, `openFailed`); the new one keeps its list and shows a failed open as a dialog.

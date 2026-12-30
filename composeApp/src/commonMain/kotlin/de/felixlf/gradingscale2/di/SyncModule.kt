@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AppVisibility
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
+import de.felixlf.gradingscale2.entities.sync.device.InstallationId
 import de.felixlf.gradingscale2.entities.sync.device.OwnDevice
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.store.SyncFeed
@@ -57,7 +58,7 @@ internal fun provideSyncSetup(
     builtInScales: Lazy<GradeScaleGenerator>,
     preferences: Lazy<PreferencesDao>,
 ): SyncSetup = if (isSyncOn(features, server)) {
-    syncSetup(parts.value, builtInScales.value, preferences.value, ::newDeviceId, processScope())
+    syncSetup(parts.value, builtInScales.value, preferences.value, processScope())
 } else {
     SyncSetupOff
 }
@@ -85,6 +86,7 @@ private fun provideSyncParts(
     visibility: AppVisibility,
     backgroundTime: BackgroundTime,
     ownDevice: OwnDevice,
+    installationId: InstallationId,
     rubricArrivals: RubricArrivalReport,
 ): SyncParts = SyncParts(
     store = store,
@@ -97,10 +99,12 @@ private fun provideSyncParts(
     visibility = visibility,
     backgroundTime = backgroundTime,
     ownDevice = ownDevice,
+    installationId = installationId,
     appVersion = BuildConfigs.VERSION_CODE,
     onParked = { collection, reason -> Napier.w { "A synced row was not taken over: $collection, $reason" } },
     rubricArrivals = rubricArrivals,
     newId = { Uuid.random().toString() },
+    newDeviceId = ::newDeviceId,
     timeSource = TimeSource.Monotonic,
     clock = Clock.System,
 )

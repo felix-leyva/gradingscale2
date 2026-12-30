@@ -1,22 +1,23 @@
-# :feature:account:impl — signing in, deleting the account, "What sync changed"
+# :feature:account:impl — signing in, the account panel, deleting the account, "What sync changed"
 
 ## Purpose
-The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), deleting the account (#123), the account button, rail item, "sign-in expired" notice and the screens of the first sync (#120); and the list "What sync changed" (#122).
+The account screens (#103): the sign-in window (email, Google), the ways to sign in to one account (#104), the account sheet or side panel (#121), deleting the account (#123), the account button, rail item, "sign-in expired" notice and the screens of the first sync (#120); and the list "What sync changed" (#122).
 
 ## Public surface
-- `accountFeatureModule` (Koin): the only public symbol; binds the nine entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `SyncSetup`, a `SyncServer` (only `isConfigured`), `GetSyncWordUseCase`, `ShowSnackbarUseCase`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed) and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
+- `accountFeatureModule` (Koin): the only public symbol; binds the entries of `:feature:account:api`. Needs an `AccountService`, `SyncNotices`, `SyncService`, a `SyncSetup`, a `SyncServer` (only `isConfigured`), `GetSyncWordUseCase`, `ShowSnackbarUseCase`, a `DispatcherProvider`, `AccountDeletionServer`, `AccountShares`, `AccountDeletionDao`, `LocalDataDao` (only to read whether a removal was committed), `AccountDevices` and the use cases of `usecases.account`. It is loaded in releases too: nothing in it may be created at start. Everything else is `internal`.
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/features/account/`, Compose and ViewModels in `features/account/`, DI in `feature/account/di/`. All models are pure Kotlin. Signing out goes through `SignOutUseCase`, never `AccountService.signOut`: it waits for a running deletion.
-- `SignInUIModelImpl`: the first step comes from the first session that is not `Restoring` (`SignInStart`); later session changes do not move the form. Steps are typed (`SignInStep`), errors too (`SignInError`); texts belong to the screens.
+- `SignInUIModelImpl`: the first step comes from the first session that is not `Restoring` (`SignInStart`); later session changes do not move the form. While sync is paused with `SIGN_IN_EXPIRED` and the session still says signed in, the window starts as for an expired one, and a completed sign-in calls `syncNow`: the same account again does not change the session, so nothing else would end the pause early. Steps are typed (`SignInStep`), errors too (`SignInError`); texts belong to the screens.
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
-- `SignInUIEvent.Finished` is sent at most once, after a completed sign-in or sign-out.
-- Opened by a teacher who is signed in and confirmed, it shows `SignInStep.SignedIn`: the address, "What sync changed" while there is something to show, "Ways to sign in" and "Sign out". Interim until the account panel (#121). A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). A failed sign-out stays there, whatever the error. Local data is not touched.
+- `SignInUIEvent.Finished` is sent at most once, after a completed sign-in.
+- `SignInStep.SignedIn` holds only what a sign-in has to say: the address and "Done". A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). Everything about the account itself is in the panel. Signed out, the providers step links "My shared items" where the host offers it.
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
 - New passwords need 8 characters here; the server alone accepts 6.
 - `WindowDismissal` (both windows): a dismiss hides a window at once but is answered only when nothing is running, exactly once.
 - Every step with a title uses `StepColumn`: its `screenReaderTitle()` is what TalkBack reads when the step appears (#294, `AccountWindowsScreenReaderTest`).
+- The providers step and the create-account step say that an account needs 18 (`AgeNotice`, #135) and link to the privacy policy (`PrivacyPolicyLink` of `:core:ui`). Both need it: an expired password session opens on the email form, and "Use another address" leads straight to creating. A new step that can make an account needs the two as well.
 - `SignInContent` picks one stateless body per step. The password lives in a plain `TextFieldState`, new for every step: never `rememberTextFieldState`, which is saved.
 - Google: `SignInUIState.canUseGoogle` comes once from the port; without it neither the button, the "same way" note nor "Other ways to sign in" is shown. There is no Apple button.
 - `ContinueWithGoogle` must reach the port within the click, or a browser blocks the pop-up: no `delay`, network call or dispatcher change before it (the scope is main-immediate).
@@ -33,14 +34,26 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - A paused sync moves nothing while `SyncSetup` stays `SettingUp`. Where the notice has a card for the pause (`PauseCard`: app too old, sign-in expired, account gone), the first-sync card and progress window (`setup/`) hide, so none claims progress next to it; for the other pauses they stay, as only the mark says why. `PauseCard.of` is the one list: the notice, the mark and `setup/` read it.
 - `announcement/SignInAnnouncement` is one `single` outside the ViewModels (several buttons would each say it). Due after `SignedOut` or `SignInExpired` turned into `SignedIn`, said when `SyncSetup` is `Done` and the sync word is `Synced`; a restored session is never announced.
 
+### Account panel (`panel/`, #121; screens v2 06 and 13, v1 06, 10, 11)
+- `AccountButtonEntry` leads here. The model waits for the first session which is not `Restoring` (the panel comes back before it after a restart) and then decides whether the panel is the right window: restoring, signed out, an unconfirmed address or an own deletion record send `OpenSignIn` and nothing is drawn. It does not wait for the server, so it opens at once offline; the shared count, the ways to sign in and the check for a deletion of another device arrive later, and a silent server just leaves them out.
+- One state card (`panelStateCardOf`), worst first: deletion not finished, expired, app too old, address not confirmed, first sync not set up, offline, paused, syncing, synced. "Synced" is never said while there is something to look at or the list cannot be read; the amber look card stands beside the state card (offline) or in place of "synced". Its sentence about another device shows only if it is true for every line.
+- Devices and changes show only while the data on this device belongs to the session's account (`PanelContents`): a sign-out which keeps the data keeps the other account's list of devices too. An expired session without an account counts as the owner's.
+- A sign-out which fails after the session has ended closes the panel; there is nothing left to show the failure on.
+- Beside a rail the buttons stand side by side and to the left (screens v1 11, 18), in the sheet stacked.
+- Expired: no ways to sign in, no "Sync now", no delete link. Deletion not finished: no "Sync now", no delete link; the card leads to the delete window.
+- Devices: this one first ("This phone · name"), also before its entry is read, always "now". Others keep the order of `AccountDevices`; a time in the future reads "now". Relative times come from `agoText`, as in the first sync.
+- "Sync now" also calls `SyncSetup.retry()` while the first sync is not set up (its question then shows once the panel closes). It spins until the round it can see has ended; where none starts, for a few seconds.
+- Signing out asks first and keeps the data (`SignOutData.Keep`, `SignOutOfDeviceUseCase`); removing it is not built yet. A dismiss during the call waits.
+- Every link answers once and replaces the panel; "Update" does not.
+
 ### Ways to sign in (`methods/`, #104)
-- Inside the sign-in window, not an entry of its own: `SignInUIEvent.ShowSignInMethods` swaps the body and the window then waits for this model's calls before it closes. `SignInMethodsViewModel` is created only then.
+- Two ways in: `SignInMethodsWindow` (from the panel, starts at the list), and inside the sign-in window after a sign-in that leaves a way to add (`SignInUIEvent.ShowSignInMethods` swaps the body, and the window then waits for this model's calls before it closes). `SignInMethodsViewModel` is created only then. `SignInMethodsPane` is the body of both; "open the page again" and "cancel" of the browser wait are its model's `SignInMethodsCommand.Browser`.
 - `SignInStep.AlreadyHasAccount`: a new account with a taken address (where Google works), or Google refused for an address with a password. The step keeps the address; signing in from it leads on to adding the other way (`wayToAdd`). No password is kept between steps: it is typed again. Without Google, a taken address stays on the form with its error.
 - `SignInMethodRow` decides what can be tapped. A way is removable only if one that works on this device stays. Google is added only where `canAddGoogle` (not on desktop).
 - `ContinueWithGoogle`'s rule holds for `AddGoogle` and `ConfirmWithGoogle`: nothing may suspend before the call.
 - After `NeedsFreshSignIn` the teacher confirms and then taps the change again; nothing is repeated for them.
 - Every change names the uid whose ways were read. `NotSignedIn` then takes the list off the screen: another browser tab can have signed in somebody else.
-- "Forgot password?" from `AlreadyHasAccount` leads to the plain sign-in, which no longer offers to add Google; "Ways to sign in" still does.
+- "Forgot password?" from `AlreadyHasAccount` leads to the plain sign-in, which no longer offers to add Google; "Ways to sign in" of the panel still does.
 - A removal that answers with the old list (Android, when its reload fails) is read again.
 
 ### "What sync changed" (`syncchanges/`, #122)
@@ -49,7 +62,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - A pupil is never "could not be uploaded" by name alone: refused changes say what the thing is (`thingPhrase`).
 - "The other changes were synced" only when sync is `Synced` and no second change is refused.
 - The other device is its stored name, else "another device"; this one is always "this device".
-- The way in is a row of the signed-in step, only when the list is not empty; interim until the account panel (#121).
+- The ways in are in the panel: the card "things to look at" (`Look`), or, once all is seen, a plain row while the list is not empty.
 
 #### Grades set aside (screen v2 15)
 - "See the grades" (also on a confirmed line: it is the only way to them) shows the grades in the place of the list, in the same sheet or panel; no second window. "Keep for later", Back and a click outside close the window; "Open rubric" goes through `onOpenRubric`.
@@ -99,5 +112,5 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 - Known limit: if the SDK fails to forget a deleted user and the app restarts before the data on this device was decided, that user is `SignedIn` until the next token. Until then the notice says "Your account is not deleted yet" and the window offers to delete it, although it is gone (see `:data:authFirebase`).
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
-- Open: Google on iPhone (#102); Apple (deferred); the account panel, and removing the data at sign-out, are #121. Not checked against the real project: #100.
-- `SignedIn.survivesRestart = false` is not shown here: it belongs to the account panel (#121).
+- "Sync now" and the panel's cards are not checked on a device yet (#121).
+- Open: Google on iPhone (#102); Apple (deferred); removing the data at sign-out is #121. Not checked against the real project: #100.

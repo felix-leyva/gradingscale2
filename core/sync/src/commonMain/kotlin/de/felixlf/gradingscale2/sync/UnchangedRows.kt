@@ -19,8 +19,11 @@ internal class UnchangedRows(private val store: OwnStore) {
         store.transaction { changes.pending() }.bind().isNotEmpty()
     }
 
+    /** A row of an old copy (#117) that is gone since stays: only the download tells whether the server has it, sent without an answer. */
     private suspend fun SyncTransaction.dropIfUnchanged(key: RowKey) {
-        if (RowChange.between(localRows.read(key), knownRows.find(key)) == RowChange.Nothing) changes.drop(key)
+        val row = localRows.read(key)
+        val isUnchanged = RowChange.between(row, knownRows.find(key)) == RowChange.Nothing
+        if (isUnchanged && changes.oldCopy(key)?.isGoneSince(row) != true) changes.drop(key)
     }
 
     private companion object {

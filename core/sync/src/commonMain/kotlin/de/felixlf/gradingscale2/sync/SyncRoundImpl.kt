@@ -14,6 +14,7 @@ internal class SyncRoundImpl(
     private val unchangedRows: UnchangedRows,
     private val push: PushChanges,
     private val resyncStart: ResyncStart,
+    private val oldCopyReset: OldCopyReset,
     private val pull: PullAfterRefusal,
     private val devices: DeviceEntryKeeper,
     private val newReader: () -> ServerReader,
@@ -21,10 +22,14 @@ internal class SyncRoundImpl(
     /**
      * Once more if the epoch changed in the middle: the second look finds out what that means, and nobody has to wait 10 min for
      * it. That is a restore, or another new device that was the first to send.
+     *
+     * An old copy gets its new device id here and nowhere else. That ends this round, because the worker is one for the old id.
      */
     override suspend fun run(): RoundResult {
-        val end = fetchAndSend()
-        return resultOf(if (end == PushResult.FullResyncNeeded) fetchAndSend() else end)
+        val first = fetchAndSend()
+        val end = if (first == PushResult.FullResyncNeeded) fetchAndSend() else first
+        if (end is PushResult.OldCopy) oldCopyReset.begin(end.ack)
+        return resultOf(end)
     }
 
     private suspend fun fetchAndSend(): PushResult = fetch().fold(ifLeft = { it }, ifRight = { sendAfter(it) })
@@ -39,7 +44,7 @@ internal class SyncRoundImpl(
         return end
     }
 
-    /** The push drops unchanged rows itself, before its first request. A complete download is left to [run]. */
+    /** The push drops unchanged rows itself, before its first request. A complete download and an old copy are left to [run]. */
     override suspend fun sendOnly(): RoundResult = resultOf(push.push())
 
     private suspend fun fetch(): Either<PushResult, ServerMeta> = either {
@@ -49,7 +54,7 @@ internal class SyncRoundImpl(
         ensure(settled == PushResult.Done) { settled }
         val server = newReader()
         val meta = server.metaUnlessPaused().bind()
-        resyncStart.beginIfRestored(server, meta.epoch).bind()
+        resyncStart.prepare(server, meta).bind()
         pull.pull().mapLeft { server.unlessDeleted(it) }.bind()
         meta
     }
@@ -63,7 +68,7 @@ internal class SyncRoundImpl(
 
     private suspend fun resultOf(end: PushResult): RoundResult = when (end) {
         PushResult.Done -> RoundResult.Done
-        PushResult.TryLater -> if (isUnreachable()) RoundResult.Unreachable else RoundResult.TryLater
+        PushResult.TryLater, is PushResult.OldCopy -> if (isUnreachable()) RoundResult.Unreachable else RoundResult.TryLater
         PushResult.FullResyncNeeded -> RoundResult.FullResyncNeeded
         PushResult.StateMismatch -> RoundResult.Paused(SyncPause.OTHER_ACCOUNT)
         is PushResult.Paused -> RoundResult.Paused(end.reason)

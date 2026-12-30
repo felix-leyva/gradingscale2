@@ -50,7 +50,8 @@ class CombineWithStoredRubricUseCaseTest {
 
         suspend fun stored(): Rubric? = rubrics.getRubricById("r-1").first()
 
-        suspend fun look(base: Rubric, edited: Rubric): CombinedRubric = combine(base, edited).getOrElse { error("Nothing is stored") }
+        suspend fun look(base: Rubric, edited: Rubric, beforeTyping: Rubric = base): CombinedRubric =
+            combine(base, edited, beforeTyping).getOrElse { error("Nothing is stored") }
     }
 
     private fun text(criterionId: String, levelKey: String, text: String) = Descriptor("r-1", criterionId, levelKey, text)
@@ -90,6 +91,32 @@ class CombineWithStoredRubricUseCaseTest {
         assertEquals("Theirs", harness.stored()?.name)
     }
 
+    /** #372: the typed name was saved, so [opened] with it is the base. Storage has another one now. */
+    @Test
+    fun aPartThatIsBeingTyped_staysAlthoughItWasSaved_andIsReportedAsOverruled() = runTest {
+        val saved = opened.copy(name = "Typed")
+        val harness = Harness(this).apply { store(opened.copy(name = "Theirs", subject = "French")) }
+
+        val combined = harness.look(base = saved, edited = saved, beforeTyping = opened)
+
+        assertEquals("Typed" to "French", combined.merged.let { it.name to it.subject })
+        assertEquals<Set<RubricPart>>(setOf(RubricPart.Subject), combined.report.taken)
+        assertEquals<Set<RubricPart>>(setOf(RubricPart.Name), combined.report.overruled)
+        assertEquals("Theirs", harness.look(base = saved, edited = saved).merged.name, "nobody types any more")
+    }
+
+    /** What storage has now is what the editor had before the typing: for the editor that is news, too. */
+    @Test
+    fun theOldNameStoredAgain_doesNotReplaceTheTypedOne_andIsReported() = runTest {
+        val saved = opened.copy(name = "Typed")
+        val harness = Harness(this).apply { store(opened) }
+
+        val combined = harness.look(base = saved, edited = saved, beforeTyping = opened)
+
+        assertEquals("Typed", combined.merged.name)
+        assertEquals<Set<RubricPart>>(setOf(RubricPart.Name), combined.report.overruled)
+    }
+
     /** The look and the save are one rule: an editor that took the change in saves the same as one that did not see it. */
     @Test
     fun savingAfterTheLook_storesTheSame_asSavingWithoutIt() = runTest {
@@ -123,6 +150,6 @@ class CombineWithStoredRubricUseCaseTest {
     fun aRubricThatIsNotStored_givesNothing() = runTest {
         val harness = Harness(this).apply { store(opened.copy(id = "r-2")) }
 
-        assertEquals(None, harness.combine(opened, opened))
+        assertEquals(None, harness.combine(opened, opened, opened))
     }
 }

@@ -136,6 +136,26 @@ class OtherDeviceInEditorTest {
         assertEquals(listOf(setOf(7L)), notices.seen)
     }
 
+    /** #372: the pause after the last letter was long enough to save it. */
+    @Test
+    fun `What is being typed stays in its field and is saved again, also when it was saved already`() {
+        NavTestApp(world.modules + switchedOn).walk(400, 1000) {
+            openEditor()
+            type("Oral exam", "Typed he")
+            letPass(1_000)
+            assertEquals("Typed he", world.rubrics.value.single().name)
+            pull { it.copy(name = "Theirs") }
+
+            assertField("Typed he")
+            letPass(1_000)
+            assertEquals("Typed he", world.rubrics.value.single().name)
+            type("Typed he", "Typed here")
+            letPass(1_000)
+            assertNoNote()
+        }
+        assertEquals("Typed here", world.rubrics.value.single().name)
+    }
+
     @Test
     fun `A change while another tab is open is there on return, and its note waits for the message that is shown`() {
         NavTestApp(world.modules + switchedOn).walk(400, 1000) {

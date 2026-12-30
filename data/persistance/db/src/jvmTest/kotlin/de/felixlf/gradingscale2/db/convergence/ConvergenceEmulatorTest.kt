@@ -16,4 +16,7 @@ class ConvergenceEmulatorTest {
 
     @Test
     fun a_restore_ends_equal_under_the_real_rules() = SeedSuite(RunStyle.RESTORE_EMULATOR).runAll()
+
+    @Test
+    fun false_old_copies_end_equal_under_the_real_rules() = SeedSuite(RunStyle.OLD_COPY_EMULATOR).runAll()
 }

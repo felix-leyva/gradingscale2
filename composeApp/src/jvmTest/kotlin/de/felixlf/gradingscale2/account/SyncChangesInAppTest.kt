@@ -7,6 +7,7 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import arrow.core.Either
 import arrow.core.right
 import de.felixlf.gradingscale2.entities.models.account.Account
@@ -37,7 +38,7 @@ import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The real way to "What sync changed" in the whole app: account button, row, list, class or rubric. */
+/** The real way to "What sync changed" in the whole app: account button, card, list, class or rubric. */
 @OptIn(ExperimentalTestApi::class)
 class SyncChangesInAppTest {
     private val teacher = Account("uid", "ana@example.com", AccountProvider.Password, isEmailConfirmed = true)
@@ -97,7 +98,7 @@ class SyncChangesInAppTest {
     private fun ComposeUiTest.openList() {
         onNodeWithContentDescription("Account").performClick()
         waitForIdle()
-        onNodeWithText("What sync changed").performClick()
+        onNodeWithText("Look").performScrollTo().performClick()
         waitForIdle()
     }
 

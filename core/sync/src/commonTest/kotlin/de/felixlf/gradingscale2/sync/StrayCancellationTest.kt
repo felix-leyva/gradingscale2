@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.sync
 
+import arrow.core.some
 import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.device.BackgroundTime
 import de.felixlf.gradingscale2.entities.sync.device.ConnectionReturns
@@ -62,7 +63,7 @@ class StrayCancellationTest {
             override fun sendWrites() = feed.sendWrites()
         }
         private val parts = SyncParts(
-            store = NoSyncStore,
+            store = StartStore(StartStore.OWNED),
             feed = leakingFeed,
             server = OfflineSyncServer,
             accounts = FakeSessions().apply { signIn("a") },
@@ -71,11 +72,13 @@ class StrayCancellationTest {
             connection = ConnectionReturns { connection.leakingAs(Part.Connection) },
             visibility = FakeAppVisibility(runsWhileHidden = true),
             backgroundTime = BackgroundTime { it() },
+            installationId = { "here".some() },
             ownDevice = { error("Only a real round asks") },
             appVersion = "1",
             onParked = { _, _ -> },
             rubricArrivals = {},
             newId = { "id" },
+            newDeviceId = { error("No copy") },
             timeSource = scope.testScheduler.timeSource,
             clock = Clock.System,
         )

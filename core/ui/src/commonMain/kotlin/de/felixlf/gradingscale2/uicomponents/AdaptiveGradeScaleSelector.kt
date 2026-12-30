@@ -24,6 +24,8 @@ private val LIST_PANE_WIDTH = 280.dp
  * List-detail layout for grade scale selection: on wide windows the selection list shows as a permanent side pane,
  * on compact windows only [content] is shown (which should offer a [GradeScaleSelectorDropdown] instead).
  *
+ * @param listPaneModifier for the list as an element of the screen, for example its help mark. It is not used while the pane
+ * is hidden: the scaffold keeps a hidden pane composed.
  * @param content the detail pane. Receives whether the list pane is currently visible, so callers can skip their
  * compact-only selector UI.
  */
@@ -34,6 +36,7 @@ fun AdaptiveGradeScaleSelector(
     selectedItemId: String?,
     onSelectionChange: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    listPaneModifier: Modifier = Modifier,
     content: @Composable (isListPaneVisible: Boolean) -> Unit,
 ) {
     // The detail pane is always the destination: on compact windows the selection happens via dropdown, never by
@@ -50,7 +53,7 @@ fun AdaptiveGradeScaleSelector(
         // Plain panes without AnimatedPane: pane animations on every window resize freeze the app on desktop
         // (same issue the old debounced WindowSizeClass provider worked around).
         listPane = {
-            Box(modifier = Modifier.preferredWidth(LIST_PANE_WIDTH)) {
+            Box(modifier = (if (isListPaneVisible) listPaneModifier else Modifier).preferredWidth(LIST_PANE_WIDTH)) {
                 GradeScaleSelectionList(
                     items = items,
                     selectedItemId = selectedItemId,

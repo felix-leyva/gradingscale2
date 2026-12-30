@@ -32,6 +32,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -83,6 +84,8 @@ class DeviceEntryTest {
                 onParked = { _, _ -> },
                 rubricArrivals = {},
                 ownEntry = ownEntry,
+                installationId = marker,
+                newDeviceId = ::nextDeviceId,
             ) { "$deviceId-${++batchCount}" }
         }
 
@@ -99,7 +102,9 @@ class DeviceEntryTest {
 
     private fun SyncWorld.entry(id: String = deviceId): JsonObject = assertIs(server.read("users/$uid/meta/devices/$id"))
 
-    private suspend fun SyncWorld.shown(): List<AccountDevice> = accountDevices.observe().first()
+    /** Own entry first, as the screens draw them. */
+    private suspend fun SyncWorld.shown(): List<AccountDevice> =
+        accountDevices.observe().first().let { listOfNotNull(it.own) + it.others }
 
     private suspend fun SyncWorld.shownNames(): List<String?> = shown().map { it.name }
 
@@ -332,6 +337,25 @@ class DeviceEntryTest {
         assertEquals(setOf("kind", "lastSeen"), entry().keys)
         Process(this).entriesOfRound()
         assertEquals(listOf<String?>(null), shownNames())
+    }
+
+    /** The account panel (#121) draws this device apart: its line stands first however old its entry is. */
+    @Test
+    fun this_device_is_apart_and_the_others_come_newest_first() = syncTest {
+        putOther("b", OTHER_NAME, lastSeen = 5)
+        putOther("c", "iPad", lastSeen = 9)
+        putOther("a", OTHER_NAME, lastSeen = 5)
+        val process = Process(this)
+        process.entriesOfRound()
+        suspend fun devices() = accountDevices.observe().first()
+        assertNull(devices().own, "the own entry was not there when they were read")
+        assertEquals(listOf("c", "a", "b"), devices().others.map { it.id })
+
+        putOther(deviceId, NAME, lastSeen = 1)
+        process.entriesOfRound()
+
+        assertEquals(deviceId, devices().own?.id)
+        assertEquals(listOf("c", "a", "b"), devices().others.map { it.id })
     }
 
     /** #116 leaves an account by emptying the table; a new device id must not make the old entry its own. */

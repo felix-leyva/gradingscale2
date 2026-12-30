@@ -25,14 +25,21 @@ internal class AccountTakeOver(
     private val newDeviceId: () -> String,
     private val newId: () -> String,
 ) {
-    suspend fun apply(choice: TakeOverChoice, snapshot: AccountSnapshot, shipped: ImmutableList<GradeScale>): TakeOverResult =
-        store.transaction { takeOver(choice, snapshot, shipped) }
+    /** [installationId] of this installation, stored already: it cannot be written in the transaction. */
+    suspend fun apply(
+        choice: TakeOverChoice,
+        snapshot: AccountSnapshot,
+        shipped: ImmutableList<GradeScale>,
+        installationId: String,
+    ): TakeOverResult =
+        store.transaction { takeOver(choice, snapshot, shipped, installationId) }
             .getOrElse { TakeOverResult.Failed(SetupObstacle.TryLater) }
 
     private suspend fun SyncTransaction.takeOver(
         choice: TakeOverChoice,
         snapshot: AccountSnapshot,
         shipped: ImmutableList<GradeScale>,
+        installationId: String,
     ): TakeOverResult {
         val account = allowedAccount(snapshot.uid) ?: return TakeOverResult.Refused
         val local = localContent()
@@ -41,7 +48,7 @@ internal class AccountTakeOver(
             TakeOverVerdict.Stale -> TakeOverResult.Refused
             is TakeOverVerdict.AskAgain -> TakeOverResult.Ask(verdict.question)
             is TakeOverVerdict.Proceed -> {
-                val changedScales = changeOwner(verdict, moment, shipped)
+                val changedScales = changeOwner(verdict, moment, shipped, installationId)
                 val outline = outlineOf(moment, verdict.removesLocal)
                 // Both can have changed while the rows were written: fail, or a deleted account would be adopted
                 check(allowedAccount(snapshot.uid) != null) { "No longer allowed" }
@@ -75,6 +82,7 @@ internal class AccountTakeOver(
         verdict: TakeOverVerdict.Proceed,
         moment: TakeOverMoment,
         shipped: ImmutableList<GradeScale>,
+        installationId: String,
     ): Boolean {
         val account = moment.snapshot.content
         // Always, so that nothing about another account can stay. Capture is off afterwards.
@@ -86,8 +94,7 @@ internal class AccountTakeOver(
             combine(moment, shipped)
         }
         if (account.hasRows) localData.setBuiltInScalesCreated() else localData.createBuiltInScales(shipped)
-        // No installation id: nothing in the app makes one yet (#117)
-        state.adopt(NewOwner(moment.snapshot.uid, moment.account.email, newDeviceId(), installationId = null))
+        state.adopt(NewOwner(moment.snapshot.uid, moment.account.email, newDeviceId(), installationId))
         localData.markAll()
         // With nothing on either side no sync would ever store an epoch, and setting up would not end
         if (!account.hasRows && changes.pending().isEmpty()) state.setFirstSyncDone()

@@ -40,13 +40,16 @@ interface LocalChanges {
 
     /**
      * Every waiting, frozen and refused change becomes `OLD_COPY`, because nobody knows which of them the original device has
-     * sent (#117). The batch in flight is dropped. One entry per row is left, with what was last sent of it and, for a stored
-     * rubric, its content of now.
+     * sent (#117). The batch in flight is dropped. One entry per row is left, with what was last sent of it and its
+     * content of now.
      */
     suspend fun setAsOldCopy()
 
     /** Oldest first. */
     suspend fun ofOldCopy(): ImmutableList<OldCopyEntry>
+
+    /** The `OLD_COPY` entry of the row [key], if it has one. */
+    suspend fun oldCopy(key: RowKey): OldCopyEntry?
 
     /**
      * After a newer server version was taken over or merged, in the savepoint of that row: with [OldCopyEntry.base] used once

@@ -1,7 +1,11 @@
 package de.felixlf.gradingscale2.features.account
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -19,16 +23,23 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.testAccount
+import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
+import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.models.account.AccountError
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.BrowserSignIn
 import de.felixlf.gradingscale2.entities.models.account.ProviderSignInError
+import de.felixlf.gradingscale2.features.account.signin.SignInContent
 import de.felixlf.gradingscale2.features.account.signin.SignInViewModel
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.PRIVACY_POLICY_URL
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,13 +63,14 @@ class SignInWindowTest {
     private var accountService = FakeAccountService()
     private var dismissals = 0
     private var deletions = 0
-    private var syncChanges = 0
+    private var sharedItems = 0
+    private var offersSharedItems = false
 
     @Composable
     private fun Window(viewModel: SignInViewModel) = SignInWindow(
         onDismiss = { dismissals++ },
         onDeleteAccount = { deletions++ },
-        onShowSyncChanges = { syncChanges++ },
+        onMySharedItems = if (offersSharedItems) ({ sharedItems++ }) else null,
         viewModel = viewModel,
     )
 
@@ -94,6 +106,39 @@ class SignInWindowTest {
 
     private fun ComposeUiTest.typedCharacters(field: Int): Int =
         onAllNodes(hasSetTextAction())[field].fetchSemanticsNode().config[SemanticsProperties.EditableText].length
+
+    /** The body without its dialog: a dialog brings its own [UriHandler], so a test cannot watch it through the window. */
+    @Test
+    fun firstStep_saysFrom18_andOpensThePrivacyPolicy() = runComposeUiTest {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+        setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                AppTheme { SignInContent(uiState = SignInUIState(step = SignInStep.Providers), password = TextFieldState()) }
+            }
+        }
+
+        onNodeWithText("An account needs you to be at least 18.").assertExists()
+        onNodeWithText("Privacy policy").performScrollTo()
+        click("Privacy policy")
+
+        assertEquals(listOf(PRIVACY_POLICY_URL), opened)
+    }
+
+    @Test
+    fun createAfterAnExpiredSession_saysFrom18_thoughTheFirstStepWasSkipped() = runComposeUiTest {
+        accountService = FakeAccountService(AccountSession.SignInExpired(testAccount()))
+        showWindow()
+
+        click("New here? Create an account")
+
+        onNodeWithText("An account needs you to be at least 18.").assertExists()
+        onNodeWithText("Privacy policy").assertExists()
+    }
 
     @Test
     fun fields_areNamedForScreenReaders_alsoWhenFilled() = runComposeUiTest {
@@ -201,6 +246,24 @@ class SignInWindowTest {
 
         assertEquals(1, dismissals)
         onNodeWithText("Sync your devices").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutSharing_noSharedItemsAreOffered() = runComposeUiTest {
+        showWindow()
+
+        onNodeWithText("My shared items").assertDoesNotExist()
+    }
+
+    @Test
+    fun mySharedItems_takesThePlaceOfADismissal() = runComposeUiTest {
+        offersSharedItems = true
+        showWindow()
+
+        click("My shared items")
+
+        assertEquals(1, sharedItems)
+        assertEquals(0, dismissals)
     }
 
     private fun useGoogle() {

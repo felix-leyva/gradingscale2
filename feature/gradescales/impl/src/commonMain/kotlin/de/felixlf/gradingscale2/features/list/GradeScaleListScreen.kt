@@ -44,6 +44,8 @@ import de.felixlf.gradingscale2.features.list.upsertgradescaledialog.UpsertGrade
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.AdaptiveGradeScaleSelector
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import de.felixlf.gradingscale2.uicomponents.importedFromText
 import de.felixlf.gradingscale2.utils.applyTotalPointsInput
 import de.felixlf.gradingscale2.utils.localizedDecimals
@@ -161,6 +163,7 @@ internal fun GradeScaleListScreen(
             }
         },
         modifier = modifier.fillMaxSize(),
+        listPaneModifier = Modifier.coachMarkAnchor(CoachMarkTarget.GradeScaleSelector, isReady = gradeScaleItems.isNotEmpty()),
     ) { isListPaneVisible ->
         if (uiState.hasNoGradeScales) {
             NoGradeScalesContent(onAddGradeScale = { onOpenDialog(GradeScaleListDialogCommand.AddNewGradeScale) })

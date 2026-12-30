@@ -22,7 +22,9 @@ internal object Outcomes {
     }
 
     /** Two devices at once: only then does sync have to join the work of both. */
-    suspend fun isUnsentOnTwo(worlds: List<SyncWorld>): Boolean = worlds.count { it.hasRow("syncable WHERE status = 'PENDING'") } >= 2
+    suspend fun isUnsentOnTwo(worlds: List<SyncWorld>): Boolean = worlds.count { isUnsent(it) } >= 2
+
+    suspend fun isUnsent(world: SyncWorld): Boolean = world.hasRow("syncable WHERE status = 'PENDING'")
 
     private suspend fun SyncWorld.hasRow(source: String): Boolean = driver.rows("SELECT 1 FROM $source LIMIT 1").isNotEmpty()
 }

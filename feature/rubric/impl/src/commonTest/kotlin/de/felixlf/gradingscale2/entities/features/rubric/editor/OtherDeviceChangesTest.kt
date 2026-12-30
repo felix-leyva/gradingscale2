@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -94,6 +95,13 @@ class OtherDeviceChangesTest {
     private fun TestScope.pauseInTyping() {
         advanceTimeBy(EditRubricUIModelImpl.SAVE_DEBOUNCE_MILLIS + 1)
         runCurrent()
+    }
+
+    /** Slower than the auto-save, so that nothing is unsaved after each letter. */
+    private fun TestScope.saveEachOf(vararg names: String, type: (String) -> Unit) = names.forEach { name ->
+        advanceTimeBy(1_000)
+        type(name)
+        pauseInTyping()
     }
 
     private fun updated(vararg parts: RubricPart, device: String? = "Windows") =
@@ -221,6 +229,197 @@ class OtherDeviceChangesTest {
         assertEquals("Mine", device.state.name)
         assertEquals("Mine" to "French", device.storage.stored.value.let { it.name to it.subject })
         assertEquals(listOf(updated(RubricPart.Subject).copy(isCombined = true)), device.notes)
+    }
+
+    /** #372: each pause in typing saves, and what was saved has soon been sent. For storage it is no change of this device then. */
+    @Test
+    fun whileTyping_theNameStays_alsoWhenEachLetterWasAlreadySaved() = runTest {
+        val device = openEditor()
+        saveEachOf("M", "Mi", "Min", type = device::type)
+        assertEquals("Min", device.storage.stored.value.name)
+
+        device.pull { it.copy(name = "Theirs", subject = "French") }
+        runCurrent()
+        assertEquals("Min", device.state.name)
+        pauseInTyping()
+
+        assertEquals("Min" to "French", device.storage.stored.value.let { it.name to it.subject })
+        assertEquals(listOf(updated(RubricPart.Subject).copy(isCombined = true)), device.notes)
+        device.type("Mine")
+        pauseInTyping()
+        assertEquals("Mine", device.storage.stored.value.name)
+    }
+
+    @Test
+    fun whileTyping_criteriaNamesWeightsAndTexts_stayToo() = runTest {
+        val device = openEditor()
+        val (mine, theirs) = opened.descriptors.take(2)
+        val typedTree = opened.criteria.map { it.copy(name = it.name + "!") }.toPersistentList()
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(typedTree))
+        device.editor.sendCommand(EditRubricCommand.EditDescriptor(DescriptorEdit(mine.criterionId, mine.levelKey, "Mine")))
+        pauseInTyping()
+
+        device.pull { rubric ->
+            rubric.copy(
+                criteria = opened.criteria.map { it.copy(weight = 1.0 / opened.criteria.size) }.toPersistentList(),
+                descriptors = opened.descriptors.map { it.copy(text = "Theirs") }.toPersistentList(),
+            )
+        }
+        pauseInTyping()
+
+        listOf(device.state.criteria to device.state.descriptors, device.storage.stored.value.let { it.criteria to it.descriptors })
+            .forEach { (criteria, descriptors) ->
+                val texts = descriptors.associate { (it.criterionId to it.levelKey) to it.text }
+                assertEquals(typedTree, criteria)
+                assertEquals("Mine", texts[mine.criterionId to mine.levelKey])
+                assertEquals("Theirs", texts[theirs.criterionId to theirs.levelKey])
+            }
+    }
+
+    /** What was left alone is not being typed any more: the later change of the other device is taken. */
+    @Test
+    fun fiveSecondsAfterTheLastLetter_theChangeIsTaken() = runTest {
+        listOf(4_998L to "Mine", 5_000L to "Theirs").forEach { (pause, expected) ->
+            val device = openEditor()
+            device.type("Mine")
+            advanceTimeBy(pause)
+            runCurrent()
+
+            device.pull { it.copy(name = "Theirs") }
+            pauseInTyping()
+
+            assertEquals(expected to expected, device.state.name to device.storage.stored.value.name, "after $pause ms")
+        }
+    }
+
+    @Test
+    fun typingInOnePart_doesNotHoldAnotherOneFromBefore() = runTest {
+        val device = openEditor()
+        device.type("Mine")
+        advanceTimeBy(4_000)
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(withoutGrammar))
+        advanceTimeBy(2_000)
+
+        device.pull { it.copy(name = "Theirs", criteria = opened.criteria) }
+        pauseInTyping()
+
+        assertEquals("Theirs" to withoutGrammar, device.state.let { it.name to it.criteria })
+        assertEquals("Theirs" to withoutGrammar, device.storage.stored.value.let { it.name to it.criteria })
+    }
+
+    @Test
+    fun aLetterThatWasDeletedAgain_isTypingToo() = runTest {
+        val device = openEditor()
+        saveEachOf("Oral examm", "Oral exam", type = device::type)
+
+        device.pull { it.copy(name = "Theirs") }
+        pauseInTyping()
+
+        assertEquals("Oral exam" to "Oral exam", device.state.name to device.storage.stored.value.name)
+    }
+
+    @Test
+    fun theNameFromBeforeTheTyping_doesNotComeBack() = runTest {
+        val device = openEditor()
+        saveEachOf("Mine", type = device::type)
+
+        device.pull { it.copy(name = "Oral exam") }
+        pauseInTyping()
+
+        assertEquals("Mine" to "Mine", device.state.name to device.storage.stored.value.name)
+    }
+
+    /** The name came from the other device a moment ago, so nobody has typed it here. */
+    @Test
+    fun whatWasTakenDuringTheTyping_isReplacedByTheNextChange() = runTest {
+        val device = openEditor()
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(withoutGrammar))
+        pauseInTyping()
+        device.pull { it.copy(name = "Theirs") }
+        runCurrent()
+
+        device.pull { it.copy(name = "Theirs 2") }
+        pauseInTyping()
+
+        assertEquals("Theirs 2" to withoutGrammar, device.state.let { it.name to it.criteria })
+        assertEquals(1, device.storage.saves.size)
+    }
+
+    /** One tap is no typing. What the levels were before it must not count as typed either, although a name is being typed. */
+    @Test
+    fun aChosenScale_doesNotHoldAgainstALaterOne() = runTest {
+        val device = openEditor()
+        device.type("Mine")
+        device.editor.sendCommand(EditRubricCommand.SelectGradeScale(nds.id))
+        pauseInTyping()
+
+        device.pull { it.copy(name = "Theirs", gradeScaleId = kmk.id) }
+        pauseInTyping()
+
+        assertEquals("Mine" to kmk, device.state.let { it.name to it.gradeScale })
+        assertEquals("Mine" to kmk.id, device.storage.stored.value.let { it.name to it.gradeScaleId })
+    }
+
+    /** The next save of another part found their name in storage and kept it, before the editor was told. */
+    @Test
+    fun theNameThatAnOwnSaveLetIn_isTypedOverAgain() = runTest {
+        val device = openEditor()
+        saveEachOf("Mine", type = device::type)
+        device.storage.stored.value = device.storage.stored.value.copy(name = "Theirs")
+        device.editor.sendCommand(EditRubricCommand.UpdateCriteria(withoutGrammar))
+        pauseInTyping()
+        assertEquals("Theirs", device.storage.stored.value.name)
+
+        device.sync.report()
+        pauseInTyping()
+
+        assertEquals("Mine" to withoutGrammar, device.storage.stored.value.let { it.name to it.criteria })
+        assertEquals("Mine", device.state.name)
+    }
+
+    /** The worst case: each save replaces the name on the other device at once. It ends by itself, with one name. */
+    @Test
+    fun twoWhoTypeInTheSameField_keepTheirTextWhileTyping_andThenAgree() = runTest {
+        val here = openEditor()
+        val there = openEditor()
+        here.storage.onSaved = { saved -> there.pull { saved } }
+        there.storage.onSaved = { saved -> here.pull { saved } }
+
+        repeat(4) { letters ->
+            here.type("Here$letters")
+            advanceTimeBy(700)
+            there.type("There$letters")
+            advanceTimeBy(700)
+            runCurrent()
+            assertEquals("Here$letters" to "There$letters", here.state.name to there.state.name)
+        }
+        repeat(20) { pauseInTyping() }
+        val names = listOf(here, there).flatMap { listOf(it.state.name, it.storage.stored.value.name) }.distinct()
+        val saveCount = here.storage.saves.size + there.storage.saves.size
+        repeat(20) { pauseInTyping() }
+
+        assertEquals(1, names.size, "$names")
+        assertTrue(names.single() in listOf("Here3", "There3"))
+        assertTrue(saveCount <= 32, "$saveCount saves")
+        assertEquals(saveCount, here.storage.saves.size + there.storage.saves.size)
+    }
+
+    /** The other teacher only looks: the field follows the one who types, with the usual note, and nothing goes back. */
+    @Test
+    fun whoDoesNotType_seesTheTypedNameWin() = runTest {
+        val here = openEditor()
+        val there = openEditor()
+        there.type("Theirs")
+        repeat(11) { pauseInTyping() }
+        here.storage.onSaved = { saved -> there.pull { saved } }
+        saveEachOf("Mine", type = here::type)
+        here.pull { it.copy(name = "Theirs") }
+        repeat(2) { pauseInTyping() }
+
+        assertEquals("Mine", there.state.name)
+        assertEquals(1, there.storage.saves.size)
+        assertEquals(listOf(RubricPart.Name), there.notes.first().parts.toList())
+        assertEquals(emptyList(), here.notes)
     }
 
     @Test
@@ -501,6 +700,23 @@ class OtherDeviceChangesTest {
         assertEquals(opened.descriptors.toSet(), device.state.descriptors.toSet())
         assertEquals(opened.descriptors.toSet(), device.storage.stored.value.descriptors.toSet())
         assertEquals("French", device.storage.stored.value.subject)
+    }
+
+    /** #372: the copy of a deleted scale's levels is made by the editor, so it must not look typed beside a typed name. */
+    @Test
+    fun theCopyOfADeletedScaleThatIsSavedHere_isNotTyped_soALaterScaleIsTaken() = runTest {
+        val device = openEditor()
+        saveEachOf("Mine", type = device::type)
+        device.storedScales.value = scales.filterNot { it.id == grundschule.id }.toImmutableList()
+        pauseInTyping()
+        assertEquals(Levels.copyOf(grundschule), device.storage.stored.value.deletedScaleLevels)
+
+        val onKmk = EditorTestFixtures.storedRubricOnKmk()
+        device.pull { it.copy(gradeScaleId = kmk.id, descriptors = onKmk.descriptors, deletedScaleLevels = persistentListOf()) }
+        pauseInTyping()
+
+        assertEquals("Mine" to kmk, device.state.let { it.name to it.gradeScale })
+        assertEquals("Mine" to kmk.id, device.storage.stored.value.let { it.name to it.gradeScaleId })
     }
 
     /** The other device deletes the scale: the rubric keeps a copy of its levels, which are the same ones. */

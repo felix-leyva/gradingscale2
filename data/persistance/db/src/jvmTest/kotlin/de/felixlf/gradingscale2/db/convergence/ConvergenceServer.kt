@@ -10,7 +10,7 @@ internal interface ConvergenceServer {
     /** Null where nobody can change the rules for one round. */
     val fake: FakeSyncServer?
 
-    /** An honest line of this device. */
+    /** An honest line of this device, for the device id that it has now. */
     fun transport(world: SyncWorld): SyncTransport
 
     /** For the script that restores an account. */

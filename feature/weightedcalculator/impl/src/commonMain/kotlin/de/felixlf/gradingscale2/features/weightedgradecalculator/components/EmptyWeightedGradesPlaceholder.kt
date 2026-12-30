@@ -39,6 +39,7 @@ internal fun EmptyWeightedGradesPlaceholder(
     onAddGrade: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    buttonModifier: Modifier = Modifier,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -91,6 +92,7 @@ internal fun EmptyWeightedGradesPlaceholder(
 
             Button(
                 onClick = onAddGrade,
+                modifier = buttonModifier,
                 enabled = enabled,
                 shape = RoundedCornerShape(12.dp),
             ) {

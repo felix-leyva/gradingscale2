@@ -372,7 +372,7 @@ class SqlSyncStoreTest {
             cursor = 0,
             isCapturing = true,
             isFirstSyncDone = false,
-            installationId = null,
+            installationId = "installed-device-1",
             resync = null,
         )
         inStore {

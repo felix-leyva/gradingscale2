@@ -176,13 +176,4 @@ class SignInUIModelLinkingTest {
 
         assertEquals(SignInStep.Providers, sut.uiState.value.step)
     }
-
-    @Test
-    fun `the ways to sign in are offered only when signed in`() = runTest {
-        val sut = signInModel(service())
-
-        sut.sendCommand(SignInCommand.ShowSignInMethods)
-
-        assertEquals(emptyList(), sut.sent())
-    }
 }

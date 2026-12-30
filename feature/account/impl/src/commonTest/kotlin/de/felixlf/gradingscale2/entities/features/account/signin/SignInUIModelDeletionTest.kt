@@ -27,15 +27,23 @@ class SignInUIModelDeletionTest {
     private fun SignInUIModel.sentEvents() = generateSequence { events.tryReceive().getOrNull() }.toList()
 
     @Test
-    fun `AC-4 deleting is asked for from the signed-in step and from the inbox, once`() = runTest {
-        listOf(true, false).forEach { isConfirmed ->
-            val sut = signInModel(signedIn(isConfirmed), canDeleteAccount = true)
+    fun `AC-4 deleting is asked for from the inbox, once`() = runTest {
+        val sut = signInModel(signedIn(isEmailConfirmed = false), canDeleteAccount = true)
 
-            sut.sendCommand(SignInCommand.DeleteAccount)
-            sut.sendCommand(SignInCommand.DeleteAccount)
+        sut.sendCommand(SignInCommand.DeleteAccount)
+        sut.sendCommand(SignInCommand.DeleteAccount)
 
-            assertEquals(listOf<SignInUIEvent>(SignInUIEvent.DeleteAccount), sut.sentEvents())
-        }
+        assertEquals(listOf<SignInUIEvent>(SignInUIEvent.DeleteAccount), sut.sentEvents())
+    }
+
+    /** The account itself is in the panel (#121). */
+    @Test
+    fun `a confirmed account cannot ask for it here`() = runTest {
+        val sut = signInModel(signedIn(), canDeleteAccount = true)
+
+        sut.sendCommand(SignInCommand.DeleteAccount)
+
+        assertEquals(emptyList(), sut.sentEvents())
     }
 
     @Test

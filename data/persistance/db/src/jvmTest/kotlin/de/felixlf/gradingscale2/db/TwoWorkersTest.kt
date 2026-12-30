@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.db
 import arrow.core.Option
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.OldDatabase.dump
+import de.felixlf.gradingscale2.db.OldDatabase.value
 import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.PushSupport.entries
 import de.felixlf.gradingscale2.db.PushSupport.saveStudent
@@ -70,6 +71,7 @@ class TwoWorkersTest {
         leaveBatchOpen(isOnServer = false)
         val spent = buildJsonObject {
             put("seq", 1)
+            put("batch", "burn-${driver.value("SELECT id FROM sync_batch")}")
             put("at", 1)
         }
         server.write("users/$uid/meta/acks/$deviceId", spent)

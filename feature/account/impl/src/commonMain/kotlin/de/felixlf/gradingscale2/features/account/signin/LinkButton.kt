@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.features.account.signin
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,11 +20,13 @@ internal fun LinkButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
 ) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
+        contentPadding = contentPadding,
         colors = ButtonDefaults.textButtonColors(contentColor = color),
     ) {
         Text(text = text, textAlign = TextAlign.Center)

@@ -7,7 +7,6 @@ import de.felixlf.gradingscale2.entities.rubric.RubricMergeReport
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncItem
-import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
@@ -24,21 +23,21 @@ internal class UnsentRowKeeper(
     private val writer: ContentWriter,
 ) {
     /**
-     * Call it in the savepoint of the row, with capture off. [known] is from before this pull: it holds the base. Left:
-     * nothing was written and the row waits.
+     * Call it in the savepoint of the row, with capture off. [base]: what both sides have changed since, as [SyncBase] has it;
+     * null if nobody knows. Left: nothing was written and the row waits.
      *
      * Throws if the merged rubric cannot be written. Only an exception undoes the savepoint; the row is then parked as
      * `REFUSED` with the old base, so that a later pull merges again. Keeping the local version instead would send it over
      * the other device's work, perhaps only because the disk was full.
      */
     suspend fun keep(
-        known: KnownRow?,
+        base: String?,
         local: RowChange.Upsert,
         server: RemoteContent.Upsert,
         serverHash: String,
     ): Either<ParkReason, Unit> = either {
         // Not merged if equal: a merge could drop a text whose level is long gone, and send what both devices agree on.
-        val combined = if (local.hash == serverHash) null else combine(known, local.item, server.item)
+        val combined = if (local.hash == serverHash) null else combine(base, local.item, server.item)
         val result = combined?.item ?: local.item
         val resultHash = ContentHash.of(result)
         val isNewContent = resultHash != local.hash
@@ -52,9 +51,9 @@ internal class UnsentRowKeeper(
     }
 
     /** Null for every other row than a rubric: it stays as it is here. */
-    private suspend fun combine(known: KnownRow?, local: SyncItem, server: SyncItem): CombinedRubric? {
+    private suspend fun combine(storedBase: String?, local: SyncItem, server: SyncItem): CombinedRubric? {
         if (local !is SyncItem.Rubric || server !is SyncItem.Rubric) return null
-        val base = known?.base?.let { SyncBase.read(known.key, it).getOrNull() } as? SyncItem.Rubric
+        val base = storedBase?.let { SyncBase.read(local.key, it).getOrNull() } as? SyncItem.Rubric
         val scales = scalesOf(base, local, server)
         val merged = RubricRowMerge.merge(base, local, server, scales)
         return CombinedRubric(merged, RubricMergeReport.of(base?.rubric, local.rubric, server.rubric, merged.rubric, scales))

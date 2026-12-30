@@ -11,7 +11,5 @@ internal data class SignInUIState(
     val canUseGoogle: Boolean = false,
     val canAddGoogle: Boolean = false,
     val canDeleteAccount: Boolean = false,
-    /** "What sync changed" has lines. The signed-in step then leads there, until the account panel (#121) does. */
-    val hasSyncChanges: Boolean = false,
     override val browserCode: String? = null,
 ) : CallState

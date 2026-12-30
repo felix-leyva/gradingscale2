@@ -201,6 +201,33 @@ class SyncByItselfTest {
         assertAllArrived()
     }
 
+    /**
+     * What the open editor builds on (#372): seconds after a save its name has been sent and is no unsent change any more, so the
+     * next name from the other device replaces it in storage, with a report and without a notice here. A name typed on top of that
+     * is a new change and wins on both.
+     */
+    @Test
+    fun a_name_that_was_sent_during_the_typing_gives_way_and_wins_again_when_it_is_saved_again() = twoDevices {
+        suspend fun SelfSyncingDevice.rename(name: String) =
+            world.daos.rubricDao.upsertRubric(CaptureWorld.rubric1.copy(name = name)).assertWritten()
+
+        suspend fun SelfSyncingDevice.name() = world.driver.rows("SELECT name FROM rubric WHERE id = 'r1'").single()["name"]
+
+        phone.rename("Typ")
+        pass(3.seconds)
+        laptop.rename("Theirs")
+        timeUntil(4.seconds) { phone.name() == "Theirs" }
+        assertEquals(listOf(RubricArrival(CaptureWorld.rubric1.id, laptop.world.deviceId)), phone.arrivals)
+        assertEquals(emptyList(), phone.world.driver.rows("SELECT kind FROM sync_notice"))
+
+        phone.rename("Typ")
+        pass(1.minutes)
+
+        assertEquals(listOf<String?>("Typ", "Typ"), both.map { it.name() })
+        assertAllArrived()
+        assertRests()
+    }
+
     /** The own write rings the own doorbell too: one round more, which finds nothing. */
     @Test
     fun one_edit_costs_two_rounds_on_the_device_and_one_on_the_other() = twoDevices {
@@ -571,7 +598,8 @@ class SyncByItselfTest {
     fun the_devices_know_each_other_by_name() = twoDevices {
         pass(11.minutes)
         both.zip(both.reversed()).forEach { (device, other) ->
-            val shown = device.world.accountDevices.observe().first()
+            val list = device.world.accountDevices.observe().first()
+            val shown = listOfNotNull(list.own) + list.others
             assertEquals(listOf(device, other).map { "Model of ${it.world.deviceId}" }, shown.map { it.name })
         }
         assertAllArrived()

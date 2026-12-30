@@ -28,10 +28,12 @@ import dev.chrisbanes.haze.rememberHazeState
 internal fun ImportGradeScalesList(
     countryGradingScales: List<CountryGradingScales>,
     onGradeScaleClick: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val hazeState = rememberHazeState()
 
     LazyColumn(
+        modifier = modifier,
         contentPadding = PaddingValues(vertical = 8.dp),
     ) {
         countryGradingScales.forEach { countryScale ->

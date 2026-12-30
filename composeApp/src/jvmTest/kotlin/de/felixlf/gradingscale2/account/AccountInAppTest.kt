@@ -22,6 +22,7 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
@@ -65,7 +66,8 @@ class AccountInAppTest {
     private val noSyncNotices = module { single<SyncNotices> { InAppSyncNotices() } }
     private val app = NavTestApp(
         world.modules + accountFeatureModule + AccountProbes().switchedOn +
-            deletion.module + firstSync.module + module { single<AccountService> { service } } + noSyncNotices,
+            deletion.module + firstSync.module + module { single<AccountService> { service } } + noSyncNotices +
+            module { single<AccountDevices> { InAppAccountDevices() } },
     )
 
     /** The window of the first sync is nobody's to open: it comes by itself, over wherever the teacher is. */
@@ -80,14 +82,38 @@ class AccountInAppTest {
         assertEquals(AccountSession.SignedOut, service.session.value)
     }
 
+    /** The cards of the first sync are on a list of the tab where the teacher was (#363). */
     @Test
-    fun signingOut_closesTheWindowAndLeavesTheData() = app.run {
+    fun answeringTheFirstSync_closesTheScreens_andStaysOnTheTab() = app.run {
+        with(app) {
+            navigate {
+                selectTab(Destinations.RubricsAndClasses)
+                open(EditRubricRoute(EvaluationTestWorld.RUBRIC_ID))
+                selectPart(RubricPart.Evaluations)
+            }
+        }
+        firstSync.state.value = SyncSetupState.Asks(firstSync.question)
+        waitForIdle()
+
+        onNodeWithText("Continue").performScrollTo().performClick()
+        waitForIdle()
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+
+        assertEquals(1, firstSync.combined)
+        assertEquals(AppNavState.Start.copy(tab = Destinations.RubricsAndClasses), app.controller.state)
+    }
+
+    @Test
+    fun signingOut_closesThePanelAndLeavesTheData() = app.run {
         with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
         onNodeWithContentDescription("Account").performClick()
         waitForIdle()
-        onNodeWithText("Signed in as ana@example.com").assertExists()
+        onNodeWithText("ana@example.com").assertExists()
+        onNodeWithText("Sign out of this device").performScrollTo().performClick()
+        waitForIdle()
 
-        onNodeWithText("Sign out").performClick()
+        onNodeWithText("Sign out").performScrollTo().performClick()
         waitForIdle()
 
         onNode(isDialog()).assertDoesNotExist()
@@ -111,7 +137,7 @@ class AccountInAppTest {
     private fun ComposeUiTest.openDeletion() {
         onNodeWithContentDescription("Account").performClick()
         waitForIdle()
-        onNodeWithText("Delete account and online copy…").performClick()
+        onNodeWithText("Delete account and online copy…").performScrollTo().performClick()
         waitForIdle()
     }
 

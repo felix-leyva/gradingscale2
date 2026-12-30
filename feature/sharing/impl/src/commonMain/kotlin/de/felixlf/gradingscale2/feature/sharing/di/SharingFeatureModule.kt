@@ -22,12 +22,14 @@ import de.felixlf.gradingscale2.entities.usecases.sharing.GetAcceptedSharingRule
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.sharing.api.BlockQuestionEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ModerationMenuEntry
+import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.PersonReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ReportWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.ShareWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
 import de.felixlf.gradingscale2.features.sharing.BlockQuestionWindow
 import de.felixlf.gradingscale2.features.sharing.ModerationMenu
+import de.felixlf.gradingscale2.features.sharing.MySharedItemsWindow
 import de.felixlf.gradingscale2.features.sharing.MySharedViewModel
 import de.felixlf.gradingscale2.features.sharing.PersonReportWindow
 import de.felixlf.gradingscale2.features.sharing.ReportViewModel
@@ -60,6 +62,7 @@ val sharingFeatureModule = module {
     single { create(::provideSharingCalls) }
     factory { create(::provideMySharedUIModel) } bind MySharedUIModel::class
     viewModel<MySharedViewModel>()
+    single<MySharedItemsWindowEntry> { MySharedItemsWindowEntry { onDismiss -> MySharedItemsWindow(onDismiss = onDismiss) } }
     factory { create(::provideReportUIModel) } bind ReportUIModel::class
     viewModel<ReportViewModel>()
     factory { create(::provideSharingRulesUIModel) } bind SharingRulesUIModel::class

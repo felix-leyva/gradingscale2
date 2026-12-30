@@ -38,8 +38,13 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListNotice
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalListTopBarExtras
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowHeight
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentWindowWidth
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 
 private const val SURFACE_ELEVATION_DP = 3
+
+/** On the one of the three places that shows the parts. */
+private val partsAnchor = Modifier.coachMarkAnchor(CoachMarkTarget.RubricParts)
 
 /**
  * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
@@ -94,7 +99,7 @@ internal fun AppNavigationSuite(
         }
         if (showsBars) {
             // Measured together: the content must know how much of the bottom both bars cover.
-            Column(modifier = Modifier.onSizeChanged { barsHeight = it.height }) {
+            Column(modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation).onSizeChanged { barsHeight = it.height }) {
                 NavigationBars(state.tab, litPart, appNavController)
             }
         }
@@ -119,16 +124,17 @@ private fun NavigationRails(
         onSelect = appNavController::selectTab,
         containerColor = mainNavigationColor(),
         colors = compactNavigationBarColors(),
+        modifier = Modifier.coachMarkAnchor(CoachMarkTarget.MainNavigation),
         belowSelected = {
             if (litPart != null && partsRailWidth == null) {
                 val colors = if (isEditing) editingPartsColors() else neutralRailPartsColors()
-                RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors)
+                RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors, partsAnchor)
             }
         },
         footer = account?.railFooter(layout),
     )
     if (litPart != null && partsRailWidth != null) {
-        PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing))
+        PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing), partsAnchor)
     }
 }
 
@@ -139,7 +145,7 @@ private fun NavigationBars(litTab: Destinations, litPart: RubricPart?, appNavCon
     if (litPart == null) {
         CompactNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     } else {
-        PartsBar(litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing(appNavController.current)))
+        PartsBar(litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing(appNavController.current)), partsAnchor)
         IconNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     }
 }

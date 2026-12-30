@@ -3,16 +3,19 @@ package de.felixlf.gradingscale2.feature.account.di
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
 import de.felixlf.gradingscale2.entities.features.account.delete.DeleteAccountUIModel
+import de.felixlf.gradingscale2.entities.features.account.panel.AccountPanelUIModel
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModel
 import de.felixlf.gradingscale2.entities.features.account.status.AccountStatusUIModel
 import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModel
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
+import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
 import de.felixlf.gradingscale2.feature.account.api.DeleteAccountWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInAnnouncementEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInExpiredNoticeEntry
+import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,6 +47,9 @@ class AccountFeatureModuleTest {
         }.koin
 
         koin.get<SignInWindowEntry>()
+        koin.get<AccountPanelEntry>()
+        koin.get<SignInMethodsWindowEntry>()
+        koin.get<AccountPanelUIModel>().scope.cancel()
         koin.get<DeleteAccountWindowEntry>()
         koin.get<AccountButtonEntry>()
         koin.get<AccountRailItemEntry>()
