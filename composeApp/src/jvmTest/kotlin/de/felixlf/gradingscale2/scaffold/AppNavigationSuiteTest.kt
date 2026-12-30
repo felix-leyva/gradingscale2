@@ -21,8 +21,10 @@ import androidx.compose.ui.platform.PlatformInsets
 import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,19 +33,26 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import de.felixlf.gradingscale2.feature.rubric.api.CreateRubricRoute
 import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
 import de.felixlf.gradingscale2.navigation.AppNavState
@@ -52,6 +61,7 @@ import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.LocalContentWidth
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentContentWidth
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -67,6 +77,7 @@ class AppNavigationSuiteTest {
     private var localWidth: Dp = Dp.Unspecified
     private var contentWidth: Dp = Dp.Unspecified
     private var createdContents = 0
+    private var settingsOpened = 0
 
     @Test
     fun `The rail leaves exactly the width it announces`() = runSuite {
@@ -174,30 +185,89 @@ class AppNavigationSuiteTest {
         onNode(isSelectable() and hasContentDescription(IMPORTER)).assertIsDisplayed()
     }
 
+    /** Above the settings, which stand at the bottom of the rail. */
     @Test
-    fun `All tabs fit without scrolling at every size and at 200 percent text`() = runSuite(fontScale = 2f) {
-        listOf(1280 to 640, 1280 to 480, 640 to 312).forEach { (width, height) ->
-            resizeTo(width, height)
-            val tabs = onAllNodes(isSelectable())
-            assertEquals(Destinations.entries.size, tabs.fetchSemanticsNodes().size)
-            Destinations.entries.indices.forEach { index -> tabs[index].assertIsDisplayed().assertHeightIsAtLeast(48.dp) }
+    fun `All tabs fit without scrolling at every size and at 200 percent text`() = inEveryLanguage { language ->
+        listOf(1f, 2f).forEach { fontScale ->
+            runSuite(fontScale) {
+                listOf(1280 to 640, 1280 to 480, 640 to 312).forEach { (width, height) ->
+                    resizeTo(width, height)
+                    assertAllFitAboveTheGear(Destinations.entries.size, "$width x $height at $fontScale, $language", language)
+                }
+            }
+        }
+    }
+
+    /** Not where the labels of all of them are largest: how high those are depends on the font of the device, see below. */
+    @Test
+    fun `All tabs and parts fit without scrolling`() = inEveryLanguage { language ->
+        listOf(1f to (1280 to 640), 1f to (1280 to 480), 2f to (1280 to 480)).forEach { (fontScale, size) ->
+            runSuite(fontScale) {
+                controller.selectTab(Destinations.RubricsAndClasses)
+                resizeTo(size.first, size.second)
+                RubricPart.entries.forEach { part ->
+                    controller.selectPart(part)
+                    waitForIdle()
+                    val count = Destinations.entries.size + RubricPart.entries.size
+                    assertAllFitAboveTheGear(count, "$size at $fontScale, $part, $language", language)
+                }
+            }
+        }
+    }
+
+    /** The parts have a rail of their own here, which holds no settings. */
+    @Test
+    fun `On a phone on its side the tabs fit above the gear, and the parts beside them`() = runSuite(fontScale = 2f) {
+        controller.selectTab(Destinations.RubricsAndClasses)
+        resizeTo(640, 312)
+
+        val gear = gear().assertLeftPositionInRootIsEqualTo(0.dp).getUnclippedBoundsInRoot()
+        val (tabs, parts) = tabBounds().partition { it.left < gear.right }
+        assertEquals(listOf(Destinations.entries.size, RubricPart.entries.size), listOf(tabs.size, parts.size))
+        assertTrue(tabs.all { it.top >= 0.dp && it.bottom <= gear.top }, "$tabs, $gear")
+        assertTrue(parts.all { it.top >= 0.dp && it.bottom <= 312.dp }, "$parts")
+    }
+
+    @Test
+    fun `With the largest labels the lit tab and part are in sight, and all others by scrolling`() = runSuite(fontScale = 2f) {
+        controller.selectTab(Destinations.RubricsAndClasses)
+        resizeTo(1280, 640)
+        RubricPart.entries.forEach { part ->
+            controller.selectPart(part)
+            waitForIdle()
+            val gear = gear().assertIsDisplayed().getUnclippedBoundsInRoot()
+            val lit = onAllNodes(isSelected())
+            lit.fetchSemanticsNodes().indices.map { lit[it].getUnclippedBoundsInRoot() }.forEach { bounds ->
+                assertTrue(bounds.top >= 0.dp && bounds.bottom <= gear.top, "$part: $bounds, $gear")
+            }
+        }
+        onAllNodes(isSelectable()).fetchSemanticsNodes().indices.forEach { index ->
+            onAllNodes(isSelectable())[index].performScrollTo().assertIsDisplayed()
         }
     }
 
     @Test
-    fun `All tabs and parts fit without scrolling at every size and at 200 percent text`() = runSuite(fontScale = 2f) {
-        controller.selectTab(Destinations.RubricsAndClasses)
-        listOf(1280 to 640, 1280 to 480, 640 to 312).forEach { (width, height) ->
+    fun `The gear is a button and no tab, and opens the settings`() = runSuite {
+        listOf(1280 to 800, 1280 to 480, 640 to 312).forEachIndexed { index, (width, height) ->
             resizeTo(width, height)
-            RubricPart.entries.forEach { part ->
-                controller.selectPart(part)
-                waitForIdle()
-                val tabs = onAllNodes(isSelectable())
-                assertEquals(Destinations.entries.size + RubricPart.entries.size, tabs.fetchSemanticsNodes().size)
-                tabs.fetchSemanticsNodes().indices.forEach { index ->
-                    val bounds = tabs[index].assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
-                    assertTrue(bounds.top >= 0.dp && bounds.bottom <= height.dp, "$width x $height, $part, tab $index: $bounds")
-                }
+            gear().assert(!isSelectable()).assertHeightIsAtLeast(48.dp).assertIsDisplayed().performClick()
+            assertEquals(index + 1, settingsOpened)
+        }
+        assertEquals(AppNavState.Start, controller.state)
+    }
+
+    @Test
+    fun `The gear shows its whole name in every language`() = inEveryLanguage { language ->
+        listOf(1f, 1.3f, 2f).forEach { fontScale ->
+            runSuite(fontScale) {
+                val case = "$language at $fontScale"
+                val results = mutableListOf<TextLayoutResult>()
+                onNodeWithText(settingsNames.getValue(language)).assertIsDisplayed()
+                    .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+                val label = results.single()
+                assertEquals(1, label.lineCount, case)
+                val width = label.getLineRight(0) - label.getLineLeft(0)
+                assertTrue(width <= 79f, "$case: $width")
             }
         }
     }
@@ -247,6 +317,35 @@ class AppNavigationSuiteTest {
         }
     }
 
+    private fun inEveryLanguage(block: (language: String) -> Unit) {
+        val before = Locale.getDefault()
+        try {
+            settingsNames.keys.forEach { language ->
+                Locale.setDefault(Locale.forLanguageTag(language))
+                block(language)
+            }
+        } finally {
+            Locale.setDefault(before)
+        }
+    }
+
+    private fun ComposeUiTest.assertAllFitAboveTheGear(count: Int, case: String, language: String) {
+        val gear = gear(settingsNames.getValue(language)).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val tabs = tabBounds()
+        assertEquals(count, tabs.size, case)
+        tabs.forEach { tab ->
+            assertTrue(tab.height >= 48.dp && tab.top >= 0.dp && tab.bottom <= gear.top, "$case: tab $tab, gear $gear")
+        }
+    }
+
+    private fun ComposeUiTest.gear(name: String = settingsNames.getValue("en")) =
+        onNode(hasClickAction() and (hasText(name) or hasContentDescription(name)))
+
+    private fun ComposeUiTest.tabBounds(): List<DpRect> {
+        val tabs = onAllNodes(isSelectable())
+        return tabs.fetchSemanticsNodes().indices.map { tabs[it].getUnclippedBoundsInRoot() }
+    }
+
     private fun ComposeUiTest.resizeTo(width: Int, height: Int) {
         windowSize = IntSize(width, height)
         waitForIdle()
@@ -273,6 +372,7 @@ class AppNavigationSuiteTest {
                     AppNavigationSuite(
                         appNavController = controller,
                         modifier = Modifier.testKeyboard { keyboardHeight }.requiredSize(windowSize.width.dp, windowSize.height.dp),
+                        onOpenSettings = { settingsOpened++ },
                     ) {
                         remember { createdContents++ }
                         localWidth = LocalContentWidth.current
@@ -293,5 +393,6 @@ class AppNavigationSuiteTest {
         const val CONTENT = "content"
         const val RUBRICS = "Rubrics & Classes"
         const val IMPORTER = "Import"
+        val settingsNames = mapOf("en" to "Settings", "es" to "Configuración", "de" to "Einstellungen")
     }
 }

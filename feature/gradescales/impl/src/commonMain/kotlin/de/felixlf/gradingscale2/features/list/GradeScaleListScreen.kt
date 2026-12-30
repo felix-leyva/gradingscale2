@@ -66,6 +66,7 @@ internal fun GradeScaleListScreen(
     shareWindow: (@Composable (gradeScaleId: String, onDismiss: () -> Unit) -> Unit)? = null,
     scaleToShow: String? = null,
     onScaleShown: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
     viewModel: GradeScaleListViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,6 +85,7 @@ internal fun GradeScaleListScreen(
         onSetTotalPoints = { viewModel.sendCommand(GradeScaleListUIEvent.SetTotalPoints(it)) },
         onOpenDialog = { activeDialogCommand = it },
         canShare = shareWindow != null,
+        onOpenSettings = onOpenSettings,
     )
 
     activeDialogCommand?.let { command ->
@@ -143,6 +145,7 @@ internal fun GradeScaleListScreen(
     onSetTotalPoints: (Double) -> Unit = {},
     onOpenDialog: (GradeScaleListDialogCommand) -> Unit = {},
     canShare: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     var isGridView by rememberSaveable { mutableStateOf(false) }
 
@@ -210,6 +213,7 @@ internal fun GradeScaleListScreen(
                     },
                     onOpenDialog = onOpenDialog,
                     canShare = canShare,
+                    onOpenSettings = onOpenSettings,
                     totalPointsInteractionSource = totalPointsInteractionSource,
                 )
 

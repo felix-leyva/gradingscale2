@@ -28,14 +28,17 @@ import de.felixlf.gradingscale2.feature.sharing.api.ShareTarget
 import de.felixlf.gradingscale2.feature.weightedcalculator.api.WeightedCalculatorScreenEntry
 import de.felixlf.gradingscale2.scaffold.EditingScaffold
 import de.felixlf.gradingscale2.scaffold.PersistentScaffold
+import de.felixlf.gradingscale2.scaffold.currentNavigationLayout
+import de.felixlf.gradingscale2.scaffold.settingsOfScreens
 import org.koin.compose.koinInject
 
 /** The screen of every tab, part and route, the same for all stacks. */
 internal fun navEntryProvider(
     appNavController: AppNavController,
     importedCopies: ImportedCopies,
+    onOpenSettings: () -> Unit,
 ): (NavKey) -> NavEntry<NavKey> = entryProvider {
-    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController, importedCopies) }
+    entry<Destinations> { destination -> DestinationNavEntry(destination, appNavController, importedCopies, onOpenSettings) }
     entry<RubricPart> { part -> RubricPartNavEntry(part, appNavController) }
     entry<CreateRubricRoute> { CreateRubricNavEntry(appNavController) }
     entry<EditRubricRoute> { route -> EditRubricNavEntry(route, appNavController) }
@@ -50,24 +53,32 @@ private fun DestinationNavEntry(
     destination: Destinations,
     appNavController: AppNavController,
     importedCopies: ImportedCopies,
+    onOpenSettings: () -> Unit,
 ) {
+    val openSettingsOnScreen = settingsOfScreens(currentNavigationLayout(), onOpenSettings)
     when (destination) {
         Destinations.GradeScaleList -> {
             val gradeScalesEntry = koinInject<GradeScalesScreenEntry>()
             val shareWindow = shareWindowFor(ShareTarget::GradeScale)
             PersistentScaffold {
-                gradeScalesEntry(Modifier.padding(it), shareWindow, importedCopies.scaleToShow, importedCopies::onScaleShown)
+                gradeScalesEntry(
+                    Modifier.padding(it),
+                    shareWindow,
+                    importedCopies.scaleToShow,
+                    importedCopies::onScaleShown,
+                    openSettingsOnScreen,
+                )
             }
         }
 
         Destinations.GradeScaleCalculator -> {
             val calculatorEntry = koinInject<CalculatorScreenEntry>()
-            PersistentScaffold { calculatorEntry(Modifier.padding(it)) }
+            PersistentScaffold { calculatorEntry(Modifier.padding(it), openSettingsOnScreen) }
         }
 
         Destinations.WeightedGradeCalculator -> {
             val weightedCalculatorEntry = koinInject<WeightedCalculatorScreenEntry>()
-            PersistentScaffold { weightedCalculatorEntry(Modifier.padding(it)) }
+            PersistentScaffold { weightedCalculatorEntry(Modifier.padding(it), openSettingsOnScreen) }
         }
 
         Destinations.GradeImporter -> {

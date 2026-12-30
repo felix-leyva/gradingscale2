@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.features.account.signin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +22,7 @@ import de.felixlf.gradingscale2.core.ui.resources.account_inbox_sent
 import de.felixlf.gradingscale2.core.ui.resources.account_inbox_title
 import de.felixlf.gradingscale2.core.ui.resources.account_other_address
 import de.felixlf.gradingscale2.core.ui.resources.account_send_again
+import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.entities.features.account.signin.ConfirmationMail
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInCommand
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInError
@@ -28,11 +30,20 @@ import de.felixlf.gradingscale2.entities.features.account.signin.SignInStep
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIState
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import org.jetbrains.compose.resources.stringResource
 
-/** Waits for the address to be confirmed. It claims a mail was sent only if one was. */
+/**
+ * Waits for the address to be confirmed. It claims a mail was sent only if one was. Until then the account button always
+ * leads here, so the settings need a way from here too.
+ */
 @Composable
-internal fun CheckInboxStep(uiState: SignInUIState, mail: ConfirmationMail, onCommand: (SignInCommand) -> Unit = {}) {
+internal fun CheckInboxStep(
+    uiState: SignInUIState,
+    mail: ConfirmationMail,
+    onCommand: (SignInCommand) -> Unit = {},
+    onSettings: () -> Unit = {},
+) {
     StepColumn(title = stringResource(Res.string.account_inbox_title), icon = Icons.Outlined.Email) {
         TextWithAddress(sentence = stringResource(mail.sentence(), uiState.email), address = uiState.email)
         Text(
@@ -58,6 +69,7 @@ internal fun CheckInboxStep(uiState: SignInUIState, mail: ConfirmationMail, onCo
                 onClick = { onCommand(SignInCommand.UseAnotherAddress) },
             )
         }
+        WindowLinkRow(Icons.Filled.Settings, stringResource(Res.string.settings_title), enabled = !uiState.isBusy, onClick = onSettings)
         DeleteAccountLink(uiState, onCommand)
     }
 }

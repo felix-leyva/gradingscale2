@@ -35,7 +35,10 @@ internal enum class NavigationLayout(
         private val RAIL_MIN_WIDTH: Dp = WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND.dp
         private val LOW_WINDOW_BELOW: Dp = WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND.dp
 
-        /** All items with two-line labels at the largest label size fit from here (#68 AC-5). */
+        /**
+         * The main tabs with two-line labels fit from here at every text size (#68 AC-5). With the parts of "Rubrics & Classes"
+         * they fit at the normal text size; with larger text they may scroll above the button at the bottom (#396).
+         */
         private val RAIL_LABELS_MIN_HEIGHT: Dp = 640.dp
 
         /** [isTabletop]: a half-folded device keeps the bar on its lower half, in reach of both hands. */

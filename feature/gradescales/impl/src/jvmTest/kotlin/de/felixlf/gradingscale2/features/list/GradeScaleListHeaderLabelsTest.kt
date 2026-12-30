@@ -56,6 +56,18 @@ class GradeScaleListHeaderLabelsTest {
         }
     }
 
+    /** A half-folded tablet has the list pane but no rail, so all buttons there are stand in this header (#396). */
+    @Test
+    fun wideHeader_hasRoomForTheSettingsToo() = listOf(442.dp, 562.dp, 900.dp).forEach { width ->
+        fontScales.forEach { fontScale ->
+            show(isListPaneVisible = true, width = width, fontScale = fontScale, canShare = true, onOpenSettings = {}) {
+                val case = "card $width, font $fontScale"
+                assertWholeInsideCard(TOTAL, case)
+                assertButtonsWhole(count = 9, case)
+            }
+        }
+    }
+
     @Test
     fun compactHeader_showsBothLabelsWhole() = fontScales.forEach { fontScale ->
         show(isListPaneVisible = false, width = 390.dp, fontScale = fontScale) {
@@ -76,11 +88,53 @@ class GradeScaleListHeaderLabelsTest {
         assertDropdownLabelWhole(Locale.forLanguageTag("es"), "Elige una escala de notas", 344.dp)
     }
 
-    private fun assertDropdownLabelWhole(locale: Locale, label: String, width: Dp) {
+    /** On a new device, whose first screen this is: the label is larger, because it stands inside the empty field (#396). */
+    @Test
+    fun compactHeader_showsTheDropdownLabelWholeWithoutAChosenScale() = listOf(304.dp, 344.dp, 374.dp).forEach { width ->
+        assertDropdownLabelWhole(Locale.ENGLISH, SELECT, width, selectedId = null)
+        assertDropdownLabelWhole(Locale.GERMAN, "Notenschlüssel wählen", width, selectedId = null)
+        // At 304 dp the longest label is wider than the field, also without the gear.
+        if (width > 304.dp) assertDropdownLabelWhole(Locale.forLanguageTag("es"), "Elige una escala de notas", width, selectedId = null)
+    }
+
+    /** The gear is the widest that can stand beside the total points. */
+    @Test
+    fun compactHeader_showsTheTotalPointsWholeBesideTheGear() = mapOf(
+        Locale.ENGLISH to TOTAL,
+        Locale.GERMAN to "Gesamtpunkte",
+        Locale.forLanguageTag("es") to "Puntos totales",
+    ).forEach { (locale, label) ->
+        listOf(304.dp, 344.dp, 374.dp).forEach { width ->
+            fontScales.forEach { fontScale ->
+                showFreshDevice(locale, width, fontScale) {
+                    assertWholeInsideCard(label, "$locale, card $width, font $fontScale")
+                    assertButtonsWhole(count = 3, "$locale, card $width, font $fontScale")
+                }
+            }
+        }
+    }
+
+    /** The other tests rely on this check: `isLineEllipsized` never saw a cut label. */
+    @Test
+    fun aLabelThatIsWiderThanTheCardCountsAsCut() = showFreshDevice(Locale.GERMAN, 304.dp, fontScale = 2f) {
+        assertTrue(isCut("Notenschlüssel wählen"))
+    }
+
+    private fun showFreshDevice(locale: Locale, width: Dp, fontScale: Float = 1f, assert: ComposeUiTest.() -> Unit) = inLanguage(locale) {
+        show(isListPaneVisible = false, width = width, fontScale = fontScale, onOpenSettings = {}, selectedId = null, assert = assert)
+    }
+
+    private fun assertDropdownLabelWhole(locale: Locale, label: String, width: Dp, selectedId: String? = "1") = inLanguage(locale) {
+        show(isListPaneVisible = false, width = width, fontScale = 1f, onOpenSettings = {}, selectedId = selectedId) {
+            assertWholeInsideCard(label, "$locale, card $width, chosen $selectedId")
+        }
+    }
+
+    private fun inLanguage(locale: Locale, block: () -> Unit) {
         val before = Locale.getDefault()
         Locale.setDefault(locale)
         try {
-            show(isListPaneVisible = false, width = width, fontScale = 1f) { assertWholeInsideCard(label, "$locale, card $width") }
+            block()
         } finally {
             Locale.setDefault(before)
         }
@@ -91,6 +145,8 @@ class GradeScaleListHeaderLabelsTest {
         width: Dp,
         fontScale: Float,
         canShare: Boolean = false,
+        onOpenSettings: (() -> Unit)? = null,
+        selectedId: String? = "1",
         assert: ComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = 1000, height = 600) {
         setContent {
@@ -99,7 +155,7 @@ class GradeScaleListHeaderLabelsTest {
                     GradeScaleListHeader(
                         isListPaneVisible = isListPaneVisible,
                         gradeScaleItems = persistentListOf(GradeScaleNameAndId(name = "Letter grades", id = "1")),
-                        selectedGradeScaleId = "1",
+                        selectedGradeScaleId = selectedId,
                         selectedGradeScaleName = "Letter grades",
                         totalPointsState = TextFieldState("50"),
                         isGridView = false,
@@ -107,6 +163,7 @@ class GradeScaleListHeaderLabelsTest {
                         onSelectGradeScaleId = {},
                         onOpenDialog = {},
                         canShare = canShare,
+                        onOpenSettings = onOpenSettings,
                         modifier = Modifier.width(width).testTag(CARD),
                     )
                 }
@@ -124,8 +181,11 @@ class GradeScaleListHeaderLabelsTest {
 
     private fun ComposeUiTest.assertWholeInsideCard(label: String, case: String) {
         assertOneLineInsideCard(label, case)
-        assertFalse(layout(label).isLineEllipsized(0), "$label is cut short, $case")
+        assertFalse(isCut(label), "$label is cut short, $case")
     }
+
+    /** Not `isLineEllipsized`: it is always false on the desktop. */
+    private fun ComposeUiTest.isCut(label: String): Boolean = layout(label).multiParagraph.didExceedMaxLines
 
     private fun ComposeUiTest.assertButtonsWhole(count: Int, case: String) {
         val card = onNodeWithTag(CARD).getUnclippedBoundsInRoot()

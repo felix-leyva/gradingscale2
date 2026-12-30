@@ -4,7 +4,7 @@
 The contract through which the app shell shows the grade scale list and editor screen without seeing its implementation.
 
 ## Public surface
-- `GradeScalesScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, shareWindow, scaleToShow, onScaleShown)`, the whole screen; `shareWindow` (the app passes the sharing feature's window for a scale id) is null where nothing can be shared. `scaleToShow` (an imported copy) asks the list to select that scale; it calls `onScaleShown` once it has. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/gradescales/api/GradeScalesFeatureApi.kt`.
+- `GradeScalesScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, shareWindow, scaleToShow, onScaleShown, onOpenSettings)`, the whole screen; `shareWindow` (the app passes the sharing feature's window for a scale id) is null where nothing can be shared. `scaleToShow` (an imported copy) asks the list to select that scale; it calls `onScaleShown` once it has. `onOpenSettings` opens the settings of the app (#396); the app passes null where the navigation rail has the button already. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/gradescales/api/GradeScalesFeatureApi.kt`.
 
 ## How it works
 - `:feature:gradescales:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.

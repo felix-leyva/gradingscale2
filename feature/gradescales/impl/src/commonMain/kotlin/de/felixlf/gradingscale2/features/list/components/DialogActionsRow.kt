@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.features.list.GradeScaleListDialogCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -33,6 +35,7 @@ internal fun DialogActionsRow(
     onAction: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
     canShare: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier,
@@ -77,11 +80,15 @@ internal fun DialogActionsRow(
             onClick = { onAction(GradeScaleListDialogCommand.DeleteGradeScale(gradeScaleId)) },
             tint = MaterialTheme.colorScheme.error,
         )
+
+        onOpenSettings?.let {
+            ActionIconButton(icon = Icons.Default.Settings, tooltipText = stringResource(Res.string.settings_title), onClick = it)
+        }
     }
 }
 
 @Preview
 @Composable
 private fun DialogActionsRowPreview() = AppTheme {
-    DialogActionsRow(gradeScaleId = "test-id", onAction = {})
+    DialogActionsRow(gradeScaleId = "test-id", onAction = {}, onOpenSettings = {})
 }

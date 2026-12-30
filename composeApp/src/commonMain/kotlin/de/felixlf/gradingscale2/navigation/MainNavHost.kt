@@ -18,17 +18,22 @@ import org.koin.compose.koinInject
  * The stacks of all three parts are always composed, also while hidden: that keeps their screens alive. The other tabs
  * share one stack with Grades List and are dropped when they are left. They must be: the calculators read the scale chosen
  * in Grades List only when they are created.
+ *
+ * [onOpenSettings] has to stay the same instance, or every screen is built again.
  */
 @Composable
 internal fun MainNavHost(
     appNavController: AppNavController,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state = appNavController.state
     val snackbarHostState = koinInject<SnackbarHostState>()
     val scope = rememberCoroutineScope()
     val importedCopies = remember(appNavController) { ImportedCopies(appNavController, snackbarHostState, scope) }
-    val entryProvider = remember(appNavController) { navEntryProvider(appNavController, importedCopies) }
+    val entryProvider = remember(appNavController, onOpenSettings) {
+        navEntryProvider(appNavController, importedCopies, onOpenSettings)
+    }
 
     val litTabWithScreen = listOf(state.tab) - setOf(Destinations.GradeScaleList, Destinations.RubricsAndClasses)
     val gradeScaleListEntries = rememberStackEntries(Destinations.GradeScaleList, litTabWithScreen, entryProvider)

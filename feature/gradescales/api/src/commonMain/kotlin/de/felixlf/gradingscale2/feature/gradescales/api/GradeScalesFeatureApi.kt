@@ -12,5 +12,7 @@ fun interface GradeScalesScreenEntry {
         /** A scale which the app asks to select, for example one just imported; [onScaleShown] says it was done. */
         scaleToShow: String?,
         onScaleShown: () -> Unit,
+        /** Opens the settings of the app; null where the navigation rail has the button already. */
+        onOpenSettings: (() -> Unit)?,
     )
 }

@@ -16,8 +16,8 @@ val weightedCalculatorFeatureModule = module {
     viewModel<WeightedCalculatorViewModelWithEvents>()
     viewModel<WeightedGradeDialogViewModelWithEvents>()
     single<WeightedCalculatorScreenEntry> {
-        WeightedCalculatorScreenEntry { modifier ->
-            WeightedGradeCalculatorScreen(modifier = modifier)
+        WeightedCalculatorScreenEntry { modifier, onOpenSettings ->
+            WeightedGradeCalculatorScreen(onOpenSettings = onOpenSettings, modifier = modifier)
         }
     }
 }

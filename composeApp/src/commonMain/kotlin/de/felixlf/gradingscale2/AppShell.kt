@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.navigation.MainNavHost
 import de.felixlf.gradingscale2.navigation.closeScreensAboveLists
 import de.felixlf.gradingscale2.navigation.leaveScreens
 import de.felixlf.gradingscale2.scaffold.AppNavigationSuite
+import de.felixlf.gradingscale2.settings.SettingsHost
 import de.felixlf.gradingscale2.synchost.SyncHost
 import org.koin.compose.koinInject
 
@@ -28,15 +29,19 @@ internal fun AppShell(appNavController: AppNavController, modifier: Modifier = M
         CompositionLocalProvider(LocalAppState provides appState) {
             ExportSaverHost()
             val snackbarHostState = koinInject<SnackbarHostState>()
-            AccountHost(
-                leaveScreens = { appNavController.leaveScreens(snackbarHostState) },
-                closeScreens = { appNavController.closeScreensAboveLists(snackbarHostState) },
-                onOpenRubric = appNavController::openCopy,
-                onOpenClass = appNavController::openClass,
-            ) { account ->
-                CoachMarkHost(appNavController = appNavController) {
-                    AppNavigationSuite(appNavController = appNavController, account = account) {
-                        MainNavHost(appNavController = appNavController)
+            SettingsHost { isSettingsOpen, onOpenSettings ->
+                AccountHost(
+                    leaveScreens = { appNavController.leaveScreens(snackbarHostState) },
+                    closeScreens = { appNavController.closeScreensAboveLists(snackbarHostState) },
+                    onOpenRubric = appNavController::openCopy,
+                    onOpenClass = appNavController::openClass,
+                    onOpenSettings = onOpenSettings,
+                    isSettingsOpen = isSettingsOpen,
+                ) { account ->
+                    CoachMarkHost(appNavController = appNavController) {
+                        AppNavigationSuite(appNavController, account = account, onOpenSettings = onOpenSettings) {
+                            MainNavHost(appNavController = appNavController, onOpenSettings = onOpenSettings)
+                        }
                     }
                 }
             }

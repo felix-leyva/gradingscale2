@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_count_and_
 import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightCalculatorUIState
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
 import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
 import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
@@ -39,10 +40,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun WeightedWideTop(
     uiState: WeightCalculatorUIState,
     onAddGrade: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TitleRow(uiState = uiState, onAddGrade = onAddGrade)
+        TitleRow(uiState = uiState, onAddGrade = onAddGrade, onOpenSettings = onOpenSettings)
         WeightedSummarySection(
             uiState = uiState,
             scaleName = null,
@@ -59,7 +61,7 @@ internal fun WeightedWideTop(
 }
 
 @Composable
-private fun TitleRow(uiState: WeightCalculatorUIState, onAddGrade: () -> Unit) {
+private fun TitleRow(uiState: WeightCalculatorUIState, onAddGrade: () -> Unit, onOpenSettings: (() -> Unit)?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -76,6 +78,7 @@ private fun TitleRow(uiState: WeightCalculatorUIState, onAddGrade: () -> Unit) {
             }
         }
         CoachMarkHelpButton(CoachMarkScreen.WeightedGradeCalculator)
+        onOpenSettings?.let { SettingsButton(onClick = it) }
         if (uiState.selectedGradeScale != null) {
             Spacer(modifier = Modifier.width(8.dp))
             AddGradeButton(onClick = onAddGrade, isExplained = uiState.weightedGrades.isNotEmpty())
@@ -105,6 +108,6 @@ private fun AddGradeButton(onClick: () -> Unit, isExplained: Boolean) {
 @Composable
 private fun WeightedWideTopPreview() = AppTheme {
     Surface(color = MaterialTheme.colorScheme.background) {
-        WeightedWideTop(uiState = weightedCalculatorPreviewState(), onAddGrade = {})
+        WeightedWideTop(uiState = weightedCalculatorPreviewState(), onAddGrade = {}, onOpenSettings = {})
     }
 }

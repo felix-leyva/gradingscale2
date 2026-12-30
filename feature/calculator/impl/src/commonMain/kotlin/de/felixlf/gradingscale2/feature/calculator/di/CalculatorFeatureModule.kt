@@ -12,8 +12,8 @@ val calculatorFeatureModule = module {
     factory<CalculatorUIModel>()
     viewModel<CalculatorViewModel>()
     single<CalculatorScreenEntry> {
-        CalculatorScreenEntry { modifier ->
-            GradeScaleCalculatorScreen(modifier = modifier)
+        CalculatorScreenEntry { modifier, onOpenSettings ->
+            GradeScaleCalculatorScreen(onOpenSettings = onOpenSettings, modifier = modifier)
         }
     }
 }

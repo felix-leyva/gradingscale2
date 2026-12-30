@@ -27,6 +27,7 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 internal fun GradeScaleCalculatorScreen(
+    onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: CalculatorViewModel = koinViewModel(),
 ) {
@@ -40,6 +41,7 @@ internal fun GradeScaleCalculatorScreen(
         onSetPoints = { viewModel.sendCommand(CalculatorUIEvent.SetPoints(it)) },
         onSetPercentage = { viewModel.sendCommand(CalculatorUIEvent.SetPercentage(it)) },
         onSelectGradeName = { viewModel.sendCommand(CalculatorUIEvent.SetGradeName(it)) },
+        onOpenSettings = onOpenSettings,
     )
 }
 
@@ -52,6 +54,7 @@ internal fun GradeScaleCalculatorScreen(
     onSetPoints: (Double) -> Unit = {},
     onSetPercentage: (Double) -> Unit = {},
     onSelectGradeName: (String) -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val onSelectId: (String?) -> Unit = { id ->
         uiState.gradeScalesNamesWithId.find { scale -> scale.gradeScaleId == id }?.gradeScaleName?.let(onSelectGradeScale)
@@ -75,6 +78,7 @@ internal fun GradeScaleCalculatorScreen(
                 selectedItemId = uiState.selectedGradeScaleId,
                 hasSelectedGradeScale = uiState.hasSelectedGradeScale,
                 onSelectionChange = onSelectId,
+                onOpenSettings = onOpenSettings,
             )
 
             if (!uiState.hasSelectedGradeScale) {

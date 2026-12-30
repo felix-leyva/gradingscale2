@@ -71,6 +71,7 @@ internal fun AccountPanelWindow(
         onDeleteAccount = { dismissal.answer { currentLinks.onDeleteAccount() } },
         onShowSyncChanges = { dismissal.answer { currentLinks.onShowSyncChanges() } },
         onSignInMethods = { dismissal.answer { currentLinks.onSignInMethods() } },
+        onSettings = { dismissal.answer { currentLinks.onSettings() } },
         onMySharedItems = links.onMySharedItems?.let { { dismissal.answer { currentLinks.onMySharedItems?.invoke() } } },
         onUpdate = links.onUpdate?.let { { currentLinks.onUpdate?.invoke() } },
     )

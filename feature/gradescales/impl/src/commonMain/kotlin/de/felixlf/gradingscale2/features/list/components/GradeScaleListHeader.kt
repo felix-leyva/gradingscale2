@@ -36,6 +36,7 @@ import de.felixlf.gradingscale2.features.list.GradeScaleListDialogCommand
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.FormFactorPreviews
 import de.felixlf.gradingscale2.uicomponents.GradeScaleSelectorDropdown
+import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_total_points
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_view_mode_grid
@@ -63,6 +64,7 @@ private val SCALE_NAME_MIN_WIDTH = 96.dp
  *   not fit.
  * - Compact/Portrait (isListPaneVisible == false):
  *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu; Row 2 has the Total Points input + "?".
+ * - Without a chosen scale there is no menu, so the gear of the settings stands beside the "?", where [onOpenSettings] is given.
  */
 @Composable
 internal fun GradeScaleListHeader(
@@ -77,6 +79,7 @@ internal fun GradeScaleListHeader(
     onOpenDialog: (GradeScaleListDialogCommand) -> Unit,
     modifier: Modifier = Modifier,
     canShare: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null,
     totalPointsInteractionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
     // A floating label stands half above its field, and the card cuts what reaches over its edge.
@@ -84,6 +87,24 @@ internal fun GradeScaleListHeader(
     val labelRoom = with(LocalDensity.current) { labelStyle.lineHeight.toDp() / 2 }
     // The width grows with the label's font: at a fixed width "Total Points" wraps with large text.
     val totalPointsWidth = with(LocalDensity.current) { labelStyle.fontSize.toDp() * TOTAL_POINTS_WIDTH_IN_LABEL_FONTS }
+    val scaleMenu = @Composable {
+        selectedGradeScaleId?.let { id ->
+            DialogActionsMenu(
+                gradeScaleId = id,
+                isExtended = isListPaneVisible,
+                canShare = canShare,
+                onOpenSettings = onOpenSettings,
+                onAction = onOpenDialog,
+            )
+        }
+    }
+    val helpAndGear = @Composable {
+        CoachMarkHelpButton(CoachMarkScreen.GradeScaleList)
+        // No scale is chosen on a new device, and this is its first screen. Not while the scales load: the menu would follow.
+        if (onOpenSettings != null && selectedGradeScaleId == null && gradeScaleItems.isNotEmpty()) {
+            SettingsButton(onClick = onOpenSettings)
+        }
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -123,7 +144,8 @@ internal fun GradeScaleListHeader(
                     labelMaxLines = 1,
                 )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The buttons wrap too: on the narrowest wide window sharing and settings together are wider than the card.
+                FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
                     Spacer(modifier = Modifier.width(4.dp))
 
                     IconButton(onClick = onToggleViewMode) {
@@ -136,16 +158,9 @@ internal fun GradeScaleListHeader(
                         )
                     }
 
-                    CoachMarkHelpButton(CoachMarkScreen.GradeScaleList)
+                    helpAndGear()
 
-                    selectedGradeScaleId?.let { id ->
-                        DialogActionsMenu(
-                            gradeScaleId = id,
-                            isExtended = true,
-                            canShare = canShare,
-                            onAction = onOpenDialog,
-                        )
-                    }
+                    scaleMenu()
                 }
             }
         } else {
@@ -180,21 +195,19 @@ internal fun GradeScaleListHeader(
                         )
                     }
 
-                    selectedGradeScaleId?.let { id ->
-                        DialogActionsMenu(
-                            gradeScaleId = id,
-                            canShare = canShare,
-                            onAction = onOpenDialog,
-                        )
-                    }
+                    scaleMenu()
                 }
 
                 Spacer(modifier = Modifier.height(labelRoom + 2.dp))
 
-                // The "?" stands here: beside the dropdown it cut the dropdown's label on small phones.
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                // The "?" and the gear stand here: beside the dropdown they cut its label on small phones.
+                // They wrap below the field where large text leaves its label no room.
+                FlowRow(horizontalArrangement = Arrangement.End, itemVerticalAlignment = Alignment.CenterVertically) {
                     CalculatorTextField(
-                        modifier = Modifier.coachMarkAnchor(CoachMarkTarget.GradeScaleTotalPoints).weight(1f),
+                        modifier = Modifier
+                            .coachMarkAnchor(CoachMarkTarget.GradeScaleTotalPoints)
+                            .weight(1f)
+                            .widthIn(min = totalPointsWidth),
                         state = totalPointsState,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface,
@@ -204,9 +217,7 @@ internal fun GradeScaleListHeader(
                         labelMaxLines = 1,
                     )
 
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    CoachMarkHelpButton(CoachMarkScreen.GradeScaleList)
+                    Row(modifier = Modifier.padding(start = 4.dp)) { helpAndGear() }
                 }
             }
         }
@@ -255,4 +266,21 @@ private fun GradeScaleListHeaderLandscapePreview() = AppTheme {
             onOpenDialog = {},
         )
     }
+}
+
+@Preview(widthDp = 390)
+@Composable
+private fun GradeScaleListHeaderNoneChosenPreview() = AppTheme {
+    GradeScaleListHeader(
+        isListPaneVisible = false,
+        gradeScaleItems = persistentListOf(GradeScaleNameAndId(name = "Standard (A-F)", id = "1")),
+        selectedGradeScaleId = null,
+        selectedGradeScaleName = "",
+        totalPointsState = TextFieldState("10"),
+        isGridView = false,
+        onToggleViewMode = {},
+        onSelectGradeScaleId = {},
+        onOpenDialog = {},
+        onOpenSettings = {},
+    )
 }

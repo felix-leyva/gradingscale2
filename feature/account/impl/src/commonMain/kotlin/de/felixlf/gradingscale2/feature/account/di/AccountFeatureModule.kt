@@ -53,9 +53,8 @@ import de.felixlf.gradingscale2.features.account.delete.DeleteAccountViewModel
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsViewModel
 import de.felixlf.gradingscale2.features.account.methods.SignInMethodsWindow
+import de.felixlf.gradingscale2.features.account.panel.AccountPanelEntryImpl
 import de.felixlf.gradingscale2.features.account.panel.AccountPanelViewModel
-import de.felixlf.gradingscale2.features.account.panel.AccountPanelWindow
-import de.felixlf.gradingscale2.features.account.panel.PanelLinks
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncCard
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncNoticeViewModel
 import de.felixlf.gradingscale2.features.account.setup.FirstSyncViewModel
@@ -115,8 +114,13 @@ val accountFeatureModule = module {
         }
     }
     single<SignInWindowEntry> {
-        SignInWindowEntry { onDismiss, onDeleteAccount, onMySharedItems ->
-            SignInWindow(onDismiss = onDismiss, onDeleteAccount = onDeleteAccount, onMySharedItems = onMySharedItems)
+        SignInWindowEntry { onDismiss, onDeleteAccount, onSettings, onMySharedItems ->
+            SignInWindow(
+                onDismiss = onDismiss,
+                onDeleteAccount = onDeleteAccount,
+                onSettings = onSettings,
+                onMySharedItems = onMySharedItems,
+            )
         }
     }
     single<SignInMethodsWindowEntry> { SignInMethodsWindowEntry { onDismiss -> SignInMethodsWindow(onDismiss = onDismiss) } }
@@ -124,25 +128,7 @@ val accountFeatureModule = module {
     factory<SignOutOffer>()
     factory { create(::provideAccountPanelUIModel) } bind AccountPanelUIModel::class
     viewModel<AccountPanelViewModel>()
-    single<AccountPanelEntry> {
-        AccountPanelEntry { railWidth, onDismiss, onSignInAgain, onDeleteAccount, onShowSyncChanges, onSignInMethods,
-                            onMySharedItems, onUpdate, leaveScreens,
-            ->
-            AccountPanelWindow(
-                railWidth = railWidth,
-                onDismiss = onDismiss,
-                links = PanelLinks(
-                    onSignInAgain = onSignInAgain,
-                    onDeleteAccount = onDeleteAccount,
-                    onShowSyncChanges = onShowSyncChanges,
-                    onSignInMethods = onSignInMethods,
-                    onMySharedItems = onMySharedItems,
-                    onUpdate = onUpdate,
-                ),
-                leaveScreens = leaveScreens,
-            )
-        }
-    }
+    single<AccountPanelEntry> { AccountPanelEntryImpl() }
     single<DeleteAccountWindowEntry> {
         DeleteAccountWindowEntry { onDismiss, onSignIn, leaveScreens ->
             DeleteAccountWindow(onDismiss = onDismiss, onSignIn = onSignIn, leaveScreens = leaveScreens)

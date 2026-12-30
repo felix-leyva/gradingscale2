@@ -4,11 +4,11 @@
 The contract through which the app shell shows the grade calculator screen without seeing its implementation.
 
 ## Public surface
-- `CalculatorScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier: Modifier)`, the whole screen. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/calculator/api/CalculatorFeatureApi.kt`.
+- `CalculatorScreenEntry` (`fun interface`): `@Composable operator fun invoke(modifier, onOpenSettings)`, the whole screen. `onOpenSettings` opens the settings of the app (#396); the app passes null where the navigation rail has the button already. Declared in `src/commonMain/kotlin/de/felixlf/gradingscale2/feature/calculator/api/CalculatorFeatureApi.kt`.
 
 ## How it works
 - `:feature:calculator:impl` binds it as a Koin `single`; `composeApp` gets it with `koinInject` in `/composeApp/src/commonMain/kotlin/de/felixlf/gradingscale2/navigation/NavEntryProvider.kt`.
-- The screen is a main tab: it has no route class or callbacks of its own, and the shell's scaffold passes the padding in `modifier`.
+- The screen is a main tab: it has no route class, and the shell's scaffold passes the padding in `modifier`.
 
 ## Depends on / used by
 - Depends on: no project modules. The `kmp-compose-feature-api` plugin adds Compose runtime/UI, Navigation 3 and kotlinx.serialization.

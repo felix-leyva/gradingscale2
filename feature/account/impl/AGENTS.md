@@ -12,6 +12,8 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - While a call runs, `isBusy` stays true until all of it is done (create includes the confirmation mail) and all commands, typing too, are ignored. `Finished` is queued before busy ends. A screen must not dispose the model while busy, or the call is cancelled.
 - `SignInUIEvent.Finished` is sent at most once, after a completed sign-in.
 - `SignInStep.SignedIn` holds only what a sign-in has to say: the address and "Done". A completed sign-in lands there only when Google was asked for one account and another was chosen (`SignInNotice.OtherAccount`). Everything about the account itself is in the panel. Signed out, the providers step links "My shared items" where the host offers it.
+- The "Settings" row (#396, `WindowLinkRow` of `:core:ui`) is the last row of the panel, also with an expired sign-in, and stands in the providers step and the check-inbox step: until the address is confirmed the account button always leads there. In the sign-in window it is off while a call runs, because it answers the window and would cut the call off.
+- `AccountPanelEntryImpl` is a class, not a lambda in the module like the other entries: with ten parameters or more a composable lambda does not compile for Wasm (it does for the JVM).
 - `AccountError.NotATestAccount` (#374) comes only in development builds, so its text is English only and is not translated.
 - Never claim a mail was sent unless it was (`ConfirmationMail`). `SessionExpired` / `NotSignedIn` go back to the email form.
 - The password only travels in a command (not a data class). Never put it in state, events or logs.
