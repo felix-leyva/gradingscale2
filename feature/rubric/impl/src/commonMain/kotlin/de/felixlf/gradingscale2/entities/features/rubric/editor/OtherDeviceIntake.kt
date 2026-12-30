@@ -24,9 +24,10 @@ import kotlinx.coroutines.launch
  * elsewhere: until it is saved, as in a save, and as long as the teacher is at it ([RecentTyping]).
  *
  * The working copy, the waiting copy of [saver] and the base of [writer] change together, between two writes and without a
- * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Submitted is only
- * typing that was saved already and lost its place in storage to the other device; nothing else, or two open editors would send
- * the rubric back and forth.
+ * suspension: a waiting copy from before, written on the new base, would undo the other device's change. Submitted are only
+ * typing that was saved already and lost its place in storage to the other device, and the texts that this editor still has of
+ * a criterion that the merge brought back (#377, [IntakeRule.withOwnTexts]); anything more, and two open editors could send the
+ * rubric back and forth for ever.
  * Confined to the UIModel's single-threaded dispatcher.
  */
 internal class OtherDeviceIntake(
@@ -120,11 +121,15 @@ internal class OtherDeviceIntake(
     private fun apply(intake: Intake) {
         val (stored, merged, report) = intake.combined
         writer.tookIn(stored, hasOtherCriteria = RubricPart.Criteria in report.taken)
-        saver.replaceUnsaved(merged)
-        if (intake.keptTyping) saver.submit(merged)
-        typing.changedOtherwise(intake.edited, merged)
-        if (merged == intake.edited) return
-        val draft = IntakeRule.draftOf(intake.draft, intake.edited, merged)
+        val isUnchanged = merged == intake.edited
+        val draft = if (isUnchanged) intake.draft else IntakeRule.draftOf(intake.draft, intake.edited, merged)
+        val copy = IntakeRule.withOwnTexts(merged, saved = asSaved(draft))
+        val hasTextsToStore = !intake.hadUnsaved && copy != merged
+        saver.replaceUnsaved(copy)
+        if (intake.keptTyping || hasTextsToStore) saver.submit(copy)
+        // With the restored texts: they are not being typed, so a later change of them has to win.
+        typing.changedOtherwise(intake.edited, copy)
+        if (isUnchanged) return
         loadState.update { load -> (load as? EditorLoad.Loaded)?.let { it.copy(session = it.session.copy(draft = draft)) } ?: load }
         onTakenIn()
     }
