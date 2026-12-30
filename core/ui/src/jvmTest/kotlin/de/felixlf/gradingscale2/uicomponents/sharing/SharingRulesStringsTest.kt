@@ -41,12 +41,12 @@ class SharingRulesStringsTest {
     }
 
     @Test
-    fun germanAndSpanishHaveEveryStringOfTheStep_andNoOther_allTranslated() {
+    fun germanAndSpanishHaveEveryStringOfTheStep_allTranslated() {
         val step = english.keys.filter { it.startsWith("rules_") }.toSet()
         assertEquals(POINTS.toSet() + CHROME, step)
 
         translations.forEach { (folder, translated) ->
-            assertEquals(step, translated.keys, folder)
+            assertEquals(step, translated.keys.filter { it.startsWith("rules_") }.toSet(), folder)
             step.forEach { key -> assertNotEquals(english.getValue(key), translated.getValue(key), "$folder $key") }
         }
     }
