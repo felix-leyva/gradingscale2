@@ -68,11 +68,15 @@ internal class OtherDeviceIntake(
         if (sync.isOn) checks.trySend(Unit)
     }
 
-    /** Every change of the working copy but those made here. [isTyping]: the teacher wrote or changed something in place. */
-    fun draftChanged(before: RubricDraft, after: RubricDraft, isTyping: Boolean) {
+    /**
+     * Every change of the working copy but those made here. [isTyping]: the teacher wrote or changed something in place.
+     * [scales]: those [after] was made with. While they are being emitted, [currentScales] still has the ones from before, and
+     * would hide the copy of levels that a deleted scale leaves: it would then look typed.
+     */
+    fun draftChanged(before: RubricDraft, after: RubricDraft, isTyping: Boolean, scales: ImmutableList<GradeScale>?) {
         if (!sync.isOn || before == after) return
-        val from = asSaved(before)
-        if (isTyping) typing.typed(from) else typing.changedOtherwise(from, asSaved(after))
+        val from = asSaved(before, scales)
+        if (isTyping) typing.typed(from) else typing.changedOtherwise(from, asSaved(after, scales))
     }
 
     suspend fun confirm(note: OtherDeviceNote) = sync.confirmNotices(note.noticeIds)
@@ -137,7 +141,8 @@ internal class OtherDeviceIntake(
         noticeIds = newNotices,
     )
 
-    private fun asSaved(draft: RubricDraft): Rubric = EditorSaveMapping.rubricForSave(draft, currentScales())
+    private fun asSaved(draft: RubricDraft, scales: ImmutableList<GradeScale>? = currentScales()): Rubric =
+        EditorSaveMapping.rubricForSave(draft, scales)
 
     private fun currentDraft(): RubricDraft? = (loadState.value as? EditorLoad.Loaded)?.session?.draft
 

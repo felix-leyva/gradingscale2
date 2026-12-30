@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -699,6 +700,23 @@ class OtherDeviceChangesTest {
         assertEquals(opened.descriptors.toSet(), device.state.descriptors.toSet())
         assertEquals(opened.descriptors.toSet(), device.storage.stored.value.descriptors.toSet())
         assertEquals("French", device.storage.stored.value.subject)
+    }
+
+    /** #372: the copy of a deleted scale's levels is made by the editor, so it must not look typed beside a typed name. */
+    @Test
+    fun theCopyOfADeletedScaleThatIsSavedHere_isNotTyped_soALaterScaleIsTaken() = runTest {
+        val device = openEditor()
+        saveEachOf("Mine", type = device::type)
+        device.storedScales.value = scales.filterNot { it.id == grundschule.id }.toImmutableList()
+        pauseInTyping()
+        assertEquals(Levels.copyOf(grundschule), device.storage.stored.value.deletedScaleLevels)
+
+        val onKmk = EditorTestFixtures.storedRubricOnKmk()
+        device.pull { it.copy(gradeScaleId = kmk.id, descriptors = onKmk.descriptors, deletedScaleLevels = persistentListOf()) }
+        pauseInTyping()
+
+        assertEquals("Mine" to kmk, device.state.let { it.name to it.gradeScale })
+        assertEquals("Mine" to kmk.id, device.storage.stored.value.let { it.name to it.gradeScaleId })
     }
 
     /** The other device deletes the scale: the rubric keeps a copy of its levels, which are the same ones. */

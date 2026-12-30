@@ -25,7 +25,9 @@ import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
+import de.felixlf.gradingscale2.entities.sync.store.StoredNotice
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableSet
@@ -684,5 +686,9 @@ class SqlSyncNoticesTest {
             printed,
         )
         assertFalse(printed.any { text -> names.any { it in text } })
+        val body = NoticeBody.ClassIsBack("9b", "Exam", wasDeletedHere = true)
+        val windows = AccountDevice("laptop", "Windows", DeviceKind.Computer, lastSeen = 7)
+        val stored = StoredNotice(1, essay, body, false, windows, "Essay", persistentListOf(), 0, 0, 0, null)
+        assertEquals("StoredNotice(1, CLASS_IS_BACK)", stored.toString())
     }
 }

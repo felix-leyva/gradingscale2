@@ -134,7 +134,8 @@ internal class EditRubricUIModelImpl(
         if (command == EditRubricCommand.Shown) intake.check()
         val context = EditContext(scales = scales.value ?: persistentListOf(), usage = usageInputs.value.usage)
         val result = EditRubricSessionReducer.reduce(loaded.session, command, context)
-        intake.draftChanged(before = loaded.session.draft, after = result.session.draft, isTyping = command is EditRubricCommand.Typing)
+        val isTyping = command is EditRubricCommand.Typing
+        intake.draftChanged(before = loaded.session.draft, after = result.session.draft, isTyping = isTyping, scales = scales.value)
         loadState.value = loaded.copy(session = result.session)
         result.effects.forEach { effect -> run(effect, loaded.rubricId, scales.value) }
     }
@@ -162,7 +163,7 @@ internal class EditRubricUIModelImpl(
     private fun onScales(emitted: ImmutableList<GradeScale>) {
         val loaded = loadState.value as? EditorLoad.Loaded ?: return
         val result = EditRubricSessionReducer.reduceScales(loaded.session, emitted)
-        intake.draftChanged(before = loaded.session.draft, after = result.session.draft, isTyping = false)
+        intake.draftChanged(before = loaded.session.draft, after = result.session.draft, isTyping = false, scales = emitted)
         loadState.value = loaded.copy(session = result.session)
         result.effects.forEach { effect -> run(effect, loaded.rubricId, emitted) }
     }
