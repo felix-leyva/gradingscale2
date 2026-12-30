@@ -85,9 +85,11 @@ tasks.withType<Test>().configureEach {
         inputs.file(rootProject.file("kotlin-js-store/wasm/yarn.lock")).withPathSensitivity(PathSensitivity.RELATIVE)
         // A build with Wasm tasks writes that file: order after the writer without pulling it into a plain jvmTest.
         mustRunAfter(":kotlinWasmStoreYarnLock")
-        // ReleasedGradeScales compares the frozen copy in 6.sqm with the shipped file.
-        inputs.file(rootProject.file("core/ui/src/commonMain/composeResources/files/grade_in_scale.json"))
-            .withPathSensitivity(PathSensitivity.RELATIVE)
+        // ReleasedGradeScales reads the shipped and the retired scales, which ShippedScalesHistoryTest compares with a frozen copy.
+        listOf("grade_in_scale.json", "retired_grade_scales.json").forEach { name ->
+            inputs.file(rootProject.file("core/ui/src/commonMain/composeResources/files/$name"))
+                .withPathSensitivity(PathSensitivity.RELATIVE)
+        }
     }
 }
 

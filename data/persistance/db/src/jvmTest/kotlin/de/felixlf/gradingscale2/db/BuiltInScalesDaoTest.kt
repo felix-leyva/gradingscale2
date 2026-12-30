@@ -24,7 +24,8 @@ import kotlin.test.assertTrue
 
 /** Creating the built-in scales on real SQLite: once, all or nothing, never over stored rows. */
 class BuiltInScalesDaoTest {
-    private val shipped = ReleasedGradeScales.shipped.map { scale ->
+    /** The scales of the versions up to 2.0.1: the rules must not depend on what is shipped now. */
+    private val shipped = ReleasedGradeScales.withFixedIds.map { scale ->
         GradeScale(
             id = scale.id,
             gradeScaleName = scale.name,

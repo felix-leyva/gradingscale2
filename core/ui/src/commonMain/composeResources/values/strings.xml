@@ -52,6 +52,9 @@
     <string name="import_dialog_title">Import the selected grade scale?</string>
     <string name="import_dialog_country_scale">%1$s: %2$s</string>
     <string name="import_dialog_percent">%1$s%</string>
+    <string name="import_dialog_source">Source: %1$s</string>
+    <!-- Day, month and year as numbers with two and four digits. -->
+    <string name="import_dialog_checked">Checked on %3$s-%2$s-%1$s</string>
 
 
     <string name="weighted_grade_dialog_title">Grade</string>

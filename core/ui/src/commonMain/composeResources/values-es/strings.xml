@@ -52,6 +52,8 @@
     <string name="import_dialog_title">¿Importar la escala de notas elegida?</string>
     <string name="import_dialog_country_scale">%1$s: %2$s</string>
     <string name="import_dialog_percent">%1$s%</string>
+    <string name="import_dialog_source">Fuente: %1$s</string>
+    <string name="import_dialog_checked">Comprobado el %1$s/%2$s/%3$s</string>
     <string name="weighted_grade_dialog_title">Nota</string>
     <string name="weighted_grade_dialog_grade_name">Nombre de la nota</string>
     <string name="weighted_grade_dialog_percentage">Porcentaje</string>
