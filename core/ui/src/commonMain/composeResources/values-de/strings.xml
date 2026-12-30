@@ -958,7 +958,7 @@
     <string name="content_language">de</string>
     <string name="example_part_group">Was importieren</string>
     <string name="example_part_scales">Notenschlüssel</string>
-    <string name="example_part_rubrics">Bewertungsraster</string>
+    <string name="example_part_rubrics">Raster</string>
     <string name="example_rubrics_title">Beispielraster</string>
     <string name="example_rubrics_empty">Es sind noch keine Beispielraster verfügbar.</string>
     <string name="example_rubrics_failed">Die Beispielraster konnten nicht geladen werden.</string>
