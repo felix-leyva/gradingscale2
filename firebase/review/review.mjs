@@ -164,14 +164,17 @@ export function terminal() {
   return { ask, say, inputEnded: () => closed, close: () => lines?.close() };
 }
 
-export function keyIn(path) {
-  let key;
+export function jsonOfCredentials(path) {
   try {
-    key = JSON.parse(readFileSync(path, 'utf8'));
+    return JSON.parse(readFileSync(path, 'utf8'));
   } catch {
-    // The parser's message would quote the key.
-    throw new Stop('The key file cannot be read as JSON');
+    // The parser's message would quote the file, and with it the secret.
+    throw new Stop('The file that GOOGLE_APPLICATION_CREDENTIALS names cannot be read as JSON');
   }
+}
+
+export function keyIn(path) {
+  const key = jsonOfCredentials(path);
   // Without a key object the SDK would look for other credentials on this computer.
   if (typeof key?.project_id !== 'string') throw new Stop('The key file is not a service-account key: it has no project_id');
   return key;
