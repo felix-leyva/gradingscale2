@@ -9,14 +9,15 @@ internal object OldAppImportPlanner {
     @OptIn(ExperimentalUuidApi::class)
     fun plan(rows: OldAppRows, newId: () -> String = { Uuid.random().toString() }): OldAppImportPlan {
         val gradesByKey = rows.grades.groupBy { it.gradesKey }
-        // The built-in scales of the new app already hold these: importing them too would list them twice.
+        // This app ships these with the same values: importing them too would list them twice. One that it does not ship any
+        // more is imported, or the teacher would lose it.
         val kept = rows.scales.filterNot { OldDefaultScales.isUntouched(it.name, gradesByKey[it.gradesKey].orEmpty()) }
         // Two scales with the same first name showed the same grades. A grade belongs to one scale now, so the later ones
         // get copies.
         val owners = kept.distinctBy { it.gradesKey }.map { it.id }.toSet()
         val scales = kept.map { scale ->
-            // An edited shipped scale is this teacher's own: with the shipped ids, two devices of one account would later
-            // overwrite each other's version.
+            // A shipped scale that arrives, edited or not, is this teacher's own: with the shipped ids, two devices of one
+            // account would later overwrite each other's version.
             val shipped = OldDefaultScales.isShippedId(scale.id)
             val grades = gradesByKey[scale.gradesKey].orEmpty()
             val own = if (!shipped && scale.id in owners) grades else grades.map { it.copy(id = newId()) }

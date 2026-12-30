@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.network.api
 
+import de.felixlf.gradingscale2.entities.models.remote.GradeDTO
+import de.felixlf.gradingscale2.entities.models.remote.GradeScaleDTO
 import de.felixlf.gradingscale2.entities.network.BaseUrlProvider
 import de.felixlf.gradingscale2.network.di.gradingScaleJson
 import io.ktor.client.HttpClient
@@ -100,6 +102,27 @@ class GradeScaleApiImplTest {
         assertEquals("Berlin JGH Französisch, Spanisch, Russisch", gradeScale.gradeScaleName)
         assertEquals("Germany", gradeScale.country)
         assertEquals(16, gradeScale.grades.size)
+    }
+
+    @Test
+    fun `an entry may say where it comes from and an unknown field is ignored`() = runTest {
+        suspend fun read(extraFields: String): GradeScaleDTO? {
+            setUpMockEngineResponse {
+                respond(
+                    content = ByteReadChannel(
+                        """{"country":"Germany","gradeScaleName":"IHK","grades":[{"gradeName":"1,0","percentage":1.0}]$extraFields}""",
+                    ),
+                    headers = headersOf("Content-Type", "application/json"),
+                )
+            }
+            return sut.gradeScaleWithName("Germany", "IHK").getOrNull()
+        }
+        val old = GradeScaleDTO("IHK", "Germany", listOf(GradeDTO("1,0", 1.0)))
+        val withSource = old.copy(source = "https://www.ihk.de/", checked = "2026-12-30")
+
+        assertEquals(old, read(""))
+        assertEquals(withSource, read(""","source":"https://www.ihk.de/","checked":"2026-12-30""""))
+        assertEquals(withSource, read(""","source":"https://www.ihk.de/","checked":"2026-12-30","license":"none""""))
     }
 
     @Test

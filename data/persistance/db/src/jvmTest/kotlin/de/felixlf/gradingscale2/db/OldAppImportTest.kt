@@ -52,6 +52,9 @@ class OldAppImportTest {
 
         suspend fun scales(): List<GradeScale> = scaleDao.getGradeScales().first()
 
+        /** Without the two that arrive from every old install, because this app does not ship them any more (#391). */
+        suspend fun scalesOfTheTeacher(): List<GradeScale> = scales().filterNot { it.gradeScaleName in retiredNames }
+
         suspend fun weighted(): List<WeightedGrade> = weightedDao.getAllWeightedGrades().first()
     }
 
@@ -82,24 +85,54 @@ class OldAppImportTest {
             weightedGrade("w-a", 0.25, 1.0),
         )
 
-        assertEquals(OldAppImportResult.Imported(scales = 1, weightedGrades = 2, repairedValues = 0), import.run())
+        assertEquals(OldAppImportResult.Imported(scales = 3, weightedGrades = 2, repairedValues = 0), import.run())
 
         val expected = persistentListOf(Grade("Pass", 0.5, "s-1", "Math 9b", "g-z"), Grade("Top", 0.9, "s-1", "Math 9b", "g-a"))
-        assertEquals(listOf(GradeScale("s-1", "Math 9b", 10.0, expected)), scales())
+        assertEquals(listOf(GradeScale("s-1", "Math 9b", 10.0, expected)), scalesOfTheTeacher())
         assertEquals(listOf(WeightedGrade(0.8, 2.0, "w-z"), WeightedGrade(0.25, 1.0, "w-a")), weighted())
     }
 
     @Test
-    fun untouched_shipped_scales_are_skipped() = importTest {
-        old.install()
+    fun of_the_untouched_shipped_scales_only_those_that_this_app_does_not_ship_arrive_once() = importTest {
+        // Opens the database for ids().
+        old.install().edit()
+        val shippedIds = old.ids()
 
-        assertEquals(OldAppImportResult.Imported(scales = 0, weightedGrades = 0, repairedValues = 0), import.run())
+        assertEquals(OldAppImportResult.Imported(scales = 2, weightedGrades = 0, repairedValues = 0), import.run())
 
-        assertEquals(emptyList(), scales())
+        val imported = scales()
+        assertEquals(listOf(GRUNDSCHULE to 6, HAMBURG to 23), imported.map { it.gradeScaleName to it.grades.size })
+        assertEquals(
+            listOf("1" to 0.92, "2" to 0.81, "3" to 0.67, "4" to 0.5, "5" to 0.23, "6" to 0.01),
+            imported.first().grades.map { it.namedGrade to it.percentage },
+        )
+        assertHasNewIds(imported, shippedIds)
+
+        assertEquals(OldAppImportResult.AlreadyDone, import.run())
+        assertEquals(imported, scales())
+    }
+
+    /** Every install of the old app has the shipped ids, so a copy that belongs to the teacher must not keep them. */
+    private fun assertHasNewIds(scales: List<GradeScale>, shippedIds: Set<String>) {
+        val ids = scales.flatMap { scale -> scale.grades.map { it.uuid } + scale.id }
+        assertEquals(emptyList(), ids.filter { it in shippedIds })
+        assertEquals(ids.size, ids.toSet().size)
     }
 
     @Test
-    fun a_shipped_scale_is_imported_once_a_grade_or_its_name_changed() = importTest {
+    fun a_scale_that_this_app_ships_too_is_imported_once_it_was_edited() = importTest {
+        val name = "Germany_KMK-Standard-Notenschlüssel für Oberstufe und Abiturprüfungen"
+        old.install().edit("UPDATE Grade SET percentage = 0.96 WHERE namedGrade = '15 (1+)' AND nameOfScale = '$name'")
+        val shippedIds = old.ids()
+
+        import.run()
+
+        assertEquals(listOf(name to 16), scalesOfTheTeacher().map { it.gradeScaleName to it.grades.size })
+        assertHasNewIds(scales(), shippedIds)
+    }
+
+    @Test
+    fun an_edited_shipped_scale_arrives_once_with_the_changes_of_the_teacher() = importTest {
         old.install().edit(
             "UPDATE Grade SET percentage = 0.93 WHERE namedGrade = '1' AND nameOfScale = 'Germany_Grundschule'",
             "UPDATE GradeScale SET gradeScaleName = 'My Hamburg' WHERE gradeScaleId = 'Germany_Hamburg STS7-STS10'",
@@ -109,11 +142,9 @@ class OldAppImportTest {
 
         import.run()
 
-        assertEquals(listOf("Germany_Grundschule" to 6, "My Hamburg" to 23), scales().map { it.gradeScaleName to it.grades.size })
-        // Every install of the old app has these ids, so an edited copy must not keep them.
-        val imported = scales().flatMap { scale -> scale.grades.map { it.uuid } + scale.id }
-        assertEquals(emptyList(), imported.filter { it in shippedIds })
-        assertEquals(imported.size, imported.toSet().size)
+        assertEquals(listOf(GRUNDSCHULE to 6, "My Hamburg" to 23), scales().map { it.gradeScaleName to it.grades.size })
+        assertEquals(0.93, scales().first().grades.first().percentage)
+        assertHasNewIds(scales(), shippedIds)
     }
 
     @Test
@@ -122,7 +153,7 @@ class OldAppImportTest {
 
         import.run()
 
-        assertEquals(listOf(GradeScale("s-1", "Empty", 10.0, persistentListOf())), scales())
+        assertEquals(listOf(GradeScale("s-1", "Empty", 10.0, persistentListOf())), scalesOfTheTeacher())
     }
 
     @Test
@@ -131,7 +162,7 @@ class OldAppImportTest {
 
         import.run()
 
-        val (first, second) = scales()
+        val (first, second) = scalesOfTheTeacher()
         assertEquals(listOf("g-1"), first.grades.map { it.uuid })
         assertEquals(listOf("Pass" to 0.5), second.grades.map { it.namedGrade to it.percentage })
         assertNotEquals("g-1", second.grades.single().uuid)
@@ -147,9 +178,9 @@ class OldAppImportTest {
             weightedGrade("w-2", 0.5, 1.0),
         )
 
-        assertEquals(OldAppImportResult.Imported(scales = 1, weightedGrades = 2, repairedValues = 3), import.run())
+        assertEquals(OldAppImportResult.Imported(scales = 3, weightedGrades = 2, repairedValues = 3), import.run())
 
-        assertEquals(listOf(1.0, 0.0), scales().single().grades.map { it.percentage })
+        assertEquals(listOf(1.0, 0.0), scalesOfTheTeacher().single().grades.map { it.percentage })
         assertEquals(listOf(WeightedGrade(1.0, 0.0, "w-1"), WeightedGrade(0.5, 1.0, "w-2")), weighted())
     }
 
@@ -161,7 +192,7 @@ class OldAppImportTest {
 
         import.run()
 
-        assertEquals(listOf("builtin-0", "s-1"), scales().map { it.id })
+        assertEquals(listOf("Built in", GRUNDSCHULE, HAMBURG, "Mine"), scales().map { it.gradeScaleName })
     }
 
     @Test
@@ -173,15 +204,15 @@ class OldAppImportTest {
         assertEquals(emptyList(), scales())
 
         driver.failOn = null
-        assertEquals(OldAppImportResult.Imported(scales = 1, weightedGrades = 1, repairedValues = 0), import.run())
-        assertEquals(listOf("s-1"), scales().map { it.id })
+        assertEquals(OldAppImportResult.Imported(scales = 3, weightedGrades = 1, repairedValues = 0), import.run())
+        assertEquals(listOf("s-1"), scalesOfTheTeacher().map { it.id })
     }
 
     @Test
     fun a_second_start_adds_nothing() = importTest {
         old.install().edit(scale("s-1", "Mine"))
         import.run()
-        scaleDao.deleteGradeScale("s-1")
+        scales().forEach { scaleDao.deleteGradeScale(it.id) }
 
         assertEquals(OldAppImportResult.AlreadyDone, import.run())
 
@@ -237,5 +268,11 @@ class OldAppImportTest {
         assertEquals(OldAppImportResult.Failed, import.run())
 
         assertTrue(old.database.exists())
+    }
+
+    private companion object {
+        const val GRUNDSCHULE = "Germany_Grundschule"
+        const val HAMBURG = "Germany_Hamburg STS7-STS10"
+        val retiredNames = setOf(GRUNDSCHULE, HAMBURG)
     }
 }

@@ -9,13 +9,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 
-/** The ids are written in the file, not derived from positions: two installs must agree on them, whatever the file's order. */
+/** The ids are written in the files, not derived from positions: two installs must agree on them, whatever the order in them. */
 class ResourceGradeScaleGenerator(
     private val dispatcherProvider: DispatcherProvider,
-) : GradeScaleGenerator {
+) : GradeScaleGenerator, RetiredGradeScales {
+    override suspend fun getGradeScales(): List<GradeScale> = readScales("files/grade_in_scale.json")
+
+    override suspend fun getRetiredGradeScales(): List<GradeScale> = readScales("files/retired_grade_scales.json")
+
     @OptIn(ExperimentalResourceApi::class)
-    override suspend fun getGradeScales(): List<GradeScale> = withContext(dispatcherProvider.io) {
-        val jsonFile = Res.readBytes("files/grade_in_scale.json")
+    private suspend fun readScales(path: String): List<GradeScale> = withContext(dispatcherProvider.io) {
+        val jsonFile = Res.readBytes(path)
         val jsonString = jsonFile.decodeToString()
         val decodedJsonGradeScales = Json.decodeFromString<List<JsonGradeScale>>(jsonString)
         decodedJsonGradeScales.map { jsonGradeScale ->

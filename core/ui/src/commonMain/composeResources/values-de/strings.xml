@@ -52,6 +52,8 @@
     <string name="import_dialog_title">Gewählten Notenschlüssel importieren?</string>
     <string name="import_dialog_country_scale">%1$s: %2$s</string>
     <string name="import_dialog_percent">%1$s%</string>
+    <string name="import_dialog_source">Quelle: %1$s</string>
+    <string name="import_dialog_checked">Geprüft am %1$s.%2$s.%3$s</string>
     <string name="weighted_grade_dialog_title">Note</string>
     <string name="weighted_grade_dialog_grade_name">Name der Note</string>
     <string name="weighted_grade_dialog_percentage">Prozent</string>

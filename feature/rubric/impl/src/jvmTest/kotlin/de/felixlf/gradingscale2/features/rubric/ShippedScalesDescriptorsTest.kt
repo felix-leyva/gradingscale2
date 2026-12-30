@@ -71,9 +71,9 @@ class ShippedScalesDescriptorsTest {
     private fun joinedCount(change: ScaleChange): Int = (change.outcome as? ScaleChangeOutcome.DescriptorsJoined)?.joinedCount ?: 0
 
     @Test
-    fun theAppShips10Scales() {
-        assertEquals(10, scales.size)
-        assertEquals(90, pairs.size)
+    fun theAppShips6Scales() {
+        assertEquals(6, scales.size)
+        assertEquals(30, pairs.size)
     }
 
     @Test
@@ -87,8 +87,8 @@ class ShippedScalesDescriptorsTest {
             assertEquals(start.cells(pair.from), back.cells(pair.from), "${pair.name} and back")
             joinedCount(change)
         }
-        assertEquals(51, joined.sum())
-        assertEquals(30, joined.count { it > 0 })
+        assertEquals(12, joined.sum())
+        assertEquals(8, joined.count { it > 0 })
     }
 
     @Test
@@ -102,8 +102,8 @@ class ShippedScalesDescriptorsTest {
             assertEquals(start.rubric.descriptors, back.rubric.descriptors, "${pair.name} and back")
             joinedCount(change)
         }
-        assertEquals(675, joined.sum())
-        assertEquals(61, joined.count { it > 0 })
+        assertEquals(282, joined.sum())
+        assertEquals(20, joined.count { it > 0 })
     }
 
     /** The copy holds whole percents only, and that must not change where a text goes. */
@@ -150,7 +150,7 @@ class ShippedScalesDescriptorsTest {
             assertEquals(ScaleChangeOutcome.DescriptorsRestored, back.outcome)
             joinedCount(change)
         }
-        assertEquals(listOf(2, 12, 47, 2, 20, 12, 1, 9, 7, 6), joined)
+        assertEquals(listOf(12, 47, 1, 9, 7, 6), joined)
     }
 
     /** The edited text stays on its level, and the originals stay on the grades. */

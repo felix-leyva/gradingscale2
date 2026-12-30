@@ -22,7 +22,10 @@ private suspend fun GradeScaleQueries.insertBuiltInGradeScales(scales: List<Grad
     if (getAllGradeScaleIds().awaitAsList().isEmpty()) insertWithFixedKeys(scales) else append(scales)
 }
 
-/** The keys that 7.sqm gives an untouched older install: 1, 2, 3, ... per table, the grades counted across all scales. */
+/**
+ * 1, 2, 3, ... per table, the grades counted across all scales: the same on every new install of one version. 7.sqm counts an
+ * untouched older install in the same way, but that one holds the scales of its own version.
+ */
 private suspend fun GradeScaleQueries.insertWithFixedKeys(scales: List<GradeScale>) {
     scales.forEachIndexed { index, scale ->
         insertBuiltInGradeScale(

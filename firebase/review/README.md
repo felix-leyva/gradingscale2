@@ -217,6 +217,8 @@ in development may reach production.
 | `node catalogue.mjs copy --env …` | Lists the differences, asks for the target's database name, replaces the two nodes of the target and reads them back |
 | `node catalogue.mjs compare --env …` | Reads both sides as a signed-in client, lists the differences and says who may read signed out. Writes nothing |
 
+- An entry of `gradeScales` may have two optional texts, which the import dialog shows: `source` (a plain `https://` address
+  without port or user name; anything else is not shown) and `checked` (`yyyy-MM-dd`). Older apps ignore them.
 - Each run prints both targets first. It ends with code 1 when the two sides differ.
 - The source is only read, as a signed-in client, so its rules apply. If it refuses, the script stops and has written
   nothing. That a real database accepts this with your own Google login has not been tried: if it does not, ask the
