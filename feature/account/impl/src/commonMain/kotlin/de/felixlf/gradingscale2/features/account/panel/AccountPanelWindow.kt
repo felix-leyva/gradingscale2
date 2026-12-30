@@ -60,6 +60,7 @@ internal fun AccountPanelWindow(
         if (dismissal.isRequested) return@ObserveAsEvents dismissal.answer()
         when (event) {
             AccountPanelUIEvent.OpenSignIn -> dismissal.answer { currentLinks.onSignInAgain() }
+            AccountPanelUIEvent.OpenDeletion -> dismissal.answer { currentLinks.onDeleteAccount() }
             AccountPanelUIEvent.Finished -> dismissal.answer()
             AccountPanelUIEvent.LeaveScreens -> Unit
         }

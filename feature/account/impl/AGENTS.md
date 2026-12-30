@@ -45,7 +45,9 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Signing out asks first (`PanelSignOutRun`, `SignOutOfDeviceUseCase`; "Keep" preselected). "Remove" is offered only where it can work (`SignOutOffer`: this account's data, no open deletion; unreadable = no). The weighted calculator is named beside the choice, always.
 - The first call of a removal already removes when nothing would be lost. So before **every** removal call the model sends `LeaveScreens` and goes on only for `ScreensLeft` (screens left, `ModalMotion.awaitRest()` true, window not dismissed). It passes an empty `SignOutLoss` first; after `MayLose` only the button of that question passes on the loss it named, and a larger one asks again.
 - A dismiss during the call hides the window until the call ends. If there is something to read (`PanelSignOut.reopensWindow`) it comes back, otherwise it closes.
-- `AccountDeleted` is only the marker: the data can be kept, and the panel's card then leads to finishing the deletion. Whether the account is gone already is not asked yet (#121, part B: v2 10).
+- `AccountDeleted` is only the marker, so `AskWhetherAccountIsGoneUseCase` is asked before the answer: gone or still there lead to the delete window (`OpenDeletion`), unclear offers only to keep the data. A window closed meanwhile comes back instead of opening another one, unless the account is gone (the host then asks by itself).
+- An unanswered question about an account deleted elsewhere opens the delete window instead of the panel, also signed out: the red badge leads there. Not beside another account.
+- Opening asks for a round (a new device rings nobody), and what had no answer offline (shared count, ways to sign in) is asked again when sync leaves `Offline`.
 - Every link answers once and replaces the panel; "Update" does not.
 
 ### Ways to sign in (`methods/`, #104)
@@ -87,6 +89,11 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - "The account is already deleted" is the teacher's word; the expired sign-in is then signed out, or the app would ask for it for ever.
 - "Sign out" next to the password of an unfinished deletion is the way out for a forgotten password: a reset needs a signed-out window.
 
+### Account deleted on another device (v2 10, #121)
+- The step `DeletedElsewhere` of the delete window, for a record with `isDeletedElsewhere`. The app opens it by itself (`AccountHost`), so "Keep" is chosen, choosing removes nothing, and "Remove" names the counts, the calculator and data of the previous app before the tap. Unreadable: only "Continue", which keeps.
+- What is left of the own sign-in is ended when the window opens; beside another account it is the question about earlier data (`LocalData`).
+- "Sign in again" is not drawn but needed: a completed sign-in is what takes a wrong "deleted" back.
+
 ### First sync (`setup/`, #120)
 - `SyncSetup.state` alone does not say what to show: the model keeps what this sign-in has shown and answered (`FirstSyncMemory`, new after `Off` and `WaitsForEmail`); `firstSyncStep` turns both into the step.
 - "Cancel", "Go back", back and the scrim before an answer is sent are `SignOutUseCase`: nothing was written. After sending, or while signing out, a dismissal never signs out and the window comes back: nothing may be edited while the data is replaced.
@@ -115,4 +122,5 @@ PREVIEW_OUTPUT_DIR=/tmp/renders ./gradlew :feature:account:impl:jvmTest --tests 
 - The banner drawn in v1 01 is not built (no reminders to sign in), and "What is stored" has no target yet.
 - If the process ends between a completed sign-in and the end of its window, the restored window shows the signed-in step.
 - "Sync now" and the panel's cards are not checked on a device yet (#121).
-- Open: Google on iPhone (#102); Apple (deferred); "Your account was deleted" on another device (v2 10) is #121. Not checked against the real project: #100.
+- Known limit: on the web nobody can tell "gone" from "revoked", so v2 10 never comes there; nor if the app stops between the expiry and the stored question. The card then says "Sign in again".
+- Open: Google on iPhone (#102); Apple (deferred). Not checked against the real project: #100.

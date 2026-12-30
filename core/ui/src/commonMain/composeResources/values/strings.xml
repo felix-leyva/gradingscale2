@@ -1173,6 +1173,12 @@
     <string name="account_delete_local_earlier_body">An account used here earlier was deleted. The data on this device is still here.</string>
     <string name="account_delete_local_earlier_body_counts">An account used here earlier was deleted. On this device there are still %1$s, also those added since.</string>
     <string name="account_delete_local_earlier_unreadable">An account used here earlier was deleted. The data on this device cannot be read right now.</string>
+    <string name="account_delete_elsewhere_body">It was deleted on another device. This device no longer syncs. What is on it is still here.</string>
+    <string name="account_delete_elsewhere_keep">You go on without an account.</string>
+    <string name="account_delete_elsewhere_remove">Nothing is left.</string>
+    <string name="account_delete_elsewhere_remove_counts">Nothing is left: %1$s.</string>
+    <string name="account_delete_elsewhere_calculator">The weighted calculator is emptied too.</string>
+    <string name="account_delete_elsewhere_continue">Continue</string>
     <string name="account_delete_earlier_title">An account used here earlier was deleted</string>
     <string name="account_delete_local_remove">Remove from this device</string>
     <string name="account_delete_local_keep">Keep the data</string>

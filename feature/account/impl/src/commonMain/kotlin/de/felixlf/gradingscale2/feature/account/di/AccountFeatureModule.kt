@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.CancelDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.ConfirmAccountGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
@@ -97,7 +98,9 @@ val accountFeatureModule = module {
     viewModel<FirstSyncViewModel>()
     viewModel<FirstSyncNoticeViewModel>()
     single<FirstSyncWindowEntry> {
-        FirstSyncWindowEntry { isAllowed, leaveScreens -> FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens) }
+        FirstSyncWindowEntry { isAllowed, leaveScreens, onShowingChange ->
+            FirstSyncWindow(isAllowed = isAllowed, leaveScreens = leaveScreens, onShowingChange = onShowingChange)
+        }
     }
     single<FirstSyncNoticeEntry> {
         FirstSyncNoticeEntry { modifier, hasNoRubric, isListEmpty, onSignIn, content ->
@@ -200,6 +203,7 @@ private fun provideAccountPanelUIModel(
     lookups: PanelLookups,
     signOutOffer: SignOutOffer,
     signOut: SignOutOfDeviceUseCase,
+    askWhetherAccountIsGone: AskWhetherAccountIsGoneUseCase,
 ): AccountPanelUIModelImpl = AccountPanelUIModelImpl(
     scope = uiModelScope(dispatcherProvider),
     accountService = accountService,
@@ -213,6 +217,7 @@ private fun provideAccountPanelUIModel(
     lookups = lookups,
     signOutOffer = signOutOffer,
     signOutOfDevice = signOut,
+    askWhetherAccountIsGone = askWhetherAccountIsGone,
     clock = Clock.System,
 )
 

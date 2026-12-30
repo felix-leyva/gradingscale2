@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sharing.SharingAvailability
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
@@ -30,6 +32,7 @@ import de.felixlf.gradingscale2.feature.account.api.SignInMethodsWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SignInWindowEntry
 import de.felixlf.gradingscale2.feature.account.api.SyncChangesWindowEntry
 import de.felixlf.gradingscale2.feature.sharing.api.MySharedItemsWindowEntry
+import kotlinx.coroutines.flow.MutableSharedFlow
 import org.koin.dsl.module
 
 /** The account entries as tagged boxes, in a build with the release switch on. */
@@ -65,6 +68,11 @@ internal class AccountProbes {
         private set
     lateinit var leaveScreens: suspend () -> Unit
         private set
+
+    /** Each one stands for a stored question about a deleted account. */
+    val questions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    var isFirstSyncShowing by mutableStateOf(false)
 
     /** Whether the window of the first sync may show itself. */
     var isFirstSyncAllowed: Boolean? = null
@@ -175,7 +183,10 @@ internal class AccountProbes {
             }
         }
         factory { SharingAvailability(isSharingAvailable) }
-        single { FirstSyncWindowEntry { isAllowed, _ -> isFirstSyncAllowed = isAllowed } }
+        single { FirstSyncWindowEntry { isAllowed, _, onShowingChange ->
+                isFirstSyncAllowed = isAllowed
+                LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
+            } }
         single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
         single {
             SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
@@ -188,6 +199,7 @@ internal class AccountProbes {
         }
         single { SignInAnnouncementEntry { startedAnnouncements++ } }
         single { ResumeDeletionUseCase { resumedDeletions++ } }
+        single { WatchAccountDeletedElsewhereUseCase { questions } }
         single { HandOverSharesUseCase { startedHandOvers++ } }
     }
 

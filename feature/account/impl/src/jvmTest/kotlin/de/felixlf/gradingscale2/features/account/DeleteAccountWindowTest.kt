@@ -30,6 +30,7 @@ import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccou
 import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.AccountProvider
+import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.SharesChoice
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
@@ -38,17 +39,17 @@ import de.felixlf.gradingscale2.entities.usecases.account.LocalDeletionResult
 import de.felixlf.gradingscale2.entities.usecases.account.UnfinishedDeletion
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class DeleteAccountWindowTest {
@@ -255,5 +256,53 @@ class DeleteAccountWindowTest {
         showWindow()
 
         assertEquals(1, dismissals)
+    }
+
+    private fun deletedElsewhere(hasOldAppData: Boolean = false) {
+        service = FakeAccountService(AccountSession.SignedOut)
+        deletion = DeletionFakes(service).apply {
+            unfinished = UnfinishedDeletion.LocalData("uid-1", isDeletedElsewhere = true)
+            overview = Some(DeletionFakes.overviewOf(LocalDataOwner.ThisAccount).copy(hasOldAppData = hasOldAppData))
+        }
+    }
+
+    @Test
+    fun anAccountDeletedElsewhere_asksWithKeepPreselected() = runComposeUiTest {
+        deletedElsewhere()
+        showWindow()
+
+        onNodeWithText("Your account was deleted").assertExists()
+        onNodeWithText("It was deleted on another device. This device no longer syncs. What is on it is still here.").assertExists()
+        onNodeWithText("Keep the data on this device").assert(isRadioButton).assertIsSelected()
+        onNodeWithText("Remove it from this device").assert(isRadioButton).assertIsNotSelected()
+        onNodeWithText("Nothing is left: 3 rubrics, 1 class, 25 students. The weighted calculator is emptied too.").assertExists()
+
+        tap("Continue")
+        assertEquals(listOf("local removes=false"), service.calls.filter { it.startsWith("local") })
+        onNodeWithText("The data stays on this device").assertExists()
+    }
+
+    @Test
+    fun anAccountDeletedElsewhere_removesOnlyAfterTheScreensHaveClosed() = runComposeUiTest {
+        deletedElsewhere(hasOldAppData = true)
+        showWindow()
+        onNodeWithText("Grade scales and weighted grades of the previous app", substring = true).assertExists()
+        tap("Remove it from this device")
+        service.calls.clear()
+
+        tap("Continue")
+
+        assertEquals(listOf("screens left", "local removes=true"), service.calls)
+    }
+
+    /** The way out if the account does exist. */
+    @Test
+    fun anAccountDeletedElsewhere_leadsToTheSignIn() = runComposeUiTest {
+        deletedElsewhere()
+        showWindow()
+        tap("Sign in again")
+
+        assertEquals(1, signIns)
+        assertEquals(0, dismissals)
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.usecases.account.ResumeDeletionUseCase
+import de.felixlf.gradingscale2.entities.usecases.account.WatchAccountDeletedElsewhereUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.HandOverSharesUseCase
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountRailItemEntry
@@ -51,14 +52,27 @@ private fun AccountHostSwitchedOn(
     val resumeDeletion = koinInject<ResumeDeletionUseCase>()
     val handOverShares = koinInject<HandOverSharesUseCase>()
     val announceSignIn = koinInject<SignInAnnouncementEntry>()
+    val watchDeletedElsewhere = koinInject<WatchAccountDeletedElsewhereUseCase>()
     var openWindow by rememberSaveable { mutableStateOf<AccountWindow?>(null) }
+    var isFirstSyncShowing by remember { mutableStateOf(false) }
+    // The account was deleted on another device and nobody has been asked about the data here yet.
+    var isQuestionWaiting by rememberSaveable { mutableStateOf(false) }
+    val show = { window: AccountWindow? ->
+        if (window == AccountWindow.DeleteAccount) isQuestionWaiting = false
+        openWindow = window
+    }
     // A window that was closed during a call is still the open one: replacing it would cut the call off.
-    val open = { window: AccountWindow -> openWindow = openWindow ?: window }
+    val open = { window: AccountWindow -> if (openWindow == null) show(window) }
     LaunchedEffect(resumeDeletion) { resumeDeletion() }
     // Never ends: it waits for the sign-in and for the answer about the data on this device.
     LaunchedEffect(handOverShares) { handOverShares() }
     // Never ends either: it says once after each sign-in that this device is in sync.
     LaunchedEffect(announceSignIn) { announceSignIn() }
+    // Never ends either. A question from an earlier start does not open by itself again: the badge and the notice lead to it.
+    LaunchedEffect(watchDeletedElsewhere) { watchDeletedElsewhere().collect { isQuestionWaiting = true } }
+    LaunchedEffect(isQuestionWaiting, openWindow, isFirstSyncShowing) {
+        if (isQuestionWaiting && openWindow == null && !isFirstSyncShowing) show(AccountWindow.DeleteAccount)
+    }
 
     content(
         rememberAccountSlots(
@@ -68,9 +82,9 @@ private fun AccountHostSwitchedOn(
         ),
     )
 
-    AccountWindows(openWindow, show = { openWindow = it }, leaveScreens, onOpenRubric, onOpenClass)
+    AccountWindows(openWindow, show, leaveScreens, onOpenRubric, onOpenClass)
     // Composed all the time, so that it knows what happened since the sign-in; it draws only while no other window is open.
-    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = leaveScreens)
+    firstSyncWindow(isAllowed = openWindow == null, leaveScreens = leaveScreens, onShowingChange = { isFirstSyncShowing = it })
 }
 
 /**

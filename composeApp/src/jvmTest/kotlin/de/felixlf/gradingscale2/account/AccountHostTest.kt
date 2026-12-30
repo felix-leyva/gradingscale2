@@ -380,4 +380,65 @@ class AccountHostTest {
         assertNull(slots)
         assertOnlyWindow("none")
     }
+
+    private fun ComposeUiTest.askAboutDeletedAccount() {
+        account.questions.tryEmit(Unit)
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.assertDeleteWindows(count: Int) =
+        onAllNodesWithTag(AccountProbes.DELETE_WINDOW).assertCountEquals(count)
+
+    @Test
+    fun anAccountDeletedElsewhere_opensTheQuestionOnceForEach() = runComposeUiTest {
+        start(switchedOn())
+        assertDeleteWindows(0)
+
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
+
+        askAboutDeletedAccount()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_waitsUntilTheOpenWindowIsClosed() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.NOTICE)
+        askAboutDeletedAccount()
+        assertWindows(1)
+        assertDeleteWindows(0)
+
+        runOnIdle { account.dismissWindow() }
+        assertWindows(0)
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_waitsForTheWindowOfTheFirstSync() = runComposeUiTest {
+        start(switchedOn())
+        account.isFirstSyncShowing = true
+        waitForIdle()
+        askAboutDeletedAccount()
+        assertDeleteWindows(0)
+
+        account.isFirstSyncShowing = false
+        waitForIdle()
+        assertDeleteWindows(1)
+    }
+
+    @Test
+    fun thatQuestion_isNotAskedAgainAfterAWindowThatLedToIt() = runComposeUiTest {
+        start(switchedOn())
+        tap(AccountProbes.BUTTON)
+        askAboutDeletedAccount()
+        runOnIdle { account.panel.onDeleteAccount() }
+        waitForIdle()
+        assertDeleteWindows(1)
+
+        runOnIdle { account.dismissWindow() }
+        assertDeleteWindows(0)
+    }
 }

@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.features.account.panel.SignOutOffer
 import de.felixlf.gradingscale2.entities.features.account.setup.FakeSyncSetup
 import de.felixlf.gradingscale2.entities.features.account.signin.SignInUIModelImpl
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
+import de.felixlf.gradingscale2.entities.network.LoginState
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
@@ -62,6 +63,7 @@ internal fun panelViewModel(
             localData = FakeLocalDataDao(),
         ),
         signOutOfDevice = signOut,
+        askWhetherAccountIsGone = { LoginState.Unclear },
         clock = Clock.System,
     ),
 )

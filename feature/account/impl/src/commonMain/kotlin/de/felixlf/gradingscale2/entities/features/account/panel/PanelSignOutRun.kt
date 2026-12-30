@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.account.panel
 
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
+import de.felixlf.gradingscale2.entities.network.LoginState
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutLoss
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
@@ -24,8 +26,10 @@ internal class PanelSignOutRun(
     private val session: StateFlow<AccountSession>,
     private val offer: SignOutOffer,
     private val signOutOfDevice: SignOutOfDeviceUseCase,
+    private val askWhetherAccountIsGone: AskWhetherAccountIsGoneUseCase,
     private val askToLeaveScreens: () -> Unit,
     private val onSignedOut: () -> Unit,
+    private val openDeletion: () -> Unit,
     private val onEnded: () -> Unit,
 ) {
     private val leaving = Channel<Boolean>(Channel.CONFLATED)
@@ -84,7 +88,7 @@ internal class PanelSignOutRun(
     }
 
     private fun keep() = run {
-        signOutOfDevice(SignOutData.Keep).fold(ifLeft = ::onProblem, ifRight = { onSignedOut() })
+        signOutOfDevice(SignOutData.Keep).fold(ifLeft = { onProblem(it) }, ifRight = { onSignedOut() })
     }
 
     private fun remove(accepted: SignOutLoss) = run {
@@ -112,18 +116,29 @@ internal class PanelSignOutRun(
         current.copy(signOut = current.signOut?.copy(isRunning = false)?.takeUnless { isDismissed })
     }
 
-    private fun onProblem(problem: SignOutProblem) {
+    private suspend fun onProblem(problem: SignOutProblem) {
         when (problem) {
             is SignOutProblem.MayLose -> answer(PanelSignOut(SignOutStep.MayLose(problem.loss)))
             SignOutProblem.NotOnServer -> answer(PanelSignOut(SignOutStep.OnlyKeep(OnlyKeepReason.NotOnServer)))
-            SignOutProblem.AccountDeleted -> {
-                // The panel's card then leads to finishing it.
-                local.update { it.copy(isDeletionFound = true) }
-                answer(PanelSignOut(SignOutStep.OnlyKeep(OnlyKeepReason.AccountBeingDeleted)))
-            }
+            SignOutProblem.AccountDeleted -> onDeletionFound()
             is SignOutProblem.NotSignedOut -> local.value.signOut?.let { answer(it.copy(isRunning = false, hasFailed = true)) }
         }
         onEnded()
+    }
+
+    /**
+     * The marker says only that a deletion has begun. Gone: the question about the data is stored, and it is asked instead of
+     * this one. Still there: it can be finished here. For a closed window that waits until the teacher has read about it.
+     */
+    private suspend fun onDeletionFound() {
+        // The panel's card then leads to finishing it.
+        local.update { it.copy(isDeletionFound = true) }
+        val opensDeletion = when (askWhetherAccountIsGone()) {
+            LoginState.Gone -> true
+            LoginState.Exists -> !isDismissed
+            LoginState.Unclear -> false
+        }
+        if (opensDeletion) openDeletion() else answer(PanelSignOut(SignOutStep.OnlyKeep(OnlyKeepReason.AccountBeingDeleted)))
     }
 
     /** A window which was closed during the call comes back with it. */

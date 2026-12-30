@@ -9,16 +9,11 @@ import de.felixlf.gradingscale2.entities.models.account.AccountProvider
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
 import de.felixlf.gradingscale2.entities.sharing.SharingError
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.setup.SetupObstacle
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,6 +21,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountPanelUIModelTest {
@@ -132,6 +133,41 @@ class AccountPanelUIModelTest {
 
         assertEquals(2, sut.uiState.value.sharedCount)
         assertEquals(persistentListOf(AccountProvider.Password), sut.uiState.value.signInMethods)
+    }
+
+    /** The device list is as old as the last round, and nobody is told of a new device. */
+    @Test
+    fun `opening asks for a round, without a spinner and only signed in`() = runTest {
+        val run = PanelTestRun(this)
+        val sut = run.open()
+        val expired = PanelTestRun(this, AccountSession.SignInExpired(testAccount()))
+        expired.open()
+        runCurrent()
+
+        assertEquals(1, run.sync.requestedRounds)
+        assertFalse(sut.uiState.value.isSyncing)
+        assertEquals(0, expired.sync.requestedRounds)
+    }
+
+    @Test
+    fun `what had no answer offline is asked again once, when the server is back`() = runTest {
+        val run = PanelTestRun(this).apply {
+            sync.status.value = sync.status.value.copy(phase = SyncPhase.Offline)
+            deletion.shared = DeletionFakes.sharedItems(2)
+        }
+        val sut = run.open()
+        runCurrent()
+        assertEquals(persistentListOf(), sut.uiState.value.signInMethods)
+
+        repeat(2) {
+            run.sync.status.value = run.sync.status.value.copy(phase = SyncPhase.Synced)
+            runCurrent()
+            assertEquals(persistentListOf(AccountProvider.Password), sut.uiState.value.signInMethods)
+            assertEquals(2, sut.uiState.value.sharedCount)
+            run.sync.status.value = run.sync.status.value.copy(phase = SyncPhase.Offline)
+            runCurrent()
+        }
+        assertEquals(1, run.service.calls.count { it.startsWith("shares") })
     }
 
     @Test
@@ -337,5 +373,23 @@ class AccountPanelUIModelTest {
         sut.sendCommand(AccountPanelCommand.SignOut)
         runCurrent()
         assertEquals(2, run.signOuts.size)
+    }
+
+    /** The red badge leads here (AC3.10). */
+    @Test
+    fun `AC3_10 an unanswered question about a deleted account opens instead of the panel`() = runTest {
+        val question = PendingAccountDeletion("uid-1", removesLocalData = false, AccountDeletionStage.Local, isDeletedElsewhere = true)
+        listOf(signedInTeacher, AccountSession.SignInExpired(testAccount()), AccountSession.SignedOut).forEach { session ->
+            val sut = PanelTestRun(this, session).apply { record.record.value = question }.open()
+            runCurrent()
+            assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.OpenDeletion), sut.sentEvents(), "$session")
+        }
+        val other = PanelTestRun(this).apply { record.record.value = question.copy(uid = "earlier") }.open()
+        runCurrent()
+        assertEquals(emptyList(), other.sentEvents())
+        val answered = PanelTestRun(this, AccountSession.SignedOut).apply { record.record.value = question.copy(isDeletedElsewhere = false) }
+        val signIn = answered.open()
+        runCurrent()
+        assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.OpenSignIn), signIn.sentEvents())
     }
 }

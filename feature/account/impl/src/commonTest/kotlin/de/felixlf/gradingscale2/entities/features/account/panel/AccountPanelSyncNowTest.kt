@@ -27,7 +27,7 @@ class AccountPanelSyncNowTest {
         sut.sendCommand(AccountPanelCommand.SyncNow)
         sut.sendCommand(AccountPanelCommand.SyncNow)
         runCurrent()
-        assertEquals(1, run.sync.requestedRounds)
+        assertEquals(2, run.sync.requestedRounds, "one of them for the opening")
         assertTrue(sut.uiState.value.isSyncing)
 
         run.sync.activity.value = running
@@ -39,7 +39,7 @@ class AccountPanelSyncNowTest {
         assertFalse(sut.uiState.value.isSyncing)
 
         sut.sendCommand(AccountPanelCommand.SyncNow)
-        assertEquals(2, run.sync.requestedRounds)
+        assertEquals(3, run.sync.requestedRounds)
     }
 
     @Test
@@ -69,6 +69,6 @@ class AccountPanelSyncNowTest {
 
         assertEquals(emptyList(), done.setup.calls)
         assertEquals(listOf("retry"), postponed.setup.calls)
-        assertEquals(1, postponed.sync.requestedRounds)
+        assertEquals(2, postponed.sync.requestedRounds)
     }
 }

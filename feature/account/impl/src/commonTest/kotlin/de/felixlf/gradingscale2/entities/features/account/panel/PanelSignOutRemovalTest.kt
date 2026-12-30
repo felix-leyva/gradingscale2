@@ -9,21 +9,22 @@ import de.felixlf.gradingscale2.entities.features.account.common.unfinishedAccou
 import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.network.LoginState
 import de.felixlf.gradingscale2.entities.usecases.account.LocalDataOwner
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutData
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutLoss
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutProblem
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutResult
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 /** Signing out with "Remove": the data goes only for what was named and confirmed in a window that is still open. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -278,6 +279,58 @@ class PanelSignOutRemovalTest {
 
         send(sut, AccountPanelCommand.StaySignedIn)
         assertEquals(PanelStateCard.DeletionOpen, sut.uiState.value.card)
+    }
+
+    @Test
+    fun `AC3_6 an account that is gone or can be finished leads to the delete window, once`() = runTest {
+        listOf(LoginState.Gone, LoginState.Exists).forEach { answer ->
+            val run = PanelTestRun(this).apply {
+                signOutResult = SignOutProblem.AccountDeleted.left()
+                loginState = answer
+            }
+            val sut = removing(run)
+            send(sut, AccountPanelCommand.ScreensLeft)
+
+            assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.OpenDeletion), sut.sentEvents(), "$answer")
+        }
+    }
+
+    /** The question of the app then ends the session, which must not close the window before the answer. */
+    @Test
+    fun `AC3_6 the end of the session while the server is asked closes nothing`() = runTest {
+        val run = PanelTestRun(this).apply {
+            signOutResult = SignOutProblem.AccountDeleted.left()
+            loginState = LoginState.Gone
+            loginGate = CompletableDeferred()
+        }
+        val sut = removing(run)
+        send(sut, AccountPanelCommand.ScreensLeft)
+        run.service.session.value = AccountSession.SignedOut
+        runCurrent()
+        assertEquals(true, sut.signOut?.isRunning)
+        assertEquals(emptyList(), sut.sentEvents())
+
+        run.loginGate?.complete(Unit)
+        runCurrent()
+        assertEquals(listOf<AccountPanelUIEvent>(AccountPanelUIEvent.OpenDeletion), sut.sentEvents())
+    }
+
+    @Test
+    fun `AC3_6 a window closed meanwhile comes back instead of opening another one`() = runTest {
+        val run = PanelTestRun(this).apply {
+            signOutResult = SignOutProblem.AccountDeleted.left()
+            loginState = LoginState.Exists
+            loginGate = CompletableDeferred()
+        }
+        val sut = removing(run)
+        send(sut, AccountPanelCommand.ScreensLeft)
+        send(sut, AccountPanelCommand.Dismissed)
+        run.loginGate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(SignOutStep.OnlyKeep(OnlyKeepReason.AccountBeingDeleted), sut.signOut?.step)
+        assertEquals(true, sut.signOut?.reopensWindow)
+        assertEquals(emptyList(), sut.sentEvents())
     }
 
     @Test

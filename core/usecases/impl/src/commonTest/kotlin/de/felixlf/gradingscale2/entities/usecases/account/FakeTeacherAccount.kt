@@ -12,6 +12,7 @@ import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
 import de.felixlf.gradingscale2.entities.models.account.DeleteAccountError
 import de.felixlf.gradingscale2.entities.models.account.SignInProof
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.network.LoginState
 import de.felixlf.gradingscale2.sync.fake.FakeAccountService
 import de.felixlf.gradingscale2.sync.fake.unsignedIdToken
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +60,18 @@ internal class FakeTeacherAccount(
         }
         if (result.isRight()) session.value = AccountSession.SignedOut else storage.uid = uid
         return result
+    }
+
+    /** What the server says instead of the truth. */
+    var loginAnswer: LoginState? = null
+
+    /** What happens on this device while the server is asked about the login. */
+    var whileAskingAboutLogin: suspend () -> Unit = {}
+
+    override suspend fun loginState(uid: String): LoginState {
+        calls += "login $uid"
+        whileAskingAboutLogin()
+        return loginAnswer ?: if (uid in logins) LoginState.Exists else LoginState.Gone
     }
 
     override suspend fun signOut(): Either<AccountError, Unit> {

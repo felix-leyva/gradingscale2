@@ -74,6 +74,13 @@ interface AccountService : AccountSignInMethods {
     suspend fun deleteAccount(uid: String): Either<DeleteAccountError, Unit> =
         DeleteAccountError.Refused(AccountError.Unexpected("delete-unavailable")).left()
 
+    /**
+     * Whether the login of [uid] still exists, by the same kind of proof as [deleteAccount]. Not [reload]: that ends the
+     * session for a deleted and a revoked sign-in alike, and the caller has to store its question first. Leaves the session as
+     * it is, but the SDK may drop its user, and the session is then SignInExpired. Sends nothing for another account.
+     */
+    suspend fun loginState(uid: String): LoginState = LoginState.Unclear
+
     private companion object {
         val noBrowserSignIn = MutableStateFlow<BrowserSignIn?>(null).asStateFlow()
     }

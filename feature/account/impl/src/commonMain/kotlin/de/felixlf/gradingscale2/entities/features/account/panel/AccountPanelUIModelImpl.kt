@@ -6,12 +6,16 @@ import de.felixlf.gradingscale2.entities.daos.getOpenDeletion
 import de.felixlf.gradingscale2.entities.features.account.signin.needsConfirmation
 import de.felixlf.gradingscale2.entities.models.account.AccountSession
 import de.felixlf.gradingscale2.entities.network.AccountService
+import de.felixlf.gradingscale2.entities.sync.SyncPhase
 import de.felixlf.gradingscale2.entities.sync.SyncService
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevices
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetup
 import de.felixlf.gradingscale2.entities.sync.transport.AccountDeletionServer
+import de.felixlf.gradingscale2.entities.usecases.account.AskWhetherAccountIsGoneUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -20,13 +24,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 /** "Last synced a minute ago" and the devices' times move while the panel is open. */
 private val TIME_STEP = 15.seconds
@@ -37,13 +42,14 @@ internal class AccountPanelUIModelImpl(
     deletionServer: AccountDeletionServer,
     deletionDao: AccountDeletionDao,
     localData: LocalDataDao,
-    sync: SyncService,
+    private val sync: SyncService,
     setup: SyncSetup,
     notices: SyncNotices,
     devices: AccountDevices,
     private val lookups: PanelLookups,
     signOutOffer: SignOutOffer,
     signOutOfDevice: SignOutOfDeviceUseCase,
+    askWhetherAccountIsGone: AskWhetherAccountIsGoneUseCase,
     private val clock: Clock,
 ) : AccountPanelUIModel {
     override val events: Channel<AccountPanelUIEvent> = Channel(Channel.BUFFERED)
@@ -58,8 +64,10 @@ internal class AccountPanelUIModelImpl(
         session = accountService.session,
         offer = signOutOffer,
         signOutOfDevice = signOutOfDevice,
+        askWhetherAccountIsGone = askWhetherAccountIsGone,
         askToLeaveScreens = { events.trySend(AccountPanelUIEvent.LeaveScreens) },
         onSignedOut = { leave(AccountPanelUIEvent.Finished) },
+        openDeletion = { leave(AccountPanelUIEvent.OpenDeletion) },
         onEnded = { leaveIfGone(accountService.session.value) },
     )
 
@@ -108,12 +116,17 @@ internal class AccountPanelUIModelImpl(
     private suspend fun open(session: AccountSession) {
         openedFor = session
         val account = session.knownAccount
+        val deletion = deletionRecord.first()
+        // Not for another account, which may be used on while the question about the earlier one waits.
+        if (deletion?.isDeletedElsewhere == true && (session.knownUid == null || session.knownUid == deletion.uid)) {
+            return leave(AccountPanelUIEvent.OpenDeletion)
+        }
         val isForSignIn = when (session) {
             AccountSession.Restoring, AccountSession.SignedOut -> true
             is AccountSession.SignedIn -> session.account.needsConfirmation()
             is AccountSession.SignInExpired -> false
         }
-        if (isForSignIn || account != null && deletionRecord.first()?.uid == account.uid) {
+        if (isForSignIn || account != null && deletion?.uid == account.uid) {
             leave(AccountPanelUIEvent.OpenSignIn)
             return
         }
@@ -121,10 +134,23 @@ internal class AccountPanelUIModelImpl(
         if (session is AccountSession.SignedIn) askServer(session.account.uid)
     }
 
+    /** What had no answer offline is asked again once the server can be reached. */
     private fun askServer(uid: String) {
-        scope.launch { lookups.sharedCount(uid)?.let { count -> local.update { it.copy(sharedCount = count) } } }
-        scope.launch { lookups.signInMethods()?.let { methods -> local.update { it.copy(signInMethods = methods) } } }
+        // Another device can be new, and the server tells nobody about that before the next round.
+        sync.syncNow()
+        scope.launch {
+            sync.status.map { it.phase == SyncPhase.Offline }.distinctUntilChanged().filterNot { it }.collect { askForValues(uid) }
+        }
         scope.launch { if (lookups.isDeletionUnfinished()) local.update { it.copy(isDeletionFound = true) } }
+    }
+
+    private fun askForValues(uid: String) {
+        if (local.value.sharedCount == null) {
+            scope.launch { lookups.sharedCount(uid)?.let { count -> local.update { it.copy(sharedCount = count) } } }
+        }
+        if (local.value.signInMethods.isEmpty()) {
+            scope.launch { lookups.signInMethods()?.let { methods -> local.update { it.copy(signInMethods = methods) } } }
+        }
     }
 
     /** A sign-out from here ends by itself, after the whole call. */

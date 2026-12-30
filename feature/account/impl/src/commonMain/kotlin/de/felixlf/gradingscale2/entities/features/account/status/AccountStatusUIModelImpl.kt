@@ -94,6 +94,8 @@ internal class AccountStatusUIModelImpl(
         val isOwn = session.account?.uid == pending.uid
         val mayBeGone = pending.stage == AccountDeletionStage.AccountRequested && session == AccountSession.SignedOut
         return when {
+            // The server has said that this account is gone, whatever is left of its sign-in.
+            pending.isDeletedElsewhere -> DeletionNotice.DataLeft
             pending.stage == AccountDeletionStage.Local && !isOwn -> DeletionNotice.DataLeft
             isOwn || mayBeGone -> DeletionNotice.AccountNotDeleted
             else -> null

@@ -11,6 +11,7 @@ internal class ResumeDeletionUseCaseImpl(
     private val record: DeletionRecord,
     private val steps: LocalDeletionSteps,
     private val localData: LocalDataDao,
+    private val askWhetherGone: AskWhetherAccountIsGoneUseCase,
 ) : ResumeDeletionUseCase {
     override suspend fun invoke() {
         // A removal at a sign-out may have left old copies, and nothing else comes back to them.
@@ -18,7 +19,17 @@ internal class ResumeDeletionUseCaseImpl(
         val found = record.read().getOrNull() ?: return
         // The local part needs no session, so it does not wait for one either.
         if (found.stage != AccountDeletionStage.Local) accounts.session.first { it !is AccountSession.Restoring }
+        if (found.isDeletedElsewhere) askAboutSignIn(found.uid)
         record.exclusively { resume() }
+    }
+
+    /**
+     * A sign-in beside this question is one that could not be ended, or a new one, which shows that the question is wrong. Only
+     * the server can tell, and without its answer the question stays.
+     */
+    private suspend fun askAboutSignIn(uid: String) {
+        val session = accounts.session.first { it !is AccountSession.Restoring }
+        if (session.signedInUid == uid) askWhetherGone()
     }
 
     private suspend fun resume() {

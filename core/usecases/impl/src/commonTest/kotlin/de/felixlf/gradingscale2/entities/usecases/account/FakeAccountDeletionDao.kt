@@ -17,11 +17,15 @@ internal class FakeAccountDeletionDao : AccountDeletionDao {
     /** Writes that are refused: by their stage, null for clearing the record. */
     val refused = mutableSetOf<AccountDeletionStage?>()
 
+    /** Runs after each write. */
+    var onStored: () -> Unit = {}
+
     override fun getPendingDeletion(): Flow<PendingAccountDeletion?> = if (readFails) flow { error("disk") } else stored
 
     override suspend fun setPendingDeletion(pending: PendingAccountDeletion?): Option<Unit> {
         if (pending?.stage in refused) return None
         stored.value = pending
+        onStored()
         return Some(Unit)
     }
 }

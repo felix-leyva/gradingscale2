@@ -65,6 +65,26 @@ class AccountDeletionDaoImplTest {
         }
     }
 
+    @Test
+    fun a_question_of_the_app_survives_a_restart() = daoTest { directory ->
+        val question = PendingAccountDeletion("u", removesLocalData = false, AccountDeletionStage.Local, isDeletedElsewhere = true)
+        assertTrue(AccountDeletionDaoImpl(reopened(directory)).setPendingDeletion(question).isSome())
+
+        assertEquals(question, AccountDeletionDaoImpl(reopened(directory)).getPendingDeletion().first())
+    }
+
+    /** Before #121 each record was of a deletion that the teacher had begun and answered here. */
+    @Test
+    fun a_record_of_an_older_version_is_no_question_of_the_app() = daoTest { directory ->
+        directory.resolve("preferences.json").writeText(
+            """{"lastSelectedGradeScaleId":"s","pendingAccountDeletion":{"uid":"u","removesLocalData":false,"stage":"Local"}}""",
+        )
+
+        val expected = PendingAccountDeletion("u", removesLocalData = false, stage = AccountDeletionStage.Local)
+        assertEquals(expected, AccountDeletionDaoImpl(reopened(directory)).getPendingDeletion().first())
+        assertEquals(false, expected.isDeletedElsewhere)
+    }
+
     /** A record from before #138: nothing was shown then, so it must neither remove items unasked nor keep them silently. */
     @Test
     fun a_record_without_the_fields_stops_sharing_with_nothing_shown() = daoTest { directory ->
