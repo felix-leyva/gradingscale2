@@ -5,7 +5,7 @@ The interfaces and result models through which features read and change app data
 
 ## Public surface
 Sources are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/`; the names below are its subpackages.
-- `usecases`: grade scales and grades (`GetAllGradeScales`, `InsertGradeScale`, `UpdateGradeScale`, `DeleteGradeScale`, `InsertGrade`, `UpsertGrade`), remote import (`GetRemoteGradeScale(s)`, `ImportRemoteGradeScaleIntoDb`), weighted grades, preferences, error tracking (type names add the `UseCase` suffix).
+- `usecases`: grade scales and grades (`GetAllGradeScales`, `InsertGradeScale`, `UpdateGradeScale`, `DeleteGradeScale`, `InsertGrade`, `UpsertGrade`), remote import (`GetRemoteGradeScale(s)`, `ImportRemoteGradeScaleIntoDb`), weighted grades, preferences, seen help marks (`GetSeenCoachMarks`, `SetCoachMarksSeen`, #351), error tracking (type names add the `UseCase` suffix).
 - `usecases.rubric`: rubric CRUD and `DuplicateRubric`, `SaveEditedRubric`, `CombineWithStoredRubric`, `UpsertEvaluation`, `SetCriterionGrade`, `ClearCriterionGrade`, `GetEvaluationResults`, `GetEvaluationProgress`, usage and grade counts, `GetRubricsUsingScale` (before a deletion), `CanRestoreDeletedScale` and `RestoreDeletedScale`.
 - `usecases.sharing` (#129): `ImportSharedItem` (copy of a share; `ImportSharedError`) and `GetImportedItems` (where stored copies came from; empty while sharing is not shown). `HandOverShares` (#138, started by `AccountHost`) runs until cancelled and gives the anonymous shares to the account.
 - `usecases.classes`: class list/detail, create/rename/archive (delete only takes back a creation, #269), add/remove members, rename/delete students, and a `Restore*` or `Undo*` use case for the undoable ones.

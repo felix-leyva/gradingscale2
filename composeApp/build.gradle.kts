@@ -114,6 +114,7 @@ kotlin {
             implementation(libs2.compose.ui.tooling.preview)
 
             implementation(libs2.navigation3.ui)
+            implementation(libs2.navigationevent.compose)
             implementation(libs2.material3.adaptive)
             implementation(libs2.material3.adaptive.layout)
             implementation(libs2.material3.adaptive.navigation)

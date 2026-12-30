@@ -65,6 +65,16 @@
     <string name="weighted_grade_list_label_title">Notas parciales</string>
     <string name="calculator_quick_adjust">Ajuste rápido</string>
     <string name="calculator_calculation_parameters">Datos del cálculo</string>
+    <string name="coach_mark_grade_scales_selector">Elige aquí tu escala de notas. Ya hay varias incluidas.</string>
+    <string name="coach_mark_grade_scales_total_points">Escribe los puntos de tu examen y verás cuántos hacen falta para cada nota.</string>
+    <string name="coach_mark_grade_scales_navigation">Aquí están las calculadoras, las rúbricas y las clases.</string>
+    <string name="coach_mark_calculator_total_points">Empieza por los puntos totales del examen.</string>
+    <string name="coach_mark_calculator_inputs">Escribe puntos, porcentaje o nota: lo demás se calcula solo.</string>
+    <string name="coach_mark_calculator_quick_adjust">Sube o baja medio punto o un punto con un toque.</string>
+    <string name="coach_mark_skip">Saltar</string>
+    <string name="coach_mark_next">Siguiente</string>
+    <string name="coach_mark_done">Listo</string>
+    <string name="coach_mark_progress">%1$d de %2$d</string>
     <string name="gradescale_list_menu_delete_grade_scale">Eliminar escala de notas</string>
     <string name="gradescale_list_dialog_delete_title">¿Eliminar la escala de notas?</string>
     <string name="gradescale_list_dialog_delete_message">¿Seguro que quieres eliminar esta escala de notas? No se puede deshacer.</string>
