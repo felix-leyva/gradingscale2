@@ -4,7 +4,7 @@
 Regenerates the two-voice tutorial videos from a JSON script. Not a Gradle module; nothing here ships. Issues #354, #355.
 
 ## Public surface
-- `make.py videos/NAME.json [--voices C]` — the only entry point; how to run it is in `README.md`.
+- `make.py videos/NAME.json [--voices BC]` — the only entry point; how to run it is in `README.md`.
 - `videos/*.json` — `language` (app locale), `start` and `other` (tab names; the video opens on `start`), `warm`
   (popups opened once before recording), `lines`: `id`, `who` (`maestra`, `amigo`), `style` (spoken direction, not
   subtitled), `text`, `subtitle` (optional, where the written form differs from the spoken one), `steps`.

@@ -21,7 +21,7 @@ with subtitles. When the app or a text changes, run it again.
 
 The result is in `~/gradingscale-tutorials/final/`, named after the video and the voice pair (change the folder with
 `TUTORIAL_OUT`). The videos are not committed.
-`--voices A|B|C|D` picks the voice pair; C (Latin American) is the default, D is from Spain.
+`--voices BC|A|B|C|D` picks the voices; BC (Latin American, chosen for Spanish) is the default, D is from Spain.
 
 ## The import video
 The emulator is offline, so this video reads an invented catalogue from your computer. Do this in a checkout used only
@@ -33,4 +33,4 @@ for videos:
 4. Delete the copied manifest and restore `local.properties`.
 
 ## Status
-Spanish drafts only. Scripts and voices wait for approval (issue #355); English and German are not written yet.
+Spanish drafts only. The scripts wait for approval (issue #355); English and German are not written yet.

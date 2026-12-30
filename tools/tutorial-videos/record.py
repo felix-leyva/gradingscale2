@@ -77,6 +77,7 @@ def record(video, points, audio, work):
     before = time.monotonic()
     uptime = float(ui.adb("shell", "cat", "/proc/uptime").split()[0])
     to_device = uptime - (before + time.monotonic()) / 2
+    ui.adb("shell", "rm", "-f", "/sdcard/tutorial.mp4")  # never pick up the previous video
     recorder = subprocess.Popen(["adb", "-s", ui.SERIAL, "shell", "screenrecord", "--bit-rate", "8000000",
                                  "/sdcard/tutorial.mp4"])
     try:

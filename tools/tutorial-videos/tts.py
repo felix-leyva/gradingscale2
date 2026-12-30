@@ -9,6 +9,8 @@ import urllib.request
 MODEL = "s3-pro"
 # Library voices that Fish Audio lists as licensed (GET /model?licensed=true)
 PAIRS = {"es": {
+    # The default, the owner's choice: the teacher of pair B and the friend of pair C
+    "BC": {"locale": "es-MX", "maestra": "69218ba5306849b6b519049cdaf759ae", "amigo": "49143b926e1043c491cfe386758d09a0"},
     "A": {"locale": "es-MX", "maestra": "db7db8ac290d4b3d8936127e632dbb7d", "amigo": "35baa16dda644e90b9fd5d199e3a7f91"},
     "B": {"locale": "es-MX", "maestra": "69218ba5306849b6b519049cdaf759ae", "amigo": "4baaa0cb25de4fe2b5ad3c3a1d43f842"},
     # Latin American: neutral teacher, Colombian friend
