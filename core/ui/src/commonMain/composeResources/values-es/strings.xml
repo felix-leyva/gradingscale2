@@ -956,4 +956,22 @@
 
     <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
     <string name="content_language">es</string>
+    <string name="example_part_group">Qué importar</string>
+    <string name="example_part_scales">Escalas de notas</string>
+    <string name="example_part_rubrics">Rúbricas</string>
+    <string name="example_rubrics_title">Rúbricas de ejemplo</string>
+    <string name="example_rubrics_empty">Todavía no hay rúbricas de ejemplo.</string>
+    <string name="example_rubrics_failed">No se han podido cargar las rúbricas de ejemplo.</string>
+    <string name="example_rubric_notice">Ejemplo creado por GradingScale. No es un documento oficial ni está avalado por ninguna escuela o autoridad. Adáptalo a las normas de tu centro.</string>
+    <string name="example_rubric_level_start">desde %1$d%</string>
+    <string name="example_rubric_scale">Escala de notas: %1$s. Puedes cambiarla en la rúbrica.</string>
+    <string name="example_rubric_no_scale">Añade primero una escala de notas.</string>
+    <string name="example_rubric_import">Importar</string>
+    <string name="example_rubric_cancel">Cancelar</string>
+    <string name="example_rubric_not_saved">No se ha podido guardar la rúbrica. Inténtalo de nuevo.</string>
+    <string name="example_rubric_scale_missing">Esta escala de notas ya no existe. Comprueba la que se muestra ahora e inténtalo de nuevo.</string>
+    <plurals name="example_rubric_criterion_count">
+        <item quantity="one">%1$d criterio</item>
+        <item quantity="other">%1$d criterios</item>
+    </plurals>
 </resources>

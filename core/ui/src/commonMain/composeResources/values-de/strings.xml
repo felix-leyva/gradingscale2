@@ -956,4 +956,22 @@
 
     <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
     <string name="content_language">de</string>
+    <string name="example_part_group">Was importieren</string>
+    <string name="example_part_scales">Notenschlüssel</string>
+    <string name="example_part_rubrics">Bewertungsraster</string>
+    <string name="example_rubrics_title">Beispielraster</string>
+    <string name="example_rubrics_empty">Es sind noch keine Beispielraster verfügbar.</string>
+    <string name="example_rubrics_failed">Die Beispielraster konnten nicht geladen werden.</string>
+    <string name="example_rubric_notice">Von GradingScale erstelltes Beispiel. Kein offizielles Dokument und von keiner Schule oder Behörde bestätigt. Passen Sie es an die Regeln Ihrer Schule an.</string>
+    <string name="example_rubric_level_start">ab %1$d%</string>
+    <string name="example_rubric_scale">Notenschlüssel: %1$s. Sie können ihn im Raster ändern.</string>
+    <string name="example_rubric_no_scale">Fügen Sie zuerst einen Notenschlüssel hinzu.</string>
+    <string name="example_rubric_import">Importieren</string>
+    <string name="example_rubric_cancel">Abbrechen</string>
+    <string name="example_rubric_not_saved">Das Raster konnte nicht gespeichert werden. Versuchen Sie es noch einmal.</string>
+    <string name="example_rubric_scale_missing">Diesen Notenschlüssel gibt es nicht mehr. Prüfen Sie den jetzt angezeigten und versuchen Sie es noch einmal.</string>
+    <plurals name="example_rubric_criterion_count">
+        <item quantity="one">%1$d Kriterium</item>
+        <item quantity="other">%1$d Kriterien</item>
+    </plurals>
 </resources>

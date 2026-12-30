@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.rubric.editor
 
+import de.felixlf.gradingscale2.entities.examples.ExampleRubricId
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
@@ -44,6 +45,9 @@ internal data class EditRubricUIState(
 ) {
     /** "Saving…" and "Not saved" always win over a sync word. */
     val shownSyncWord: SyncWord = if (saveStatus == SaveStatus.Saved) syncWord else SyncWord.Unsaid
+
+    /** An example of the app, preinstalled or imported: the editor says that it is not official. */
+    val isExample: Boolean = ExampleRubricId.isExample(rubricId)
 
     /** Marked only (red outline + "Name missing"), never blocking (design note "Missing things"). */
     val isNameMissing: Boolean = name.isBlank()

@@ -1744,4 +1744,22 @@
 
     <!-- Example rubrics (#350). content_language is never shown: it is the language of this file, by which the app asks for texts from elsewhere. -->
     <string name="content_language">en</string>
+    <string name="example_part_group">What to import</string>
+    <string name="example_part_scales">Grade scales</string>
+    <string name="example_part_rubrics">Rubrics</string>
+    <string name="example_rubrics_title">Example rubrics</string>
+    <string name="example_rubrics_empty">No example rubrics are available yet.</string>
+    <string name="example_rubrics_failed">The example rubrics could not be loaded.</string>
+    <string name="example_rubric_notice">Example created by GradingScale. It is not an official document and is not endorsed by any school or authority. Adapt it to your school's rules.</string>
+    <string name="example_rubric_level_start">from %1$d%</string>
+    <string name="example_rubric_scale">Grade scale: %1$s. You can change it in the rubric.</string>
+    <string name="example_rubric_no_scale">Add a grade scale first.</string>
+    <string name="example_rubric_import">Import</string>
+    <string name="example_rubric_cancel">Cancel</string>
+    <string name="example_rubric_not_saved">The rubric could not be saved. Try again.</string>
+    <string name="example_rubric_scale_missing">This grade scale no longer exists. Check the one shown now and try again.</string>
+    <plurals name="example_rubric_criterion_count">
+        <item quantity="one">%1$d criterion</item>
+        <item quantity="other">%1$d criteria</item>
+    </plurals>
 </resources>
