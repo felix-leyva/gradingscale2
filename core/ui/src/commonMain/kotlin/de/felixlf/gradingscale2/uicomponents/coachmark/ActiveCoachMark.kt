@@ -46,7 +46,7 @@ internal fun ActiveCoachMark(
     next: ShownCoachMark,
     anchors: CoachMarkAnchors,
     layerInRoot: () -> Rect,
-    onNext: () -> Unit,
+    onNext: (step: Int) -> Unit,
     onClose: () -> Unit,
 ) {
     val shown = shownOnceInView(next, anchors, layerInRoot)
@@ -63,7 +63,7 @@ internal fun ActiveCoachMark(
             cutOut = { shown?.let { anchors.cutOut(it.mark.target, layerInRoot(), density) } },
         ) {
             shown?.let {
-                key(it.step) { FocusedBubble(it, takesFocus = turn == null, onNext = onNext, onClose = onClose) }
+                key(it.step) { FocusedBubble(it, takesFocus = turn == null, onNext = { onNext(it.step) }, onClose = onClose) }
             }
         }
     }

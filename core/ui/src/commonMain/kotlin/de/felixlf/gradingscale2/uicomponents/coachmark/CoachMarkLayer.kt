@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.toSize
 /**
  * [content], and over it the help mark while there is one. Meanwhile [content] is only a picture: no tap, no keyboard focus
  * and no screen reader gets to it. It keeps its place in the tree, so it loses no state when a mark comes or goes.
+ *
+ * @param onNext gets the step of the mark that was pressed. It can be the one before [step], which stays until [mark] is in view.
  */
 @Composable
 fun CoachMarkLayer(
@@ -26,7 +28,7 @@ fun CoachMarkLayer(
     step: Int,
     stepCount: Int,
     anchors: CoachMarkAnchors,
-    onNext: () -> Unit,
+    onNext: (step: Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,

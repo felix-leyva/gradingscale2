@@ -99,20 +99,31 @@ class CoachMarkTourTest {
     @Test
     fun next_goesThroughAllMarks_andTheLastOneIsStored() = tourTest {
         send(ShowScreen(GradeScaleList))
-        (1 until stepCount).forEach { step -> assertEquals(step, send(Next)?.step) }
+        (1 until stepCount).forEach { step -> assertEquals(step, send(Next(step - 1))?.step) }
         assertEquals(true, active()?.isLast)
         assertEquals(emptyList(), stored)
 
-        assertNull(send(Next))
+        assertNull(send(Next(stepCount - 1)))
 
         assertEquals(listOf(GradeScaleList), stored)
-        assertNull(send(Next, Close))
+        assertNull(send(Next(stepCount - 1), Close))
         assertEquals(listOf(GradeScaleList), stored)
+    }
+
+    /** The second tap of a double tap comes from the mark that was already left. */
+    @Test
+    fun next_ofAnotherStep_isIgnored() = tourTest {
+        send(ShowScreen(GradeScaleList))
+
+        assertEquals(1, send(Next(0), Next(0))?.step)
+        assertEquals(1, send(Next(2))?.step)
+        assertEquals(2, send(Next(1), Next(1))?.step)
+        assertEquals(emptyList(), stored)
     }
 
     @Test
     fun close_storesOnlyThisScreen() = tourTest {
-        assertNull(send(ShowScreen(GradeScaleList), Next, Close))
+        assertNull(send(ShowScreen(GradeScaleList), Next(0), Close))
 
         assertEquals(listOf(GradeScaleList), stored)
         assertNull(send(ShowScreen(null), ShowScreen(GradeScaleList)))
@@ -122,7 +133,7 @@ class CoachMarkTourTest {
     /** While the window changes its layout, the marked elements are gone for a moment. */
     @Test
     fun aMomentWithoutElements_keepsTheStep_andAnotherScreenDoesNot() = tourTest {
-        send(ShowScreen(GradeScaleList), Next)
+        send(ShowScreen(GradeScaleList), Next(0))
 
         assertNull(send(ShowScreen(null)))
         assertEquals(1, send(ShowScreen(GradeScaleList))?.step)
@@ -134,7 +145,7 @@ class CoachMarkTourTest {
 
     @Test
     fun withoutAMark_nextAndCloseDoNothing() = tourTest {
-        assertNull(send(Next, Close))
+        assertNull(send(Next(0), Close))
         assertEquals(emptyList(), stored)
         assertEquals(0, send(ShowScreen(GradeScaleList))?.step)
     }
@@ -144,7 +155,7 @@ class CoachMarkTourTest {
         send(ShowScreen(GradeScaleList))
 
         assertEquals(ActiveCoachMark(GradeScaleList, 0, stepCount), send(Replay(GradeScaleList)))
-        assertNull(send(Next, Close))
+        assertNull(send(Next(0), Close))
         assertEquals(0, send(Replay(GradeScaleList))?.step)
         assertNull(send(Close))
 

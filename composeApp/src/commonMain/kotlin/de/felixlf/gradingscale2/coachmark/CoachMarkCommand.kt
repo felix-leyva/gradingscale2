@@ -9,8 +9,11 @@ internal sealed interface CoachMarkCommand {
     /** The "?" of a screen. */
     data class Replay(val screen: CoachMarkScreen) : CoachMarkCommand
 
-    /** On the last mark this closes them. */
-    data object Next : CoachMarkCommand
+    /**
+     * On the last mark this closes them. [fromStep] is the mark whose button was pressed: it still stands there while the next
+     * one scrolls into view, and a second tap on it must not skip that one.
+     */
+    data class Next(val fromStep: Int) : CoachMarkCommand
 
     /** "Skip", Back and Esc: the marks of this screen do not start by themselves again. */
     data object Close : CoachMarkCommand

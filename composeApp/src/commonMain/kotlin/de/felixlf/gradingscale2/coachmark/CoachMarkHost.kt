@@ -43,7 +43,7 @@ internal fun CoachMarkHost(appNavController: AppNavController, content: @Composa
             step = active?.step ?: 0,
             stepCount = active?.stepCount ?: 0,
             anchors = coachMarks.anchors,
-            onNext = { tour.sendCommand(CoachMarkCommand.Next) },
+            onNext = { step -> tour.sendCommand(CoachMarkCommand.Next(step)) },
             onClose = { tour.sendCommand(CoachMarkCommand.Close) },
             content = content,
         )

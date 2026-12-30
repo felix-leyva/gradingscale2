@@ -69,6 +69,7 @@ class CoachMarkLayerTest {
     private val coachMarks = FakeCoachMarks()
     private val marks = coachMarksOf(CoachMarkScreen.GradeScaleCalculator)
     private var step by mutableStateOf<Int?>(null)
+    private val pressedNext = mutableListOf<Int>()
     private var clicks by mutableStateOf(0)
     private var keyboardHeight by mutableStateOf(0)
     private val insets = object : PlatformWindowInsets {
@@ -96,7 +97,10 @@ class CoachMarkLayerTest {
         step = step ?: 0,
         stepCount = marks.size,
         anchors = coachMarks.anchors,
-        onNext = { step = step?.plus(1) },
+        onNext = { from ->
+            pressedNext += from
+            step = from + 1
+        },
         onClose = { step = null },
     ) {
         // Not imePadding(): on a desktop it does not ask LocalPlatformWindowInsets, so the keyboard would cover nothing.
@@ -139,6 +143,23 @@ class CoachMarkLayerTest {
         onNodeWithText(FIRST).assertDoesNotExist()
         onNodeWithText(SECOND).assertExists()
         assertWholeAbove(HEIGHT)
+    }
+
+    /** While the next element scrolls into view, the bubble before it still stands there and can be tapped again. */
+    @Test
+    fun aSecondTapOnTheSameNext_saysTheSameStep() = show {
+        start()
+        mainClock.autoAdvance = false
+        onNodeWithText("Next").performClick()
+        repeat(3) { mainClock.advanceTimeByFrame() }
+        onNodeWithText(FIRST).assertExists()
+
+        onNodeWithText("Next").performClick()
+        mainClock.autoAdvance = true
+        waitForIdle()
+
+        onNodeWithText(SECOND).assertExists()
+        assertEquals(listOf(0, 0), pressedNext)
     }
 
     @Test

@@ -41,7 +41,7 @@ internal class CoachMarkTour(
     override fun sendCommand(command: CoachMarkCommand) = when (command) {
         is CoachMarkCommand.ShowScreen -> progress.update { it.showing(command.screen) }
         is CoachMarkCommand.Replay -> replay(command.screen)
-        CoachMarkCommand.Next -> goOn()
+        is CoachMarkCommand.Next -> goOn(command.fromStep)
         CoachMarkCommand.Close -> close()
     }
 
@@ -50,9 +50,9 @@ internal class CoachMarkTour(
         if (it.shownScreen == screen) it.copy(step = 0, isReplay = true) else it
     }
 
-    private fun goOn() {
-        val active = activeMark(seenScreens.value, progress.value) ?: return
-        if (active.isLast) close() else progress.update { it.copy(step = it.step + 1) }
+    private fun goOn(fromStep: Int) {
+        val active = activeMark(seenScreens.value, progress.value)?.takeIf { it.step == fromStep } ?: return
+        if (active.isLast) close() else progress.update { it.copy(step = fromStep + 1) }
     }
 
     private fun close() {

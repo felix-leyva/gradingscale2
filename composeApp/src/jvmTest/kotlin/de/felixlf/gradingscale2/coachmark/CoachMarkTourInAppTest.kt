@@ -66,6 +66,19 @@ class CoachMarkTourInAppTest {
     }
 
     @Test
+    fun `A quick double tap on Next skips no mark`() = CoachMarkScreen.entries.forEach { screen ->
+        listOf(400 to 900, 1280 to 800, 400 to 420, 800 to 360).forEach { (width, height) ->
+            CoachMarkTestWorld(seenAtStart = bothSeen - screen).walk(width, height) { test ->
+                if (screen == CoachMarkScreen.GradeScaleCalculator) tapTab("Calculator")
+
+                test.onNodeWithText("Next").performTouchInput { repeat(2) { click() } }
+
+                test.onNodeWithText("2 of 3").assertIsDisplayed()
+            }
+        }
+    }
+
+    @Test
     fun `Skip is only for this screen, and coming back starts nothing`() {
         val world = CoachMarkTestWorld()
         world.walk { test ->
