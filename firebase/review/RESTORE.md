@@ -32,8 +32,8 @@ for another sign-in on this computer. It takes one of two kinds, and the "Target
 
 **Your own Google login**, without a key to make and delete. Only `restore.mjs` takes it, the other scripts need a key.
 
-1. `gcloud auth application-default login --disable-quota-project`, with the Google account that has access to the
-   project.
+1. `gcloud auth application-default login --disable-quota-project`, with a Google account which may **write** to the
+   database: Owner, Editor or Firebase Realtime Database Admin of the project. A `check` that works proves reading only.
 2. gcloud prints where it saved the login. On Linux and macOS:
 
        export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
@@ -75,6 +75,7 @@ not have, are deleted: `check` counts them.
 | "There is no unfinished run" | The restore is complete, was given up, or never began. Step 2 is right for all three |
 | "What is on the server is not what was written" | `resume --incomplete`, then step 2 |
 | "Writes are OFF for all teachers" after a finished run | `pushEnabled` was `false` before, or somebody set it. Switch it on in the console when you are ready |
+| `invalid_grant`, with your own Google login | The login expired or was revoked. Log in again (step 1 of "Sign in"), then do step 1 here. Ignore the SDK's advice to generate a new key |
 
 To end the pause without finishing the restore: `node restore.mjs resume --incomplete`. The account stays **partly
 restored**, so do step 2 soon. That has a price: teachers can write again, and what this one sends until step 2 is
