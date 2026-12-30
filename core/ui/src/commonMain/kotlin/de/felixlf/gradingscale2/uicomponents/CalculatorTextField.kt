@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.uicomponents
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -16,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -42,11 +45,13 @@ fun CalculatorTextField(
         keyboardType = KeyboardType.Decimal,
         imeAction = ImeAction.Done,
     ),
-    textStyle: TextStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+    textStyle: TextStyle = standardTextStyle.copy(color = MaterialTheme.colorScheme.onSurface),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     inputTransformation: InputTransformation? = null,
     /** 1 where the room above the field fits one line: a wrapped floating label reaches twice as high. */
     labelMaxLines: Int = Int.MAX_VALUE,
+    /** For a field with a smaller [textStyle] beside fields with the default one: makes it as high as they are. */
+    keepStandardHeight: Boolean = false,
 ) {
     val isFocused by interactionSource.collectIsFocusedAsState()
     LaunchedEffect(isFocused, selectAllOnFocus) {
@@ -87,7 +92,7 @@ fun CalculatorTextField(
         decorator = { innerTextField ->
             OutlinedTextFieldDefaults.DecorationBox(
                 value = state.text.toString(),
-                innerTextField = innerTextField,
+                innerTextField = if (keepStandardHeight) ({ StandardLineHeight(innerTextField) }) else innerTextField,
                 enabled = enabled,
                 singleLine = singleLine,
                 label = { label?.let { Text(it, maxLines = labelMaxLines, overflow = TextOverflow.Ellipsis) } },
@@ -96,6 +101,18 @@ fun CalculatorTextField(
             )
         },
     )
+}
+
+private val standardTextStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.titleLarge
+
+/** Keeps room for a line of the standard style, whatever the font and the font scale (#385). */
+@Composable
+private fun StandardLineHeight(innerTextField: @Composable () -> Unit) {
+    Box(contentAlignment = Alignment.CenterStart, propagateMinConstraints = true) {
+        Text(text = "", style = standardTextStyle, modifier = Modifier.clearAndSetSemantics {})
+        innerTextField()
+    }
 }
 
 internal fun shouldApplyNumericFilter(

@@ -153,6 +153,7 @@ internal fun CalculatorParametersCard(
                                 label = stringResource(Res.string.calculator_screen_grade_name_dropbox_label),
                                 modifier = fieldModifier.coachMarkAnchor(CoachMarkTarget.CalculatorInputs),
                                 textStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                                keepStandardHeight = true,
                             )
                         },
                     )
