@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRowWriter
 import de.felixlf.gradingscale2.entities.sync.store.LocalRows
 import de.felixlf.gradingscale2.entities.sync.store.NoticeBook
+import de.felixlf.gradingscale2.entities.sync.store.OldCopyEntry
 import de.felixlf.gradingscale2.entities.sync.store.Outbox
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkedRows
@@ -85,6 +86,8 @@ internal class ReadingTransaction(
         override suspend fun setAsOldCopy() = error("not read")
 
         override suspend fun ofOldCopy() = error("not read")
+
+        override suspend fun oldCopy(key: RowKey): OldCopyEntry? = null
 
         override suspend fun dropOldCopy(key: RowKey) = error("not read")
 

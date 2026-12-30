@@ -84,6 +84,7 @@ ORDER BY evaluation.sort_key ASC, evaluation.id ASC, student.sort_key ASC, stude
 
 -- What the server has alive, although no table here has it and nobody is going to say so. "Stored" is the row alone, damaged
 -- or not. Rows that name their parents in the key count only if one of these is gone too: never delete on doubt.
+-- An OLD_COPY entry left after the last page is one of a parked row: also a deletion that the teacher made.
 selectChildrenOnlyOnServer:
 SELECT sync_row.collection, sync_row.k1, sync_row.k2, sync_row.k3
 FROM sync_row
@@ -130,7 +131,7 @@ WHERE sync_row.deleted = 0
       SELECT 1 FROM syncable
       WHERE syncable.collection = sync_row.collection
         AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2 AND syncable.k3 = sync_row.k3
-        AND syncable.status IN ('PENDING', 'FAILED')
+        AND syncable.status IN ('PENDING', 'FAILED', 'OLD_COPY')
   )
 ORDER BY sync_row.collection, sync_row.k1, sync_row.k2, sync_row.k3;
 
@@ -148,6 +149,6 @@ WHERE sync_row.deleted = 0
       SELECT 1 FROM syncable
       WHERE syncable.collection = sync_row.collection
         AND syncable.k1 = sync_row.k1 AND syncable.k2 = sync_row.k2 AND syncable.k3 = sync_row.k3
-        AND syncable.status IN ('PENDING', 'FAILED')
+        AND syncable.status IN ('PENDING', 'FAILED', 'OLD_COPY')
   )
 ORDER BY sync_row.collection, sync_row.k1;

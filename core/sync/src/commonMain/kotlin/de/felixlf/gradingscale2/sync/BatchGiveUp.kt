@@ -24,13 +24,14 @@ internal class BatchGiveUp(
         // Whatever the answer is, the ack tells whether the number is spent
         transport.push(SyncBatchEncoder.burn(deviceId, batch, meta.epoch))
         val after = server.meta().bind()
-        when {
-            after.names(batch) -> arrived(batch, after).bind()
-            after.hasPassed(batch) -> {
+        when (AckVerdict.of(after.ack, batch)) {
+            AckVerdict.ARRIVED -> arrived(batch, after).bind()
+            AckVerdict.SPENT -> {
                 store.transaction { outbox.release(batch.id) }.bind()
                 BatchEnd.GivenUp(after, reason)
             }
-            else -> stillOpen(batch).bind()
+            AckVerdict.OPEN -> stillOpen(batch).bind()
+            AckVerdict.OLD_COPY -> raise(after.oldCopy())
         }
     }
 

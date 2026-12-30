@@ -3,10 +3,12 @@ package de.felixlf.gradingscale2.db.convergence
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncWorld
+import de.felixlf.gradingscale2.db.oldcopy.takeForOldCopy
 import de.felixlf.gradingscale2.db.ownDeviceEntry
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
+import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.sync.RoundResult
 import de.felixlf.gradingscale2.sync.pullChanges
 import de.felixlf.gradingscale2.sync.syncRound
@@ -25,7 +27,7 @@ internal class ConvergenceDevice(val world: SyncWorld, val line: UnreliableTrans
         lastResult = null
         return syncRound(
             uid = world.uid,
-            deviceId = world.deviceId,
+            deviceId = world.currentDeviceId,
             store = world.store,
             transport = line,
             accounts = world.accounts,
@@ -33,7 +35,15 @@ internal class ConvergenceDevice(val world: SyncWorld, val line: UnreliableTrans
             onParked = { _, _ -> },
             rubricArrivals = {},
             ownEntry = ownDeviceEntry(),
+            installationId = world.marker,
+            newDeviceId = world::nextDeviceId,
         ) { "${world.deviceId}-${++batchCount}" }.run().also { lastResult = it }
+    }
+
+    /** As if the data was an old copy, which it is not. [transport]: an honest line for the new device id. */
+    suspend fun beTakenForOldCopy(transport: (SyncWorld) -> SyncTransport) {
+        world.takeForOldCopy()
+        line.delegate = transport(world)
     }
 
     /** The first half of a round. */

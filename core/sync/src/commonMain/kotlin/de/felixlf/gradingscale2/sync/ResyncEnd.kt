@@ -29,12 +29,12 @@ internal class ResyncEnd(private val transaction: SyncTransaction) {
         ?.let { rowKey -> DueRow.missing(RemoteRow.missing(rowKey, known.key), known) }
 
     /**
-     * Call it after the rows of the page and before the repairs. What is known from before says nothing about the account any
-     * more, except for a parked row: the server has that one, and an unsent change of it needs its base. A stored row that
-     * nobody knows is sent: it had an unsent change, its deletion was refused or something here needs it. Without that it would
-     * be on this device only, for ever. A refused change is tried again if its row was forgotten here: the refusal was about a
-     * server that had the row, and its children wait for it. An unsent deletion of a row that the server has not either is no change any more, and
-     * [UnchangedRows] drops it.
+     * Call it after the rows of the page and [OldCopyEntries], and before the repairs. What is known from before says nothing
+     * about the account any more, except for a parked row: the server has that one, and an unsent change of it needs its base. A
+     * stored row that nobody knows is sent: it had an unsent change, its deletion was refused or something here needs it.
+     * Without that it would be on this device only, for ever. A refused change is tried again if its row was forgotten here: the
+     * refusal was about a server that had the row, and its children wait for it. An unsent deletion of a row that the server has
+     * not either is no change any more, and [UnchangedRows] drops it; one that was refused before stays `FAILED`.
      */
     suspend fun settle() {
         val forgotten = notTakenOver().map { it.key }.toSet()

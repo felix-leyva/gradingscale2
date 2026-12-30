@@ -2,7 +2,6 @@ package de.felixlf.gradingscale2.sync
 
 import arrow.core.Either
 import arrow.core.raise.either
-import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.transport.FrozenBatch
 import de.felixlf.gradingscale2.entities.sync.transport.PushOutcome
@@ -37,8 +36,11 @@ internal class BatchSender(
     private suspend fun confirmed(batch: FrozenBatch): Either<PushResult, BatchEnd> = either {
         mark(batch, SyncableStatus.SENT).bind()
         val meta = server.meta().bind()
-        ensure(meta.names(batch)) { PushResult.TryLater }
-        confirmer.confirm(batch).bind()
+        when (AckVerdict.of(meta.ack, batch)) {
+            AckVerdict.ARRIVED -> confirmer.confirm(batch).bind()
+            AckVerdict.OPEN, AckVerdict.SPENT -> raise(PushResult.TryLater)
+            AckVerdict.OLD_COPY -> raise(meta.oldCopy())
+        }
         BatchEnd.Arrived(meta)
     }
 

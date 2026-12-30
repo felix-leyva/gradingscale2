@@ -12,12 +12,15 @@ object StorageUtils {
         const val PREFERENCES = "grading_scale_preferences"
         const val RUBRICS = "grading_scale_rubrics"
 
-        val all = listOf(GRADE_SCALES, WEIGHTED_GRADES, PREFERENCES, RUBRICS)
+        /** No document but one id, which tells this browser from a copy of its database (#117). */
+        const val INSTALLATION_ID = "grading_scale_installation_id"
+
+        val all = listOf(GRADE_SCALES, WEIGHTED_GRADES, PREFERENCES, RUBRICS, INSTALLATION_ID)
     }
 
     /**
      * Every key that can hold what the app kept here before it used SQLite, with the copies of text it could not decode. The
-     * preferences are not among them: the app still uses those.
+     * preferences and the installation id are not among them: the app still uses those.
      */
     val replacedKeys: List<String> = listOf(Keys.GRADE_SCALES, Keys.WEIGHTED_GRADES, Keys.RUBRICS)
         .flatMap { listOf(it, firstBackupKey(it), secondBackupKey(it)) }

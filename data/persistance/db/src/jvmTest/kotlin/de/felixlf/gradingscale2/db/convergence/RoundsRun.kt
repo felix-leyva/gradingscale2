@@ -3,12 +3,16 @@ package de.felixlf.gradingscale2.db.convergence
 import de.felixlf.gradingscale2.db.SyncWorld
 import kotlin.random.Random
 
-/** One seed of random work and rounds with faults on [group]. The seed alone decides everything. */
+/**
+ * One seed of random work and rounds with faults on [group]. The seed alone decides everything. With [hasFalseResets] a device is now
+ * and then taken for an old copy (#117) although it is none, so none of its work may get lost.
+ */
 internal class RoundsRun(
     private val group: DeviceGroup,
     private val ledger: TeacherLedger,
     private val tally: Tally,
     seed: Int,
+    private val hasFalseResets: Boolean = false,
 ) {
     private val choices = Choices(Random(seed))
     private val teacher = RandomTeacher(ledger, choices, tally, ::interlude)
@@ -31,11 +35,18 @@ internal class RoundsRun(
     private suspend fun step() {
         teacher.act(anyDevice().world)
         group.look(ledger)
+        if (hasFalseResets && choices.isChance(oneIn = 6)) resetFalsely(anyDevice())
         if (choices.isChance(oneIn = 3)) rounds.round(anyDevice())
         val late = group.devices.filter { it.line.hasHeldCopies }
         if (late.isNotEmpty() && choices.isChance(oneIn = 4)) rounds.deliverHeld(late.first())
         if (choices.isChance(oneIn = 3)) group.server.advanceTime(Settling.PAST_OVERLAP_MS)
         group.look(ledger)
+    }
+
+    private suspend fun resetFalsely(device: ConvergenceDevice) {
+        if (Outcomes.isUnsent(device.world)) tally.count(Tally.RESET_UNSENT)
+        device.beTakenForOldCopy(group.server::transport)
+        ledger.steps += "${device.world.deviceId}: taken for an old copy, now ${device.world.currentDeviceId}"
     }
 
     private suspend fun endFaults(device: ConvergenceDevice) {
@@ -58,9 +69,9 @@ internal class RoundsRun(
         return end
     }
 
-    /** Another device works and syncs while [device] waits for the next page. */
+    /** Another device works and syncs while [device] waits for the next page. If there is none, the teacher works on this one. */
     private suspend fun actElsewhere(device: ConvergenceDevice) {
-        val other = checkNotNull(choices.pick(group.devices - device))
+        val other = choices.pick(group.devices - device) ?: return teacher.act(device.world)
         teacher.act(other.world)
         ledger.steps += "${other.world.deviceId}: round between two pages of ${device.world.deviceId}: ${other.round()}"
     }
