@@ -571,7 +571,8 @@ class SyncByItselfTest {
     fun the_devices_know_each_other_by_name() = twoDevices {
         pass(11.minutes)
         both.zip(both.reversed()).forEach { (device, other) ->
-            val shown = device.world.accountDevices.observe().first()
+            val list = device.world.accountDevices.observe().first()
+            val shown = listOfNotNull(list.own) + list.others
             assertEquals(listOf(device, other).map { "Model of ${it.world.deviceId}" }, shown.map { it.name })
         }
         assertAllArrived()
