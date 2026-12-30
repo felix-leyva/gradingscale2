@@ -25,6 +25,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_empty_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_evaluations_no_rubric_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_list_new
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import org.jetbrains.compose.resources.stringResource
 
 /** The FAB floats over the end of the text while it scrolls. */
@@ -54,7 +56,10 @@ internal fun EvaluationListEmptyState(
         if (needsRubricFirst) {
             Button(
                 onClick = onNewRubric,
-                modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 32.dp).heightIn(min = 48.dp),
+                modifier = Modifier
+                    .padding(start = 32.dp, end = 32.dp, bottom = 32.dp)
+                    .heightIn(min = 48.dp)
+                    .coachMarkAnchor(CoachMarkTarget.NewEvaluation),
                 contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
             ) {
                 Text(

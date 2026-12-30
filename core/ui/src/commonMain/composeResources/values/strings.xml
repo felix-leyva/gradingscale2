@@ -73,6 +73,16 @@
     <string name="coach_mark_calculator_total_points">Start with the exam's total points.</string>
     <string name="coach_mark_calculator_inputs">Type points, a percentage or a grade: the rest is calculated.</string>
     <string name="coach_mark_calculator_quick_adjust">Add or remove half a point or a whole point with one tap.</string>
+    <string name="coach_mark_weighted_scale">The final grade uses the scale you choose here.</string>
+    <string name="coach_mark_weighted_add">Add each test or assignment with its grade and its weight.</string>
+    <string name="coach_mark_weighted_result">Here you see the final grade, weighted by each part.</string>
+    <string name="coach_mark_evaluations_parts">Switch here between evaluations, rubrics and classes.</string>
+    <string name="coach_mark_evaluations_start">Start here: to evaluate you need a rubric and a class.</string>
+    <string name="coach_mark_rubrics_new">Create your rubric with its criteria and levels.</string>
+    <string name="coach_mark_classes_new">Create a class and add your students.</string>
+    <string name="coach_mark_classes_all_students">Each student is stored once, even if they are in several classes.</string>
+    <string name="coach_mark_import_country">Filter by your country.</string>
+    <string name="coach_mark_import_list">Tap a scale to copy it to your scales.</string>
     <string name="coach_mark_skip">Skip</string>
     <string name="coach_mark_next">Next</string>
     <string name="coach_mark_done">Done</string>

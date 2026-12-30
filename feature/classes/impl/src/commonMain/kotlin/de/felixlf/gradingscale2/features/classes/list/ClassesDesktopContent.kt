@@ -38,7 +38,7 @@ internal fun ClassesDesktopContent(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ClassesDesktopHeader(onNewClass = onNewClass)
+            ClassesDesktopHeader(isLoading = uiState.isLoading, onNewClass = onNewClass)
             Row(modifier = Modifier.weight(1f)) {
                 ClassesDesktopNav(
                     uiState = uiState,

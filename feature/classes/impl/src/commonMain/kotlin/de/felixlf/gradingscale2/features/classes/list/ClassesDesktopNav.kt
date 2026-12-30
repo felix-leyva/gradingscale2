@@ -32,6 +32,8 @@ import de.felixlf.gradingscale2.features.classes.components.evaluationCountText
 import de.felixlf.gradingscale2.features.classes.components.metaPairText
 import de.felixlf.gradingscale2.features.classes.components.studentCountText
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,6 +75,7 @@ internal fun ClassesDesktopNav(
             meta = studentCountText(uiState.studentCount),
             isSelected = uiState.selection == ClassesSelection.AllStudents,
             onClick = { onSelect(ClassesSelection.AllStudents) },
+            modifier = Modifier.coachMarkAnchor(CoachMarkTarget.AllStudents, isReady = !uiState.isLoading),
             icon = Icons.Outlined.Groups,
         )
         if (uiState.hasArchived) {

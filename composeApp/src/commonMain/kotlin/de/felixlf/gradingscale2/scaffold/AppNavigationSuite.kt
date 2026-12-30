@@ -43,6 +43,9 @@ import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 
 private const val SURFACE_ELEVATION_DP = 3
 
+/** On the one of the three places that shows the parts. */
+private val partsAnchor = Modifier.coachMarkAnchor(CoachMarkTarget.RubricParts)
+
 /**
  * Hosts the app content and, on every screen, the top-level navigation UI: bars at the bottom or rails, by
  * [NavigationLayout]. In "Rubrics & Classes" its three parts are there too: in a second bar, inside the rail, or in a
@@ -125,13 +128,13 @@ private fun NavigationRails(
         belowSelected = {
             if (litPart != null && partsRailWidth == null) {
                 val colors = if (isEditing) editingPartsColors() else neutralRailPartsColors()
-                RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors)
+                RailPartsGroup(layout, litPart, { appNavController.tapPart(it, litPart) }, colors, partsAnchor)
             }
         },
         footer = account?.railFooter(layout),
     )
     if (litPart != null && partsRailWidth != null) {
-        PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing))
+        PartsSideRail(partsRailWidth, litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing), partsAnchor)
     }
 }
 
@@ -142,7 +145,7 @@ private fun NavigationBars(litTab: Destinations, litPart: RubricPart?, appNavCon
     if (litPart == null) {
         CompactNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     } else {
-        PartsBar(litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing(appNavController.current)))
+        PartsBar(litPart, { appNavController.tapPart(it, litPart) }, partsColors(isEditing(appNavController.current)), partsAnchor)
         IconNavigationBar(litTab, appNavController::selectTab, containerColor, compactNavigationBarColors())
     }
 }

@@ -34,12 +34,16 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_list_empty_body
 import de.felixlf.gradingscale2.core.ui.resources.rubric_list_new
 import de.felixlf.gradingscale2.core.ui.resources.rubric_list_rubrics
 import de.felixlf.gradingscale2.core.ui.resources.rubric_list_title
+import de.felixlf.gradingscale2.entities.coachmark.CoachMarkScreen
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListItem
 import de.felixlf.gradingscale2.entities.features.rubric.list.RubricListUIState
 import de.felixlf.gradingscale2.features.rubric.components.CriteriaTreeLayout
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.theme.LocalHazeState
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListTopBar
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkHelpButton
+import de.felixlf.gradingscale2.uicomponents.coachmark.CoachMarkTarget
+import de.felixlf.gradingscale2.uicomponents.coachmark.coachMarkAnchor
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
@@ -56,7 +60,9 @@ internal fun RubricListContent(
     onFindShared: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
-        ListTopBar(title = stringResource(Res.string.rubric_list_title), layout = layout)
+        ListTopBar(title = stringResource(Res.string.rubric_list_title), layout = layout) {
+            if (!uiState.isLoading) CoachMarkHelpButton(CoachMarkScreen.Rubrics)
+        }
         RubricList(uiState, onCreateRubric, onOpenRubric, onFindShared, Modifier.weight(1f))
     }
 }
@@ -88,7 +94,10 @@ private fun RubricList(
             // The button hides its text from screen readers, so the icon carries the name.
             icon = { Icon(Icons.Default.Add, contentDescription = stringResource(Res.string.rubric_list_new)) },
             text = { Text(stringResource(Res.string.rubric_list_new)) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .coachMarkAnchor(CoachMarkTarget.NewRubric, isReady = !uiState.isLoading),
         )
     }
 }

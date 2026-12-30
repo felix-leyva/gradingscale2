@@ -71,6 +71,16 @@
     <string name="coach_mark_calculator_total_points">Beginnen Sie mit den Gesamtpunkten der Klausur.</string>
     <string name="coach_mark_calculator_inputs">Geben Sie Punkte, Prozent oder Note ein: Der Rest wird berechnet.</string>
     <string name="coach_mark_calculator_quick_adjust">Mit einem Tipp einen halben oder ganzen Punkt mehr oder weniger.</string>
+    <string name="coach_mark_weighted_scale">Die Gesamtnote richtet sich nach dem Notenschlüssel, den Sie hier wählen.</string>
+    <string name="coach_mark_weighted_add">Fügen Sie jede Prüfung oder Arbeit mit Note und Gewichtung hinzu.</string>
+    <string name="coach_mark_weighted_result">Hier sehen Sie die Gesamtnote nach Gewichtung der Teile.</string>
+    <string name="coach_mark_evaluations_parts">Hier wechseln Sie zwischen Bewertungen, Bewertungsrastern und Klassen.</string>
+    <string name="coach_mark_evaluations_start">Hier geht es los: Zum Bewerten brauchen Sie ein Raster und eine Klasse.</string>
+    <string name="coach_mark_rubrics_new">Erstellen Sie Ihr Raster mit Kriterien und Stufen.</string>
+    <string name="coach_mark_classes_new">Legen Sie eine Klasse an und fügen Sie Ihre Schüler hinzu.</string>
+    <string name="coach_mark_classes_all_students">Jeder Schüler wird nur einmal gespeichert, auch in mehreren Klassen.</string>
+    <string name="coach_mark_import_country">Filtern Sie nach Ihrem Land.</string>
+    <string name="coach_mark_import_list">Tippen Sie auf einen Notenschlüssel, um ihn in Ihre Notenschlüssel zu übernehmen.</string>
     <string name="coach_mark_skip">Überspringen</string>
     <string name="coach_mark_next">Weiter</string>
     <string name="coach_mark_done">Fertig</string>

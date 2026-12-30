@@ -119,6 +119,9 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     val schoolClass = MutableStateFlow(SchoolClass(id = CLASS_ID, name = "9b", studentIds = students.map { it.id }.toPersistentList()))
     val isClassDeleted = MutableStateFlow(false)
 
+    /** Without students, for the list of classes only. */
+    val otherClasses = MutableStateFlow<ImmutableList<SchoolClass>>(persistentListOf())
+
     val rubrics = MutableStateFlow<ImmutableList<Rubric>>(
         persistentListOf(
             Rubric(
@@ -202,8 +205,9 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         ).takeUnless { isDeleted }
     }
 
-    private val classes = combine(schoolClass, isClassDeleted) { stored, isDeleted ->
-        listOf(ClassSummary(stored, membersOf(stored).toImmutableList(), 1)).filterNot { isDeleted }.toImmutableList()
+    private val classes = combine(schoolClass, isClassDeleted, otherClasses) { stored, isDeleted, others ->
+        val summary = ClassSummary(stored, membersOf(stored).toImmutableList(), 1)
+        (listOf(summary).filterNot { isDeleted } + others.map { ClassSummary(it, persistentListOf(), 0) }).toImmutableList()
     }
 
     private val allProgress = combine(storedEvaluations, rubrics) { evaluations, rubrics ->

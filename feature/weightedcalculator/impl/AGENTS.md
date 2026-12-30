@@ -13,6 +13,8 @@ Keeps a list of partial results (percentage and weight) and shows their weighted
 - Stored grades have only id, percentage, weight: one global list, not per scale. Changing the scale renames every grade and the result. Percent texts beside a grade are cut (as `gradedPercentText()`), never rounded.
 - Writes go through `UpsertWeightedGradeUseCase` / `DeleteWeightedGradeUseCase` and the list comes back as a flow. Delete has no confirmation or Undo.
 - `isLoading` means the scale list has not arrived. A loaded empty list (`hasNoGradeScales`) shows `NoGradeScalesPlaceholder`; the stored grades are kept and return with the next scale.
+- Help marks (#352): marked are the scale dropdown or, on wide windows, the list pane; the button that adds a grade (the placeholder's while there are none, else the floating "+" or the one in the wide title row, never two); and `WeightedHeroSummaryCard`. The "?" stands beside the dropdown (`WeightedPhoneTop`) or in the title row (`WeightedWideTop`). They show without a chosen scale too, but not while scales load or none exist.
+- All that stands above the partial grades is **one** item of the lazy list or grid: as items of their own the marked elements would be gone when scrolled away, and a mark could not scroll back to them.
 - The selected scale id is read once and written on selection, sharing the preference of the calculator and grade scale list.
 
 ## Depends on / used by

@@ -7,4 +7,9 @@ package de.felixlf.gradingscale2.entities.coachmark
 enum class CoachMarkScreen {
     GradeScaleList,
     GradeScaleCalculator,
+    WeightedGradeCalculator,
+    Evaluations,
+    Rubrics,
+    Classes,
+    Import,
 }
