@@ -73,7 +73,6 @@ class AccountPanelWindowTest {
                             onDeleteAccount = link("delete"),
                             onShowSyncChanges = link("changes"),
                             onSignInMethods = link("methods"),
-                            onSettings = link("settings"),
                             onMySharedItems = link("shared"),
                         ),
                         leaveScreens = {},
@@ -156,7 +155,7 @@ class AccountPanelWindowTest {
 
     @Test
     fun eachWayOnAnswersOnce_insteadOfADismissal() = runComposeUiTest {
-        val viewModels = List(4) { panelViewModel(service) }
+        val viewModels = List(3) { panelViewModel(service) }
         var shown by mutableStateOf(0)
         setContent {
             AppTheme {
@@ -167,7 +166,6 @@ class AccountPanelWindowTest {
                         links = PanelLinks(
                             onDeleteAccount = link("delete"),
                             onSignInMethods = link("methods"),
-                            onSettings = link("settings"),
                             onMySharedItems = link("shared"),
                         ),
                         leaveScreens = {},
@@ -178,39 +176,40 @@ class AccountPanelWindowTest {
         }
         waitForIdle()
 
-        listOf("My shared items", "Ways to sign in", "Settings", "Delete account and online copy…").forEachIndexed { index, text ->
+        listOf("My shared items", "Ways to sign in", "Delete account and online copy…").forEachIndexed { index, text ->
             shown = index
             isOpen = true
             waitForIdle()
             tap(text)
         }
 
-        assertEquals(listOf("shared", "methods", "settings", "delete"), ways)
+        assertEquals(listOf("shared", "methods", "delete"), ways)
     }
 
+    /** The settings lead here (#446), so the panel must not lead back. */
     @Test
-    fun theSettings_areTheLastRow_alsoWhenTheSignInHasExpired() = runComposeUiTest {
+    fun thePanel_doesNotLeadToTheSettings_alsoWhenTheSignInHasExpired() = runComposeUiTest {
         showPanel()
-        assertTrue(boundsOf("Settings").top >= boundsOf("Ways to sign in").bottom)
+        onNodeWithText("Ways to sign in").assertExists()
+        onNodeWithText("Settings").assertDoesNotExist()
 
-        service.session.value = AccountSession.SignInExpired(testAccount(email = "ana@example.com"))
+        service.session.value = AccountSession.SignInExpired(testAccount())
         waitForIdle()
 
+        onNodeWithText("My shared items").assertExists()
         onNodeWithText("Ways to sign in").assertDoesNotExist()
-        assertTrue(boundsOf("Settings").top >= boundsOf("My shared items").bottom)
-        tap("Settings")
-        assertEquals(listOf("settings"), ways)
+        onNodeWithText("Settings").assertDoesNotExist()
     }
 
     @Test
-    fun theQuestionBeforeSigningOut_doesNotLeadToTheSettings() = runComposeUiTest {
+    fun theQuestionBeforeSigningOut_hidesTheLinkRows() = runComposeUiTest {
         showPanel()
-        onNodeWithText("Settings").assertExists()
+        val links = listOf("Ways to sign in", "My shared items")
+        links.forEach { onNodeWithText(it).assertExists() }
 
         tap("Sign out of this device")
 
-        onNodeWithText("Ways to sign in").assertDoesNotExist()
-        onNodeWithText("Settings").assertDoesNotExist()
+        links.forEach { onNodeWithText(it).assertDoesNotExist() }
     }
 
     @Test

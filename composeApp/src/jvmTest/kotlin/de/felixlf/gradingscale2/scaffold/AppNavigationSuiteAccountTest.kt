@@ -13,26 +13,27 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.account.AccountSlots
+import de.felixlf.gradingscale2.account.settingsGear
 import de.felixlf.gradingscale2.navigation.AppNavControllerImpl
 import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.RubricPart
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
-import de.felixlf.gradingscale2.uicomponents.account.AccountRailItem
+import de.felixlf.gradingscale2.uicomponents.account.AccountWarningMark
 import de.felixlf.gradingscale2.uicomponents.adaptive.ListNotice
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** The account item takes its place from the tabs, which must stay reachable; without it see [AppNavigationSuiteTest]. */
+/** The gear with the mark of the account must not push the tabs away; without a mark see [AppNavigationSuiteTest]. */
 @OptIn(ExperimentalTestApi::class)
 class AppNavigationSuiteAccountTest {
     private var windowSize by mutableStateOf(IntSize(1280, 640))
@@ -42,8 +43,8 @@ class AppNavigationSuiteAccountTest {
     }
     private val controller = AppNavControllerImpl(AppNavState.Start)
     private val account = AccountSlots(
-        button = {},
-        railItem = { showLabel -> AccountRailItem(AccountIndicator.SignedOut, initial = null, showLabel = showLabel, onClick = {}) },
+        settingsMark = { AccountWarningMark(AccountIndicator.Expired) },
+        settingsRow = {},
         expiredNotice = {},
         listNotice = ListNotice { _, content -> content() },
     )
@@ -55,7 +56,7 @@ class AppNavigationSuiteAccountTest {
     }
 
     @Test
-    fun theAccountItemIsVisibleAndTheSelectedTabToo() = listOf(1f, 2f).forEach { fontScale ->
+    fun theGearWithItsMarkIsVisibleAndTheSelectedTabToo() = listOf(1f, 2f).forEach { fontScale ->
         runDesktopComposeUiTest(width = 1280, height = 900) {
             setContent {
                 CompositionLocalProvider(LocalWindowInfo provides windowInfo, LocalDensity provides Density(1f, fontScale)) {
@@ -72,7 +73,8 @@ class AppNavigationSuiteAccountTest {
                     waitForIdle()
                     val place = "$width x $height at $fontScale, $tab, $part"
 
-                    val item = onNodeWithContentDescription("Sign in").assert(!isSelectable()).assertHeightIsAtLeast(48.dp)
+                    val item = onNode(settingsGear and hasStateDescription("Account, sign-in expired"))
+                        .assert(!isSelectable()).assertHeightIsAtLeast(48.dp)
                         .getUnclippedBoundsInRoot()
                     assertTrue(item.top >= 0.dp && item.bottom <= height.dp, "$place: item $item")
                     val selected = onAllNodes(isSelected())

@@ -6,8 +6,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -27,6 +27,7 @@ import de.felixlf.gradingscale2.entities.sync.notice.SyncNotices
 import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupState
 import de.felixlf.gradingscale2.feature.account.di.accountFeatureModule
 import de.felixlf.gradingscale2.feature.rubric.api.EditRubricRoute
+import de.felixlf.gradingscale2.feature.settings.di.settingsFeatureModule
 import de.felixlf.gradingscale2.navigation.AppNavState
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld
@@ -65,7 +66,7 @@ class AccountInAppTest {
     private val firstSync = FirstSyncInAppFake()
     private val noSyncNotices = module { single<SyncNotices> { InAppSyncNotices() } }
     private val app = NavTestApp(
-        world.modules + accountFeatureModule + AccountProbes().switchedOn +
+        world.modules + settingsFeatureModule + accountFeatureModule + AccountProbes().switchedOn +
             deletion.module + firstSync.module + module { single<AccountService> { service } } + noSyncNotices +
             module { single<AccountDevices> { InAppAccountDevices() } },
     )
@@ -107,8 +108,7 @@ class AccountInAppTest {
     @Test
     fun signingOut_closesThePanelAndLeavesTheData() = app.run {
         with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
-        onNodeWithContentDescription("Account").performClick()
-        waitForIdle()
+        openAccount()
         onNodeWithText("ana@example.com").assertExists()
         onNodeWithText("Sign out of this device").performScrollTo().performClick()
         waitForIdle()
@@ -117,15 +117,16 @@ class AccountInAppTest {
         waitForIdle()
 
         onNode(isDialog()).assertDoesNotExist()
-        onNodeWithContentDescription("Sign in").assertExists()
         onNodeWithText(EvaluationTestWorld.EVALUATION_NAME).assertExists()
+        openSettings()
+        onNodeWithText("Not signed in").assertExists()
     }
 
     @Test
     fun anExpiredSignIn_isToldAndLeadsToTheEmailForm() = app.run {
         service.session.value = AccountSession.SignInExpired(teacher)
         with(app) { navigate { selectTab(Destinations.RubricsAndClasses) } }
-        onNodeWithContentDescription("Account, sign-in expired").assertExists()
+        onNode(settingsGear and hasStateDescription("Account, sign-in expired")).assertExists()
 
         onNodeWithText("Sign in again").performClick()
         waitForIdle()
@@ -135,8 +136,7 @@ class AccountInAppTest {
     }
 
     private fun ComposeUiTest.openDeletion() {
-        onNodeWithContentDescription("Account").performClick()
-        waitForIdle()
+        openAccount()
         onNodeWithText("Delete account and online copy…").performScrollTo().performClick()
         waitForIdle()
     }

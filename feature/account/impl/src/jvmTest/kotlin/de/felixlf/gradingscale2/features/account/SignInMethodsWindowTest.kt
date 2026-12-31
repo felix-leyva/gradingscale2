@@ -77,7 +77,6 @@ class SignInMethodsWindowTest {
                 SignInWindow(
                     onDismiss = { dismissals++ },
                     onDeleteAccount = {},
-                    onSettings = {},
                     onMySharedItems = null,
                     viewModel = signIn,
                     methodsViewModel = { methods },

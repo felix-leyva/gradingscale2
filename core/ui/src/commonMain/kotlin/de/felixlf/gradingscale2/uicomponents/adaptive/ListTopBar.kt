@@ -21,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.account.AccountAvatarButton
+import de.felixlf.gradingscale2.uicomponents.LocalSettingsMark
+import de.felixlf.gradingscale2.uicomponents.SettingsButton
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
+import de.felixlf.gradingscale2.uicomponents.account.AccountWarningMark
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
 
 /**
@@ -79,8 +81,11 @@ private fun ListTopBarHugeFontPreview() = AppTheme(darkTheme = false) { ListTopB
 @Composable
 private fun ListTopBarExtrasPreview() = AppTheme(darkTheme = false) {
     val extras = ListTopBarExtras(
-        trailing = { AccountAvatarButton(AccountIndicator.Expired, initial = "F", onClick = {}) },
+        trailing = { SettingsButton(onClick = {}) },
         notice = { SignInExpiredNotice(onSignInAgain = {}, modifier = it) },
     )
-    CompositionLocalProvider(LocalListTopBarExtras provides extras) { ListTopBar("Evaluations", AdaptiveLayout.Phone) }
+    CompositionLocalProvider(
+        LocalListTopBarExtras provides extras,
+        LocalSettingsMark provides { AccountWarningMark(AccountIndicator.Expired) },
+    ) { ListTopBar("Evaluations", AdaptiveLayout.Phone) }
 }

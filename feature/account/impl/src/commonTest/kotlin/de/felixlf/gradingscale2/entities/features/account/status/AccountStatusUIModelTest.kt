@@ -39,7 +39,7 @@ class AccountStatusUIModelTest {
     @Test
     fun `AC-1 restoring is its own state and can end either way`() = runTest {
         listOf(
-            signedIn("zoe@example.com") to AccountStatusUIState.SignedIn("Z"),
+            signedIn("zoe@example.com") to AccountStatusUIState.SignedIn(),
             AccountSession.SignedOut to AccountStatusUIState.SignedOut,
         ).forEach { (session, expected) ->
             val service = FakeAccountService(AccountSession.Restoring)
@@ -56,13 +56,7 @@ class AccountStatusUIModelTest {
     fun `AC-1 the current session is shown before anyone collects`() = runTest {
         val sut = model(FakeAccountService(signedIn("ana@example.com")))
 
-        assertEquals(AccountStatusUIState.SignedIn("A"), sut.uiState.value)
-    }
-
-    @Test
-    fun `AC-1 an account without an address has no initial`() = runTest {
-        assertEquals(AccountStatusUIState.SignedIn(null), model(FakeAccountService(signedIn(null))).uiState.value)
-        assertEquals(AccountStatusUIState.SignedIn(null), model(FakeAccountService(signedIn(""))).uiState.value)
+        assertEquals(AccountStatusUIState.SignedIn(), sut.uiState.value)
     }
 
     @Test
@@ -70,8 +64,8 @@ class AccountStatusUIModelTest {
         val known = FakeAccountService(AccountSession.SignInExpired(testAccount(email = "maria@example.com")))
         val unreadable = FakeAccountService(AccountSession.SignInExpired(null))
 
-        assertEquals(AccountStatusUIState.Expired("M"), model(known).uiState.value)
-        assertEquals(AccountStatusUIState.Expired(null), model(unreadable).uiState.value)
+        assertEquals(AccountStatusUIState.Expired(), model(known).uiState.value)
+        assertEquals(AccountStatusUIState.Expired(), model(unreadable).uiState.value)
     }
 
     private fun TestScope.shownFor(session: AccountSession, pending: PendingAccountDeletion?): AccountStatusUIState {
@@ -90,7 +84,7 @@ class AccountStatusUIModelTest {
         val beforeLocal = AccountDeletionStage.entries - AccountDeletionStage.Local
         listOf(signedIn("ana@example.com"), AccountSession.SignInExpired(testAccount(email = "ana@example.com"))).forEach { session ->
             beforeLocal.forEach { stage ->
-                val expected = AccountStatusUIState.DeletionOpen("A", DeletionNotice.AccountNotDeleted)
+                val expected = AccountStatusUIState.DeletionOpen(DeletionNotice.AccountNotDeleted)
                 assertEquals(expected, shownFor(session, pending(stage)), "$stage")
             }
         }
@@ -102,21 +96,21 @@ class AccountStatusUIModelTest {
             assertEquals(AccountStatusUIState.SignedOut, shownFor(AccountSession.SignedOut, pending(stage)), "$stage")
         }
         assertEquals(
-            AccountStatusUIState.DeletionOpen(null, DeletionNotice.AccountNotDeleted),
+            AccountStatusUIState.DeletionOpen(DeletionNotice.AccountNotDeleted),
             shownFor(AccountSession.SignedOut, pending(AccountDeletionStage.AccountRequested)),
         )
     }
 
     @Test
     fun `AC-4 data left behind is told to whoever is there, another account's deletion only then`() = runTest {
-        listOf(AccountSession.SignedOut to null, signedIn("ben@example.com") to "B").forEach { (session, initial) ->
+        listOf(AccountSession.SignedOut, signedIn("ben@example.com")).forEach { session ->
             assertEquals(
-                AccountStatusUIState.DeletionOpen(initial, DeletionNotice.DataLeft),
+                AccountStatusUIState.DeletionOpen(DeletionNotice.DataLeft),
                 shownFor(session, pending(AccountDeletionStage.Local, uid = "earlier")),
             )
         }
         assertEquals(
-            AccountStatusUIState.SignedIn("B"),
+            AccountStatusUIState.SignedIn(),
             shownFor(signedIn("ben@example.com"), pending(AccountDeletionStage.AccountRequested, uid = "earlier")),
         )
     }
@@ -124,17 +118,17 @@ class AccountStatusUIModelTest {
     @Test
     fun `AC3_9 an account deleted elsewhere is gone, whatever is left of its sign-in`() = runTest {
         listOf(
-            signedIn("ana@example.com") to "A",
-            AccountSession.SignInExpired(testAccount(email = "ana@example.com")) to "A",
-            AccountSession.SignedOut to null,
-        ).forEach { (session, initial) ->
+            signedIn("ana@example.com"),
+            AccountSession.SignInExpired(testAccount(email = "ana@example.com")),
+            AccountSession.SignedOut,
+        ).forEach { session ->
             assertEquals(
-                AccountStatusUIState.DeletionOpen(initial, DeletionNotice.DataLeft),
+                AccountStatusUIState.DeletionOpen(DeletionNotice.DataLeft),
                 shownFor(session, pending(AccountDeletionStage.Local).copy(isDeletedElsewhere = true)),
             )
         }
         assertEquals(
-            AccountStatusUIState.DeletionOpen("A", DeletionNotice.AccountNotDeleted),
+            AccountStatusUIState.DeletionOpen(DeletionNotice.AccountNotDeleted),
             shownFor(signedIn("ana@example.com"), pending(AccountDeletionStage.Local)),
         )
     }
@@ -144,8 +138,8 @@ class AccountStatusUIModelTest {
         localData.removedFor.value = "earlier"
         listOf(
             AccountSession.SignedOut to AccountStatusUIState.SignedOut,
-            signedIn("ben@example.com") to AccountStatusUIState.SignedIn("B"),
-            AccountSession.SignInExpired(testAccount(email = "ben@example.com")) to AccountStatusUIState.Expired("B"),
+            signedIn("ben@example.com") to AccountStatusUIState.SignedIn(),
+            AccountSession.SignInExpired(testAccount(email = "ben@example.com")) to AccountStatusUIState.Expired(),
         ).forEach { (session, expected) ->
             assertEquals(expected, shownFor(session, pending(AccountDeletionStage.Local, uid = "earlier")))
         }
@@ -158,7 +152,7 @@ class AccountStatusUIModelTest {
 
         model(FakeAccountService(AccountSession.SignedOut)).uiState.test {
             assertEquals(AccountStatusUIState.SignedOut, awaitItem())
-            assertEquals(AccountStatusUIState.DeletionOpen(null, DeletionNotice.DataLeft), awaitItem())
+            assertEquals(AccountStatusUIState.DeletionOpen(DeletionNotice.DataLeft), awaitItem())
             localData.removedFor.value = "uid-1"
             assertEquals(AccountStatusUIState.SignedOut, awaitItem())
         }

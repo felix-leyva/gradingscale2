@@ -10,9 +10,8 @@ import androidx.compose.runtime.Composable
 fun interface SignInWindowEntry {
     /**
      * Ends with exactly one of the callbacks. [onDeleteAccount] takes the place of onDismiss: the teacher asked for it, or the
-     * account signed in to is half deleted. [onSettings] takes it too, and so does [onMySharedItems], which is null where the app
-     * offers no sharing.
+     * account signed in to is half deleted. So does [onMySharedItems], which is null where the app offers no sharing.
      */
     @Composable
-    operator fun invoke(onDismiss: () -> Unit, onDeleteAccount: () -> Unit, onSettings: () -> Unit, onMySharedItems: (() -> Unit)?)
+    operator fun invoke(onDismiss: () -> Unit, onDeleteAccount: () -> Unit, onMySharedItems: (() -> Unit)?)
 }
