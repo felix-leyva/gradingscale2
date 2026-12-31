@@ -22,6 +22,9 @@ import kotlin.random.Random
  */
 internal class RandomSignIn(seed: Int) {
     private val random = Random(seed)
+
+    /** Of its own, so that these draws change nothing else in the case of a seed. */
+    private val places = Random(seed.inv())
     private val scales: List<List<SyncItem>> =
         listOf(SetupFixtures.builtIn(), SetupFixtures.builtIn(SetupFixtures.OTHER_BUILT_IN)) +
             (1..random.nextInt(0, 3)).map { n -> newScale("s$n") }
@@ -101,9 +104,12 @@ internal class RandomSignIn(seed: Int) {
         )
     }
 
-    /** The example of one side: each device was installed at another time and maybe in another language. */
+    /**
+     * The rubric of one side: it may stand in another place of the list. The example always may, because each device was
+     * installed at another time, and maybe in another language.
+     */
     private fun installed(rubric: SyncItem.Rubric): SyncItem.Rubric {
-        if (rubric.key != ExampleFixtures.key) return rubric
+        if (rubric.key != ExampleFixtures.key) return rubric.copy(sortKey = places.nextLong(3))
         val sortKey = random.nextLong(3)
         return if (chance(50)) ExampleFixtures.german(sortKey) else ExampleFixtures.english(sortKey)
     }

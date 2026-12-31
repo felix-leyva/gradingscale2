@@ -12,6 +12,9 @@ import kotlinx.collections.immutable.toImmutableMap
  * not touched: the engine compares it by its key. One of the account in a newer schema is compared like any other, because
  * the rubric here would be written over it one day.
  *
+ * What is equal but for its place in the list becomes the account's row, like the example: only so it is known, and without
+ * that this device would send its own over what another one changes before the first pull here.
+ *
  * What differs moves away under new ids, but for the preinstalled example that nobody touched on one of the sides
  * ([ExampleSettling]).
  */
@@ -44,7 +47,7 @@ internal class RubricSettling(
     ): SettledRubric {
         val theirs = account.appliedItem(stored.key) as SyncItem.Rubric?
         return when {
-            theirs != null -> if (mine.hasContentOf(theirs)) keep(stored, mine, gradeIds) else copy(stored, mine, gradeIds)
+            theirs != null -> if (mine.hasContentOf(theirs)) keep(stored, accountRowOr(mine), gradeIds) else copy(stored, mine, gradeIds)
             // Taken to be on the scale that this one had
             account.isUnreadable(stored.key) && scaleMove != null -> copy(stored, mine, gradeIds)
             account.isDeleted(stored.key) || account.isUnreadable(stored.key) -> keep(stored, mine, gradeIds)
@@ -52,14 +55,20 @@ internal class RubricSettling(
         }
     }
 
+    /**
+     * Not the account's of a newer schema: it cannot be recorded as known, and without that a rewritten row here would still
+     * win over an edit made in between.
+     */
+    private fun accountRowOr(mine: SyncItem.Rubric): SyncItem = account.item(mine.key) ?: mine
+
     private fun SyncItem.Rubric.on(move: ScaleMove?, gradeIds: Map<String, String>): SyncItem.Rubric {
         if (move == null) return this
         return copy(rubric = rubric.renamed(rubric.id, emptyMap(), gradeIds).copy(gradeScaleId = move.toId))
     }
 
-    private fun keep(stored: SyncItem.Rubric, mine: SyncItem.Rubric, gradeIds: Map<String, String>): SettledRubric =
+    private fun keep(stored: SyncItem.Rubric, row: SyncItem, gradeIds: Map<String, String>): SettledRubric =
         SettledRubric(
-            change = UnitChange(removed = persistentListOf(stored.key), put = persistentListOf(mine)),
+            change = UnitChange(removed = persistentListOf(stored.key), put = persistentListOf(row)),
             move = move(stored, stored.rubric.id, emptyMap(), gradeIds),
         )
 
