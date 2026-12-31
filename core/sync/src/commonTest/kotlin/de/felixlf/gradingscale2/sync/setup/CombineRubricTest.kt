@@ -66,14 +66,37 @@ class CombineRubricTest {
     )
 
     @Test
-    fun rule_4_the_same_rubric_is_only_known_wherever_it_stands_in_the_list() {
-        val same = imported("m", withSubs, "")
-        val run = PlanRun.of(local(same, graded), account(same))
-        val moved = PlanRun.of(local(same.copy(sortKey = 5), graded), account(same))
+    fun rule_4_the_same_rubric_is_known_and_takes_the_accounts_place_in_the_list() {
+        val another = rubric("a", "s", name = "Another", sortKey = 5)
+        val accounts = mine.copy(sortKey = 5)
+        fun signIn(place: Long) = PlanRun.of(local(mine.copy(sortKey = place), graded), account(another, accounts))
+        val run = signIn(place = 5)
 
         assertTrue(run.written.isEmpty() && run.removed.isEmpty())
         assertEquals(setOf(rubricKey("m")), run.knownAlive())
-        assertTrue(moved.written.isEmpty() && moved.removed.isEmpty() && moved.known.isEmpty())
+        listOf(4L, 6L).map { signIn(place = it) }.forEach { moved ->
+            // Nothing else is written, so no evaluation, roster row or grade either.
+            assertEquals(listOf<SyncItem>(accounts), moved.written)
+            assertTrue(moved.removed.isEmpty())
+            assertEquals(setOf(rubricKey("m")), moved.knownAlive())
+            assertEquals(graded.toSet(), moved.after.rows.toSet() - accounts)
+        }
+    }
+
+    /** The scale here goes for the equal one of the account, on which the account's rubric is. */
+    @Test
+    fun rule_4_a_rubric_on_a_scale_that_moved_takes_the_accounts_place_too() {
+        fun same(id: String) = scale(id, g("Good", 0.5), g("Bad", 0.0), name = "Same")
+        fun on(scaleId: String, place: Long) =
+            rubric("r", scaleId, descriptors = listOf(text("r", "r-style", "$scaleId-2", "Weak")), sortKey = place)
+        val rows = listOf(evaluation("e", "r"), roster("e", "p"), cell("e", "p", "r-content", "mine-1"), student("p"), schoolClass("k"))
+        val accounts = on("theirs", place = 1)
+        val run = PlanRun.of(local(same("mine"), on("mine", place = 7), rows), account(same("theirs"), accounts))
+
+        assertEquals(listOf(accounts), run.rubrics())
+        assertTrue(rubricKey("r") in run.knownAlive())
+        assertEquals(cell("e", "p", "r-content", "theirs-1"), run.all<SyncItem.CriterionGrade>().single())
+        assertEquals(same("mine").map { it.key }.toSet(), run.removed.toSet())
     }
 
     @Test
@@ -237,8 +260,10 @@ class CombineRubricTest {
     fun a_rubric_with_a_blank_id_is_not_touched() {
         val blank = rubric("m", "s", criteria = listOf(criterion("", "a"), criterion("m-b", "b")))
         val run = PlanRun.of(local(blank), account(rubric("m", "s", name = "Other")))
+        val elsewhere = PlanRun.of(local(blank), account(blank.copy(sortKey = 9)))
 
         assertTrue(run.written.isEmpty() && run.removed.isEmpty())
+        assertTrue(elsewhere.steps.isEmpty())
     }
 
     @Test

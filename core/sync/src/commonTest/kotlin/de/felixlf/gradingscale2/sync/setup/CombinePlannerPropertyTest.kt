@@ -33,6 +33,7 @@ class CombinePlannerPropertyTest {
         var malformed = 0
         var copiedBuiltIns = 0
         var pinnedNewer = 0
+        var placed = 0
         forEachSignIn { run, signIn, _ ->
             copies += run.written.count { it is SyncItem.Evaluation && it.id.startsWith("new-") }
             rubricTwins += run.written.count { it is SyncItem.Rubric && it.rubric.id.endsWith("-twin") }
@@ -44,8 +45,11 @@ class CombinePlannerPropertyTest {
             malformed += signIn.account.malformed.size
             copiedBuiltIns += run.written.count { it is SyncItem.GradeScale && it.id.startsWith("new-") && it.name.startsWith("Shipped") }
             pinnedNewer += signIn.local.damaged.map { scaleKey(it.gradeScaleId) }.toSet().count { it in signIn.account.newer }
+            placed += run.written.filterIsInstance<SyncItem.Rubric>().filter { it.key != example }
+                .count { (run.before.rowsByKey[it.key] as SyncItem.Rubric?)?.copy(sortKey = it.sortKey) == it }
         }
-        val counts = listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns, pinnedNewer)
+        val counts =
+            listOf(copies, rubricTwins, scaleTwins, deletions, revived, stale, newer, malformed, copiedBuiltIns, pinnedNewer, placed)
         assertTrue(counts.all { it > 20 }, "$counts")
     }
 
@@ -194,6 +198,17 @@ class CombinePlannerPropertyTest {
         val isSentOver = signIn.account.hasUntouchedExample && !signIn.local.hasUntouchedExample
         val replaceable = scales + untouched + if (isSentOver) listOf(example) else emptyList()
         assertTrue(different.all { it in replaceable }, "$seed: $different")
+    }
+
+    /** Else this device would send its own over what another one changes before the first pull here. */
+    @Test
+    fun a_rubric_with_the_accounts_content_is_the_accounts_row_and_known() = forEachSignIn { run, _, seed ->
+        run.all<SyncItem.Rubric>().forEach { rubric ->
+            val theirs = run.account.item(rubric.key) as SyncItem.Rubric?
+            if (rubric.copy(sortKey = 0) != theirs?.copy(sortKey = 0)) return@forEach
+            assertEquals(theirs, rubric, seed)
+            assertTrue(rubric.key in run.knownAlive(), "$seed: $rubric")
+        }
     }
 
     @Test
