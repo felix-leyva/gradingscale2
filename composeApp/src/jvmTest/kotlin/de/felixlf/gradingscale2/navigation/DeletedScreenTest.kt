@@ -68,7 +68,10 @@ class DeletedScreenTest {
         assertBackLeadsToTheList(RubricPart.Rubrics, arrow = "Back to rubrics")
     }
 
-    /** A copy whose save failed is written once more when the editor is hidden, and a save inserts a rubric that is gone. */
+    /**
+     * The whole path with a copy whose save failed, because a save inserts a rubric that is gone. That the saver itself refuses
+     * is proven in RubricAutoSaverTest and EditRubricUIModelTest: here the busy session already stops the save on hide.
+     */
     @Test
     fun `The editor deletes its rubric with unsaved typing, and nothing brings it back`() = app.walk { test ->
         test.openEveryPart(last = RubricPart.Rubrics)

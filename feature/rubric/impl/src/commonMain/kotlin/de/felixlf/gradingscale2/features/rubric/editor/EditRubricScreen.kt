@@ -112,7 +112,7 @@ internal fun EditRubricScreen(
             scaleSnackbar.clear()
             isSharing = true
         },
-        // Closes no other window: this one can have been closed while the deletion ran.
+        // The end of a deletion closes only its own window. A refusal has something to say, so it replaces any other.
         onDeletionWindowChange = { window ->
             if (window != null || overlay is EditorOverlay.DeleteRubric) overlay = window
         },

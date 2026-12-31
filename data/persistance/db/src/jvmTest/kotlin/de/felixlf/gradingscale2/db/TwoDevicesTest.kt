@@ -109,7 +109,7 @@ class TwoDevicesTest {
 
     /**
      * The app deletes only a rubric without evaluations (#399), but the laptop cannot see the one that the phone made offline.
-     * That one goes on both, unlike the evaluation of a deleted class. A known limit, see the AGENTS.md of `:core:sync`.
+     * That one goes on both, unlike the evaluation of a deleted class. A known limit that #407 changes: the rubric comes back then.
      */
     @Test
     fun a_rubric_deleted_as_unused_takes_the_evaluation_of_the_other_device_along() = listOf(false, true).forEach { isSentBefore ->
