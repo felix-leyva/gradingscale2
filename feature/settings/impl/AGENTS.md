@@ -8,7 +8,7 @@
 
 ## How it works
 Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: `SettingsUIModel` (plain flows) in `entities/features/settings/`, Compose in `features/settings/`, DI in `feature/settings/di/`.
-- `SettingsContent` scrolls as a whole. A new section stands in its `Column`, between the title and the privacy row.
+- `SettingsContent` scrolls as a whole. A new section stands in its `Column`, between the title and the `accountRow` (#446), which the app hands in and which brings its own divider. After it comes the privacy row.
 - One `SettingsUIModel` for the whole window. What is selected comes from the storage only: nothing before it is read, and the old option after a failed write. A choice is stored even if the window closes at once.
 - `ChosenGradeSection`: the percentages beside the options come from `CalculationStrategies` on `ChosenGradeExample`, so the window cannot promise what the calculators do not do. Never write such a number into a text. They follow the chosen decimals (#398), "Highest percentage" itself too; `startText` and `nextText` are thresholds and do not.
 - `RoundingSection`: three segments, or radio rows (`SettingsRadioRow`) where the widest label with its check does not fit a segment (large text, German on small phones). The first sentence comes from `ResultRounding` (`RoundingExample`) and follows the option; the numbers of the second one stand for typed values and never change.

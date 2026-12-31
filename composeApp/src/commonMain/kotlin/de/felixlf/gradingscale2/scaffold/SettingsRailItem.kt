@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.SettingsGear
 import de.felixlf.gradingscale2.uicomponents.fittedLabelStyle
 import org.jetbrains.compose.resources.stringResource
 
@@ -75,11 +73,7 @@ private fun SettingsRailItemContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Icon(
-            imageVector = Icons.Filled.Settings,
-            contentDescription = iconDescription,
-            tint = compactNavigationBarColors().unselected,
-        )
+        SettingsGear(contentDescription = iconDescription, tint = compactNavigationBarColors().unselected)
         label()
     }
 }

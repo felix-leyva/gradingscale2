@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +35,10 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
 import de.felixlf.gradingscale2.uicomponents.screenreader.screenReaderTitle
 import org.jetbrains.compose.resources.stringResource
 
-/** Only a dialog has [onClose] as a button: a sheet is closed by its handle, Back or a tap beside it. */
+/**
+ * Only a dialog has [onClose] as a button: a sheet is closed by its handle, Back or a tap beside it. [accountRow] brings its
+ * own line above it, as a `WindowLinkRow` does; null in a build without accounts.
+ */
 @Composable
 internal fun SettingsContent(
     uiState: SettingsUIState,
@@ -43,12 +47,14 @@ internal fun SettingsContent(
     onOpenPrivacyPolicy: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    accountRow: (@Composable () -> Unit)? = null,
     onCommand: (SettingsCommand) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(settingsContentPadding(layout))) {
         SettingsTitle(layout, modifier = Modifier.padding(bottom = 16.dp))
         ChosenGradeSection(uiState, modifier = Modifier.padding(bottom = 16.dp), onCommand = onCommand)
         RoundingSection(uiState, modifier = Modifier.padding(bottom = 24.dp), onCommand = onCommand)
+        accountRow?.invoke()
         WindowLinkRow(
             icon = Icons.Outlined.Shield,
             title = stringResource(Res.string.import_privacy_policy),
@@ -90,9 +96,20 @@ private fun SettingsTitle(layout: AdaptiveLayout, modifier: Modifier = Modifier)
 private const val TITLE_MAX_FONT_SCALE = 1.5f
 
 @Composable
-private fun SettingsContentPreview(layout: AdaptiveLayout, darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
+private fun SettingsContentPreview(
+    layout: AdaptiveLayout,
+    darkTheme: Boolean,
+    accountRow: (@Composable () -> Unit)? = null,
+) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        SettingsContent(settingsPreviewState(), layout = layout, version = "2.0", onOpenPrivacyPolicy = {}, onClose = {})
+        SettingsContent(
+            uiState = settingsPreviewState(),
+            layout = layout,
+            version = "2.0",
+            onOpenPrivacyPolicy = {},
+            onClose = {},
+            accountRow = accountRow,
+        )
     }
 }
 
@@ -115,3 +132,9 @@ private fun SettingsDialogDarkPreview() = SettingsContentPreview(AdaptiveLayout.
 @Preview(widthDp = 320, fontScale = 2f, locale = "de")
 @Composable
 private fun SettingsHugeFontPreview() = SettingsContentPreview(AdaptiveLayout.Phone, darkTheme = false)
+
+@Preview(widthDp = 390)
+@Composable
+private fun SettingsWithAccountRowPreview() = SettingsContentPreview(AdaptiveLayout.Phone, darkTheme = false) {
+    WindowLinkRow(Icons.Outlined.Person, "Account and sync", "Synced", onClick = {})
+}

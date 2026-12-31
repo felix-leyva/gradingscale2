@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.onEach
 
 /**
  * The snackbar after a sign-in (v1 05), once the setup is done and everything is synced. One instance, so that it outlives
- * the screens and remembers what was said: several account buttons would each say it. A sign-in which was there when the
+ * the screens and remembers what was said: several ViewModels would each say it. A sign-in which was there when the
  * app started is not announced.
  */
 internal class SignInAnnouncement(

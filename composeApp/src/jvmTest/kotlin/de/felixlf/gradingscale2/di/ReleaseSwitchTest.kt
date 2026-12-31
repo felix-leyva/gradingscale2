@@ -47,6 +47,7 @@ import de.felixlf.gradingscale2.feature.sharing.api.SharingRulesWindowEntry
 import de.felixlf.gradingscale2.navigation.moderationSlotsFor
 import de.felixlf.gradingscale2.navigation.rulesWindowFor
 import de.felixlf.gradingscale2.settings.SettingsHost
+import de.felixlf.gradingscale2.settings.rememberSettingsState
 import de.felixlf.gradingscale2.synchost.SyncHost
 import de.felixlf.gradingscale2.synchost.SyncOff
 import de.felixlf.gradingscale2.synchost.SyncSetupOff
@@ -113,7 +114,7 @@ class ReleaseSwitchTest {
                 closeScreens = {},
                 onOpenRubric = {},
                 onOpenClass = {},
-                onOpenSettings = {},
+                onCloseSettings = {},
                 isSettingsOpen = false,
             ) { handedOver += it }
         }
@@ -137,11 +138,24 @@ class ReleaseSwitchTest {
         koinSetup().koin.loadModules(listOf(accountTripwires, tripwires.module, settings))
         lateinit var openSettings: () -> Unit
 
-        setContent { AppTheme { SettingsHost { _, onOpen -> openSettings = onOpen } } }
+        setContent {
+            val state = rememberSettingsState().also { openSettings = it.open }
+            AppTheme {
+                AccountHost(
+                    leaveScreens = {},
+                    closeScreens = {},
+                    onOpenRubric = {},
+                    onOpenClass = {},
+                    onCloseSettings = state.close,
+                    isSettingsOpen = state.isOpen,
+                ) { account -> SettingsHost(state, accountRow = account?.settingsRow) }
+            }
+        }
         runOnIdle { openSettings() }
         waitForIdle()
 
         onNodeWithText("Version ${BuildConfigs.VERSION_NAME}").assertExists()
+        onNodeWithText("Account and sync").assertDoesNotExist()
         assertEquals(emptySet(), tripwires.touched)
     }
 

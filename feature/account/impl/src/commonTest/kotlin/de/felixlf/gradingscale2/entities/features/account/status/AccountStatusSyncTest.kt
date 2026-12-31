@@ -23,7 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** What sync adds to the account button and the notice. */
+/** What sync adds to the mark on the gear, the row in the settings and the notice. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountStatusSyncTest {
     private val sync = FakeSyncService(SyncPhase.Synced)
@@ -47,7 +47,7 @@ class AccountStatusSyncTest {
         return sut.uiState.value
     }
 
-    private fun signedIn(mark: SyncMark, waiting: Int = 0) = AccountStatusUIState.SignedIn("A", mark, waiting)
+    private fun signedIn(mark: SyncMark, waiting: Int = 0) = AccountStatusUIState.SignedIn(mark, waiting)
 
     @Test
     fun `the current sync state is shown before anyone collects`() = runTest {
@@ -103,7 +103,7 @@ class AccountStatusSyncTest {
         val sut = model()
 
         assertEquals(
-            AccountStatusUIState.DeletionOpen("A", DeletionNotice.AccountNotDeleted),
+            AccountStatusUIState.DeletionOpen(DeletionNotice.AccountNotDeleted),
             shown(sut, SyncPhase.Paused(SyncPause.ACCOUNT_DELETED)),
         )
     }
@@ -112,10 +112,10 @@ class AccountStatusSyncTest {
     fun `an expired sign-in found by sync is told before the session knows it, with the waiting changes`() = runTest {
         val sut = model()
 
-        assertEquals(AccountStatusUIState.Expired("A", 2), shown(sut, SyncPhase.Paused(SyncPause.SIGN_IN_EXPIRED), waiting = 2))
+        assertEquals(AccountStatusUIState.Expired(2), shown(sut, SyncPhase.Paused(SyncPause.SIGN_IN_EXPIRED), waiting = 2))
         account.session.value = AccountSession.SignInExpired(testAccount(email = "ana@example.com"))
         runCurrent()
-        assertEquals(AccountStatusUIState.Expired("A", 2), sut.uiState.value)
+        assertEquals(AccountStatusUIState.Expired(2), sut.uiState.value)
     }
 
     @Test
