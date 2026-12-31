@@ -164,6 +164,7 @@ class EditorHiddenSaveTest {
             saveResults.removeFirstOrNull() ?: saved
         },
         duplicateRubric = { _, _ -> None },
+        deleteRubric = { error("not used") },
         canRestoreDeletedScale = { flowOf(false) },
         restoreDeletedScale = { _, _ -> error("not used") },
         combineWithStoredRubric = { _, _, _ -> None },

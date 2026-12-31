@@ -89,7 +89,7 @@ class StaleQuestionTest {
         world.storeOtherData()
         openApp()
         val shown = question<SyncSetupQuestion.BothHaveData>()
-        laptop.daos.rubricDao.deleteRubric("r1").assertWritten()
+        laptop.daos.deleteRubricWithEvaluations("r1").assertWritten()
         laptop.daos.classDao.deleteClass("k1").assertWritten()
         laptop.daos.studentDao.deleteStudent("ben").assertWritten()
         laptop.daos.studentDao.deleteStudent("e1/s0").assertWritten()

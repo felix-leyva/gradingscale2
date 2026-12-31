@@ -619,7 +619,7 @@ class SqlSyncNoticesTest {
         assertEquals(left.map(::fields), shown().map(::fields), "Undo brings none back")
     }
 
-    /** Its evaluations go with it. The notice names no evaluation: it is no longer shown once its last grade is gone. */
+    /** Its evaluations go first. The notice names no evaluation: it is no longer shown once its last grade is gone. */
     @Test
     fun deleting_a_rubric_here_removes_its_grades_set_aside_and_their_notice() = syncTest {
         takeOver()
@@ -628,7 +628,7 @@ class SqlSyncNoticesTest {
         putAside(ofTalk, rubric = talk)
         putAside(setAside("c2"), setAside("c1b", evaluationId = "e3"))
 
-        daos.rubricDao.deleteRubric("r1").assertWritten()
+        daos.deleteRubricWithEvaluations("r1").assertWritten()
 
         assertEquals(talk, only<SyncNotice.GradesSetAside>().subject)
         assertEquals(listOf(ofTalk.grade), inStore { setAsideGrades.all() }.map { it.grade })
@@ -651,7 +651,7 @@ class SqlSyncNoticesTest {
         driver.writes.clear()
         daos.studentDao.deleteStudent(ADA).assertWritten()
         daos.evaluationDao.deleteEvaluation("e1").assertWritten()
-        daos.rubricDao.deleteRubric("r1").assertWritten()
+        daos.deleteRubricWithEvaluations("r1").assertWritten()
         assertTrue(driver.writes.none { sql -> listOf("sync_parked", "sync_notice", "syncable").any { it in sql } }, "${driver.writes}")
     }
 

@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import arrow.core.Either
 import arrow.core.Option
 import de.felixlf.gradingscale2.Database
 import de.felixlf.gradingscale2.SyncQueries
@@ -152,6 +153,8 @@ internal class CaptureWorld private constructor(val driver: FailingDriver, val d
         )
 
         fun Option<*>.assertWritten() = assertTrue(isSome())
+
+        fun Either<*, *>.assertWritten() = assertTrue(isRight(), "$this")
 
         fun captureTest(foreignKeys: Boolean = true, block: suspend CaptureWorld.() -> Unit) = runBlocking {
             val driver = FailingDriver(SqlClassesDaosFactory.inMemoryDriver(foreignKeys))

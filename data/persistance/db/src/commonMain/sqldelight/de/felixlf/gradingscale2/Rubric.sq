@@ -276,6 +276,9 @@ UPDATE evaluation SET sort_key = rowid;
 deleteEvaluationById:
 DELETE FROM evaluation WHERE id = ?;
 
+countEvaluationsForRubric:
+SELECT COUNT(*) FROM evaluation WHERE rubric_id = ?;
+
 deleteEvaluationsByRubricId:
 DELETE FROM evaluation WHERE rubric_id = ?;
 

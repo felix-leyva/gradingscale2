@@ -11,6 +11,8 @@ import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicate_failed
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_duplicated_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restore_scale_exists_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_restore_scale_failed_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_rubric_delete_failed_snackbar
+import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_rubric_deleted_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_save_failed_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_restored_check_snackbar
 import de.felixlf.gradingscale2.core.ui.resources.rubric_editor_scale_restored_snackbar
@@ -28,6 +30,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withNewGradeIds
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withoutGrammar
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
@@ -89,6 +92,8 @@ class EditRubricUIModelTest {
     private val duplicates = mutableListOf<Pair<String, String?>>()
     private var duplicateResult: Option<Rubric> = Some(storedRubric(name = "Oral exam (copy)").copy(id = "copy-1"))
     private var duplicateGate: CompletableDeferred<Unit>? = null
+    private var deleteGate: CompletableDeferred<Unit>? = null
+    private var deleteResult: Either<DeleteRubricError, Unit> = Unit.right()
     private val isRestorable = MutableStateFlow(false)
     private var restoreGate: CompletableDeferred<Unit>? = null
     private var restoreResult: Either<RestoreScaleError, RestorableScale> = RestorableScale(grundschule, isExact = true).right()
@@ -132,6 +137,11 @@ class EditRubricUIModelTest {
                 log += "duplicate:$name"
                 duplicateResult
             },
+            deleteRubric = { id ->
+                log += "delete:$id"
+                deleteGate?.await()
+                deleteResult
+            },
             canRestoreDeletedScale = { id -> if (id == RUBRIC_ID) isRestorable else flowOf(false) },
             restoreDeletedScale = { id, name ->
                 restoreGate?.await()
@@ -148,7 +158,8 @@ class EditRubricUIModelTest {
             getSyncWord = { syncWord },
         )
         if (keepSubscribed) backgroundScope.launch { sut.uiState.collect {} }
-        backgroundScope.launch {
+        // Unconfined, so that the log has an event where it was sent.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             sut.eventFlow().collect {
                 events += it
                 log += "event:${it::class.simpleName}"
@@ -1031,5 +1042,121 @@ class EditRubricUIModelTest {
         assertTrue(state.isInUse)
         assertTrue(state.isScaleLocked)
         assertEquals(CriterionGradeCount(gradeCount = 3, studentCount = 34, evaluationCount = 2), state.deleteImpactFor("grammar"))
+    }
+
+    @Test
+    fun deleteRubric_rightAfterTyping_savesNothing_andClosesAfterTheMessage() = runTest {
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.DeleteRubric)
+        settle()
+
+        assertEquals(listOf("delete:$RUBRIC_ID", "snackbar", "event:Closed"), log)
+        assertEquals(listOf(Res.string.rubric_editor_rubric_deleted_snackbar), snackbars)
+        assertTrue(sut.uiState.value.isBusy, "the editor is leaving, as after Back")
+        assertEquals(SaveStatus.Saved, sut.uiState.value.saveStatus)
+    }
+
+    @Test
+    fun deleteRubric_nothingElseHappensDuringAndAfterIt() = runTest {
+        val gate = CompletableDeferred<Unit>().also { deleteGate = it }
+        val sut = createSut()
+        val others = listOf(
+            EditRubricCommand.DeleteRubric,
+            EditRubricCommand.SetName("Late"),
+            EditRubricCommand.UseForEvaluation,
+            EditRubricCommand.Share,
+            EditRubricCommand.Duplicate("Copy"),
+            EditRubricCommand.SaveNow,
+            EditRubricCommand.Shown,
+            EditRubricCommand.Back,
+        )
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.DeleteRubric)
+        others.forEach(sut::sendCommand)
+        settle()
+        assertEquals(listOf("delete:$RUBRIC_ID"), log)
+        assertTrue(sut.uiState.value.isBusy)
+
+        gate.complete(Unit)
+        runCurrent()
+        others.forEach(sut::sendCommand)
+        settle()
+
+        assertEquals(listOf("delete:$RUBRIC_ID", "snackbar", "event:Closed"), log)
+    }
+
+    /** The scales are not asked whether the editor is busy: a deleted one makes it save the levels. */
+    @Test
+    fun deleteRubric_aScaleDeletedDuringOrAfterIt_savesNothing() = runTest {
+        listOf(true, false).forEach { isDuring ->
+            log.clear()
+            db.value = storedRubric()
+            storedScales.value = scales
+            val gate = CompletableDeferred<Unit>().also { deleteGate = it }
+            val sut = createSut()
+            sut.sendCommand(EditRubricCommand.DeleteRubric)
+            runCurrent()
+            if (!isDuring) gate.complete(Unit)
+            runCurrent()
+
+            storedScales.value = withoutGrundschule
+            settle()
+            gate.complete(Unit)
+            settle()
+
+            assertTrue(sut.uiState.value.isGradeScaleDeleted)
+            assertEquals(listOf("delete:$RUBRIC_ID", "snackbar", "event:Closed"), log, "during: $isDuring")
+        }
+    }
+
+    @Test
+    fun deleteRubric_refused_tellsHowManyUseIt_andTheEditorGoesOn() = runTest {
+        deleteResult = DeleteRubricError.UsedByEvaluations(3).left()
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.DeleteRubric)
+        runCurrent()
+
+        assertEquals(listOf<EditRubricUIEvent>(EditRubricUIEvent.RubricDeletionRefused(evaluationCount = 3)), events)
+        assertEquals(emptyList(), snackbars)
+        assertFalse(sut.uiState.value.isBusy)
+        assertEquals(SaveStatus.Pending, sut.uiState.value.saveStatus)
+        assertEquals(emptyList(), saves)
+
+        settle()
+        assertEquals(listOf("Typed"), saves.map { it.rubric.name })
+        sut.sendCommand(EditRubricCommand.SetName("Typed more"))
+        sut.sendCommand(EditRubricCommand.Back)
+        runCurrent()
+        assertEquals(listOf("Typed", "Typed more"), saves.map { it.rubric.name })
+        assertEquals(EditRubricUIEvent.Closed, events.last())
+    }
+
+    @Test
+    fun deleteRubric_failed_tellsTheWindowFirst_savesTheEdit_andCanBeTriedAgain() = runTest {
+        deleteResult = DeleteRubricError.WriteFailed.left()
+        val sut = createSut()
+        sut.sendCommand(EditRubricCommand.SetName("Typed"))
+        sut.sendCommand(EditRubricCommand.DeleteRubric)
+        settle()
+
+        assertEquals(listOf("delete:$RUBRIC_ID", "event:RubricDeletionFailed", "snackbar", "save:Typed"), log)
+        assertEquals(listOf(Res.string.rubric_editor_rubric_delete_failed_snackbar), snackbars)
+        assertFalse(sut.uiState.value.isBusy)
+
+        deleteResult = Unit.right()
+        sut.sendCommand(EditRubricCommand.DeleteRubric)
+        runCurrent()
+        assertEquals(EditRubricUIEvent.Closed, events.last())
+    }
+
+    @Test
+    fun deleteRubric_whileLoadingOrMissing_isIgnored() = runTest {
+        listOf(PENDING_ID, "gone").forEach { rubricId ->
+            createSut(rubricId = rubricId).sendCommand(EditRubricCommand.DeleteRubric)
+            settle()
+        }
+        assertEquals(emptyList(), log)
     }
 }

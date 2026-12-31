@@ -153,7 +153,7 @@ class CombineSqlTest {
     @Test
     fun a_rubric_which_the_account_has_deleted_is_revived_with_its_evaluations() = setupTest {
         val laptop = fill()
-        laptop.daos.rubricDao.deleteRubric("r1").assertWritten()
+        laptop.daos.deleteRubricWithEvaluations("r1").assertWritten()
         laptop.catchUp()
         world.storeTeacherData()
         openApp()

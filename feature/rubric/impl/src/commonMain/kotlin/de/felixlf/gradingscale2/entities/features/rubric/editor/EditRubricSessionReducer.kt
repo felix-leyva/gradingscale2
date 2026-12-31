@@ -9,7 +9,7 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * Pure command handling. While busy every command is ignored (no effects), so nothing is written after a leave,
- * duplicate, restore or use decision; Load and ConfirmNote never reach the reducer's state (the UIModel runs them itself).
+ * duplicate, restore, use or delete decision; Load and ConfirmNote never reach the reducer's state (the UIModel runs them itself).
  */
 internal object EditRubricSessionReducer {
     fun reduce(session: EditRubricSession, command: EditRubricCommand, context: EditContext): EditReduceResult {
@@ -26,6 +26,7 @@ internal object EditRubricSessionReducer {
             EditRubricCommand.SaveNow, EditRubricCommand.Shown -> EditReduceResult(session, persistentListOf(EditorEffect.SaveNow))
             EditRubricCommand.UseForEvaluation -> useForEvaluation(session)
             EditRubricCommand.Share -> busy(session, EditorEffect.OpenShare)
+            EditRubricCommand.DeleteRubric -> busy(session, EditorEffect.DeleteRubric)
             EditRubricCommand.Back -> busy(session, if (session.leaveFailed) EditorEffect.Close else EditorEffect.Leave)
         }
     }

@@ -15,7 +15,7 @@ import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveModal
 
 /**
  * Stateful modal host (the wizard's WizardDialogs + WeightsEditorModal hosting, split out of the screen): the open
- * [EditorOverlay] (weights with the in-use warning, share pie, phone scale sheet, delete and split questions) and the
+ * [EditorOverlay] (weights with the in-use warning, share pie, phone scale sheet, delete and split questions, "Delete rubric") and the
  * phone descriptor sheet for [openCriterionId]. [onCommand] is the screen's wrapper, so weights' UpdateCriteria also
  * clears the scale snackbar.
  */
@@ -73,6 +73,17 @@ internal fun EditRubricOverlays(
                     onDismissOverlay()
                     overlay.proceed()
                 },
+            )
+        }
+        is EditorOverlay.DeleteRubric -> AdaptiveModal(layout, onDismissOverlay) {
+            DeleteRubricContent(
+                rubricName = uiState.name,
+                evaluationCount = overlay.evaluationCount(uiState.usage),
+                layout = layout,
+                isConfirmEnabled = !uiState.isBusy,
+                // The window stays until the answer is there: gone, refused or failed.
+                onConfirm = { onCommand(EditRubricCommand.DeleteRubric) },
+                onDismiss = onDismissOverlay,
             )
         }
         null -> Unit

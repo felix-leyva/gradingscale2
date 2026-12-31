@@ -400,7 +400,7 @@ class LevelsGoneNoticeTest {
     @Test
     fun the_notice_of_a_rubric_that_was_deleted_here_goes_with_the_next_pull() = syncedTest {
         pullOf(talk.on("g0"))
-        world.daos.rubricDao.deleteRubric("r2").assertWritten()
+        world.daos.deleteRubricWithEvaluations("r2").assertWritten()
         assertPull(isNews = false)
         assertEquals(emptyList(), storedNotices())
     }

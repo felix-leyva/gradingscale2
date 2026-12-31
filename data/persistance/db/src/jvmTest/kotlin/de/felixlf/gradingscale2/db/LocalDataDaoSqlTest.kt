@@ -340,7 +340,7 @@ class LocalDataDaoSqlTest {
     fun after_leaving_a_deletion_takes_the_grades_that_were_set_aside_along() = listOf<suspend CaptureWorld.() -> Unit>(
         { daos.studentDao.deleteStudent("ana").assertWritten() },
         { daos.evaluationDao.deleteEvaluation("e1").assertWritten() },
-        { daos.rubricDao.deleteRubric("r1").assertWritten() },
+        { daos.deleteRubricWithEvaluations("r1").assertWritten() },
     ).forEach { delete ->
         syncedTest { dao ->
             dao.leaveAccount("uid-a").assertWritten()

@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.features.rubric.editor
 
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
+import de.felixlf.gradingscale2.entities.usecases.rubric.RubricUsage
 import de.felixlf.gradingscale2.features.rubric.components.CriterionDeleteTarget
 import de.felixlf.gradingscale2.features.rubric.components.CriterionSplit
 import de.felixlf.gradingscale2.features.rubric.components.WeightEditRequest
@@ -30,4 +31,12 @@ internal sealed interface EditorOverlay {
         val impact: CriterionGradeCount,
         val proceed: () -> Unit,
     ) : EditorOverlay
+
+    /**
+     * [refusedBy] is the number of evaluations that a refused deletion counted: the usage on screen can lag behind it, and
+     * the question must not come back at once.
+     */
+    data class DeleteRubric(val refusedBy: Int = 0) : EditorOverlay {
+        fun evaluationCount(usage: RubricUsage?): Int = maxOf(usage?.totalEvaluationCount ?: 0, refusedBy)
+    }
 }

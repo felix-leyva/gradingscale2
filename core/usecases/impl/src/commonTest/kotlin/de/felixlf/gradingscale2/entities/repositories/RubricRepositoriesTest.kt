@@ -1,12 +1,16 @@
 package de.felixlf.gradingscale2.entities.repositories
 
 import app.cash.turbine.test
+import arrow.core.Either
 import arrow.core.Option
 import arrow.core.Some
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.daos.RubricDao
 import de.felixlf.gradingscale2.entities.daos.StudentDao
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
@@ -72,7 +76,7 @@ class RubricRepositoriesTest {
             }
 
             override suspend fun upsertRubric(rubric: Rubric): Option<Unit> = Some(Unit)
-            override suspend fun deleteRubric(rubricId: String): Option<Unit> = Some(Unit)
+            override suspend fun deleteRubric(rubricId: String): Either<DeleteRubricError, Unit> = Unit.right()
             override fun getDescriptorsForRubric(rubricId: String): Flow<ImmutableList<Descriptor>> =
                 rubricsState.map { persistentListOf() }
             override suspend fun upsertDescriptor(descriptor: Descriptor): Option<Unit> = Some(Unit)
@@ -194,15 +198,16 @@ class RubricRepositoriesTest {
         // Failure propagation
         state.shouldFail = true
         assertTrue(rubricRepo.upsertRubric(rubric).isNone())
-        assertTrue(rubricRepo.deleteRubric("r-1").isNone())
+        assertEquals(DeleteRubricError.WriteFailed.left(), rubricRepo.deleteRubric("r-1"))
         assertTrue(evalRepo.upsertEvaluation(evaluation).isNone())
         assertTrue(evalRepo.deleteEvaluation("ev-1").isNone())
         assertTrue(gradeRepo.upsertCriterionGrade(grade).isNone())
         assertTrue(gradeRepo.deleteCriterionGrade("ev-1", "st-1", "c-1").isNone())
         state.shouldFail = false
 
+        assertEquals(DeleteRubricError.UsedByEvaluations(1).left(), rubricRepo.deleteRubric("r-1"))
         assertTrue(evalRepo.deleteEvaluation("ev-1").isSome())
-        assertTrue(rubricRepo.deleteRubric("r-1").isSome())
+        assertEquals(Unit.right(), rubricRepo.deleteRubric("r-1"))
     }
 
     @Test

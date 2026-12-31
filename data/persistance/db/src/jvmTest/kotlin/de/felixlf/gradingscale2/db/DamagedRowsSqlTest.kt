@@ -60,7 +60,7 @@ class DamagedRowsSqlTest {
 
             assertTrue(dao.upsertRubric(good.copy(name = "Renamed")).isSome())
             assertEquals(listOf("Renamed"), dao.getRubrics().first().map { it.name })
-            assertTrue(dao.deleteRubric("r-ok").isSome())
+            assertTrue(dao.deleteRubric("r-ok").isRight())
 
             assertNotNull(queries.selectRubricById("r-bad").awaitAsOneOrNull())
             assertEquals(listOf("c-bad"), queries.selectCriteriaByRubricId("r-bad").awaitAsList().map { it.id })

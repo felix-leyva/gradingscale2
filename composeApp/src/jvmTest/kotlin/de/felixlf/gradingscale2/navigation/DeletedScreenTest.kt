@@ -17,6 +17,7 @@ import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.EVALUAT
 import de.felixlf.gradingscale2.navigation.EvaluationTestWorld.Companion.RUBRIC_ID
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -60,11 +61,70 @@ class DeletedScreenTest {
         assertBackLeadsToTheList(RubricPart.Classes, arrow = "Back to classes")
     }
 
-    /** An open editor reads its rubric once, so only one that starts again can miss it. No screen deletes rubrics yet. */
+    /** An open editor reads its rubric once, so only one that starts again can miss it: another device deleted it. */
     @Test
     fun `A deleted rubric`() {
         world.rubrics.value = persistentListOf()
         assertBackLeadsToTheList(RubricPart.Rubrics, arrow = "Back to rubrics")
+    }
+
+    /**
+     * The whole path with a copy whose save failed, because a save inserts a rubric that is gone. That the saver itself refuses
+     * is proven in RubricAutoSaverTest and EditRubricUIModelTest: here the busy session already stops the save on hide.
+     */
+    @Test
+    fun `The editor deletes its rubric with unsaved typing, and nothing brings it back`() = app.walk { test ->
+        test.openEveryPart(last = RubricPart.Rubrics)
+        val before = state
+        world.evaluations.value = emptyMap()
+        tapTab("Rubrics & Classes")
+        world.failsToSave = true
+        test.onNode(hasSetTextAction() and hasText("Oral exam")).performTextReplacement("Oral exam X")
+        letPass(1_000)
+        world.failsToSave = false
+        val tried = world.savedRubrics.toList()
+        assertEquals("Oral exam X", tried.last().name)
+
+        confirmDeletion("Oral exam X")
+
+        assertAtList(RubricPart.Rubrics)
+        letPass(5_000)
+        assertEquals(emptyList(), world.rubrics.value.toList())
+        assertEquals(tried, world.savedRubrics.toList())
+        test.onNodeWithText("Oral exam", substring = true).assertDoesNotExist()
+        listOf(RubricPart.Evaluations, RubricPart.Classes).forEach { assertEquals(before.stackOf(it), state.stackOf(it)) }
+    }
+
+    @Test
+    fun `A deletion that ends in another tab does not pull the user back`() = app.walk { test ->
+        test.openEveryPart(last = RubricPart.Rubrics)
+        world.evaluations.value = emptyMap()
+        tapTab("Rubrics & Classes")
+        val gate = CompletableDeferred<Unit>()
+        world.slowSave = gate
+        confirmDeletion("Oral exam")
+        assertEquals(1, world.rubrics.value.size, "the deletion still waits")
+        go { selectTab(Destinations.GradeScaleCalculator) }
+        val before = state
+
+        test.runOnIdle { gate.complete(Unit) }
+        test.waitForIdle()
+
+        assertEquals(emptyList(), world.rubrics.value.toList())
+        assertEquals(Destinations.GradeScaleCalculator, state.tab)
+        listOf(RubricPart.Evaluations, RubricPart.Classes).forEach { assertEquals(before.stackOf(it), state.stackOf(it)) }
+        tapTab("Rubrics & Classes")
+        assertAtList(RubricPart.Rubrics)
+        test.onNodeWithText("Delete “Oral exam”?").assertDoesNotExist()
+        letPass(5_000)
+        assertEquals(emptyList(), world.rubrics.value.toList())
+    }
+
+    private fun PathSteps.confirmDeletion(rubricName: String) {
+        tapNamed("More options")
+        tapText("Delete rubric")
+        test.onNodeWithText("Delete “$rubricName”?").assertIsDisplayed()
+        tapText("Delete rubric")
     }
 
     @Test

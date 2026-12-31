@@ -506,6 +506,17 @@
     <string name="rubric_editor_duplicated_snackbar">Ahora estás editando la copia.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">No se pudo duplicar la rúbrica. Inténtalo de nuevo.</string>
     <string name="rubric_editor_not_found">Esta rúbrica ya no existe.</string>
+    <string name="rubric_editor_more_cd">Más opciones</string>
+    <string name="rubric_editor_delete_rubric">Eliminar rúbrica</string>
+    <string name="rubric_editor_delete_rubric_body">La rúbrica se elimina con todos sus criterios y descriptores. No se puede deshacer.</string>
+    <string name="rubric_editor_delete_rubric_used_title">“%1$s” aún no se puede eliminar</string>
+    <plurals name="rubric_editor_delete_rubric_used_body">
+        <item quantity="one">%1$d evaluación usa esta rúbrica. Elimina primero esa evaluación en Evaluaciones y después la rúbrica.</item>
+        <item quantity="other">%1$d evaluaciones usan esta rúbrica. Elimina primero esas evaluaciones en Evaluaciones y después la rúbrica.</item>
+    </plurals>
+    <string name="rubric_editor_delete_rubric_used_archived">¿No está en la lista? Las evaluaciones de clases archivadas están en “Archivadas”.</string>
+    <string name="rubric_editor_rubric_deleted_snackbar">Rúbrica eliminada.</string>
+    <string name="rubric_editor_rubric_delete_failed_snackbar">No se pudo eliminar la rúbrica. Inténtalo de nuevo.</string>
     <string name="rubric_evaluations_title">Evaluaciones</string>
     <string name="rubric_evaluations_subtitle">Rúbrica “%1$s”</string>
     <string name="rubric_evaluations_new">Nueva evaluación</string>
