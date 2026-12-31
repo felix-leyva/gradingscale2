@@ -30,14 +30,13 @@ import de.felixlf.gradingscale2.core.ui.resources.moderation_list_unblock
 import de.felixlf.gradingscale2.core.ui.resources.moderation_list_unblock_cd
 import de.felixlf.gradingscale2.core.ui.resources.moderation_no_name
 import de.felixlf.gradingscale2.core.ui.resources.moderation_not_saved
-import de.felixlf.gradingscale2.core.ui.resources.shared_months
 import de.felixlf.gradingscale2.entities.features.shared.ModerationLists
 import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.sharing.BlockedSharer
 import de.felixlf.gradingscale2.entities.sharing.HiddenShare
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.theme.AppTheme
-import org.jetbrains.compose.resources.stringArrayResource
+import de.felixlf.gradingscale2.uicomponents.date.dayAndMonthText
 import org.jetbrains.compose.resources.stringResource
 
 /** People first, then items, each newest first, with the way to take it back (#298). */
@@ -84,7 +83,7 @@ private fun BlockedRow(sharer: BlockedSharer, onUnblock: () -> Unit) {
     HiddenAndBlockedRow(
         icon = Icons.Outlined.Person,
         title = name,
-        about = stringResource(Res.string.moderation_list_blocked_from, sharer.fromItem, dateOf(sharer.blockedAt)),
+        about = stringResource(Res.string.moderation_list_blocked_from, sharer.fromItem, dayAndMonthText(sharer.blockedAt).orEmpty()),
         actionText = stringResource(Res.string.moderation_list_unblock),
         actionDescription = stringResource(Res.string.moderation_list_unblock_cd, name, sharer.fromItem),
         onAction = onUnblock,
@@ -102,17 +101,12 @@ private fun HiddenRow(share: HiddenShare, onShow: () -> Unit) {
     HiddenAndBlockedRow(
         icon = Icons.Outlined.Description,
         title = share.name,
-        about = stringResource(Res.string.moderation_list_hidden_on, kind, dateOf(share.hiddenAt)),
+        about = stringResource(Res.string.moderation_list_hidden_on, kind, dayAndMonthText(share.hiddenAt).orEmpty()),
         actionText = stringResource(Res.string.moderation_list_show),
         actionDescription = stringResource(Res.string.moderation_list_show_cd, share.name),
         onAction = onShow,
     )
 }
-
-/** Empty until the names of the months are read. */
-@Composable
-private fun dateOf(millis: Long): String =
-    stringArrayResource(Res.array.shared_months).takeIf { it.isNotEmpty() }?.let { dayAndMonth(millis, it) }.orEmpty()
 
 @Preview(widthDp = 390)
 @Composable
