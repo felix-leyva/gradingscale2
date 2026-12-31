@@ -340,7 +340,7 @@ Known limits:
 - The preinstalled example (#395):
   1. The teacher's is sent over the untouched one of the account, but a third device may have an evaluation on it that it has not sent. It gets the version as any edit: grades on a criterion that is gone are set aside there with a notice, and lost levels are told.
   2. It goes here because the account's cannot be read, and an open editor saves a draft of it before the first pull: the draft has no base, so it wins over the version of a newer app one day.
-  3. The account had no row at this device's look, and another device sends a changed example before the first pull here: the untouched one here has no base either ("No usable base") and wins over that change.
+  3. The account had no row at this device's look, and another device sends a changed example before the first pull here: the untouched one here has no base either ("No usable base") and wins over that change (`ExampleBeforeFirstPullTest` in `:data:persistance:db` pins it, with the other edits between take-over and first pull).
 
 ## Depends on / used by
 - Depends on `:core:domain` only (and Napier for the log). Used by `:composeApp` (`di/SyncModule`, no other file) and the `jvmTest` of `:data:persistance:db`. No Koin here.
