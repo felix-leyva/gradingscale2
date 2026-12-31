@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.features.classes.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.classes_no_members
+import de.felixlf.gradingscale2.core.ui.resources.classes_open_student
 import de.felixlf.gradingscale2.core.ui.resources.classes_remove_member_cd
 import de.felixlf.gradingscale2.core.ui.resources.classes_table_also_in
 import de.felixlf.gradingscale2.core.ui.resources.classes_table_name
@@ -41,12 +44,17 @@ import de.felixlf.gradingscale2.uicomponents.uitext.nameOrMissing
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Desktop members table (board 61): "NAME · 6" / "ALSO IN" header, raised rows (32 dp avatar, "–" without another
- * class, × 40 dp) and the quick add as its footer. Plain Column: it sits in a FlowRow item beside the Evaluations
- * card, where a lazy list cannot be measured, and a class roster is bounded (≈ 30).
+ * Desktop members table (board 61): "NAME · 6" / "ALSO IN" header, raised rows (32 dp avatar, "–" without another class, × 40 dp; a tap
+ * beside × opens the student) and the quick add as its footer. Plain Column: it sits in a FlowRow item beside the Evaluations card, where a
+ * lazy list cannot be measured, and a class roster is bounded (≈ 30).
  */
 @Composable
-internal fun MembersTable(uiState: ClassUIState, onCommand: (ClassCommand) -> Unit, modifier: Modifier = Modifier) {
+internal fun MembersTable(
+    uiState: ClassUIState,
+    onCommand: (ClassCommand) -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
@@ -58,7 +66,12 @@ internal fun MembersTable(uiState: ClassUIState, onCommand: (ClassCommand) -> Un
         Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.rubricColors.raisedCard)) {
             uiState.members.forEachIndexed { index, member ->
                 if (index > 0) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                MemberTableRow(member, uiState.name) { onCommand(ClassCommand.RemoveMember(member.studentId)) }
+                MemberTableRow(
+                    member = member,
+                    className = uiState.name,
+                    onOpen = { onOpenStudent(member.studentId) },
+                    onRemove = { onCommand(ClassCommand.RemoveMember(member.studentId)) },
+                )
             }
             if (uiState.members.isEmpty()) {
                 Text(
@@ -99,10 +112,14 @@ private fun TableHeader(memberCount: Int) {
 }
 
 @Composable
-private fun MemberTableRow(member: ClassMemberItem, className: String, onRemove: () -> Unit) {
+private fun MemberTableRow(member: ClassMemberItem, className: String, onOpen: () -> Unit, onRemove: () -> Unit) {
     val name = nameOrMissing(member.name)
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.classes_open_student), onClick = onOpen)
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -137,7 +154,7 @@ private fun MemberTableRow(member: ClassMemberItem, className: String, onRemove:
 @Composable
 private fun MembersTablePreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        MembersTable(uiState = uiState, onCommand = {}, modifier = Modifier.padding(16.dp))
+        MembersTable(uiState = uiState, onCommand = {}, onOpenStudent = {}, modifier = Modifier.padding(16.dp))
     }
 }
 

@@ -16,7 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import de.felixlf.gradingscale2.entities.features.classes.detail.ClassCommand
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCommand
 import de.felixlf.gradingscale2.features.classes.addstudents.AddStudentsWindow
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsViewModel
+import de.felixlf.gradingscale2.features.classes.students.ClassStudentWindows
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.AppSnackbarHost
 import de.felixlf.gradingscale2.uicomponents.adaptive.belowEditingTopBar
@@ -27,7 +30,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * The class as a route (phone; a pushed route at desktop width shows the desktop body full width under a Back). Owns its
- * snackbar host. Archive closes its own route; a copy replaces it ([onOpenClass] = replace, OQ-13 A).
+ * snackbar host, which moves into the student while one is open. Archive closes its own route; a copy
+ * replaces it ([onOpenClass] = replace, OQ-13 A).
  */
 @Composable
 internal fun ClassScreen(
@@ -38,8 +42,10 @@ internal fun ClassScreen(
     exportWindow: @Composable (classId: String, onDismiss: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClassViewModel = koinViewModel(key = classId),
+    studentViewModel: AllStudentsViewModel = koinViewModel(key = "class-student"),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val studentState by studentViewModel.uiState.collectAsStateWithLifecycle()
     val layout = currentAdaptiveLayout()
     val snackbarHostState = koinInject<SnackbarHostState>()
     val isResumed = rememberIsResumed()
@@ -53,6 +59,9 @@ internal fun ClassScreen(
             onOpenClass(newId)
         },
     )
+    val openStudent: (String) -> Unit = { studentViewModel.sendCommand(AllStudentsCommand.Select(it)) }
+    val snackbarHost: @Composable () -> Unit = { AppSnackbarHost(layout = layout, snackbarHostState = snackbarHostState) }
+    val screenSnackbarHost: @Composable () -> Unit = { if (studentState.selected == null) snackbarHost() }
     val openEvaluation: (String) -> Unit = { if (isResumed()) onOpenEvaluation(it) }
     if (layout == AdaptiveLayout.Phone) {
         ClassPhoneContent(
@@ -60,9 +69,10 @@ internal fun ClassScreen(
             onCommand = viewModel::sendCommand,
             onBack = dropUnlessResumed(block = onBack),
             onMoreActions = { overlay = ClassOverlay.Actions },
+            onOpenStudent = openStudent,
             onOpenEvaluation = openEvaluation,
             modifier = modifier,
-            snackbarHost = { AppSnackbarHost(layout = layout, snackbarHostState = snackbarHostState) },
+            snackbarHost = screenSnackbarHost,
         )
     } else {
         Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -73,13 +83,10 @@ internal fun ClassScreen(
                     onCommand = viewModel::sendCommand,
                     onExportGrades = { overlay = ClassOverlay.ExportGrades },
                     onCopyToNewClass = { overlay = ClassOverlay.CopyToNewClass },
+                    onOpenStudent = openStudent,
                     onOpenEvaluation = openEvaluation,
                 )
-                AppSnackbarHost(
-                    layout = layout,
-                    snackbarHostState = snackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomStart).belowEditingTopBar(),
-                )
+                Box(modifier = Modifier.align(Alignment.BottomStart).belowEditingTopBar()) { screenSnackbarHost() }
             }
         }
     }
@@ -91,6 +98,7 @@ internal fun ClassScreen(
         onCommand = viewModel::sendCommand,
         exportWindow = exportWindow,
     )
+    ClassStudentWindows(studentState, layout, studentViewModel::sendCommand, snackbarHost)
     uiState.addStudents?.let { addStudents ->
         AddStudentsWindow(addStudents, layout) { viewModel.sendCommand(ClassCommand.AddStudents(it)) }
     }

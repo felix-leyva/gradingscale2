@@ -42,6 +42,7 @@ class ClassInsetsTest {
             onCommand = {},
             onBack = {},
             onMoreActions = {},
+            onOpenStudent = {},
             onOpenEvaluation = {},
             snackbarHost = { Box(Modifier.testTag(SNACKBAR).fillMaxWidth().height(48.dp)) },
         )
@@ -59,6 +60,7 @@ class ClassInsetsTest {
             onCommand = {},
             onExportGrades = {},
             onCopyToNewClass = {},
+            onOpenStudent = {},
             onOpenEvaluation = {},
         )
     }) { assertArrowAndContentClear() }

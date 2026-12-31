@@ -773,6 +773,7 @@
     <string name="classes_no_members">No students yet. Type a name below, or use Add students to paste a list or pick students from other classes.</string>
     <string name="classes_no_members_window">No students yet. Use Add students to type names, paste a list or pick students from other classes.</string>
     <string name="classes_remove_member_cd">Remove %1$s from %2$s</string>
+    <string name="classes_open_student">Open student</string>
     <string name="classes_table_name">NAME · %1$d</string>
     <string name="classes_table_also_in">ALSO IN</string>
     <string name="classes_table_none">–</string>

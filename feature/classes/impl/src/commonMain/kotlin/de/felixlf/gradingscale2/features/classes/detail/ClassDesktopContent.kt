@@ -38,6 +38,7 @@ internal fun ClassDesktopContent(
     onCommand: (ClassCommand) -> Unit,
     onExportGrades: () -> Unit,
     onCopyToNewClass: () -> Unit,
+    onOpenStudent: (studentId: String) -> Unit,
     onOpenEvaluation: (evaluationId: String) -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
@@ -71,7 +72,12 @@ internal fun ClassDesktopContent(
                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                         verticalArrangement = Arrangement.spacedBy(24.dp),
                     ) {
-                        MembersTable(uiState = uiState, onCommand = onCommand, modifier = Modifier.widthIn(min = 420.dp).weight(3f))
+                        MembersTable(
+                            uiState = uiState,
+                            onCommand = onCommand,
+                            onOpenStudent = onOpenStudent,
+                            modifier = Modifier.widthIn(min = 420.dp).weight(3f),
+                        )
                         EvaluationsCard(
                             uiState = uiState,
                             onOpenEvaluation = onOpenEvaluation,
@@ -87,7 +93,14 @@ internal fun ClassDesktopContent(
 @Composable
 private fun ClassDesktopContentPreview(darkTheme: Boolean, uiState: ClassUIState) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        ClassDesktopContent(uiState = uiState, onCommand = {}, onExportGrades = {}, onCopyToNewClass = {}, onOpenEvaluation = {})
+        ClassDesktopContent(
+            uiState = uiState,
+            onCommand = {},
+            onExportGrades = {},
+            onCopyToNewClass = {},
+            onOpenStudent = {},
+            onOpenEvaluation = {},
+        )
     }
 }
 

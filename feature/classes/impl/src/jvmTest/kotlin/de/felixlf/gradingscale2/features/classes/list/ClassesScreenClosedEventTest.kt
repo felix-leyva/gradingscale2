@@ -13,8 +13,12 @@ import de.felixlf.gradingscale2.entities.features.classes.list.ClassesSelection
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIEvent
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIModel
 import de.felixlf.gradingscale2.entities.features.classes.list.ClassesUIState
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsCommand
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIModel
+import de.felixlf.gradingscale2.entities.features.classes.students.AllStudentsUIState
 import de.felixlf.gradingscale2.features.classes.components.ClassesPreviewData
 import de.felixlf.gradingscale2.features.classes.detail.ClassViewModel
+import de.felixlf.gradingscale2.features.classes.students.AllStudentsViewModel
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +63,13 @@ class ClassesScreenClosedEventTest {
         override fun sendCommand(command: ClassCommand) = Unit
     }
 
+    private val studentModel = object : AllStudentsUIModel {
+        override val scope = CoroutineScope(SupervisorJob())
+        override val uiState: StateFlow<AllStudentsUIState> = MutableStateFlow(AllStudentsUIState.Loading)
+
+        override fun sendCommand(command: AllStudentsCommand) = Unit
+    }
+
     /** This module has no Main dispatcher on the JVM, and events are collected on Main. */
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -72,6 +83,7 @@ class ClassesScreenClosedEventTest {
                 module {
                     single { SnackbarHostState() }
                     viewModel { ClassViewModel(classModel) }
+                    viewModel { AllStudentsViewModel(studentModel) }
                 },
             )
         }
