@@ -505,7 +505,8 @@ class ImporterScreenEntryTest {
         place = ImportPlace(ImportPart.Rubrics, null)
 
         screen(isSharingAvailable = true) {
-            onNodeWithText("Switzerland").assertExists()
+            // A German device reads German texts, so the country is named in German too.
+            onNodeWithText("Schweiz").assertExists()
             assertEquals(listOf(SharedType.Rubrics to "CH"), catalog.searches.toList())
         }
     }

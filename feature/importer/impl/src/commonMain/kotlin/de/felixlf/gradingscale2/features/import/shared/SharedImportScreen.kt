@@ -28,6 +28,7 @@ import de.felixlf.gradingscale2.uicomponents.LoadingContent
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.adaptive.currentAdaptiveLayout
 import de.felixlf.gradingscale2.uicomponents.country.deviceCountryCode
+import de.felixlf.gradingscale2.uicomponents.country.localizedCountries
 import de.felixlf.gradingscale2.utils.ObserveAsEvents
 import dev.chrisbanes.haze.hazeSource
 import org.koin.compose.viewmodel.koinViewModel
@@ -66,8 +67,9 @@ internal fun SharedImportScreen(
     } else if (shared.preview != SharedPreviewState.None) {
         WhileOpenBackHandler { sharedViewModel.sendCommand(SharedImportCommand.Close) }
     }
-    val official = remember(imported.countryGradingScales, country, shared.query) {
-        officialScales(imported.countryGradingScales, country, shared.query)
+    val countries = localizedCountries()
+    val official = remember(imported.countryGradingScales, country, shared.query, countries) {
+        officialScales(imported.countryGradingScales, country, shared.query, countries)
     }
     Box(modifier = modifier.hazeSource(LocalHazeState.current).fillMaxSize()) {
         if (isShowingHidden && layout == AdaptiveLayout.Phone) {

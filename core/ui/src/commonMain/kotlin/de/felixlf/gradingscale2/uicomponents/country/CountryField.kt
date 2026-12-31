@@ -84,7 +84,7 @@ private fun CountryBox(selectedCode: String?, isError: Boolean) {
         ) {
             Text(
                 // A code from a newer list is still shown, so that the field never looks empty while it has a value.
-                text = selectedCode?.let { Countries.byCode(it)?.name ?: it }
+                text = selectedCode?.let { countryName(it) }
                     ?: stringResource(Res.string.country_field_placeholder),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,

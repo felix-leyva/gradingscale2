@@ -8,13 +8,13 @@ import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_rubric
 import de.felixlf.gradingscale2.core.ui.resources.shared_provenance_scale
 import de.felixlf.gradingscale2.entities.sharing.ImportedItem
 import de.felixlf.gradingscale2.entities.sharing.SharedType
-import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.country.countryName
 import org.jetbrains.compose.resources.stringResource
 
 /** Where a copy came from; without a place where this device did not import it itself. */
 @Composable
 fun importedFromText(item: ImportedItem): String {
-    val country = item.country?.let { Countries.byCode(it)?.name ?: it }
+    val country = item.country?.let { countryName(it) }
     val city = item.city
     return when {
         country == null -> stringResource(

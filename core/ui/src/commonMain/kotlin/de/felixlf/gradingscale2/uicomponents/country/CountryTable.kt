@@ -1,9 +1,10 @@
 package de.felixlf.gradingscale2.uicomponents.country
 
 /**
- * ISO 3166-1 with the English CLDR names, in code order. A table and not the platform's locale data: the app is in
- * English, and the four platforms name some countries differently. Older public grade scales use names of their own
- * (the shipped ones have "USA" and "International"), so matching them needs a mapping, not these names.
+ * ISO 3166-1 with the English CLDR names, in code order. A table and not the platform's locale data: the four platforms
+ * name some countries differently, and the names follow the language of the app's texts ([germanCountryNames],
+ * [spanishCountryNames]). Older public grade scales use names of their own (the shipped ones have "USA" and
+ * "International"), so matching them needs a mapping, not these names.
  */
 internal val countryTable: List<CountryOption> = listOf(
     CountryOption("AD", "Andorra"),

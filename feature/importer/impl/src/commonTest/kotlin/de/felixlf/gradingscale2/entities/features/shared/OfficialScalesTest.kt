@@ -1,6 +1,8 @@
 package de.felixlf.gradingscale2.entities.features.shared
 
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
+import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.country.CountryCatalog
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -13,7 +15,10 @@ class OfficialScalesTest {
         CountryGradingScales("Germany", listOf("Grundschule", "Oberstufe")),
     )
 
-    private fun names(country: String?, query: String = "") = officialScales(catalogue, country, query).map { it.name }
+    private val english = Countries.inLanguage("en")
+
+    private fun names(country: String?, query: String = "", countries: CountryCatalog = english) =
+        officialScales(catalogue, country, query, countries).map { it.name }
 
     @Test
     fun aCountryHasItsScales_andThoseOfNoRealCountry() {
@@ -36,8 +41,21 @@ class OfficialScalesTest {
     }
 
     @Test
+    fun theQueryAlsoLooksAtTheCountryNameOnTheScreen() {
+        val german = Countries.inLanguage("de")
+
+        assertEquals(listOf("Grundschule", "Oberstufe"), names("DE", "Deutschland", german))
+        assertEquals(listOf("Grundschule", "Oberstufe"), names(null, "germany", german))
+        assertEquals(listOf("Letter grades"), names(null, "vereinigte letter", german))
+        assertEquals(listOf("Sobresaliente"), names(null, "españa", Countries.inLanguage("es")))
+        assertEquals(emptyList(), names(null, "Deutschland"))
+    }
+
+    @Test
     fun theCatalogueNameGoesWithTheScale_forTheImport() {
-        assertEquals(OfficialScale("USA", "Letter grades"), officialScales(catalogue, "US", "letter").single())
+        val german = Countries.inLanguage("de")
+
+        assertEquals(OfficialScale("USA", "Letter grades"), officialScales(catalogue, "US", "vereinigte", german).single())
     }
 
     /** A repeated name would give two rows the same key, which the list refuses. */
@@ -48,7 +66,7 @@ class OfficialScalesTest {
             CountryGradingScales("Germany", listOf("B", "A")),
         )
 
-        val scales = officialScales(repeated, "DE", "")
+        val scales = officialScales(repeated, "DE", "", english)
 
         assertEquals(listOf("A", "B"), scales.map { it.name })
         assertEquals(2, scales.map { it.key }.toSet().size)

@@ -22,7 +22,7 @@ import de.felixlf.gradingscale2.core.ui.resources.shared_scale_card
 import de.felixlf.gradingscale2.core.ui.resources.shared_scale_reused
 import de.felixlf.gradingscale2.entities.features.shared.SharedCopyState
 import de.felixlf.gradingscale2.entities.features.shared.SharedPreview
-import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.country.countryName
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -49,7 +49,7 @@ internal fun SharedPreviewBody(
 @Composable
 private fun PreviewChips(preview: SharedPreview) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SharedChip(listOfNotNull(Countries.byCode(preview.country)?.name ?: preview.country, preview.city).joinToString(" · "))
+        SharedChip(listOfNotNull(countryName(preview.country), preview.city).joinToString(" · "))
         preview.subject?.let { SharedChip(it) }
         preview.sharedBy?.let { SharedChip(stringResource(Res.string.shared_by, it)) }
     }
