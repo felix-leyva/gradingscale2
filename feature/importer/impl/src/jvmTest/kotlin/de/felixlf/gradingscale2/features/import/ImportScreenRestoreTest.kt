@@ -39,7 +39,7 @@ class ImportScreenRestoreTest {
                 }
             }
         }
-        onNode(isFilterField).assertTextContains("USA")
+        onNode(isFilterField).assertTextContains("United States")
 
         val saved = registry.performSave()
         registry = SaveableStateRegistry(restoredValues = saved) { true }

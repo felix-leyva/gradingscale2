@@ -43,8 +43,11 @@ internal fun CountryPickerContent(
     room: KeyboardRoom = currentKeyboardRoom(),
 ) {
     val typed = query.text.toString()
-    val suggested = remember(typed, selectedCode, deviceCode) { suggestedCountries(typed, selectedCode, deviceCode) }
-    val countries = remember(typed, suggested) { Countries.matching(typed).filterNot { it in suggested } }
+    val catalog = localizedCountries()
+    val suggested = remember(catalog, typed, selectedCode, deviceCode) {
+        catalog.suggested(typed, selectedCode, deviceCode)
+    }
+    val countries = remember(catalog, typed, suggested) { catalog.matching(typed).filterNot { it in suggested } }
     val isFull = room == KeyboardRoom.Full
     Column(modifier = modifier.fillMaxWidth().padding(top = if (isFull) 16.dp else 0.dp)) {
         if (isFull) {
@@ -62,8 +65,8 @@ internal fun CountryPickerContent(
     }
 }
 
-private fun suggestedCountries(typed: String, selectedCode: String?, deviceCode: String?): List<CountryOption> =
-    if (typed.isBlank()) listOfNotNull(selectedCode, deviceCode).distinct().mapNotNull(Countries::byCode) else emptyList()
+private fun CountryCatalog.suggested(typed: String, selectedCode: String?, deviceCode: String?): List<CountryOption> =
+    if (typed.isBlank()) listOfNotNull(selectedCode, deviceCode).distinct().mapNotNull(::byCode) else emptyList()
 
 @Composable
 private fun CountrySearchField(query: TextFieldState, modifier: Modifier = Modifier) {

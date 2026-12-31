@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.entities.models.remote.CountryGradingScales
+import de.felixlf.gradingscale2.uicomponents.country.localizedCountries
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -31,6 +32,7 @@ internal fun ImportGradeScalesList(
     modifier: Modifier = Modifier,
 ) {
     val hazeState = rememberHazeState()
+    val countries = localizedCountries()
 
     LazyColumn(
         modifier = modifier,
@@ -49,7 +51,7 @@ internal fun ImportGradeScalesList(
                         ),
                 ) {
                     Text(
-                        text = country,
+                        text = countries.shownName(country),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp), // Increased padding for text

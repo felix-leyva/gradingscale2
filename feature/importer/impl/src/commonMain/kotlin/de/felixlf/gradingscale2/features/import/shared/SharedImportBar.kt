@@ -32,7 +32,7 @@ import de.felixlf.gradingscale2.entities.features.shared.SharedImportCommand
 import de.felixlf.gradingscale2.entities.sharing.SharingError
 import de.felixlf.gradingscale2.entities.usecases.sharing.ImportSharedError
 import de.felixlf.gradingscale2.theme.AppTheme
-import de.felixlf.gradingscale2.uicomponents.country.Countries
+import de.felixlf.gradingscale2.uicomponents.country.countryName
 import org.jetbrains.compose.resources.stringResource
 
 /** The actions below a preview. [countryCode] is that of the share. */
@@ -43,8 +43,8 @@ internal fun SharedImportBar(
     callbacks: SharedScreenCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    val countryName = Countries.byCode(countryCode)?.name ?: countryCode
-    val onImport = { callbacks.onCommand(SharedImportCommand.Import(countryName)) }
+    val country = countryName(countryCode)
+    val onImport = { callbacks.onCommand(SharedImportCommand.Import(country)) }
     Column(modifier = modifier.fillMaxWidth()) {
         if (copy.isImporting) LinearProgressIndicator(Modifier.fillMaxWidth()) else HorizontalDivider()
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

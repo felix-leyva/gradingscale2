@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
+import java.util.Locale
 import kotlin.test.Test
 
 @OptIn(ExperimentalTestApi::class)
@@ -37,7 +38,7 @@ class CountryPickerContentTest {
 
         type("s")
 
-        onNodeWithText(Countries.matching("s").first().name).assertIsDisplayed()
+        onNodeWithText(Countries.inLanguage("en").matching("s").first().name).assertIsDisplayed()
     }
 
     @Test
@@ -60,6 +61,23 @@ class CountryPickerContentTest {
         type("xyzzy")
 
         onNodeWithText("No country found").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNamesFollowTheLanguageOfTheTexts() {
+        val device = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            runComposeUiTest {
+                show()
+
+                type("Germany")
+
+                onNodeWithText("Deutschland").assertIsDisplayed()
+            }
+        } finally {
+            Locale.setDefault(device)
+        }
     }
 
     private fun ComposeUiTest.show(selectedCode: String? = null, deviceCode: String? = null) = setContent {
