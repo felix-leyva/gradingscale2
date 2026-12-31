@@ -132,8 +132,8 @@
     </plurals>
     <string name="weighted_calculator_points_of_total">%1$s / %2$s pts</string>
     <string name="weighted_calculator_add_below">Añade notas parciales abajo</string>
-    <string name="weighted_calculator_percent_and_points">%1$s % • %2$s pts</string>
-    <string name="weighted_calculator_weight_share">%1$s %</string>
+    <string name="weighted_calculator_percent_and_points">%1$s\u00A0%\u00A0• %2$s\u00A0pts</string>
+    <string name="weighted_calculator_weight_share">%1$s\u00A0%</string>
     <string name="weighted_calculator_weight">Peso: %1$s</string>
     <string name="weighted_calculator_weight_with_share">Peso: %1$s (%2$s)</string>
     <string name="weighted_calculator_edit_grade_cd">Editar nota</string>
