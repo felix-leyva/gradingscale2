@@ -15,9 +15,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 
 /**
- * For the title of a modal, or of one step in it: a heading that TalkBack reads first when it appears. Otherwise TalkBack
- * goes to the first thing it finds, the drag handle or "Close sheet", and says nothing about the new content. It follows
- * the input focus, so the title takes that; without a screen reader the title cannot be focused at all.
+ * For the title of a modal, of one step in it, or of a [ScreenReaderStep]: a heading that TalkBack reads first when it
+ * appears. Otherwise TalkBack goes to the first thing it finds, the drag handle or "Close sheet", and says nothing about
+ * the new content. It follows the input focus, so the title takes that; without a screen reader the title cannot be
+ * focused at all.
  *
  * Do not give the sheet a changing pane title for this: TalkBack then waits for a new window, ignores the focus asked for
  * here and goes to the drag handle.
