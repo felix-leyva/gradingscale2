@@ -6,9 +6,9 @@ computer with the key of `README.md` or with your own Google login.
 > **Do not restore a real account yet.** Devices without the change "restored account" (#117, third pull request) stop
 > syncing when an account was restored. Wait until that version is released and in use.
 >
-> **Not yet tried on a real instance.** Until the rehearsal of #117 is written down here, the format of a real backup
-> file and the time that big parts take are assumptions. The same holds for your own Google login: that a real database
-> accepts it has not been tried.
+> **Tried once on a real instance**, the development one, with your own Google login ("Rehearsal", below). Still
+> assumptions: the format of a daily backup file from the bucket, the time that big parts take, and a stop between two
+> written parts.
 
 ## Before you start
 
@@ -59,13 +59,18 @@ Every command below also needs `--env production`, or `--env development` for a 
 
 The devices of the teacher follow within about 10 minutes, not at once.
 
-What comes back is the account as it was in the backup, **plus what a device had not sent yet**. Changes that were sent
-after the backup are undone. Rows that the backup has below a deleted parent, and grades whose criterion its rubric does
-not have, are deleted: `check` counts them.
+What comes back is the account as it was in the backup, **plus what a device had not sent yet**. An unsent change that
+belongs to something the backup does not have, for example a grade in an evaluation made after the backup, is not used:
+"What sync changed" on that device names what was deleted. Changes that were sent after the backup are undone. Rows that
+the backup has below a deleted parent, and grades whose criterion its rubric does not have, are deleted: `check` counts
+them.
 
 ## After a stop
 
 **Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
+
+To stop a run yourself, press Ctrl-C **twice**: the first one only closes the input and the script goes on. After the
+second it ends at once, without saying that writes are still off.
 
 1. `node restore.mjs resume`, with the same `--env` as the run. It is safe in every state: it finishes a run that had written everything, and writes
    nothing otherwise.
@@ -96,6 +101,23 @@ one computer.
 
 If the teacher deletes the account during the run, the deletion wins: the script removes what is left and ends with a
 message. If a deletion was there before, the script refuses.
+
+## Rehearsal
+
+2026-12-31, on the development database, with the script of `e32d0cad` and your own Google login. Invented data, 1.0 MB
+in 4 parts, the largest 0.3 MB (12 grade scales, 212 grades, 301 students, 900 criterion grades). The backup file was an
+export of the database made with the Firebase CLI. Devices: an Android emulator and the web app.
+
+| What | Result |
+|---|---|
+| `check` | about 3 s |
+| `run`, two complete runs | 128 s and 129 s: 120 s of it the wait, about 3 s the four parts |
+| `run` stopped with Ctrl-C during the wait | `resume` refused with "This run has not written everything yet"; `run` again finished |
+| The same backup a second time | refused with "This backup was already restored" |
+| The emulator, after it was online again | restored within 10 s and 32 s |
+| Changes sent after the backup | undone on the emulator and the web app |
+| A grade not sent yet, in an evaluation of the backup | arrived, on the emulator and the web app |
+| A grade not sent yet, in an evaluation made after the backup | not used; the emulator said the evaluation was deleted |
 
 ## An account that was emptied: `--min-epoch`
 
