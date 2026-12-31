@@ -12,7 +12,7 @@ Read this file, then every `AGENTS.md` on the path to the module you touch. A ch
 - `core/` — domain, use cases, sync engine, presentation contracts, shared UI.
 - `feature/` — one folder per feature, each split into `api` and `impl`.
 - `data/` — adapters: persistence, network, auth, diagnostics.
-- `firebase/` — Realtime Database security rules, their emulator tests and, in `review/`, the owner's scripts, for example for shares that wait for review and to restore one teacher from a backup (Node, not a Gradle module). A database whose name ends in `-test` or `-dev` counts as development, every other one as production: never name a production instance so (#374).
+- `firebase/` — Realtime Database security rules, their emulator tests and, in `review/`, the owner's scripts, for example for shares that wait for review and to restore one teacher from a backup (Node, not a Gradle module); in `stop/`, the function that switches a database off when its traffic is far above normal, deployed by hand only (#463). A database whose name ends in `-test` or `-dev` counts as development, every other one as production: never name a production instance so (#374).
 - `tools/` — test-only modules (JVM preview renderer, fake sync server) and the tutorial video scripts.
 - `build-logic/` — convention plugins (targets and shared dependencies).
 - `scripts/` — render and publish PR previews; see `scripts/README.md`.

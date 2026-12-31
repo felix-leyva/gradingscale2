@@ -1,0 +1,11 @@
+{
+  "name": "gradingscale-stop",
+  "private": true,
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@google-cloud/functions-framework": "5.0.5"
+  }
+}

@@ -30,8 +30,8 @@ for another sign-in on this computer. It takes one of two kinds, and the "Target
 
 **A service-account key**, as in `README.md`, "Set up, once". "Target" names its project.
 
-**Your own Google login**, without a key to make and delete. Only `restore.mjs` and
-`catalogue.mjs` take it, the other scripts need a key.
+**Your own Google login**, without a key to make and delete. Only `restore.mjs`,
+`catalogue.mjs` and `switch.mjs` take it, the other scripts need a key.
 
 1. `gcloud auth application-default login --disable-quota-project`, with a Google account which may **write** to the
    database: Owner, Editor or Firebase Realtime Database Admin of the project. A `check` that works proves reading only.

@@ -1,12 +1,13 @@
 # firebase/: Realtime Database rules
 
 Security rules of the public catalogue, cloud sync and sharing, and their tests against the database emulator.
-The rules are the only server-side code of the app: what they allow, any client can do.
+The rules are the only server-side code that decides what a client may do: what they allow, any client can do.
 
 | Path | Content |
 |---|---|
 | `database.rules.json` | `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics` (the catalogue: any session reads, no client writes), `/users`, `/accountState`, `/config` (sync architecture 6.4) and `/shared/v1` (sharing 4). Plain JSON, no comments |
-| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules), with their own `AGENTS.md`, npm package and tests |
+| `review/` | The owner's scripts (waiting shares, reports, takedown and bans; copy of the catalogue; restore of one teacher; copy or deletion of one account; deploy of the rules; a database off and on), with their own `AGENTS.md`, npm package and tests |
+| `stop/` | The function that disables a database when its download traffic is far above normal (#463), with its own `AGENTS.md`, npm package, tests and runbook. By hand: `review/switch.mjs` |
 | `catalogue/exampleRubrics.v1.json` | The example rubrics (#350) as the owner uploads them to `/exampleRubrics/v1`: language, id, example. `ExampleRubricDataTest` (`composeApp`) checks it. `review/catalogue.mjs` copies this node from one database to another, it does not upload the file; the steps are in `catalogue/README.md` |
 | `database-addresses.json` | Addresses that are a development database, a production one or neither: the cases which every implementation of the name rule (below) is tested with |
 | `test/support/cases/` | One case per refusal, each with its accepted control. Catalogue: `catalogue`, `exampleRubrics`. Sync: `content` (what `v` holds), `keys`, `parents`, `versions` (envelope, ack, epoch), `schema`, `meta` (ack, device entry, priorities), `atomicity`, `deletion`, `identity`. Sharing: `publish`, `limits`, `shape`, `entries` (an entry equals its item), `ownership`, `switches`, `bypass`, `banned`, `sharer` (the code of whoever shares), `terms` (the accepted sharing rules), `personReports`, part of `foreign` and `queries`. The owner's scripts: `maintenance` |
@@ -22,7 +23,7 @@ From this folder, with Node 22, Java 21 and no Firebase login:
     npx --yes firebase-tools@15.11.0 emulators:exec --only database,auth --project demo-gradingscale "bash test/run.sh"
 
 CI runs the same line (`.github/workflows/rules.yml`), followed by the tests of `review/` (after `npm ci` there):
-`bash test/run.sh review/test`. The files run one at a time: the emulator can spin for ever when several
+`bash test/run.sh review/test`. The tests of `stop/` need neither emulator nor `npm ci`: `bash test/run.sh stop/test`. The files run one at a time: the emulator can spin for ever when several
 namespaces are created at once.
 
 ## Depends on / used by
@@ -134,3 +135,5 @@ decides by it. A change of the rule goes into `database-addresses.json` first.
 - **Never these rules on the default database.** It serves the released old app, which reads the scales without signing
   in, and has rules of its own: the scales are public, the examples need a session, nobody writes (#413).
   `deployRules.mjs` refuses it; a raw `firebase deploy` or the console does not.
+- **The function in `stop/` is deployed by hand, with the owner's yes for each step** (`stop/README.md`); CI never does it.
+  Never list a database which builds without accounts read.

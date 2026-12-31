@@ -1,0 +1,6 @@
+# What `gcloud functions deploy --source=stop` does not upload.
+.gcloudignore
+.gitignore
+node_modules/
+test/
+*.md
