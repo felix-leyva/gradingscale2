@@ -59,18 +59,23 @@ Every command below also needs `--env production`, or `--env development` for a 
 
 The devices of the teacher follow within about 10 minutes, not at once.
 
-What comes back is the account as it was in the backup, **plus what a device had not sent yet**. An unsent change that
-belongs to something the backup does not have, for example a grade in an evaluation made after the backup, is not used:
-"What sync changed" on that device names what was deleted. Changes that were sent after the backup are undone. Rows that
-the backup has below a deleted parent, and grades whose criterion its rubric does not have, are deleted: `check` counts
-them.
+What comes back is the account as it was in the backup, **plus what a device had not sent yet**. Changes that were sent
+after the backup are undone. Rows that the backup has below a deleted parent, and grades whose criterion its rubric does
+not have, are deleted: `check` counts them.
+
+Not everything unsent is used as it is:
+
+- A grade for an evaluation or a student that the backup does not have is not used. "What sync changed" on that device
+  names what was deleted.
+- A grade for a criterion that the backup does not have is set aside on that device, until the teacher deletes it.
+- A class made after the backup comes back if a device has an unsent evaluation in it.
 
 ## After a stop
 
 **Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
 
-To stop a run yourself, press Ctrl-C **twice**: the first one only closes the input and the script goes on. After the
-second it ends at once, without saying that writes are still off.
+To stop a run yourself after the two names are typed, press Ctrl-C **twice**: the first one only closes the input and
+the script goes on. After the second it ends at once, without saying that writes are still off.
 
 1. `node restore.mjs resume`, with the same `--env` as the run. It is safe in every state: it finishes a run that had written everything, and writes
    nothing otherwise.
@@ -130,7 +135,7 @@ all that its devices know ends that:
 `check` warns when this can be needed: the server has no epoch, a lower one than the backup, or a device of the backup
 is missing. Choose a number clearly above every epoch in the backup and on the server. Then the devices that had
 stopped go on by themselves. It restores the state of the backup: what was sent after it goes, also on the devices, and what was
-not sent arrives. Without a backup of the account there is no repair; the data on the devices stays.
+not sent arrives, with the exceptions under "Steps". Without a backup of the account there is no repair; the data on the devices stays.
 
 If this backup was already restored to the account, the script refuses it. An account that was emptied after a restore
 therefore needs `--again` too: `run <file> <uid> --min-epoch 100 --again`.
