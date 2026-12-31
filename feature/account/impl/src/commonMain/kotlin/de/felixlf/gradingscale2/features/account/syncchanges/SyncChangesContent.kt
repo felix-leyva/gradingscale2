@@ -12,8 +12,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -26,6 +24,7 @@ import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncChange
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.screenreader.screenReaderTitle
 import org.jetbrains.compose.resources.stringResource
 
 /** The list, for a sheet and for a panel; it scrolls as a whole, so large text never leaves the button out of reach. */
@@ -73,7 +72,7 @@ private fun SyncChangesHeader(uiState: SyncChangesUIState) {
     Text(
         text = stringResource(Res.string.sync_changes_title),
         style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.padding(bottom = 12.dp).semantics { heading() },
+        modifier = Modifier.padding(bottom = 12.dp).screenReaderTitle(),
     )
     if (!uiState.isLoaded) return
     Text(

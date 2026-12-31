@@ -38,7 +38,7 @@ private const val FIELD = "field"
 private const val TOO_EARLY_MILLIS = 750L
 private const val SETTLED_MILLIS = 1_500L
 
-/** In a window that is long open, only until Compose has reported the new title. */
+/** The keyboard starts to close this long after the new step. */
 private const val STEP_MILLIS = 300L
 
 @OptIn(ExperimentalTestApi::class, InternalComposeUiApi::class)
@@ -91,14 +91,15 @@ class ScreenReaderTitleTest {
     }
 
     @Test
-    fun aNewStep_givesItsTitleTheFocus_afterComposeReportedIt() = forEveryLayout { layout ->
+    fun aNewStepInAnOpenWindow_givesItsTitleTheFocus_onceTalkBackListens() = forEveryLayout { layout ->
         showModal(layout)
         mainClock.advanceTimeBy(SETTLED_MILLIS)
 
         goToSecondStep()
+        mainClock.advanceTimeBy(TOO_EARLY_MILLIS)
         onNodeWithText(SECOND).assertIsNotFocused()
 
-        mainClock.advanceTimeBy(STEP_MILLIS)
+        mainClock.advanceTimeBy(SETTLED_MILLIS)
         onNodeWithText(SECOND).assertIsFocused()
     }
 
@@ -128,6 +129,20 @@ class ScreenReaderTitleTest {
         mainClock.advanceTimeBy(SETTLED_MILLIS)
         onNodeWithTag(FIELD).assertIsFocused()
         onNodeWithText(FIRST).assertIsNotFocused()
+    }
+
+    @Test
+    fun aFieldEnteredInANewStep_keepsTheFocus() = forEveryLayout { layout ->
+        showModal(layout)
+        mainClock.advanceTimeBy(SETTLED_MILLIS)
+
+        goToSecondStep()
+        mainClock.advanceTimeBy(TOO_EARLY_MILLIS)
+        focusField()
+
+        mainClock.advanceTimeBy(SETTLED_MILLIS)
+        onNodeWithTag(FIELD).assertIsFocused()
+        onNodeWithText(SECOND).assertIsNotFocused()
     }
 
     @Test

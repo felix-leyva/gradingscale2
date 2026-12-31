@@ -18,16 +18,28 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
 import de.felixlf.gradingscale2.entities.features.account.common.FakeAccountService
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncNotices
+import de.felixlf.gradingscale2.entities.features.account.common.FakeSyncService
+import de.felixlf.gradingscale2.entities.features.account.common.setAsideGrade
 import de.felixlf.gradingscale2.entities.features.account.delete.signedInWith
+import de.felixlf.gradingscale2.entities.features.account.syncchanges.SyncChangesUIModelImpl
 import de.felixlf.gradingscale2.entities.models.account.AccountError
 import de.felixlf.gradingscale2.entities.models.account.ConfirmSignInError
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountProblem
 import de.felixlf.gradingscale2.features.account.delete.DeleteAccountWindow
 import de.felixlf.gradingscale2.features.account.signin.SignInWindow
+import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesViewModel
+import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesWindow
+import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.screenreader.LocalIsScreenReaderOn
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -45,6 +57,19 @@ class AccountWindowsScreenReaderTest {
 
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
+
+    private val setAsideList = SyncNotice.GradesSetAside(
+        id = 1,
+        subject = previewRowKey(SyncCollectionType.Rubrics, "r"),
+        device = null,
+        rubricName = "Oral exam",
+        grades = persistentListOf(setAsideGrade()),
+        isSeen = false,
+    )
+
+    private fun syncChangesViewModel(notices: FakeSyncNotices) = SyncChangesViewModel(
+        SyncChangesUIModelImpl(CoroutineScope(Dispatchers.Unconfined + SupervisorJob()), notices, FakeSyncService()),
+    )
 
     private fun onPhoneAndDesktop(test: ComposeUiTest.() -> Unit) = listOf(400 to 800, 1_200 to 900).forEach { (width, height) ->
         runDesktopComposeUiTest(width = width, height = height, block = test)
@@ -87,6 +112,18 @@ class AccountWindowsScreenReaderTest {
 
         tap("Forgot password?")
         onNodeWithText("Reset your password").assertIsFocused()
+    }
+
+    /** Only the sheet: beside a rail the list is a panel, which moves no focus of a screen reader. */
+    @Test
+    fun syncChanges_theListAndTheSetAsideGradesStartAtTheirTitles() = runDesktopComposeUiTest(width = 400, height = 800) {
+        val viewModel = syncChangesViewModel(FakeSyncNotices(setAsideList))
+        show { SyncChangesWindow(railWidth = null, onDismiss = {}, onOpenRubric = {}, onOpenClass = {}, viewModel = viewModel) }
+        onNodeWithText("What sync changed").assertIsFocused()
+
+        tap("See the grade")
+
+        onNodeWithText("1 grade set aside").assertIsFocused()
     }
 
     @Test

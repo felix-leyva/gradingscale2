@@ -12,8 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -22,6 +20,7 @@ import de.felixlf.gradingscale2.entities.features.account.syncchanges.SetAsideSu
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.screenreader.screenReaderTitle
 import org.jetbrains.compose.resources.pluralStringResource
 
 /** The grades of one rubric which sync set aside (screen v2 15); it scrolls as a whole, like the list. */
@@ -62,7 +61,7 @@ private fun SetAsideTitle(gradeCount: Int) {
     Text(
         text = pluralStringResource(Res.plurals.sync_set_aside_title, gradeCount, gradeCount),
         style = MaterialTheme.typography.headlineSmall,
-        modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+        modifier = Modifier.padding(bottom = 4.dp).screenReaderTitle(),
     )
 }
 
