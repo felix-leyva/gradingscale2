@@ -82,7 +82,7 @@ internal fun ExportTableRowItem(
 @Composable
 private fun ExportTableRowItemPreview() = AppTheme {
     ExportTableRowItem(
-        row = ExamTableRow("1", 22.5, 25.0, 0.9, 1.0),
+        row = ExamTableRow("1", "22.5", "25", 0.9, 1.0),
         showAsRange = true,
         includePercentage = true,
     )

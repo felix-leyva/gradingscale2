@@ -36,9 +36,9 @@ internal class GradeScaleTableMarkdownFormatterImpl : GradeScaleTableMarkdownFor
         // Rows
         rows.forEach { row ->
             val pointsText = if (options.showAsRange) {
-                "${row.minPoints.stringWithDecimals()} – ${row.maxPoints.stringWithDecimals()}"
+                "${row.minPointsText} – ${row.maxPointsText}"
             } else {
-                "≥ ${row.minPoints.stringWithDecimals()}"
+                "≥ ${row.minPointsText}"
             }
 
             sb.append("| ").append(row.gradeName.escapeMarkdown()).append(" | ").append(pointsText)

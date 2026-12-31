@@ -14,15 +14,15 @@ class GradeScaleTableTsvFormatterImplTest {
     private val sampleRows = listOf(
         ExamTableRow(
             gradeName = "1",
-            minPoints = 90.0,
-            maxPoints = 100.0,
+            minPointsText = "90",
+            maxPointsText = "100",
             minPercentage = 0.90,
             maxPercentage = 1.00,
         ),
         ExamTableRow(
             gradeName = "2",
-            minPoints = 80.0,
-            maxPoints = 90.0,
+            minPointsText = "80",
+            maxPointsText = "90",
             minPercentage = 0.80,
             maxPercentage = 0.90,
         ),
@@ -114,8 +114,8 @@ class GradeScaleTableTsvFormatterImplTest {
         val rowsWithTabsAndNewlines = listOf(
             ExamTableRow(
                 gradeName = "Grade\t1\r\nPlus",
-                minPoints = 95.0,
-                maxPoints = 100.0,
+                minPointsText = "95",
+                maxPointsText = "100",
                 minPercentage = 0.95,
                 maxPercentage = 1.00,
             ),
@@ -139,13 +139,13 @@ class GradeScaleTableTsvFormatterImplTest {
     @Test
     fun format_neutralizesFormulaInjectionPrefixesOnGradesAndHeaders() {
         val maliciousRows = listOf(
-            ExamTableRow("=HYPERLINK(\"https://evil.example\",\"A\")", 90.0, 100.0, 0.9, 1.0),
-            ExamTableRow("+cmd", 80.0, 90.0, 0.8, 0.9),
-            ExamTableRow("-1", 70.0, 80.0, 0.7, 0.8),
-            ExamTableRow("@SUM(A1:A2)", 60.0, 70.0, 0.6, 0.7),
-            ExamTableRow("  =1+1", 50.0, 60.0, 0.5, 0.6),
-            ExamTableRow("A+", 40.0, 50.0, 0.4, 0.5),
-            ExamTableRow("B-", 0.0, 40.0, 0.0, 0.4),
+            ExamTableRow("=HYPERLINK(\"https://evil.example\",\"A\")", "90", "100", 0.9, 1.0),
+            ExamTableRow("+cmd", "80", "90", 0.8, 0.9),
+            ExamTableRow("-1", "70", "80", 0.7, 0.8),
+            ExamTableRow("@SUM(A1:A2)", "60", "70", 0.6, 0.7),
+            ExamTableRow("  =1+1", "50", "60", 0.5, 0.6),
+            ExamTableRow("A+", "40", "50", 0.4, 0.5),
+            ExamTableRow("B-", "0", "40", 0.0, 0.4),
         )
         val headers = TableHeaders(
             gradeTitle = "=Header",

@@ -105,9 +105,9 @@ internal fun ExportPreviewTable(
 private fun ExportPreviewTablePreview() = AppTheme {
     ExportPreviewTable(
         rows = persistentListOf(
-            ExamTableRow("1", 22.5, 25.0, 0.9, 1.0),
-            ExamTableRow("2", 20.0, 22.5, 0.8, 0.9),
-            ExamTableRow("3", 17.5, 20.0, 0.7, 0.8),
+            ExamTableRow("1", "22.5", "25", 0.9, 1.0),
+            ExamTableRow("2", "20", "22.5", 0.8, 0.9),
+            ExamTableRow("3", "17.5", "20", 0.7, 0.8),
         ),
         headers = TableHeaders("Grade", "Points", "Min %"),
         includePercentage = true,

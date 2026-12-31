@@ -4,20 +4,21 @@ import app.cash.turbine.test
 import arrow.core.Option
 import de.felixlf.gradingscale2.entities.features.list.GradeListUIModel
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.util.MockGradeScalesGenerator
-import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GradeScaleListViewModelTest {
@@ -42,6 +43,7 @@ class GradeScaleListViewModelTest {
             setLastSelectedGradeScaleIdUseCase = setLastSelectedGradeScaleIdUseCase,
             showSnackbarUseCase = { _, _, _ -> ShowSnackbarUseCase.SnackbarResult.Dismissed },
             getImportedItemsUseCase = { flowOf(persistentListOf()) },
+            getResultRoundingUseCase = { flowOf(CalculationStrategies.defaultRounding) },
             stateProducer = TestStateProducer(backgroundScope),
         )
     }

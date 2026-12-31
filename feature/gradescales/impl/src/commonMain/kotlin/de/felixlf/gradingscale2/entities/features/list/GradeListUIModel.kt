@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.core.ui.resources.Res
 import de.felixlf.gradingscale2.core.ui.resources.gradescale_list_delete_failed
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.list.GradeScaleListUIEvent.SetTotalPoints
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.sharing.SharedType
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
@@ -17,6 +18,7 @@ import de.felixlf.gradingscale2.entities.usecases.DeleteGradeScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.sharing.GetImportedItemsUseCase
@@ -36,6 +38,7 @@ internal class GradeListUIModel(
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
     private val showSnackbarUseCase: ShowSnackbarUseCase,
     private val getImportedItemsUseCase: GetImportedItemsUseCase,
+    private val getResultRoundingUseCase: GetResultRoundingUseCase,
     private val deleteGradeScaleUseCase: DeleteGradeScaleUseCase? = null,
 ) : MoleculeUIModel<GradeScaleListUIState, GradeScaleListUIEvent> {
 
@@ -62,12 +65,14 @@ internal class GradeListUIModel(
         }.toImmutableList()
 
         val imported = remember { getImportedItemsUseCase() }.asState(persistentListOf())
+        val rounding = remember { getResultRoundingUseCase() }.asState(CalculationStrategies.defaultRounding)
 
         GradeScaleListUIState(
             importedFrom = imported.firstOrNull { it.type == SharedType.GradeScales && it.itemId == selectedGradeScale?.id },
             selectedGradeScale = modifiedGradeScale,
             gradeScalesNamesWithId = gradeScalesNamesWithId,
             isLoading = allGradeScales == null,
+            rounding = rounding,
         )
     }
 

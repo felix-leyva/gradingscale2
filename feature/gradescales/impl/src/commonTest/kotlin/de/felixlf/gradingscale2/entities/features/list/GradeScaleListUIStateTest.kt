@@ -2,8 +2,12 @@ package de.felixlf.gradingscale2.entities.features.list
 
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -126,6 +130,38 @@ class GradeScaleListUIStateTest {
         assertEquals("37.5", uiState.totalPointsString)
         // 0.95 * 37.5 = 35.625 -> 35.63 rounded
         assertEquals("35.63", uiState.gradeItems[0].pointsFormatted)
+    }
+
+    private fun itemsOf(totalPoints: Double, decimals: ShownDecimals, vararg percentages: Double) = GradeScaleListUIState(
+        selectedGradeScale = testGradeScale.copy(
+            totalPoints = totalPoints,
+            grades = percentages.mapIndexed { index, percentage ->
+                Grade(
+                    namedGrade = "$index",
+                    percentage = percentage,
+                    idOfGradeScale = testScaleId,
+                    nameOfScale = testScaleName,
+                    uuid = "u$index",
+                )
+            }.toPersistentList(),
+        ),
+        gradeScalesNamesWithId = persistentListOf(),
+        rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+    ).gradeItems
+
+    @Test
+    fun neededPoints_inWholeNumbers_areEnoughForTheGrade_andThePercentageStays() {
+        val items = itemsOf(27.0, ShownDecimals.Whole, 0.925, 0.81, 0.67, 0.5, 0.3, 0.0)
+
+        assertEquals(listOf("25", "22", "19", "14", "9", "0"), items.map { it.pointsFormatted })
+        assertEquals("92.5 %", items.first().percentageFormatted)
+    }
+
+    @Test
+    fun neededPointsOfTheLastGrade_areNeverBelowItsThreshold() {
+        fun last(decimals: ShownDecimals) = itemsOf(134.0, decimals, 0.5, 0.1).last().pointsFormatted
+
+        assertEquals(listOf("14", "13.4", "13.4"), ShownDecimals.entries.map(::last))
     }
 
     @Test

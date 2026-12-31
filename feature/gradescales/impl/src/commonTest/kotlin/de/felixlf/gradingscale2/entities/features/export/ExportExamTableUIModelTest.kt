@@ -13,11 +13,16 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.TableExportOptions
 import de.felixlf.gradingscale2.entities.models.TableHeaders
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ResultRounding
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -62,12 +67,17 @@ class ExportExamTableUIModelTest {
         ShowSnackbarUseCase.SnackbarResult.ActionPerformed
     }
 
+    private val roundings = MutableStateFlow(CalculationStrategies.defaultRounding)
+    private var builtRows = 0
+
     private val fakeDataBuilder = object : ExamTableDataBuilder {
         override fun buildRows(
             gradeScale: GradeScale,
             options: TableExportOptions,
             totalPoints: Double,
+            rounding: ResultRounding,
         ): List<ExamTableRow> {
+            builtRows++
             val sorted = if (options.sortDescending) {
                 gradeScale.grades.sortedByDescending { it.percentage }
             } else {
@@ -76,8 +86,8 @@ class ExportExamTableUIModelTest {
             return sorted.map { g ->
                 ExamTableRow(
                     gradeName = g.namedGrade,
-                    minPoints = g.percentage * totalPoints,
-                    maxPoints = totalPoints,
+                    minPointsText = rounding.neededPointsText(g.percentage * totalPoints, totalPoints, gradeScale),
+                    maxPointsText = rounding.neededPointsText(totalPoints, totalPoints, gradeScale),
                     minPercentage = g.percentage * 100.0,
                     maxPercentage = 100.0,
                 )
@@ -95,7 +105,7 @@ class ExportExamTableUIModelTest {
             buildString {
                 lastTsvSeparator = decimalSeparator
                 append(headers.gradeTitle).append('\t').append(headers.pointsTitle).append('\n')
-                rows.forEach { row -> append(row.gradeName).append('\t').append(row.minPoints).append('\n') }
+                rows.forEach { row -> append(row.gradeName).append('\t').append(row.minPointsText).append('\n') }
             }.trimEnd('\n')
     }
 
@@ -134,6 +144,7 @@ class ExportExamTableUIModelTest {
             tableClipboardExporter = clipboardExporter,
             showSnackbarUseCase = showSnackbar,
             examTableSaver = ExamTableSaver(workbooks, fileSaver, showSnackbar),
+            getResultRoundingUseCase = { roundings },
         )
     }
 
@@ -286,7 +297,7 @@ class ExportExamTableUIModelTest {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun copyWordTableAndTsv_dismissImmediatelyWhileSnackbarSuspends_andSnapshotsRowsConsistently() = runTest {
+    fun copyWordTableAndTsv_dismissImmediatelyWhileSnackbarSuspends_andCopyTheRowsShown() = runTest {
         var snackbarDeferred = CompletableDeferred<ShowSnackbarUseCase.SnackbarResult>()
         val suspendingSnackbar = ShowSnackbarUseCase { message, _, _ ->
             lastSnackbarMessage = message
@@ -300,8 +311,8 @@ class ExportExamTableUIModelTest {
             testScheduler.runCurrent()
             expectMostRecentItem()
 
-            // Toggle to ascending AND immediately copy in the same frame before recomposition settles.
             model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
+            testScheduler.runCurrent()
             model.sendCommand(ExportExamTableUIEvent.CopyTsvTable(','))
             testScheduler.runCurrent()
 
@@ -319,6 +330,7 @@ class ExportExamTableUIModelTest {
 
             snackbarDeferred = CompletableDeferred()
             model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
+            testScheduler.runCurrent()
             model.sendCommand(ExportExamTableUIEvent.CopyWordTable(','))
             testScheduler.runCurrent()
 
@@ -343,6 +355,7 @@ class ExportExamTableUIModelTest {
         model.sendCommand(ExportExamTableUIEvent.SetGradeScale(testScale))
         model.sendCommand(ExportExamTableUIEvent.ToggleIncludePercentage)
         model.sendCommand(ExportExamTableUIEvent.ToggleSortDescending)
+        runCurrent()
         model.sendCommand(save)
         runCurrent()
         return model
@@ -372,9 +385,11 @@ class ExportExamTableUIModelTest {
         val model = savingModel()
 
         model.sendCommand(ExportExamTableUIEvent.ToggleShowAsRange)
+        runCurrent()
         model.sendCommand(save)
         runCurrent()
         model.sendCommand(ExportExamTableUIEvent.SetTotalPoints(25.0))
+        runCurrent()
         model.sendCommand(save)
         runCurrent()
 
@@ -435,6 +450,33 @@ class ExportExamTableUIModelTest {
 
         assertEquals(1, savedFiles.size)
         assertTrue(model.uiState.value.canExport)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun theSettingChangedInTheOpenDialog_savesAndCopiesTheRowsOfThePreview() = runTest {
+        val model = createUIModel()
+        model.sendCommand(ExportExamTableUIEvent.SetGradeScale(testScale))
+        model.sendCommand(ExportExamTableUIEvent.SetTotalPoints(27.0))
+        runCurrent()
+        fun preview() = model.uiState.value.rows.map { it.minPointsText }
+        assertEquals(listOf("24.3", "20.25", "0"), preview())
+
+        roundings.value = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole))
+        runCurrent()
+        assertEquals(listOf("25", "21", "0"), preview())
+
+        val builtForThePreview = builtRows
+        model.sendCommand(save)
+        model.sendCommand(ExportExamTableUIEvent.CopyTsvTable('.'))
+        // Too late for what is on its way: the teacher saved and copied what was shown.
+        roundings.value = CalculationStrategies.defaultRounding
+        assertEquals(builtForThePreview, builtRows)
+        runCurrent()
+
+        assertEquals(listOf("25", "21", "0"), savedTables.single().rows.map { (it[1] as TableCell.Number).value })
+        assertEquals(listOf("25", "21", "0"), lastCopiedText?.lines()?.drop(1)?.map { it.substringAfter('\t') })
+        assertEquals(listOf("24.3", "20.25", "0"), preview())
     }
 
     @Test
