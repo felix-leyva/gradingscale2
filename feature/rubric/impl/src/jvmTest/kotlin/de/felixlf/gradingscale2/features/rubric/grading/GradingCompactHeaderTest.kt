@@ -1,5 +1,8 @@
 package de.felixlf.gradingscale2.features.rubric.grading
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -47,6 +50,33 @@ class GradingCompactHeaderTest {
         val layout = headerName("Christopher Weissmann").layout()
         assertFalse(layout.hasVisualOverflow)
         assertEquals(2, layout.lineCount)
+    }
+
+    @Test
+    fun `A name that the header shows whole is not repeated in the list`() =
+        listOf("Lena Hoffmann", "Christopher Weissmann").forEach { name ->
+            runScreen(GradingPreviewData.lena.copy(studentName = name)) {
+                headerName(name).assertIsDisplayed()
+                listText(name).assertDoesNotExist()
+                listText("Grading · Spanish oral exam · 9b · 4 of 6").assertExists()
+            }
+        }
+
+    @Test
+    fun `The list follows the header from a cut name to a whole one and back`() {
+        var uiState by mutableStateOf(longName)
+        runDesktopComposeUiTest(width = 320, height = 640) {
+            setContent { GradingTestWindow.Upright.Screen(uiState = uiState, fontScale = 2f) }
+            listText(LONG_NAME).assertExists()
+
+            uiState = GradingPreviewData.lena
+            waitForIdle()
+            listText("Lena Hoffmann").assertDoesNotExist()
+
+            uiState = longName
+            waitForIdle()
+            listText(LONG_NAME).assertExists()
+        }
     }
 
     @Test

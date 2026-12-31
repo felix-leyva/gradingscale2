@@ -15,6 +15,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncItem
 import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
+import de.felixlf.gradingscale2.entities.sync.store.OldCopyEntry
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -138,6 +139,27 @@ class BatchBuilderTest {
 
         assertEquals(listOf(ben.key), keysOf(transaction))
         assertEquals(listOf(schoolClass.key, ana.key), transaction.dropped, "created and deleted; saved as it was")
+        assertEquals(emptyList(), transaction.failed)
+    }
+
+    /** The deletion of a row that the server may have, sent without an answer: only its version can tell (#117). */
+    @Test
+    fun a_row_of_an_old_copy_that_is_gone_since_waits_and_others_without_a_change_end() = runTest {
+        fun oldCopy(key: RowKey, hash: String?) = OldCopyEntry(key, sentRev = 1, sentHash = "sent", hash = hash, base = null)
+        val (neverOld, deletedBefore, goneSince) = students(3).map { it.key }
+        val transaction = ReadingTransaction(
+            pending = listOf(ana.key, neverOld, deletedBefore, goneSince),
+            present = listOf(ana),
+            known = listOf(known(ana.key, hash = ContentHash.of(ana))),
+            oldCopies = listOf(
+                oldCopy(ana.key, hash = ContentHash.of(ana)),
+                oldCopy(deletedBefore, hash = null),
+                oldCopy(goneSince, hash = "then"),
+            ),
+        )
+
+        assertEquals(emptyList(), keysOf(transaction))
+        assertEquals(listOf(ana.key, neverOld, deletedBefore), transaction.dropped)
         assertEquals(emptyList(), transaction.failed)
     }
 

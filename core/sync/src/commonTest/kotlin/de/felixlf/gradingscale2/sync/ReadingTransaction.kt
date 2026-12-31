@@ -39,6 +39,7 @@ internal class ReadingTransaction(
     private val failedKeys: Set<RowKey> = emptySet(),
     private val heldKeys: Set<String> = emptySet(),
     private val heldTombstoneKeys: Set<String> = emptySet(),
+    private val oldCopies: List<OldCopyEntry> = emptyList(),
 ) : SyncTransaction {
     private val items = present.associateBy { it.key }
     private val serverRows = known.associateBy { it.key }
@@ -87,7 +88,7 @@ internal class ReadingTransaction(
 
         override suspend fun ofOldCopy() = error("not read")
 
-        override suspend fun oldCopy(key: RowKey): OldCopyEntry? = null
+        override suspend fun oldCopy(key: RowKey): OldCopyEntry? = oldCopies.firstOrNull { it.key == key }
 
         override suspend fun dropOldCopy(key: RowKey) = error("not read")
 
