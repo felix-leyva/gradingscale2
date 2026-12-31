@@ -37,6 +37,7 @@ internal fun SyncChangesContent(
     onCommand: (SyncChangesCommand) -> Unit = {},
     onSeeGrades: (SyncNotice.GradesSetAside) -> Unit = {},
     onOpenClass: (classId: String) -> Unit = {},
+    onOpenRubric: (rubricId: String) -> Unit = {},
     onSendReport: (SyncNotice.NotAccepted) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
@@ -52,6 +53,7 @@ internal fun SyncChangesContent(
                 onCommand = onCommand,
                 onSeeGrades = onSeeGrades,
                 onOpenClass = onOpenClass,
+                onOpenRubric = onOpenRubric,
                 onSendReport = onSendReport,
             )
         }
@@ -87,6 +89,7 @@ internal fun SyncChange.listKey(): String = when (val notice = notice) {
     is SyncNotice.DeletedElsewhere -> "notice ${notice.id}"
     is SyncNotice.GradesSetAside -> "notice ${notice.id}"
     is SyncNotice.ClassIsBack -> "notice ${notice.id}"
+    is SyncNotice.RubricIsBack -> "notice ${notice.id}"
     is SyncNotice.RubricCombined -> "notice ${notice.id}"
     is SyncNotice.LevelsGone -> "notice ${notice.id}"
     is SyncNotice.ScaleGone -> "notice ${notice.id}"

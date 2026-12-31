@@ -41,6 +41,10 @@ SELECT class_id, student_id FROM class_student WHERE class_id = ? ORDER BY posit
 selectEvaluationsOfClass:
 SELECT id FROM evaluation WHERE class_id = ? ORDER BY sort_key ASC, id ASC;
 
+-- The one that selectFirstEvaluationName in SyncNotice.sq names
+selectFirstEvaluationOfRubric:
+SELECT id FROM evaluation WHERE rubric_id = ? ORDER BY sort_key ASC, id ASC LIMIT 1;
+
 selectNextRosterPosition:
 SELECT COALESCE(MAX(position), -1) + 1 FROM evaluation_student WHERE evaluation_id = ?;
 

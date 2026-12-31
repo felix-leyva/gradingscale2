@@ -12,12 +12,17 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.sync.ContentHash
+import de.felixlf.gradingscale2.entities.sync.SyncBase
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
+import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
 import de.felixlf.gradingscale2.sync.PushResult
 import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -110,6 +115,15 @@ class ReturnedRubricTest {
         items.forEach { assertFalse("deletedAt" in phone.account.row(it.key), "$case ${it.key}") }
     }
 
+    /** By device: where it says that the rubric had been deleted, and the device it names. Devices without a notice are left out. */
+    private suspend fun told(devices: List<PullTestDevice>): Map<String, List<String>> = devices.associate { device ->
+        val texts = device.notices()
+        assertTrue(texts.all { it.startsWith("back rubrics~r9 (") }, "$texts")
+        device.world.deviceId to texts.zip(device.storedNotices().reversed()) { text, stored ->
+            "${text.substringAfter(", ").replace("), deleted:", ":")} by ${stored.substringAfter(" ")}"
+        }
+    }.filterValues { it.isNotEmpty() }
+
     /** Whoever comes first. In the last two orders the phone is lost for ever. */
     @Test
     fun an_evaluation_under_a_dead_rubric_is_saved_by_any_device() {
@@ -120,10 +134,18 @@ class ReturnedRubricTest {
             { listOf(laptop, tablet) },
             { listOf(tablet, laptop) },
         )
+        val told = listOf(
+            mapOf("phone" to "New: ELSEWHERE by laptop", "laptop" to "New: UNKNOWN by phone"),
+            mapOf("laptop" to "New: UNKNOWN by phone"),
+            mapOf("tablet" to "New: ELSEWHERE by laptop", "laptop" to "New: UNKNOWN by tablet"),
+            mapOf("laptop" to "New: UNKNOWN by phone"),
+            mapOf("tablet" to "New: ELSEWHERE by laptop", "laptop" to "New: UNKNOWN by tablet"),
+        )
         orders.forEachIndexed { index, order ->
             devicesTest {
                 race(*examRows.toTypedArray())
                 assertEndsWith(order(), rubric, *examRows.toTypedArray(), case = "order $index")
+                assertEquals(told[index].mapValues { listOf(it.value) }, told(order()), "order $index")
             }
         }
     }
@@ -170,6 +192,10 @@ class ReturnedRubricTest {
             assertTrue(new.pull().isRight())
             new.assertStored(rubric, *examRows.toTypedArray())
             assertEndsWith(listOf(new, laptop, phone), rubric, *examRows.toTypedArray())
+            assertEquals(
+                mapOf("new" to listOf("New: UNKNOWN by phone"), "laptop" to listOf("New: UNKNOWN by new")),
+                told(listOf(new, laptop, phone)),
+            )
         }
     }
 
@@ -261,6 +287,59 @@ class ReturnedRubricTest {
         tablet.deleteRubric()
         race(*examRows.toTypedArray())
         assertEndsWith(listOf(tablet, laptop, phone), rubric, *examRows.toTypedArray())
+        // The tablet had not sent its deletion, the laptop had
+        assertEquals(
+            mapOf("tablet" to listOf("New: UNKNOWN by phone"), "laptop" to listOf("New: UNKNOWN by tablet")),
+            told(listOf(tablet, laptop, phone)),
+        )
+    }
+
+    /** The groups come back one after the other, and the notice names the device of the evaluation that the list names. */
+    @Test
+    fun of_two_evaluations_the_first_of_the_list_is_named_with_its_own_device() = devicesTest {
+        val first = SyncItem.Evaluation("e8", "r9", "First", "k0", sortKey = 39)
+        val otherClass = SyncRowSamples.all.first { it is SyncItem.SchoolClass } as SyncItem.SchoolClass
+        phone.edit(otherClass.copy(id = "k7"))
+        listOf(phone, laptop, tablet).forEach { it.sync() }
+        phone.edit(exam.copy(classId = "k7"))
+        tablet.edit(first)
+        phone.sync()
+        tablet.sync()
+        laptop.deleteRubric()
+        laptop.delete(key(SyncCollectionType.Classes, "k7"))
+        assertTrue(laptop.pull().isRight())
+
+        val back = laptop.world.notices.observe().first().filterIsInstance<SyncNotice.RubricIsBack>().single()
+        assertEquals(listOf<Any?>("First", DeletedWhere.HERE), listOf(back.evaluationName, back.deleted))
+        assertEquals(listOf("1 phone", "2 tablet"), laptop.storedNotices(), "the class, then the rubric")
+    }
+
+    /** With and without the rubric on the server: before a restore it had been deleted, so nobody uses it again. */
+    @Test
+    fun a_restored_account_makes_no_notice() = listOf(true, false).forEach { isRubricSent ->
+        mapOf(0L to emptyList(), 2L to listOf("back rubrics~r9 (Debate, New), deleted: UNKNOWN")).forEach { (rev, expected) ->
+            syncedTest {
+                world.inStore { knownRows.put(KnownRow(rubric.key, rev, isDeleted = true, hash = null, base = SyncBase.of(rubric))) }
+                if (isRubricSent) account.put(rubric, rev = 3)
+                account.put(exam, rev = 1)
+                assertPull()
+                assertStored(rubric, exam)
+                assertEquals(expected, notices(), "sent $isRubricSent, rev $rev")
+            }
+        }
+    }
+
+    /** Between two batches of the sender. An evaluation that is made later is not the reason, so nothing is told. */
+    @Test
+    fun a_rubric_that_comes_back_without_an_evaluation_is_not_told() = syncedTest {
+        world.inStore { knownRows.put(KnownRow(rubric.key, 2, isDeleted = true, hash = null, base = SyncBase.of(rubric))) }
+        account.put(rubric, rev = 3)
+        assertPull()
+        assertEquals(emptyList(), storedNotices())
+        account.put(exam, rev = 1)
+        assertPull()
+        assertStored(rubric, exam)
+        assertEquals(emptyList(), notices())
     }
 
     /** Each deletion replaces the content of the one before. */
@@ -417,6 +496,7 @@ class ReturnedRubricTest {
             assertEquals(emptyList(), device.world.inStore { changes.pending() })
         }
         gone.forEach { assertTrue("deletedAt" in phone.account.row(it), "$it") }
+        assertEquals(emptyMap(), told(listOf(phone, laptop, tablet)))
         assertFalse("deletedAt" in phone.account.row(key(SyncCollectionType.Classes, "k1")))
     }
 }

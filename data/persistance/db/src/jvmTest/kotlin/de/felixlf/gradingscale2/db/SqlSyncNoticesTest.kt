@@ -23,6 +23,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
 import de.felixlf.gradingscale2.entities.sync.device.DeviceKind
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.NewNotice
 import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
@@ -111,6 +112,7 @@ class SqlSyncNoticesTest {
         is SyncNotice.GradesSetAside ->
             with(notice) { listOf("aside", id, rubricName, grades.map { it.grade to it.studentName }, isSeen) }
         is SyncNotice.ClassIsBack -> with(notice) { listOf("back", id, className, evaluationName, wasDeletedHere) }
+        is SyncNotice.RubricIsBack -> with(notice) { listOf("rubric back", id, rubricName, evaluationName, deleted) }
         is SyncNotice.RubricCombined -> with(notice) { listOf("combined", id, rubricName, taken, overruled) }
         is SyncNotice.LevelsGone -> with(notice) { listOf("levels", id, rubricName, gradeCount) }
         is SyncNotice.ScaleGone -> with(notice) { listOf("scale", id, rubricName, isScaleLocked) }
@@ -561,6 +563,48 @@ class SqlSyncNoticesTest {
         }
     }
 
+    /** It names the first evaluation of the list, and the rubric as it is called now. */
+    @Test
+    fun a_rubric_that_is_back_names_the_first_evaluation_that_uses_it() = syncTest {
+        takeOver()
+        val talk = key(SyncCollectionType.Rubrics, "r2")
+        listOf("e7" to 7, "e5" to 5, "e6" to 5).forEach { (id, sortKey) ->
+            inStore { check(rowWriter.write(SyncItem.Evaluation(id, "r2", "Exam $id", "k1", sortKey.toLong() - 100))) }
+        }
+        DeletedWhere.entries.forEach { deleted ->
+            put(NewNotice.RubricIsBack(talk, "Old name", deleted))
+            val shown = only<SyncNotice.RubricIsBack>()
+            assertEquals(SyncRowSamples.rubric2.name to "Exam e5", shown.rubricName to shown.evaluationName)
+            assertEquals(deleted, shown.deleted)
+        }
+        notices.markSeen(setOf(only<SyncNotice.RubricIsBack>().id)).assertWritten()
+        assertEquals(emptyList(), noticeIds())
+    }
+
+    /** The evaluation can come with a later page. After the last one the notice goes, or a new evaluation would be named. */
+    @Test
+    fun a_rubric_that_is_back_is_listed_only_with_an_evaluation() = syncTest {
+        takeOver()
+        val unused = SyncRowSamples.unusedRubric
+        inStore { check(rowWriter.write(unused)) }
+        val notice = NewNotice.RubricIsBack(unused.key, unused.rubric.name, DeletedWhere.UNKNOWN)
+        put(NewNotice.RubricIsBack(essay, "Essay", DeletedWhere.UNKNOWN), notice)
+        assertEquals(essay, only<SyncNotice.RubricIsBack>().subject)
+
+        inStore { check(rowWriter.write(SyncItem.Evaluation("e9", unused.rubric.id, "New", "k1", sortKey = 9))) }
+        inStore { notices.settle() }
+        assertEquals(listOf(unused.key, essay), shown().map { it.subject })
+
+        daos.evaluationDao.deleteEvaluation("e9").assertWritten()
+        inStore { notices.settle() }
+        assertEquals(listOf<String?>("1"), noticeIds(), "no evaluation")
+
+        put(NewNotice.RubricIsBack(key(SyncCollectionType.Rubrics, "r99"), "Never here", DeletedWhere.UNKNOWN))
+        assertEquals(1, shown().size)
+        inStore { notices.settle() }
+        assertEquals(listOf<String?>("1"), noticeIds(), "no rubric")
+    }
+
     @Test
     fun ok_removes_a_lost_level_and_leaves_the_grades() = syncTest {
         takeOver()
@@ -670,7 +714,7 @@ class SqlSyncNoticesTest {
     fun no_name_is_printed() = syncTest {
         takeOver()
         deviceEntry("laptop", "Windows")
-        put(deletedAda, classIsBack, combined(setOf(RubricPart.Name)))
+        put(deletedAda, classIsBack, combined(setOf(RubricPart.Name)), NewNotice.RubricIsBack(essay, "Essay", DeletedWhere.HERE))
         putAside(setAside("c8"))
         refuse(ada)
         val names = listOf("Ada", "9b", "Essay", "Exam", "Windows", "ada")
@@ -678,6 +722,7 @@ class SqlSyncNoticesTest {
         assertEquals(
             listOf(
                 "GradesSetAside(Rubrics)",
+                "RubricIsBack(Rubrics)",
                 "RubricCombined(Rubrics)",
                 "ClassIsBack(Classes)",
                 "DeletedElsewhere(Students)",
@@ -688,7 +733,8 @@ class SqlSyncNoticesTest {
         assertFalse(printed.any { text -> names.any { it in text } })
         val body = NoticeBody.ClassIsBack("9b", "Exam", wasDeletedHere = true)
         val windows = AccountDevice("laptop", "Windows", DeviceKind.Computer, lastSeen = 7)
-        val stored = StoredNotice(1, essay, body, false, windows, "Essay", persistentListOf(), 0, 0, 0, null)
+        val stored = StoredNotice(1, essay, body, false, windows, "Essay", persistentListOf(), 0, 0, 0, null, "Exam")
         assertEquals("StoredNotice(1, CLASS_IS_BACK)", stored.toString())
+        assertEquals("RUBRIC_IS_BACK", "${NoticeBody.RubricIsBack("Essay", DeletedWhere.HERE)}")
     }
 }

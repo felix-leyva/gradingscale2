@@ -6,6 +6,7 @@ import arrow.core.raise.ensure
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
 import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.ParkReason
@@ -91,6 +92,10 @@ internal class TombstoneApplier(
     private suspend fun bringBack(known: KnownRow, deviceId: String) {
         transaction.knownRows.put(known)
         transaction.recordChanged(listOf(known.key))
+        // One that a restored account only lacks was not deleted by anybody
+        if (known.key.collection == SyncCollectionType.Rubrics && !known.isFromBefore) {
+            transaction.tellRubricIsBack(known.key, DeletedWhere.ELSEWHERE, deviceId)
+        }
         if (known.key.collection != SyncCollectionType.Classes) return
         classReturn.sendMembersAgain(known.key)
         classReturn.completeMembers(known.key)

@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.entities.sync.notice
 
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlin.test.Test
@@ -221,5 +222,19 @@ class SyncChangeTest {
 
         assertEquals("SyncChange($deleted)", change.toString())
         assertFalse("Lena" in change.toString())
+    }
+
+    @Test
+    fun a_rubric_that_is_back_is_a_line_of_its_own_beside_the_merge_of_the_same_rubric() {
+        val back = SyncNotice.RubricIsBack(8, rubric("r1"), null, "Oral exam", "Reading test", DeletedWhere.ELSEWHERE)
+        val merge = merge("r1", id = 5)
+        val grades = setAside("r1", id = 6)
+
+        val changes = persistentListOf<SyncNotice>(back, grades, merge).toSyncChanges()
+
+        assertEquals(listOf<SyncNotice>(back, merge), changes.map { it.notice })
+        assertEquals(setOf(8L), changes.first().idsToConfirm)
+        assertEquals(setOf(5L, 6L), changes.last().idsToConfirm)
+        assertEquals("RubricIsBack(Rubrics)", "$back")
     }
 }

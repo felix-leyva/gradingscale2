@@ -32,6 +32,7 @@ import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
 import de.felixlf.gradingscale2.entities.sync.notice.SyncNotice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.notice.toSyncChanges
 import de.felixlf.gradingscale2.features.account.syncchanges.SyncChangesContent
 import de.felixlf.gradingscale2.features.account.syncchanges.previewRowKey
@@ -50,6 +51,7 @@ class SyncChangesContentTest {
     private val windows = AccountDevice(id = "d", name = "Windows", kind = null, lastSeen = 0)
     private val commands = mutableListOf<SyncChangesCommand>()
     private val openedClasses = mutableListOf<String>()
+    private val openedRubrics = mutableListOf<String>()
     private val seenGrades = mutableListOf<Long>()
     private val reports = mutableListOf<SyncNotice.NotAccepted>()
 
@@ -71,6 +73,7 @@ class SyncChangesContentTest {
                     onCommand = { commands += it },
                     onSeeGrades = { seenGrades += it.id },
                     onOpenClass = { openedClasses += it },
+                    onOpenRubric = { openedRubrics += it },
                     onSendReport = { reports += it },
                 )
             }
@@ -542,6 +545,46 @@ class SyncChangesContentTest {
         show(stateOf(notice))
 
         assertTexts("Chemistry class is back", "It was deleted on this device, but “Reading test” on another device uses it.")
+    }
+
+    private fun rubricBack(
+        id: Long,
+        deleted: DeletedWhere,
+        rubricName: String = "Oral exam",
+        evaluationName: String = "Reading test",
+        device: AccountDevice? = windows,
+    ) = SyncNotice.RubricIsBack(id, previewRowKey(SyncCollectionType.Rubrics, "r$id"), device, rubricName, evaluationName, deleted)
+
+    @Test
+    fun aRubricThatIsBack_saysWhereItWasDeleted_andOpensIt() = runComposeUiTest {
+        show(stateOf(*DeletedWhere.entries.mapIndexed { index, deleted -> rubricBack(index + 1L, deleted) }.toTypedArray()))
+
+        onAllNodesWithText("“Oral exam” is back").assertCountEquals(3)
+        assertTexts(
+            "It was deleted on this device, but “Reading test” on Windows uses it.",
+            "It was deleted on Windows, but “Reading test” on this device uses it.",
+            "It was deleted, but “Reading test” on Windows uses it.",
+        )
+        onAllNodesWithText("Open rubric")[1].performClick()
+        assertEquals(listOf("r2"), openedRubrics)
+        onAllNodesWithText("OK")[1].performClick()
+        assertEquals(listOf<SyncChangesCommand>(SyncChangesCommand.Confirm(setOf(2L))), commands)
+    }
+
+    @Test
+    fun aRubricThatIsBack_withoutNamesAndDevice() = runComposeUiTest {
+        show(
+            stateOf(
+                *DeletedWhere.entries.mapIndexed { index, deleted -> rubricBack(index + 1L, deleted, " ", "", device = null) }.toTypedArray(),
+            ),
+        )
+
+        onAllNodesWithText("A rubric is back").assertCountEquals(3)
+        assertTexts(
+            "It was deleted on this device, but an evaluation on another device uses it.",
+            "It was deleted on another device, but an evaluation on this device uses it.",
+            "It was deleted, but an evaluation on another device uses it.",
+        )
     }
 
     @Test

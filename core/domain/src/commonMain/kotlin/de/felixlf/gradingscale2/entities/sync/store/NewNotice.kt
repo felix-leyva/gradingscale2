@@ -26,6 +26,12 @@ sealed interface NewNotice {
         val wasDeletedHere: Boolean,
     ) : NewNotice
 
+    /**
+     * An evaluation needs the deleted rubric [subject]. Which one is looked up when the notice is read, because a later page may
+     * bring it.
+     */
+    class RubricIsBack(override val subject: RowKey, val rubricName: String, val deleted: DeletedWhere) : NewNotice
+
     class RubricCombined(
         override val subject: RowKey,
         val rubricName: String,

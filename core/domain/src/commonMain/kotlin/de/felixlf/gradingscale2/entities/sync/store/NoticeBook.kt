@@ -25,6 +25,8 @@ interface NoticeBook {
      * A [NewNotice.ScaleGone] whose rubric is gone or names another scale, or whose scale is stored. One whose rubric has no
      * evaluation is kept, because one may still arrive.
      *
+     * A [NewNotice.RubricIsBack] whose rubric is gone or has no evaluation, or one made weeks later would be named as the reason.
+     *
      * Call it after the last page of a pull, when every row has had its chance to arrive.
      */
     suspend fun settle()

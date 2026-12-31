@@ -3,6 +3,7 @@ package de.felixlf.gradingscale2.entities.sync.notice
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.RowKey
 import de.felixlf.gradingscale2.entities.sync.device.AccountDevice
+import de.felixlf.gradingscale2.entities.sync.store.DeletedWhere
 import de.felixlf.gradingscale2.entities.sync.store.SetAsideGrade
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -54,6 +55,18 @@ sealed interface SyncNotice {
         val wasDeletedHere: Boolean,
     ) : SyncNotice {
         override fun toString() = describe("ClassIsBack")
+    }
+
+    /** The rubric [subject] had been deleted and [evaluationName], the first of its evaluations, needs it. */
+    class RubricIsBack(
+        val id: Long,
+        override val subject: RowKey,
+        override val device: AccountDevice?,
+        val rubricName: String,
+        val evaluationName: String,
+        val deleted: DeletedWhere,
+    ) : SyncNotice {
+        override fun toString() = describe("RubricIsBack")
     }
 
     /**

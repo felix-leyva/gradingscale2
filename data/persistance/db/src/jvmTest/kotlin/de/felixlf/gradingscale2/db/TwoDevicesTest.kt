@@ -134,14 +134,22 @@ class TwoDevicesTest {
                     repeat(2) { rounds.forEach { it.sync() } }
 
                     val case = "sent $isSentBefore, laptop first $isLaptopFirst"
-                    listOf(phone, laptop).forEach { device ->
+                    val told = when {
+                        // The laptop sees the evaluation before it sends the deletion
+                        isSentBefore || !isLaptopFirst -> listOf(null, "HERE")
+                        else -> listOf("ELSEWHERE", "UNKNOWN")
+                    }
+                    listOf(phone, laptop).zip(told).forEach { (device, deleted) ->
                         val rows = device.snapshot()
                         (grades + debate + SyncRowSamples.evaluation).forEach {
                             assertEquals(ContentHash.of(it), rows[PullTestDevice.row(it.key)], "${device.world.deviceId}, $case, ${it.key}")
                         }
                         assertEquals(listOf("ben", ADA), device.roster("e9"), case)
                         assertEquals(emptyList(), device.world.inStore { changes.pending() }, case)
-                        assertEquals(emptyList(), device.notices(), case)
+                        val notice = deleted?.let { "back rubrics~r9 (${debate.rubric.name}, New), deleted: $it" }
+                        assertEquals(listOfNotNull(notice), device.notices(), case)
+                        val other = if (device == phone) laptop else phone
+                        if (deleted != null) assertEquals(listOf("1 ${other.world.deviceId}"), device.storedNotices(), case)
                         assertTrue(rows.values.none { it.startsWith("DISCARDED") }, case)
                         assertEquals(false, device.pull().getOrNull(), case)
                     }

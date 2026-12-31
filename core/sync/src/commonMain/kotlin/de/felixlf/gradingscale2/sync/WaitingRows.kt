@@ -42,9 +42,11 @@ internal class WaitingRows private constructor(
      * one pass.
      */
     suspend fun settle() {
+        val evaluations = waiting(SyncCollectionType.Evaluations)
         parentsReturn.byMissingClass(returning()).forEach { (classKey, evaluations) -> repair { bringClassBack(classKey, evaluations) } }
         parentsReturn.byOnlyMissingRubric(returning()).values.forEach { evaluations -> repair { bringBack(evaluations) } }
         SyncCollectionType.entries.flatMap(::waiting).forEach { settle(it) }
+        if (evaluations.isNotEmpty()) repair { parentsReturn.tellRubrics(evaluations) }
     }
 
     /** Asked again for the rubrics: an evaluation whose class was refused a moment ago still misses it, and waits. */
