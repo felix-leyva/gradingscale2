@@ -73,12 +73,6 @@ import de.felixlf.gradingscale2.feature.importer.api.PreviewedShare
 import de.felixlf.gradingscale2.feature.importer.di.importerFeatureModule
 import de.felixlf.gradingscale2.features.import.examples.ExamplePreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
-import java.util.Locale
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +85,12 @@ import org.koin.compose.KoinIsolatedContext
 import org.koin.compose.koinInject
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import java.util.Locale
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The screen as the app gets it: from the Koin module, with the real models behind it. */
 @OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)

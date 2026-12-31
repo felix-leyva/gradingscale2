@@ -38,10 +38,10 @@ import de.felixlf.gradingscale2.feature.importer.api.ImportPart
 import de.felixlf.gradingscale2.features.import.examples.ExamplePreviewData
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
+import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.collections.immutable.persistentListOf
 
 @OptIn(ExperimentalTestApi::class)
 class SharedImportContentTest {
@@ -310,7 +310,13 @@ class SharedImportContentTest {
     fun theExamplesComeFirst_andOpen() = listOf(AdaptiveLayout.Phone, AdaptiveLayout.Desktop).forEach { layout ->
         exampleCommands.clear()
         screen(state(examples = examples), layout = layout) {
-            val tops = listOf("Example rubrics", "Oral presentation", "Argumentative text", "Shared by teachers", entry.name).map { topOf(it) }
+            val tops = listOf(
+                "Example rubrics",
+                "Oral presentation",
+                "Argumentative text",
+                "Shared by teachers",
+                entry.name,
+            ).map { topOf(it) }
             assertEquals(tops.sorted(), tops)
 
             onNodeWithText("Argumentative text").performClick()

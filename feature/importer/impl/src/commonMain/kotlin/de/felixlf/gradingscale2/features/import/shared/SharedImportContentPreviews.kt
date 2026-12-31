@@ -43,7 +43,9 @@ private val rubricState = SharedScreenState(
     examples = ExampleListState.Loaded(ExamplePreviewData.examples),
 )
 
-private val rubricListState = rubricState.copy(shared = SharedImportUIState(list = SharedListState.Results(SharedPreviewData.rubricEntries)))
+private val rubricListState = rubricState.copy(
+    shared = SharedImportUIState(list = SharedListState.Results(SharedPreviewData.rubricEntries)),
+)
 
 private val ownedState = rubricState.copy(
     shared = rubricState.shared.copy(
