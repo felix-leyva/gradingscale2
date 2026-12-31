@@ -1220,7 +1220,7 @@
     <string name="account_delete_elsewhere_keep">You go on without an account.</string>
     <string name="account_delete_elsewhere_remove">Nothing is left.</string>
     <string name="account_delete_elsewhere_remove_counts">Nothing is left: %1$s.</string>
-    <string name="account_delete_elsewhere_calculator">The weighted calculator is emptied too.</string>
+    <string name="account_delete_calculator">The weighted calculator is emptied too.</string>
     <string name="account_delete_elsewhere_continue">Continue</string>
     <string name="account_delete_earlier_title">An account used here earlier was deleted</string>
     <string name="account_delete_local_remove">Remove from this device</string>
