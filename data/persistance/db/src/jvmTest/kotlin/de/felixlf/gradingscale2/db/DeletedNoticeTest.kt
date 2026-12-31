@@ -102,6 +102,7 @@ class DeletedNoticeTest {
 
     @Test
     fun a_damaged_rubric_has_no_name() = syncedTest {
+        deleteElsewhere(exam.key, SyncRowSamples.all.first { it is SyncItem.Evaluation && it.id == "e3" }.key)
         world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
         deleteElsewhere(essay.key)
         assertEquals(listOf("deleted rubrics~r1 (null, null): 0 grades, 1 other"), notices())

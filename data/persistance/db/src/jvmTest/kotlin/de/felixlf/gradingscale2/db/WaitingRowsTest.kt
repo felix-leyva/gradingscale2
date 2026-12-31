@@ -70,17 +70,33 @@ class WaitingRowsTest {
     // A dead parent
 
     @Test
-    fun a_chain_below_a_deleted_rubric_is_deleted_in_one_pull() = syncedTest {
+    fun a_chain_below_a_deleted_rubric_comes_back_with_it_in_one_pull() = syncedTest {
         deleteAndPush(essay.key)
-        val other = SyncItem.Evaluation("e8", "r2", "Fine", "k0", sortKey = 29)
-        val otherRow = rosterRow.copy(evaluationId = other.id)
         val chain = listOf(exam, rosterRow, grade)
+        account.put(chain, rev = 1)
+        assertPull()
+        assertStored(essay, exam, rosterRow, grade)
+        chain.forEach { assertEquals(alive(it, 1), snapshot()[known(it.key)], "${it.key}") }
+        assertEquals(listOf(essay.key), world.inStore { changes.pending() })
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertRests()
+
+        push()
+        assertEquals("5", "${account.row(essay.key)["rev"]}")
+        (chain + essay).forEach { assertFalse("deletedAt" in account.row(it.key), "${it.key}") }
+        assertRests()
+    }
+
+    @Test
+    fun a_chain_below_a_deleted_pupil_is_deleted_in_one_pull() = syncedTest {
+        deleteAndPush(key(SyncCollectionType.Students, "ben"))
+        val chain = listOf(rosterRow, grade)
         val changed = changesOf {
-            account.batch { (listOf(other, otherRow) + chain).forEach { put(it, rev = 1) } }
+            account.put(listOf(exam) + chain, rev = 1)
             assertPull()
         }
         val deletions = chain.flatMap { listOf(entry(it.key) to PENDING, known(it.key) to "1 alive null null") }
-        val arrived = listOf(other, otherRow).flatMap { listOf(row(it.key) to ContentHash.of(it), known(it.key) to alive(it, 1)) }
+        val arrived = listOf(row(exam.key) to ContentHash.of(exam), known(exam.key) to alive(exam, 1))
         assertEquals((arrived + deletions).toMap(), changed)
         assertRests()
 
@@ -98,17 +114,22 @@ class WaitingRowsTest {
         assertWaits(exam)
     }
 
+    /** The server still has the rubric, so it is told nothing. A refused deletion would else stay in the list of changes. */
     @Test
-    fun a_child_of_a_parent_that_is_deleted_here_and_not_yet_there_waits_for_the_push() = syncedTest {
-        delete(essay.key)
-        account.put(exam, rev = 1)
-        assertPull()
-        assertWaits(exam)
+    fun a_rubric_whose_deletion_is_not_sent_yet_comes_back_without_a_trace() = listOf(false, true).forEach { isFailed ->
+        syncedTest {
+            delete(essay.key)
+            if (isFailed) world.inStore { changes.settle(essay.key, SyncableStatus.FAILED, "REFUSED") }
+            account.put(listOf(exam, rosterRow), rev = 1)
+            assertPull()
+            assertStored(essay, exam, rosterRow)
+            assertFalse(entry(essay.key) in snapshot())
+            assertRests()
 
-        push()
-        assertPull(isNews = false)
-        assertEquals(PENDING, snapshot()[entry(exam.key)])
-        assertFalse(parked(exam.key) in snapshot())
+            push()
+            assertEquals("3", "${account.row(essay.key)["rev"]}")
+            assertRests()
+        }
     }
 
     /** Restored and not sent again yet: the server has the parent as deleted, but this device is about to bring it back. */
@@ -137,15 +158,22 @@ class WaitingRowsTest {
         assertStored(essay, exam)
     }
 
-    /** The parked tombstone of a newer app was applied. It says no more than `sync_row`. */
+    /** The server refuses a row with a lower `s` than the tombstone has. So the rubric is here, and the server gets it later. */
     @Test
-    fun a_child_of_a_parent_that_a_newer_app_deleted_is_deleted() = syncedTest {
+    fun a_rubric_that_a_newer_app_deleted_comes_back_and_is_held() = syncedTest {
+        deleteAndPush(SyncRowSamples.evaluation.key, key(SyncCollectionType.Evaluations, "e3"))
         account.delete(essay.key, rev = 4, schema = 2)
         assertPull()
-        assertEquals(waits(ParkReason.NEWER_SCHEMA, 4), snapshot()[parked(essay.key)])
-        account.put(exam, rev = 1)
+        assertFalse(row(essay.key) in snapshot())
+        account.put(listOf(exam, rosterRow), rev = 1)
         assertPull()
-        assertEquals(PENDING, snapshot()[entry(exam.key)])
+        assertStored(essay, exam, rosterRow)
+        assertEquals(waits(ParkReason.NEWER_SCHEMA, 4), snapshot()[parked(essay.key)])
+        assertRests()
+
+        push()
+        assertEquals("4", "${account.row(essay.key)["rev"]}")
+        assertEquals(PENDING, snapshot()[entry(essay.key)])
     }
 
     /** Else the entry would send the content that is stored here, over the newer one. */
@@ -221,13 +249,153 @@ class WaitingRowsTest {
     }
 
     @Test
-    fun an_evaluation_whose_rubric_is_dead_too_brings_no_class_back() = syncedTest {
+    fun an_evaluation_that_misses_class_and_rubric_brings_both_back() = syncedTest {
         deleteAndPush(club.key, essay.key)
-        account.put(exam, rev = 1)
+        account.put(listOf(exam, rosterRow, grade), rev = 1)
         assertPull()
-        assertFalse(row(club.key) in snapshot())
-        assertEquals(PENDING, snapshot()[entry(exam.key)])
+        assertStored(club, essay, exam, rosterRow, grade)
+        assertTrue(row(memberOfClub) in snapshot())
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertRests()
+
+        push()
+        listOf(club.key, essay.key, memberOfClub).forEach { assertFalse("deletedAt" in account.row(it), "$it") }
+        assertRests()
     }
+
+    /** The evaluation finds its class again, but its place is only settled with the next pull, when the tombstone is due again. */
+    @Test
+    fun a_missing_class_and_a_rubric_deleted_in_the_same_pull_come_to_rest() = syncedTest {
+        val debate = SyncRowSamples.debate
+        account.put(debate, rev = 3)
+        assertPull()
+        deleteAndPush(club.key)
+        val onDebate = exam.copy(rubricId = "r9")
+        val newer = version(debate, 1)
+        account.batch {
+            put(listOf(onDebate, rosterRow), rev = 1)
+            delete(debate.key, rev = 5, kept = newer)
+        }
+        assertPull()
+        assertStored(club, debate, onDebate, rosterRow)
+        assertEquals(waits(ParkReason.IN_USE, 5), snapshot()[parked(debate.key)])
+        assertPull()
+        assertStored(club, newer, onDebate, rosterRow)
+        push()
+        assertEquals("6", "${account.row(debate.key)["rev"]}")
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertEquals(emptyList(), world.inStore { changes.pending() })
+        assertRests()
+    }
+
+    /** An older version of it is stored here, with another rubric. */
+    @Test
+    fun an_evaluation_that_moved_to_a_deleted_rubric_brings_it_back() = syncedTest {
+        val debate = SyncRowSamples.debate
+        account.put(debate, rev = 3)
+        assertPull()
+        deleteAndPush(debate.key)
+        val moved = SyncItem.Evaluation("e2", "r9", "Talk", "k1", sortKey = 1)
+        val newGrade = SyncItem.CriterionGrade("e2", ADA, "n2", "m1")
+        account.batch {
+            put(moved, rev = 4)
+            put(newGrade, rev = 1)
+            delete(key(SyncCollectionType.CriterionGrades, "e2", ADA, "d1"), rev = 4)
+        }
+        assertPull()
+        assertStored(debate, moved, newGrade)
+        assertEquals(listOf(debate.key), world.inStore { changes.pending() })
+        assertRests()
+    }
+
+    /** They miss different parents, and one of them misses both. */
+    @Test
+    fun evaluations_with_the_same_and_with_other_missing_parents_come_back_together() = syncedTest {
+        deleteAndPush(club.key, essay.key)
+        val inK1 = exam.copy(id = "e7", classId = "k1", sortKey = 31)
+        val withTalk = exam.copy(id = "e8", rubricId = "r2", sortKey = 32)
+        account.put(listOf(inK1, withTalk, exam, rosterRow, grade), rev = 1)
+        assertPull()
+        assertStored(club, essay, inK1, withTalk, exam, rosterRow, grade)
+        assertEquals(emptyList(), world.inStore { parkedRows.all() })
+        assertRests()
+    }
+
+    // A dead pupil below an evaluation that waits
+
+    private suspend fun PullTestDevice.pupilBelowWaitingExam(makePupil: suspend PullTestDevice.() -> Unit) {
+        deleteAndPush(club.key, essay.key)
+        world.driver.sql("UPDATE sync_row SET body = '{' WHERE collection = 'rubrics' AND k1 = 'r1'")
+        makePupil()
+        account.put(listOf(exam, rosterRow, grade, rosterRow.copy(studentId = ADA), grade.copy(studentId = ADA)), rev = 1)
+        assertPull()
+    }
+
+    /** Else the grades of a deleted pupil would stay in the account as long as the evaluation waits. */
+    @Test
+    fun the_rows_of_a_deleted_pupil_go_while_the_evaluation_waits() = syncedTest {
+        pupilBelowWaitingExam { deleteAndPush(key(SyncCollectionType.Students, "ben")) }
+        val others = listOf(exam, rosterRow.copy(studentId = ADA), grade.copy(studentId = ADA))
+        listOf(rosterRow, grade).forEach { assertEquals(PENDING, snapshot()[entry(it.key)], "${it.key}") }
+        others.forEach { assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(it.key)], "${it.key}") }
+        push()
+        listOf(rosterRow, grade).forEach { assertTrue("deletedAt" in account.row(it.key), "${it.key}") }
+        others.forEach { assertFalse("deletedAt" in account.row(it.key), "${it.key}") }
+
+        account.put(essay, rev = 9)
+        assertPull()
+        assertStored(essay, club, *others.toTypedArray())
+        assertFalse(row(rosterRow.key) in snapshot())
+    }
+
+    @Test
+    fun the_rows_of_a_pupil_who_is_not_surely_deleted_wait_with_the_evaluation() {
+        val ben = key(SyncCollectionType.Students, "ben")
+        mapOf<String, suspend PullTestDevice.() -> Unit>(
+            "deleted here, not sent" to { delete(ben) },
+            "back in a version that this app cannot read" to {
+                deleteAndPush(ben)
+                account.putRaw(ServerAccount.encoded(ben)) { JsonObject(ServerAccount.envelope(rev = 5, time = it)) }
+            },
+            "back in the same pull" to {
+                deleteAndPush(ben)
+                account.put(SyncItem.Student("ben", "Ben", sortKey = 1), rev = 5)
+            },
+        ).forEach { (name, makePupil) ->
+            syncedTest {
+                pupilBelowWaitingExam(makePupil)
+                listOf(rosterRow, grade).forEach {
+                    assertEquals(waits(ParkReason.MISSING_PARENT, 1), snapshot()[parked(it.key)], "$name ${it.key}")
+                    assertFalse(entry(it.key) in snapshot(), "$name ${it.key}")
+                }
+            }
+        }
+    }
+
+    /** The server refuses a tombstone with a lower `s`. */
+    @Test
+    fun a_grade_of_a_deleted_pupil_that_a_newer_app_wrote_waits() = syncedTest {
+        pupilBelowWaitingExam { deleteAndPush(key(SyncCollectionType.Students, "ben")) }
+        push()
+        val newer = grade.copy(criterionId = "c1a")
+        account.put(newer, rev = 1, schema = 2)
+        assertPull()
+        assertWaits(newer)
+    }
+
+    /** One missing parent whose content nobody knows keeps the evaluation waiting, and the other parent stays deleted. */
+    @Test
+    fun without_the_content_of_one_parent_the_evaluation_waits() =
+        listOf("rubrics" to "r1", "classes" to "k0").forEach { (collection, id) ->
+            syncedTest {
+                deleteAndPush(club.key, essay.key)
+                world.driver.sql("UPDATE sync_row SET body = '{' WHERE collection = '$collection' AND k1 = '$id'")
+                account.put(listOf(exam, rosterRow, grade), rev = 1)
+                assertPull()
+                listOf(exam, rosterRow, grade).forEach { assertWaits(it) }
+                listOf(club, essay).forEach { assertFalse(row(it.key) in snapshot(), "${it.key}") }
+            }
+        }
 
     // Grades
 

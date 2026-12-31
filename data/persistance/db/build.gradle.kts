@@ -161,7 +161,7 @@ val pitestJvm = tasks.register<JavaExec>("pitestJvm") {
         val cpFile = classpathFile.get().asFile
         cpFile.parentFile.mkdirs()
         cpFile.writeText(
-            testClasspath.filter { it.exists() }.joinToString("\n") { it.absolutePath }
+            testClasspath.filter { it.exists() }.joinToString("\n") { it.absolutePath },
         )
 
         val reportDir = reportDirFile.get().asFile
@@ -180,8 +180,7 @@ val pitestJvm = tasks.register<JavaExec>("pitestJvm") {
             "--outputFormats", "HTML,XML,CSV",
             "--timestampedReports=false",
             "--mutators", mutatorsProp.get(),
-            "--threads", "4"
+            "--threads", "4",
         )
     }
 }
-

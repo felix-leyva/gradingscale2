@@ -1,7 +1,5 @@
 package de.felixlf.gradingscale2.db
 
-import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
-import de.felixlf.gradingscale2.db.PullTestDevice.Companion.entry
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.parked
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.syncedTest
@@ -239,14 +237,13 @@ class RefusedWriteTest {
         assertTrue(SyncRowSamples.member.key in markedDeletions())
     }
 
-    /** The evaluation is no reason to wait if it goes too. */
     @Test
-    fun a_member_goes_if_the_rubric_of_the_waiting_evaluation_is_dead() = syncedTest {
+    fun a_member_stays_if_the_rubric_of_the_waiting_evaluation_was_deleted_too() = syncedTest {
         delete(SyncRowSamples.rubric.key)
         classDeletedHere()
         assertPull()
-        assertEquals(PENDING, snapshot()[entry(ada.key)])
-        assertEquals(PENDING, snapshot()[entry(exam.key)])
+        (listOf(SyncRowSamples.rubric, club, ada, ben) + examRows).forEach { assertTrue(row(it.key) in snapshot(), "${it.key}") }
+        assertEquals(emptyList(), markedDeletions())
     }
 
     /** The class would be gone with the member that no roster names. */
@@ -304,10 +301,9 @@ class RefusedWriteTest {
     /** The class went here before; the evaluation that wants it back cannot be read yet, and nothing else names Ada. */
     @Test
     fun a_member_of_a_deleted_class_waits_for_an_evaluation_that_this_app_cannot_read() =
-        mapOf("rubrics~r1" to false, "rubrics~r2" to true, "broken" to false).forEach { (rubricKey, isRubricDead) ->
+        listOf("rubrics~r1", "rubrics~r2", "broken").forEach { rubricKey ->
             syncedTest {
-                if (isRubricDead) delete(key(SyncCollectionType.Rubrics, "r2"))
-                delete(club.key)
+                delete(key(SyncCollectionType.Rubrics, "r2"), club.key)
                 push()
                 leaveOverlap()
                 account.batch {
@@ -315,8 +311,8 @@ class RefusedWriteTest {
                     putUnreadableExam(rubricKey)
                 }
                 repeat(2) { assertTrue(pull().isRight()) }
-                assertEquals(if (isRubricDead) listOf(ada.key) else emptyList(), world.inStore { changes.pending() }, rubricKey)
-                assertEquals(!isRubricDead, parked(ada.key) in snapshot(), rubricKey)
+                assertEquals(emptyList(), world.inStore { changes.pending() }, rubricKey)
+                assertTrue(parked(ada.key) in snapshot(), rubricKey)
             }
         }
 

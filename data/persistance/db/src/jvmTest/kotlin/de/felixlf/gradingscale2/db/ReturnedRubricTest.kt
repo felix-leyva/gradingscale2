@@ -1,0 +1,263 @@
+package de.felixlf.gradingscale2.db
+
+import de.felixlf.gradingscale2.db.PullTestDevice.Companion.row
+import de.felixlf.gradingscale2.db.PushSupport.worker
+import de.felixlf.gradingscale2.db.SyncRowSamples.ADA
+import de.felixlf.gradingscale2.db.SyncRowSamples.key
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
+import de.felixlf.gradingscale2.entities.sync.ContentHash
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.SyncItem
+import de.felixlf.gradingscale2.sync.PushResult
+import de.felixlf.gradingscale2.sync.fake.FakeSyncServer
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * A rubric without evaluations is deleted on the laptop while the phone uses it (#407). Through the rules of the server, with a
+ * third device that sees both or neither.
+ */
+class ReturnedRubricTest {
+    private val rubric = SyncRowSamples.unusedRubric
+    private val exam = SyncItem.Evaluation("e9", "r9", "New", "k1", sortKey = 40)
+    private val rosterRow = SyncItem.RosterRow("e9", ADA, position = 1, leftClass = false)
+    private val grade = SyncItem.CriterionGrade("e9", ADA, "n1", "l1", exactPercent = 0.8)
+    private val examRows = listOf(
+        exam,
+        SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+        rosterRow,
+        grade,
+    )
+
+    /** What the phone adds after the tablet has gone offline. */
+    private val newer = rubric.with { copy(criteria = persistentListOf(Criterion("n1", "New", 0.5), Criterion("n2", "Newer", 0.5))) }
+    private val gradeOnNewer = SyncItem.CriterionGrade("e9", ADA, "n2", "l2")
+
+    private fun SyncItem.Rubric.with(change: Rubric.() -> Rubric) = copy(rubric = rubric.change())
+
+    private suspend fun PullTestDevice.push() = assertEquals(PushResult.Done, world.worker().push())
+
+    private suspend fun PullTestDevice.sync() {
+        assertTrue(pull().isRight())
+        push()
+    }
+
+    private suspend fun PullTestDevice.deleteRubric() = assertTrue(world.daos.rubricDao.deleteRubric("r9").isRight())
+
+    private suspend fun PullTestDevice.assertStored(vararg items: SyncItem) {
+        val rows = snapshot()
+        items.forEach { assertEquals(ContentHash.of(it), rows[row(it.key)], "${world.deviceId}: ${it.key}") }
+    }
+
+    private class Devices(val phone: PullTestDevice, val laptop: PullTestDevice, val tablet: PullTestDevice, val server: FakeSyncServer)
+
+    /** All three have the rubric. */
+    private fun devicesTest(block: suspend Devices.() -> Unit) = runBlocking {
+        val server = FakeSyncServer()
+        // Only its clock is used: the devices write through the rules.
+        val account = ServerAccount(server).apply { setEpoch(null) }
+        SyncWorld.open(server, deviceId = "phone").use { phone ->
+            SyncWorld.open(server, deviceId = "laptop").use { laptop ->
+                SyncWorld.open(server, deviceId = "tablet").use { tablet ->
+                    val devices = listOf(phone, laptop, tablet).map { PullTestDevice(it, account) }
+                    devices.first().edit(*(SyncRowSamples.all + rubric).toTypedArray())
+                    devices.forEach { it.sync() }
+                    Devices(devices[0], devices[1], devices[2], server).block()
+                }
+            }
+        }
+    }
+
+    /** The phone sends an evaluation between the pull and the push of the laptop, whose tombstone the rules cannot refuse. */
+    private suspend fun Devices.race(vararg made: SyncItem) {
+        phone.edit(*made)
+        laptop.deleteRubric()
+        assertTrue(laptop.pull().isRight())
+        phone.sync()
+        // The laptop has not seen the evaluation, or it would bring the rubric back at once
+        laptop.push()
+        assertTrue("deletedAt" in phone.account.row(rubric.key) && "deletedAt" !in phone.account.row(exam.key))
+    }
+
+    /** Same content everywhere, nothing lost, set aside or waiting, and a further round writes nothing. */
+    private suspend fun Devices.assertEndsWith(devices: List<PullTestDevice>, vararg items: SyncItem, case: String = "") {
+        repeat(3) { devices.forEach { it.sync() } }
+        val rows = server.read("users/uid-1/rows")
+        devices.forEach { it.sync() }
+        assertEquals(rows, server.read("users/uid-1/rows"), "$case: at rest")
+        devices.forEach { device ->
+            device.assertStored(*items)
+            val name = "$case ${device.world.deviceId}"
+            assertEquals(emptyList(), device.world.inStore { changes.pending() }, name)
+            assertEquals(emptyList(), device.world.inStore { parkedRows.all() }, name)
+            assertEquals(emptyList(), device.world.inStore { setAsideGrades.all() }, name)
+            assertTrue(device.snapshot().values.none { it.startsWith("DISCARDED") }, name)
+            assertEquals(0, device.world.daos.foreignKeyViolations(), name)
+        }
+        items.forEach { assertFalse("deletedAt" in phone.account.row(it.key), "$case ${it.key}") }
+    }
+
+    /** Whoever comes first. In the last two orders the phone is lost for ever. */
+    @Test
+    fun an_evaluation_under_a_dead_rubric_is_saved_by_any_device() {
+        val orders: List<Devices.() -> List<PullTestDevice>> = listOf(
+            { listOf(phone, laptop, tablet) },
+            { listOf(laptop, phone, tablet) },
+            { listOf(tablet, laptop, phone) },
+            { listOf(laptop, tablet) },
+            { listOf(tablet, laptop) },
+        )
+        orders.forEachIndexed { index, order ->
+            devicesTest {
+                race(*examRows.toTypedArray())
+                assertEndsWith(order(), rubric, *examRows.toTypedArray(), case = "order $index")
+            }
+        }
+    }
+
+    /** The tombstone carries the server's last version, so an older copy never comes back, and the grade on `n2` finds its place. */
+    @Test
+    fun a_device_with_an_older_copy_brings_back_the_last_version() {
+        val renamed = "Talk show"
+        val ownExam = exam.copy(id = "e8", name = "Tablet", sortKey = 41)
+        val offlineWork = mapOf<String, suspend PullTestDevice.() -> Unit>(
+            "nothing" to {},
+            "the rubric deleted too, and its body is the older one" to { deleteRubric() },
+            "an edit" to { edit(rubric.with { copy(name = renamed) }) },
+            "an evaluation" to { edit(ownExam) },
+        )
+        offlineWork.forEach { (name, work) ->
+            listOf(true, false).forEach { isTabletFirst ->
+                devicesTest {
+                    phone.edit(newer)
+                    phone.sync()
+                    laptop.sync()
+                    tablet.work()
+                    race(*examRows.toTypedArray(), gradeOnNewer)
+
+                    val order = if (isTabletFirst) listOf(tablet, laptop, phone) else listOf(laptop, tablet, phone)
+                    val expected = if (name == "an edit") newer.with { copy(name = renamed) } else newer
+                    val more = if (name == "an evaluation") listOf(ownExam) else emptyList()
+                    assertEndsWith(
+                        order,
+                        expected,
+                        *(examRows + gradeOnNewer + more).toTypedArray(),
+                        case = "$name, tablet first $isTabletFirst",
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun a_device_that_downloads_for_the_first_time_brings_the_rubric_back() = devicesTest {
+        race(*examRows.toTypedArray())
+        SyncWorld.open(server, deviceId = "new").use { world ->
+            val new = PullTestDevice(world, phone.account)
+            assertTrue(new.pull().isRight())
+            new.assertStored(rubric, *examRows.toTypedArray())
+            assertEndsWith(listOf(new, laptop, phone), rubric, *examRows.toTypedArray())
+        }
+    }
+
+    /** Neither page order nor the number of pulls matters: the tombstone waits for the last page, the evaluation for a rubric. */
+    @Test
+    fun the_tombstone_can_come_pages_or_pulls_before_the_evaluation() = devicesTest {
+        laptop.deleteRubric()
+        assertTrue(laptop.pull().isRight())
+        phone.edit(*examRows.toTypedArray())
+        phone.sync()
+        laptop.push()
+        phone.account.put(SyncItem.Student("x1", "Filler", sortKey = 30), rev = 1)
+        tablet.leaveOverlapOfTombstone()
+        tablet.pullInPages()
+        tablet.assertStored(rubric, *examRows.toTypedArray())
+        assertEndsWith(listOf(tablet, laptop, phone), rubric, *examRows.toTypedArray())
+    }
+
+    private suspend fun PullTestDevice.leaveOverlapOfTombstone() = world.inStore { state.setCursor(0) }
+
+    @Test
+    fun two_devices_that_deleted_it_get_it_back() = devicesTest {
+        tablet.deleteRubric()
+        race(*examRows.toTypedArray())
+        assertEndsWith(listOf(tablet, laptop, phone), rubric, *examRows.toTypedArray())
+    }
+
+    /** Each deletion replaces the content of the one before. */
+    @Test
+    fun after_a_second_deletion_the_newest_version_counts() = devicesTest {
+        race(*examRows.toTypedArray())
+        repeat(2) { listOf(phone, laptop).forEach { it.sync() } }
+        phone.delete(exam.key)
+        phone.sync()
+        phone.edit(newer)
+        phone.sync()
+        laptop.sync()
+        laptop.deleteRubric()
+        assertTrue(laptop.pull().isRight())
+        phone.edit(*examRows.toTypedArray(), gradeOnNewer)
+        phone.sync()
+        laptop.push()
+        assertEndsWith(listOf(tablet, laptop, phone), newer, *examRows.toTypedArray(), gradeOnNewer)
+    }
+
+    @Test
+    fun class_and_rubric_deleted_together_both_come_back() = listOf(false, true).forEach { isTabletFirst ->
+        devicesTest {
+            val club = SyncItem.SchoolClass("k0", "Club", archived = false, sortKey = 1)
+            val inClub = listOf(
+                exam.copy(classId = "k0"),
+                SyncItem.RosterRow("e9", "ben", position = 0, leftClass = false),
+                grade.copy(studentId = "ben"),
+            )
+            laptop.delete(club.key)
+            race(*inClub.toTypedArray())
+            val order = if (isTabletFirst) listOf(tablet, laptop, phone) else listOf(laptop, tablet, phone)
+            val member = SyncItem.ClassMember("k0", "ben", position = 0)
+            assertEndsWith(order, rubric, club, member, *inClub.toTypedArray(), case = "tablet first $isTabletFirst")
+        }
+    }
+
+    /** Both keep it and send it. The later one merges with what the first has sent, on the base of the tombstone's content. */
+    @Test
+    fun edits_of_two_devices_that_keep_it_are_merged() = devicesTest {
+        phone.edit(*examRows.toTypedArray(), rubric.with { copy(name = "Phone") })
+        val ownExam = exam.copy(id = "e8", name = "Tablet", sortKey = 41)
+        tablet.edit(ownExam, rubric.with { copy(subject = "Latin") })
+        laptop.deleteRubric()
+        laptop.sync()
+        val merged = rubric.with { copy(name = "Phone", subject = "Latin") }
+        assertEndsWith(listOf(phone, tablet, laptop), merged, ownExam, *examRows.toTypedArray())
+    }
+
+    @Test
+    fun a_criterion_that_was_added_and_graded_offline_survives_the_return() = devicesTest {
+        race(*examRows.toTypedArray())
+        phone.edit(newer, gradeOnNewer)
+        listOf(laptop, tablet).forEach { it.sync() }
+        assertEndsWith(listOf(phone, laptop, tablet), newer, *examRows.toTypedArray(), gradeOnNewer)
+    }
+
+    @Test
+    fun without_an_evaluation_it_is_gone_everywhere_also_after_it_was_back() = devicesTest {
+        race(*examRows.toTypedArray())
+        repeat(2) { listOf(phone, laptop, tablet).forEach { it.sync() } }
+        laptop.delete(exam.key)
+        laptop.deleteRubric()
+        repeat(2) { listOf(laptop, tablet, phone).forEach { it.sync() } }
+        val gone = examRows.map { it.key } + rubric.key
+        listOf(phone, laptop, tablet).forEach { device ->
+            val rows = device.snapshot()
+            gone.forEach { assertFalse(row(it) in rows, "${device.world.deviceId} $it") }
+            assertEquals(emptyList(), device.world.inStore { changes.pending() })
+        }
+        gone.forEach { assertTrue("deletedAt" in phone.account.row(it), "$it") }
+        assertFalse("deletedAt" in phone.account.row(key(SyncCollectionType.Classes, "k1")))
+    }
+}

@@ -11,6 +11,7 @@ import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.models.rubric.Student
 import de.felixlf.gradingscale2.entities.rubric.Levels
@@ -109,42 +110,74 @@ class TwoDevicesTest {
 
     /**
      * The app deletes only a rubric without evaluations (#399), but the laptop cannot see the one that the phone made offline.
-     * That one goes on both, unlike the evaluation of a deleted class. A known limit that #407 changes: the rubric comes back then.
+     * The rubric then comes back whole on both, like the class of an evaluation (#407). The rounds are in both orders.
      */
     @Test
-    fun a_rubric_deleted_as_unused_takes_the_evaluation_of_the_other_device_along() = listOf(false, true).forEach { isSentBefore ->
+    fun a_rubric_deleted_as_unused_comes_back_for_the_evaluation_of_the_other_device() =
+        listOf(true, false).forEach { isSentBefore ->
+            listOf(true, false).forEach { isLaptopFirst ->
+                twoDevices { phone, laptop ->
+                    val debate = SyncRowSamples.debate
+                    phone.edit(debate)
+                    phone.sync()
+                    laptop.sync()
+
+                    val grades = listOf(
+                        SyncItem.CriterionGrade("e9", ADA, "n1a", "m1", exactPercent = 0.725),
+                        SyncItem.CriterionGrade("e9", "ben", "n2", "m2"),
+                    )
+                    phone.addExam(rubricId = "r9")
+                    phone.edit(*grades.toTypedArray())
+                    if (isSentBefore) phone.sync()
+                    assertTrue(laptop.world.daos.rubricDao.deleteRubric("r9").isRight())
+                    val rounds = if (isLaptopFirst) listOf(laptop, phone) else listOf(phone, laptop)
+                    repeat(2) { rounds.forEach { it.sync() } }
+
+                    val case = "sent $isSentBefore, laptop first $isLaptopFirst"
+                    listOf(phone, laptop).forEach { device ->
+                        val rows = device.snapshot()
+                        (grades + debate + SyncRowSamples.evaluation).forEach {
+                            assertEquals(ContentHash.of(it), rows[PullTestDevice.row(it.key)], "${device.world.deviceId}, $case, ${it.key}")
+                        }
+                        assertEquals(listOf("ben", ADA), device.roster("e9"), case)
+                        assertEquals(emptyList(), device.world.inStore { changes.pending() }, case)
+                        assertEquals(emptyList(), device.notices(), case)
+                        assertTrue(rows.values.none { it.startsWith("DISCARDED") }, case)
+                        assertEquals(false, device.pull().getOrNull(), case)
+                    }
+                    assertEquals(phone.content(), laptop.content(), case)
+                }
+            }
+        }
+
+    /** Its levels are the grades of the scale, so the device that keeps the rubric copies them before the scale goes. */
+    @Test
+    fun a_rubric_deleted_with_its_scale_comes_back_with_the_levels() = listOf(true, false).forEach { isSentBefore ->
         twoDevices { phone, laptop ->
-            val unused = SyncItem.Rubric(
-                SyncRowSamples.rubric1.copy(
-                    id = "r9",
-                    name = "Debate",
-                    criteria = persistentListOf(Criterion("n1", "New", 1.0)),
-                    descriptors = persistentListOf(),
-                ),
+            val oral = SyncItem.Rubric(
+                SyncRowSamples.unusedRubric.rubric.copy(gradeScaleId = "g0", levelMode = LevelMode.OnePerGrade),
                 sortKey = 60,
             )
-            phone.edit(unused)
+            phone.edit(oral)
             phone.sync()
             laptop.sync()
 
-            val grade = SyncItem.CriterionGrade("e9", ADA, "n1", "l1")
+            val grade = SyncItem.CriterionGrade("e9", ADA, "n1", "g0a")
             phone.addExam(rubricId = "r9")
             phone.edit(grade)
             if (isSentBefore) phone.sync()
-            assertTrue(laptop.world.daos.rubricDao.deleteRubric("r9").isRight())
-            laptop.sync()
-            phone.sync()
+            laptop.delete(oral.key, key(SyncCollectionType.GradeScales, "g0"))
+            repeat(2) { listOf(laptop, phone).forEach { it.sync() } }
             laptop.sync()
 
-            val gone = listOf(unused.key, key(SyncCollectionType.Evaluations, "e9"), grade.key).map { PullTestDevice.row(it) }
             listOf(phone, laptop).forEach { device ->
                 val rows = device.snapshot()
-                assertEquals(emptyList(), gone.filter { it in rows }, "${device.world.deviceId} $isSentBefore")
-                assertTrue(PullTestDevice.row(SyncRowSamples.evaluation.key) in rows)
+                assertFalse(PullTestDevice.row(key(SyncCollectionType.GradeScales, "g0")) in rows)
+                assertEquals(ContentHash.of(grade), rows[PullTestDevice.row(grade.key)])
+                val levels = device.world.driver.rows("SELECT id, name FROM custom_level WHERE rubric_id = 'r9'")
+                assertEquals(listOf<Any?>("g0a" to "A"), levels.map { it["id"] to it["name"] }, "$isSentBefore ${device.world.deviceId}")
             }
-            val lost = "deleted rubrics~r9 (Debate, null): 1 grades, 1 other"
-            assertEquals(emptyList(), laptop.notices())
-            assertEquals(if (isSentBefore) emptyList() else listOf(lost), phone.notices())
+            assertEquals(phone.content(), laptop.content())
         }
     }
 

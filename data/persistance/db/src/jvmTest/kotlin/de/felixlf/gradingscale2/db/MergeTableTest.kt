@@ -46,18 +46,6 @@ class MergeTableTest {
     /** Rows below the samples of [deletable] that go with them. */
     private val childrenOf: Map<RowKey, List<RowKey>> = mapOf(
         key(SyncCollectionType.GradeScales, "g0") to listOf(key(SyncCollectionType.Grades, "g0a")),
-        key(SyncCollectionType.Rubrics, "r1") to listOf(
-            key(SyncCollectionType.Evaluations, "e1"),
-            key(SyncCollectionType.Evaluations, "e3"),
-            key(SyncCollectionType.RosterRows, "e1", ADA),
-            key(SyncCollectionType.RosterRows, "e1", "ben"),
-            key(SyncCollectionType.RosterRows, "e3", ADA),
-            key(SyncCollectionType.RosterRows, "e3", "ben"),
-            key(SyncCollectionType.CriterionGrades, "e1", ADA, "c1a"),
-            key(SyncCollectionType.CriterionGrades, "e1", ADA, "c2"),
-            key(SyncCollectionType.CriterionGrades, "e1", "ben", "c1a"),
-            key(SyncCollectionType.CriterionGrades, "e3", ADA, "c1b"),
-        ),
         key(SyncCollectionType.Classes, "k0") to listOf(key(SyncCollectionType.ClassMembers, "k0", "ben")),
         key(SyncCollectionType.Students, ADA) to listOf(
             key(SyncCollectionType.ClassMembers, "k1", ADA),
@@ -79,6 +67,17 @@ class MergeTableTest {
         ),
     )
 
+    /** [deletable] with a rubric that no evaluation has: one in use does not go. */
+    private val unneeded = deletable.map { if (it is SyncItem.Rubric) SyncRowSamples.unusedRubric else it }
+
+    private fun unneededTest(item: SyncItem, block: suspend PullTestDevice.() -> Unit) = syncedTest {
+        if (item == SyncRowSamples.unusedRubric) {
+            account.put(item, rev = 3)
+            assertPull()
+        }
+        block()
+    }
+
     /** The server gets tombstones for the children. Those of a class wait for the next pull ([ServerOrphansTest]). */
     private fun rowsGone(key: RowKey): Map<String, String> {
         val children = childrenOf[key].orEmpty()
@@ -92,7 +91,8 @@ class MergeTableTest {
 
     private suspend fun PullTestDevice.fail(key: RowKey) = world.inStore { changes.settle(key, SyncableStatus.FAILED, "REFUSED") }
 
-    private suspend fun PullTestDevice.damageRubric() = world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
+    private suspend fun PullTestDevice.damageRubric(id: String = "r1") =
+        world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = '$id'")
 
     private fun assertChanged(expected: Map<String, String>, changed: Map<String, String>, message: String = "") =
         assertEquals(expected.toSortedMap(), changed.toSortedMap(), message)
@@ -179,8 +179,8 @@ class MergeTableTest {
     }
 
     @Test
-    fun line_1_a_row_revived_after_its_tombstone_comes_back() = deletable.forEach { item ->
-        syncedTest {
+    fun line_1_a_row_revived_after_its_tombstone_comes_back() = unneeded.forEach { item ->
+        unneededTest(item) {
             account.delete(item.key, rev = 4)
             assertPull()
             val changed = changesOf {
@@ -258,8 +258,8 @@ class MergeTableTest {
     // Line 2
 
     @Test
-    fun line_2_a_clean_row_is_deleted_with_its_children() = deletable.forEach { item ->
-        syncedTest {
+    fun line_2_a_clean_row_is_deleted_with_its_children() = unneeded.forEach { item ->
+        unneededTest(item) {
             val changed = changesOf {
                 account.delete(item.key, rev = 4)
                 assertPull()
@@ -324,19 +324,20 @@ class MergeTableTest {
     }
 
     @Test
-    fun line_2_a_damaged_row_without_an_entry_is_deleted() = syncedTest {
-        damageRubric()
-        world.inStore { changes.drop(SyncRowSamples.rubric.key) }
+    fun line_2_a_damaged_row_without_an_entry_is_deleted() = unneededTest(SyncRowSamples.unusedRubric) {
+        val unused = SyncRowSamples.unusedRubric
+        damageRubric(unused.key.components.single())
+        world.inStore { changes.drop(unused.key) }
         val changed = changesOf {
-            account.delete(SyncRowSamples.rubric.key, rev = 4)
+            account.delete(unused.key, rev = 4)
             assertPull()
         }
-        assertChanged(rowsGone(SyncRowSamples.rubric.key) + knownDeleted(SyncRowSamples.rubric, 4) + (cursor to "${account.now}"), changed)
+        assertChanged(rowsGone(unused.key) + knownDeleted(unused, 4) + (cursor to "${account.now}"), changed)
     }
 
     @Test
-    fun line_2_an_entry_without_a_change_is_dropped() = deletable.forEach { item ->
-        syncedTest {
+    fun line_2_an_entry_without_a_change_is_dropped() = unneeded.forEach { item ->
+        unneededTest(item) {
             mark(item.key)
             val changed = changesOf {
                 account.delete(item.key, rev = 4)
@@ -344,6 +345,25 @@ class MergeTableTest {
             }
             assertChanged(rowsGone(item.key) + knownDeleted(item, 4) + mapOf(entry(item.key) to GONE, cursor to "${account.now}"), changed)
         }
+    }
+
+    /** The content is that of the tombstone, which this device may never have seen. */
+    @Test
+    fun line_2_a_rubric_in_use_stays_and_is_sent_again() = syncedTest {
+        val rubric = SyncRowSamples.rubric
+        val last = version(rubric, 1)
+        val changed = changesOf {
+            account.delete(rubric.key, rev = 4, kept = last)
+            assertPull()
+        }
+        val expected = mapOf(
+            row(rubric.key) to content(last),
+            entry(rubric.key) to PENDING,
+            known(rubric.key) to dead(4, base = last),
+            cursor to "${account.now}",
+        )
+        assertChanged(expected, changed)
+        assertChanged(emptyMap(), changesOf { assertPull(isNews = false) }, "the tombstone comes again")
     }
 
     // Line 3
@@ -396,9 +416,9 @@ class MergeTableTest {
     // Line 4
 
     @Test
-    fun line_4_delete_wins_over_an_unsent_change() = deletable.forEach { item ->
+    fun line_4_delete_wins_over_an_unsent_change() = unneeded.forEach { item ->
         listOf(false, true).forEach { isFailed ->
-            syncedTest {
+            unneededTest(item) {
                 val neighbour = SyncRowSamples.all.first { it is SyncItem.Student && it.id == "ben" }
                 edit(version(neighbour, 1), version(item, 1))
                 if (isFailed) fail(item.key)
@@ -434,9 +454,9 @@ class MergeTableTest {
 
     /** It may have been the teacher's work. */
     @Test
-    fun line_4_a_damaged_row_with_an_entry_is_discarded() = syncedTest {
-        damageRubric()
-        val rubric = SyncRowSamples.rubric
+    fun line_4_a_damaged_row_with_an_entry_is_discarded() = unneededTest(SyncRowSamples.unusedRubric) {
+        val rubric = SyncRowSamples.unusedRubric
+        damageRubric(rubric.key.components.single())
         val changed = changesOf {
             account.delete(rubric.key, rev = 4)
             assertPull()
@@ -456,6 +476,29 @@ class MergeTableTest {
         }
         val waiting = parked(SyncRowSamples.evaluation.key) to waits(ParkReason.REFUSED, 4)
         assertChanged(mapOf(waiting, cursor to "${account.now}"), changed)
+    }
+
+    /** [version] renames it; the other device has given it a new subject before the deletion. */
+    @Test
+    fun line_4_an_unsent_edit_of_a_rubric_in_use_is_merged_with_its_tombstone() = listOf(false, true).forEach { isFailed ->
+        syncedTest {
+            val rubric = SyncRowSamples.rubric
+            edit(version(rubric, 1))
+            if (isFailed) fail(rubric.key)
+            val last = rubric.copy(rubric = rubric.rubric.copy(subject = "Latin"))
+            val merged = rubric.copy(rubric = rubric.rubric.copy(name = "Version 1", subject = "Latin"))
+            val changed = changesOf {
+                account.delete(rubric.key, rev = 4, kept = last)
+                assertPull()
+            }
+            val expected = mapOf(
+                row(rubric.key) to content(merged),
+                known(rubric.key) to dead(4, base = last),
+                cursor to "${account.now}",
+            ) + if (isFailed) mapOf(entry(rubric.key) to PENDING) else emptyMap()
+            assertChanged(expected, changed, "$isFailed")
+            assertEquals(PENDING, snapshot()[entry(rubric.key)])
+        }
     }
 
     // Line 5
@@ -506,8 +549,8 @@ class MergeTableTest {
     // Line 6
 
     @Test
-    fun line_6_both_deleted_leaves_nothing_to_do() = deletable.forEach { item ->
-        syncedTest {
+    fun line_6_both_deleted_leaves_nothing_to_do() = unneeded.forEach { item ->
+        unneededTest(item) {
             delete(item.key)
             val changed = changesOf {
                 account.delete(item.key, rev = 4)

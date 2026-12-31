@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.db
 
+import de.felixlf.gradingscale2.db.OldDatabase.sql
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.GONE
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.PENDING
 import de.felixlf.gradingscale2.db.PullTestDevice.Companion.alive
@@ -27,11 +28,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** A class or a roster row that is deleted on the server and needed here stays and goes back to the server. */
+/** A class, a rubric or a roster row that is deleted on the server and needed here stays and goes back to the server. */
 class KeptParentTest {
     private val classK1 = SyncRowSamples.schoolClass
     private val classK2 = SyncRowSamples.all.first { it is SyncItem.SchoolClass && it.id == "k2" }
     private val memberOfK2 = key(SyncCollectionType.ClassMembers, "k2", ADA)
+    private val rubric = SyncRowSamples.rubric
     private val examOfK2 = key(SyncCollectionType.Evaluations, "e3")
 
     private fun PullTestDevice.deleteOnServer(vararg keys: RowKey) = account.batch { keys.forEach { delete(it, rev = 4) } }
@@ -87,14 +89,73 @@ class KeptParentTest {
         assertNothingWaits()
     }
 
-    /** The evaluation goes with its rubric and has no tombstone in this page: it must not keep the class or its member. */
+    /** The evaluation has no tombstone: nobody knew of it, so it keeps both parents. */
     @Test
-    fun a_class_goes_with_the_rubric_of_its_only_evaluation() = syncedTest {
-        deleteOnServer(classK2.key, memberOfK2, SyncRowSamples.rubric.key)
+    fun an_evaluation_keeps_its_class_and_its_rubric() = syncedTest {
+        val deleted = listOf(classK2.key, memberOfK2, rubric.key)
+        deleteOnServer(*deleted.toTypedArray())
         assertPull()
-        listOf(classK2.key, memberOfK2, examOfK2, SyncRowSamples.rubric.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
+        (deleted + examOfK2).forEach { assertTrue(row(it) in snapshot(), "$it") }
+        deleted.forEach { assertEquals(PENDING, snapshot()[entry(it)], "$it") }
+        assertFalse(entry(examOfK2) in snapshot())
+        assertNothingWaits()
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) }, "the tombstones come again")
+
+        assertEquals(PushResult.Done, world.worker().push())
+        deleted.forEach {
+            assertEquals("5", "${account.row(it)["rev"]}", "$it")
+            assertFalse("deletedAt" in account.row(it), "$it")
+        }
+        assertEquals(alive(rubric, 5), snapshot()[known(rubric.key)])
+    }
+
+    @Test
+    fun class_and_rubric_go_with_their_last_evaluation() = syncedTest {
+        val deleted = listOf(classK2.key, memberOfK2, rubric.key, examOfK2, SyncRowSamples.evaluation.key)
+        deleteOnServer(*deleted.toTypedArray())
+        assertPull()
+        deleted.forEach { assertFalse(row(it) in snapshot(), "$it") }
         assertNothingWaits()
         assertEquals(emptyList(), reports)
+    }
+
+    /**
+     * The grades of its evaluations are here, so a damaged rubric is not let go. The tombstone repairs it, else what was synced
+     * last does. Without both it waits, and a later tombstone can still do it.
+     */
+    @Test
+    fun a_damaged_rubric_in_use_is_repaired_and_sent() = listOf(true, false).forEach { hasContent ->
+        listOf(true, false).forEach { isEntryLeft ->
+            syncedTest {
+                val last = if (hasContent) version(rubric, 1) else rubric
+                world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
+                if (!isEntryLeft) world.inStore { changes.drop(rubric.key) }
+                account.delete(rubric.key, rev = 4, kept = last.takeIf { hasContent })
+                assertPull()
+                val after = snapshot()
+                assertEquals(ContentHash.of(last), after[row(rubric.key)])
+                assertEquals(PENDING, after[entry(rubric.key)])
+                assertEquals(dead(4, last), after[known(rubric.key)])
+                assertEquals(ContentHash.of(SyncRowSamples.criterionGrade), after[row(SyncRowSamples.criterionGrade.key)])
+                assertNothingWaits()
+            }
+        }
+    }
+
+    @Test
+    fun the_tombstone_of_a_damaged_rubric_in_use_waits_while_nobody_knows_the_content() = syncedTest {
+        world.driver.sql("UPDATE rubric SET level_mode_type = 'WRONG' WHERE id = 'r1'")
+        world.driver.sql("UPDATE sync_row SET body = '{' WHERE collection = 'rubrics' AND k1 = 'r1'")
+        deleteOnServer(rubric.key)
+        assertPull()
+        assertEquals(waits(ParkReason.IN_USE, 4), snapshot()[parked(rubric.key)])
+        assertTrue(row(SyncRowSamples.criterionGrade.key) in snapshot())
+        assertEquals(emptyMap(), changesOf { assertPull(isNews = false) })
+
+        account.delete(rubric.key, rev = 5, kept = rubric)
+        assertPull()
+        assertEquals(ContentHash.of(rubric), snapshot()[row(rubric.key)])
+        assertNothingWaits()
     }
 
     /** An evaluation keeps its class, but it does not keep itself. */
@@ -244,11 +305,12 @@ class KeptParentTest {
     fun upserts_go_before_tombstones() = syncedTest {
         val moved = SyncItem.Evaluation("e3", "r2", "Term 2", "k2", sortKey = 13)
         account.batch {
-            delete(SyncRowSamples.rubric.key, rev = 4)
+            delete(rubric.key, rev = 4)
+            delete(SyncRowSamples.evaluation.key, rev = 4)
             put(moved, rev = 4)
         }
         assertPull()
-        assertFalse(row(SyncRowSamples.rubric.key) in snapshot())
+        assertFalse(row(rubric.key) in snapshot())
         assertTrue(row(moved.key) in snapshot())
     }
 

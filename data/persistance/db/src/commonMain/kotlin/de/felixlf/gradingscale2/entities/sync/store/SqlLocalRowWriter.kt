@@ -44,6 +44,7 @@ internal class SqlLocalRowWriter(
 
     override suspend fun isInUse(key: RowKey): Boolean = when (key.collection) {
         SyncCollectionType.Classes -> classesQueries.countEvaluationsForClass(key.components.first()).awaitAsOne() > 0L
+        SyncCollectionType.Rubrics -> rubricQueries.countEvaluationsForRubric(key.components.first()).awaitAsOne() > 0L
         SyncCollectionType.RosterRows ->
             reconcileQueries.countGradesOnRosterRow(evaluation_id = key.components[0], student_id = key.components[1]).awaitAsOne() > 0L
         else -> false

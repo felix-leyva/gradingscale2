@@ -145,11 +145,12 @@ class ScaleLevelsTest {
 
     @Test
     fun a_scale_deleted_with_its_rubric_leaves_nothing() = syncedTest {
-        account.batch { (grades + scale + talk.key).forEach { delete(it, rev = 4) } }
+        val deleted = grades + scale + talk.key + SyncRowSamples.key(SyncCollectionType.Evaluations, "e2")
+        account.batch { deleted.forEach { delete(it, rev = 4) } }
         assertPull()
-        (grades + scale + talk.key).forEach { assertFalse(row(it) in snapshot(), "$it") }
+        deleted.forEach { assertFalse(row(it) in snapshot(), "$it") }
         val collections = world.inStore { changes.pending() }.map { it.collection }.toSet()
-        assertFalse(SyncCollectionType.Rubrics in collections, "only the evaluation and what is below it: $collections")
+        assertFalse(SyncCollectionType.Rubrics in collections, "only what is below the evaluation: $collections")
         assertFalse(SyncCollectionType.GradeScales in collections)
     }
 
