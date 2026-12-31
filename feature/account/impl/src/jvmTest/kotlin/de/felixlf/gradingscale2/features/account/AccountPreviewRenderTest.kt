@@ -43,8 +43,8 @@ import de.felixlf.gradingscale2.tools.preview.PreviewRenderConfig
 import de.felixlf.gradingscale2.tools.preview.PreviewRenderScope
 import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import de.felixlf.gradingscale2.uicomponents.account.AccountIndicator
-import de.felixlf.gradingscale2.uicomponents.account.accountRowState
 import de.felixlf.gradingscale2.uicomponents.account.SignInExpiredNotice
+import de.felixlf.gradingscale2.uicomponents.account.accountRowState
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 
