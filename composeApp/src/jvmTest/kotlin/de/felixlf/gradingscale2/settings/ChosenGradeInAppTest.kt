@@ -115,7 +115,7 @@ class ChosenGradeInAppTest {
 
         set(HIGHEST)
         assertEquals(listOf(0.61, 0.5), storedPercentages())
-        onNodeWithText("50 % • 0.5 pts", substring = true).performClick()
+        onNodeWithText("50\u00A0%\u00A0• 0.5\u00A0pts", substring = true).performClick()
         letFieldsSettle()
         assertPercentage("50")
         chooseTwo(DIALOG_DROPDOWN)
