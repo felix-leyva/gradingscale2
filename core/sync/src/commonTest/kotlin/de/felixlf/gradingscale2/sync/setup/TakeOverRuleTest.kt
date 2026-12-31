@@ -8,7 +8,9 @@ import de.felixlf.gradingscale2.entities.sync.setup.SyncSetupQuestion
 import de.felixlf.gradingscale2.entities.sync.store.SyncState
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.account
 import de.felixlf.gradingscale2.sync.setup.AccountFixtures.unreadable
+import de.felixlf.gradingscale2.sync.setup.ExampleFixtures.changed
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.builtIn
+import de.felixlf.gradingscale2.sync.setup.SetupFixtures.evaluation
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.key
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.local
 import de.felixlf.gradingscale2.sync.setup.SetupFixtures.schoolClass
@@ -35,7 +37,7 @@ class TakeOverRuleTest {
         unsentChanges = unsent,
         local = local,
         snapshot = AccountSnapshot("b", content, lastWrite = 7, devices = persistentListOf()),
-        builtIns = BuiltInScales(SetupFixtures.shipped),
+        shipped = ExampleFixtures.content,
         account = signedIn,
     )
 
@@ -139,6 +141,32 @@ class TakeOverRuleTest {
         assertEquals(TakeOverVerdict.Stale, judge(choice, moment(owner = "c")))
         assertEquals(TakeOverVerdict.Stale, judge(choice, moment(owner = null)))
     }
+
+    @Test
+    fun an_untouched_example_on_one_side_or_on_both_needs_no_answer() {
+        val german = ExampleFixtures.german()
+        val english = ExampleFixtures.english()
+
+        assertEquals(combines, judge(TakeOverChoice.Automatic, moment(local = local(builtIn(), german))))
+        assertEquals(combines, judge(TakeOverChoice.Automatic, moment(content = account(english))))
+        assertEquals(combines, judge(TakeOverChoice.Automatic, moment(local = local(german), content = account(english))))
+        assertEquals(shown(), assertAsks(TakeOverChoice.Automatic, moment(local = local(ownClass.toList(), german))))
+    }
+
+    @Test
+    fun an_example_that_is_changed_or_used_while_the_question_is_open_asks_again() {
+        val example = ExampleFixtures.german()
+        val changed = local(ownClass.toList(), example.changed { copy(subject = "History") })
+        val used = local(ownClass.toList(), example, evaluation("e", ExampleFixtures.ID))
+        val choices = listOf(TakeOverChoice.Combine(shown()), TakeOverChoice.UseAccountData(shown()))
+
+        choices.forEach { choice ->
+            assertEquals(oneClass.copy(rubrics = 1), asBoth(assertAsks(choice, moment(local = changed))).here)
+            assertEquals(oneClass.copy(rubrics = 1, evaluations = 1), asBoth(assertAsks(choice, moment(local = used))).here)
+        }
+    }
+
+    private fun asBoth(question: SyncSetupQuestion) = assertIs<SyncSetupQuestion.BothHaveData>(question)
 
     @Test
     fun replacing_never_removes_the_data_of_the_signed_in_account() {

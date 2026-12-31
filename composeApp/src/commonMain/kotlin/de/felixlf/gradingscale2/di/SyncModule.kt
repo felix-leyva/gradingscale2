@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.BuildConfigs
 import de.felixlf.gradingscale2.entities.daos.AccountDeletionDao
 import de.felixlf.gradingscale2.entities.daos.LocalDataDao
 import de.felixlf.gradingscale2.entities.daos.PreferencesDao
+import de.felixlf.gradingscale2.entities.examples.ShippedExamples
 import de.felixlf.gradingscale2.entities.network.AccountService
 import de.felixlf.gradingscale2.entities.release.AccountFeatures
 import de.felixlf.gradingscale2.entities.sync.RubricArrivalReport
@@ -56,9 +57,10 @@ internal fun provideSyncSetup(
     server: Lazy<SyncServer>,
     parts: Lazy<SyncParts>,
     builtInScales: Lazy<GradeScaleGenerator>,
+    examples: Lazy<ShippedExamples>,
     preferences: Lazy<PreferencesDao>,
 ): SyncSetup = if (isSyncOn(features, server)) {
-    syncSetup(parts.value, builtInScales.value, preferences.value, processScope())
+    syncSetup(parts.value, builtInScales.value, examples.value, preferences.value, processScope())
 } else {
     SyncSetupOff
 }

@@ -17,8 +17,8 @@ internal object TakeOverRule {
 
     private fun automatic(moment: TakeOverMoment): TakeOverVerdict {
         val isAsked = SetupSituation.needsAnswer(
-            hasOwnDataHere = OwnData.isIn(moment.local, moment.builtIns),
-            accountHasData = OwnData.isIn(moment.snapshot.content, moment.builtIns),
+            hasOwnDataHere = OwnData.isIn(moment.local, moment.shipped),
+            accountHasData = OwnData.isIn(moment.snapshot.content, moment.shipped),
         )
         return when {
             moment.owner.uid != null -> TakeOverVerdict.Stale
@@ -38,7 +38,7 @@ internal object TakeOverRule {
         if (!isStillFor(shown, moment)) return TakeOverVerdict.Stale
         val isAnother = hereNow(moment).exceeds(shown.here) ||
             shown.inAccount.exceeds(inAccountNow(moment)) ||
-            !OwnData.isIn(moment.snapshot.content, moment.builtIns)
+            !OwnData.isIn(moment.snapshot.content, moment.shipped)
         return if (isAnother) askAboutBoth(moment) else TakeOverVerdict.Proceed(removesLocal = true, keepsCalculator = true)
     }
 
@@ -58,11 +58,11 @@ internal object TakeOverRule {
         moment.owner.uid == null && shown.accountUid == moment.account.uid
 
     private fun askAboutBoth(moment: TakeOverMoment) =
-        TakeOverVerdict.AskAgain(SetupQuestions.bothHaveData(moment.local, moment.snapshot, moment.builtIns))
+        TakeOverVerdict.AskAgain(SetupQuestions.bothHaveData(moment.local, moment.snapshot, moment.shipped))
 
-    private fun hereNow(moment: TakeOverMoment) = OwnData.countsOf(moment.local, moment.builtIns)
+    private fun hereNow(moment: TakeOverMoment) = OwnData.countsOf(moment.local, moment.shipped)
 
-    private fun inAccountNow(moment: TakeOverMoment) = OwnData.countsOf(moment.snapshot.content, moment.builtIns)
+    private fun inAccountNow(moment: TakeOverMoment) = OwnData.countsOf(moment.snapshot.content, moment.shipped)
 
     private fun DataCounts.exceeds(other: DataCounts): Boolean = rubrics > other.rubrics ||
         classes > other.classes ||

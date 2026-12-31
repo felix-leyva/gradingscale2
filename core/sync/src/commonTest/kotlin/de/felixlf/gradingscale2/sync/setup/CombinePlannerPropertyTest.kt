@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 /** What has to hold whatever is on the two sides. Seeded, so that a failure names the case which shows it. */
 class CombinePlannerPropertyTest {
     private val builtInIds = setOf(SetupFixtures.BUILT_IN, SetupFixtures.OTHER_BUILT_IN)
+    private val example = ExampleFixtures.key
 
     private fun forEachSignIn(check: (PlanRun, RandomSignIn, String) -> Unit) = (0 until CASES).forEach { seed ->
         val signIn = RandomSignIn(seed)
@@ -48,8 +49,45 @@ class CombinePlannerPropertyTest {
         assertTrue(counts.all { it > 20 }, "$counts")
     }
 
+    /** As above, for the example: every way in which it is no rubric like the others. */
     @Test
-    fun every_reference_resolves_afterwards() = forEachSignIn { run, _, seed ->
+    fun the_generated_cases_reach_the_rules_of_the_example() {
+        var goesUp = 0
+        var replaced = 0
+        var gone = 0
+        var deleted = 0
+        var unreadable = 0
+        var sameContent = 0
+        var sentOver = 0
+        var sentOverUsedHere = 0
+        var copied = 0
+        var withScale = 0
+        forEachSignIn { run, signIn, _ ->
+            val mine = signIn.local.rows.firstOrNull { it.key == example } ?: return@forEachSignIn
+            val theirs = signIn.account.rows.firstOrNull { it.key == example } as SyncItem.Rubric?
+            val after = run.row(example)
+            val isKnown = example in run.knownAlive()
+            if (signIn.local.hasUntouchedExample) {
+                if (signIn.account.rows.isEmpty() && after == mine) goesUp++
+                if (isKnown && theirs != mine) replaced++
+                if (theirs == null && signIn.account.rows.isNotEmpty() && after == null) gone++
+                if (example in signIn.account.deleted && after == null) deleted++
+                if (theirs != null && !isKnown && after == null) unreadable++
+                if (isKnown && theirs != null && scaleKey(theirs.rubric.gradeScaleId) in run.written.map { it.key }) withScale++
+            } else {
+                val isUsed = signIn.local.rows.any { it is SyncItem.Evaluation && it.rubricId == ExampleFixtures.ID }
+                if (isKnown && after == theirs && theirs != mine) sameContent++
+                if (isKnown && after != theirs) sentOver++
+                if (isKnown && after != theirs && isUsed) sentOverUsedHere++
+                if (theirs != null && after == null) copied++
+            }
+        }
+        val counts = listOf(goesUp, replaced, gone, deleted, unreadable, sameContent, sentOver, sentOverUsedHere, copied, withScale)
+        assertTrue(counts.all { it > 5 }, "$counts")
+    }
+
+    @Test
+    fun every_reference_resolves_afterwards() = forEachSignIn { run, signIn, seed ->
         val keys = run.after.storedKeys
         val wasStored = run.before.rowsByKey.keys
         run.after.rows.forEach { row ->
@@ -60,7 +98,9 @@ class CombinePlannerPropertyTest {
             }
             assertTrue(needed.all { it in keys }, "$seed: $row")
         }
-        val hadScale = run.before.storedRubrics.filter { scaleKey(it.gradeScaleId) in wasStored }.map { it.id }.toSet()
+        val hadScale = run.before.storedRubrics.filter { scaleKey(it.gradeScaleId) in wasStored }.map { it.id }.toSet() -
+            // The account's version of it may be on a scale that nobody has or can read.
+            (if (signIn.local.hasUntouchedExample) setOf(ExampleFixtures.ID) else emptySet())
         val lostScale = run.after.storedRubrics.filter { it.id in hadScale && scaleKey(it.gradeScaleId) !in keys }
         assertTrue(lostScale.isEmpty(), seed)
     }
@@ -76,30 +116,33 @@ class CombinePlannerPropertyTest {
     /**
      * Both at the end of the first sync. On this device: the account's rows that can be decoded, and over them what is stored
      * here. On the server: all of the account's rows, and over them what is sent, also what waits until this app knows the
-     * schema of the row there. Not what is under a malformed one: the known limit.
+     * schema of the row there. Not what is under a malformed one: the known limit. Nor an
+     * untouched example, of which the other side may have another version.
      */
     @Test
     fun no_value_of_either_side_disappears() = forEachSignIn { run, signIn, seed ->
         val end = Meanings(endOfFirstSync(run, signIn))
         val server = Meanings(serverAfterFirstSync(run, signIn))
         val stale = staleKeys(signIn)
-        val mine = Meanings(signIn.local.rows.filterNot { it.key in stale })
+        val mine = Meanings(signIn.local.rowsOfTeacher.filterNot { it.key in stale })
         assertAllIn(end, mine, "$seed, here")
-        assertAllIn(end, Meanings(placeable(signIn.account.appliedRows)), "$seed, account on this device")
-        assertAllIn(server, Meanings(signIn.account.rows), "$seed, account on the server")
+        val theirs = signIn.account.rowsOfTeacher.filterNot { it.key in signIn.account.malformed }
+        assertAllIn(end, Meanings(placeable(theirs)), "$seed, account on this device")
+        assertAllIn(server, Meanings(signIn.account.rowsOfTeacher), "$seed, account on the server")
     }
 
     /** One more, one less or another percentage would change the results of its evaluations. A damaged rubric has none. */
     @Test
     fun the_scale_of_a_rubric_here_has_the_same_grades_after_the_first_sync() = forEachSignIn { run, signIn, seed ->
         val end = endOfFirstSync(run, signIn)
-        assertEquals(scalesInUse(signIn.local.rows, signIn.local.rows), scalesInUse(run.after.rows, end), seed)
+        val after = if (signIn.local.hasUntouchedExample) run.after.rows.filterNot { it.key == example } else run.after.rows
+        assertEquals(scalesInUse(signIn.local.rowsOfTeacher, signIn.local.rows), scalesInUse(after, end), seed)
     }
 
     @Test
     fun the_scale_of_a_rubric_of_the_account_has_the_same_grades_on_the_server() = forEachSignIn { run, signIn, seed ->
-        val rows = signIn.account.rows
-        assertEquals(scalesInUse(rows, rows), scalesInUse(rows, serverAfterFirstSync(run, signIn)), seed)
+        val rows = signIn.account.rowsOfTeacher
+        assertEquals(scalesInUse(rows, signIn.account.rows), scalesInUse(rows, serverAfterFirstSync(run, signIn)), seed)
     }
 
     /** The grades of the scale of each of the [rubrics]. Under which ids they are does not matter; a list, as two may agree. */
@@ -135,19 +178,29 @@ class CombinePlannerPropertyTest {
             }
     }
 
+    /** Of the account: the scale of rule 5 with the grades it removes, and the example that is replaced. */
     @Test
-    fun only_stored_rows_are_known_as_alive_but_for_the_grades_that_rule_5_removes() = forEachSignIn { run, signIn, seed ->
+    fun only_what_is_stored_with_the_same_content_is_known_as_alive_but_for_untouched_rows() = forEachSignIn { run, signIn, seed ->
         val unstored = run.knownAlive().filter { it !in run.after.storedKeys }
-        val used = signIn.account.rows.filterIsInstance<SyncItem.Rubric>().map { it.rubric.gradeScaleId }.toSet()
+        val used = signIn.account.rowsOfTeacher.filterIsInstance<SyncItem.Rubric>().map { it.rubric.gradeScaleId }.toSet()
         val untouched = signIn.account.rows.filterIsInstance<SyncItem.Grade>()
             .filter { it.scaleId in builtInIds && it.scaleId !in used }
             .map { it.key }
         assertTrue(unstored.all { it in untouched }, "$seed: $unstored")
+
+        val theirs = signIn.account.rows.associateBy { it.key }
+        val different = run.knownAlive().filter { it in run.after.rowsByKey && run.row(it) != theirs[it] }
+        val scales = (builtInIds - used).map { scaleKey(it) }
+        val isSentOver = signIn.account.hasUntouchedExample && !signIn.local.hasUntouchedExample
+        val replaceable = scales + untouched + if (isSentOver) listOf(example) else emptyList()
+        assertTrue(different.all { it in replaceable }, "$seed: $different")
     }
 
     @Test
     fun every_row_that_is_here_afterwards_and_that_the_account_deleted_is_revived() = forEachSignIn { run, signIn, seed ->
-        val stored = run.after.storedKeys
+        // An untouched example goes instead, and is known as gone.
+        val stored = run.after.storedKeys + if (signIn.local.hasUntouchedExample) setOf(example) else emptySet()
+        assertTrue(!signIn.local.hasUntouchedExample || example !in signIn.account.deleted || run.row(example) == null, seed)
         assertEquals(signIn.account.deleted.filter { it in stored }.toSet(), run.knownDeleted(), seed)
     }
 
@@ -164,7 +217,18 @@ class CombinePlannerPropertyTest {
             signIn.account.asAccount(),
             newId = { error("$seed: copies again") },
         )
-        assertTrue(second.written.isEmpty() && second.removed.isEmpty(), "$seed: ${second.written} ${second.removed}")
+        val removed = second.removed - mayGoAtASecondLook(signIn, end)
+        assertTrue(second.written.isEmpty() && removed.isEmpty(), "$seed: ${second.written} $removed")
+    }
+
+    /**
+     * What this app decodes of a newer example may look untouched: it comes again with the next pull. And the account's example
+     * in the place of a damaged one may be on another scale, so that the old one is no longer pinned.
+     */
+    private fun mayGoAtASecondLook(signIn: RandomSignIn, end: List<SyncItem>): Set<RowKey> {
+        val unpinned = signIn.local.damaged.filter { it.id == ExampleFixtures.ID }.map { it.gradeScaleId }.toSet()
+        val grades = end.filter { it is SyncItem.Grade && it.scaleId in unpinned }.map { it.key }
+        return (listOf(example).filter { it in signIn.account.newer } + unpinned.map { scaleKey(it) } + grades).toSet()
     }
 
     /** The account's rows but for those that rule 5 deletes, under what is stored here. */

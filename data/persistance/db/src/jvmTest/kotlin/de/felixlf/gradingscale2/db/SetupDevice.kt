@@ -20,6 +20,7 @@ import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataRemovalMark
 import de.felixlf.gradingscale2.entities.daos.localdata.LocalDataSql
 import de.felixlf.gradingscale2.entities.daos.localdata.OldCopiesLeftMark
 import de.felixlf.gradingscale2.entities.daos.localdata.OldDataCopies
+import de.felixlf.gradingscale2.entities.examples.BundledExample
 import de.felixlf.gradingscale2.entities.examples.BundledExampleRubric
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
@@ -112,6 +113,9 @@ internal class SetupDevice(
     /** Rows per page at most. */
     var pageLimit = Int.MAX_VALUE
     var shipped: ImmutableList<GradeScale> = SHIPPED
+
+    /** The example of a new install in each language. It is not in the database by itself. */
+    var shippedExamples: ImmutableList<BundledExample> = persistentListOf()
     val isVisible = MutableStateFlow(true)
     val connection = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val pendingDeletion = MutableStateFlow<PendingAccountDeletion?>(null)
@@ -212,6 +216,7 @@ internal class SetupDevice(
         currentSetup = syncSetup(
             parts = parts,
             builtInScales = shippedScales,
+            examples = { shippedExamples },
             preferences = preferences,
             scope = newProcess,
         ).also { setup ->

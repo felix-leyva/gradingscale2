@@ -30,9 +30,13 @@ internal class CombineSteps(private val local: LocalContent, private val account
 
     /**
      * A row that is stored afterwards is recorded if the account deleted it, so that the next push brings it back, or if the
-     * account has the same content, so that nothing is sent. [UnitChange.known] adds the account's rows of rule 5, also the
-     * grades removed here: the engine's repair then deletes those on the server, because every stored row is marked as
-     * changed and they are not. Nothing else may be recorded as alive without being stored, or that repair would delete it
+     * account has the same content, so that nothing is sent. [UnitChange.known] adds:
+     *  - the account's rows of rule 5, also the grades removed here: the engine's repair then deletes those on the server,
+     *    because every stored row is marked as changed and they are not;
+     *  - the account's untouched example, if the one here is sent over it. It is stored, so nothing is deleted;
+     *  - the tombstone of an untouched example that goes here too.
+     *
+     * Nothing else may be recorded as alive without being stored, or that repair would delete it
      * for all devices.
      */
     private fun knows(storedAfter: Set<RowKey>, after: Map<RowKey, SyncItem>, changes: List<UnitChange>): List<CombineStep> {

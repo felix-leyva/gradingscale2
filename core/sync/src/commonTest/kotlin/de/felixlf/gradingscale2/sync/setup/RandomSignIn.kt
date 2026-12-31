@@ -13,7 +13,7 @@ import kotlin.random.Random
 /**
  * Two sides which grew out of one stock, each changed on its own: the same keys with equal and with other content, rows
  * only on one side, rows the account deleted or this app cannot read, damaged rubrics, stale grades and imports made
- * twice. References hold on each side, as in a database.
+ * twice, and the preinstalled example, on each side in some language, changed or not, used or not. References hold on each side, as in a database.
  *
  * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
  * scale of the account which a damaged rubric here uses and which cannot even be decoded. The latter stays under its key and
@@ -24,7 +24,8 @@ internal class RandomSignIn(seed: Int) {
     private val scales: List<List<SyncItem>> =
         listOf(SetupFixtures.builtIn(), SetupFixtures.builtIn(SetupFixtures.OTHER_BUILT_IN)) +
             (1..random.nextInt(0, 3)).map { n -> newScale("s$n") }
-    private val rubrics: List<SyncItem.Rubric> = (1..random.nextInt(0, 4)).map { newRubric("r$it") }
+    private val rubrics: List<SyncItem.Rubric> = (1..random.nextInt(0, 4)).map { newRubric("r$it") } +
+        if (chance(60)) listOf(ExampleFixtures.german()) else emptyList()
     private val classes = (1..2).map { SetupFixtures.schoolClass("k$it") }
     private val students = (1..3).map { SetupFixtures.student("p$it") }
     private val evaluations: List<List<SyncItem>> =
@@ -99,6 +100,21 @@ internal class RandomSignIn(seed: Int) {
         )
     }
 
+    /** The example of one side: each device was installed at another time and maybe in another language. */
+    private fun installed(rubric: SyncItem.Rubric): SyncItem.Rubric {
+        if (rubric.key != ExampleFixtures.key) return rubric
+        val sortKey = random.nextLong(3)
+        return if (chance(50)) ExampleFixtures.german(sortKey) else ExampleFixtures.english(sortKey)
+    }
+
+    private fun changedOrNot(rubric: SyncItem.Rubric): SyncItem.Rubric = when {
+        !chance(25) -> rubric
+        rubric.key == ExampleFixtures.key && chance(30) -> rubric.copy(
+            rubric = rubric.rubric.copy(gradeScaleId = (scales.random(random).first() as SyncItem.GradeScale).id),
+        )
+        else -> changedRubric(rubric)
+    }
+
     private fun changedEvaluation(rows: List<SyncItem>, present: List<SyncItem.Rubric>, keepsStale: Boolean): List<SyncItem> {
         val evaluation = rows.first() as SyncItem.Evaluation
         val rubric = present.first { it.rubric.id == evaluation.rubricId }
@@ -117,7 +133,7 @@ internal class RandomSignIn(seed: Int) {
     }
 
     private fun localSide(): RandomSide {
-        val keptRubrics = rubrics.filterNot { chance(10) }.map { if (chance(25)) changedRubric(it) else it }
+        val keptRubrics = rubrics.filterNot { chance(10) }.map { changedOrNot(installed(it)) }
         val keptScales = keptScales(keptRubrics, dropped = 8)
         val twinScales = scales.drop(2).filter { chance(20) }.map { rows -> renamedScale(rows) }
         val damagedIds = keptRubrics.filter { chance(8) }.map { it.rubric.id }.toSet()
@@ -136,7 +152,7 @@ internal class RandomSignIn(seed: Int) {
         // Imported on each device for itself: the account has it under other ids only.
         val importedElsewhere = rubrics.filter { it.sourceShareId != null && chance(50) }
         val keptRubrics = (rubrics - importedElsewhere.toSet()).filterNot { chance(20) }
-            .map { if (chance(25)) changedRubric(it) else it }
+            .map { changedOrNot(installed(it)) }
         val used = (keptRubrics + importedElsewhere).map { it.rubric.gradeScaleId }.toSet()
         val madeElsewhere = scales.drop(2).filter { (it.first() as SyncItem.GradeScale).id !in used && chance(50) }
         val keptScales = keptScales(keptRubrics + importedElsewhere, dropped = 15) - madeElsewhere.toSet()
@@ -186,6 +202,7 @@ internal class RandomSignIn(seed: Int) {
         val pupilIds = pupils.map { it.id }.toSet()
         return evaluations
             .filter { rows -> present.any { it.rubric.id == (rows.first() as SyncItem.Evaluation).rubricId } && !chance(12) }
+            .filterNot { rows -> (rows.first() as SyncItem.Evaluation).rubricId == ExampleFixtures.ID && chance(60) }
             .map { if (chance(40)) change(it) else it }
             .map { rows -> rows.filter { row -> pupilOf(row)?.let { it in pupilIds } != false } }
     }
