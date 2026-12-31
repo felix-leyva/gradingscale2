@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -30,17 +31,25 @@ class SettingsUIModelTest {
     /** Null until the storage answers. */
     private val stored = MutableStateFlow<CalculationSettings?>(null)
     private val writes = mutableListOf<ChosenGradePercentage>()
+    private val decimalWrites = mutableListOf<ShownDecimals>()
     private var canWrite = true
 
     private suspend fun write(option: ChosenGradePercentage): Option<Unit> {
         writes += option
         if (!canWrite) return None
-        stored.value = CalculationSettings(option)
+        stored.update { (it ?: CalculationSettings()).copy(chosenGrade = option) }
+        return Some(Unit)
+    }
+
+    private suspend fun writeDecimals(option: ShownDecimals): Option<Unit> {
+        decimalWrites += option
+        if (!canWrite) return None
+        stored.update { (it ?: CalculationSettings()).copy(decimals = option) }
         return Some(Unit)
     }
 
     private fun TestScope.uiModel(): SettingsUIModel =
-        SettingsUIModelImpl(backgroundScope, getSettings = { stored.filterNotNull() }, setChosenGrade = ::write)
+        SettingsUIModelImpl(backgroundScope, { stored.filterNotNull() }, setChosenGrade = ::write, setShownDecimals = ::writeDecimals)
 
     private fun SettingsUIState.selected() = options.filter { it.isSelected }.map { it.option }
 
@@ -50,6 +59,7 @@ class SettingsUIModelTest {
             val state = awaitItem()
 
             assertNull(state.chosenGrade)
+            assertNull(state.decimals)
             assertEquals(emptyList(), state.selected())
             assertEquals(listOf("81", "86", "91.99"), state.options.map { it.exampleText })
             expectNoEvents()
@@ -130,6 +140,50 @@ class SettingsUIModelTest {
     }
 
     @Test
+    fun the_chosen_decimals_change_the_example_and_the_highest_percentage_and_nothing_else() = runTest {
+        stored.value = CalculationSettings(Middle)
+        val sut = uiModel()
+
+        sut.uiState.test {
+            skipItems(1)
+            assertEquals(RoundingExample("17", "30", "56.67", "81", "80.6"), awaitItem().roundingExample)
+
+            listOf(
+                Triple(ShownDecimals.Whole, "57", "91"),
+                Triple(ShownDecimals.One, "56.7", "91.9"),
+                Triple(ShownDecimals.Two, "56.67", "91.99"),
+            ).forEach { (option, example, highest) ->
+                sut.sendCommand(SettingsCommand.ChooseDecimals(option))
+                val state = awaitItem()
+                assertEquals(option, state.decimals)
+                assertEquals(RoundingExample("17", "30", example, "81", "80.6"), state.roundingExample)
+                assertEquals(listOf("81", "86", highest), state.options.map { it.exampleText })
+                assertEquals(listOf(Middle), state.selected())
+            }
+        }
+        assertEquals(listOf(ShownDecimals.Whole, ShownDecimals.One, ShownDecimals.Two), decimalWrites)
+        assertEquals(emptyList(), writes)
+    }
+
+    @Test
+    fun after_a_failed_write_the_old_decimals_stay_selected() = runTest {
+        stored.value = CalculationSettings(decimals = ShownDecimals.One)
+        canWrite = false
+        val sut = uiModel()
+
+        sut.uiState.test {
+            skipItems(1)
+            assertEquals(ShownDecimals.One, awaitItem().decimals)
+
+            sut.sendCommand(SettingsCommand.ChooseDecimals(ShownDecimals.Whole))
+            runCurrent()
+
+            assertEquals(listOf(ShownDecimals.Whole), decimalWrites)
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun a_window_that_closes_right_after_the_tap_still_stores_the_choice() = runTest {
         val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + Job())
         val slowStorage = CompletableDeferred<Unit>()
@@ -140,14 +194,19 @@ class SettingsUIModelTest {
                 slowStorage.await()
                 write(option)
             },
+            setShownDecimals = { option ->
+                slowStorage.await()
+                writeDecimals(option)
+            },
         )
         sut.sendCommand(SettingsCommand.ChooseGradePercentage(Highest))
+        sut.sendCommand(SettingsCommand.ChooseDecimals(ShownDecimals.Whole))
         runCurrent()
 
         scope.cancel()
         slowStorage.complete(Unit)
         runCurrent()
 
-        assertEquals(CalculationSettings(Highest), stored.value)
+        assertEquals(CalculationSettings(Highest, ShownDecimals.Whole), stored.value)
     }
 }

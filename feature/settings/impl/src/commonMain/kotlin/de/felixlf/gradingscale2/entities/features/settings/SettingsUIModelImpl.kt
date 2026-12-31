@@ -4,6 +4,7 @@ import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -19,6 +20,7 @@ internal class SettingsUIModelImpl(
     override val scope: CoroutineScope,
     getSettings: GetCalculationSettingsUseCase,
     private val setChosenGrade: SetChosenGradePercentageUseCase,
+    private val setShownDecimals: SetShownDecimalsUseCase,
 ) : SettingsUIModel {
     override val uiState: StateFlow<SettingsUIState> = getSettings()
         .map(::stateOf)
@@ -26,13 +28,14 @@ internal class SettingsUIModelImpl(
 
     override fun sendCommand(command: SettingsCommand) {
         when (command) {
-            is SettingsCommand.ChooseGradePercentage -> choose(command.option)
+            is SettingsCommand.ChooseGradePercentage -> store { setChosenGrade(command.option) }
+            is SettingsCommand.ChooseDecimals -> store { setShownDecimals(command.option) }
         }
     }
 
     /** Whoever taps an option and closes the window at once has chosen it all the same. */
-    private fun choose(option: ChosenGradePercentage) {
-        scope.launch { withContext(NonCancellable) { setChosenGrade(option) } }
+    private fun store(write: suspend () -> Unit) {
+        scope.launch { withContext(NonCancellable) { write() } }
     }
 
     private fun stateOf(stored: CalculationSettings?): SettingsUIState {
@@ -48,6 +51,8 @@ internal class SettingsUIModelImpl(
                     isSelected = option == stored?.chosenGrade,
                 )
             }.toImmutableList(),
+            decimals = stored?.decimals,
+            roundingExample = RoundingExample.of(settings),
         )
     }
 

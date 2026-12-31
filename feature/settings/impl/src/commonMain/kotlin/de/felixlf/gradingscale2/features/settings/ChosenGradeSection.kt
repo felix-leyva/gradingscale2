@@ -1,26 +1,16 @@
 package de.felixlf.gradingscale2.features.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.core.ui.resources.Res
@@ -30,7 +20,6 @@ import de.felixlf.gradingscale2.core.ui.resources.settings_chosen_grade_highest
 import de.felixlf.gradingscale2.core.ui.resources.settings_chosen_grade_lowest
 import de.felixlf.gradingscale2.core.ui.resources.settings_chosen_grade_middle
 import de.felixlf.gradingscale2.core.ui.resources.settings_chosen_grade_title
-import de.felixlf.gradingscale2.entities.features.settings.ChosenGradeOption
 import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
 import de.felixlf.gradingscale2.entities.features.settings.SettingsUIState
 import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
@@ -58,36 +47,13 @@ internal fun ChosenGradeSection(uiState: SettingsUIState, modifier: Modifier = M
         )
         Column(Modifier.selectableGroup()) {
             uiState.options.forEach { option ->
-                ChosenGradeRow(option, onSelect = { onCommand(SettingsCommand.ChooseGradePercentage(option.option)) })
+                SettingsRadioRow(
+                    label = labelOf(option.option),
+                    isSelected = option.isSelected,
+                    onSelect = { onCommand(SettingsCommand.ChooseGradePercentage(option.option)) },
+                    value = stringResource(Res.string.settings_chosen_grade_example, option.exampleText.localizedDecimals()),
+                )
             }
-        }
-    }
-}
-
-/** The whole row is the radio button. With large text its example goes below the label. */
-@Composable
-private fun ChosenGradeRow(option: ChosenGradeOption, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = option.isSelected, role = Role.RadioButton, onClick = onSelect)
-            .heightIn(min = 52.dp)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = option.isSelected, onClick = null)
-        FlowRow(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = labelOf(option.option), style = MaterialTheme.typography.bodyLarge.copy(hyphens = Hyphens.Auto))
-            Text(
-                text = stringResource(Res.string.settings_chosen_grade_example, option.exampleText.localizedDecimals()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

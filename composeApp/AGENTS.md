@@ -62,7 +62,7 @@ Composes every core, feature and data module into the app: starts Koin, hosts `A
 - A module added to `mainModule` also needs a direct dependency here.
 
 ## Verify
-- `./gradlew :composeApp:jvmTest :composeApp:testAndroidHostTest` (`src/jvmTest` drives the real `App()` UI through `NavTestApp`, where all help marks count as seen unless a test binds the two use cases itself).
+- `./gradlew :composeApp:jvmTest :composeApp:testAndroidHostTest` (`src/jvmTest` drives the real `App()` UI through `NavTestApp`, where all help marks count as seen unless a test binds the two use cases itself). `settings/RoundingInAppTest` and `RoundingOfResultsInAppTest` hold one value per place that follows the chosen decimals (#398): a new number beside a grade gets one there.
 - Two tests of `src/jvmTest` read sources of other modules and are inputs of the test task (`build.gradle.kts`): `HardCodedTextTest` (no literal passed to `Text`, `contentDescription` and the like; it cannot see literals returned by functions or held in a UIState) and `DeclaredLocalesTest` (Android and iOS declare the languages that have strings).
 - `./gradlew :composeApp:compileKotlinJvm :composeApp:compileKotlinWasmJs` (Koin graph check; CI compiles neither Wasm nor iOS). iOS test binaries are disabled.
 

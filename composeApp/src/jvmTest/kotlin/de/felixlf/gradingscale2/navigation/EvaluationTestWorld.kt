@@ -275,19 +275,25 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         )
     }
 
-    /** As far as the windows need it: who is listed, without any result. */
-    private suspend fun gradesOf(ids: ImmutableList<String>) = storedEvaluations.first().filter { it.id in ids }.map { evaluation ->
-        EvaluationGrades(
-            evaluationId = evaluation.id,
-            evaluationName = evaluation.name,
-            className = evaluation.className,
-            criteria = persistentListOf(GradedCriterion("Fluency", mainName = null)),
-            students = evaluation.students
-                .map { StudentGrades(it, persistentListOf(null), percentage = null, gradeName = null) }
-                .toImmutableList(),
-            gradeScale = TestGradeScales.first,
-        )
-    }.toImmutableList()
+    /** As far as the windows need it: the results as the evaluation page has them, but no level names. */
+    private suspend fun gradesOf(ids: ImmutableList<String>): ImmutableList<EvaluationGrades> =
+        ids.mapNotNull { results(it).first() }.map { results ->
+            EvaluationGrades(
+                evaluationId = results.evaluation.id,
+                evaluationName = results.evaluation.name,
+                className = results.evaluation.className,
+                criteria = persistentListOf(GradedCriterion("Fluency", mainName = null)),
+                students = results.evaluation.students.zip(results.studentResults) { rosterStudent, (_, _, result) ->
+                    StudentGrades(
+                        rosterStudent = rosterStudent,
+                        levelNames = persistentListOf(null),
+                        percentage = result.finalPercentage.takeIf { result.isFinal },
+                        gradeName = result.finalGrade?.namedGrade?.takeIf { result.isFinal },
+                    )
+                }.toImmutableList(),
+                gradeScale = results.gradeScale,
+            )
+        }.toImmutableList()
 
     private object PlainFormatter : SheetTableFormatter {
         fun textOf(table: SheetTable) = (listOf(table.header) + table.rows).joinToString("\n") { row ->

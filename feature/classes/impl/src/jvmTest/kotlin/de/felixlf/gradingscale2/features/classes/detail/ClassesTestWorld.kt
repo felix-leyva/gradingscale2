@@ -12,6 +12,8 @@ import de.felixlf.gradingscale2.entities.features.classes.common.ClassesTestFixt
 import de.felixlf.gradingscale2.entities.models.rubric.DeletedStudent
 import de.felixlf.gradingscale2.entities.models.rubric.SchoolClass
 import de.felixlf.gradingscale2.entities.models.rubric.Student
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowTextSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddClassMembersUseCase
 import de.felixlf.gradingscale2.entities.usecases.classes.AddedClassMembers
@@ -48,6 +50,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.dsl.koinApplication
@@ -93,6 +96,7 @@ internal class ClassesTestWorld {
 
     private fun coreFakes() = module {
         single { snackbarHostState }
+        single { GetResultRoundingUseCase { flowOf(CalculationStrategies.defaultRounding) } }
         single<DispatcherProvider> {
             object : DispatcherProvider {
                 override val main = Dispatchers.Main

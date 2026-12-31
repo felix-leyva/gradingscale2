@@ -35,6 +35,7 @@ import de.felixlf.gradingscale2.entities.sync.transport.SyncServer
 import de.felixlf.gradingscale2.entities.sync.transport.SyncTransport
 import de.felixlf.gradingscale2.entities.usecases.GetCalculationSettingsUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetChosenGradePercentageUseCase
+import de.felixlf.gradingscale2.entities.usecases.SetShownDecimalsUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.GetSyncWordUseCase
 import de.felixlf.gradingscale2.entities.usecases.sync.SyncWord
 import de.felixlf.gradingscale2.entities.util.GradeScaleGenerator
@@ -131,6 +132,7 @@ class ReleaseSwitchTest {
         val settings = module {
             single { GetCalculationSettingsUseCase { flowOf(CalculationSettings()) } }
             single { SetChosenGradePercentageUseCase { Some(Unit) } }
+            single { SetShownDecimalsUseCase { Some(Unit) } }
         }
         koinSetup().koin.loadModules(listOf(accountTripwires, tripwires.module, settings))
         lateinit var openSettings: () -> Unit
