@@ -40,7 +40,7 @@ internal class RecentTyping(private val scope: CoroutineScope, private val windo
     fun baseBeforeTyping(base: Rubric, edited: Rubric): Rubric =
         versionsBefore.fold(base) { found, version -> found.withChanges(from = edited, to = version) }
 
-    /** The parts in which this is like [from] become those of [to]; the others stay. No scales: no text is dropped here. */
+    /** The parts in which this is like [from] become those of [to]; the others stay. No scales: only texts of other levels go. */
     private fun Rubric.withChanges(from: Rubric, to: Rubric): Rubric =
         RubricThreeWayMerge.merge(base = from, local = this, server = to, gradeScales = persistentListOf())
 }

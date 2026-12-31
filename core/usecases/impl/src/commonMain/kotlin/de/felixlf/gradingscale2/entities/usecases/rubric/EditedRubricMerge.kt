@@ -15,8 +15,8 @@ internal object EditedRubricMerge {
     private val NOTHING_NEW = RubricMergeReport(taken = persistentSetOf(), overruled = persistentSetOf())
 
     /**
-     * As long as storage holds [base], [edited] is written as it is: nothing has to be combined, and the merge would keep
-     * texts that the editor dropped when it does not know the old levels.
+     * As long as storage holds [base], [edited] is written as it is: nothing has to be combined, and the merge would bring
+     * back a text that the editor dropped if it is on a level that no version can name.
      *
      * Otherwise both older versions are first brought to what the editor means by them, or a kept copy of deleted levels
      * would count as a change of the levels and drop texts. [base]: the editor's working copy never has a copy while the

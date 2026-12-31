@@ -14,11 +14,14 @@ internal class StoredRubric(row: Map<String, String?>, rowsOf: (SyncedTable) -> 
     /** Null: it has levels of its own. */
     val usedScaleId: String? = row["grade_scale_id"].takeUnless { hasOwnLevels }
 
+    /** Own ones or the copy of a deleted scale. */
+    val storedLevels: Set<String> = levels.ids()
+
     val pieces = RubricPieces(
         criteria = criteria.ids(),
         leaves = criteria.ids() - criteria.mapNotNull { it["parent_id"] }.toSet(),
         // The others are copies of a deleted scale, and go when the rubric gets another one
-        levels = if (hasOwnLevels) levels.ids() else emptySet(),
+        levels = if (hasOwnLevels) storedLevels else emptySet(),
         texts = texts.map { TextPlace(it["criterion_id"]!!, it["level_key"]!!) }.toSet(),
     )
 

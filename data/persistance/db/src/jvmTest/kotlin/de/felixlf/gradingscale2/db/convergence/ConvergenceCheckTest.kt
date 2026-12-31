@@ -7,10 +7,14 @@ import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncWorld
 import de.felixlf.gradingscale2.db.SyncedTable
 import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
+import de.felixlf.gradingscale2.db.convergence.ScaleActions.deleteScale
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
+import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import de.felixlf.gradingscale2.entities.rubric.RubricPart
 import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
 import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
@@ -270,6 +274,38 @@ class ConvergenceCheckTest {
             assertContains(checks(), Check.RETURNED_WHOLE, part)
         }
     }
+
+    /** That a teacher changed the levels explains only a text on a level that the rubric has no longer. */
+    @Test
+    fun a_missing_text_on_a_level_that_the_rubric_still_has_is_found() = mapOf<String, suspend TeacherAtDevice.() -> Unit>(
+        "own levels" to {
+            editRubric("r2") {
+                val levels = persistentListOf(CustomLevel("m1", "Renamed", 0.5), CustomLevel("m2", "Added", 0.0))
+                it.copy(levelMode = LevelMode.Custom(levels))
+            }
+        },
+        "a stored scale" to { editRubric("r2") { it.onScaleA() } },
+        "the copy of a deleted scale" to {
+            editRubric("r2") { it.onScaleA() }
+            deleteScale("scale-a")
+        },
+    ).forEach { (levels, change) ->
+        settledTest {
+            teacher.change()
+            Settling(group.devices, server).settle()
+            group.look(ledger)
+            bringRubricBack()
+            assertFalse(Check.RETURNED_WHOLE in checks(), levels)
+            onBoth("DELETE FROM descriptor WHERE rubric_id = 'r2'")
+            assertContains(checks(), Check.RETURNED_WHOLE, levels)
+        }
+    }
+
+    private fun Rubric.onScaleA() = copy(
+        gradeScaleId = "scale-a",
+        levelMode = LevelMode.OnePerGrade,
+        descriptors = persistentListOf(Descriptor("r2", "d1a", "a1", "Clear")),
+    )
 
     @Test
     fun a_rubric_that_came_back_without_what_a_teacher_removed_is_whole() = settledTest {

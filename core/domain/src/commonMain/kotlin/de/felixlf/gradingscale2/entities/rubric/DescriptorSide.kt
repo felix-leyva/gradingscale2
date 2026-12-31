@@ -16,9 +16,17 @@ import kotlinx.collections.immutable.toImmutableSet
 internal class DescriptorSide(
     val leafCriterionIds: ImmutableSet<String>,
     val levelKeys: ImmutableSet<String>?,
+    /**
+     * Which levels this version means, also when nobody can name them: the scale of "one per grade", null for own levels.
+     * Keys of two different sources never mean the same level, so a text can be told to be foreign without knowing either.
+     */
+    val levelSource: String?,
     val texts: ImmutableMap<DescriptorCell, String>,
     private val hasDiscardedLevels: Boolean,
 ) {
+    /** The levels with a text, known or not. */
+    val usedLevelKeys: ImmutableSet<String> = texts.keys.map { it.levelKey }.toImmutableSet()
+
     /**
      * The text this side stands for. When the side removed the whole criterion or level of [cell], the missing text is no
      * decision about this text: it counts as unchanged, so it survives if the other side's structure wins.
@@ -46,6 +54,7 @@ internal class DescriptorSide(
             return DescriptorSide(
                 leafCriterionIds = rubric.leafCriterionIds,
                 levelKeys = levelKeysOf(rubric, gradeScales),
+                levelSource = rubric.gradeScaleId.takeIf { rubric.levelMode == LevelMode.OnePerGrade },
                 texts = rubric.descriptors.associate { DescriptorCell(it.criterionId, it.levelKey) to it.text }.toImmutableMap(),
                 hasDiscardedLevels = levels != RubricLevelsPart.of(base) && levels != RubricLevelsPart.of(merged),
             )

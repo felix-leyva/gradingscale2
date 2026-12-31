@@ -189,12 +189,33 @@ class RubricMergeTableTest {
         assertPulled(server, mapOf(stored(server), entry(onScale.key) to GONE))
     }
 
-    /** Then nobody knows which levels it has, so losing a text would be worse than keeping one too many. */
+    /** Nobody can name the levels of the new scale, but the text is on one of another scale: no screen would show it. */
     @Test
-    fun an_unknown_scale_drops_no_text() = syncedTest {
+    fun a_text_of_the_old_scale_is_gone_if_the_new_one_is_unknown() = syncedTest {
         edit(onScale.with { withText("d1", "g1a", "Edited") })
         val server = onScale.with { withText("d1", "g1a", null).copy(gradeScaleId = "unknown").withText("d1", "u1", "New") }
-        assertPulled(server, mapOf(stored(server.with { withText("d1", "g1a", "Edited") })))
+        assertPulled(server, mapOf(stored(server), entry(onScale.key) to GONE))
+    }
+
+    /** With a text of the old scale left in it, the rubric would not count as one on the new scale (#426). */
+    @Test
+    fun the_levels_are_copied_after_such_a_merge() = syncedTest {
+        edit(onScale.with { copy(name = "Here").withText("d1", "g1a", "Edited") })
+        val server = onScale.with { withText("d1", "g1a", null).copy(gradeScaleId = "late") }
+        val merged = server.with { copy(name = "Here") }
+        assertPulled(server, mapOf(stored(merged)))
+        assertStatus(PENDING, onScale)
+
+        val late = listOf(SyncItem.GradeScale("late", "Late", 10.0, sortKey = 30), SyncItem.Grade("u1", "A", 0.0, "late", sortKey = 31))
+        account.batch { late.forEach { put(it, rev = 1) } }
+        assertPull()
+        val changed = changesOf {
+            account.batch { late.forEach { delete(it.key, rev = 2) } }
+            assertPull()
+        }
+        val withLevels = merged.with { copy(deletedScaleLevels = persistentListOf(CustomLevel("u1", "A", 0.0))) }
+        val deleted = late.flatMap { listOf(row(it.key) to GONE, known(it.key) to dead(2)) }
+        assertEquals(deleted.toMap() + stored(withLevels) + ("cursor" to "${account.now}"), changed)
         assertStatus(PENDING, onScale)
     }
 
