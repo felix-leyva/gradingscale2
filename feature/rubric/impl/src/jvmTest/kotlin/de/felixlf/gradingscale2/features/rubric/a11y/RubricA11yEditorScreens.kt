@@ -20,16 +20,18 @@ import de.felixlf.gradingscale2.features.rubric.components.share.GradeSharePrevi
 import de.felixlf.gradingscale2.features.rubric.components.share.GradeShareSelection
 import de.felixlf.gradingscale2.features.rubric.components.share.GradeShareSheetContent
 import de.felixlf.gradingscale2.features.rubric.editor.DeleteCriterionContent
+import de.felixlf.gradingscale2.features.rubric.editor.DeleteRubricContent
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricCallbacks
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricContent
 import de.felixlf.gradingscale2.features.rubric.editor.EditRubricPreviewData
 import de.felixlf.gradingscale2.features.rubric.editor.deleteCriterionBody
 import de.felixlf.gradingscale2.features.rubric.editor.deleteCriterionTitle
 import de.felixlf.gradingscale2.features.rubric.weights.WeightsEditorBody
+import de.felixlf.gradingscale2.features.rubric.wizard.WizardPreviewData
 
 private val shareSelection = GradeShareSelection.resolve(GradeSharePreviewData.oralExam, "structure")
 
-/** Editor phone/desktop (default, in use, name missing, descriptors), delete confirmation, weights, share, descriptors. */
+/** Editor phone/desktop (default, in use, name missing, descriptors), delete confirmations, weights, share, descriptors. */
 internal fun rubricA11yEditorScreens(): List<RubricA11yScreen> = editorScreens() + weightsScreens() + shareAndDescriptorScreens()
 
 private fun editorScreens(): List<RubricA11yScreen> = listOf(
@@ -55,7 +57,16 @@ private fun editorScreens(): List<RubricA11yScreen> = listOf(
     RubricA11yScreen.desktop("editor-delete-dialog", RubricA11yFrame.DesktopDialog(maxWidthDp = 440)) {
         DeleteScreen(CriteriaTreeLayout.Desktop)
     },
-)
+) + listOf("question" to 0, "in-use" to 3).flatMap { (stateName, evaluationCount) ->
+    listOf(
+        RubricA11yScreen.phone("editor-delete-rubric-sheet-$stateName", RubricA11yFrame.PhoneSheet) {
+            DeleteRubricScreen(evaluationCount, CriteriaTreeLayout.Phone)
+        },
+        RubricA11yScreen.desktop("editor-delete-rubric-dialog-$stateName", RubricA11yFrame.DesktopDialog(maxWidthDp = 440)) {
+            DeleteRubricScreen(evaluationCount, CriteriaTreeLayout.Desktop)
+        },
+    )
+}
 
 private fun weightsScreens(): List<RubricA11yScreen> = listOf(
     "normal" to RubricA11yWeightsStates.normal,
@@ -120,6 +131,18 @@ private fun DeleteScreen(layout: CriteriaTreeLayout) {
         layout = layout,
         onCancel = {},
         onConfirm = {},
+    )
+}
+
+@Composable
+private fun DeleteRubricScreen(evaluationCount: Int, layout: CriteriaTreeLayout) {
+    DeleteRubricContent(
+        rubricName = WizardPreviewData.NAME,
+        evaluationCount = evaluationCount,
+        layout = layout,
+        isConfirmEnabled = true,
+        onConfirm = {},
+        onDismiss = {},
     )
 }
 

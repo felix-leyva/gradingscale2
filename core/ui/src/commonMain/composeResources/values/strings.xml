@@ -545,6 +545,17 @@
     <string name="rubric_editor_duplicated_snackbar">You are now editing the copy.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">Couldn't duplicate the rubric. Try again.</string>
     <string name="rubric_editor_not_found">This rubric no longer exists.</string>
+    <string name="rubric_editor_more_cd">More options</string>
+    <string name="rubric_editor_delete_rubric">Delete rubric</string>
+    <string name="rubric_editor_delete_rubric_body">The rubric is deleted with all its criteria and descriptors. This cannot be undone.</string>
+    <string name="rubric_editor_delete_rubric_used_title">“%1$s” can't be deleted yet</string>
+    <plurals name="rubric_editor_delete_rubric_used_body">
+        <item quantity="one">%1$d evaluation uses this rubric. Delete it first in Evaluations, then the rubric.</item>
+        <item quantity="other">%1$d evaluations use this rubric. Delete them first in Evaluations, then the rubric.</item>
+    </plurals>
+    <string name="rubric_editor_delete_rubric_used_archived">Not in the list? Evaluations of archived classes are under “Archived”.</string>
+    <string name="rubric_editor_rubric_deleted_snackbar">Rubric deleted.</string>
+    <string name="rubric_editor_rubric_delete_failed_snackbar">Couldn't delete the rubric. Try again.</string>
     <string name="rubric_evaluations_title">Evaluations</string>
     <string name="rubric_evaluations_subtitle">Rubric “%1$s”</string>
     <string name="rubric_evaluations_new">New evaluation</string>
@@ -1209,7 +1220,7 @@
     <string name="account_delete_elsewhere_keep">You go on without an account.</string>
     <string name="account_delete_elsewhere_remove">Nothing is left.</string>
     <string name="account_delete_elsewhere_remove_counts">Nothing is left: %1$s.</string>
-    <string name="account_delete_elsewhere_calculator">The weighted calculator is emptied too.</string>
+    <string name="account_delete_calculator">The weighted calculator is emptied too.</string>
     <string name="account_delete_elsewhere_continue">Continue</string>
     <string name="account_delete_earlier_title">An account used here earlier was deleted</string>
     <string name="account_delete_local_remove">Remove from this device</string>

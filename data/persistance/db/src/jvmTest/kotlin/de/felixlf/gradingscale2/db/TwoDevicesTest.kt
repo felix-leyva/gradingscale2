@@ -107,6 +107,47 @@ class TwoDevicesTest {
         assertEquals(listOf("1 ${laptop.world.deviceId}"), phone.storedNotices())
     }
 
+    /**
+     * The app deletes only a rubric without evaluations (#399), but the laptop cannot see the one that the phone made offline.
+     * That one goes on both, unlike the evaluation of a deleted class. A known limit that #407 changes: the rubric comes back then.
+     */
+    @Test
+    fun a_rubric_deleted_as_unused_takes_the_evaluation_of_the_other_device_along() = listOf(false, true).forEach { isSentBefore ->
+        twoDevices { phone, laptop ->
+            val unused = SyncItem.Rubric(
+                SyncRowSamples.rubric1.copy(
+                    id = "r9",
+                    name = "Debate",
+                    criteria = persistentListOf(Criterion("n1", "New", 1.0)),
+                    descriptors = persistentListOf(),
+                ),
+                sortKey = 60,
+            )
+            phone.edit(unused)
+            phone.sync()
+            laptop.sync()
+
+            val grade = SyncItem.CriterionGrade("e9", ADA, "n1", "l1")
+            phone.addExam(rubricId = "r9")
+            phone.edit(grade)
+            if (isSentBefore) phone.sync()
+            assertTrue(laptop.world.daos.rubricDao.deleteRubric("r9").isRight())
+            laptop.sync()
+            phone.sync()
+            laptop.sync()
+
+            val gone = listOf(unused.key, key(SyncCollectionType.Evaluations, "e9"), grade.key).map { PullTestDevice.row(it) }
+            listOf(phone, laptop).forEach { device ->
+                val rows = device.snapshot()
+                assertEquals(emptyList(), gone.filter { it in rows }, "${device.world.deviceId} $isSentBefore")
+                assertTrue(PullTestDevice.row(SyncRowSamples.evaluation.key) in rows)
+            }
+            val lost = "deleted rubrics~r9 (Debate, null): 1 grades, 1 other"
+            assertEquals(emptyList(), laptop.notices())
+            assertEquals(if (isSentBefore) emptyList() else listOf(lost), phone.notices())
+        }
+    }
+
     // A rubric that both edited (§7.3)
 
     private suspend fun PullTestDevice.essay(): Rubric = world.inStore {
@@ -450,8 +491,8 @@ class TwoDevicesTest {
     private suspend fun PullTestDevice.addZoe() =
         assertTrue(world.daos.classDao.addMembers("k1", listOf("zoe"), newStudents = listOf(zoe)).isSome())
 
-    private suspend fun PullTestDevice.addExam() =
-        assertTrue(world.daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r1", "New", classId = "k1")).isSome())
+    private suspend fun PullTestDevice.addExam(rubricId: String = "r1") =
+        assertTrue(world.daos.evaluationDao.upsertEvaluation(Evaluation("e9", rubricId, "New", classId = "k1")).isSome())
 
     /** `student id`, with ` left` for one who is no longer in the class, sorted. */
     private suspend fun PullTestDevice.roster(evaluationId: String): List<String> =

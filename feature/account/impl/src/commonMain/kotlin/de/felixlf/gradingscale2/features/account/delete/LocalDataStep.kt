@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import de.felixlf.gradingscale2.core.ui.resources.Res
+import de.felixlf.gradingscale2.core.ui.resources.account_delete_calculator
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_body
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_body_counts
 import de.felixlf.gradingscale2.core.ui.resources.account_delete_local_earlier_body
@@ -34,6 +35,7 @@ internal fun LocalDataStep(uiState: DeleteAccountUIState, onCommand: (DeleteAcco
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (uiState.canRemove) {
+            Text(stringResource(Res.string.account_delete_calculator))
             if (uiState.overview?.hasOldAppData == true) Text(stringResource(Res.string.account_panel_loss_old_app))
             SecondaryButton(
                 text = stringResource(Res.string.account_delete_local_remove),

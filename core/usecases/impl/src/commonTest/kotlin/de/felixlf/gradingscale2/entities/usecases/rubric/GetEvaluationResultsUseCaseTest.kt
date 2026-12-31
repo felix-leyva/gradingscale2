@@ -250,8 +250,8 @@ class GetEvaluationResultsUseCaseTest {
         val filtered = assertNotNull(harness.getEvaluationResults("ev-1").first())
         assertEquals(listOf("exec"), filtered.studentResults.single().grades.map { it.criterionId })
 
-        // Deleting rubric causes evaluation results to emit null while evaluation still exists
-        assertTrue(harness.rubricRepo.deleteRubric(rubric.id).isSome())
+        // A rubric that is gone causes evaluation results to emit null while evaluation still exists
+        harness.state.snapshot.value = harness.state.snapshot.value.copy(rubrics = persistentListOf())
         assertNull(harness.getEvaluationResults("ev-1").first())
 
         // Simulate evaluation referencing a missing rubric directly in snapshot

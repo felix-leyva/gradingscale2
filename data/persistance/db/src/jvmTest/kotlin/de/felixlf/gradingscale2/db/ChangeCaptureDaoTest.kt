@@ -7,6 +7,7 @@ import app.cash.turbine.test
 import arrow.core.None
 import arrow.core.Some
 import arrow.core.getOrElse
+import arrow.core.left
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.ana
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.assertWritten
 import de.felixlf.gradingscale2.db.CaptureWorld.Companion.ben
@@ -21,6 +22,7 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
 import de.felixlf.gradingscale2.entities.models.rubric.CustomLevel
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
@@ -170,13 +172,15 @@ internal class ChangeCaptureDaoTest {
 
     @Test
     fun deleteRubric() = captureTest {
-        assertMarks { assertEquals(None, daos.rubricDao.deleteRubric("unknown")) }
-        assertMarks(
-            "rubrics~r1", "evaluations~e1", "evaluations~e2",
-            "rosterRows~e1~ana", "rosterRows~e1~ben", "rosterRows~e1~cem", "rosterRows~e1~fred", "rosterRows~e2~ben", "rosterRows~e2~dana",
-            "criterionGrades~e1~ana~c1a", "criterionGrades~e1~ana~c2", "criterionGrades~e1~ben~c1b", "criterionGrades~e1~fred~c2",
-            "criterionGrades~e2~ben~c2",
-        ) { daos.rubricDao.deleteRubric("r1").assertWritten() }
+        storeUnusedRubric()
+        assertMarks { daos.rubricDao.deleteRubric("unknown").assertWritten() }
+        assertMarks("rubrics~$UNUSED_RUBRIC") { daos.rubricDao.deleteRubric(UNUSED_RUBRIC).assertWritten() }
+    }
+
+    private suspend fun CaptureWorld.storeUnusedRubric() {
+        val criteria = persistentListOf(Criterion("u1", "All", 1.0, persistentListOf(Criterion("u1a", "One", 1.0))))
+        val descriptors = persistentListOf(Descriptor(UNUSED_RUBRIC, "u1a", "l1", "Text"))
+        daos.rubricDao.upsertRubric(rubric1.copy(id = UNUSED_RUBRIC, criteria = criteria, descriptors = descriptors)).assertWritten()
     }
 
     @Test
@@ -390,6 +394,7 @@ internal class ChangeCaptureDaoTest {
     fun a_refused_write_marks_nothing() = captureTest {
         val stored = driver.dump()
         assertMarks { assertEquals(None, daos.classDao.deleteClass("k1")) }
+        assertMarks { assertEquals(DeleteRubricError.UsedByEvaluations(2).left(), daos.rubricDao.deleteRubric("r1")) }
         assertMarks { assertEquals(None, gradesDao.upsertGrade(gradeA1.copy(idOfGradeScale = "unknown"))) }
         assertMarks {
             assertEquals(
@@ -406,9 +411,9 @@ internal class ChangeCaptureDaoTest {
     /** The marks of the statements before the failure go with them. */
     @Test
     fun a_write_that_fails_halfway_marks_nothing() = captureTest {
+        storeUnusedRubric()
         val stored = driver.dump()
         val writes = mapOf<String, suspend () -> Any>(
-            "DELETE FROM rubric WHERE" to { daos.rubricDao.deleteRubric("r1") },
             "DELETE FROM student WHERE" to { daos.studentDao.deleteStudent("ana") },
             "INSERT INTO evaluation_student" to { daos.classDao.addMembers("k1", listOf("eve"), emptyList()) },
             "INSERT INTO grade (" to { scaleDao.upsertGradeScale(scale("scale-a", "a1" to 0.8, "a4" to 0.0)) },
@@ -420,6 +425,10 @@ internal class ChangeCaptureDaoTest {
             driver.failOn = null
             assertEquals(stored, driver.dump(), failOn)
         }
+        driver.failOn = "DELETE FROM rubric WHERE"
+        assertMarks { assertEquals(DeleteRubricError.WriteFailed.left(), daos.rubricDao.deleteRubric(UNUSED_RUBRIC)) }
+        driver.failOn = null
+        assertEquals(stored, driver.dump())
     }
 
     /** The engine waits on such a flow (#115). The delete reaches most rows only through its own statements and cascades. */
@@ -435,5 +444,10 @@ internal class ChangeCaptureDaoTest {
             daos.studentDao.deleteStudent("ana").assertWritten()
             assertEquals(1L + anasMarks.size, awaitItem())
         }
+    }
+
+    private companion object {
+        /** Beside the data of [CaptureWorld], where every rubric has an evaluation. */
+        const val UNUSED_RUBRIC = "r9"
     }
 }

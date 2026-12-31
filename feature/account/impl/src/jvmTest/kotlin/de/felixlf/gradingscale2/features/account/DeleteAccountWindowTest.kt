@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import arrow.core.None
 import arrow.core.Some
 import arrow.core.left
 import de.felixlf.gradingscale2.entities.features.account.common.DeletionFakes
@@ -145,6 +146,37 @@ class DeleteAccountWindowTest {
         showWindow()
 
         onNodeWithText("there are still 2 grade scales", substring = true).assertExists()
+    }
+
+    /** The calculator is not synced and is in no count, so every offer to remove names it (#405). */
+    @Test
+    fun theRemovalChoice_saysThatTheCalculatorIsEmptied() = listOf(null, unfinishedAccount(canCancel = true)).forEach { unfinished ->
+        deletion.unfinished = unfinished
+        runComposeUiTest {
+            showWindow()
+
+            onNodeWithText("Remove it from this device too")
+                .assert(hasText("Nothing is left. The weighted calculator is emptied too.", substring = true))
+        }
+    }
+
+    @Test
+    fun dataLeftByADeletedAccount_saysThatTheCalculatorIsEmptied() = runComposeUiTest {
+        deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+        showWindow()
+
+        onNodeWithText("The weighted calculator is emptied too.").assertExists()
+    }
+
+    /** Without a removal to offer, nothing is said about what one would take. */
+    @Test
+    fun dataThatCannotBeRead_offersNoRemoval_andDoesNotNameTheCalculator() = runComposeUiTest {
+        deletion.unfinished = UnfinishedDeletion.LocalData("earlier")
+        deletion.overview = None
+        showWindow()
+
+        onNodeWithText("Try again").assertExists()
+        onNodeWithText("weighted calculator", substring = true).assertDoesNotExist()
     }
 
     @Test

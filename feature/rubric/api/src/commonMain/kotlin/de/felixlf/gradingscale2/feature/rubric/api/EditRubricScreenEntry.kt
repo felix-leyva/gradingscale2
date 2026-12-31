@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 /**
  * The editor route's screen. Navigation stays router-owned: the screen reports outcomes and composeApp changes the
  * back stack. [onOpenRubric] opens another rubric in place of this one (Duplicate → the copy), so Back still returns
- * to the list.
+ * to the list. [onBack] is also used after "Delete rubric" succeeded.
  */
 fun interface EditRubricScreenEntry {
     @Composable

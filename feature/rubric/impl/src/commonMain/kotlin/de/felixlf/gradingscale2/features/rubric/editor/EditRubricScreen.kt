@@ -112,6 +112,10 @@ internal fun EditRubricScreen(
             scaleSnackbar.clear()
             isSharing = true
         },
+        // The end of a deletion closes only its own window. A refusal has something to say, so it replaces any other.
+        onDeletionWindowChange = { window ->
+            if (window != null || overlay is EditorOverlay.DeleteRubric) overlay = window
+        },
     )
 
     val copyName = copyNameOf(uiState.name)
@@ -129,6 +133,10 @@ internal fun EditRubricScreen(
         onDuplicate = { viewModel.sendCommand(EditRubricCommand.Duplicate(copyName)) },
         onUseForEvaluation = { viewModel.sendCommand(EditRubricCommand.UseForEvaluation) },
         onShare = shareWindow?.let { { viewModel.sendCommand(EditRubricCommand.Share) } },
+        onDeleteRubric = {
+            scaleSnackbar.clear()
+            overlay = EditorOverlay.DeleteRubric()
+        },
     )
     val rootFocus = remember { FocusRequester() }
     var hasFocusWithin by remember { mutableStateOf(false) }

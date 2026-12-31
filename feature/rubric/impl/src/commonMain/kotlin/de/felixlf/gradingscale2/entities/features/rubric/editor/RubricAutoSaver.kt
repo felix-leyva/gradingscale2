@@ -1,5 +1,6 @@
 package de.felixlf.gradingscale2.entities.features.rubric.editor
 
+import arrow.core.Either
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,7 +23,8 @@ import kotlinx.coroutines.withContext
  * - [betweenWrites] keeps writes out while the working copy takes in what is stored, and [replaceUnsaved] keeps the dirty copy
  *   from undoing that;
  * - [flush] lets Back / Duplicate / Use for evaluation wait for the last write before the entry's scope is cancelled;
- *   it finishes also when the system clears the ViewModel meanwhile.
+ *   it finishes also when the system clears the ViewModel meanwhile;
+ * - [endWith] lets nothing be written after the rubric was deleted.
  * Coroutines start only from [submit] / [flush], never in init. Confined to the UIModel's single-threaded dispatcher.
  */
 internal class RubricAutoSaver(
@@ -36,9 +38,11 @@ internal class RubricAutoSaver(
     private val writeLock = Mutex()
     private var dirty: Rubric? = null
     private var debounceJob: Job? = null
+    private var isEnded = false
 
     /** Latest-wins: marks [rubric] as the dirty copy and restarts the debounce. */
     fun submit(rubric: Rubric) {
+        if (isEnded) return
         dirty = rubric
         mutableStatus.value = SaveStatus.Pending
         debounceJob?.cancel()
@@ -67,6 +71,22 @@ internal class RubricAutoSaver(
     /** Only inside [betweenWrites]. The copy waits as long as the one it replaces; if none waits, none is written. */
     fun replaceUnsaved(rubric: Rubric) {
         if (dirty != null) dirty = rubric
+    }
+
+    /**
+     * Runs [delete] after the write in flight, with every other one kept out. Right ends saving for good, because a save
+     * would insert the rubric again: the waiting copy is dropped, a later [submit] does nothing and [flush] is true.
+     * Left changes nothing: the waiting copy and its debounce stay, so no edit is lost. Finishes also when the ViewModel is
+     * cleared. [delete] must not call [flush] or [betweenWrites]: they wait for the same lock.
+     */
+    suspend fun <E> endWith(delete: suspend () -> Either<E, Unit>): Either<E, Unit> = withContext(NonCancellable) {
+        writeLock.withLock { delete().onRight { end() } }
+    }
+
+    private fun end() {
+        isEnded = true
+        dirty = null
+        mutableStatus.value = SaveStatus.Saved
     }
 
     private suspend fun writeDirty(untilClean: Boolean): Boolean = writeLock.withLock { writeNext(untilClean) }

@@ -17,8 +17,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Route-level effects in one place so the screen stays thin: UIModel events (scale snackbar, the note about another device,
- * the "New evaluation" form, navigation through the entry callbacks) and the always-on back handler, routed through
- * EditorBackResolver, so back never pops the editor before its last write is flushed.
+ * the "New evaluation" form, the "Delete rubric" window, navigation through the entry callbacks) and the always-on back
+ * handler, routed through EditorBackResolver, so back never pops the editor before its last write is flushed.
  */
 @Composable
 internal fun EditRubricEffects(
@@ -34,11 +34,13 @@ internal fun EditRubricEffects(
     onOpenRubric: (rubricId: String) -> Unit,
     onOpenNewEvaluation: () -> Unit,
     onOpenShare: () -> Unit,
+    onDeletionWindowChange: (EditorOverlay.DeleteRubric?) -> Unit,
 ) {
     val currentOnBack by rememberUpdatedState(onBack)
     val currentOnOpenRubric by rememberUpdatedState(onOpenRubric)
     val currentOnOpenNewEvaluation by rememberUpdatedState(onOpenNewEvaluation)
     val currentOnOpenShare by rememberUpdatedState(onOpenShare)
+    val currentOnDeletionWindowChange by rememberUpdatedState(onDeletionWindowChange)
     val currentResolveBack by rememberUpdatedState(resolveBack)
     val currentOnBackAction by rememberUpdatedState(onBackAction)
     val currentOnCommand by rememberUpdatedState(onCommand)
@@ -71,7 +73,13 @@ internal fun EditRubricEffects(
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
             EditRubricUIEvent.OpenNewEvaluation -> currentOnOpenNewEvaluation()
             EditRubricUIEvent.OpenShare -> currentOnOpenShare()
-            EditRubricUIEvent.Closed -> currentOnBack()
+            is EditRubricUIEvent.RubricDeletionRefused -> currentOnDeletionWindowChange(EditorOverlay.DeleteRubric(event.evaluationCount))
+            // Its message would lie under the window.
+            EditRubricUIEvent.RubricDeletionFailed -> currentOnDeletionWindowChange(null)
+            EditRubricUIEvent.Closed -> {
+                currentOnDeletionWindowChange(null)
+                currentOnBack()
+            }
         }
     }
 

@@ -26,6 +26,7 @@ internal data class EditRubricCallbacks(
     val onUseForEvaluation: () -> Unit = {},
     /** Null where nothing can be shared: then the editor shows no share button. */
     val onShare: (() -> Unit)? = null,
+    val onDeleteRubric: () -> Unit = {},
 ) {
     /** The tree's callbacks: every change (also its own Undo) becomes UpdateCriteria; deletes and splits ask first. */
     fun toTreeCallbacks(): CriteriaTreeCallbacks = CriteriaTreeCallbacks(
