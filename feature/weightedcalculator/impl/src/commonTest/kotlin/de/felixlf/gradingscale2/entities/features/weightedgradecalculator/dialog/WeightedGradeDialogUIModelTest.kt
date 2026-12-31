@@ -5,9 +5,14 @@ import de.felixlf.gradingscale2.entities.TestStateProducer
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,8 +43,17 @@ class modelTest {
         uuid = "TEST-UUID",
     )
 
+    private val strategies = MutableStateFlow(CalculationStrategies.default)
+
+    private fun choose(option: ChosenGradePercentage) {
+        strategies.value = CalculationStrategies.chosenGrade(CalculationSettings(chosenGrade = option))
+    }
+
     private fun TestScope.createModel(): WeightedGradeDialogUIModelWithEvents {
-        return WeightedGradeDialogUIModelWithEvents(stateProducer = TestStateProducer(backgroundScope))
+        return WeightedGradeDialogUIModelWithEvents(
+            stateProducer = TestStateProducer(backgroundScope),
+            getChosenGradeStrategyUseCase = { strategies },
+        )
     }
 
     @Test
@@ -122,6 +136,63 @@ class modelTest {
             assertEquals("1.8", state.relativeWeightString) // 0.9 * 2.0 = 1.8
 
             cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anotherOptionChangesNothingUntilAGradeIsChosenAgain() = runTest {
+        val model = createModel()
+
+        model.uiState.test {
+            awaitItem()
+            model.sendCommand(WeightedGradeDialogCommand.Init(weightedGrade = testWeightedGrade, gradeScale = testGradeScale))
+            awaitItem()
+            model.sendCommand(WeightedGradeDialogCommand.SelectGradeName("B"))
+            assertEquals(0.8, awaitItem().percentage)
+
+            choose(ChosenGradePercentage.Highest)
+            runCurrent()
+            expectNoEvents()
+            assertEquals(0.8, model.uiState.value.percentage)
+
+            // The grade that is selected already can be chosen again.
+            model.sendCommand(WeightedGradeDialogCommand.SelectGradeName("B"))
+            with(awaitItem()) {
+                assertEquals(0.8999, percentage)
+                assertEquals("B", gradeNameString)
+                assertEquals("89.99", percentageString)
+                // 1.7998 of 2: "1.8" would already earn the A.
+                assertEquals("1.79", relativeWeightString)
+            }
+
+            choose(ChosenGradePercentage.Middle)
+            runCurrent()
+            expectNoEvents()
+            model.sendCommand(WeightedGradeDialogCommand.SelectGradeName("B"))
+            assertEquals(0.845, awaitItem().percentage)
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aStoredGradeKeepsItsPercentageWithEveryOption() = runTest {
+        val model = createModel()
+
+        model.uiState.test {
+            awaitItem()
+            choose(ChosenGradePercentage.Highest)
+            runCurrent()
+            model.sendCommand(WeightedGradeDialogCommand.Init(weightedGrade = testWeightedGrade, gradeScale = testGradeScale))
+            assertEquals(0.75, awaitItem().percentage)
+
+            choose(ChosenGradePercentage.Middle)
+            runCurrent()
+
+            expectNoEvents()
+            assertEquals(0.75, model.uiState.value.percentage)
         }
     }
 

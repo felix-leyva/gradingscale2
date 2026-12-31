@@ -21,6 +21,8 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.BuildConfigs
+import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.PRIVACY_POLICY_URL
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
@@ -34,6 +36,7 @@ import kotlin.test.assertTrue
 class SettingsContentTest {
     private var policyTaps = 0
     private var closeTaps = 0
+    private val commands = mutableListOf<SettingsCommand>()
 
     private fun runContent(
         layout: AdaptiveLayout = AdaptiveLayout.Phone,
@@ -47,7 +50,14 @@ class SettingsContentTest {
             CompositionLocalProvider(LocalDensity provides Density(1f, fontScale)) {
                 AppTheme {
                     Box(Modifier.requiredSize(width.dp, height.dp)) {
-                        SettingsContent(layout, version = "2.1.0", onOpenPrivacyPolicy = openPolicy(), onClose = { closeTaps++ })
+                        SettingsContent(
+                            uiState = settingsPreviewState(),
+                            layout = layout,
+                            version = "2.1.0",
+                            onOpenPrivacyPolicy = openPolicy(),
+                            onClose = { closeTaps++ },
+                            onCommand = { commands += it },
+                        )
                     }
                 }
             }
@@ -77,7 +87,12 @@ class SettingsContentTest {
     @Test
     fun aSmallPhoneWithHugeTextReachesEverything() = AdaptiveLayout.entries.forEach { layout ->
         policyTaps = 0
+        commands.clear()
         runContent(layout, width = 320, height = 480, fontScale = 2f) {
+            listOf("Lowest percentage", "Middle", "Highest percentage").forEach { option ->
+                onNodeWithText(option).performScrollTo().assertIsDisplayed().performClick()
+            }
+            assertEquals(ChosenGradePercentage.entries.map { SettingsCommand.ChooseGradePercentage(it) }, commands.toList())
             onNodeWithText("Privacy policy").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
             assertEquals(1, policyTaps)
             onNodeWithText("Version 2.1.0").performScrollTo().assertIsDisplayed()

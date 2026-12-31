@@ -1,5 +1,9 @@
 package de.felixlf.gradingscale2.sharedprefs
 
+import de.felixlf.gradingscale2.entities.models.account.AccountDeletionStage
+import de.felixlf.gradingscale2.entities.models.account.PendingAccountDeletion
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import io.github.xxfast.kstore.Codec
 import io.github.xxfast.kstore.storeOf
 import kotlinx.coroutines.flow.first
@@ -309,6 +313,105 @@ class PreferencesDaoImplTest {
             assertEquals(1, reopened.getAcceptedSharingRules().first())
             assertEquals(true, reopened.getGradingAxesSwapped().first())
             assertEquals("s", reopened.getLastSelectedGradeScaleId().first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun chosenGradePercentage_defaultStore_isLowest() = runTest {
+        assertEquals(CalculationSettings(ChosenGradePercentage.Lowest), inMemoryDao().getCalculationSettings().first())
+    }
+
+    @Test
+    fun chosenGradePercentage_everyOptionSurvivesAReopenedFile_andKeepsTheOtherPreferences() = runTest {
+        ChosenGradePercentage.entries.forEach { option ->
+            withPreferencesFile("""{"lastSelectedGradeScaleId":"s","gradingAutoAdvance":false}""") { open ->
+                assertTrue(open().setChosenGradePercentage(option).isSome())
+
+                val reopened = open()
+                assertEquals(option, reopened.getCalculationSettings().first().chosenGrade)
+                assertEquals("s", reopened.getLastSelectedGradeScaleId().first())
+                assertEquals(false, reopened.getGradingAutoAdvance().first())
+            }
+        }
+    }
+
+    @Test
+    fun chosenGradePercentage_missingAndNullAreLowest() = runTest {
+        listOf(
+            """{"lastSelectedGradeScaleId":"s"}""",
+            """{"lastSelectedGradeScaleId":"s","chosenGradePercentage":null}""",
+        ).forEach { file ->
+            withPreferencesFile(file) { open ->
+                assertEquals(CalculationSettings(), open().getCalculationSettings().first(), file)
+                assertEquals("s", open().getLastSelectedGradeScaleId().first(), file)
+            }
+        }
+    }
+
+    /** A file that cannot be decoded is erased: an option of a newer version must not sign the teacher out. */
+    @Test
+    fun chosenGradePercentage_unknownNameIsLowest_andNothingElseIsLost() = runTest {
+        val file = """{"lastSelectedGradeScaleId":"s","gradingAutoAdvance":false,"chosenGradePercentage":"Random",""" +
+            """"signedInAccount":{"uid":"u1","email":"a@b.invalid","provider":"Google","isEmailConfirmed":true}}"""
+        val tempDir = Files.createTempDirectory("prefs-unknown-option")
+        try {
+            tempDir.resolve("preferences.json").toFile().writeText(file)
+            val store = createJvmPreferenceStore(tempDir.toAbsolutePath().toString())
+            val dao = PreferencesDaoImpl(store)
+
+            assertEquals(CalculationSettings(), dao.getCalculationSettings().first())
+            assertEquals("s", dao.getLastSelectedGradeScaleId().first())
+            assertEquals(false, dao.getGradingAutoAdvance().first())
+            assertEquals("u1", SignedInAccountDaoImpl(store).getSignedInAccount().first()?.uid)
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    /** The option belongs to the device, so whoever signs out or deletes the account leaves it. */
+    @Test
+    fun chosenGradePercentage_staysWhenTheAccountOfTheDeviceIsForgotten() = runTest {
+        var stored: AppPreferences? = AppPreferences.default
+        val codec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                stored = value
+            }
+
+            override suspend fun decode(): AppPreferences? = stored
+        }
+        val store = storeOf(default = AppPreferences.default, codec = codec)
+        assertTrue(PreferencesDaoImpl(store).setChosenGradePercentage(ChosenGradePercentage.Highest).isSome())
+        val deletion = PendingAccountDeletion(uid = "u1", removesLocalData = true, stage = AccountDeletionStage.Online)
+
+        assertTrue(SignedInAccountDaoImpl(store).setSignedInAccount(null).isSome())
+        assertTrue(AccountDeletionDaoImpl(store).setPendingDeletion(deletion).isSome())
+        assertTrue(AccountDeletionDaoImpl(store).setPendingDeletion(null).isSome())
+
+        assertEquals(ChosenGradePercentage.Highest, PreferencesDaoImpl(store).getCalculationSettings().first().chosenGrade)
+    }
+
+    @Test
+    fun chosenGradePercentage_returnsNone_whenStoreEncodeThrows() = runTest {
+        val failingCodec = object : Codec<AppPreferences> {
+            override suspend fun encode(value: AppPreferences?) {
+                throw IllegalStateException("Disk full")
+            }
+
+            override suspend fun decode(): AppPreferences? = null
+        }
+        val sut = PreferencesDaoImpl(preferencesStore = storeOf(default = AppPreferences.default, codec = failingCodec))
+        assertTrue(sut.setChosenGradePercentage(ChosenGradePercentage.Middle).isNone())
+        assertEquals(CalculationSettings(), sut.getCalculationSettings().first())
+    }
+
+    /** [block] gets a function that opens the file anew, as after a restart. */
+    private suspend fun withPreferencesFile(content: String, block: suspend (open: () -> PreferencesDaoImpl) -> Unit) {
+        val tempDir = Files.createTempDirectory("prefs-chosen-grade")
+        try {
+            tempDir.resolve("preferences.json").toFile().writeText(content)
+            block { PreferencesDaoImpl(createJvmPreferenceStore(tempDir.toAbsolutePath().toString())) }
         } finally {
             tempDir.toFile().deleteRecursively()
         }

@@ -4,6 +4,8 @@ import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
 import de.felixlf.gradingscale2.entities.repositories.PreferencesRepository
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -13,6 +15,7 @@ internal class FakePreferencesRepository : PreferencesRepository {
     val autoAdvance = MutableStateFlow(true)
     val axesSwapped = MutableStateFlow(false)
     val sharingRules = MutableStateFlow<Int?>(null)
+    val calculationSettings = MutableStateFlow(CalculationSettings())
     var shouldFail = false
     var savedId: String? = null
 
@@ -52,6 +55,15 @@ internal class FakePreferencesRepository : PreferencesRepository {
         None
     } else {
         sharingRules.value = version
+        Some(Unit)
+    }
+
+    override fun getCalculationSettings(): Flow<CalculationSettings> = calculationSettings
+
+    override suspend fun setChosenGradePercentage(option: ChosenGradePercentage): Option<Unit> = if (shouldFail) {
+        None
+    } else {
+        calculationSettings.value = calculationSettings.value.copy(chosenGrade = option)
         Some(Unit)
     }
 }

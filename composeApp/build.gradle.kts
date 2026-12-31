@@ -191,6 +191,8 @@ kotlin {
 
         jvmTest.dependencies {
             implementation(project(":tools:preview-renderer"))
+            // For a preference store in memory.
+            implementation(libs2.kstore)
             @OptIn(ExperimentalComposeLibrary::class)
             implementation(compose.uiTest)
         }

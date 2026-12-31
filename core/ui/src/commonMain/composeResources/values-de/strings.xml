@@ -978,6 +978,12 @@
     </plurals>
 
     <string name="settings_title">Einstellungen</string>
+    <string name="settings_chosen_grade_title">Wenn ich eine Note wähle</string>
+    <string name="settings_chosen_grade_description">Diesen Prozentwert setzen die Rechner ein. Beispiel: eine Note ab %1$s\u00A0%, wenn die nächste bei %2$s\u00A0% beginnt.</string>
+    <string name="settings_chosen_grade_lowest">Niedrigster Prozentwert</string>
+    <string name="settings_chosen_grade_middle">Mitte</string>
+    <string name="settings_chosen_grade_highest">Höchster Prozentwert</string>
+    <string name="settings_chosen_grade_example">%1$s\u00A0%</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_close">Schließen</string>
 </resources>

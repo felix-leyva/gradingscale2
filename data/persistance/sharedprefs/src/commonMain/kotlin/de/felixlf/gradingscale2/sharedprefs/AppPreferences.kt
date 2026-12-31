@@ -17,6 +17,11 @@ data class AppPreferences(
     val acceptedSharingRules: Int? = null,
     /** `CoachMarkScreen` names, as text so that a name from a newer version survives; empty in files written before #351. */
     val seenCoachMarks: Set<String> = emptySet(),
+    /**
+     * A `ChosenGradePercentage` name; null = never chosen, also in files written before #397. As text, because a name that
+     * this version does not know would make the whole file undecodable, and such a file is erased.
+     */
+    val chosenGradePercentage: String? = null,
 ) {
     companion object {
         val default = AppPreferences(
