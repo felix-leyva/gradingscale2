@@ -17,19 +17,41 @@
 <body>
 <main>
     <p class="brand">GradingScale</p>
-    <h1 id="status" role="status">Finishing…</h1>
+    <h1 id="status" role="status"></h1>
 </main>
 <script nonce="{{nonce}}">
     const answer = location.hash.slice(1);
     history.replaceState(null, '', location.pathname);
-    const show = (text) => { document.getElementById('status').textContent = text; };
-    const refused = () => show('The app did not take this sign-in. Start again in the app.');
+    // Inline, because the page's policy allows nothing but this script. The language as in page-texts.js of the web app.
+    const texts = {
+        en: {
+            finishing: 'Finishing…',
+            goBack: 'Go back to the app.',
+            refused: 'The app did not take this sign-in. Start again in the app.',
+        },
+        de: {
+            finishing: 'Wird abgeschlossen…',
+            goBack: 'Kehren Sie zur App zurück.',
+            refused: 'Die App hat diese Anmeldung nicht angenommen. Starten Sie erneut in der App.',
+        },
+        es: {
+            finishing: 'Terminando…',
+            goBack: 'Vuelve a la app.',
+            refused: 'La app no ha aceptado este inicio de sesión. Vuelve a empezar en la app.',
+        },
+    };
+    const primaryTags = (navigator.languages ?? []).map((tag) => tag.toLowerCase().split('-')[0]);
+    const language = primaryTags.find((tag) => ['en', 'de', 'es'].includes(tag)) ?? 'en';
+    document.documentElement.lang = language;
+    const show = (key) => { document.getElementById('status').textContent = texts[language][key]; };
+    const refused = () => show('refused');
+    show('finishing');
     // The default "cors" mode keeps the Origin header, which the app checks.
     fetch('/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: answer,
-    }).then((response) => response.ok ? show('Go back to the app.') : refused()).catch(refused);
+    }).then((response) => response.ok ? show('goBack') : refused()).catch(refused);
 </script>
 </body>
 </html>
