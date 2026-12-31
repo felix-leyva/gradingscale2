@@ -1,13 +1,9 @@
 // What the address of /desktop-signin carries and what goes back to the app. No DOM here, so that Node can test it.
 // The app's side is data/authFirebase/src/jvmMain/.../account/browser: change both together.
+import { decodeBase64Url as decode, encodeBase64Url as encode } from './google-signin-request.js';
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const utf8 = (text) => new TextEncoder().encode(text);
-
-const encode = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
-    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-
-const decode = (text) => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 
 /** Null unless the fragment names a numeric port above 1023, a state and a key. The host is never taken from it. */
 export function readRequest(fragment) {
