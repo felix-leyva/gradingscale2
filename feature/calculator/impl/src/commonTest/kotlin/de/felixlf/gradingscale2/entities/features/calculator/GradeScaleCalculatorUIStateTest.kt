@@ -2,8 +2,10 @@ package de.felixlf.gradingscale2.entities.features.calculator
 
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -250,5 +252,39 @@ class GradeScaleCalculatorUIStateTest {
         assertEquals(0, stateNullScale.availableGradeNames.size)
         assertEquals(listOf("Standard College Scale", "Secondary Scale"), stateNullScale.gradeScalesNames)
     }
-}
 
+    @Test
+    fun `the results follow the chosen decimals and the total stays as typed`() {
+        val texts = ShownDecimals.entries.map { decimals ->
+            val state = GradeScaleCalculatorUIState(
+                selectedGradeScale = testGradeScale,
+                currentPercentage = 17.0 / 30.0,
+                totalPoints = 27.55,
+                gradeScalesNamesWithId = scalesNamesWithId,
+                rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+            )
+            assertEquals(17.0 / 30.0, state.currentPercentage)
+            assertEquals("27.55", state.totalPointsString)
+            listOf(state.percentageFormattedWithSymbol, state.earnedPointsString)
+        }
+
+        // 15.6117 of 27.55
+        assertEquals(listOf(listOf("57 %", "16"), listOf("56.7 %", "15.6"), listOf("56.67 %", "15.61")), texts)
+    }
+
+    @Test
+    fun `whole numbers never show the next grade`() {
+        val state = GradeScaleCalculatorUIState(
+            selectedGradeScale = testGradeScale,
+            currentPercentage = 0.796,
+            totalPoints = 50.0,
+            gradeScalesNamesWithId = scalesNamesWithId,
+            rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = ShownDecimals.Whole)),
+        )
+
+        assertEquals("C", state.gradeName)
+        assertEquals("79", state.percentageString)
+        // 39.8: "40" would be a B.
+        assertEquals("39", state.earnedPointsString)
+    }
+}

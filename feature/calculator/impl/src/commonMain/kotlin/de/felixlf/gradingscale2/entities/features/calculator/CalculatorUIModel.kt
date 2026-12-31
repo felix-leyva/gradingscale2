@@ -14,6 +14,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -32,6 +33,7 @@ internal class CalculatorUIModel(
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
     private val getChosenGradeStrategyUseCase: GetChosenGradeStrategyUseCase,
+    private val getResultRoundingUseCase: GetResultRoundingUseCase,
 ) : MoleculeUIModel<GradeScaleCalculatorUIState, CalculatorUIEvent> {
 
     private var gradeScaleId by mutableStateOf<String?>(null)
@@ -51,6 +53,7 @@ internal class CalculatorUIModel(
 
         LaunchedEffect(Unit) { getChosenGradeStrategyUseCase().collect { chosenGrade = it } }
 
+        val rounding = remember { getResultRoundingUseCase() }.asState(CalculationStrategies.defaultRounding)
         val allGradeScalesFlow = remember { allGradeScalesUseCase() }
         val selectedGradeScaleFlow = remember(gradeScaleId) { gradeScaleId?.let { getGradeScaleByIdUseCase(it) } }
         val selectedGradeScale = selectedGradeScaleFlow?.asState(null)
@@ -66,6 +69,7 @@ internal class CalculatorUIModel(
             gradeScalesNamesWithId = gradeScalesNamesWithId,
             currentPercentage = percentage,
             totalPoints = totalPoints,
+            rounding = rounding,
         )
     }
 
