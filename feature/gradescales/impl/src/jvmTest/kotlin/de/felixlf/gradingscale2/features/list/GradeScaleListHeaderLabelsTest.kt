@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
@@ -127,6 +128,26 @@ class GradeScaleListHeaderLabelsTest {
         assertEquals(emptyList(), failures)
     }
 
+    /** A tap on the empty field floats its label, which then needs the room above the field too. */
+    @Test
+    fun compactHeader_showsTheDropdownLabelWholeAfterATapOnTheEmptyField() = mapOf(
+        Locale.ENGLISH to SELECT,
+        Locale.GERMAN to "Notenschlüssel wählen",
+        Locale.forLanguageTag("es") to "Elige una escala de notas",
+    ).forEach { (locale, label) ->
+        listOf(304.dp, 344.dp, 395.dp).forEach { width ->
+            inLanguage(locale) {
+                show(isListPaneVisible = false, width = width, fontScale = 2f, selectedId = null) {
+                    val inside = layout(label).layoutInput.style.fontSize
+                    onNodeWithText(label, useUnmergedTree = true).performClick()
+                    waitForIdle()
+                    assertTrue(layout(label).layoutInput.style.fontSize < inside, "the label did not float")
+                    assertReadableInsideCard(label, "$locale, card $width, tapped", mayBreakWords = false)
+                }
+            }
+        }
+    }
+
     /** The gear is the widest that can stand beside the total points. */
     @Test
     fun compactHeader_showsTheTotalPointsWholeBesideTheGear() = mapOf(
@@ -216,6 +237,7 @@ class GradeScaleListHeaderLabelsTest {
         val bounds = bounds(label)
         assertTrue(bounds.top >= card.top, "$label starts at ${bounds.top}, above the card at ${card.top}, $case")
         assertFalse(isCut(label), "$label is cut short, $case")
+        assertFalse(layout(label).didOverflowHeight, "$label is lower than its lines, $case")
         if (mayBreakWords) return
         val layout = layout(label)
         (0 until layout.lineCount - 1).forEach { line ->

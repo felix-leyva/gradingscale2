@@ -63,7 +63,8 @@ private val SCALE_NAME_MIN_WIDTH = 96.dp
  *   Scale title, Total Points input, view mode toggle, "?" and actions menu in one row; the buttons wrap below when they do
  *   not fit.
  * - Compact/Portrait (isListPaneVisible == false):
- *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu; Row 2 has the Total Points input + "?".
+ *   Two tightly packed rows: Row 1 has the dropdown selector + toggle + actions menu, the buttons below the dropdown where its
+ *   label needs the width; Row 2 has the Total Points input + "?".
  * - Without a chosen scale there is no menu, so the gear of the settings stands beside the "?", where [onOpenSettings] is given.
  */
 @Composable

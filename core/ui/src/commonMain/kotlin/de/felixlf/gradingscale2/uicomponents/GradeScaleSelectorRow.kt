@@ -29,8 +29,10 @@ private val LabelPadding = 32.dp
 
 /**
  * The [GradeScaleSelectorDropdown] with the [buttons] of its screen: beside it while that leaves room for its whole label,
- * else below it, at the end. A label wider than the whole row wraps, and the row then starts higher by the room that needs. Until a scale is chosen the label stands inside the field and is larger, so the first choice may
- * move the buttons up beside the dropdown. The name of the scale has no say, or they would jump with every other choice too.
+ * else below it, at the end. A label wider than the whole row wraps, and the row then starts higher by the room that the
+ * floating label needs.
+ * Until a scale is chosen the label stands inside the field and is larger, so the first choice may move the buttons up beside
+ * the dropdown. The name of the scale has no say, or they would jump with every other choice too.
  * [selectorModifier] is for the dropdown alone, for example its help mark.
  */
 @Composable
@@ -45,6 +47,7 @@ fun GradeScaleSelectorRow(
     val label = stringResource(Res.string.gradescale_list_select_grade_scale)
     val hasSelection = items.any { it.id == selectedItemId }
     val labelStyle = if (hasSelection) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge
+    val floatingLabelStyle = MaterialTheme.typography.bodySmall
     val textMeasurer = rememberTextMeasurer()
     Layout(
         contents = listOf(
@@ -60,14 +63,11 @@ fun GradeScaleSelectorRow(
         val isOneRow = buttonRow.width == 0 || besideButtons >= labelWidth + LabelPadding.roundToPx()
         val selectorWidth = if (isOneRow) besideButtons else rowWidth
         val selector = selectors.single().measure(Constraints.fixedWidth(selectorWidth))
-        // A floating label stands half above its field. Callers leave room for one line of it, so the row adds the rest.
-        val floatingLabelTop = if (hasSelection) {
-            val room = Constraints(maxWidth = (selectorWidth - LabelPadding.roundToPx()).coerceAtLeast(0))
-            val wrapped = textMeasurer.measure(label, labelStyle, constraints = room, density = this)
-            (wrapped.size.height - wrapped.size.height / wrapped.lineCount) / 2
-        } else {
-            0
-        }
+        // A floating label stands half above its field. Callers leave room for one line of it, so the row adds the rest, also
+        // before a scale is chosen: a tap on the empty field floats its label.
+        val labelRoom = Constraints(maxWidth = (selectorWidth - LabelPadding.roundToPx()).coerceAtLeast(0))
+        val floating = textMeasurer.measure(label, floatingLabelStyle, constraints = labelRoom, density = this)
+        val floatingLabelTop = (floating.size.height - floating.size.height / floating.lineCount) / 2
         val rowHeight = if (isOneRow) maxOf(selector.height, buttonRow.height) else selector.height
         val height = floatingLabelTop + rowHeight + if (isOneRow) 0 else buttonRow.height
         layout(rowWidth, height) {
