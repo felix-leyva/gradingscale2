@@ -6,9 +6,9 @@ computer with the key of `README.md` or with your own Google login.
 > **Do not restore a real account yet.** Devices without the change "restored account" (#117, third pull request) stop
 > syncing when an account was restored. Wait until that version is released and in use.
 >
-> **Not yet tried on a real instance.** Until the rehearsal of #117 is written down here, the format of a real backup
-> file and the time that big parts take are assumptions. The same holds for your own Google login: that a real database
-> accepts it has not been tried.
+> **Tried once on a real instance**, the development one, with your own Google login ("Rehearsal", below). Still
+> assumptions: the format of a daily backup file from the bucket, the time that big parts take, and a stop between two
+> written parts.
 
 ## Before you start
 
@@ -63,9 +63,19 @@ What comes back is the account as it was in the backup, **plus what a device had
 after the backup are undone. Rows that the backup has below a deleted parent, and grades whose criterion its rubric does
 not have, are deleted: `check` counts them.
 
+Not everything unsent is used as it is:
+
+- A grade for an evaluation or a student that the backup does not have is not used. "What sync changed" on that device
+  names what was deleted.
+- A grade for a criterion that the backup does not have is set aside on that device, until the teacher deletes it.
+- A class made after the backup comes back if a device has an unsent evaluation in it.
+
 ## After a stop
 
 **Until the run is finished, no teacher can sync.** So after a lost connection, a crash or an error, go on at once.
+
+To stop a run yourself after the two names are typed, press Ctrl-C **twice**: the first one only closes the input and
+the script goes on. After the second it ends at once, without saying that writes are still off.
 
 1. `node restore.mjs resume`, with the same `--env` as the run. It is safe in every state: it finishes a run that had written everything, and writes
    nothing otherwise.
@@ -97,6 +107,23 @@ one computer.
 If the teacher deletes the account during the run, the deletion wins: the script removes what is left and ends with a
 message. If a deletion was there before, the script refuses.
 
+## Rehearsal
+
+2026-12-31, on the development database, with the script of `e32d0cad` and your own Google login. Invented data, 1.0 MB
+in 4 parts, the largest 0.3 MB (12 grade scales, 212 grades, 301 students, 900 criterion grades). The backup file was an
+export of the database made with the Firebase CLI. Devices: an Android emulator and the web app.
+
+| What | Result |
+|---|---|
+| `check` | about 3 s |
+| `run`, two complete runs | 128 s and 129 s: 120 s of it the wait, about 3 s the four parts |
+| `run` stopped with Ctrl-C during the wait | `resume` refused with "This run has not written everything yet"; `run` again finished |
+| The same backup a second time | refused with "This backup was already restored" |
+| The emulator, after it was online again | restored within 10 s and 32 s |
+| Changes sent after the backup | undone on the emulator and the web app |
+| A grade not sent yet, in an evaluation of the backup | arrived, on the emulator and the web app |
+| A grade not sent yet, in an evaluation made after the backup | not used; the emulator said the evaluation was deleted |
+
 ## An account that was emptied: `--min-epoch`
 
 Each account has a number, the epoch, which every restore raises. A device that finds a **lower** one, or none, stops
@@ -108,7 +135,7 @@ all that its devices know ends that:
 `check` warns when this can be needed: the server has no epoch, a lower one than the backup, or a device of the backup
 is missing. Choose a number clearly above every epoch in the backup and on the server. Then the devices that had
 stopped go on by themselves. It restores the state of the backup: what was sent after it goes, also on the devices, and what was
-not sent arrives. Without a backup of the account there is no repair; the data on the devices stays.
+not sent arrives, with the exceptions under "Steps". Without a backup of the account there is no repair; the data on the devices stays.
 
 If this backup was already restored to the account, the script refuses it. An account that was emptied after a restore
 therefore needs `--again` too: `run <file> <uid> --min-epoch 100 --again`.
