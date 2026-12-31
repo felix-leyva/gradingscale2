@@ -1,6 +1,7 @@
 // The sign-in page of the computer app: Google in this browser, then, after the teacher's yes, the token to the app on
 // this computer. Its Firebase app is its own and lives in memory, so whoever is signed in to the web app stays so.
 import { callbackAddress, codeOf, readRequest, tokenOf } from './desktop-signin-request.js';
+import { askGoogle } from './google-signin.js';
 
 const element = (id) => document.getElementById(id);
 const show = (id, isShown = true) => { element(id).hidden = !isShown; };
@@ -56,26 +57,32 @@ function showWrongAccount(email) {
     element('other').focus();
 }
 
-function signInWithGoogle(auth, request) {
+async function signInWithGoogle(auth, clientId, request) {
     fail('');
-    // The email only: GoogleAuthProvider would also ask for the profile, with name and picture.
-    const google = new firebase.auth.OAuthProvider('google.com');
-    google.addScope('email');
-    google.setCustomParameters({ prompt: 'select_account' });
-    // Straight from the click, or the browser blocks the window.
-    auth.signInWithPopup(google).then(
-        async (result) => {
-            // No click may send or leave while an account is being deleted.
-            setBusy(true);
-            const email = result.user.email ?? 'your Google account';
-            chosenToken = await tokenOf(result, request);
-            setBusy(false);
-            if (chosenToken === null) return showWrongAccount(email);
-            showConfirmation(email);
-            element('confirm').focus();
-        },
-        (error) => { if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.'); },
-    );
+    try {
+        // Straight from the click, or the browser blocks the window.
+        const proof = await askGoogle(clientId);
+        const { email, token } = await signInToFirebase(auth, proof, request);
+        chosenToken = token;
+        if (token === null) return showWrongAccount(email);
+        showConfirmation(email);
+        element('confirm').focus();
+    } catch (error) {
+        if (!SILENT.includes(error.code)) fail(ERRORS[error.code] ?? 'Something went wrong. Try again.');
+    }
+}
+
+async function signInToFirebase(auth, { idToken, rawNonce }, request) {
+    // No click may send or leave while the account is looked up or deleted.
+    setBusy(true);
+    try {
+        const credential = new firebase.auth.OAuthProvider('google.com').credential({ idToken, rawNonce });
+        const result = await auth.signInWithCredential(credential);
+        const email = result.user.email ?? 'your Google account';
+        return { email, token: await tokenOf(result, request) };
+    } finally {
+        setBusy(false);
+    }
 }
 
 async function handOver(auth, request) {
@@ -109,7 +116,8 @@ async function start() {
     show('code-box');
     show('note');
     const config = window.desktopSignInConfig;
-    if (!config) return stop('Sign-in is not set up on this website.');
+    const clientId = config?.googleClientId?.trim();
+    if (!clientId) return stop('Sign-in is not set up on this website.');
     let auth;
     try {
         auth = await ownAuth(config);
@@ -120,8 +128,9 @@ async function start() {
     say(request.isConfirmation
         ? 'Sign in with the Google account you use in the app, then check that the app shows the same code.'
         : 'Sign in with Google, then check that the app on this computer shows the same code.');
-    element('google').addEventListener('click', () => signInWithGoogle(auth, request));
-    element('other').addEventListener('click', () => signInWithGoogle(auth, request));
+    const signIn = () => signInWithGoogle(auth, clientId, request);
+    element('google').addEventListener('click', signIn);
+    element('other').addEventListener('click', signIn);
     element('confirm').addEventListener('click', () => handOver(auth, request));
     element('google').disabled = false;
     show('google');

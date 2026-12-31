@@ -149,7 +149,7 @@ curl -I http://localhost:8082/your-app.wasm
 
 ## Sign-in (`/__/auth/`)
 
-`nginx.conf` forwards `/__/auth/` to the Firebase project's helper pages, so that Google sign-in also works in browsers that block third-party storage ([Firebase guide, reverse proxy option](https://firebase.google.com/docs/auth/web/redirect-best-practices)). For the public domain of the web app:
+`nginx.conf` forwards `/__/auth/` to the Firebase project's helper pages, so that the web app's Google sign-in also works in browsers that block third-party storage ([Firebase guide, reverse proxy option](https://firebase.google.com/docs/auth/web/redirect-best-practices)). For the public domain of the web app:
 
 1. Set `authDomain` in `firebase-config.js` to that domain (not `<project>.firebaseapp.com`).
 2. Firebase console → Authentication → Settings → Authorized domains: add the domain.
@@ -161,8 +161,10 @@ nginx looks up `gradingscale-9380c.firebaseapp.com` when it starts, so the conta
 
 The desktop app signs in with Google on a page of this site, which hands the sign-in back to the app on the teacher's computer. The page is part of the web build only with `-Pgradingscale.accountFeatures=true`; without it `/desktop-signin` is a 404. Do not use that property for a release (#225).
 
-- The page reads `firebase-config.js`, which must be there; it needs the sign-in settings above.
-- If the web API key is restricted to websites, allow this site and the `authDomain`.
+- The page reads `firebase-config.js`, which must be there. It asks Google itself, for the email address only, and does not use `/__/auth/`:
+  1. `googleClientId` in `firebase-config.js`: the client id of Google's OAuth web client. Without it the page says "Sign-in is not set up on this website."
+  2. That client's authorized redirect URIs: add `https://<domain>/google-return.html`. Google sends its answer there, so an older copy of that page must not stay on the server.
+- If the web API key is restricted to websites, allow this site and the `authDomain` (the web app's own Google sign-in uses it).
 - The desktop build takes the site's address from `GRADINGSCALE_WEB_APP_URL` (environment variable, or `local.properties`; `https://…`) in a production build, which refuses an address of this computer. A development build accepts only an address of this computer. Without it the desktop app shows no Google button.
 
 ## Security Considerations

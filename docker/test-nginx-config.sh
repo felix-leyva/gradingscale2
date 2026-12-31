@@ -430,6 +430,19 @@ expect_exact_cache_control /desktop-signin 'no-cache'
 expect_security_headers /desktop-signin 200
 expect_404 /desktop-signin/
 
+# --- the page to which Google returns: 404 in a build without it, never the app --
+expect_404 /google-return.html
+printf '<!DOCTYPE html><title>google-return fixture</title>\n' > "$SITE/google-return.html"
+chmod a+r "$SITE/google-return.html"
+request /google-return.html
+if [[ "$STATUS" == 200 ]] && grep -q 'google-return fixture' "$BODY"; then
+  pass "/google-return.html: serves the return page"
+else
+  fail "/google-return.html: expected the return page, got $STATUS"
+fi
+expect_exact_cache_control /google-return.html 'no-cache'
+expect_security_headers /google-return.html 200
+
 echo
 if [[ "$FAILS" -eq 0 ]]; then
   echo "RESULT: PASS ($CHECKS checks)"

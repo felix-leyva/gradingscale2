@@ -13,7 +13,14 @@ class AccountWebResourcesTest {
     private val isSwitchOn = System.getProperty("gradingscale.accountFeatures").toBoolean()
     private val webFolders = System.getProperty("gradingscale.wasmResources").split(File.pathSeparator).map(::File)
 
-    private val pages = listOf("desktop-signin.html", "delete-account.html")
+    private val pages = listOf(
+        "desktop-signin.html",
+        "google-return.html",
+        "google-return.js",
+        "google-signin.js",
+        "google-signin-request.js",
+        "delete-account.html",
+    )
 
     private fun has(page: String, folder: File) = folder.resolve(page).isFile
 
