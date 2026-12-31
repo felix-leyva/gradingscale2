@@ -3,6 +3,9 @@ package de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialo
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.rubric.QuickPercent
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -192,10 +195,46 @@ class WeightedGradeDialogUIStateTest {
     }
 
     @Test
-    fun `the percentage field is cut, never rounded up to the next threshold`() {
-        assertPercentageFormat(0.80999, "80.99")
-        assertPercentageFormat(8.1 / 10.0, "81")
-        assertPercentageFormat(2.0 / 3.0, "66.66")
+    fun `the percentage field is rounded, but never up to the next threshold`() {
+        fun textOf(percentage: Double) = WeightedGradeDialogUIState(testGradeScale, percentage, weight = null).percentageString
+
+        assertEquals("66.67", textOf(2.0 / 3.0))
+        assertEquals("81", textOf(8.1 / 10.0))
+        assertEquals("79.99", textOf(0.79999))
+        assertPercentageFormat(0.79999, "80")
+    }
+
+    @Test
+    fun `percentage and points follow the decimals and the total does not`() {
+        fun textsOf(percentage: Double, decimals: ShownDecimals) = with(stateOf(percentage, decimals, weight = 27.5)) {
+            listOf(percentageString, relativeWeightString, weightString)
+        }
+
+        assertEquals(listOf("57", "16", "27.5"), textsOf(17.0 / 30.0, ShownDecimals.Whole))
+        assertEquals(listOf("56.7", "15.6", "27.5"), textsOf(17.0 / 30.0, ShownDecimals.One))
+        assertEquals(listOf("56.67", "15.58", "27.5"), textsOf(17.0 / 30.0, ShownDecimals.Two))
+        // 79.6 is no B yet, and 21.89 of 27.5 points is neither.
+        assertEquals(listOf("79", "21", "27.5"), textsOf(0.796, ShownDecimals.Whole))
+        assertEquals(listOf("100", "27.5", "27.5"), textsOf(1.0, ShownDecimals.Whole))
+    }
+
+    @Test
+    fun `the numbers behind the texts are exact`() {
+        val state = stateOf(17.0 / 30.0, ShownDecimals.Whole, weight = 27.5)
+
+        assertEquals(17.0 / 30.0 * 100, state.percentage100)
+        assertEquals(17.0 / 30.0 * 27.5, state.points)
+        assertNull(WeightedGradeDialogUIState(testGradeScale, percentage = null, weight = 1.0).points)
+        assertNull(WeightedGradeDialogUIState(testGradeScale, percentage = 1.0, weight = null).points)
+        assertNull(WeightedGradeDialogUIState(testGradeScale, percentage = null, weight = 1.0).percentage100)
+    }
+
+    @Test
+    fun `a quick button writes what the fields show afterwards`() {
+        val state = stateOf(0.75, ShownDecimals.Whole, weight = 2.5)
+
+        assertEquals("100" to "2.5", state.after(QuickPercent.Full).let { it.percentageString to it.relativeWeightString })
+        assertEquals("0" to "0", state.after(QuickPercent.Zero).let { it.percentageString to it.relativeWeightString })
     }
 
     @Test
@@ -233,6 +272,36 @@ class WeightedGradeDialogUIStateTest {
     }
 
     @Test
+    fun `the end of the range follows the decimals and the start does not`() {
+        val scale = testGradeScale.copy(
+            grades = persistentListOf(testGrades[2], testGrades[0], testGrades[1].copy(percentage = 0.805)),
+        )
+        fun rangeWith(decimals: ShownDecimals) = stateOf(0.85, decimals, scale = scale).gradeRange
+
+        assertEquals(WeightedGradeRange("B", "80.5", "89"), rangeWith(ShownDecimals.Whole))
+        assertEquals(WeightedGradeRange("B", "80.5", "89.9"), rangeWith(ShownDecimals.One))
+        assertEquals(WeightedGradeRange("B", "80.5", "89.99"), rangeWith(ShownDecimals.Two))
+    }
+
+    @Test
+    fun `a grade narrower than the decimals still reads from low to high`() {
+        val scale = testGradeScale.copy(
+            grades = persistentListOf(testGrades[4], testGrades[0].copy(percentage = 0.92), testGrades[1].copy(percentage = 0.91995)),
+        )
+
+        assertEquals(WeightedGradeRange("B", "91.995", "91.999"), rangeOf(0.91997, scale))
+        assertEquals(WeightedGradeRange("F", "0", "91.99"), rangeOf(0.6, scale))
+    }
+
+    @Test
+    fun `a range that is one number in the chosen decimals says it once`() {
+        val scale = testGradeScale.copy(grades = persistentListOf(testGrades[1].copy(percentage = 0.89), testGrades[0], testGrades[4]))
+
+        assertEquals(WeightedGradeRange("B", "89", null), stateOf(0.895, ShownDecimals.Whole, scale = scale).gradeRange)
+        assertEquals(WeightedGradeRange("B", "89", "89.9"), stateOf(0.895, ShownDecimals.One, scale = scale).gradeRange)
+    }
+
+    @Test
     fun `without a scale, a grade or a percentage there is no range`() {
         assertNull(rangeOf(0.85, scale = null))
         assertNull(rangeOf(0.85, testGradeScale.copy(grades = persistentListOf())))
@@ -240,6 +309,18 @@ class WeightedGradeDialogUIStateTest {
     }
 
     // Helper methods for testing
+    private fun stateOf(
+        percentage: Double,
+        decimals: ShownDecimals,
+        weight: Double = 1.0,
+        scale: GradeScale = testGradeScale,
+    ) = WeightedGradeDialogUIState(
+        gradeScale = scale,
+        percentage = percentage,
+        weight = weight,
+        rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+    )
+
     private fun rangeOf(percentage: Double?, scale: GradeScale? = testGradeScale) =
         WeightedGradeDialogUIState(gradeScale = scale, percentage = percentage, weight = 1.0).gradeRange
 

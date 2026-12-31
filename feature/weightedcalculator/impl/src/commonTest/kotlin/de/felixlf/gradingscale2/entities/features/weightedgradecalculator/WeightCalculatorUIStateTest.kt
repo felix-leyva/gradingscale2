@@ -4,6 +4,9 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlin.test.Test
@@ -121,14 +124,14 @@ class WeightCalculatorUIStateTest {
 
         // Total points = 0.9 + 1.6 + 2.1 = 4.6
         // Total weight = 1.0 + 2.0 + 3.0 = 6.0
-        // Weighted percentage = 4.6 / 6.0 = 0.766..., shown cut to 76.66 % (never rounded up, #148)
+        // Weighted percentage = 4.6 / 6.0 = 0.766..., shown as 76.67 %
         // 76.7% falls between C (70%) and B (80%), so should be C
 
         // Assert
         assertNotNull(state.weightedGradeSummary)
         with(state.weightedGradeSummary!!) {
             assertEquals("C", totalGradeName)
-            assertEquals("76.66 %", weightedPercentage)
+            assertEquals("76.67 %", weightedPercentage)
             assertEquals("4.6", earnedPoints)
             assertEquals("6", totalPoints)
         }
@@ -271,6 +274,37 @@ class WeightCalculatorUIStateTest {
         // Assert
         assertEquals("69.99", state.weightedGrades.single().pointsText)
         assertEquals("69.99", state.weightedGradeSummary?.earnedPoints)
+    }
+
+    @Test
+    fun `result and entries follow the decimals and weights do not`() {
+        fun state(decimals: ShownDecimals) = WeightCalculatorUIState(
+            gradeScaleNameAndIds = persistentListOf(testGradeScaleNameAndId),
+            selectedGradeScale = testGradeScale,
+            grades = persistentListOf(
+                WeightedGrade(percentage = 17.0 / 30.0, weight = 27.5, uuid = "UUID1"),
+                // Below grade B's 80 %, which whole numbers would show.
+                WeightedGrade(percentage = 0.796, weight = 10.0, uuid = "UUID2"),
+            ),
+            selectedGrade = null,
+            rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+        )
+
+        fun assertTexts(decimals: ShownDecimals, summary: List<String>, entries: List<String>) = with(state(decimals)) {
+            val result = assertNotNull(weightedGradeSummary)
+            assertEquals(summary, listOf(result.weightedPercentage, result.earnedPoints), "$decimals")
+            assertEquals(entries, weightedGrades.flatMap { listOf(it.percentText, it.pointsText) }, "$decimals")
+            assertEquals("37.5", result.totalPoints)
+            assertEquals("37.5", totalWeightText)
+            assertEquals((17.0 / 30.0 * 27.5 + 0.796 * 10.0) / 37.5, result.weightedPercentageDouble)
+            assertEquals("D", result.totalGradeName)
+            assertEquals(listOf("F", "C"), weightedGrades.map { it.name })
+        }
+
+        // 23.5433 of 37.5 points, 62.782 %.
+        assertTexts(ShownDecimals.Whole, summary = listOf("63 %", "24"), entries = listOf("57", "16", "79", "7"))
+        assertTexts(ShownDecimals.One, summary = listOf("62.8 %", "23.5"), entries = listOf("56.7", "15.6", "79.6", "7.9"))
+        assertTexts(ShownDecimals.Two, summary = listOf("62.78 %", "23.54"), entries = listOf("56.67", "15.58", "79.6", "7.96"))
     }
 
     @Test

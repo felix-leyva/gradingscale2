@@ -3,7 +3,8 @@ package de.felixlf.gradingscale2.entities.models.weightedgrade
 data class WeightedGradeWithName(
     val grade: WeightedGrade,
     val name: String,
-    /** The entry's points as shown beside [name]; formatted by the caller so it matches that grade. */
+    /** The entry's percentage, without "%", and points as shown beside [name]; the caller knows the scale and the rounding. */
+    val percentText: String,
     val pointsText: String,
 ) {
     val percentage: Double = grade.percentage

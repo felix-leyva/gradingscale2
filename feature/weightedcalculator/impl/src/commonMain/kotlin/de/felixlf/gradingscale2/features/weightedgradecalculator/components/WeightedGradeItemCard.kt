@@ -46,7 +46,6 @@ import de.felixlf.gradingscale2.core.ui.resources.weighted_calculator_weight_wit
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGradeWithName
 import de.felixlf.gradingscale2.entities.util.stringWithDecimals
 import de.felixlf.gradingscale2.theme.gradeColors
-import de.felixlf.gradingscale2.utils.gradedPercentText
 import de.felixlf.gradingscale2.utils.localizedDecimals
 import org.jetbrains.compose.resources.stringResource
 
@@ -122,7 +121,7 @@ internal fun WeightedGradeItemCard(
                 Text(
                     text = stringResource(
                         Res.string.weighted_calculator_percent_and_points,
-                        item.percentage.gradedPercentText().localizedDecimals(),
+                        item.percentText.localizedDecimals(),
                         item.pointsText.localizedDecimals(),
                     ),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),

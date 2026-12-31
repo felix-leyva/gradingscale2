@@ -10,7 +10,9 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationSettings
 import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ShownDecimals
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs.resolveWeightedGradeForSave
 import kotlinx.collections.immutable.persistentListOf
@@ -68,6 +70,7 @@ class WeightedGradeDialogAndDraftTest {
                 override val recompositionMode: RecompositionMode = RecompositionMode.Immediate
             },
             getChosenGradeStrategyUseCase = { flowOf(CalculationStrategies.default) },
+            getResultRoundingUseCase = { flowOf(CalculationStrategies.defaultRounding) },
         )
         model.uiState
         model.sendCommand(WeightedGradeDialogCommand.Init(gradeScale = testScale, weightedGrade = existingGrade))
@@ -80,6 +83,22 @@ class WeightedGradeDialogAndDraftTest {
         assertEquals(0.5, resolved.percentage)
         assertEquals(2.0, resolved.weight)
         assertEquals(existingGrade.uuid, resolved.uuid)
+    }
+
+    @Test
+    fun savingWithoutTypingKeepsTheExactPercentageWithEveryOption() {
+        val exact = existingGrade.copy(percentage = 17.0 / 30.0, weight = 30.0)
+
+        ShownDecimals.entries.forEach { decimals ->
+            val state = WeightedGradeDialogUIState(
+                gradeScale = testScale,
+                percentage = exact.percentage,
+                weight = exact.weight,
+                rounding = CalculationStrategies.resultRounding(CalculationSettings(decimals = decimals)),
+            )
+
+            assertEquals(exact, resolveWeightedGradeForSave(state, existingGrade))
+        }
     }
 
     @Test

@@ -23,12 +23,13 @@ import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_save
 import de.felixlf.gradingscale2.core.ui.resources.weighted_grade_dialog_title
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.WeightedGradeDialogCommand
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.WeightedGradeDialogUIState
+import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.acceptedAmount
+import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog.acceptedPercent
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
 import de.felixlf.gradingscale2.utils.LocalDecimalSeparator
 import de.felixlf.gradingscale2.utils.dialogScopedViewModel
-import de.felixlf.gradingscale2.utils.gradedPercentText
-import de.felixlf.gradingscale2.utils.textFieldManager
+import de.felixlf.gradingscale2.utils.numberFieldManager
 import de.felixlf.gradingscale2.utils.withDecimalSeparator
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,7 +47,7 @@ internal fun GradeEditDialog(
     val uiState by viewModel.uiState.collectAsState()
     var hasSubmitted by remember(grade.uuid) { mutableStateOf(false) }
     // Points a quick button wrote into the field: sent back, "0" would count as 0.01 and a rounded total would raise it.
-    var quickPoints by remember(grade.uuid) { mutableStateOf<String?>(null) }
+    var quickPoints by remember(grade.uuid) { mutableStateOf<QuickPoints?>(null) }
     val decimalSeparator = LocalDecimalSeparator.current
 
     LaunchedEffect(grade, gradeScale) {
@@ -61,41 +62,44 @@ internal fun GradeEditDialog(
     // Focus lets a field keep what is being typed and show it as the app renders it once left.
     val percentageInteractionSource = remember { MutableInteractionSource() }
     val pointsInteractionSource = remember { MutableInteractionSource() }
+    val totalInteractionSource = remember { MutableInteractionSource() }
     val isPercentageFocused by percentageInteractionSource.collectIsFocusedAsState()
     val isPointsFocused by pointsInteractionSource.collectIsFocusedAsState()
+    val isTotalFocused by totalInteractionSource.collectIsFocusedAsState()
 
-    // Once the state shows other points, the same number typed by hand is an edit again.
-    LaunchedEffect(uiState.relativeWeightString) {
-        if (uiState.relativeWeightString.withDecimalSeparator(decimalSeparator) != quickPoints) quickPoints = null
+    // Once there are other points, the same text typed by hand is an edit again. By the number: 0.3 can read "0" too.
+    LaunchedEffect(uiState.points) {
+        if (uiState.points != quickPoints?.points) quickPoints = null
     }
 
-    val percentageTextField = textFieldManager(
-        externalFieldValue = uiState.percentageString,
-        delay = 0L,
-        isNumeric = true,
+    val percentageTextField = numberFieldManager(
+        shownText = uiState.percentageString,
+        number = uiState.percentage100,
         isFocused = isPercentageFocused,
-        settleOnBlur = true,
-    ) {
-        viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(it))
-    }
-    val weightTextField = textFieldManager(
-        externalFieldValue = uiState.weightString,
         delay = 0L,
-        isNumeric = true,
-    ) {
-        viewModel.sendCommand(WeightedGradeDialogCommand.SetWeight(it))
+    ) { text ->
+        viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(text))
+        acceptedPercent(text)
     }
-    val relativeWeightTextField = textFieldManager(
-        externalFieldValue = uiState.relativeWeightString,
+    val weightTextField = numberFieldManager(
+        shownText = uiState.weightString,
+        number = uiState.weight,
+        isFocused = isTotalFocused,
         delay = 0L,
-        isNumeric = true,
+    ) { text ->
+        viewModel.sendCommand(WeightedGradeDialogCommand.SetWeight(text))
+        acceptedAmount(text)
+    }
+    val relativeWeightTextField = numberFieldManager(
+        shownText = uiState.relativeWeightString,
+        number = uiState.points,
         isFocused = isPointsFocused,
-        settleOnBlur = true,
-    ) {
-        if (it != quickPoints) {
-            quickPoints = null
-            viewModel.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(it))
-        }
+        delay = 0L,
+    ) { text ->
+        if (text == quickPoints?.text) return@numberFieldManager null
+        quickPoints = null
+        viewModel.sendCommand(WeightedGradeDialogCommand.SetRelativeWeight(text))
+        acceptedAmount(text)
     }
 
     AlertDialog(
@@ -110,19 +114,18 @@ internal fun GradeEditDialog(
                 totalField = weightTextField,
                 percentageInteractionSource = percentageInteractionSource,
                 pointsInteractionSource = pointsInteractionSource,
+                totalInteractionSource = totalInteractionSource,
                 onSelectGradeName = { viewModel.sendCommand(WeightedGradeDialogCommand.SelectGradeName(it)) },
                 onQuickPercent = { percent ->
-                    val text = percent.fraction.gradedPercentText()
-                    val points = uiState.copy(percentage = percent.fraction).relativeWeightString
-                        .withDecimalSeparator(decimalSeparator)
-                    // The state may not change (field cleared at 100%) or change by an echo's width (99.995 typed), and
-                    // then the text field manager leaves a field as it is.
-                    percentageTextField.setTextAndPlaceCursorAtEnd(text)
-                    if (relativeWeightTextField.text.toString() != points) {
-                        quickPoints = points
-                        relativeWeightTextField.setTextAndPlaceCursorAtEnd(points)
+                    val after = uiState.after(percent)
+                    val pointsText = after.relativeWeightString.withDecimalSeparator(decimalSeparator)
+                    // The state may not change (field cleared at 100%), and then nothing else would fill the fields.
+                    percentageTextField.setTextAndPlaceCursorAtEnd(after.percentageString)
+                    if (relativeWeightTextField.text.toString() != pointsText) {
+                        quickPoints = QuickPoints(text = pointsText, points = after.points)
+                        relativeWeightTextField.setTextAndPlaceCursorAtEnd(pointsText)
                     }
-                    viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(text))
+                    viewModel.sendCommand(WeightedGradeDialogCommand.SetPercentage(after.percentageString))
                 },
             )
         },

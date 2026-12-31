@@ -205,11 +205,13 @@ private fun WeightedHeroSummaryCardPreview() = AppTheme {
             WeightedGradeWithName(
                 grade = WeightedGrade(percentage = 0.90, weight = 10.0, uuid = "1"),
                 name = "Exam 1",
+                percentText = "90",
                 pointsText = "9",
             ),
             WeightedGradeWithName(
                 grade = WeightedGrade(percentage = 0.87, weight = 10.0, uuid = "2"),
                 name = "Exam 2",
+                percentText = "87",
                 pointsText = "8.7",
             ),
         ),

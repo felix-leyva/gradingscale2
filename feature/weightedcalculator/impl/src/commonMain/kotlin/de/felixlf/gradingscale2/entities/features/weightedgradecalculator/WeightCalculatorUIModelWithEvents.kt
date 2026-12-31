@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.Weight
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightedCalculatorCommand.SelectGradeScale
 import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.WeightedCalculatorCommand.UpdateGrade
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModelWithEvents
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.uimodel.asState
@@ -18,6 +19,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetAllWeightedGradesUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetResultRoundingUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.UpsertWeightedGradeUseCase
 import kotlinx.collections.immutable.persistentListOf
@@ -35,6 +37,7 @@ internal class WeightCalculatorUIModelWithEvents(
     private val deleteWeightedGradeUseCase: DeleteWeightedGradeUseCase,
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
+    private val getResultRoundingUseCase: GetResultRoundingUseCase,
 ) : MoleculeUIModelWithEvents<WeightCalculatorUIState, WeightedCalculatorCommand, WeightedCalculatorEvent> {
     override val events: Channel<WeightedCalculatorEvent> = Channel()
 
@@ -48,6 +51,7 @@ internal class WeightCalculatorUIModelWithEvents(
                 selectedGradeScaleId = savedId
             }
         }
+        val rounding = remember { getResultRoundingUseCase() }.asState(CalculationStrategies.defaultRounding)
         val allWeightedGradesFlow = remember { getAllWeightedGradesUseCase() }
         val allGradeScalesFlow = remember { getAllGradeScales() }
         val selectedGradeScaleFlow = remember(selectedGradeScaleId) {
@@ -68,6 +72,7 @@ internal class WeightCalculatorUIModelWithEvents(
             grades = grades,
             selectedGrade = openedGradeId?.let { grades.find { it.uuid == openedGradeId } },
             isLoading = allGradeScales == null,
+            rounding = rounding,
         )
     }
 

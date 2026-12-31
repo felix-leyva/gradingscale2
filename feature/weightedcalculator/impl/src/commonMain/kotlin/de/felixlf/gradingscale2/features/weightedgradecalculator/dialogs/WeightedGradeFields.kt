@@ -51,6 +51,7 @@ internal fun WeightedGradeFields(
     totalField: TextFieldState,
     percentageInteractionSource: MutableInteractionSource,
     pointsInteractionSource: MutableInteractionSource,
+    totalInteractionSource: MutableInteractionSource,
     onSelectGradeName: (String) -> Unit,
     onQuickPercent: (QuickPercent) -> Unit,
     modifier: Modifier = Modifier,
@@ -86,6 +87,7 @@ internal fun WeightedGradeFields(
         CalculatorTextField(
             state = totalField,
             label = stringResource(Res.string.weighted_grade_dialog_total_points),
+            interactionSource = totalInteractionSource,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
     }
@@ -131,6 +133,7 @@ private fun WeightedGradeFieldsPreview(percentage: Double, darkTheme: Boolean = 
                 totalField = rememberTextFieldState(uiState.weightString),
                 percentageInteractionSource = remember { MutableInteractionSource() },
                 pointsInteractionSource = remember { MutableInteractionSource() },
+                totalInteractionSource = remember { MutableInteractionSource() },
                 onSelectGradeName = {},
                 onQuickPercent = {},
                 modifier = Modifier.padding(24.dp),
