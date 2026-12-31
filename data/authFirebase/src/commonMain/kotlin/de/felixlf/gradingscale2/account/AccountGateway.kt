@@ -18,13 +18,13 @@ internal interface AccountGateway {
 
     suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit>
 
-    /** The dialog and the Firebase sign-in are one call: the JS SDK cannot split them. */
+    /** Google's page and the Firebase sign-in in one call, so that Google's answer never leaves the gateway (#279). */
     suspend fun signInWithGoogle(): Either<SdkFailure, Unit>
 
     /** For the current user and its own address. Unlike a sign-in it never changes the user. */
     suspend fun reauthenticate(password: String): Either<SdkFailure, Unit>
 
-    /** Like [reauthenticate]; the teacher may choose another account in the dialog, that is a failure. */
+    /** Like [reauthenticate]; the teacher may choose another account on Google's page, that is a failure. */
     suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit>
 
     /**
@@ -39,7 +39,7 @@ internal interface AccountGateway {
      */
     suspend fun addPassword(password: String): Either<SdkFailure, Unit>
 
-    /** Connects a Google account, chosen in its dialog, to the current user. */
+    /** Connects a Google account, chosen on Google's page, to the current user. */
     suspend fun addGoogle(): Either<SdkFailure, Unit>
 
     suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit>

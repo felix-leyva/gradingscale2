@@ -14,7 +14,7 @@ internal external interface AccountJsAuth : JsAny {
 
     fun signInWithEmailAndPassword(email: String, password: String): Promise<JsAny?>
 
-    fun signInWithPopup(provider: JsAny): Promise<JsAny?>
+    fun signInWithCredential(credential: JsAny): Promise<JsAny?>
 
     fun sendPasswordResetEmail(email: String): Promise<JsAny?>
 

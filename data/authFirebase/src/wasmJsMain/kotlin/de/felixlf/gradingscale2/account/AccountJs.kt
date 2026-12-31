@@ -20,16 +20,33 @@ internal fun accountJsAuth(name: String): AccountJsAuth? = js(
 )
 
 /**
- * Asks Google for the email only: `GoogleAuthProvider` would also ask for the profile, with name and picture.
- * Asks for the account every time: without it Google silently takes the one the browser knows.
+ * The id of Google's OAuth web client, which firebase-config.js names beside Firebase's own options. Null also for a blank
+ * one: then there is no Google button, and never Firebase's own page instead (#279).
  */
-internal fun googleJsProvider(): JsAny = js(
+internal fun googleJsClientId(auth: AccountJsAuth): String? = js("String(auth.app.options.googleClientId ?? '').trim() || null")
+
+/**
+ * Adds the script which asks Google. Not in index.html, because that is in every build and the file only in one with
+ * accounts. Adding it again after a failed load tries again, and does nothing if it is there.
+ */
+internal fun loadGoogleJs(): Unit = js(
     """{
-        const provider = new firebase.auth.OAuthProvider('google.com');
-        provider.addScope('email');
-        provider.setCustomParameters({ prompt: 'select_account' });
-        return provider;
+        if (window.gradingScaleGoogle) return;
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = 'google-signin-app.js';
+        document.head.append(script);
     }""",
+)
+
+internal fun isGoogleJsLoaded(): Boolean = js("Boolean(window.gradingScaleGoogle)")
+
+/** Opens Google's page before it returns, so call it straight from the click. The proof is for [googleJsCredential]. */
+internal fun askGoogleJs(clientId: String): Promise<JsAny?> = js("window.gradingScaleGoogle.askGoogle(clientId)")
+
+/** From what [askGoogleJs] gave: the ID token was checked there, so it says nothing about the person but the email. */
+internal fun googleJsCredential(proof: JsAny?): JsAny = js(
+    "new firebase.auth.OAuthProvider('google.com').credential({ idToken: proof.idToken, rawNonce: proof.rawNonce })",
 )
 
 /**

@@ -332,3 +332,14 @@ test('both sides together', async () => {
     assert.equal(await handOver({ state, idToken }, { channel: site.channel, clock }), true);
     assert.equal((await outcome).idToken, idToken);
 });
+
+test('the web app finds the function on the window', async () => {
+    globalThis.window = {};
+    try {
+        await import('../src/accountWebResources/google-signin-app.js');
+
+        assert.deepEqual(globalThis.window.gradingScaleGoogle, { askGoogle });
+    } finally {
+        delete globalThis.window;
+    }
+});

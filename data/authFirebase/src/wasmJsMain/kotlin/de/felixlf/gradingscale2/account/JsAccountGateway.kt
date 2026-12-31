@@ -18,6 +18,13 @@ import kotlin.js.Promise
 internal class JsAccountGateway(
     private val auth: AccountJsAuth?,
 ) : AccountGateway {
+    private val googleClientId: String? = auth?.let(::googleJsClientId)
+
+    init {
+        // Before any click: afterwards there is no time to load it.
+        if (googleClientId != null) loadGoogleJs()
+    }
+
     override val currentUser: SdkUser?
         get() = auth?.currentUser?.takeUnless { it.isAnonymous }?.toSdkUser()
 
@@ -37,25 +44,24 @@ internal class JsAccountGateway(
     override suspend fun signIn(email: String, password: String): Either<SdkFailure, Unit> =
         withAuth { it.signInWithEmailAndPassword(email, password) }.map { }
 
-    /** The page cannot know whether the project allows Google or this domain; that ends in the general error. */
-    override val canSignInWithGoogle: Boolean = auth != null
+    /** Whether Google knows this page's address cannot be asked; if not, its window shows Google's error. */
+    override val canSignInWithGoogle: Boolean = googleClientId != null
 
-    /** Nothing may suspend before the SDK call: the browser opens a pop-up only during the click. */
-    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> = withAuth { it.signInWithPopup(googleJsProvider()) }.map { }
+    override suspend fun signInWithGoogle(): Either<SdkFailure, Unit> =
+        googleCredential().flatMap { credential -> withAuth { it.signInWithCredential(credential) } }.map { }
 
     override suspend fun reauthenticate(password: String): Either<SdkFailure, Unit> =
         withUser { it.reauthenticateWithCredential(passwordJsCredential(it.email.orEmpty(), password)) }.map { }
 
-    /** As with [signInWithGoogle], nothing may suspend before the SDK call. */
     override suspend fun reauthenticateWithGoogle(): Either<SdkFailure, Unit> =
-        withUser { it.reauthenticateWithPopup(googleJsProvider()) }.map { }
+        withUserAndGoogle { user, credential -> user.reauthenticateWithCredential(credential) }
 
     override suspend fun delete(uid: String): Either<SdkFailure, Unit> = withUser(uid) { it.delete() }.map { }
 
     override suspend fun addPassword(password: String): Either<SdkFailure, Unit> = withUser { it.updatePassword(password) }.map { }
 
-    /** As with [signInWithGoogle], nothing may suspend before the SDK call. */
-    override suspend fun addGoogle(): Either<SdkFailure, Unit> = withUser { it.linkWithPopup(googleJsProvider()) }.map { }
+    override suspend fun addGoogle(): Either<SdkFailure, Unit> =
+        withUserAndGoogle { user, credential -> user.linkWithCredential(credential) }
 
     override suspend fun removeSignInMethod(provider: AccountProvider): Either<SdkFailure, Unit> =
         withUser { it.unlink(provider.providerId) }.map { }
@@ -96,6 +102,26 @@ internal class JsAccountGateway(
         if (auth == null) return SdkFailure(NO_FIREBASE).left()
         val user = auth.currentUser?.takeIf { uid == null || it.uid == uid } ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
         return outcomeOf { call(user) }
+    }
+
+    /** The answer is for the user who was there before Google's page opened: for another one nothing is sent. */
+    private suspend fun withUserAndGoogle(call: (AccountJsUser, credential: JsAny) -> Promise<JsAny?>): Either<SdkFailure, Unit> {
+        val uid = auth?.currentUser?.uid ?: return SdkFailure(SdkFailureCodes.NO_USER).left()
+        return googleCredential().flatMap { credential -> withUser(uid) { call(it, credential) } }.map { }
+    }
+
+    /**
+     * Asks Google for the email only. **Nothing may suspend, or change the dispatcher, between the click and here**: the
+     * browser opens a window only during the click.
+     */
+    private suspend fun googleCredential(): Either<SdkFailure, JsAny> {
+        val clientId = googleClientId ?: return SdkFailure("google-unavailable").left()
+        if (!isGoogleJsLoaded()) {
+            // For the next click, so that it can work without a reload.
+            loadGoogleJs()
+            return SdkFailure("network-request-failed").left()
+        }
+        return outcomeOf { askGoogleJs(clientId) }.map(::googleJsCredential)
     }
 
     /** The catch is for a call which throws before it returns a promise. */
