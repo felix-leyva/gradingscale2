@@ -206,7 +206,7 @@ internal class AccountProbes {
                 LaunchedEffect(isFirstSyncShowing) { onShowingChange(isFirstSyncShowing) }
             }
         }
-        single { FirstSyncNoticeEntry { _, _, _, _, content -> content() } }
+        single { FirstSyncNoticeEntry { _, _, _, content -> content() } }
         single {
             SyncChangesWindowEntry { railWidth, onDismiss, onOpenRubric, onOpenClass ->
                 dismissWindow = onDismiss

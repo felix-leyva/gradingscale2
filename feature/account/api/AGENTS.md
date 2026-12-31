@@ -14,7 +14,7 @@ The contract `composeApp` uses for accounts (#103), only in a build with the rel
 - `SignInExpiredNoticeEntry(modifier, onSignInAgain, onFinishDeletion, onUpdate)`: the one card of the lists. A deletion that is not finished comes before an expired sign-in, that before a too old app (#121); otherwise it draws nothing, not even the space of `modifier`. `onUpdate` is null where the app cannot lead to an update; the card then has no button.
 - `SignInAnnouncementEntry()` (#121): suspends for ever; says once per sign-in made in this run, with a snackbar, that the device is in sync. The host runs it as long as the app is on screen.
 - `FirstSyncWindowEntry(isAllowed, leaveScreens, onShowingChange)` (#120): keep it composed all the time, its model must see the sign-in happen. It shows the question, the other account's data and the progress on its own, only while `isAllowed`, and `onShowingChange` says whether it does, so that the host opens nothing over it. An answer goes to the engine only after `leaveScreens` returned.
-- `FirstSyncNoticeEntry(modifier, hasNoRubric, isListEmpty, onSignIn, content)`: the cards of a new device above `content`, which it always draws; skeleton cards replace `content` while data comes and the list is empty.
+- `FirstSyncNoticeEntry(modifier, isListEmpty, onSignIn, content)`: the cards of a new device above `content`, which it always draws; skeleton cards replace `content` while data comes and the list is empty.
 
 ## How it works
 All are `fun interface`s bound in `accountFeatureModule` (`impl`). No account types leak: the entries follow the session and sync by themselves.

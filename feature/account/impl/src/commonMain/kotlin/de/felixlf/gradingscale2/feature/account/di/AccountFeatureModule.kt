@@ -37,6 +37,7 @@ import de.felixlf.gradingscale2.entities.usecases.account.DeleteAccountUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.FinishLocalDeletionUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutOfDeviceUseCase
 import de.felixlf.gradingscale2.entities.usecases.account.SignOutUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.HasOnlyUntouchedExampleUseCase
 import de.felixlf.gradingscale2.entities.util.DispatcherProvider
 import de.felixlf.gradingscale2.feature.account.api.AccountButtonEntry
 import de.felixlf.gradingscale2.feature.account.api.AccountPanelEntry
@@ -102,8 +103,8 @@ val accountFeatureModule = module {
         }
     }
     single<FirstSyncNoticeEntry> {
-        FirstSyncNoticeEntry { modifier, hasNoRubric, isListEmpty, onSignIn, content ->
-            FirstSyncCard(modifier, hasNoRubric, isListEmpty, onSignIn, content)
+        FirstSyncNoticeEntry { modifier, isListEmpty, onSignIn, content ->
+            FirstSyncCard(modifier, isListEmpty, onSignIn, content)
         }
     }
     factory { create(::provideSyncChangesUIModel) } bind SyncChangesUIModel::class
@@ -269,5 +270,13 @@ private fun provideFirstSyncNoticeUIModel(
     syncService: SyncService,
     server: SyncServer,
     localData: LocalDataDao,
-): FirstSyncNoticeUIModelImpl =
-    FirstSyncNoticeUIModelImpl(uiModelScope(dispatcherProvider), accountService, setup, syncService, server, localData)
+    hasOnlyUntouchedExample: HasOnlyUntouchedExampleUseCase,
+): FirstSyncNoticeUIModelImpl = FirstSyncNoticeUIModelImpl(
+    scope = uiModelScope(dispatcherProvider),
+    accounts = accountService,
+    setup = setup,
+    sync = syncService,
+    server = server,
+    localData = localData,
+    hasOnlyUntouchedExample = hasOnlyUntouchedExample,
+)

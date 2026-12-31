@@ -74,7 +74,7 @@ internal fun EvaluationListContent(
         val body: @Composable () -> Unit = { EvaluationListBody(uiState, isRubricOpen, callbacks) }
         val notice = LocalListNotice.current
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            if (notice == null || uiState.isLoading) body() else notice(uiState.needsRubricFirst, uiState.isEmpty, body)
+            if (notice == null || uiState.isLoading) body() else notice(uiState.isEmpty, body)
         }
     }
 }

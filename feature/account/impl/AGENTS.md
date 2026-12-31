@@ -108,7 +108,7 @@ Code in `src/commonMain/kotlin/de/felixlf/gradingscale2/`: logic in `entities/fe
 - Progress: at once after an answer; for an upload by itself only after 1 s; never after a restart; never for a download by itself, which has the card.
 - After a restart during a download the engine reports `Combine` with unknown totals: the card shows then too, if the list is empty.
 - Known limit: after a restart during an upload to a new account the totals are unknown, so a teacher with rubrics but no evaluations sees "Getting your data" on the empty evaluations list until the totals are known.
-- The card for a new device needs: signed out, a sync server, no rubric, class, student or evaluation, and no owner of the data. Unreadable counts as data.
+- The card for a new device needs: signed out, a sync server, no class, student or evaluation, no owner of the data, and no rubric but the untouched example of a new install (`HasOnlyUntouchedExample`, #395). Unreadable counts as data. The screen itself only says whether its list is empty.
 
 ## Depends on / used by
 - Depends on: `:feature:account:api`, `:core:domain`, `:core:usecases:api`, `:core:presentation`, `:core:ui`.

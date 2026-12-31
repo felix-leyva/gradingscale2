@@ -135,8 +135,8 @@ private fun rememberAccountSlots(onAccount: () -> Unit, onSignIn: () -> Unit, on
                     onUpdate = onUpdate,
                 )
             },
-            listNotice = ListNotice { hasNoRubric, isListEmpty, body ->
-                firstSyncNotice(Modifier, hasNoRubric, isListEmpty, onSignIn, body)
+            listNotice = ListNotice { isListEmpty, body ->
+                firstSyncNotice(Modifier, isListEmpty, onSignIn, body)
             },
         )
     }

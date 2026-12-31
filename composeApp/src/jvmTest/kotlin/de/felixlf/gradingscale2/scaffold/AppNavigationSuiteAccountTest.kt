@@ -45,7 +45,7 @@ class AppNavigationSuiteAccountTest {
         button = {},
         railItem = { showLabel -> AccountRailItem(AccountIndicator.SignedOut, initial = null, showLabel = showLabel, onClick = {}) },
         expiredNotice = {},
-        listNotice = ListNotice { _, _, content -> content() },
+        listNotice = ListNotice { _, content -> content() },
     )
 
     /** Every tab, and every part of the one that has some. */
