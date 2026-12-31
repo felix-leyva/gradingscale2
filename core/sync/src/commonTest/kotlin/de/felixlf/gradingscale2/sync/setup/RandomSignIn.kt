@@ -13,7 +13,8 @@ import kotlin.random.Random
 /**
  * Two sides which grew out of one stock, each changed on its own: the same keys with equal and with other content, rows
  * only on one side, rows the account deleted or this app cannot read, damaged rubrics, stale grades and imports made
- * twice, and the preinstalled example, on each side in some language, changed or not, used or not. References hold on each side, as in a database.
+ * twice, and the preinstalled example, on each side in some language, changed or not, used or not. References hold on each side,
+ * as in a database.
  *
  * Not generated: levels of a deleted scale and rows whose key cannot be named (the tests of the rules have them), and an
  * scale of the account which a damaged rubric here uses and which cannot even be decoded. The latter stays under its key and

@@ -6,7 +6,8 @@ import de.felixlf.gradingscale2.entities.sync.setup.DataCounts
 
 /**
  * Whether a side has work of a teacher, and how much: rubrics (drafts and damaged ones too), classes, pupils, evaluations,
- * and scales that are not untouched built-in ones. The untouched example rubric ([ShippedContent]), tombstones, a deleted built-in scale and the calculator are none.
+ * and scales that are not untouched built-in ones. The untouched example rubric ([ShippedContent]), tombstones, a deleted built-in
+ * scale and the calculator are none.
  */
 internal object OwnData {
     fun countsOf(local: LocalContent, shipped: ShippedContent): DataCounts = countsOf(local.rows, shipped.builtIns)

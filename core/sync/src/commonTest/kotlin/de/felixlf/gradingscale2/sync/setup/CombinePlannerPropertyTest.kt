@@ -217,7 +217,7 @@ class CombinePlannerPropertyTest {
             signIn.account.asAccount(),
             newId = { error("$seed: copies again") },
         )
-        val removed = second.removed - mayGoAtASecondLook(signIn, end)
+        val removed = second.removed - mayGoAtASecondLook(signIn, second.before)
         assertTrue(second.written.isEmpty() && removed.isEmpty(), "$seed: ${second.written} $removed")
     }
 
@@ -225,10 +225,12 @@ class CombinePlannerPropertyTest {
      * What this app decodes of a newer example may look untouched: it comes again with the next pull. And the account's example
      * in the place of a damaged one may be on another scale, so that the old one is no longer pinned.
      */
-    private fun mayGoAtASecondLook(signIn: RandomSignIn, end: List<SyncItem>): Set<RowKey> {
+    private fun mayGoAtASecondLook(signIn: RandomSignIn, again: LocalContent): Set<RowKey> {
         val unpinned = signIn.local.damaged.filter { it.id == ExampleFixtures.ID }.map { it.gradeScaleId }.toSet()
-        val grades = end.filter { it is SyncItem.Grade && it.scaleId in unpinned }.map { it.key }
-        return (listOf(example).filter { it in signIn.account.newer } + unpinned.map { scaleKey(it) } + grades).toSet()
+        val builtIns = ExampleFixtures.content.builtIns
+        val scales = ScaleUnit.of(again.rows).filter { it.id in unpinned && builtIns.isUntouched(it) }.flatMap { it.keys }
+        val isUntouched = ExampleFixtures.content.hasUntouchedExample(again)
+        return (scales + listOf(example).filter { it in signIn.account.newer && isUntouched }).toSet()
     }
 
     /** The account's rows but for those that rule 5 deletes, under what is stored here. */

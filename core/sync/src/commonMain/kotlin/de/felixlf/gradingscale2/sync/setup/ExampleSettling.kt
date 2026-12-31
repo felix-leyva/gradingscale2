@@ -52,7 +52,10 @@ internal class ExampleSettling(
     private fun takeAccount(theirs: SyncItem.Rubric) =
         UnitChange(put = (listOf(theirs) + missingScaleOf(theirs)).toImmutableList())
 
-    /** The scale here may just have moved to another key, or was never here. One that may be incomplete waits for the download. */
+    /**
+     * The scale here may just have moved to another key, or was never here. One that may be incomplete waits for the download;
+     * account rows whose key cannot be named are not counted, so the rubric can lack a grade until the first pull.
+     */
     private fun missingScaleOf(theirs: SyncItem.Rubric): List<SyncItem> {
         val scaleId = theirs.rubric.gradeScaleId
         if (scaleId in scaleIdsAfterwards() || account.hasUnreadableGrades) return emptyList()
