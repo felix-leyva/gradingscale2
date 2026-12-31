@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.entities.sync.SyncRowEncoder
 import de.felixlf.gradingscale2.entities.sync.SyncableStatus
 import de.felixlf.gradingscale2.entities.sync.store.FrozenRow
 import de.felixlf.gradingscale2.entities.sync.store.KnownRow
+import de.felixlf.gradingscale2.entities.sync.store.LocalRow
 import de.felixlf.gradingscale2.entities.sync.store.SyncTransaction
 
 /** Turns pending keys into rows to send, one at a time, and ends those with nothing to send. For one transaction only. */
@@ -21,8 +22,9 @@ internal class PendingRowReader private constructor(
     /** A row of [closedGroups] waits for the next run. */
     suspend fun read(key: RowKey, inBatch: Set<RowKey>, closedGroups: Set<RowGroup>): PendingRow {
         val known = transaction.knownRows.find(key)
-        val change = RowChange.between(transaction.localRows.read(key), known)
-        if (change == RowChange.Nothing) return drop(key)
+        val row = transaction.localRows.read(key)
+        val change = RowChange.between(row, known)
+        if (change == RowChange.Nothing) return if (isDeletionOfOldCopy(key, row)) PendingRow.Waits else drop(key)
         val rowKey = SyncRowEncoder.encodeKey(key).getOrElse { return fail(key, it.name) }
         if (rowKey in heldKeys || RowGroup(key.collection, change == RowChange.Delete) in closedGroups) return PendingRow.Waits
         val rev = known.nextRev()
@@ -33,6 +35,10 @@ internal class PendingRowReader private constructor(
             RowChange.Nothing -> drop(key)
         }
     }
+
+    /** As in [UnchangedRows]: the server can have the row (#117), and its version may still be one that this app cannot take over. */
+    private suspend fun isDeletionOfOldCopy(key: RowKey, row: LocalRow): Boolean =
+        transaction.changes.oldCopy(key)?.isGoneSince(row) == true
 
     private suspend fun upsert(change: RowChange.Upsert, rev: Long, inBatch: Set<RowKey>): PendingRow {
         val item = change.item

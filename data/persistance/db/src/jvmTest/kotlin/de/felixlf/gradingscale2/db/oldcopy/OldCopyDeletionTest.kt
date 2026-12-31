@@ -9,6 +9,7 @@ import de.felixlf.gradingscale2.db.PushSupport.assertInSync
 import de.felixlf.gradingscale2.db.SyncRowSamples
 import de.felixlf.gradingscale2.db.SyncRowVariants.version
 import de.felixlf.gradingscale2.db.restore.isAliveOnServer
+import de.felixlf.gradingscale2.db.restore.makeUnreadable
 import de.felixlf.gradingscale2.db.restore.nextRev
 import de.felixlf.gradingscale2.entities.sync.ContentHash
 import de.felixlf.gradingscale2.entities.sync.RowKey
@@ -87,6 +88,45 @@ class OldCopyDeletionTest {
         }
     }
 
+    /** Gil landed without an answer, the server's version cannot be taken over, and the teacher deletes him here. */
+    private suspend fun PullTestDevice.deleteParkedPupil(rounds: CopyRounds) {
+        edit(gil)
+        rounds.loseBatch(isOnServer = true)
+        rounds.findOut()
+        makeUnreadable(gil.key)
+        delete(gil.key)
+        repeat(2) {
+            assertEquals(RoundResult.Done, rounds.run(), "round $it")
+            assertEquals("OLD_COPY + PENDING", snapshot()[entry(gil.key)], "round $it")
+        }
+        assertEquals(emptyList(), rounds.sent.toList())
+    }
+
+    @Test
+    fun a_deletion_waits_while_the_servers_version_is_parked() = copyTest { rounds ->
+        deleteParkedPupil(rounds)
+        account.put(version(gil, 9), nextRev(gil.key))
+
+        rounds.sync()
+
+        assertDeletedEverywhere(gil.key)
+        assertEquals(null, snapshot()[entry(gil.key)])
+        assertEquals(emptyList(), notices())
+    }
+
+    @Test
+    fun a_deletion_that_waited_ends_when_another_device_deletes_the_row_too() = copyTest { rounds ->
+        deleteParkedPupil(rounds)
+        account.delete(gil.key, nextRev(gil.key))
+
+        rounds.sync()
+
+        assertDeletedEverywhere(gil.key)
+        assertEquals(null, snapshot()[entry(gil.key)])
+        assertEquals(emptyList(), notices())
+        assertEquals(emptyList(), rounds.sent.toList())
+    }
+
     /** Whenever it was deleted here, an evaluation of another device needs the rubric. */
     @Test
     fun a_rubric_deleted_here_comes_back_for_an_evaluation_that_arrives() = listOf(true, false).forEach { isOld ->
@@ -158,5 +198,32 @@ class OldCopyDeletionTest {
         assertEquals(null, snapshot()[entry(member.key)])
         assertTrue(isAliveOnServer(member.key))
         assertEquals(emptyList(), notices())
+    }
+
+    /** As above, while the server's own version of the member is parked: that makes no deletion of the teacher out of the mark. */
+    @Test
+    fun a_parked_row_that_was_saved_unchanged_and_went_with_its_parent_comes_back_with_it() = copyTest { rounds ->
+        val club = SyncRowSamples.all.first { it is SyncItem.SchoolClass && it.id == "k0" }
+        val member = SyncRowSamples.all.first { it is SyncItem.ClassMember && it.classId == "k0" }
+        edit(version(member, 1))
+        rounds.findOut()
+        mark(member.key)
+        makeUnreadable(member.key)
+        account.delete(club.key, nextRev(club.key), kept = club)
+
+        assertEquals(RoundResult.Done, rounds.run())
+        assertEquals(null, snapshot()[row(member.key)])
+        assertEquals("OLD_COPY", snapshot()[entry(member.key)])
+
+        account.batch {
+            put(club, nextRev(club.key))
+            put(version(member, 9), nextRev(member.key))
+        }
+        assertEquals(RoundResult.Done, rounds.run())
+
+        assertEquals(ContentHash.of(version(member, 9)), snapshot()[row(member.key)])
+        assertEquals(null, snapshot()[entry(member.key)])
+        assertEquals(emptyList(), rounds.sent.toList())
+        world.assertInSync()
     }
 }
