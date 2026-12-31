@@ -8,7 +8,9 @@ const firebaseConfig = {
     projectId: "YOUR_PROJECT_ID",
     storageBucket: "YOUR_PROJECT_ID.appspot.com",
     messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    appId: "YOUR_APP_ID",
+    // Not Firebase's: the client id of Google's OAuth web client. Without it the sign-in page of the desktop app has no Google.
+    googleClientId: "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com"
 };
 
 // Initialize Firebase

@@ -24,26 +24,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import de.felixlf.gradingscale2.navigation.Destinations
 import de.felixlf.gradingscale2.theme.AppTheme
+import de.felixlf.gradingscale2.uicomponents.fittedLabelStyle
 import org.jetbrains.compose.resources.stringResource
 
 private val BarHeight = 80.dp
@@ -125,34 +119,6 @@ private fun SelectedItem(destination: Destinations, label: String, maxWidth: Dp,
             Text(text = label, style = labelStyle, color = colors.selected, textAlign = TextAlign.Center, softWrap = true, maxLines = 2)
         }
     }
-}
-
-/**
- * [style] at the size [selectedLabelFontSize] picks for [label] in [maxWidth], or null when no size down to the
- * unscaled one fits (no label). The floor is the theme size in dp, converted back to sp in this density: dividing by
- * fontScale would be wrong where font scaling is non-linear (Android 14+).
- */
-@Composable
-internal fun fittedLabelStyle(label: String, style: TextStyle, maxWidth: Dp): TextStyle? {
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    return remember(label, style, maxWidth, density) {
-        val maxWidthPx = with(density) { maxWidth.roundToPx() }
-        val floorSp = with(density) { style.fontSize.value.dp.toSp() }.value
-        val words = label.split(' ').filter { it.isNotEmpty() }
-        val sizeSp = selectedLabelFontSize(scaledSp = style.fontSize.value, floorSp = floorSp, maxWidthPx = maxWidthPx) { sizeSp ->
-            val sized = style.atSize(sizeSp)
-            words.maxOfOrNull { word -> measurer.measure(word, sized, softWrap = false, maxLines = 1).size.width } ?: 0
-        }
-        sizeSp?.let(style::atSize)
-    }
-}
-
-/** The style at [sizeSp] with em-based line height and letter spacing, so both shrink with the text (§2.8). */
-internal fun TextStyle.atSize(sizeSp: Float): TextStyle {
-    val baseSp = fontSize.value
-    fun TextUnit.relative(): TextUnit = if (isSp) (value / baseSp).em else this
-    return copy(fontSize = sizeSp.sp, lineHeight = lineHeight.relative(), letterSpacing = letterSpacing.relative())
 }
 
 @Composable

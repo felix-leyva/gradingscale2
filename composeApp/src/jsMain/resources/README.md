@@ -14,6 +14,7 @@
      - `YOUR_PROJECT_ID` → Your Firebase project ID
      - `YOUR_MESSAGING_SENDER_ID` → Your messaging sender ID
      - `YOUR_APP_ID` → Your web app ID
+     - `YOUR_GOOGLE_CLIENT_ID` → Client id of the project's OAuth **web** client (Google Cloud console → Google Auth Platform → Clients). It is not secret and must be the same client as `default_web_client_id` of the Android app. Its authorized redirect URIs need `https://<your site>/google-return.html` (see `docker/DEPLOYMENT.md`). Delete the line if you do not use Google sign-in: a wrong id leads to an error page of Google.
 
 3. **Get Firebase configuration:**
    - Go to your [Firebase Console](https://console.firebase.google.com/)

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import * as pageTexts from '../src/accountWebResources/page-texts.js';
 import { appString } from './app-strings.mjs';
 
-const { languageOf, signInTexts } = pageTexts;
+const { languageOf, returnTexts, signInTexts } = pageTexts;
 const read = (file) => readFileSync(new URL(`../src/accountWebResources/${file}`, import.meta.url), 'utf8');
 const placeholders = (text) => (text.match(/\{[^}]*\}/g) ?? []).sort();
 
@@ -52,16 +52,23 @@ test('a button of the app which the sign-in page names is the exact app string',
     }
 });
 
-test('the sign-in script asks for every text and for no other', () => {
-    const used = new Set([...read('desktop-signin.js').matchAll(/(?<![\w-])texts\.(\w+)/g)].map((match) => match[1]));
-    assert.deepEqual([...used].sort(), Object.keys(signInTexts.en).sort());
+test('each script asks for every text of its page and for no other', () => {
+    for (const [script, texts] of [['desktop-signin.js', signInTexts], ['google-return.js', returnTexts]]) {
+        const used = new Set([...read(script).matchAll(/(?<![\w-])texts\.(\w+)/g)].map((match) => match[1]));
+        assert.deepEqual([...used].sort(), Object.keys(texts.en).sort(), script);
+    }
 });
 
-test('the sign-in page shows no text of one language before its script runs', () => {
-    const html = read('desktop-signin.html');
-    const shown = html.slice(html.indexOf('<body>')).replace(/<!--[\s\S]*?-->|<noscript>[\s\S]*?<\/noscript>/g, '');
+test('no page shows a text of one language before its script runs', () => {
+    for (const page of ['desktop-signin.html', 'google-return.html']) {
+        const html = read(page);
+        const shown = html.slice(html.indexOf('<body>'))
+            .replace(/<!--[\s\S]*?-->|<noscript>[\s\S]*?<\/noscript>|<div [^>]*hidden>[\s\S]*?<\/div>/g, '');
 
-    assert.equal(shown.replace(/<[^>]*>/g, ' ').trim(), 'GradingScale');
-    assert.match(html, /<title>GradingScale<\/title>/);
-    for (const language of ['en', 'de', 'es']) assert.match(html, new RegExp(`<noscript>[\\s\\S]*<p lang="${language}">`));
+        assert.equal(shown.replace(/<[^>]*>/g, ' ').trim(), 'GradingScale', page);
+        assert.match(html, /<title>GradingScale<\/title>/, page);
+        for (const language of ['en', 'de', 'es']) {
+            assert.match(html, new RegExp(`<noscript>[\\s\\S]*<p lang="${language}">`), page);
+        }
+    }
 });
