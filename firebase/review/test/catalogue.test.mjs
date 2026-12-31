@@ -28,6 +28,8 @@ const scale = (name, ...percentages) => ({
   grades: percentages.map((percentage, index) => ({ gradeName: `${index + 1}`, percentage })),
 });
 
+const example = (title, points = 4) => ({ title, criteria: [{ name: 'Content', points }] });
+
 /** A name with `/` is stored one level deeper, as the database reads the `/` as a path. */
 const catalogue = () => ({
   countriesAndGrades: { Germany: ['IHK', 'Französisch, Spanisch', 'A/B'], Mexico: ['SEP'] },
@@ -37,6 +39,7 @@ const catalogue = () => ({
     Germany_A: { B: scale('A/B', 0.95) },
     Mexico_SEP: scale('SEP', 1.0, 0.5),
   },
+  exampleRubrics: { v1: { de: { essay: example('Aufsatz'), talk: example('Vortrag') }, en: { essay: example('Essay') } } },
 });
 
 const changed = (change) => {
@@ -54,16 +57,21 @@ async function fill(namespace, data) {
 
 const committed = () => JSON.parse(readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'));
 
-/** The committed rules with another `.read` on the two nodes, or without a rule for them; restored after the test. */
-async function otherRules(t, namespace, read) {
+/** Who may read the source in production: the released old app reads the scales without signing in. */
+const PRODUCTION_READS = { countriesAndGrades: true, gradeScales: true, exampleRubrics: 'auth != null' };
+
+/** The committed rules with another `.read` on each node of `reads`, or without a rule for it; restored after the test. */
+async function otherRules(t, namespace, reads) {
   const { rules } = committed();
-  for (const node of NODES) {
+  for (const [node, read] of Object.entries(reads)) {
     if (read === undefined) delete rules[node];
     else rules[node] = { '.read': read };
   }
   t.after(() => loadRules(namespace));
   await loadRules(namespace, JSON.stringify({ rules }));
 }
+
+const everyNode = (read) => Object.fromEntries(NODES.map((node) => [node, read]));
 
 /** One run with prepared answers; `asked` and `said` are what a person would have seen. */
 async function run(command, answers = []) {
@@ -94,6 +102,18 @@ function cli(args, variables = env) {
   });
 }
 
+async function refusesSource(node, value) {
+  const target = changed(({ countriesAndGrades }) => (countriesAndGrades.Mexico = ['Other']));
+  await seed(SOURCE, '/', null);
+  await fill(SOURCE, { ...catalogue(), [node]: value });
+  await fill(TARGET, target);
+
+  for (const command of ['copy', 'compare']) {
+    await assert.rejects(run(command, [TARGET]), new RegExp(`no entries under ${node}\\. Nothing was written`), command);
+    assert.deepEqual(await peek(TARGET), target);
+  }
+}
+
 describe('catalogue', () => {
   const folder = mkdtempSync(join(tmpdir(), 'catalogue-test-'));
   const key = join(folder, 'key.json');
@@ -119,10 +139,12 @@ describe('catalogue', () => {
     await fill(TARGET, { 'config/sharing': { enabled: false }, 'shared/v1/items/x': { v: 1 } });
     const source = await peek(SOURCE);
 
-    const { same, asked } = await run('copy', [TARGET]);
+    const { same, asked, said } = await run('copy', [TARGET]);
 
     assert.equal(same, true);
     assert.equal(asked.length, 1);
+    assert.match(said, /^Entries in the source: countriesAndGrades 2, gradeScales 4, exampleRubrics 3$/m);
+    assert.match(said, /^Entries in the target: countriesAndGrades 0, gradeScales 0, exampleRubrics 0$/m);
     assert.deepEqual(await peek(TARGET), { ...catalogue(), config: { sharing: { enabled: false } }, shared: { v1: { items: { x: { v: 1 } } } } });
     assert.deepEqual(await peek(SOURCE), source);
     assert.equal(await peek(TARGET, '/gradeScales/Germany_IHK/grades/0/percentage'), 1);
@@ -134,7 +156,8 @@ describe('catalogue', () => {
     await fill(SOURCE, catalogue());
     await fill(
       TARGET,
-      changed(({ gradeScales }) => {
+      changed(({ gradeScales, exampleRubrics }) => {
+        exampleRubrics.v1.de.old = example('Alt');
         gradeScales.Germany_Old = scale('Old', 1.0);
         delete gradeScales.Mexico_SEP;
         gradeScales.Germany_IHK = scale('IHK', 1.0, 0.9);
@@ -145,6 +168,7 @@ describe('catalogue', () => {
 
     assert.equal(first.same, true);
     assert.match(first.said, /extra {2}"gradeScales\/Germany_Old"/);
+    assert.match(first.said, /extra {2}"exampleRubrics\/v1\/de\/old"/);
     assert.match(first.said, /missing {2}"gradeScales\/Mexico_SEP"/);
     assert.match(first.said, /different {2}"gradeScales\/Germany_IHK"/);
     assert.doesNotMatch(first.said, /Französisch/);
@@ -168,30 +192,23 @@ describe('catalogue', () => {
     }
   });
 
-  // The real shape of both nodes is an object keyed by name; the app reads the list as one.
+  // The real shape of every node is an object keyed by name; the app reads the list as one.
   for (const [what, value] of [['nothing', null], ['a text', 'IHK'], ['a number', 5], ['a boolean', true], ['a list', ['IHK', 'SEP']]]) {
     test(`copy and compare refuse a source node which holds ${what}`, async () => {
-      for (const node of NODES) {
-        const source = { ...catalogue(), [node]: value };
-        const target = changed(({ countriesAndGrades }) => (countriesAndGrades.Mexico = ['Other']));
-        await seed(SOURCE, '/', null);
-        await fill(SOURCE, source);
-        await fill(TARGET, target);
-
-        for (const command of ['copy', 'compare']) {
-          await assert.rejects(run(command, [TARGET]), new RegExp(`no entries under ${node}\\. Nothing was written`), command);
-          assert.deepEqual(await peek(TARGET), target);
-        }
-      }
+      for (const node of NODES) await refusesSource(node, value);
     });
   }
+
+  test('copy and compare refuse a source without a single example', async () => {
+    for (const value of [{ v1: 'text' }, { v1: { de: ['x'] } }]) await refusesSource('exampleRubrics', value);
+  });
 
   test('two empty sides are not "the same"', async () => {
     const { code, out, err } = await cli(['compare']);
 
     assert.equal(code, 1, out);
     assert.doesNotMatch(out, /The same/);
-    assert.match(err, /no entries under countriesAndGrades and gradeScales\./);
+    assert.match(err, /no entries under countriesAndGrades and gradeScales and exampleRubrics\./);
   });
 
   test('the source is only read', async () => {
@@ -246,7 +263,7 @@ describe('catalogue', () => {
 
   test('a refused source is not opened a second time and nothing is written', async (t) => {
     await fill(SOURCE, catalogue());
-    await otherRules(t, SOURCE, false);
+    await otherRules(t, SOURCE, everyNode(false));
     const opened = [];
     const connectAndNote = (side, ...rest) => (opened.push(side.name), connect(side, ...rest));
 
@@ -266,27 +283,60 @@ describe('catalogue', () => {
 
   test('copy reads the source as a client, so its rules apply', async (t) => {
     await fill(SOURCE, catalogue());
-    await otherRules(t, SOURCE, false);
+    await otherRules(t, SOURCE, everyNode(false));
 
     await assert.rejects(run('copy', [TARGET]), /the source refused a signed-in read/);
     assert.equal(await peek(TARGET), null);
   });
 
   test('differences: array order counts, key order does not, and a missing node names its entries', () => {
-    const { countriesAndGrades, gradeScales } = catalogue();
+    const { countriesAndGrades, gradeScales, exampleRubrics } = catalogue();
     const turned = (object) => Object.fromEntries(Object.entries(object).reverse());
     const reordered = {
       gradeScales: turned({ ...gradeScales, Germany_IHK: turned(gradeScales.Germany_IHK) }),
       countriesAndGrades,
+      exampleRubrics: { v1: turned({ ...exampleRubrics.v1, de: turned(exampleRubrics.v1.de) }) },
     };
 
     assert.deepEqual(differences(catalogue(), reordered), []);
     // With one entry changed, the node is compared entry by entry.
     const oneChanged = { ...reordered, gradeScales: { ...reordered.gradeScales, Mexico_SEP: scale('SEP', 1.0) } };
     assert.deepEqual(differences(catalogue(), oneChanged), [{ path: 'gradeScales/Mexico_SEP', kind: 'different' }]);
-    assert.deepEqual(differences(catalogue(), { countriesAndGrades }).map(({ kind }) => kind), ['missing', 'missing', 'missing', 'missing']);
-    assert.deepEqual(differences({ gradeScales }, catalogue()).map(({ path }) => path), ['countriesAndGrades/Germany', 'countriesAndGrades/Mexico']);
+    assert.deepEqual(differences(catalogue(), { countriesAndGrades, exampleRubrics }).map(({ kind }) => kind), ['missing', 'missing', 'missing', 'missing']);
+    assert.deepEqual(differences({ gradeScales, exampleRubrics }, catalogue()).map(({ path }) => path), ['countriesAndGrades/Germany', 'countriesAndGrades/Mexico']);
     assert.deepEqual(differences({ gradeScales: 'text' }, {}), [{ path: 'gradeScales', kind: 'different' }]);
+  });
+
+  test('differences name each example', () => {
+    const lines = (from, to) => differences(from, to).map(({ kind, path }) => `${kind} ${path}`);
+    const all = ['de/essay', 'de/talk', 'en/essay'].map((entry) => `exampleRubrics/v1/${entry}`);
+    for (const [expected, change] of [
+      [['different exampleRubrics/v1/de/talk'], ({ v1 }) => (v1.de.talk.criteria[0].points = 5)],
+      [['missing exampleRubrics/v1/de/talk'], ({ v1 }) => delete v1.de.talk],
+      [['extra exampleRubrics/v1/en/talk'], ({ v1 }) => (v1.en.talk = example('Talk'))],
+      [['extra exampleRubrics/v1/es/essay'], ({ v1 }) => (v1.es = { essay: example('Ensayo') })],
+      [['missing exampleRubrics/v1/en/essay', 'extra exampleRubrics/v1/en'], ({ v1 }) => (v1.en = 'text')],
+      [[...all.map((path) => `missing ${path}`), 'extra exampleRubrics/v1'], (node) => (node.v1 = 'text')],
+    ]) {
+      assert.deepEqual(lines(catalogue(), changed(({ exampleRubrics }) => change(exampleRubrics))), expected);
+    }
+
+    const { exampleRubrics, ...without } = catalogue();
+    assert.deepEqual(lines(catalogue(), without), all.map((path) => `missing ${path}`));
+    assert.deepEqual(lines(without, catalogue()), all.map((path) => `extra ${path}`));
+    assert.deepEqual(lines({ ...without, exampleRubrics: { v1: 'text' } }, catalogue()), ['missing exampleRubrics/v1', ...all.map((path) => `extra ${path}`)]);
+    assert.deepEqual(lines({ exampleRubrics }, { exampleRubrics: 'text' }), ['different exampleRubrics']);
+  });
+
+  test('the committed examples count one by one', async () => {
+    const v1 = JSON.parse(readFileSync(new URL('../../catalogue/exampleRubrics.v1.json', import.meta.url), 'utf8'));
+    await fill(SOURCE, { ...catalogue(), exampleRubrics: { v1 } });
+    await fill(TARGET, catalogue());
+
+    const { said } = await run('compare');
+
+    assert.match(said, /^Entries in the source: countriesAndGrades 2, gradeScales 4, exampleRubrics 15$/m);
+    assert.match(said, /^Entries in the target: countriesAndGrades 2, gradeScales 4, exampleRubrics 3$/m);
   });
 
   test('compare finds each kind of difference', async () => {
@@ -296,6 +346,7 @@ describe('catalogue', () => {
       ['different  "gradeScales/Germany_IHK"', ({ gradeScales }) => (gradeScales.Germany_IHK.grades[1].percentage = 0.9)],
       ['missing  "gradeScales/Mexico_SEP"', ({ gradeScales }) => delete gradeScales.Mexico_SEP],
       ['extra  "countriesAndGrades/USA"', ({ countriesAndGrades }) => (countriesAndGrades.USA = ['GPA'])],
+      ['different  "exampleRubrics/v1/de/essay"', ({ exampleRubrics }) => (exampleRubrics.v1.de.essay.title = 'Bericht')],
     ]) {
       await seed(TARGET, '/', null);
       await fill(TARGET, changed(change));
@@ -324,7 +375,7 @@ describe('catalogue', () => {
   test('compare reads as a client, so a target without the rules is not "the same"', async (t) => {
     await fill(SOURCE, catalogue());
     await fill(TARGET, catalogue());
-    await otherRules(t, TARGET, undefined);
+    await otherRules(t, TARGET, everyNode(undefined));
 
     await assert.rejects(run('compare'), /Permission denied: the target refused a signed-in read/);
 
@@ -337,13 +388,13 @@ describe('catalogue', () => {
   test('compare says who may read signed out', async (t) => {
     await fill(SOURCE, catalogue());
     await fill(TARGET, catalogue());
-    await otherRules(t, SOURCE, true);
+    await otherRules(t, SOURCE, PRODUCTION_READS);
 
     const { same, said } = await run('compare');
 
     assert.equal(same, true);
-    assert.match(said, /Signed-out read of the source: countriesAndGrades allowed, gradeScales allowed/);
-    assert.match(said, /Signed-out read of the target: countriesAndGrades refused, gradeScales refused/);
+    assert.match(said, /Signed-out read of the source: countriesAndGrades allowed, gradeScales allowed, exampleRubrics refused$/m);
+    assert.match(said, /Signed-out read of the target: countriesAndGrades refused, gradeScales refused, exampleRubrics refused$/m);
   });
 
   test('only a permission refusal counts as refused', async () => {

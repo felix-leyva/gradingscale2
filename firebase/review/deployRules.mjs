@@ -4,7 +4,7 @@ import { copyFileSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { environmentFrom, instanceNameOf, requireDatabaseOf, shownDatabase } from './environment.mjs';
+import { environmentFrom, EUROPE_HOST, instanceNameOf, requireDatabaseOf, shownDatabase } from './environment.mjs';
 import { confirmation, terminal } from './review.mjs';
 import { printable } from './show.mjs';
 import { Stop } from './stop.mjs';
@@ -12,17 +12,27 @@ import { Stop } from './stop.mjs';
 const USAGE = 'Usage: node deployRules.mjs --env development|production [--check]';
 const URL_VARIABLE = 'RULES_DATABASE_URL';
 const RULES = 'database.rules.json';
+const DEFAULT_SUFFIX = '-default-rtdb';
+const WHY_NOT_DEFAULT = 'the default database serves the released old app, which reads without signing in; it has rules of its own. Nothing was deployed.';
 const PROJECT = /^[a-z][a-z0-9-]*$/;
 const FIREBASE = ['--yes', 'firebase-tools@15.11.0', 'deploy', '--only', 'database', '--project'];
+
+/** Why the name as well as the host: the Firebase command line gets only the name, so a wrong host would hide the default database. */
+function requireRulesTarget(url, name, project) {
+  if (!new URL(url).hostname.endsWith(EUROPE_HOST)) throw new Stop(`${URL_VARIABLE} has to end in ${EUROPE_HOST}: ${WHY_NOT_DEFAULT}`);
+  if (name === project || name.endsWith(DEFAULT_SUFFIX)) throw new Stop(`${URL_VARIABLE} names the default database: ${WHY_NOT_DEFAULT}`);
+}
 
 /** No key: the Firebase command line signs in itself. */
 export function rulesTargetFrom(env, environment) {
   if (env.FIREBASE_DATABASE_EMULATOR_HOST) throw new Stop('FIREBASE_DATABASE_EMULATOR_HOST is set, but a deploy goes to a real database: unset it.');
+  if (env.FIREBASE_REALTIME_URL) throw new Stop('FIREBASE_REALTIME_URL is set, and the Firebase command line would deploy there instead: unset it.');
   const url = env[URL_VARIABLE]?.trim() ?? '';
   const name = instanceNameOf(url);
   if (name === null) throw new Stop(`${URL_VARIABLE} has to be the https address of a Firebase database, without a path\n${USAGE}`);
   requireDatabaseOf(environment, url, URL_VARIABLE);
   if (!PROJECT.test(env.RULES_PROJECT ?? '')) throw new Stop(`RULES_PROJECT has to be the id of the project\n${USAGE}`);
+  requireRulesTarget(url, name, env.RULES_PROJECT);
   return { environment, url: new URL(url).origin, name, project: env.RULES_PROJECT };
 }
 
