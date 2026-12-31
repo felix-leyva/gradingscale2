@@ -44,6 +44,7 @@ counts for the app only, not for the scripts.
 | Restore | `node restore.mjs check\|run\|resume … --env development` | `node restore.mjs check\|run\|resume … --env production` |
 | Catalogue | `node catalogue.mjs copy\|compare --env development` | `node catalogue.mjs copy\|compare --env production` |
 | Rules | `node deployRules.mjs --env development` | `node deployRules.mjs --env production` |
+| Off and on | `node switch.mjs status\|off\|on --env development` | `node switch.mjs status\|off\|on --env production` |
 
 The owner's regular review of shares (above) needs no extra OK. A raw `firebase` or `curl` command checks nothing: name
 the project **and** the instance in it, because without an instance it means the default database, which the published
@@ -247,6 +248,29 @@ too. A raw `firebase deploy` or the console does not refuse.
 | `node deployRules.mjs --env …` | Publishes the rules. Production asks for the database name first |
 
 A plain `firebase deploy` in `firebase/` publishes no rules, because `firebase.json` names no database.
+
+## Switch a database off and on
+
+`switch.mjs` disables one database, for example in an emergency, and enables it again. While
+it is off, **nobody** can read or write it: the app works offline and syncs later, and the other scripts here fail. Its
+data is kept.
+
+    export SWITCH_DATABASE_URL='https://<name>.<region>.firebasedatabase.app'
+    export SWITCH_PROJECT='<id of the project>'
+    export GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/gcloud/application_default_credentials.json"
+
+Use your own Google login (`RESTORE.md`, "Sign in"): the key of the Admin SDK may not have the permission to disable.
+
+| Command | What it does |
+|---|---|
+| `node switch.mjs status --env …` | Shows the full name, the state (`ACTIVE` or `DISABLED`) and the type. Writes nothing |
+| `node switch.mjs off --env …` | Disables the database. Asks for its name first |
+| `node switch.mjs on --env …` | Enables it again. Asks for its name first |
+
+- The default database of the project is refused, for `off` and `on`: it serves the released old app.
+- After an error look with `status`: the change may have happened.
+- **Before `on`** close the incident of the alert or snooze it, else the function of `../stop/` can stop the database again:
+  `../stop/README.md`, "Switch it on again".
 
 ## Try it on the emulator
 

@@ -27,6 +27,9 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-15.11.0
+      - name: Tests of the stop switch
+        working-directory: firebase
+        run: bash test/run.sh stop/test
       - name: Install the review script
         working-directory: firebase/review
         run: npm ci

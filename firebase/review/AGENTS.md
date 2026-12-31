@@ -1,11 +1,11 @@
 # firebase/review/: the owner's scripts
 
-Five Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for
+Six Node command lines: `account.mjs` copies or deletes one account on a request by email (#359), `review.mjs` for
 shares that wait for review, reports about items and people, takedown and bans (sharing 4, sharing-moderation 6),
 `catalogue.mjs`, which copies the public catalogue to another instance and compares the two, `restore.mjs`, which
-restores one teacher's account from a database backup (sync architecture 15, #117), and `deployRules.mjs`, which
-publishes the rules to one database (#374). All but the last use the Admin
-SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
+restores one teacher's account from a database backup (sync architecture 15, #117), `deployRules.mjs`, which
+publishes the rules to one database (#374), and `switch.mjs`, which switches one database off and on (#463). All but the
+last two open the database with the Admin SDK, which **bypasses `../database.rules.json`** where a connection is the admin's: the scripts keep the server
 invariants themselves. `README.md` and
 `RESTORE.md` are for the person who runs them.
 
@@ -19,16 +19,17 @@ invariants themselves. `README.md` and
 | `stop.mjs` | `Stop`: a reason to end the run, printed as it is |
 | `environment.mjs` | `--env`, which database is development or production, and the list of test accounts |
 | `deployRules.mjs` | Publishes `../database.rules.json` to exactly one database, from a temporary folder. Refuses, with `--check` too, a database outside `europe-west1` and the project's default one |
+| `switch.mjs` | `status`, `off` and `on` of one database through the management API; its client is `../stop/management.mjs`, shared with the function that stops a database by itself |
 | `people.mjs` | Reports about people, the shares of a code, whom a ban reaches, the ban, dismiss |
 | `catalogue.mjs` | `copy` and `compare` of `/countriesAndGrades`, `/gradeScales` and `/exampleRubrics`; its two addresses and their checks |
 | `database.mjs` | Target and key checks, connections, and the review's queue, hold, approve, takedown |
 | `restore.mjs` | `check`, `run` and `resume`: arguments, questions, and which phase of a found record leads where |
 | `restoreSteps.mjs` | The steps that write, from the pause to the removal of the record |
-| `restoreCredential.mjs` | What `restore.mjs` and `catalogue.mjs` sign in with: a service-account key or the person's own Google login |
+| `restoreCredential.mjs` | What `restore.mjs`, `catalogue.mjs` and `switch.mjs` sign in with: a service-account key or the person's own Google login |
 | `restorePlan.mjs`, `restoreRows.mjs` | Pure: what is written, in which order and parts; the shape of a row |
 | `restoreFile.mjs`, `restoreServer.mjs`, `restoreText.mjs` | The backup file; paths, reads and commits; what `check` prints |
 | `show.mjs` | Database text made safe for a terminal |
-| `test/` | `node:test` against the emulator, one group per file and a namespace of its own (`catalogue` uses two; `restore*` start from the fixture in `core/domain/src/jvmTest/resources/sync/restore/`); shares are made with `../test/support/sharing.mjs` |
+| `test/` | `node:test` against the emulator (`switch` with a fake API, because the emulator cannot disable), one group per file and a namespace of its own (`catalogue` uses two; `restore*` start from the fixture in `core/domain/src/jvmTest/resources/sync/restore/`); shares are made with `../test/support/sharing.mjs` |
 
 Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.github/workflows/rules.yml`.
 
@@ -44,6 +45,10 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   another region is not always named like the default one. No flag turns this off: the released old app reads the default
   database without signing in, and these rules would refuse it. `FIREBASE_REALTIME_URL` is refused because it redirects
   the Firebase command line.
+- **`switch.mjs` switches a `USER_DATABASE` only**, in both directions and without a flag that allows more: the default
+  database serves the released old app. It refuses the emulator, and asks for the database name in both environments.
+- **Its `x-goog-user-project` goes with a login only** (`isLogin`): the API refuses a login without it, and a key may lack
+  the permission that it needs.
 - What counts as development is the name rule of `../AGENTS.md`; its cases are in `../database-addresses.json`.
 - **`account.mjs delete --env development` deletes no sign-in outside `GRADINGSCALE_TEST_ACCOUNTS`**, and looks before
   anything is written: both environments share the sign-ins. Data without a sign-in may go. On the emulator without
@@ -123,7 +128,7 @@ Run `npm ci` here, then the line at the end of `README.md`. CI runs it in `.gith
   kind of content field in the rules has to be known to `restoreRows.mjs`.
 - The digest in the record tells `resume`, which has no backup, that all rows arrived.
 - Print counts and ids, never a value of a row; no message of the JSON parser or the SDK, because it can quote one.
-- Only `restore.mjs` and `catalogue.mjs` take the login file of `gcloud auth application-default login`
+- Only `restore.mjs`, `catalogue.mjs` and `switch.mjs` take the login file of `gcloud auth application-default login`
   (`type: authorized_user`), as an alternative to the key (`credentialIn`); `keyIn`, which the other scripts use, refuses
   it. They always pass a
   credential made from the named file, and refuse any other file: without one the SDK would look for sign-ins itself.
