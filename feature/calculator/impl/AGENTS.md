@@ -8,7 +8,8 @@ Converts between points, percentage and grade for one selected grade scale, in a
 
 ## How it works
 - Flow: `GradeScaleCalculatorScreen` → `CalculatorViewModel` → `CalculatorUIModel.sendCommand(CalculatorUIEvent)` (the commands are named `UIEvent`) → `GradeScaleCalculatorUIState`. UIModel and state are in `src/commonMain/kotlin/de/felixlf/gradingscale2/entities/features/calculator/`.
-- The only inputs kept are scale id, total points (default 10, not taken from the scale) and percentage 0..1 (default 1). `SetPoints` stores `points / total`, `SetGradeName` stores that grade's threshold, so changing the total keeps the percentage and rescales points.
+- The only inputs kept are scale id, total points (default 10, not taken from the scale) and percentage 0..1 (default 1). `SetPoints` stores `points / total`, `SetGradeName` stores the percentage that the strategy of `GetChosenGradeStrategyUseCase` gives (threshold, middle or highest percentage, #397), so changing the total keeps the percentage and rescales points.
+- The strategy is a plain `var`, not Compose state: a changed setting reaches the open screen at once but changes nothing on it until a grade is chosen again.
 - All derived values (grade, formatted strings, +/-0.5 and +/-1 steps) are stored `val`s of the state. Percent texts are cut with `gradedPercentText()`, never rounded, so they cannot show a threshold the grade missed. Invalid or out-of-range commands are ignored.
 - The scale id is read once from `GetLastSelectedGradeScaleIdUseCase` at start and written on selection; the grade scale list and weighted calculator share that preference but changes are not observed live.
 - Text fields go through `textFieldManager` and `apply*Input` from `:core:ui`: a cleared field stays blank while focused and the last value returns on blur.

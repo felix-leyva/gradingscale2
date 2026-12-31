@@ -19,12 +19,14 @@ import de.felixlf.gradingscale2.entities.features.weightedgradecalculator.dialog
 import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.theme.AppTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -56,7 +58,9 @@ class GradeEditDialogQuickPercentTest {
             module {
                 viewModel {
                     val producer = TestStateProducer(CoroutineScope(SupervisorJob() + Dispatchers.Main))
-                    WeightedGradeDialogViewModelWithEvents(WeightedGradeDialogUIModelWithEvents(producer))
+                    WeightedGradeDialogViewModelWithEvents(
+                        WeightedGradeDialogUIModelWithEvents(producer) { flowOf(CalculationStrategies.default) },
+                    )
                 }
             },
         )

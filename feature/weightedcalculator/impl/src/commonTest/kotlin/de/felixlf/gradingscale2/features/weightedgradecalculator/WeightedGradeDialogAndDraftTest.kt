@@ -10,11 +10,13 @@ import de.felixlf.gradingscale2.entities.models.Grade
 import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.GradeScaleNameAndId
 import de.felixlf.gradingscale2.entities.models.weightedgrade.WeightedGrade
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.features.weightedgradecalculator.dialogs.resolveWeightedGradeForSave
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -65,6 +67,7 @@ class WeightedGradeDialogAndDraftTest {
                 override val scope: CoroutineScope = backgroundScope
                 override val recompositionMode: RecompositionMode = RecompositionMode.Immediate
             },
+            getChosenGradeStrategyUseCase = { flowOf(CalculationStrategies.default) },
         )
         model.uiState
         model.sendCommand(WeightedGradeDialogCommand.Init(gradeScale = testScale, weightedGrade = existingGrade))

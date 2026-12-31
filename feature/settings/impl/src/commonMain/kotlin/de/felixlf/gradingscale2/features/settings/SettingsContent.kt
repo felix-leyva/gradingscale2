@@ -25,6 +25,8 @@ import de.felixlf.gradingscale2.core.ui.resources.import_privacy_policy
 import de.felixlf.gradingscale2.core.ui.resources.settings_close
 import de.felixlf.gradingscale2.core.ui.resources.settings_title
 import de.felixlf.gradingscale2.core.ui.resources.settings_version
+import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
+import de.felixlf.gradingscale2.entities.features.settings.SettingsUIState
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.WindowLinkRow
 import de.felixlf.gradingscale2.uicomponents.adaptive.AdaptiveLayout
@@ -35,14 +37,17 @@ import org.jetbrains.compose.resources.stringResource
 /** Only a dialog has [onClose] as a button: a sheet is closed by its handle, Back or a tap beside it. */
 @Composable
 internal fun SettingsContent(
+    uiState: SettingsUIState,
     layout: AdaptiveLayout,
     version: String,
     onOpenPrivacyPolicy: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    onCommand: (SettingsCommand) -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(settingsContentPadding(layout))) {
         SettingsTitle(layout, modifier = Modifier.padding(bottom = 16.dp))
+        ChosenGradeSection(uiState, modifier = Modifier.padding(bottom = 16.dp), onCommand = onCommand)
         WindowLinkRow(
             icon = Icons.Outlined.Shield,
             title = stringResource(Res.string.import_privacy_policy),
@@ -86,7 +91,7 @@ private const val TITLE_MAX_FONT_SCALE = 1.5f
 @Composable
 private fun SettingsContentPreview(layout: AdaptiveLayout, darkTheme: Boolean) = AppTheme(darkTheme = darkTheme) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        SettingsContent(layout = layout, version = "2.0", onOpenPrivacyPolicy = {}, onClose = {})
+        SettingsContent(settingsPreviewState(), layout = layout, version = "2.0", onOpenPrivacyPolicy = {}, onClose = {})
     }
 }
 

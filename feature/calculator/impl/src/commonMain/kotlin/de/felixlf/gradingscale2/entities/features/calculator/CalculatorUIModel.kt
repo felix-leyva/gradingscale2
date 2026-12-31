@@ -5,10 +5,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import de.felixlf.gradingscale2.entities.settings.CalculationStrategies
+import de.felixlf.gradingscale2.entities.settings.ChosenGradeStrategy
 import de.felixlf.gradingscale2.entities.uimodel.MoleculeUIModel
 import de.felixlf.gradingscale2.entities.uimodel.StateProducer
 import de.felixlf.gradingscale2.entities.uimodel.asState
 import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
+import de.felixlf.gradingscale2.entities.usecases.GetChosenGradeStrategyUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetGradeScaleByIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUseCase
 import de.felixlf.gradingscale2.entities.usecases.SetLastSelectedGradeScaleIdUseCase
@@ -28,11 +31,15 @@ internal class CalculatorUIModel(
     private val getGradeScaleByIdUseCase: GetGradeScaleByIdUseCase,
     private val getLastSelectedGradeScaleIdUseCase: GetLastSelectedGradeScaleIdUseCase,
     private val setLastSelectedGradeScaleIdUseCase: SetLastSelectedGradeScaleIdUseCase,
+    private val getChosenGradeStrategyUseCase: GetChosenGradeStrategyUseCase,
 ) : MoleculeUIModel<GradeScaleCalculatorUIState, CalculatorUIEvent> {
 
     private var gradeScaleId by mutableStateOf<String?>(null)
     private var totalPoints by mutableStateOf(10.0)
     private var percentage by mutableStateOf(1.0)
+
+    // Not observed state: a changed setting must not touch what is on screen, it counts from the next choice on.
+    private var chosenGrade: ChosenGradeStrategy = CalculationStrategies.default
 
     override val uiState: StateFlow<GradeScaleCalculatorUIState> by stateProducer {
         LaunchedEffect(Unit) {
@@ -41,6 +48,8 @@ internal class CalculatorUIModel(
                 gradeScaleId = savedId
             }
         }
+
+        LaunchedEffect(Unit) { getChosenGradeStrategyUseCase().collect { chosenGrade = it } }
 
         val allGradeScalesFlow = remember { allGradeScalesUseCase() }
         val selectedGradeScaleFlow = remember(gradeScaleId) { gradeScaleId?.let { getGradeScaleByIdUseCase(it) } }
@@ -85,8 +94,8 @@ internal class CalculatorUIModel(
             }
 
             is CalculatorUIEvent.SetGradeName -> {
-                val selectedGradePercentage = uiState.value.selectedGradeScale?.getPercentageOrNull(command.gradeName) ?: return
-                percentage = selectedGradePercentage
+                val gradeScale = uiState.value.selectedGradeScale ?: return
+                percentage = chosenGrade.percentageOrNull(gradeScale, command.gradeName) ?: return
             }
         }
     }

@@ -1778,6 +1778,12 @@
     </plurals>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_chosen_grade_title">When I choose a grade</string>
+    <string name="settings_chosen_grade_description">The calculators fill in this percentage. Example: a grade from %1$s\u00A0%, when the next one starts at %2$s\u00A0%.</string>
+    <string name="settings_chosen_grade_lowest">Lowest percentage</string>
+    <string name="settings_chosen_grade_middle">Middle</string>
+    <string name="settings_chosen_grade_highest">Highest percentage</string>
+    <string name="settings_chosen_grade_example">%1$s\u00A0%</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_close">Close</string>
 </resources>

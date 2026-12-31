@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
@@ -21,18 +22,49 @@ import androidx.navigationevent.NavigationEventDispatcher
 import androidx.navigationevent.NavigationEventDispatcherOwner
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import de.felixlf.gradingscale2.BuildConfigs
+import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand
+import de.felixlf.gradingscale2.entities.features.settings.SettingsCommand.ChooseGradePercentage
+import de.felixlf.gradingscale2.entities.features.settings.SettingsUIModel
+import de.felixlf.gradingscale2.entities.settings.ChosenGradePercentage
 import de.felixlf.gradingscale2.theme.AppTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalCoroutinesApi::class)
 class SettingsWindowTest {
     private data class Window(val widthDp: Int, val heightDp: Int, val isDialog: Boolean)
 
     private val dialog = Window(1280, 800, isDialog = true)
     private val windows = listOf(dialog, Window(400, 900, isDialog = false))
+    private val viewModel = SettingsViewModel(
+        object : SettingsUIModel {
+            override val scope = CoroutineScope(Job())
+            override val uiState = MutableStateFlow(settingsPreviewState(ChosenGradePercentage.Middle))
+
+            override fun sendCommand(command: SettingsCommand) {
+                commands += command
+            }
+        },
+    )
+    private val commands = mutableListOf<SettingsCommand>()
     private var dismissals = 0
     private var isOpen by mutableStateOf(true)
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
 
     private fun assertDismissedOnce(window: Window, close: ComposeUiTest.(back: DirectNavigationEventInput) -> Unit) {
         dismissals = 0
@@ -52,6 +84,7 @@ class SettingsWindowTest {
                                         dismissals++
                                         isOpen = false
                                     },
+                                    viewModel = viewModel,
                                 )
                             }
                         }
@@ -79,6 +112,18 @@ class SettingsWindowTest {
     @Test
     fun backDismissesOnce() = windows.forEach { window ->
         assertDismissedOnce(window) { back -> runOnUiThread { back.backCompleted() } }
+    }
+
+    /** The window hands the stored option to its rows and their taps to the ViewModel. */
+    @Test
+    fun theOptionsAreConnected() = runDesktopComposeUiTest(width = dialog.widthDp, height = dialog.heightDp) {
+        setContent { AppTheme { SettingsWindow(onDismiss = { dismissals++ }, viewModel = viewModel) } }
+
+        onNodeWithText("Middle").assertIsSelected()
+        onNodeWithText("Highest percentage").performClick()
+
+        assertEquals<List<SettingsCommand>>(listOf(ChooseGradePercentage(ChosenGradePercentage.Highest)), commands)
+        assertEquals(0, dismissals)
     }
 
     @Test

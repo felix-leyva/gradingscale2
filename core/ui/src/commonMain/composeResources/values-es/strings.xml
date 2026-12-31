@@ -989,6 +989,12 @@
     </plurals>
 
     <string name="settings_title">Configuración</string>
+    <string name="settings_chosen_grade_title">Cuando elijo una nota</string>
+    <string name="settings_chosen_grade_description">Las calculadoras ponen este porcentaje. Ejemplo: una nota desde el %1$s\u00A0%, si la siguiente empieza en el %2$s\u00A0%.</string>
+    <string name="settings_chosen_grade_lowest">Porcentaje más bajo</string>
+    <string name="settings_chosen_grade_middle">Punto medio</string>
+    <string name="settings_chosen_grade_highest">Porcentaje más alto</string>
+    <string name="settings_chosen_grade_example">%1$s\u00A0%</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_close">Cerrar</string>
 </resources>
