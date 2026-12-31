@@ -18,6 +18,8 @@ import de.felixlf.gradingscale2.core.ui.resources.calculator_quick_adjust
 import org.jetbrains.compose.resources.stringResource
 import de.felixlf.gradingscale2.utils.localizedDecimals
 
+private val CHIP_SPACING = 6.dp
+
 /**
  * Stepper buttons (-1.0, -0.5, +0.5, +1.0) allowing rapid score adjustments during grading.
  * They wrap to new lines, because a `Row` squeezes the last chip when the card is narrow.
@@ -43,29 +45,28 @@ internal fun QuickAdjustSteppers(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            AssistChip(
-                onClick = onDecrementOne,
-                label = { Text("-1.0".localizedDecimals()) },
-                enabled = canDecrement,
-            )
-            AssistChip(
-                onClick = onDecrementHalf,
-                label = { Text("-0.5".localizedDecimals()) },
-                enabled = canDecrement,
-            )
-            AssistChip(
-                onClick = onIncrementHalf,
-                label = { Text("+0.5".localizedDecimals()) },
-                enabled = canIncrement,
-            )
-            AssistChip(
-                onClick = onIncrementOne,
-                label = { Text("+1.0".localizedDecimals()) },
-                enabled = canIncrement,
-            )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING, Alignment.CenterHorizontally)) {
+            ChipPair {
+                StepChip("-1.0", canDecrement, onDecrementOne)
+                StepChip("-0.5", canDecrement, onDecrementHalf)
+            }
+            ChipPair {
+                StepChip("+0.5", canIncrement, onIncrementHalf)
+                StepChip("+1.0", canIncrement, onIncrementOne)
+            }
         }
     }
+}
+
+/** Wraps as a whole, so a narrow card shows two lines of two instead of one button alone (#289). */
+@Composable
+private fun ChipPair(chips: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING)) { chips() }
+}
+
+@Composable
+private fun StepChip(step: String, enabled: Boolean, onClick: () -> Unit) {
+    AssistChip(onClick = onClick, label = { Text(step.localizedDecimals()) }, enabled = enabled)
 }
 
 @Preview

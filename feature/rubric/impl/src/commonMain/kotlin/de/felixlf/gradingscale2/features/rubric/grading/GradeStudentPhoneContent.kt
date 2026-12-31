@@ -17,7 +17,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -47,11 +50,13 @@ internal fun GradeStudentPhoneContent(
     modifier: Modifier = Modifier,
 ) {
     val form = currentPhoneForm()
+    // Known only once the compact header has measured the name.
+    var isNameCut by remember { mutableStateOf(false) }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             if (form.isCompact) {
-                GradingCompactHeader(uiState = uiState, onCommand = onCommand, onBack = onBack)
+                GradingCompactHeader(uiState = uiState, onCommand = onCommand, onBack = onBack, onNameCut = { isNameCut = it })
             } else {
                 GradingPhoneHeader(uiState = uiState, onCommand = onCommand, onBack = onBack)
             }
@@ -64,8 +69,8 @@ internal fun GradeStudentPhoneContent(
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             when {
                 uiState.isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                uiState.showsGrading -> CriteriaList(uiState, form, onCommand)
-                form.isCompact -> CompactStateMessage(uiState, onCommand)
+                uiState.showsGrading -> CriteriaList(uiState, form, isNameCut, onCommand)
+                form.isCompact -> CompactStateMessage(uiState, isNameCut, onCommand)
                 else -> GradingStateMessage(uiState, Modifier.align(Alignment.Center))
             }
         }
@@ -85,25 +90,32 @@ private fun ResultBar(uiState: GradeStudentUIState, form: PhoneForm, onOpen: () 
 
 /** Scrolls, because the message and what the compact header leaves out can be taller than a low window. */
 @Composable
-private fun CompactStateMessage(uiState: GradeStudentUIState, onCommand: (GradeStudentCommand) -> Unit) {
+private fun CompactStateMessage(uiState: GradeStudentUIState, isNameCut: Boolean, onCommand: (GradeStudentCommand) -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (uiState.studentName != null || uiState.canSwitchStudent) GradingContextItem(uiState, onCommand)
+        if (uiState.studentName != null || uiState.canSwitchStudent) GradingContextItem(uiState, onCommand, showsName = isNameCut)
         GradingStateMessage(uiState)
     }
 }
 
 @Composable
-private fun CriteriaList(uiState: GradeStudentUIState, form: PhoneForm, onCommand: (GradeStudentCommand) -> Unit) {
+private fun CriteriaList(
+    uiState: GradeStudentUIState,
+    form: PhoneForm,
+    isNameCut: Boolean,
+    onCommand: (GradeStudentCommand) -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Always there, empty in the normal form: a list at its top then stays there when turning the phone adds the context.
         item(key = CONTEXT_KEY, contentType = CONTEXT_KEY) {
-            if (form.isCompact) GradingContextItem(uiState, onCommand, Modifier.padding(top = 12.dp))
+            if (form.isCompact) {
+                GradingContextItem(uiState, onCommand, Modifier.padding(top = 12.dp), showsName = isNameCut)
+            }
         }
         items(uiState.criteria, key = { it.criterionId }, contentType = { "criterion" }) { item ->
             GradingCriterionCard(item = item, onOpenLeaf = { onCommand(GradeStudentCommand.OpenLevelSheet(it)) })
