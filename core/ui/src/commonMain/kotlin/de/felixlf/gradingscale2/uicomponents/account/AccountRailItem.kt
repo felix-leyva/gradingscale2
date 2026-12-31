@@ -2,6 +2,7 @@ package de.felixlf.gradingscale2.uicomponents.account
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.felixlf.gradingscale2.theme.AppTheme
 import de.felixlf.gradingscale2.uicomponents.adaptive.cappedFontScaleFactor
+import de.felixlf.gradingscale2.uicomponents.fittedLabelStyle
 
 /** The account button at the bottom of a navigation rail; narrow rails show no [showLabel]. */
 @Composable
@@ -49,20 +51,30 @@ fun AccountRailItem(
     }
 }
 
-/** One word in an 80 dp rail: it stops growing before it would break in the middle. Screen readers get the description. */
+/**
+ * One word in an 80 dp rail: with larger text it grows only as far as the word stays whole, and it is never smaller than
+ * at the normal text size. Where the word would break even then, the avatar stands alone. Screen readers get the
+ * description.
+ */
 @Composable
 private fun RailLabel(text: String) {
     val factor = cappedFontScaleFactor(MAX_LABEL_FONT_SCALE)
-    val style = MaterialTheme.typography.labelMedium
-    Text(
-        text = text,
-        style = style,
-        fontSize = style.fontSize * factor,
-        lineHeight = style.lineHeight * factor,
+    val base = MaterialTheme.typography.labelMedium
+    val largest = base.copy(
+        fontSize = base.fontSize * factor,
+        lineHeight = base.lineHeight * factor,
+        letterSpacing = base.letterSpacing * factor,
         fontWeight = FontWeight.Bold,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {},
     )
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        val style = fittedLabelStyle(text, largest, maxWidth, unscaledSize = base.fontSize.value.dp) ?: return@BoxWithConstraints
+        Text(
+            text = text,
+            style = style,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp).clearAndSetSemantics {},
+        )
+    }
 }
 
 private const val MAX_LABEL_FONT_SCALE = 1.3f
