@@ -21,6 +21,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetLastSelectedGradeScaleIdUse
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
@@ -134,6 +135,7 @@ private fun provideEditRubricUIModel(
     getCriteriaGradeCount: GetCriteriaGradeCountUseCase,
     saveEditedRubric: SaveEditedRubricUseCase,
     duplicateRubric: DuplicateRubricUseCase,
+    deleteRubric: DeleteRubricUseCase,
     canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
     restoreDeletedScale: RestoreDeletedScaleUseCase,
     combineWithStoredRubric: CombineWithStoredRubricUseCase,
@@ -148,6 +150,7 @@ private fun provideEditRubricUIModel(
     getCriteriaGradeCount = getCriteriaGradeCount,
     saveEditedRubric = saveEditedRubric,
     duplicateRubric = duplicateRubric,
+    deleteRubric = deleteRubric,
     canRestoreDeletedScale = canRestoreDeletedScale,
     restoreDeletedScale = restoreDeletedScale,
     combineWithStoredRubric = combineWithStoredRubric,

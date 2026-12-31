@@ -10,6 +10,7 @@ import de.felixlf.gradingscale2.entities.usecases.GetAllGradeScalesUseCase
 import de.felixlf.gradingscale2.entities.usecases.ShowSnackbarUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CanRestoreDeletedScaleUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubricUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetCriteriaGradeCountUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.GetRubricUsageUseCase
@@ -59,6 +60,7 @@ internal class EditRubricUIModelImpl(
     private val getCriteriaGradeCount: GetCriteriaGradeCountUseCase,
     saveEditedRubric: SaveEditedRubricUseCase,
     private val duplicateRubric: DuplicateRubricUseCase,
+    deleteRubric: DeleteRubricUseCase,
     private val canRestoreDeletedScale: CanRestoreDeletedScaleUseCase,
     private val restoreDeletedScale: RestoreDeletedScaleUseCase,
     combineWithStoredRubric: CombineWithStoredRubricUseCase,
@@ -76,6 +78,7 @@ internal class EditRubricUIModelImpl(
         onFirstFailure = { launchSnackbar(Res.string.rubric_editor_save_failed_snackbar) },
     )
     private val saver = RubricAutoSaver(scope, SAVE_DEBOUNCE_MILLIS, writer::write)
+    private val deletion = EditedRubricDeletion(deleteRubric, saver, showMessage = { launchSnackbar(it) }, send = events::send)
 
     private val scales: StateFlow<ImmutableList<GradeScale>?> = getAllGradeScales()
         .onEach(::onScales)
@@ -185,6 +188,9 @@ internal class EditRubricUIModelImpl(
             is EditorEffect.RestoreScale -> scope.launch { restoreScale(rubricId, effect.fallbackName) }
             EditorEffect.OpenNewEvaluation -> scope.launch { flushThen(EditRubricUIEvent.OpenNewEvaluation, staysBusy = false) }
             EditorEffect.OpenShare -> scope.launch { flushThen(EditRubricUIEvent.OpenShare, staysBusy = false) }
+            EditorEffect.DeleteRubric -> scope.launch {
+                if (!deletion.run(rubricId)) updateSession { it.copy(isBusy = false) }
+            }
             EditorEffect.Leave -> scope.launch { flushThen(EditRubricUIEvent.Closed, staysBusy = true) }
             EditorEffect.Close -> events.trySend(EditRubricUIEvent.Closed)
         }

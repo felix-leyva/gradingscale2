@@ -25,5 +25,11 @@ internal sealed interface EditRubricUIEvent {
     /** Every edit is stored: the share window may open over the editor. */
     data object OpenShare : EditRubricUIEvent
 
+    /** Nothing was deleted: evaluations use the rubric, also if the screen has not heard of them yet. */
+    data class RubricDeletionRefused(val evaluationCount: Int) : EditRubricUIEvent
+
+    /** Nothing was deleted. Sent before the message about it. */
+    data object RubricDeletionFailed : EditRubricUIEvent
+
     data object Closed : EditRubricUIEvent
 }

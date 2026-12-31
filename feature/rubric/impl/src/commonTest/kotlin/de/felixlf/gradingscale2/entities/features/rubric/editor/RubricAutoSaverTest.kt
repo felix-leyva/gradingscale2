@@ -1,5 +1,7 @@
 package de.felixlf.gradingscale2.entities.features.rubric.editor
 
+import arrow.core.left
+import arrow.core.right
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
 import kotlinx.coroutines.CompletableDeferred
@@ -206,5 +208,149 @@ class RubricAutoSaverTest {
 
         assertTrue(sut.flush())
         assertEquals(listOf(a, b), writes)
+    }
+
+    @Test
+    fun saver_endWith_right_nothingIsWrittenAnyMore() = runTest {
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(200)
+
+        assertEquals(Unit.right(), sut.endWith { Unit.right() })
+
+        assertFalse(sut.hasUnsaved())
+        assertEquals(SaveStatus.Saved, sut.status.value)
+        sut.submit(b)
+        assertFalse(sut.hasUnsaved())
+        assertEquals(SaveStatus.Saved, sut.status.value)
+        advanceTimeBy(1_000)
+        assertTrue(sut.flush())
+        assertEquals(emptyList(), writes)
+    }
+
+    @Test
+    fun saver_endWith_waitsForTheWriteInFlight_andDropsWhatWaitsBehindIt() = runTest {
+        val writeGate = CompletableDeferred<Unit>().also(gates::addLast)
+        val deleteGate = CompletableDeferred<Unit>()
+        var writesBefore: Int? = null
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(501)
+        sut.submit(b)
+        val deletion = async {
+            sut.endWith {
+                writesBefore = writes.size
+                deleteGate.await()
+                Unit.right()
+            }
+        }
+        runCurrent()
+        assertEquals(null, writesBefore)
+
+        writeGate.complete(Unit)
+        runCurrent()
+        assertEquals(1, writesBefore)
+        val flushed = async { sut.flush() }
+        runCurrent()
+        assertFalse(flushed.isCompleted)
+        sut.submit(c)
+        // Its pause ends while the deletion still runs.
+        advanceTimeBy(501)
+
+        deleteGate.complete(Unit)
+        assertTrue(deletion.await().isRight())
+        assertTrue(flushed.await())
+        advanceTimeBy(1_000)
+        assertEquals(listOf(a), writes)
+        assertEquals(SaveStatus.Saved, sut.status.value)
+    }
+
+    @Test
+    fun saver_endWith_left_theWaitingCopyIsWrittenWhenItWouldHaveBeen() = runTest {
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(300)
+
+        assertEquals("refused".left(), sut.endWith { "refused".left() })
+
+        assertEquals(SaveStatus.Pending, sut.status.value)
+        advanceTimeBy(199)
+        runCurrent()
+        assertEquals(emptyList(), writes)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(a), writes)
+        sut.submit(b)
+        assertTrue(sut.flush())
+        assertEquals(listOf(a, b), writes)
+    }
+
+    @Test
+    fun saver_endWith_left_aCopyWhosePauseEndedMeanwhile_isWrittenAfterwards() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val sut = createSut()
+        sut.submit(a)
+        val deletion = async {
+            sut.endWith {
+                gate.await()
+                "refused".left()
+            }
+        }
+        advanceTimeBy(501)
+        runCurrent()
+        assertEquals(emptyList(), writes)
+
+        gate.complete(Unit)
+        deletion.await()
+        runCurrent()
+
+        assertEquals(listOf(a), writes)
+        assertEquals(SaveStatus.Saved, sut.status.value)
+    }
+
+    @Test
+    fun saver_endWith_left_aFailedCopyStaysUnsaved() = runTest {
+        results.addLast(false)
+        val sut = createSut()
+        sut.submit(a)
+        assertFalse(sut.flush())
+
+        sut.endWith { "refused".left() }
+
+        assertTrue(sut.hasUnsaved())
+        assertEquals(SaveStatus.Failed, sut.status.value)
+        assertTrue(sut.flush())
+        assertEquals(listOf(a, a), writes)
+    }
+
+    @Test
+    fun saver_endWith_finishesWhenItsScopeIsCancelled() = runTest {
+        val writeGate = CompletableDeferred<Unit>().also(gates::addLast)
+        val deleteGate = CompletableDeferred<Unit>()
+        var isDeleted = false
+        val sut = createSut()
+        sut.submit(a)
+        advanceTimeBy(501)
+        sut.submit(b)
+        val deletion = launch {
+            sut.endWith {
+                deleteGate.await()
+                isDeleted = true
+                Unit.right()
+            }
+        }
+        runCurrent()
+
+        // While it still waits for the write in flight.
+        deletion.cancel()
+        writeGate.complete(Unit)
+        runCurrent()
+        assertFalse(isDeleted)
+        deleteGate.complete(Unit)
+        advanceTimeBy(1_000)
+
+        assertTrue(isDeleted)
+        assertFalse(sut.hasUnsaved())
+        assertEquals(listOf(a), writes)
     }
 }

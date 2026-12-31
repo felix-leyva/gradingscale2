@@ -506,6 +506,17 @@
     <string name="rubric_editor_duplicated_snackbar">Sie bearbeiten jetzt die Kopie.</string>
     <string name="rubric_editor_duplicate_failed_snackbar">Das Raster konnte nicht dupliziert werden. Versuchen Sie es erneut.</string>
     <string name="rubric_editor_not_found">Dieses Raster gibt es nicht mehr.</string>
+    <string name="rubric_editor_more_cd">Weitere Optionen</string>
+    <string name="rubric_editor_delete_rubric">Raster löschen</string>
+    <string name="rubric_editor_delete_rubric_body">Das Raster wird mit allen Kriterien und Beschreibungen gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="rubric_editor_delete_rubric_used_title">„%1$s“ kann noch nicht gelöscht werden</string>
+    <plurals name="rubric_editor_delete_rubric_used_body">
+        <item quantity="one">%1$d Bewertung verwendet dieses Raster. Löschen Sie zuerst diese Bewertung unter „Bewertungen“, dann das Raster.</item>
+        <item quantity="other">%1$d Bewertungen verwenden dieses Raster. Löschen Sie zuerst diese Bewertungen unter „Bewertungen“, dann das Raster.</item>
+    </plurals>
+    <string name="rubric_editor_delete_rubric_used_archived">Nicht in der Liste? Bewertungen archivierter Klassen stehen unter „Archiviert“.</string>
+    <string name="rubric_editor_rubric_deleted_snackbar">Raster gelöscht.</string>
+    <string name="rubric_editor_rubric_delete_failed_snackbar">Das Raster konnte nicht gelöscht werden. Versuchen Sie es erneut.</string>
     <string name="rubric_evaluations_title">Bewertungen</string>
     <string name="rubric_evaluations_subtitle">Raster „%1$s“</string>
     <string name="rubric_evaluations_new">Neue Bewertung</string>

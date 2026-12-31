@@ -1,6 +1,7 @@
 package de.felixlf.gradingscale2.navigation
 
 import androidx.compose.material3.SnackbarHostState
+import arrow.core.Either
 import arrow.core.None
 import arrow.core.Option
 import arrow.core.Some
@@ -21,6 +22,7 @@ import de.felixlf.gradingscale2.entities.models.GradeScale
 import de.felixlf.gradingscale2.entities.models.rubric.ClassRef
 import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
 import de.felixlf.gradingscale2.entities.models.rubric.RosterStudent
 import de.felixlf.gradingscale2.entities.models.rubric.Rubric
@@ -66,6 +68,7 @@ import de.felixlf.gradingscale2.entities.usecases.rubric.CombineWithStoredRubric
 import de.felixlf.gradingscale2.entities.usecases.rubric.CombinedRubric
 import de.felixlf.gradingscale2.entities.usecases.rubric.CriterionGradeCount
 import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteEvaluationUseCase
+import de.felixlf.gradingscale2.entities.usecases.rubric.DeleteRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.DuplicateRubricUseCase
 import de.felixlf.gradingscale2.entities.usecases.rubric.EditedRubricSave
 import de.felixlf.gradingscale2.entities.usecases.rubric.EvaluationProgress
@@ -143,7 +146,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
     /** Of rubrics and grades. */
     var failsToSave = false
 
-    /** The write of a rubric waits for it: a slow phone. */
+    /** The write or deletion of a rubric waits for it: a slow phone. */
     var slowSave: CompletableDeferred<Unit>? = null
     val grades = MutableStateFlow<List<CriterionGrade>>(emptyList())
 
@@ -240,6 +243,17 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         val (kept, removed) = grades.value.partition { it.criterionId in rubric.leafCriterionIds }
         grades.value = restoreGrades.filter { it.criterionId in rubric.leafCriterionIds }.fold(kept) { stored, grade -> stored.with(grade) }
         return Some(EditedRubricSave(removed = removed.toImmutableList(), notRestored = persistentListOf()))
+    }
+
+    /** Refuses like the real one; every evaluation here uses [RUBRIC_ID]. */
+    private suspend fun delete(rubricId: String): Either<DeleteRubricError, Unit> {
+        slowSave?.await()
+        val evaluationCount = if (rubricId == RUBRIC_ID) evaluations.value.size else 0
+        return when {
+            failsToSave -> DeleteRubricError.WriteFailed.left()
+            evaluationCount > 0 -> DeleteRubricError.UsedByEvaluations(evaluationCount).left()
+            else -> rubrics.update { stored -> stored.filterNot { it.id == rubricId }.toImmutableList() }.right()
+        }
     }
 
     private fun combine(base: Rubric, edited: Rubric, beforeTyping: Rubric): Option<CombinedRubric> {
@@ -380,6 +394,7 @@ internal class EvaluationTestWorld(vararg studentNames: String) {
         single { GetCriteriaGradeCountUseCase(::gradeCount) }
         single { SaveEditedRubricUseCase { _, rubric, restore -> save(rubric, restore) } }
         single { CombineWithStoredRubricUseCase(::combine) }
+        single { DeleteRubricUseCase(::delete) }
         single { DuplicateRubricUseCase { _, _ -> None } }
         single { CanRestoreDeletedScaleUseCase { flowOf(false) } }
         single { RestoreDeletedScaleUseCase { _, _ -> RestoreScaleError.NothingToRestore.left() } }

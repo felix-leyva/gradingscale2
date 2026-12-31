@@ -8,6 +8,7 @@ import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtur
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.scales
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.storedRubric
 import de.felixlf.gradingscale2.entities.features.rubric.editor.EditorTestFixtures.withoutGrammar
+import de.felixlf.gradingscale2.entities.models.rubric.DeleteRubricError
 import de.felixlf.gradingscale2.entities.models.rubric.LevelMode
 import de.felixlf.gradingscale2.entities.rubric.DescriptorEdit
 import de.felixlf.gradingscale2.entities.rubric.Levels
@@ -713,5 +714,58 @@ class OtherDeviceChangesTest {
         assertEquals(0 to 0, sync.calls to device.storage.looks)
         assertEquals(opened.criteria, device.state.criteria)
         assertEquals(emptyList(), device.events)
+    }
+
+    /** A save inserts a rubric that is not stored (#399), so one write after the deletion would bring it back. */
+    @Test
+    fun aRubricDeletedHere_staysDeleted_whateverComesAfterwards() = runTest {
+        val device = openEditor()
+        val write = CompletableDeferred<Unit>()
+        device.storage.saveGates += write
+        device.type("First")
+        pauseInTyping()
+        device.type("Second")
+        // The look at this waits for the write, and the deletion for both.
+        device.sync.report()
+        runCurrent()
+        device.editor.sendCommand(EditRubricCommand.DeleteRubric)
+        runCurrent()
+        assertFalse(device.storage.isDeleted.value)
+
+        write.complete(Unit)
+        runCurrent()
+        assertTrue(device.storage.isDeleted.value)
+        assertEquals(1, device.storage.looks)
+        device.pull { it.copy(criteria = withoutGrammar) }
+        device.storedScales.value = scales.filterNot { it.id == grundschule.id }.toImmutableList()
+        device.type("Third")
+        device.editor.sendCommand(EditRubricCommand.Shown)
+        pauseInTyping()
+
+        assertTrue(device.storage.isDeleted.value)
+        assertEquals(listOf("First"), device.storage.saves.map { it.name })
+        assertEquals(1, device.storage.looks)
+        assertEquals(listOf<EditRubricUIEvent>(EditRubricUIEvent.Closed), device.events)
+    }
+
+    @Test
+    fun aChangeDuringARefusedDeletion_isTakenInAfterwards() = runTest {
+        val device = openEditor()
+        val deletion = CompletableDeferred<Unit>()
+        device.storage.deleteGates += deletion
+        device.storage.refusal = DeleteRubricError.UsedByEvaluations(1)
+        device.editor.sendCommand(EditRubricCommand.DeleteRubric)
+        device.pull { it.copy(criteria = withoutGrammar) }
+        runCurrent()
+        assertEquals(0, device.storage.looks)
+
+        deletion.complete(Unit)
+        runCurrent()
+
+        assertEquals(withoutGrammar, device.state.criteria)
+        assertEquals(
+            listOf(EditRubricUIEvent.RubricDeletionRefused(1), EditRubricUIEvent.OtherDeviceChanged(updated(RubricPart.Criteria))),
+            device.events,
+        )
     }
 }

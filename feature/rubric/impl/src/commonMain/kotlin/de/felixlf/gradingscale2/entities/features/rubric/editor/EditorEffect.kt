@@ -23,6 +23,9 @@ internal sealed interface EditorEffect {
 
     data object OpenShare : EditorEffect
 
+    /** Closed when it is gone; else stay, not busy. */
+    data object DeleteRubric : EditorEffect
+
     /** Flush, then Closed; on failure stay, not busy, leaveFailed. */
     data object Leave : EditorEffect
 

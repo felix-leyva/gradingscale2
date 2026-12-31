@@ -263,6 +263,7 @@ class EditRubricSessionReducerTest {
             EditRubricCommand.Duplicate("again"),
             EditRubricCommand.RestoreScale("again"),
             EditRubricCommand.UseForEvaluation,
+            EditRubricCommand.DeleteRubric,
             EditRubricCommand.SaveNow,
             EditRubricCommand.Back,
         ).forEach { command ->
@@ -313,6 +314,19 @@ class EditRubricSessionReducerTest {
         val used = reducer.reduce(stored, EditRubricCommand.UseForEvaluation, context())
         assertEquals(stored.draft, used.session.draft)
         assertEquals(persistentListOf<EditorEffect>(EditorEffect.OpenNewEvaluation), used.effects)
+    }
+
+    @Test
+    fun reducer_deleteRubric_isBusyFromTheTapOn_andSavesNothingFirst() {
+        val start = session(storedRubric(isDraft = true)).copy(leaveFailed = true)
+
+        val deleting = reducer.reduce(start, EditRubricCommand.DeleteRubric, context())
+
+        assertEquals(start.copy(isBusy = true), deleting.session)
+        assertEquals(persistentListOf<EditorEffect>(EditorEffect.DeleteRubric), deleting.effects)
+        val again = reducer.reduce(deleting.session, EditRubricCommand.DeleteRubric, context())
+        assertSame(deleting.session, again.session)
+        assertTrue(again.effects.isEmpty())
     }
 
     @Test

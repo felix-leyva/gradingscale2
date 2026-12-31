@@ -45,6 +45,9 @@ internal sealed interface EditRubricCommand {
      */
     data object Share : EditRubricCommand
 
+    /** Confirmed by the teacher. Edits that are not saved yet go with the rubric, or are saved as usual if it stays. */
+    data object DeleteRubric : EditRubricCommand
+
     /** The screen was hidden: writes what is not saved yet without waiting for the pause in typing. */
     data object SaveNow : EditRubricCommand
 

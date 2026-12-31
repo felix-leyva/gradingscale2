@@ -71,6 +71,7 @@ internal fun EditRubricEffects(
             is EditRubricUIEvent.OpenRubric -> currentOnOpenRubric(event.rubricId)
             EditRubricUIEvent.OpenNewEvaluation -> currentOnOpenNewEvaluation()
             EditRubricUIEvent.OpenShare -> currentOnOpenShare()
+            is EditRubricUIEvent.RubricDeletionRefused, EditRubricUIEvent.RubricDeletionFailed -> Unit
             EditRubricUIEvent.Closed -> currentOnBack()
         }
     }

@@ -30,12 +30,13 @@ internal class EditorDevice(
     val events = mutableListOf<EditRubricUIEvent>()
     val editor = EditRubricUIModelImpl(
         scope = scope.backgroundScope,
-        getRubric = { storage.stored },
+        getRubric = { storage.readable },
         getAllGradeScales = { storedScales },
         getRubricUsage = { flowOf(notInUse) },
         getCriteriaGradeCount = { flowOf(CriterionGradeCount(gradeCount = 0, studentCount = 0, evaluationCount = 0)) },
         saveEditedRubric = { base, edited, _ -> storage.save(base, edited) },
         duplicateRubric = { _, _ -> None },
+        deleteRubric = { storage.delete() },
         canRestoreDeletedScale = { flowOf(false) },
         restoreDeletedScale = { _, _ -> error("not used") },
         combineWithStoredRubric = storage::combine,
