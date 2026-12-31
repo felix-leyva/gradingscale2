@@ -47,6 +47,13 @@ internal class AccountContent private constructor(
     /** Any such row may be a rubric which uses a scale. A row whose key cannot be named counts, because rule 5 deletes. */
     val mayHideRubrics: Boolean = unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Rubrics }
 
+    /**
+     * Any such row may be one more grade of a scale that looks untouched: its key does not name the scale. A grade of a newer
+     * schema does not count, as [appliedItems] has it with its scale.
+     */
+    val mayHideGrades: Boolean =
+        unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Grades && isMalformed(it) }
+
     /** Any such row may be an evaluation of the example. As [mayHideRubrics]. */
     val mayHideEvaluations: Boolean = unnamedRows > 0 || unreadableKeys.any { it.collection == SyncCollectionType.Evaluations }
 
