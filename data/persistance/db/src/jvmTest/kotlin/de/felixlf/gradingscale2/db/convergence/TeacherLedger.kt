@@ -21,7 +21,7 @@ internal class TeacherLedger {
     /** Cells that a rubric change took, on any device. For good too. */
     val takenByRubric = mutableSetOf<RowKey>()
 
-    /** Cells that sync set aside on any device. For good too. */
+    /** Cells that sync set aside on any device. For good too. It explains nothing: see [LossCheck]. */
     val setAside = mutableSetOf<RowKey>()
 
     /** Cells of a restored pupil: there an old value is right. */
@@ -32,6 +32,19 @@ internal class TeacherLedger {
 
     /** Every rubric that an evaluation had on any device. */
     val rubricsOf = mutableMapOf<String, MutableSet<String>>()
+
+    val rubrics = RubricHistory()
+
+    /** Also of rubrics that came back and were deleted again. */
+    val rubricDeletions = mutableListOf<RubricDeletion>()
+    private val evaluationsDeletedOn = mutableMapOf<String, MutableSet<String>>()
+
+    /**
+     * Whether a device was taken for an old copy although it is none (#117). What was deleted there before is then deleted
+     * everywhere, also under an evaluation: that is how an old copy is meant to end.
+     */
+    var hasFalseOldCopy = false
+        private set
 
     /** By the id of the grade. */
     val scaleOfGrade = mutableMapOf<String, String>()
@@ -49,6 +62,8 @@ internal class TeacherLedger {
         after.rubricOfEvaluation.forEach { (id, rubricId) -> noteRubric(id, rubricId) }
         val gone = before.keys - after.keys
         deleted += gone.filter { it.collection in ownThings }
+        rubrics.record(device, before, after)
+        noteDeletions(device, before, gone)
         when (reason) {
             LossReason.NONE -> Unit
             LossReason.GRADE_CLEARED -> gone.of(SyncCollectionType.CriterionGrades).forEach { cell ->
@@ -64,8 +79,22 @@ internal class TeacherLedger {
         entered.forEach { takenOut[it]?.remove(device) }
     }
 
+    /** Call it before [world] is taken for an old copy. */
+    suspend fun noteFalseOldCopy(world: SyncWorld) {
+        hasFalseOldCopy = true
+        rubrics.noteOldCopy(world)
+    }
+
+    private fun noteDeletions(device: String, before: StoredTables, gone: Set<RowKey>) {
+        val evaluationsDeletedHere = evaluationsDeletedOn.getOrPut(device) { mutableSetOf() }
+        evaluationsDeletedHere += gone.of(SyncCollectionType.Evaluations).map { it.components.single() }
+        rubricDeletions += gone.of(SyncCollectionType.Rubrics)
+            .map { RubricDeletion(it.components.single(), before.rubricOfEvaluation.keys + evaluationsDeletedHere) }
+    }
+
     /** What sync did to a device since the last look. */
     suspend fun look(world: SyncWorld) {
+        rubrics.look(world)
         world.inStore { setAsideGrades.all() }.forEach { setAside += it.grade.key }
         world.driver.rows("SELECT id, rubric_id FROM evaluation").forEach { noteRubric(it["id"]!!, it["rubric_id"]!!) }
     }

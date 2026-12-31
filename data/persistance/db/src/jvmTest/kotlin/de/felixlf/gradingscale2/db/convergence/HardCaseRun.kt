@@ -25,12 +25,19 @@ internal class HardCaseRun(private val case: HardCase, private val server: () ->
             val teachers = group.worlds.map { TeacherAtDevice(it, ledger, choices) }
             case.prepare(teachers.first())
             group.devices.forEach { it.round() }
+            case.unknownToThird(teachers[1])
+            listOf(group.devices[1], group.devices[0]).forEach { it.round() }
 
             case.edits(teachers[0], teachers[1])
             check(teachers.take(2).all { it.hasChanged }) { "The script did not change anything on one device" }
             val editing = group.devices.take(2).let { if (isSecondFirst) it.reversed() else it }
-            (editing + group.devices.last()).forEach {
+            if (case.isRace) editing.first().line.onPage = { isLast -> if (isLast) editing.last().round() }
+            val third = group.devices.last()
+            // The one that had its round in between comes last: the third has to settle the conflict without it
+            val order = if (case.isRace) listOf(editing.first(), third, editing.last()) else editing + third
+            order.forEach {
                 it.round()
+                it.line.disarm()
                 group.look(ledger)
             }
 

@@ -19,7 +19,7 @@ internal class DeviceGroup private constructor(val devices: List<ConvergenceDevi
     suspend fun look(ledger: TeacherLedger) = worlds.forEach { ledger.look(it) }
 
     fun ending(ledger: TeacherLedger, tally: Tally) =
-        ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), tally) {
+        ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), ledger, tally) {
             Settling(devices, server).settle().also { look(ledger) }
         }
 

@@ -1,16 +1,30 @@
 package de.felixlf.gradingscale2.db.convergence
 
+import de.felixlf.gradingscale2.db.CaptureWorld
 import de.felixlf.gradingscale2.db.OldDatabase.rows
 import de.felixlf.gradingscale2.db.OldDatabase.sql
+import de.felixlf.gradingscale2.db.SyncRowSamples.key
 import de.felixlf.gradingscale2.db.SyncWorld
 import de.felixlf.gradingscale2.db.SyncedTable
+import de.felixlf.gradingscale2.db.convergence.RubricEdits.editRubric
+import de.felixlf.gradingscale2.entities.models.rubric.Criterion
 import de.felixlf.gradingscale2.entities.models.rubric.CriterionGrade
+import de.felixlf.gradingscale2.entities.models.rubric.Descriptor
+import de.felixlf.gradingscale2.entities.models.rubric.Evaluation
+import de.felixlf.gradingscale2.entities.rubric.RubricPart
+import de.felixlf.gradingscale2.entities.sync.SyncCollectionType
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBody
+import de.felixlf.gradingscale2.entities.sync.store.NoticeBodyJson
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** The check of the random runs finds what it is there for: each test breaks one thing on devices that were equal. */
 class ConvergenceCheckTest {
@@ -180,6 +194,102 @@ class ConvergenceCheckTest {
             onBoth("DELETE FROM $thing")
             assertContains(checks(), Check.NOTHING_LOST, thing)
         }
+    }
+
+    private fun cell(evaluation: String, pupil: String, criterion: String) =
+        key(SyncCollectionType.CriterionGrades, evaluation, pupil, criterion)
+
+    /** The merge that sync would tell about, on both devices. */
+    private suspend fun Settled.overruleCriteria(rubricId: String) {
+        val body = NoticeBodyJson.write(NoticeBody.RubricCombined("Essay", taken = emptySet(), overruled = setOf(RubricPart.Criteria)))
+        val values = "'RUBRIC_COMBINED', 'rubrics~$rubricId', '$body', 1"
+        onBoth("INSERT INTO sync_notice (kind, subject, body, created_at) VALUES ($values)")
+        group.look(ledger)
+    }
+
+    private suspend fun TeacherAtDevice.changeWeights(main: Double) = editRubric("r1") { rubric ->
+        rubric.copy(criteria = rubric.criteria.zip(listOf(main, 1 - main)) { it, weight -> it.copy(weight = weight) }.toPersistentList())
+    }
+
+    /** The list of grades set aside is no excuse for a wrong version of a rubric. */
+    @Test
+    fun a_grade_that_was_set_aside_without_a_reason_is_found() = settledTest {
+        onBoth("DELETE FROM criterion_grade WHERE criterion_id = 'c2' AND student_id = 'ana'")
+        ledger.setAside += cell("e1", "ana", "c2")
+        assertEquals(setOf(Check.NOTHING_LOST, Check.SAME_AS_SERVER), checks())
+        overruleCriteria("r2")
+        overruleCriteria("r1")
+        teacher.changeWeights(0.7)
+        assertContains(checks(), Check.NOTHING_LOST, "one device alone has nothing to overrule")
+        TeacherAtDevice(second, ledger, choices).changeWeights(0.2)
+        assertFalse(Check.NOTHING_LOST in checks())
+    }
+
+    @Test
+    fun a_grade_that_was_set_aside_with_its_criterion_or_rubric_is_no_loss() = listOf<suspend TeacherAtDevice.() -> Unit>(
+        { editRubric("r1") { it.copy(criteria = it.criteria.map(::split).toPersistentList()) } },
+        { save(LossReason.NONE) { daos.evaluationDao.upsertEvaluation(Evaluation("e1", "r2", "Essay", "k1")) } },
+    ).forEach { change ->
+        settledTest {
+            onBoth("DELETE FROM criterion_grade WHERE criterion_id = 'c2' AND student_id = 'ana'")
+            ledger.setAside += cell("e1", "ana", "c2")
+            teacher.change()
+            val lost = problems().filter { it.check == Check.NOTHING_LOST }.map { it.detail }
+            assertFalse(lost.any { "e1~ana~c2" in it }, "$lost")
+        }
+    }
+
+    private fun split(main: Criterion) =
+        if (main.id == "c2") main.copy(subCriteria = persistentListOf(Criterion("c2a", "Words", 1.0))) else main
+
+    /** The first device deletes `r2` with its evaluation, while the second one makes another. */
+    private suspend fun Settled.bringRubricBack() {
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        teacher.save { daos.rubricDao.deleteRubric("r2").getOrNone() }
+        TeacherAtDevice(second, ledger, choices).save { daos.evaluationDao.upsertEvaluation(Evaluation("e9", "r2", "New", "k1")) }
+        Settling(group.devices, server).settle()
+        group.look(ledger)
+        assertEquals(emptyList(), problems())
+    }
+
+    @Test
+    fun a_rubric_that_came_back_without_a_part_is_found() = listOf(
+        "criterion WHERE id = 'd1b'",
+        "custom_level WHERE rubric_id = 'r2'",
+        "descriptor WHERE rubric_id = 'r2'",
+    ).forEach { part ->
+        settledTest {
+            TeacherAtDevice(second, ledger, choices).editRubric("r2") {
+                it.copy(descriptors = persistentListOf(Descriptor("r2", "d1b", "m1", "Text")))
+            }
+            Settling(group.devices, server).settle()
+            bringRubricBack()
+            onBoth("DELETE FROM $part")
+            assertContains(checks(), Check.RETURNED_WHOLE, part)
+        }
+    }
+
+    @Test
+    fun a_rubric_that_came_back_without_what_a_teacher_removed_is_whole() = settledTest {
+        bringRubricBack()
+        teacher.editRubric("r2") { rubric ->
+            rubric.copy(criteria = rubric.criteria.map { it.copy(subCriteria = persistentListOf()) }.toPersistentList())
+        }
+        Settling(group.devices, server).settle()
+        assertEquals(emptySet(), checks())
+    }
+
+    @Test
+    fun a_deleted_rubric_that_is_back_without_an_evaluation_is_found() = settledTest {
+        teacher.save { daos.evaluationDao.deleteEvaluation("e3") }
+        teacher.save { daos.rubricDao.deleteRubric("r2").getOrNone() }
+        Settling(group.devices, server).settle()
+        assertEquals(emptySet(), checks())
+        assertTrue(first.daos.rubricDao.upsertRubric(CaptureWorld.rubric2).isSome())
+        Settling(group.devices, server).settle()
+        assertEquals(setOf(Check.DELETED_STAYS), checks())
+        ledger.noteFalseOldCopy(first)
+        assertEquals(emptySet(), checks())
     }
 
     /** A grade that is entered again after it was cleared has no reason to go any more. */

@@ -8,12 +8,13 @@ import de.felixlf.gradingscale2.entities.models.rubric.Student
 internal class ConvergenceEnding(
     private val worlds: List<SyncWorld>,
     private val check: ConvergenceCheck,
+    private val ledger: TeacherLedger,
     private val tally: Tally,
     private val settle: suspend () -> List<ConvergenceProblem>,
 ) {
     suspend fun problems(): List<ConvergenceProblem> {
         val unrest = settle()
-        Outcomes.count(worlds, tally)
+        Outcomes.count(worlds, ledger, tally)
         return unrest + check.problems() + lastEdits()
     }
 

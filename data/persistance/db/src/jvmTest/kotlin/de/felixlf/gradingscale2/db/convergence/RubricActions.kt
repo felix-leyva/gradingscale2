@@ -12,7 +12,7 @@ import kotlinx.collections.immutable.toPersistentList
 internal object RubricActions {
     val all = listOf(
         TeacherAction("new rubric", weight = 5) { create() },
-        TeacherAction("delete a rubric", weight = 1) { delete() },
+        TeacherAction("delete a rubric", weight = 3) { delete() },
         TeacherAction("rename a rubric", weight = 4) { editAnyRubric { it.copy(name = choices.newId("Renamed")) } },
         TeacherAction("edit a text of a rubric", weight = 5) { editAnyRubric { editText(it) } },
     )

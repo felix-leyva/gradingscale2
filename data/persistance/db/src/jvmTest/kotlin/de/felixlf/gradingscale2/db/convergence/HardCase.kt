@@ -7,6 +7,10 @@ package de.felixlf.gradingscale2.db.convergence
 internal class HardCase(
     val name: String,
     val prepare: suspend TeacherAtDevice.() -> Unit = {},
+    /** By the second device after [prepare]. The third one does not get it, so that it goes into the conflict with an older version. */
+    val unknownToThird: suspend TeacherAtDevice.() -> Unit = {},
+    /** Whether the other editing device has a whole round between the pull and the push of the one that syncs first. */
+    val isRace: Boolean = false,
     val edits: suspend (first: TeacherAtDevice, second: TeacherAtDevice) -> Unit,
     val wrongAt: suspend (HardCaseEnd) -> String?,
 )

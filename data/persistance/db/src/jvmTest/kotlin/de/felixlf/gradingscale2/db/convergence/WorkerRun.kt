@@ -44,7 +44,7 @@ internal class WorkerRun private constructor(
         }
         if (wasUnsentOnTwo) tally.count(Tally.BOTH_UNSENT)
         ledger.steps += "both online and visible"
-        return ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), tally, ::settle).problems()
+        return ConvergenceEnding(worlds, ConvergenceCheck(worlds, ledger, server::transport), ledger, tally, ::settle).problems()
     }
 
     private suspend fun step() {
